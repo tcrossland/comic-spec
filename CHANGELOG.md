@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Shared characters: `cast/<name>.yaml` holds a character's look, and a spec pulls it in with `cast: {lucia: {from: lucia}}`. Lucía and Tom now live there.
 - Private characters and strips: a gitignored `private/` folder with its own `cast/` and `specs/`, looked up before the shared `cast/`.
 - Prompt Engineering / Ingeniería de prompts, a new strip.
-- Captions: `height` caps the box, `fit: true` shrinks the text to fit it, `width` and `height` can be fractions of the panel, and `*word*` is bold italic.
+- Captions: `height` caps the box (text that won't fit is an error), `fit: true` shrinks the text to fit it, `width` and `height` can be fractions of the panel, and `*word*` is bold italic.
 - Figures: `ground` keeps the feet on a line at any scale `s`.
 - A `beach` background (sunset).
 - El portafolio / The Portfolio, a new strip.
@@ -22,5 +22,6 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Fixed
 
+- `*several words*` of emphasis stay bold italic when a balloon or caption line breaks inside them.
 - Tom has brown hair, not black (Raccord and Bucle re-rendered).
 - Raccord: no arm, balloon or tail crosses a face, and every panel's balloons read in speaking order.

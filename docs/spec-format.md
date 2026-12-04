@@ -96,7 +96,7 @@ cast:
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
-Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text), `fit: true` (shrink the text until it fits `height`), `size`, `fill`, `italic` (default true). `*word*` in a caption is bold italic, as in balloons.
+Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true). `*word*` in a caption is bold italic, as in balloons, and `*several words*` stays bold italic when a line breaks inside it.
 
 ```yaml
 captions:

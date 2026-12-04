@@ -368,3 +368,21 @@ def test_mix_leaves_colours_it_cannot_blend():
     assert mix("#11223344", "#FFFFFF", .5) == "#11223344"
     assert mix("url(#t1)", "#FFFFFF", .5) == "url(#t1)"
     assert mix("#000", "#FFFFFF", .5) == "#808080"
+
+
+def test_caption_text_that_overflows_its_height_is_refused():
+    from comicspec.lettering import caption_layout
+    with pytest.raises(ValueError, match="fit: true"):
+        caption_layout("word " * 100, 200, 12, height=50)
+    with pytest.raises(ValueError, match="size 5"):
+        caption_layout("word " * 100, 200, 12, height=50, fit=True)
+    with pytest.raises(ValueError, match="more than 0"):
+        caption_layout("word", 200, 12, height=-10)
+
+
+def test_emphasis_survives_a_line_break_inside_it():
+    assert wrap("aaaa *not that* bbbb", 9) == ["aaaa *not*", "*that* bbbb"]
+    from comicspec.lettering import letter
+    svg = letter(balloon("aaaa *not that* bbbb", 300, 100, maxw=60))
+    assert "*" not in svg
+    assert re.findall(r'<tspan font-style="italic" font-weight="700">([^<]+)</tspan>', svg) == ["NOT", "THAT"]

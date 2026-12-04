@@ -20,7 +20,12 @@ def wrap(text, maxc):
         if len(t.replace("*", "")) > maxc and cur: lines.append(cur); cur = w
         else: cur = t
     if cur: lines.append(cur)
-    return lines
+    out, open_ = [], False   # *emphasis* broken across a line end is closed there and reopened on the next line
+    for l in lines:
+        l = "*" + l if open_ else l
+        open_ = l.count("*") % 2 == 1
+        out.append(l + "*" if open_ else l)
+    return out
 
 def tspans(line, x, y, size, anchor="middle"):
     out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
@@ -87,7 +92,10 @@ CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
 
 def caption_layout(text, w, size=12, height=None, fit=False):
     """(size, lines, box height) for a caption w wide. `height` is the box's maximum height: the box hugs
-    its text up to that height. With fit, text that would be taller shrinks (down to size 5) until it fits."""
+    its text up to that height. With fit, text that would be taller shrinks (down to size 5) until it fits.
+    Text that still doesn't fit raises a ValueError rather than running out of the box."""
+    if height is not None and height <= 0:
+        raise ValueError(f"caption height must be more than 0, not {height!r}")
     def lay(s):
         lines = wrap(text, max(8, int((w-16)/(s*CAPTION_CW))))
         return lines, len(lines)*s*1.3 + 12
@@ -95,7 +103,10 @@ def caption_layout(text, w, size=12, height=None, fit=False):
     while fit and height and h > height and size > 5:
         size = round(size - .25, 2)
         lines, h = lay(size)
-    return size, lines, (min(h, height) if height else h)
+    if height and h > height:
+        how = "even at size 5" if fit else "add fit: true, more height or less text"
+        raise ValueError(f"caption text needs {h:.0f} px but height is {height:.0f} px ({how}): {text[:40]!r}")
+    return size, lines, h
 
 
 def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=False, height=None, fit=False):
