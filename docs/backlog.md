@@ -17,8 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.2.0
-
 ### 0.3.0
 - [ ] More held objects: a registry of things a hand can hold, like `scenes.PROPS`, so a new one doesn't touch `figure()`, and a list of `[object, hand]` pairs for `hold` so a figure can hold several things at once, with `both` as a hand for something carried in two; start with a keyboard, a laptop, a wand (no franchise's design), a magnifying glass, a handheld games console (generic, no maker's design), keys, a handbag, a school backpack (held by a strap, or worn, which anchors at the shoulders) and a hand-rolled cigarette — feat — value: H, effort: M — why now: a cephalopod's tentacles hold several things at once, `hold` knows only a mug, a glass, a cigarette and a phone, and each new one means editing `figure()`.
 - [ ] Cephalopod figures: `kind: cephalopod` (`octopus`, `squid`, `cuttlefish`) drawn as a mantle with the people's eyes, brows and mouths, and eight or ten tentacles as bendable curves that can each hold something. Dispatched like `kind: ai`, with a character sheet as AI members have — feat — value: H, effort: H — why now: Los cefalópodos in `docs/roadmap.md` waits on it, and the only cast member that isn't a person is an AI's mark; builds on more held objects above.

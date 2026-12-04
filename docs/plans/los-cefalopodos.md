@@ -1,6 +1,6 @@
 # Plan: Los cefalópodos   (approved 2026-12-04)
 
-**Status:** not started — Stage 1 waits on the 0.2.0 cut
+**Status:** not started — Stage 1 next
 
 ## Goal
 Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-intelligent cephalopods break encryption with a quantum computer, then the blockchain, one tentacle per keyboard, and find the vault holds nothing they want. Build the four 0.3.0 items it waits on first, in the order the backlog gives them.
