@@ -64,8 +64,8 @@ def shade(c, k=0.78):
 
 def mix(c, other, t):
     """Blend hex colour c towards `other` by t (0..1); non-hex fills (pattern urls) pass through."""
-    if not (c.startswith("#") and other.startswith("#")) or t <= 0:
-        return c
+    if not (c.startswith("#") and other.startswith("#")) or len(c) not in (4, 7) or len(other) not in (4, 7) or t <= 0:
+        return c   # pattern urls and #RRGGBBAA pass through
     rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)] if len(h) == 7 else [int(ch * 2, 16) for ch in h[1:4]]
     a, b = rgb(c), rgb(other)
     return "#%02X%02X%02X" % tuple(round(x + (y - x) * min(t, 1)) for x, y in zip(a, b))

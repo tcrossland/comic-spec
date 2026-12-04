@@ -325,3 +325,46 @@ def test_wobbly_line_keeps_every_outline_round_its_fill(seed):
     for pose in (dict(yaw=30), dict(yaw=-40, skirt=True, hold=("cigarette", "A")), dict(pocket="both")):
         pairs = re.findall(_PAIR, figure(line="wobbly", seed=seed, **pose))
         assert pairs and all(float(p[2]) > float(p[4]) for p in pairs)
+
+
+@pytest.mark.parametrize("pose", [dict(blank=True), dict(cutout="back")])
+def test_degrade_gives_no_eyes_to_a_face_without_them(pose):
+    assert "#2A1E18" not in figure(degrade=.5, **pose)
+
+
+@pytest.mark.parametrize("bad", [-.3, 1.5, "half", True])
+def test_degrade_outside_zero_to_one_is_refused(bad):
+    with pytest.raises(ValueError, match="degrade"):
+        figure(degrade=bad)
+    with pytest.raises(ValueError, match="degrade"):
+        to_svg(_degraded_spec(degrade=bad))
+
+
+@pytest.mark.parametrize("bad", ["a", True, "left"])
+def test_unknown_pocket_is_refused(bad):
+    with pytest.raises(ValueError, match="pocket"):
+        figure(pocket=bad)
+
+
+@pytest.mark.parametrize("d", [0, .5, .9])
+def test_ground_holds_while_degrade_straightens_the_legs(d):
+    bottoms = _shoe_bottoms(figure(x=300, ground=425, legA=(70, -100), legB=(-30, 0), degrade=d))
+    assert abs(max(bottoms) - 427) <= 3
+
+
+@pytest.mark.parametrize("cut", ["edge", "back"])
+def test_a_grounded_cutout_is_placed_once(cut):
+    svg = figure(x=300, ground=425, cutout=cut)
+    assert re.findall(r"translate\(([-\d.]+) ([-\d.]+)\)", svg)[1] == ("0.0", "0.0")
+
+
+def test_glasses_fade_whole_with_degrade():
+    strip = lambda svg: re.sub(r'<g opacity="[\d.]+">.*?</g>', "", svg)
+    assert strip(figure(glasses=True, degrade=.4)) == strip(figure(glasses=False, degrade=.4))
+
+
+def test_mix_leaves_colours_it_cannot_blend():
+    from comicspec.geometry import mix
+    assert mix("#11223344", "#FFFFFF", .5) == "#11223344"
+    assert mix("url(#t1)", "#FFFFFF", .5) == "url(#t1)"
+    assert mix("#000", "#FFFFFF", .5) == "#808080"

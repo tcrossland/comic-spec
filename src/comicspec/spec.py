@@ -70,6 +70,8 @@ def _degraded(svg, d):
 def _drawn(table, item):
     item = dict(item)
     d = item.pop("degrade", 0)
+    if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
+        raise ValueError(f"{item.get('type')}: degrade must be a number from 0 to 1, not {d!r}")
     return _degraded(table[item.pop("type")](**item), d)
 
 

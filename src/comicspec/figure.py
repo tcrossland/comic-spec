@@ -58,7 +58,7 @@ def head(p):
             ex, ey = R*.94*sn(L), .12*R
             rx, ry = .19*R*q, .27*R
             e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
-            if d >= .45: e = "dot"   # degraded: every expression collapses to a dot
+            if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
             eye_at = len(feat)
             if e == "dot":
                 feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
@@ -86,11 +86,12 @@ def head(p):
                 feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
             if p["glasses"]:
                 feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
-        if p["glasses"] and cs(H) > .1 and keep(.2, .6) > 0:
-            feat.append(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4))
+        if p["glasses"] and cs(H) > .1:   # bridge and temple fade with the lenses
             side = -1 if sn(H) > 0 else 1
             Ls = H + side*60
-            feat.append(P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
+            feat.append(fade(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
+                             + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4),
+                             keep(.2, .6)))
         # nose and mouth
         nx = R*1.0*sn(H)
         if abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
@@ -206,6 +207,25 @@ def flatten(svg, d, to=1.8):
     return re.sub(r'stroke-width="([\d.]+)"', one, svg)
 
 
+def checked(p):
+    """Refuse values the figure would draw wrongly or silently ignore."""
+    d = p.get("degrade", 0)
+    if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
+        raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
+    if p.get("pocket") not in (None, "A", "B", "both"):
+        raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
+    return p
+
+
+def rested(p):
+    """Degraded limbs drift back to rest: from degrade .3 to .9 the arms and legs straighten. p itself is unchanged."""
+    k = ramp(p.get("degrade", 0), .3, .9)
+    if not k:
+        return p
+    rest = (("armA", (8, 0)), ("armB", (-8, 0)), ("legA", (4, 0)), ("legB", (-4, 0)))
+    return dict(p, **{w: tuple(a + (r - a)*k for a, r in zip(p[w], r0)) for w, r0 in rest})
+
+
 def grounded(p):
     """With `ground` set, place the figure so its lower shoe rests on that line whatever its scale `s`;
     otherwise return p unchanged. Straight legs at s=1 put the hips 95 above the ground (y=330 on y=425)."""
@@ -214,16 +234,17 @@ def grounded(p):
     def foot(leg):
         a, b = leg
         return -2 + 46*cs(a) + 46*cs(a + b)
-    low = max(foot(p["legA"]), foot(p["legB"])) + 5
+    legs = rested(p)   # place the feet where they end up after degrade has straightened them
+    low = max(foot(legs["legA"]), foot(legs["legB"])) + 5
     return dict(p, y=p["ground"] - low*p["s"])
 
 def figure(**kw):
     p = dict(DEF); p.update(kw)
-    p = grounded(p)
+    p = grounded(checked(p))
     Y, lc = p["yaw"], p["lc"]
     if p["cutout"] == "edge":   # paper-thin profile
         q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
-        inner = figure(**dict(q, x=0, y=0, s=1))
+        inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
         return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
                 f'<g transform="scale(.07 1)">{inner}</g>'
                 + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
@@ -231,7 +252,7 @@ def figure(**kw):
         card = "#C8A878"
         q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
                              blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
-        inner = figure(**dict(q, x=0, y=0, s=1))
+        inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
         return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
                 + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
                 + inner
@@ -241,9 +262,7 @@ def figure(**kw):
     hs, hdx, htilt = drift(p)
     if dg:   # a copy of a copy: softer line colour, limbs drifting back to rest
         lc = p["lc"] = mix(lc, "#8A7E74", .6*dg)
-        k = ramp(dg, .3, .9)
-        for w, rest in (("armA", (8, 0)), ("armB", (-8, 0)), ("legA", (4, 0)), ("legB", (-4, 0))):
-            p[w] = tuple(a + (r - a)*k for a, r in zip(p[w], rest))
+        p = rested(p)
     sY, cY = sn(Y), cs(Y)
     sw_, ww, hw = max(21*abs(cY), 11)*(1 + .2*dg), max(14*abs(cY), 10)*(1 + .35*dg), max(16*abs(cY), 11)*(1 + .3*dg)
     chest = 3*sY
@@ -308,7 +327,7 @@ def figure(**kw):
 def mouth(p):
     """approximate screen position of a figure's mouth (for aiming tails)."""
     q = dict(DEF); q.update(p)
-    q = grounded(q)
+    q = grounded(checked(q))
     if q["cutout"] == "edge":
         return (q["x"], q["y"] - 88 * q["s"])
     if q["cutout"] == "back":
