@@ -334,6 +334,14 @@ def test_page_defines_each_degrade_filter_once():
     assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
 
 
+def test_mono_cafe_uses_only_ink_white_and_screentone():
+    from comicspec.scenes import cafe
+    from comicspec.geometry import INK
+    fills = set(re.findall(r'fill="([^"]+)"', cafe(mono=True)))
+    assert fills <= {INK, "#fff", "none", "url(#t1)", "url(#t2)", "url(#tn)"}, fills
+    assert "url(#t2)" in fills and INK in fills
+
+
 @pytest.mark.parametrize("name", sorted(GOLDEN["backgrounds"]))
 def test_backgrounds_draw_as_on_main_at_degrade_zero(name):
     from comicspec.spec import _background

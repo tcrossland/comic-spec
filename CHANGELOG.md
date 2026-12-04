@@ -12,6 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Claudia, an AI assistant, in the shared cast, with her character sheet in `examples/cast/`. Sheets for AI cast members show the mark in each state and on each device.
 - AI cast members: `kind: ai` draws a character as a mark on a phone, laptop or monitor, or floating in the ether, with tails aimed at it, and a spinner while it's thinking; `screen:` shows one on a held phone.
 - `comicspec sheet` renders a character sheet for each cast file: a card with the character's name and a typical pose, a turnaround through six angles, and six expressions. A cast file's optional `card:` block sets the card's name, blurb, pose and background. Sheets for the shared cast are in `examples/cast/`.
+- `mono: true` on the café background draws it in black, white and screentone, for manga strips.
 - `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon. `fonts/` bundles Comic Neue for PNG renders.
 
 ### Fixed
