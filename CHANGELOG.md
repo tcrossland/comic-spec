@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Ren and Mika, from Detrás de cámaras, in the shared cast.
+
 ### Fixed
 
 - PNG renders draw the real lettering fonts: `fonts/` bundles Bangers, Fraunces and Kalam with a `fonts.conf` for `rsvg-convert`, and the example PNGs are re-rendered with them.

@@ -1,0 +1,9 @@
+# Ren: switches between Spanish and English mid-line. Drawn in black-and-white manga style with screentone (see
+# Detrás de cámaras). Ren's look; strips set position and pose.
+style: spiky
+hair: "#1E1A16"
+top: "url(#t2)"
+bottom: "#1E1A16"
+skin: "#fff"
+iris: "#555"
+blush: false
