@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Ren and Mika, from Detrás de cámaras, in the shared cast.
+- Te presento a Claudia, a seventh example strip: Claudia's first appearance, in black-and-white manga.
 - Más de cómic, a sixth example strip, lettered in Comic Neue from its second panel on.
 - `kind: chat` balloons for screen text: sentence case in Atkinson Hyperlegible Next (bundled in `fonts/` for PNG renders), in a rounded rectangle, with no tail when nobody is drawn to aim at.
 - Claudia, an AI assistant, in the shared cast, with her character sheet in `examples/cast/`. Sheets for AI cast members show the mark in each state and on each device.

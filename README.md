@@ -80,7 +80,7 @@ Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples
 
-Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`. All are in mixed Spanish and English, and all are about AI-generated art one way or another.
+Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`. All are in mixed Spanish and English, and all are about AI one way or another, mostly AI-generated art.
 
 - **Detrás de cámaras / Behind the Scenes** (top of this page): the characters gain the ability to rotate and discover they are cardboard cut-outs. [`specs/detras.yaml`](specs/detras.yaml)
 - **Más de cómic / More Comic** (above): Lucía asks an AI to make her comic "more comic", and all it changes is the lettering. [`specs/comic.yaml`](specs/comic.yaml)
@@ -108,6 +108,12 @@ An illustrator, the only figure drawn in wobbly hand-made line, is told at an in
 A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently. [`specs/bucle.yaml`](specs/bucle.yaml)
 
 ![Bucle, a three-by-three grid of the same café scene: each panel is blurrier and simpler than the last, until the two friends are faceless blobs, still chatting about how good the conversation is.](examples/bucle.png)
+
+### Te presento a Claudia / Meet Claudia
+
+Lucía introduces Tom to Claudia, her AI assistant, who gets 17 × 23 wrong and Tom's glasses wrong in the same calm tone as everything else; nobody notices. [`specs/presento.yaml`](specs/presento.yaml)
+
+![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, the AI's orange mark the only colour: Lucía introduces Tom to Claudia on a laptop, Tom asks what 17 times 23 is, Claudia answers 404 and Tom is impressed, and Claudia's summary says Tom was impressed in his new glasses, though he wears none.](examples/presento.png)
 
 ### Cast
 
