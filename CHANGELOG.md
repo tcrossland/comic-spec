@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
 - `comicspec render`: turns a YAML strip spec into an SVG or HTML page, with panel layouts, cameras, posable figures and comic-book lettering.
