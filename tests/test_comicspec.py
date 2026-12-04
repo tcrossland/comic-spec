@@ -1254,3 +1254,86 @@ def test_a_cephalopod_sheet_frames_the_whole_animal():
             x0, y0, x1, y1 = bounds({**spec["cast"]["rest"], "yaw": yaw})
             assert (x1 - x0)*k <= w and (y1 - y0)*k <= h
             assert x0 <= cx <= x1 and y0 <= cy <= y1
+
+
+# ---------------- the datacentre ----------------
+def _dc(**kw):
+    from comicspec.spec import _background
+    return _background({"type": "datacentre", **kw})
+
+
+DOOR, VAULT_DARK, GRILLE = 'fill="#9AA3AE"', 'fill="#15171B"', 'stroke="#2A2E34"'
+
+
+@pytest.mark.parametrize("vault, door, dark, grille", [("none", 0, 0, 5), ("closed", 1, 0, 0), ("open", 1, 1, 0)])
+def test_each_vault_state_draws_its_end_wall(vault, door, dark, grille):
+    svg = _dc(vault=vault)
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert (svg.count(DOOR), svg.count(VAULT_DARK), svg.count(GRILLE)) == (door, dark, grille)
+
+
+def test_the_open_door_swings_aside_from_an_empty_vault():
+    svg = _dc(vault="open")
+    door = re.search(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(\.3 1\)">', svg)
+    vault = re.search(r'<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)" fill="#15171B"', svg)
+    cx, cy, r = map(float, vault.groups())
+    assert float(door[1]) > cx + r and float(door[2]) == cy   # beside the opening, not over it
+    assert svg.count('stroke="#4A515C"') == 3   # three bare shelves, and nothing on them
+
+
+def test_vault_defaults_to_none_and_the_name_alone_draws_it():
+    from comicspec.spec import _background
+    assert _background("datacentre") == _dc() == _dc(vault="none") == _dc(miasma=0)
+
+
+@pytest.mark.parametrize("bad", ["ajar", "", None, True])
+def test_an_unknown_vault_state_is_refused(bad):
+    with pytest.raises(ValueError, match="vault must be one of none, closed, open"):
+        _dc(vault=bad)
+
+
+def test_an_unknown_datacentre_key_is_refused():
+    with pytest.raises(TypeError, match="racks"):
+        _dc(racks=4)
+
+
+def test_racks_carry_a_status_light_per_unit_on_both_sides():
+    from comicspec.scenes import LIGHTS
+    svg = _dc()
+    lights = re.findall(r'<circle cx="([-\d.]+)" cy="[-\d.]+" r="[-\d.]+" fill="(#[0-9A-F]{6})"', svg)
+    lights = [(float(x), c) for x, c in lights if c in LIGHTS]
+    assert len(lights) == 2 * 7 * 11   # two rows of seven racks, eleven units each
+    assert sum(x < 310 for x, _ in lights) == sum(x > 310 for x, _ in lights)
+    assert {c for _, c in lights} == set(LIGHTS)
+    assert 'fill="url(#tn)"' in svg   # the perforated tiles of the cold aisle
+
+
+def test_miasma_thickens_with_its_amount():
+    from comicspec.scenes import MIASMA
+    opacities = lambda svg: [float(o) for o in re.findall(r'opacity="([\d.]+)"', svg)]
+    thin, thick = _dc(miasma=.4), _dc(miasma=1)
+    assert all(c in thick for c in MIASMA) and not any(c in _dc() for c in MIASMA)
+    assert len(opacities(thin)) == len(opacities(thick))
+    assert all(a < b for a, b in zip(opacities(thin), opacities(thick)))
+
+
+def test_miasma_drifts_once_and_stops_within_five_seconds():
+    svg = _dc(miasma=1)
+    anims = re.findall(r"<animateTransform [^>]*/>", svg)
+    assert anims and all('fill="freeze"' in a and "repeatCount" not in a for a in anims)
+    assert max(float(d) for d in re.findall(r'dur="([\d.]+)s"', svg)) <= 5
+
+
+@pytest.mark.parametrize("bad", [-.1, 1.5, "lots", True, None])
+def test_miasma_outside_zero_to_one_is_refused(bad):
+    with pytest.raises(ValueError, match="miasma must be a number from 0 to 1"):
+        _dc(miasma=bad)
+
+
+def test_a_strip_in_the_datacentre_renders():
+    spec = {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 260, 1], "background": {"type": "datacentre", "vault": "open", "miasma": .6,
+                                                                  "degrade": .3},
+                        "figures": [{"kind": "cephalopod", "x": 380, "y": 330}]},
+                       {"camera": [310, 230, 2], "background": {"type": "datacentre", "vault": "closed"}}]}
+    ET.fromstring(to_svg(spec))

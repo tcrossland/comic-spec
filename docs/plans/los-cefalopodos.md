@@ -29,9 +29,10 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - Acceptance: tests for each species, tentacle count, a held object, tail aim, the refused `screen:` and bad values; the golden fixture and every example byte-identical; a sheet from a test cast file rendered and looked at; the Definition of Done.
 
 ## Stage 3 — Datacentre background   [current]
-- [ ] `datacentre`: rows of racks with status lights and a cold aisle, and `vault: closed | open | none` (default `none`), the open door showing an empty vault — files: `src/comicspec/scenes.py`
-- [ ] `docs/spec-format.md`, `CHANGELOG.md`
-- Acceptance: tests for the background and each vault state; rendered and looked at; examples byte-identical; the Definition of Done.
+- [x] `datacentre`: rows of racks with status lights and a cold aisle, and `vault: closed | open | none` (default `none`), the open door showing an empty vault — files: `src/comicspec/scenes.py`
+- [x] `miasma`, from 0 to 1: a dark smoke seeping from under the racks, drifting once and stopping within 5 s
+- [x] `docs/spec-format.md`, `CHANGELOG.md`
+- Acceptance: tests for the background, each vault state and `miasma`; rendered and looked at; examples byte-identical; the Definition of Done.
 
 ## Stage 4 — Quantum and blockchain props   [not started]
 - [ ] Props: a quantum computer (a cryostat's stacked gold plates, no maker's design), qubits as spheres with an arrow, a chain of blocks linked by hashes, a padlock drawn whole or broken, and a desk `keyboard` that reuses Stage 1's drawing, so a tentacle can type on one it doesn't hold — files: `src/comicspec/scenes.py`
@@ -64,11 +65,14 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - 2026-12-05, Stage 2 — Definition of Done record on 92677bf: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 361 passed; 23,044 head variants, every strip, every sheet and the 420 held-object cases compared with `cmp` against renders from before the change: byte-identical; the private specs render. Thirteen mutation checks (shading, the mouth's tilt, `ground`, the held object at the tip, the face from behind, the tentacles, arm length, the screen and second-object refusals, the nose, the sheet and its framing) each caught. Each species rendered to PNG at six yaws, in the six moods, holding objects, on a sheet from a test cast file and in a two-panel test strip with tails, and looked at.
 
 - 2026-12-05, Stage 2, review — the review at 23501e9 found no Critical issues. Its three Warnings are fixed: an object held by a far arm is drawn with that arm, behind the mantle; tests now pin the arm numbering and the tentacles' places; the tail test reads the mouth from the drawn SVG, and a JSON-style `"5"` must pose arm 5 itself. Of its Suggestions, tests now cover the side-on bulge, the outward curl and the moods' framing at any scale; `bounds` rolls the mantle with `tilt`; `kind` refuses a list; an arm posed twice is refused; the docs example's arms no longer cross; the docs say a cephalopod's `blush` is off by default; a cephalopod's sheet keeps its cast file's `ground`; and a new fixture, `tests/fixtures/degraded-a04b606.json`, holds twelve degraded figures drawn from main's tree, so a change to how `face()` fades is caught. Build and tests on this tree: every spec renders, 388 passed; every strip, sheet, held-object case and head variant byte-identical; 26 mutation checks caught.
+- 2026-12-05, Stage 3 — the datacentre is drawn in one-point perspective down the cold aisle, so a camera can frame the vault at the end or a rack close up. The open door is drawn edge-on beside the opening, behind the nearer racks.
+- 2026-12-05, Stage 3 — Definition of Done record on the tree committed as this stage's feature commit: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 410 passed; every strip (SVG and HTML) and every sheet compared with `cmp` against renders from before the change and against `examples/`: byte-identical. Seven mutation checks (the vault states swapped, the door over the opening, an endless animation, the range and type checks on `miasma`, smoke that ignores its amount, a unit without its light) each caught. Each vault state rendered to PNG with and without miasma, in a close-up, under `degrade` and with a person and an octopus, and looked at.
 
 ## Decisions
 - 2026-12-04 — each stage carries its own docs and changelog lines — because each merges on its own branch and must leave `main` documented.
 - 2026-12-04 — Datacentre comes before the quantum props — because it is the smaller item and neither depends on the other.
 - 2026-12-04 — cephalopods get character sheets — because `comicspec sheet` would otherwise draw a cephalopod cast file as a person and fail.
+- 2026-12-05 — `miasma` is a key on `datacentre`, not an overlay for any background — because the strip needs it in this stage, and the smoke is shaped to the racks it seeps from.
 - 2026-12-05 — a cephalopod's arms are posed with `arms: {n: [angle, curl, length]}` and named in `hold` by number: 1 to 8 round the base from the back on the reader's left, 9 and 10 the tentacles — because numbers name ten arms without new words, the angle follows a person's limb convention, and a curl is the one thing a limb's bend can't say.
 
 ## Corrections

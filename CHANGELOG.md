@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- A `datacentre` background: rows of racks with status lights down a cold aisle, with `vault: closed` or `open` for a vault door in the end wall, open on an empty vault, and `miasma` for a dark smoke seeping from under the racks.
 - Alba, a guitar teacher in a music shop who speaks Spanish, in the shared cast, with her character sheet in `examples/cast/`.
 - Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.
 - Nuria, a night-shift datacentre engineer who speaks Catalan, Spanish and English, in the shared cast, with her character sheet in `examples/cast/`.

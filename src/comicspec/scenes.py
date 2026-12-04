@@ -187,8 +187,141 @@ def port(horizon=250, quay_y=345, sky="#9CC8E4", sea="#3F7FA6", quay="#A39B92"):
     return "".join(s)
 
 
+
+VAULTS = ("none", "closed", "open")
+LIGHTS = ("#5BE37D", "#5BE37D", "#5BE37D", "#5AA8F0", "#5BE37D", "#F2B544", "#5BE37D", "#5AA8F0")
+
+
+def datacentre(vault="none", miasma=0):
+    """A datacentre seen down its cold aisle: rows of racks facing each other, each unit with its status lights,
+    perforated blue floor tiles, cable trays and light strips overhead. At the aisle's end, `vault: closed` draws a
+    round vault door in the wall and `vault: open` swings it open on an empty vault; `none` (default) is a plain wall.
+    `miasma` (0 to 1) seeps a dark violet smoke out from under the racks, pooling in the aisle and rising up their
+    faces; it drifts for 4 s and stops."""
+    if vault not in VAULTS:
+        raise ValueError(f"vault must be one of {', '.join(VAULTS)}, not {vault!r}")
+    if not isinstance(miasma, (int, float)) or isinstance(miasma, bool) or not 0 <= miasma <= 1:
+        raise ValueError(f"miasma must be a number from 0 to 1, not {miasma!r}")
+    vx, vy, F = 310, 230, 420   # vanishing point and focal length: the floor meets the ground line two units in
+    half, top, ceil, near, far = 1.2, -1.15, -1.6, 1.2, 7.0   # aisle half-width, rack top, ceiling, depths
+
+    def pt(X, Y, Z):   # aisle space (X across, Y down, Z away; the floor at Y = 1) to scene space
+        return vx + F*X/Z, vy + F*Y/Z
+
+    def quad(*pts, **k):
+        return P("M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z", **k)
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=800, fill="#1E2228")]
+    # the floor: perforated tiles in the cold aisle, running out under the racks
+    floor = quad(pt(-4, 1, near), pt(4, 1, near), pt(4, 1, far), pt(-4, 1, far), fill="#9FB6C8", sw=0, stroke="none")
+    s.append(floor + quad(pt(-half, 1, near), pt(half, 1, near), pt(half, 1, far), pt(-half, 1, far), fill="url(#tn)",
+                          sw=0, stroke="none"))
+    for X in (-1.2, -.6, 0, .6, 1.2):
+        a, b = pt(X, 1, near), pt(X, 1, far)
+        s.append(P(f"M{f(a[0])} {f(a[1])} L{f(b[0])} {f(b[1])}", stroke="#7E95A8", sw=1.2))
+    z = near
+    while z < far:
+        a, b = pt(-half, 1, z), pt(half, 1, z)
+        s.append(P(f"M{f(a[0])} {f(a[1])} L{f(b[0])} {f(b[1])}", stroke="#7E95A8", sw=1.2))
+        z += .6
+    # overhead: cable trays and light strips running down the aisle
+    for X in (-.7, .7):
+        Y = ceil + .12
+        s.append(quad(pt(X - .15, Y, near), pt(X + .15, Y, near), pt(X + .15, Y, far), pt(X - .15, Y, far),
+                      fill="#3A404A", stroke=INK, sw=1.4))
+    s.append(quad(pt(-.12, ceil, near), pt(.12, ceil, near), pt(.12, ceil, far), pt(-.12, ceil, far),
+                  fill="#DCEBF5", stroke="none", sw=0))
+    # the end wall, and the vault in it
+    wl, wr = pt(-half, top - .5, far), pt(half, 1, far)
+    s.append(E("rect", x=f(wl[0]), y=f(wl[1]), width=f(wr[0] - wl[0]), height=f(wr[1] - wl[1]), fill="#3A404A",
+               stroke=INK, stroke_width=2))
+    cx, cy = vx, pt(0, -.15, far)[1]
+    r = F*.95/far
+    if vault == "none":
+        s.append("".join(P(f"M{f(cx - 22)} {f(cy - 30 + 8*i)} h44", stroke="#2A2E34", sw=2.4) for i in range(5)))
+    elif vault == "closed":
+        s.append(_vault_door(cx, cy, r))
+    else:
+        s.append(E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#15171B", stroke=INK, stroke_width=2.4)
+                 + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
+                           for i in range(3)))   # empty shelves
+        door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
+        s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
+    # the racks: each a face on the aisle, its servers in rows and their lights
+    for side in (-1, 1):
+        z, n = near, 0
+        while z < far - .01:
+            z1 = min(z + .95, far)
+            X = side*half
+            a, b, c, d = pt(X, top, z), pt(X, top, z1), pt(X, 1, z1), pt(X, 1, z)
+            s.append(quad(a, b, c, d, fill="#2B3038", stroke=INK, sw=2))
+            for i in range(1, 12):   # the units, and a light at the aisle end of each
+                Y = top + i*(1 - top)/12
+                p0, p1 = pt(X, Y, z + .05), pt(X, Y, z1 - .05)
+                s.append(P(f"M{f(p0[0])} {f(p0[1])} L{f(p1[0])} {f(p1[1])}", stroke="#454C57", sw=1))
+                lx, ly = pt(X, Y - .05, z + .18 + .1*((i + n) % 3))
+                s.append(E("circle", cx=f(lx), cy=f(ly), r=f(max(.8, F*.022/z)),
+                           fill=LIGHTS[(3*i + 5*n + (side > 0)) % len(LIGHTS)]))
+            z, n = z1, n + 1
+    if miasma:
+        s.append(_miasma(pt, F, half, near, far, miasma))
+    return "".join(s)
+
+
+def _vault_door(cx, cy, r):
+    """A round steel vault door: a rim of bolts, a wheel of spokes at its centre."""
+    bolts = "".join(E("circle", cx=f(cx + r*.86*cs(a)), cy=f(cy + r*.86*sn(a)), r=f(r*.05), fill="#5A6270")
+                    for a in range(0, 360, 30))
+    spokes = "".join(P(f"M{f(cx)} {f(cy)} L{f(cx + r*.42*cs(a))} {f(cy + r*.42*sn(a))}", stroke=INK, sw=2.4)
+                     for a in range(0, 360, 60))
+    return (E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#9AA3AE", stroke=INK, stroke_width=2.4)
+            + E("circle", cx=f(cx), cy=f(cy), r=f(r*.72), fill="#B4BCC6", stroke=INK, stroke_width=1.6) + bolts
+            + spokes + E("circle", cx=f(cx), cy=f(cy), r=f(r*.42), fill="none", stroke=INK, stroke_width=3)
+            + E("circle", cx=f(cx), cy=f(cy), r=f(r*.1), fill="#5A6270", stroke=INK, stroke_width=1.6))
+
+
+MIASMA = ("#2A1633", "#4A2659", "#6E3A80")   # deep to light: the smoke's body, its folds, its glowing edge
+
+
+def _blob(cx, cy, rx, ry, seed):
+    """A lumpy closed cloud round (cx, cy): an ellipse whose radius swells and dips with seed."""
+    n, pts = 10, []
+    for i in range(n):
+        a = 360*i/n
+        k = 1 + .18*sn(a*3 + seed*47) + .1*cs(a*5 + seed*31)
+        pts.append((cx + rx*k*cs(a), cy + ry*k*sn(a)))
+    mids = [((p[0] + q[0])/2, (p[1] + q[1])/2) for p, q in zip(pts, pts[1:] + pts[:1])]
+    d = f"M{f(mids[-1][0])} {f(mids[-1][1])}"
+    for p, q in zip(pts, mids):
+        d += f" Q{f(p[0])} {f(p[1])} {f(q[0])} {f(q[1])}"
+    return d + "Z"
+
+
+def _miasma(pt, F, half, near, far, amount):
+    """Smoke from under both rows of racks, pooled in the aisle, with puffs rising and thinning up the rack faces.
+    Each puff drifts a few pixels and back over 4 s, then holds (SMIL, frozen: WCAG 2.2.2)."""
+    out, i = [], 0
+    for side in (-1, 1):
+        z = near + .3
+        while z < far:
+            x, y = pt(side*(half - .15), 1, z)
+            r = min(F*.5/z, 60)
+            dx, dy = -side*r*.12, -r*.18
+            puff = "".join(P(_blob(x - side*r*.2*k, y - r*.12*k, r*(1.3 - .3*k), r*(.32 - .06*k), i + k),
+                             fill=MIASMA[k], stroke="none", sw=0, opacity=f(amount*(.7 - .15*k))) for k in range(3))
+            rise = "".join(P(_blob(*pt(side*(half - .05), .75 - .35*j - .12*(i % 3), z + .35 + .1*j), r*(.32 - .07*j),
+                                   r*(.22 - .05*j), i*7 + j), fill=MIASMA[1 + j % 2], stroke="none", sw=0,
+                             opacity=f(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
+            out.append(f'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
+                       f'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>')
+            z, i = z + .7, i + 1
+    x0, y0 = pt(0, 1, near + .9)
+    out.insert(0, P(_blob(x0, y0, 150*amount + 60, 26*amount + 12, 0), fill=MIASMA[0], stroke="none", sw=0,
+                    opacity=f(amount*.75)))   # the pool in the aisle
+    return "".join(out)
+
+
 BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
-                   bedroom=bedroom, port=port, none=lambda: "")
+                   bedroom=bedroom, port=port, datacentre=datacentre, none=lambda: "")
 
 
 # ---------------- props ----------------
