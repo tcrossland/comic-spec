@@ -1,0 +1,1 @@
+- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, SVG regex post-processing, blank/degrade, grounding order, private-cast leaks
