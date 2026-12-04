@@ -212,10 +212,10 @@ captions:
 - `suitcase`: `x`, `color`, `handle` (wheeled, standing on the ground, handle pulled up unless `handle: false`)
 - `sign`: `x`, `y`, `lines`, `w`, `h`, `post`, `color`, `ink`, `size` (a board centred on (`x`, `y`) on a post to the ground; it widens past `w` to fit its longest line)
 - `quantum`: `x`, `y`, `plates`, `glow` (a quantum computer's cryostat with its can off: `plates` gold plates, 2 to 7 (default 5), hung from a frame at `y` and narrowing downwards, joined by rods and coiled cables, with the chip at the bottom; `glow: false` turns off its cold glow)
-- `qubit`: `x`, `y`, `r`, `theta`, `phi`, `color` (a qubit as a sphere with its state as an arrow: `theta` degrees down from the top pole, `phi` degrees round the equator)
-- `chain`: `x`, `y`, `blocks`, `w`, `broken` (a blockchain of 1 to 7 blocks centred on `x`, joined by chain links; each block shows its own hash as a coloured tab, and from the second block on, the previous block's tab beside it. `broken: n` snaps the link after block `n`)
+- `qubit`: `x`, `y`, `r`, `theta`, `phi`, `color` (a qubit as a sphere centred on (`x`, `y`), radius `r` (default 30), with its state as an arrow: `theta` degrees down from the top pole, `phi` degrees round the equator)
+- `chain`: `x`, `y`, `blocks`, `w`, `broken` (a blockchain of 1 to 7 blocks, each `w` wide (default 64), centred on (`x`, `y`) and joined by chain links; seven at the default width are wider than the scene, so narrow them with `w`; each block shows its own hash as a coloured tab, and from the second block on, the previous block's tab beside it. `broken: n` snaps the link after block `n`)
 - `padlock`: `x`, `y`, `s`, `broken`, `color` (standing with its base at (`x`, `y`); `broken: true` snaps the shackle and tilts the lock)
-- `keyboard`: `x`, `y`, `s` (lying on a desk with its back edge at `y`; the same keyboard a figure holds with `hold: [keyboard, A]`, so a cephalopod can type on one with an arm that isn't holding it)
+- `keyboard`: `x`, `y`, `s` (lying on a desk with its back edge at `y`, drawn at `s` (default 2) times the size of the keyboard a figure holds with `hold: [keyboard, A]`; a cephalopod can type on one with an arm that isn't holding it)
 - `screen`: `x`, `y`, `s`, `show`, `trend` (a monitor standing on a surface at (`x`, `y`), with `show: code` (the default), `chart`, `alert`, `blueprint` or `dials`. A chart takes `trend: up` (the default, in green) or `down` (in red); `trend` with any other `show` is an error. This prop is a screen in the scene; the figure key `screen:` is different, and puts an AI on a phone a person holds)
 
 Any background or prop given as a mapping takes `degrade` (0 to 1) as well: it blurs and washes out, as a copy of a copy would.

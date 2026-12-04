@@ -10,6 +10,7 @@ DEVICES = ("phone", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
 AI_DEF = dict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
+MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
 
 # where the mark sits, relative to (x, y), and how big, for each setting: (dx, dy, scale)
 _SEAT = {"phone": (0, -31, .62), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3), "ether": (0, 0, 1.6)}
@@ -67,7 +68,8 @@ def _device(on, lc):
         return (P("M-6 -36 L-6 -6 L6 -6 L6 -36Z", fill=KEYS, stroke=lc, sw=2)
                 + E("ellipse", cx=0, cy=-4, rx=30, ry=5, fill=KEYS, stroke=lc, stroke_width=2)
                 + E("rect", x=-76, y=-150, width=152, height=114, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
-                + E("rect", x=-70, y=-144, width=140, height=102, rx=2, fill=SCREEN))
+                + E("rect", x=MONITOR_SCREEN[0], y=MONITOR_SCREEN[1], width=MONITOR_SCREEN[2],
+                    height=MONITOR_SCREEN[3], rx=2, fill=SCREEN))
     return ""
 
 

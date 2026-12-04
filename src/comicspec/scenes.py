@@ -4,7 +4,7 @@ Add a background or prop by writing a function and registering it in BACKGROUNDS
 All functions take keyword arguments straight from the spec."""
 import math
 import html as _html
-from .ai import _device
+from .ai import MONITOR_SCREEN, _device
 from .geometry import INK, sn, cs, f, E, P, poly
 from .held import keyboard as _held_keyboard
 from .lettering import sfx as _sfx
@@ -571,14 +571,15 @@ def qubit(x=310, y=200, r=30, theta=45, phi=30, color="#4F7FD9"):
     ex, ey = r*sn(theta)*cs(phi), -r*cs(theta) + .3*r*sn(theta)*sn(phi)
     tx, ty = x + ex, y + ey
     ang = math.atan2(ey, ex)
-    head = [(tx, ty), (tx - 9*math.cos(ang - .45), ty - 9*math.sin(ang - .45)),
-            (tx - 9*math.cos(ang + .45), ty - 9*math.sin(ang + .45))]
+    hl = min(9, .3*r)   # the arrowhead, in scale with the sphere
+    head = [(tx, ty), (tx - hl*math.cos(ang - .45), ty - hl*math.sin(ang - .45)),
+            (tx - hl*math.cos(ang + .45), ty - hl*math.sin(ang + .45))]
     return (E("circle", cx=f(x), cy=f(y), r=f(r), fill="#F4F7FB", stroke=INK, stroke_width=2)
             + P(f"M{f(x - r)} {f(y)} A{f(r)} {f(.3*r)} 0 0 1 {f(x + r)} {f(y)}", stroke="#9AA3AE", sw=1.2,
                 stroke_dasharray="3 3")
             + P(f"M{f(x - r)} {f(y)} A{f(r)} {f(.3*r)} 0 0 0 {f(x + r)} {f(y)}", stroke="#6F7782", sw=1.4)
             + P(f"M{f(x)} {f(y - r)} V{f(y + r)}", stroke="#9AA3AE", sw=1.2)
-            + (P(f"M{f(x)} {f(y)} L{f(tx)} {f(ty)}", stroke=color, sw=3) if math.hypot(ex, ey) > 9 else "")
+            + (P(f"M{f(x)} {f(y)} L{f(tx)} {f(ty)}", stroke=color, sw=3) if math.hypot(ex, ey) > hl else "")
             + P(poly(head), fill=color, stroke=color, sw=1.4)
             + E("circle", cx=f(x), cy=f(y), r=2.4, fill=INK))
 
@@ -594,6 +595,8 @@ def chain(x=310, y=200, blocks=4, w=64, broken=0):
             raise ValueError(f"chain: {k} must be a whole number, not {v!r}")
     if not 1 <= blocks <= 7:
         raise ValueError(f"chain: blocks must be from 1 to 7, not {blocks}")
+    if blocks == 1 and broken:
+        raise ValueError(f"chain: a single block has no link to break; broken must be 0, not {broken}")
     if not 0 <= broken < blocks:
         raise ValueError(f"chain: broken must name a link between two blocks, from 1 to {blocks - 1}, or 0 for none,"
                          f" not {broken}")
@@ -627,7 +630,7 @@ def chain(x=310, y=200, blocks=4, w=64, broken=0):
     return "".join(s)
 
 
-def padlock(x=310, y=300, s=1, broken=False, color="#D4A23A"):
+def padlock(x=310, y=300, s=1, broken=False, color=GOLD):
     """A padlock standing with its base at (x, y); `broken` snaps the shackle and springs one side free."""
     body = (E("rect", x=-22, y=-34, width=44, height=34, rx=5, fill=color, stroke=INK, stroke_width=2.4)
             + E("circle", cx=0, cy=-20, r=4.5, fill=INK) + P("M0 -18 V-9", stroke=INK, sw=4)
@@ -648,7 +651,6 @@ def keyboard(x=310, y=318, s=2):
     return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>'
 
 
-SHOWS = ("code", "chart", "alert", "blueprint", "dials")
 TRENDS = ("up", "down")
 
 
@@ -662,7 +664,7 @@ def screen(x=310, y=318, s=1, show="code", trend=None):
     trend = "up" if trend is None else trend
     if not isinstance(trend, str) or trend not in TRENDS:
         raise ValueError(f"screen: trend must be up or down, not {trend!r}")
-    x0, y0, w, h = -70, -144, 140, 102   # the screen inside the monitor's bezel
+    x0, y0, w, h = MONITOR_SCREEN
     inner = _SHOWS[show](x0, y0, w, h, trend)
     return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
             f'{inner}</g>')
@@ -735,6 +737,7 @@ def _dials(x0, y0, w, h, trend):
 
 
 _SHOWS = dict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
+SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
 PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,

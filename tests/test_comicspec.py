@@ -1404,7 +1404,7 @@ def _prop(name, **kw):
                                       ("chain", {}), ("chain", {"blocks": 1}), ("chain", {"broken": 3}),
                                       ("padlock", {}), ("padlock", {"broken": True}), ("keyboard", {}),
                                       ("screen", {})])
-def test_stage_four_props_render(name, kw):
+def test_each_computing_prop_renders(name, kw):
     ET.fromstring(f"<svg>{_prop(name, **kw)}</svg>")
 
 
@@ -1412,6 +1412,34 @@ def test_stage_four_props_render(name, kw):
 def test_the_cryostat_hangs_as_many_plates_as_asked(plates):
     from comicspec.scenes import GOLD
     assert len(re.findall(f'<ellipse [^>]*fill="{GOLD}"', _prop("quantum", plates=plates))) == plates
+
+
+def test_the_cryostat_narrows_downwards_and_has_all_its_parts():
+    from comicspec.scenes import COPPER, GOLD, GOLD_DARK
+    svg = _prop("quantum")
+    rx = [float(r) for r in re.findall(rf'<ellipse [^>]*rx="([\d.]+)" [^>]*fill="{GOLD}"', svg)]
+    assert rx == sorted(rx, reverse=True) and len(set(rx)) == len(rx)
+    assert f'stroke="{COPPER}"' in svg and f'stroke="{GOLD_DARK}"' in svg   # cables and rods
+    assert 'width="18" height="6" fill="#3A404A"' in svg   # the chip
+
+
+def test_the_qubit_and_the_chart_carry_their_arrowheads():
+    assert re.search(r'Z" fill="#4F7FD9" stroke="#4F7FD9"', _prop("qubit"))
+    assert re.search(r'Z" fill="#2E9E5B" stroke="#2E9E5B"', _prop("screen", show="chart"))
+
+
+@pytest.mark.parametrize("name, s", [("screen", 1.5), ("keyboard", 3)])
+def test_screen_and_keyboard_stand_where_and_as_large_as_asked(name, s):
+    from comicspec.geometry import f
+    assert _prop(name, x=123, y=234, s=s).startswith(f'<g transform="translate({f(123)} {f(234)}) scale({f(s)})">')
+
+
+def test_the_screens_picture_fits_the_monitor_and_its_shows_are_listed_once():
+    from comicspec.ai import MONITOR_SCREEN, _device
+    from comicspec.scenes import INK, SHOWS, _SHOWS
+    x, y, w, h = MONITOR_SCREEN
+    assert f'x="{x}" y="{y}" width="{w}" height="{h}"' in _device("monitor", INK)
+    assert SHOWS == tuple(_SHOWS) == ("code", "chart", "alert", "blueprint", "dials")
 
 
 def test_the_cryostat_glows_only_when_asked():
@@ -1429,10 +1457,18 @@ def _arrow_tip(svg, color="#4F7FD9"):
     return float(m[3]) - float(m[1]), float(m[4]) - float(m[2])
 
 
-@pytest.mark.parametrize("theta, phi, sx, sy", [(0, 0, 0, -1), (180, 0, 0, 1), (90, 0, 1, 0), (90, 180, -1, 0)])
+@pytest.mark.parametrize("theta, phi, sx, sy", [(0, 0, 0, -1), (180, 0, 0, 1), (90, 0, 1, 0), (90, 180, -1, 0),
+                                                (90, 90, 0, .3), (90, 270, 0, -.3)])
 def test_a_qubits_arrow_points_where_its_angles_say(theta, phi, sx, sy):
-    dx, dy = _arrow_tip(_prop("qubit", x=100, y=100, r=30, theta=theta, phi=phi))
-    assert (dx, dy) == (pytest.approx(30*sx, abs=.1), pytest.approx(30*sy, abs=.1))
+    dx, dy = _arrow_tip(_prop("qubit", x=100, y=100, r=40, theta=theta, phi=phi))
+    assert (dx, dy) == (pytest.approx(40*sx, abs=.1), pytest.approx(40*sy, abs=.1))   # phi 90 comes towards us
+
+
+def test_a_small_qubits_arrowhead_shrinks_with_it():
+    head = lambda svg: re.search(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+) L[^"]*Z" fill="#4F7FD9"', svg)
+    for r in (12, 30):
+        m = head(_prop("qubit", x=100, y=100, r=r, theta=0))
+        assert math.dist(map(float, m.groups()[:2]), map(float, m.groups()[2:])) == pytest.approx(min(9, .3*r), abs=.1)
 
 
 def _blocks(svg):
@@ -1455,12 +1491,16 @@ def test_each_block_carries_the_hash_of_the_one_before(blocks):
 
 def test_a_broken_chain_snaps_only_the_link_named():
     whole, broken = _prop("chain", blocks=4), _prop("chain", blocks=4, broken=2)
-    link = re.compile(r'<ellipse [^>]*fill="none" stroke="#8A929C"')
-    assert len(link.findall(whole)) == 3 and len(link.findall(broken)) == 2
+    link = re.compile(r'<ellipse cx="([-\d.]+)" [^>]*fill="none" stroke="#8A929C"')
+    assert len(link.findall(whole)) == 3
+    assert link.findall(broken) == [link.findall(whole)[0], link.findall(whole)[2]]   # links 1 and 3 stay whole
+    right_of_block_2 = float(_blocks(broken)[1]) + 64
+    assert f'd="M{right_of_block_2 - 4:.1f} ' in broken   # the snapped end starts at block 2
     assert _blocks(whole) == _blocks(broken) and _chips(whole) == _chips(broken)   # the blocks' hashes still match
 
 
-@pytest.mark.parametrize("kw, msg", [({"blocks": 0}, "blocks must be from 1 to 7"), ({"blocks": 8}, "from 1 to 7"),
+@pytest.mark.parametrize("kw, msg", [({"blocks": 1, "broken": 1}, "a single block has no link to break"),
+                                     ({"blocks": 0}, "blocks must be from 1 to 7"), ({"blocks": 8}, "from 1 to 7"),
                                      ({"blocks": 3, "broken": 3}, "from 1 to 2, or 0"), ({"broken": -1}, "or 0"),
                                      ({"blocks": 2.5}, "whole number"), ({"broken": True}, "whole number")])
 def test_a_chain_with_bad_counts_is_refused(kw, msg):
