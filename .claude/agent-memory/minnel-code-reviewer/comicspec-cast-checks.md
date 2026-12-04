@@ -1,0 +1,26 @@
+---
+name: comicspec-cast-checks
+description: Checks for branches that add shared cast files in comicspec: sheet cmp recipe, distinctness by stacked expression rows, card pose layering, unstated genders, private-notes overlap, real-name collisions, backlog cast items
+metadata:
+  type: project
+---
+
+Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 2026-12-05, feat/new-cast: Nuria, Priya, Alba; re-check the code's shape before trusting a detail).
+
+**Sheet matches the committed one.** `comicspec sheet cast/<n>.yaml -o <dir>/` writes HTML by default; pass `-o <scratch>/<n>.svg` to get SVG, then `cmp` with `examples/cast/<n>.svg`. PNGs re-rendered with the "look at a render" env (`rsvg-convert -w 1216`) were byte-identical to the committed ones on this machine. No test sheets every cast file, and the build command renders only `specs/*.yaml`, so a broken cast file is caught only by rendering its sheet.
+
+**Keys the figure draws.** Look keys are `figure()` kwargs (`style`, `fringe`, `glasses`, `skirt`, `hair`, `skin`, `iris`, `top`, `bottom`, ...); `sheet.CARD_KEYS` refuses unknown card keys. `hold` pairs come from `held.pairs`.
+
+**Distinct from the cast.** Crop each sheet's expression row (`-crop 1216x212+0+714`) and `-append` the new character beside the ones sharing its `style`. Same style, no fringe and near-equal hair hex (Priya #1A1412 vs Valeria #17110E, both long) read as one silhouette; only skin and a dark top separate them, which fails in greyscale, `degrade` and for colour-blind readers. Ask for a silhouette difference (fringe, glasses, style) first.
+
+**Card poses.** A `keys`/`handbag` in the far hand is in `HANGS`, so it draws in front of the near leg while the hand stays hidden behind it (by design since the held-objects branch): on a card it looks like keys floating on the thigh. Swinging the far arm back 18° didn't reveal the hand.
+
+**Genders the cast leaves unstated.** `cast/ren.yaml` and `cast/mika.yaml` say "Ren's look", "Mika's look" (no pronoun); Ren's comment uses "she" only for Claudia. A backlog line that groups Ren with Tom as men assigns a gender the cast avoids.
+
+**Private overlap.** No private cast file shared a hex value or name; hits for the new traits were all in `private/notes.md` (the user's own notes). Check overlap without printing: collect capitalised words near the hits and `grep -qw` each against the branch diff, printing only words already in the diff. Report file type, never content.
+
+**Real names.** A surname in a cast comment can collide with a real public person (Nuria Vidal, a Spanish film critic, from recollection). The existing cast carries first names only.
+
+**Backlog items for a cast member** (Don Anselmo). Check "for strip X in docs/roadmap.md" against the roadmap entries themselves: neither La bici (set at Plymouth) nor La granja named a fisherman. Body-shape presets: a preset equal to the default (`masculine` at bust/waist/hips 0) is a no-op unless a key it would change (shoulders) exists. Linear-algebra items: "eigenvectors stay on their line" holds only for real eigenvalues; rotations have none and a shear has one line.
+
+Related: [[comicspec-review-checks]], [[comicspec-backlog-checks]], [[comicspec-held-objects-checks]]
