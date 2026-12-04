@@ -1,0 +1,12 @@
+# Valeria: speaks Spanish. Her look; strips set her position and pose.
+style: long
+hair: "#17110E"
+skin: "#D9A57A"
+iris: "#3A2418"
+top: "#5A2236"
+bottom: "#24242A"
+card:
+  name: Valeria
+  blurb: Speaks Spanish. Introduces her friends to whatever she has just discovered.
+  pose: {yaw: 40, hyaw: 35, armA: [12, 0], armB: [-60, 40], eyes: happy, legA: [6, 0], legB: [-6, 0]}
+  background: {type: cafe}
