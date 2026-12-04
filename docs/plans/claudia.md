@@ -1,6 +1,6 @@
 # Plan: Claudia, an AI cast member   (approved 2026-12-04)
 
-**Status:** in progress — Stage 3 of 3
+**Status:** in progress — all stages built; review findings applied, awaiting merge
 
 ## Goal
 Add Claudia to the shared cast: an AI assistant drawn as a small mark on a device's screen or floating in the ether, who speaks in chat balloons and whose blunders look exactly like her answers.
@@ -24,7 +24,7 @@ Add Claudia to the shared cast: an AI assistant drawn as a small mark on a devic
 - [x] `docs/lettering.md`: chat balloons keep sentence case
 - Acceptance: tests for case, shape, family, tail and CSS; mutation check on case.
 
-## Stage 3 — her sheet, cast file and docs   [current]
+## Stage 3 — her sheet, cast file and docs   [done]
 - [x] AI sheets: card, four states, four devices — files: `src/comicspec/sheet.py`
 - [x] `cast/claudia.yaml`, `examples/cast/claudia.{svg,png}`, README cast line
 - [x] `docs/spec-format.md`, `CLAUDE.md`, `CHANGELOG.md`
@@ -36,6 +36,11 @@ Add Claudia to the shared cast: an AI assistant drawn as a small mark on a devic
 - 2026-12-04, Stage 1 — the AI docs in `docs/spec-format.md` and the changelog line landed with Stage 1, not Stage 3: each change carries its own docs and changelog line.
 - 2026-12-04, Stage 1 — the setting key is `device:`, not `on:`: YAML 1.1 reads a bare `on` key as the boolean true.
 - 2026-12-04, Stage 1 — tails aim at the mark itself on every device, not the screen's lower edge: a balloon above a laptop would otherwise aim through the screen, and tails stop at 55% anyway.
+
+- 2026-12-04, review — the review of `feat/comic-lettering..feat/claudia` at 72602c4 found no Critical issues. Its two Warnings are fixed: chat tails now leave from the straight part of an edge, clear of the rounded corners, and the spinner turns three times (3.6 s) instead of forever. Of its suggestions, AI members now refuse a person's keys, a figure-level `screen:` needs a phone, the sheet's page constants are named once, a cast file that isn't a mapping is an error, and CLAUDE.md and the README cover chat case, animation and AI sheets.
+- 2026-12-04 — added at the user's request after the plan: orange for Claudia, the thinking spinner, and a strip introducing her (built on this branch).
+
+Definition of Done record, at the tree of the review-fix commit: `.venv/bin/pytest -q` 237 passed; `.venv/bin/comicspec render specs/*.yaml -o out/` 6 pages; the six strip examples and the four human sheets byte-identical to their committed files; Claudia's sheet differs only in the spinner's `repeatCount`.
 
 ## Decisions
 - 2026-12-04 — chat font: Atkinson Hyperlegible Next (OFL 1.1, read from both files' name tables and its OFL.txt; no Reserved Font Name), chosen over Inter at a seventh of the size. Measured 0.437 em per character in sentence case; wrap width 0.48.

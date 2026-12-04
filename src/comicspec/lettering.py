@@ -126,13 +126,21 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     aim = target or offpanel
     if aim and (aim[0] != cx or aim[1] != cy):
         dx, dy = aim[0] - cx, aim[1] - cy
-        n = math.hypot(dx, dy); ux, uy = dx/n, dy/n
-        t = min(hx/abs(dx) if dx else math.inf, hy/abs(dy) if dy else math.inf)
-        ex, ey = cx + dx*t, cy + dy*t   # where the line to the target leaves the balloon
+        # the tail leaves through the top or bottom edge for a target above or below the balloon, through a side
+        # only for one level with it, and always from the straight part of that edge, clear of the rounded corners
+        if not y0 <= aim[1] <= y1:
+            sy = 1 if dy > 0 else -1
+            ex = min(max(cx + dx*hy/abs(dy), x0 + r + 8), x1 - r - 8) if x1 - x0 > 2*r + 16 else cx
+            ey = cy + sy*hy
+            base = [(ex - 7, ey - 6*sy), (ex + 7, ey - 6*sy)]   # along the edge, just inside it, under the fill
+        else:
+            sx = 1 if dx > 0 else -1
+            ex, ey = cx + sx*hx, cy
+            w = min(7, max(hy - r - 1, 2))
+            base = [(ex - 6*sx, ey - w), (ex - 6*sx, ey + w)]
         k = tail if target else 1.0
         tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
-        bx, by = ex - 6*ux, ey - 6*uy   # the base sits just inside, under the fill
-        tails.append(poly([(bx - 7*uy, by + 7*ux), (tipx, tipy), (bx + 7*uy, by - 7*ux)]))
+        tails.append(poly([base[0], (tipx, tipy), base[1]]))
     ytop = cy - th/2 + size*.95
     txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
     return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400)

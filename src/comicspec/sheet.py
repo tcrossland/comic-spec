@@ -17,6 +17,7 @@ SHEET_MOODS = (   # each a bundle of expression keys, drawn facing the reader
 )
 PAPER = {"type": "plain", "color": "#F7F3EA"}
 X, GROUND = 310, 425
+WIDTH, GUTTER = 1216, 14   # the page, and the gap between panels in a tier
 TALL = 240          # a standing figure at s=1, from the soles to the top of the hair, with a little headroom
 CARD_H, TURN_H, MOOD_H = 380, 300, 210
 
@@ -64,7 +65,7 @@ def _card_text(title, card):
 
 # AI cast members: each device's size in scene px (width, height) at s=1, standing on y; the ether is centred on y
 AI_BOX = {"phone": (34, 62), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)}
-AI_ROW_H, AI_PANEL_W = 230, (1216 - 3*14)/4
+AI_ROW_H, AI_PANEL_W = 230, (WIDTH - 3*GUTTER)/4
 
 
 def _ai_cam(pose, panel_w, panel_h, fill=.8):
@@ -82,7 +83,7 @@ def _ai_sheet(title, look, card):
     hero.setdefault("y", 250 if hero["device"] == "ether" else GROUND)
     states = [{**base, "x": X, "y": 250, "device": "ether", "state": st} for st in STATES]
     devices = [{**base, "x": X, "y": 250 if d == "ether" else GROUND, "device": d, "state": "answering"} for d in DEVICES]
-    card_w = (1216 - 14)*.42
+    card_w = (WIDTH - GUTTER)*.42
     panels = [
         {"camera": _ai_cam(hero, card_w, CARD_H, .7), "background": card.get("background", PAPER),
          "under": card.get("under", []), "figures": [{"who": "hero"}], "over": card.get("over", [])},
@@ -96,7 +97,7 @@ def _ai_sheet(title, look, card):
         "title": title,
         "subtitle": "Character sheet · card, states and devices",
         "alt": f"Character sheet for {title}, an AI: a card, its mark in four states, and the mark on four devices.",
-        "page": {"width": 1216, "tiers": [
+        "page": {"width": WIDTH, "gutter_x": GUTTER, "tiers": [
             {"h": CARD_H, "panels": [{"w": .42}, {"w": .58, "border": False}]},
             {"h": AI_ROW_H, "panels": four},
             {"h": AI_ROW_H, "panels": four},
@@ -108,6 +109,8 @@ def _ai_sheet(title, look, card):
 
 def sheet_spec(name, look):
     """The spec of a character sheet for the cast file `name` (its stem) whose contents are `look`."""
+    if not isinstance(look, dict):
+        raise ValueError(f"a cast file must be a mapping of keys, not {type(look).__name__}")
     card = card_of(look)
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
     if look.get("kind") == "ai":
@@ -129,7 +132,7 @@ def sheet_spec(name, look):
         "title": title,
         "subtitle": "Character sheet · card, turnaround and expressions",
         "alt": f"Character sheet for {title}: a card, the figure turned through six angles, and six expressions.",
-        "page": {"width": 1216, "tiers": [
+        "page": {"width": WIDTH, "gutter_x": GUTTER, "tiers": [
             {"h": CARD_H, "panels": [{"w": .42}, {"w": .58, "border": False}]},
             {"h": TURN_H, "panels": six},
             {"h": MOOD_H, "panels": six},

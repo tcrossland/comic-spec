@@ -15,8 +15,15 @@ SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
 _SEAT = {"phone": (0, -31, .62), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3), "ether": (0, 0, 1.6)}
 
 
+AI_KEYS = set(AI_DEF) | {"kind", "id"}
+
+
 def ai_checked(p):
-    """Refuse a `device` or `state` the renderer doesn't draw, rather than draw something else."""
+    """Refuse a key, `device` or `state` the renderer doesn't draw, rather than ignore it or draw something else.
+    A person's keys (`yaw`, `ground`, `degrade`, ...) mean nothing to a mark, so they are errors here."""
+    unknown = sorted(set(p) - AI_KEYS)
+    if unknown:
+        raise ValueError(f"an AI cast member has no {', '.join(unknown)}: use {', '.join(sorted(AI_KEYS))}")
     if p["device"] not in DEVICES:
         raise ValueError(f"device must be one of {', '.join(DEVICES)}, not {p['device']!r}")
     if p["state"] not in STATES:
@@ -39,10 +46,11 @@ def mark(state, colour, lc=INK):
 
 def spinner(colour, r=22, n=8):
     """A loading spinner around the mark: a ring of dots fading round the circle, so it reads as spinning on a
-    still page. Browsers also turn it with an SVG animation (no script); a PNG shows it still."""
+    still page. Browsers also turn it three times (3.6 s, under WCAG's 5 s limit for motion that can't be paused)
+    with an SVG animation (no script); a PNG shows it still."""
     dots = "".join(E("circle", cx=f(r*math.sin(2*math.pi*i/n)), cy=f(-r*math.cos(2*math.pi*i/n)), r=f(3.2 - 1.6*i/n),
                      fill=colour, opacity=f"{1 - .8*i/n:.2f}") for i in range(n))
-    turn = '<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="1.2s" repeatCount="indefinite"/>'
+    turn = '<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="1.2s" repeatCount="3"/>'
     return f'<g class="spinner">{dots}{turn}</g>'
 
 

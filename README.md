@@ -70,7 +70,7 @@ The SVG and HTML load their fonts from Google Fonts. For a PNG, render to SVG an
 PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
 ```
 
-Each character in `cast/` has a sheet: a card, a turnaround and six expressions. Render one with `comicspec sheet`:
+Each character in `cast/` has a sheet: a card, then a turnaround and six expressions (for an AI, its states and devices). Render one with `comicspec sheet`:
 
 ```bash
 .venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg

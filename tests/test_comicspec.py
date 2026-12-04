@@ -683,9 +683,9 @@ def test_an_ai_refuses_a_device_or_state_it_cannot_draw(key, value, allowed):
 
 
 @pytest.mark.parametrize("device", ["laptop", "ether"])
-def test_a_tail_for_an_ai_aims_at_its_mark(device, tmp_path):
-    fig = '[{who: claudia, device: %s, x: 310, y: 300}]' % device
-    svg = to_svg(yaml.safe_load(AI_SPEC % fig.replace("x: 310", "x: 380")))
+def test_a_tail_for_an_ai_aims_at_its_mark(device):
+    fig = '[{who: claudia, device: %s, x: 380, y: 300}]' % device
+    svg = to_svg(yaml.safe_load(AI_SPEC % fig))
     assert 'fill="#4F7FD9"' in svg and "#F6DCC0" not in svg   # drawn as a mark, with no skin anywhere
     assert _aims_at(svg, ai_voice({"device": device, "x": 380, "y": 300}))
 
@@ -779,3 +779,49 @@ def test_a_thinking_ai_has_a_spinner_and_no_other_state_does():
     opacities = [float(o) for o in re.findall(r'opacity="([\d.]+)"', spin)]
     assert len(opacities) == 8 and opacities == sorted(opacities, reverse=True)   # fading round the ring
     assert 'type="rotate"' in spin and "<script" not in svg
+
+
+def _in_rounded_rect(pt, shape):
+    """Is pt inside the chat balloon's rounded rectangle (corner radius 10), parsed from its path?"""
+    v = [float(n) for n in re.findall(r"-?[\d.]+", shape)]
+    x0, y0, x1, y1, r = v[0] - 10, v[1], v[8], v[17], 10   # M x0+r y0 H x1-r A r r 0 0 1 x1 y0+r V y1-r A r r 0 0 1 x1-r y1
+    x, y = pt
+    if not (x0 <= x <= x1 and y0 <= y <= y1):
+        return False
+    cx_, cy_ = min(max(x, x0 + r), x1 - r), min(max(y, y0 + r), y1 - r)
+    return math.dist((x, y), (cx_, cy_)) <= r
+
+
+@pytest.mark.parametrize("text", ["Hola.", "Of course. Here is your summary, with every figure checked twice."])
+def test_a_chat_tails_base_stays_inside_the_rounded_rectangle_whichever_way_it_points(text):
+    for deg in range(0, 360, 3):
+        for dist in (120, 260):
+            a = math.radians(deg)
+            b = balloon(text, 300, 200, 220, target=(300 + dist*math.cos(a), 200 + dist*math.sin(a)), kind="chat")
+            v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+            for pt in ((v[0], v[1]), (v[4], v[5])):
+                assert _in_rounded_rect(pt, b["shapes"][0]), (deg, dist, pt)
+
+
+def test_the_spinner_stops_within_five_seconds():
+    spin = re.search(r"<animateTransform[^>]*>", ai_figure(state="thinking")).group(0)
+    dur = float(re.search(r'dur="([\d.]+)s"', spin).group(1))
+    count = re.search(r'repeatCount="([^"]+)"', spin).group(1)
+    assert count != "indefinite" and dur*float(count) < 5
+
+
+def test_an_ai_refuses_a_persons_keys():
+    for key, value in (("ground", 425), ("yaw", 90), ("degrade", .5)):
+        with pytest.raises(ValueError, match=f"has no {key}"):
+            ai_figure(**{key: value})
+
+
+def test_screen_on_a_figure_without_a_phone_is_an_error():
+    spec = yaml.safe_load(AI_SPEC % "[{who: ana, hold: null, screen: claudia}]")
+    with pytest.raises(ValueError, match="needs the figure to hold a phone"):
+        to_svg(spec)
+
+
+def test_a_cast_file_that_is_not_a_mapping_is_an_error():
+    with pytest.raises(ValueError, match="mapping"):
+        sheet_spec("x", ["style", "long"])

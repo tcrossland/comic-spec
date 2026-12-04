@@ -66,6 +66,8 @@ def _pose(cast, fig):
         ai = cast.get(d["screen"])
         if not ai or ai.get("kind") != "ai":
             raise ValueError(f"screen: {d['screen']!r} is not an AI cast member (kind: ai)")
+        if "screen" in fig and not (d.get("hold") and d["hold"][0] == "phone"):   # a cast-level screen may wait
+            raise ValueError(f"screen: {d['screen']!r} needs the figure to hold a phone (hold: [phone, A])")
         d["screen_mark"] = ai.get("mark", "#4F7FD9")
     return d
 
