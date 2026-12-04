@@ -49,7 +49,7 @@ Named base poses. Each panel's figures start from a cast entry and override any 
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow` | |
 | `brows` | `neutral`, `up`, `angry`, `worried` | |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown` | |
-| `hold` | `[mug, A]`, `[glass, B]`, `null` | object in hand A or B |
+| `hold` | `[mug, A]`, `[glass, B]`, `[cigarette, A]`, `null` | object in hand A or B; a cigarette points the way the figure faces, with smoke rising off it |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 
 ## panels

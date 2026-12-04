@@ -189,6 +189,13 @@ def figure(**kw):
         kind, which = p["hold"]
         hx2, hy2 = hA if which == "A" else hB
         if kind == "mug": hold = P(f"M{f(hx2-7)} {f(hy2-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6) + P(f"M{f(hx2+7)} {f(hy2-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6)
+        if kind == "cigarette":  # between the fingers, pointing the way the figure faces, smoke rising off the ember
+            d = 1 if sY >= 0 else -1
+            stick = f"M{f(hx2+3*d)} {f(hy2-1)} L{f(hx2+17*d)} {f(hy2-6)}"
+            tx, ty = hx2 + 17*d, hy2 - 6
+            hold = (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
+                    + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
+                    + P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6"))
         if kind == "glass": hold = P(f"M{f(hx2-6)} {f(hy2-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6) + P(f"M{f(hx2-4)} {f(hy2-14)} h8", stroke="#D9A62B", sw=4, opacity=".7")
     upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + far_arms + torso + neck + hd_g + hd + "</g>" + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'

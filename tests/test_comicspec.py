@@ -64,3 +64,21 @@ def test_mouth_follows_head_yaw():
     left = mouth(dict(x=0, y=0, yaw=-60))
     right = mouth(dict(x=0, y=0, yaw=60))
     assert left[0] < 0 < right[0]
+
+
+@pytest.mark.parametrize("yaw", [60, -60])
+@pytest.mark.parametrize("hand", ["A", "B"])
+def test_cigarette_renders_with_ember_in_either_hand(yaw, hand):
+    svg = figure(yaw=yaw, hold=["cigarette", hand])
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert "#E0503A" in svg            # ember colour
+
+
+def test_cigarette_points_the_way_the_figure_faces():
+    def stick_dx(yaw):
+        root = ET.fromstring(f"<svg>{figure(yaw=yaw, hold=['cigarette', 'A'])}</svg>")
+        d = next(e.get("d") for e in root.iter("path") if e.get("stroke") == "#F4F1EC")
+        x0, x1 = (float(t.split()[0]) for t in d[1:].split(" L"))
+        return x1 - x0
+    assert stick_dx(60) > 0            # facing right: the lit end points right
+    assert stick_dx(-60) < 0           # facing left: it points left
