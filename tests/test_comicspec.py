@@ -317,3 +317,11 @@ def test_page_defines_each_degrade_filter_once():
 
 def test_background_degrade_zero_is_unchanged():
     assert to_svg(_degraded_spec(degrade=0)) == to_svg(_degraded_spec())
+
+
+@pytest.mark.parametrize("seed", range(1, 21))
+def test_wobbly_line_keeps_every_outline_round_its_fill(seed):
+    from comicspec.figure import _PAIR
+    for pose in (dict(yaw=30), dict(yaw=-40, skirt=True, hold=("cigarette", "A")), dict(pocket="both")):
+        pairs = re.findall(_PAIR, figure(line="wobbly", seed=seed, **pose))
+        assert pairs and all(float(p[2]) > float(p[4]) for p in pairs)

@@ -168,10 +168,24 @@ def reach(sh, target, L1=34, L2=32, out=-1):
     return best[1], best[2]
 
 
+# An outline drawn under a fill along the same path (limbs, skirt legs, the cigarette): the outline's width,
+# the fill's width, and what lies between.
+_PAIR = r'(<path d="([^"]+)"[^>]*?stroke-width=")([\d.]+)("[^>]*></path><path d="\2"[^>]*?stroke-width=")([\d.]+)'
+_WOBBLE = re.compile(_PAIR + r'|stroke-width="([\d.]+)"')
+
+
 def wobble(svg, seed):
-    """Hand-made line: vary each stroke width by up to about two fifths, repeatably for a given seed."""
+    """Hand-made line: vary each stroke width by up to about two fifths, repeatably for a given seed. An outline
+    and the fill drawn over it along the same path vary together, so the outline always shows round the fill."""
     rnd = random.Random(seed)
-    return re.sub(r'stroke-width="([\d.]+)"', lambda m: f'stroke-width="{float(m.group(1))*rnd.uniform(.6, 1.45):.2f}"', svg)
+    def one(m):
+        if m.group(1) is None:
+            return f'stroke-width="{float(m.group(6))*rnd.uniform(.6, 1.45):.2f}"'
+        out, fill = float(m.group(3)), float(m.group(5))
+        fill2 = fill*rnd.uniform(.75, 1.3)
+        out2 = fill2 + (out - fill)*rnd.uniform(.5, 1.6)
+        return f"{m.group(1)}{out2:.2f}{m.group(4)}{fill2:.2f}"
+    return _WOBBLE.sub(one, svg)
 
 
 def drift(p):
