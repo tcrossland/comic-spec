@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.1.1
-- [ ] Fonts in PNG renders: install or vendor Bangers, Fraunces and Kalam so `rsvg-convert` draws the real lettering (Google Fonts lists them as OFL; read each font's own licence file before vendoring) — fix — value: H, effort: L — why now: the README's example PNGs use fallback fonts, since rsvg can't load the `@import` and none of the three is installed.
 - [ ] CI: a GitHub Actions workflow that runs the tests and renders every spec on each push — chore — value: M, effort: L — why now: the repository is public with no checks.
 
 ### 0.2.0

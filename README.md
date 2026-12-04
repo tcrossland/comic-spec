@@ -6,6 +6,9 @@ Comic strips as data: a YAML spec of page layout, posable figures, cameras and l
 pip install -e ".[dev]"
 comicspec render specs/raccord.yaml -o out/raccord.html
 comicspec render specs/*.yaml -o out/          # several at once
+# a PNG with the bundled fonts (needs rsvg-convert, from librsvg)
+comicspec render specs/raccord.yaml -o out/raccord.svg
+PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
 pytest -q
 ```
 
@@ -39,4 +42,4 @@ Rendered versions are in `examples/`.
 
 ## Licence
 
-The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland.
+The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland. The fonts in `fonts/` (Bangers, Fraunces and Kalam) are under the [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt`.
