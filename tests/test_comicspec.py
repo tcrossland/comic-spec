@@ -1,3 +1,4 @@
+import json
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -191,6 +192,15 @@ def test_caption_width_and_height_can_be_panel_fractions():
     assert 85 < float(box.get("height")) <= 100
 
 
+def test_mismatched_eyes_go_left_then_right_as_the_reader_sees_them():
+    iris = "#ABCDEF"
+    def iris_x(eyes):
+        return [float(e.get("cx")) for e in ET.fromstring(f"<svg>{figure(eyes=eyes, iris=iris)}</svg>").iter("ellipse")
+                if e.get("fill") == iris]
+    assert [x < 0 for x in iris_x(["open", "closed"])] == [True]
+    assert [x > 0 for x in iris_x(["closed", "open"])] == [True]
+
+
 def test_each_eye_can_have_its_own_expression():
     iris = "#ABCDEF"
     assert figure(eyes="open", iris=iris).count(iris) == 2
@@ -263,9 +273,18 @@ def test_office_and_desk_render():
 
 
 # ---------------- degrade ----------------
-def test_degrade_zero_draws_the_figure_unchanged():
-    pose = dict(x=300, y=330, yaw=30, style="spiky", glasses=True)
-    assert figure(**pose, degrade=0) == figure(**pose)
+GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").read_text(encoding="utf-8"))
+
+
+def _tupled(pose):
+    return {k: tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
+
+
+@pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
+def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
+    pose = _tupled(case["pose"])
+    assert figure(**pose) == case["svg"]
+    assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
 
 
 def test_degrade_refers_to_a_figure_filter_by_value():
@@ -315,8 +334,15 @@ def test_page_defines_each_degrade_filter_once():
     assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
 
 
-def test_background_degrade_zero_is_unchanged():
-    assert to_svg(_degraded_spec(degrade=0)) == to_svg(_degraded_spec())
+@pytest.mark.parametrize("name", sorted(GOLDEN["backgrounds"]))
+def test_backgrounds_draw_as_on_main_at_degrade_zero(name):
+    from comicspec.spec import _background
+    assert _background({"type": name, "degrade": 0}) == _background(name) == GOLDEN["backgrounds"][name]
+
+
+def test_props_draw_as_on_main_at_degrade_zero():
+    from comicspec.spec import _props
+    assert _props([{"type": "table", "degrade": 0}]) == GOLDEN["props"]["table"]
 
 
 @pytest.mark.parametrize("seed", range(1, 21))
