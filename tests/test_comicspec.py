@@ -412,3 +412,13 @@ def test_emphasis_survives_a_line_break_inside_it():
     svg = letter(balloon("aaaa *not that* bbbb", 300, 100, maxw=60))
     assert "*" not in svg
     assert re.findall(r'<tspan font-style="italic" font-weight="700">([^<]+)</tspan>', svg) == ["NOT", "THAT"]
+
+
+@pytest.mark.parametrize("text, maxc", [("WHAT THE #@*%!", 30), ("OH NO, WHAT THE #@*%! IS THAT", 12), ("8 * 3", 30)])
+def test_a_lone_asterisk_is_literal(text, maxc):
+    lines = wrap(text, maxc)
+    assert " ".join(lines) == text
+
+
+def test_emphasis_after_punctuation_survives_a_line_break():
+    assert wrap("IT'S JUST A BIT...*VERY HUMAN*.", 16) == ["IT'S JUST A", "BIT...*VERY*", "*HUMAN*."]

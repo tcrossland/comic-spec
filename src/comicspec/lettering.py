@@ -23,9 +23,22 @@ def wrap(text, maxc):
     out, open_ = [], False   # *emphasis* broken across a line end is closed there and reopened on the next line
     for l in lines:
         l = "*" + l if open_ else l
-        open_ = l.count("*") % 2 == 1
+        open_ = emphasis_open(l)
         out.append(l + "*" if open_ else l)
     return out
+
+
+def emphasis_open(line):
+    """Is *emphasis* still open at the end of `line`? An asterisk before a word opens it and one after a word
+    closes it; one between two non-letters (the `*` of a `#@*%!` grawlix) is literal and changes nothing."""
+    open_ = False
+    for i, c in enumerate(line):
+        if c != "*": continue
+        before = i > 0 and line[i-1].isalnum()
+        after = i + 1 < len(line) and line[i+1].isalnum()
+        if after and not before: open_ = True
+        elif before and not after: open_ = False
+    return open_
 
 def tspans(line, x, y, size, anchor="middle"):
     out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
