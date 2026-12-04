@@ -1,9 +1,9 @@
 - [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, yaw cuts in head(), SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
-- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props and code, shared deliverables, roadmap "needs nothing new", private overlap, sacred texts, balloon kinds and fonts
+- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, balloons, BIP-39 claims
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, validation of new values, byte-identical refactors
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
-- [comicspec scene checks](comicspec-scene-checks.md) — new backgrounds: sliver segments, offsets past their end, f() opacity rounding, SMIL, backlog line on ship
+- [comicspec scene checks](comicspec-scene-checks.md) — new backgrounds: slivers, f() and _op opacity, SMIL, second views (depth order, colour-only tests), backlog line on ship
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth vs far arm, hanging layer, pocket/phone refusals, scratch mutation runs, wobble
