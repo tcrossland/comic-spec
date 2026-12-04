@@ -11,7 +11,9 @@ Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 
 
 **Keys the figure draws.** Look keys are `figure()` kwargs (`style`, `fringe`, `glasses`, `skirt`, `hair`, `skin`, `iris`, `top`, `bottom`, ...); `sheet.CARD_KEYS` refuses unknown card keys. `hold` pairs come from `held.pairs`.
 
-**Distinct from the cast.** Crop each sheet's expression row (`-crop 1216x212+0+714`) and `-append` the new character beside the ones sharing its `style`. Same style, no fringe and near-equal hair hex (Priya #1A1412 vs Valeria #17110E, both long) read as one silhouette; only skin and a dark top separate them, which fails in greyscale, `degrade` and for colour-blind readers. Ask for a silhouette difference (fringe, glasses, style) first.
+**Distinct from the cast.** Crop each sheet's expression row (`-crop 1216x212+0+714`) and `-append` the new character beside the ones sharing its `style`. Same style, no fringe and near-equal hair hex (Priya #1A1412 vs Valeria #17110E, both long) read as one silhouette; only skin and a dark top separate them, which fails in greyscale, `degrade` and for colour-blind readers. Ask for a silhouette difference (fringe, glasses, style) first. Also stack `-colorspace Gray` to check tops by luminance.
+
+**Fringe hides brows** (checked 2026-12-05, `figure.head`): `face()` draws before the cap and bangs; with `fringe` the bangs reach -.02R, over the brows at -.2R (`brows: up` at -.34R sits under the cap). On blond hair (Alba) the brows show between spikes; on black hair (Priya after the fix) angry, worried and the card's `up` brows vanish. Before suggesting `fringe` as a differentiator, zoom the expression row (`-crop 620x150+410+40` of the row, `-resize 160%`) for brows.
 
 **Card poses.** A `keys`/`handbag` in the far hand is in `HANGS`, so it draws in front of the near leg while the hand stays hidden behind it (by design since the held-objects branch): on a card it looks like keys floating on the thigh. Swinging the far arm back 18° didn't reveal the hand.
 
