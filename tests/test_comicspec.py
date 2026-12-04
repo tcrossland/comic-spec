@@ -342,6 +342,12 @@ def test_mono_cafe_uses_only_ink_white_and_screentone():
     assert "url(#t2)" in paints and INK in paints
 
 
+def test_cafe_clock_can_be_left_off():
+    from comicspec.scenes import cafe
+    assert 'cx="520" cy="190"' in cafe()
+    assert 'cx="520" cy="190"' not in cafe(clock=False) and "M520 190" not in cafe(clock=False)
+
+
 @pytest.mark.parametrize("key", ["plant", "wall", "awning"])
 def test_mono_cafe_refuses_a_colour_it_would_ignore(key):
     from comicspec.scenes import cafe

@@ -26,9 +26,10 @@ PATTERNS = (
 
 
 # ---------------- backgrounds ----------------
-def cafe(stripes=12, hour=4, minute=0, plant=None, wall=None, awning=None, mono=False):
+def cafe(stripes=12, hour=4, minute=0, plant=None, wall=None, awning=None, mono=False, clock=True):
     """A café wall with a striped awning, a window, a clock and a potted plant. mono: black and white with
-    screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it."""
+    screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it.
+    clock: false leaves the clock off the wall, for a panel where it would sit on someone's head."""
     given = [k for k, v in (("plant", plant), ("wall", wall), ("awning", awning)) if v is not None]
     if mono and given:
         raise ValueError(f"a mono café sets its own colours: drop {', '.join(given)}")
@@ -46,10 +47,11 @@ def cafe(stripes=12, hour=4, minute=0, plant=None, wall=None, awning=None, mono=
                                         for i in range(stripes)), sw=2))
     s.append(E("rect", x=40, y=170, width=130, height=150, fill=glass, stroke=INK, stroke_width=2.2)
              + P("M105 170 V320 M40 245 H170", sw=1.8))
-    s.append(E("circle", cx=520, cy=190, r=22, fill="#fff", stroke=INK, stroke_width=2.2))
-    ha, ma = (hour % 12) * 30 + minute * .5, minute * 6
-    s.append(P(f"M520 190 L{f(520 + 12 * sn(ha))} {f(190 - 12 * cs(ha))} "
-               f"M520 190 L{f(520 + 17 * sn(ma))} {f(190 - 17 * cs(ma))}", sw=2))
+    if clock:
+        s.append(E("circle", cx=520, cy=190, r=22, fill="#fff", stroke=INK, stroke_width=2.2))
+        ha, ma = (hour % 12) * 30 + minute * .5, minute * 6
+        s.append(P(f"M520 190 L{f(520 + 12 * sn(ha))} {f(190 - 12 * cs(ha))} "
+                   f"M520 190 L{f(520 + 17 * sn(ma))} {f(190 - 17 * cs(ma))}", sw=2))
     s.append(E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill=floor)
              + E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="url(#tn)")
              + P(f"M-200 {GROUND} H{SW + 200}", sw=2.2))
