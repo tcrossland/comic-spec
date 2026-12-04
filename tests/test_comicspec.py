@@ -287,6 +287,14 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
 
 
+DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
+
+
+@pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
+def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
+    assert figure(**_tupled(case["pose"])) == case["svg"]
+
+
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
                                        (85, "front"), (90, "front"), (-90, "front"), (135, "front"), (180, "front")])
 def test_pony_tie_shows_only_from_near_profile_round_to_the_back(yaw, side):
@@ -1004,7 +1012,8 @@ def test_held_refuses_a_figure_without_a_phone():
 
 
 # ---------------- cephalopods ----------------
-from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
+from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, _roots, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
+from comicspec.figure import R  # noqa: E402
 from comicspec.held import HELD  # noqa: E402
 from comicspec.figure import DEF, face, head  # noqa: E402
 from comicspec.geometry import shade  # noqa: E402
@@ -1065,8 +1074,8 @@ def test_posing_an_arm_moves_it_and_what_it_holds():
     def tip(arms):
         x, y = next(a for a in _arms(ceph_checked({**CEPH_DEF, "arms": arms})) if a["k"] == 5)["pts"][-2]
         return x, y, HELD["mug"](x, y, 1 if x >= 0 else -1, CEPH_DEF["lc"], None)
-    rx, ry, rest = tip({})
-    ux, uy, raised = tip({5: [150, 20]})
+    _, ry, rest = tip({})
+    _, uy, raised = tip({5: [150, 20]})
     assert rest in cephalopod(hold=["mug", 5]) and raised in cephalopod(hold=["mug", 5], arms={5: [150, 20]})
     assert uy < ry - 60   # up, with the arm
 
@@ -1074,10 +1083,34 @@ def test_posing_an_arm_moves_it_and_what_it_holds():
 def test_arms_take_a_length_and_numbers_from_yaml_or_json():
     short, long = (bounds({"arms": {4: [0, 0, k], "5": [0, 0, k]}, "y": 0}) for k in (.5, 2))
     assert long[3] > short[3] + 100
+    tip = lambda arms: next(a for a in _arms(ceph_checked({**CEPH_DEF, "arms": arms})) if a["k"] == 5)["pts"][-1]
+    assert tip({"5": [150, 0]}) == tip({5: [150, 0]}) != tip({})   # "5" from JSON poses arm 5 itself
+    with pytest.raises(ValueError, match="posed twice"):
+        cephalopod(arms={5: [0, 0], "5": [10, 0]})
+
+
+def test_arms_are_numbered_as_documented():
+    arms = {a["k"]: a for a in _arms(ceph_checked(dict(CEPH_DEF, species="squid")))}
+    root = lambda k: arms[k]["pts"][0]
+    assert root(1)[0] < 0 and arms[1]["z"] < 0 and root(8)[0] > 0 and arms[8]["z"] < 0   # the back pair, reader's left first
+    assert sorted(range(1, 9), key=lambda k: arms[k]["z"])[-2:] in ([4, 5], [5, 4])   # the front pair
+    assert all(root(k)[0] < 0 for k in (1, 2, 3, 4)) and all(root(k)[0] > 0 for k in (5, 6, 7, 8))
+    assert [arms[k]["z"] for k in (1, 2, 3, 4)] == sorted(arms[k]["z"] for k in (1, 2, 3, 4))   # back to front on the left
+    assert [arms[k]["z"] for k in (5, 6, 7, 8)] == sorted((arms[k]["z"] for k in (5, 6, 7, 8)), reverse=True)
+    phi = {k: a for k, a, _ in _roots("squid", 0)}
+    assert phi[3] < phi[9] < phi[4] and phi[5] < phi[10] < phi[6]   # the tentacles between 3 and 4, and 5 and 6
+
+
+def test_resting_arms_curl_outwards():
+    for a in _arms(ceph_checked(dict(CEPH_DEF))):
+        (x0, _), (xm, _), (xt, _) = a["pts"][0], a["pts"][len(a["pts"])//2], a["pts"][-1]
+        if abs(x0) > 3:   # not the arms that leave straight down the middle
+            assert abs(xt - xm) > 0 and (xt - xm)*x0 > 0   # the tip carries on away from the middle
 
 
 def test_a_squid_and_a_cuttlefish_have_tentacles_nine_and_ten():
     for species in ("squid", "cuttlefish"):
+        assert arm_count(species) == 10 and [k for k, _, t in _roots(species, 0) if t] == [9, 10]
         cephalopod(species=species, arms={9: [-120, 0], 10: [120, 0]}, hold=[["mug", 9], ["glass", 10]])
     with pytest.raises(ValueError, match="numbered 1 to 8"):
         cephalopod(species="octopus", arms={9: [0, 0]})
@@ -1120,6 +1153,24 @@ def test_a_tail_for_a_cephalopod_aims_at_its_mouth(pose):
     assert _aims_at(svg, ceph_voice({"x": 330, "y": 330, "yaw": 30, **pose}))
 
 
+def _drawn_mouth(**pose):
+    """The centre of the smile drawn on the mantle, in scene coordinates, read from the SVG and its transforms."""
+    svg = cephalopod(**pose)
+    x, y, s = map(float, re.match(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
+    tilt = float(re.search(r'<g transform="rotate\((-?[\d.]+) 0 0\)">', svg).group(1))
+    fy, k = map(float, re.search(r'<g transform="translate\(0 (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
+    mx, my = map(float, re.search(r'Q(-?[\d.]+) (-?[\d.]+) -?[\d.]+ -?[\d.]+" fill="none" stroke="#1E1A16" stroke-width="1.7"', svg).groups())
+    lx, ly = k*mx, fy + k*(my - 3)   # the smile's control point sits 3 below its ends
+    a = math.radians(tilt)
+    return x + s*(lx*math.cos(a) - ly*math.sin(a)), y + s*(lx*math.sin(a) + ly*math.cos(a))
+
+
+@pytest.mark.parametrize("pose", [dict(), dict(tilt=20), dict(tilt=-20, yaw=60), dict(yaw=-60, s=1.3, tilt=12),
+                                  dict(species="squid", tilt=-15), dict(species="cuttlefish", yaw=40, tilt=20)])
+def test_the_voice_is_the_mouth_as_drawn(pose):
+    assert ceph_voice(pose) == pytest.approx(_drawn_mouth(**pose), abs=.6)
+
+
 def test_the_mouth_moves_with_yaw_and_tilt():
     assert ceph_voice({"yaw": 0})[0] == pytest.approx(310)
     assert ceph_voice({"yaw": 60})[0] > 330 and ceph_voice({"yaw": -60})[0] < 290
@@ -1139,8 +1190,30 @@ def test_a_cephalopod_holds_a_phone_in_any_arm_but_shows_no_ai_on_it():
 
 
 def test_kind_names_cephalopod_among_the_kinds():
-    with pytest.raises(ValueError, match="ai or cephalopod"):
-        to_svg(yaml.safe_load(CEPH_SPEC % "[{who: olga, kind: robot}]"))
+    for kind in ("robot", "[ai]"):
+        with pytest.raises(ValueError, match="ai or cephalopod"):
+            to_svg(yaml.safe_load(CEPH_SPEC % ("[{who: olga, kind: %s}]" % kind)))
+
+
+@pytest.mark.parametrize("species", SPECIES)
+def test_side_on_the_mantle_reaches_past_the_face(species):
+    svg = cephalopod(species=species, yaw=90)
+    body = re.findall(r'<path d="(M[^"]*Z)" fill="%s" stroke="#1E1A16" stroke-width="2"' % SPECIES[species]["skin"], svg)[-1]
+    edge = max(float(x) for x in re.findall(r"(-?[\d.]+) -?[\d.]+", body))
+    assert edge > ceph_voice({"species": species, "yaw": 90, "x": 0, "y": 0})[0] + 2   # the mouth sits inside
+
+
+def test_an_object_in_a_far_arm_stays_behind_the_mantle():
+    svg = cephalopod(arms={1: [165, 10, 1.1]}, hold=["phone", 1])
+    assert svg.index('fill="#9FD3F0"') < svg.index('stroke-width="2"')   # the phone's screen, then the mantle
+    near = cephalopod(hold=["phone", 4])
+    assert near.index('fill="#9FD3F0"') > near.index('stroke-width="2"')
+
+
+def test_bounds_hold_a_tilted_mantle():
+    upright = bounds({"species": "squid"})
+    right, left = bounds({"species": "squid", "tilt": 35}), bounds({"species": "squid", "tilt": -35})
+    assert right[2] > upright[2] + 60 and left[0] < upright[0] - 60   # the tall mantle swings over to the side
 
 
 @pytest.mark.parametrize("species", SPECIES)
@@ -1152,6 +1225,21 @@ def test_a_cephalopod_sheet_has_a_card_a_turnaround_and_six_moods(species):
     svg = to_svg(spec)
     ET.fromstring(svg)
     assert "#F6DCC0" not in svg and SPECIES[species]["skin"] in svg   # no person's skin; the species' own
+
+
+def test_a_cephalopods_moods_are_framed_for_its_scale():
+    from comicspec.sheet import MOOD_H, _ceph_face_cam
+    from comicspec.cephalopod import face_at
+    for s in (1, 1.5):
+        cx, cy, k = _ceph_face_cam({"species": "octopus", "x": 310, "ground": 425, "s": s}, MOOD_H)
+        assert 135*s*k == pytest.approx(.9*MOOD_H, rel=.01)   # the same share of the panel whatever the scale
+        fx, fy = face_at({"species": "octopus", "x": 310, "ground": 425, "s": s})
+        assert abs(fy - cy)*k < MOOD_H/4
+
+
+def test_a_cephalopod_sheet_keeps_the_cast_files_ground():
+    spec = sheet_spec("olga", {"kind": "cephalopod", "ground": 400})
+    assert spec["cast"]["rest"]["ground"] == 400 and spec["cast"]["hero"]["ground"] == 400
 
 
 def test_a_cephalopod_sheet_frames_the_whole_animal():

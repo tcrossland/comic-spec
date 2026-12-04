@@ -52,6 +52,8 @@ def ceph_checked(p):
         num = int(k) if isinstance(k, str) and k.isdigit() else k
         if isinstance(num, bool) or not isinstance(num, int) or not 1 <= num <= n:
             raise ValueError(f"arms: a {p['species']} has arms numbered 1 to {n}, not {k!r}")
+        if num in poses:
+            raise ValueError(f"arms: arm {num} is posed twice")
         if not (isinstance(v, (list, tuple)) and len(v) in (2, 3)
                 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)):
             raise ValueError(f"arms: arm {num} takes [angle, curl] or [angle, curl, length], not {v!r}")
@@ -182,9 +184,14 @@ def cephalopod(**kw):
     p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
     col = p["skin"] or sp["skin"]
+    holds = dict((n, obj) for obj, n in pairs(p["hold"], arms=arm_count(p["species"])))
+    def with_held(a, near):   # each arm, then what it holds, so a far arm's object stays behind the mantle
+        x, y = a["pts"][-2]
+        obj = HELD[holds[a["k"]]](x, y, 1 if x >= 0 else -1, lc, None) if a["k"] in holds else ""
+        return _draw_arm(a, col if near else shade(col), lc, near) + obj
     arms = sorted(_arms(p), key=lambda a: a["z"])
-    far = "".join(_draw_arm(a, shade(col), lc, False) for a in arms if a["z"] < 0)
-    near = "".join(_draw_arm(a, col, lc, True) for a in arms if a["z"] >= 0)
+    far = "".join(with_held(a, False) for a in arms if a["z"] < 0)
+    near = "".join(with_held(a, True) for a in arms if a["z"] >= 0)
     behind, body = _mantle(p["species"], H, col, lc)
     fy, k = sp["face"]
     look = ""
@@ -194,10 +201,7 @@ def cephalopod(**kw):
         sx = 34*(-1 if sn(H) > 0 else 1)
         look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)
     mantle = f'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>'
-    tips = {a["k"]: a["pts"][-2] for a in arms}
-    held = "".join(HELD[obj](tips[n][0], tips[n][1], 1 if tips[n][0] >= 0 else -1, lc, None)
-                   for obj, n in pairs(p["hold"], arms=arm_count(p["species"])))
-    body = far + mantle + near + held
+    body = far + mantle + near
     if p["line"] == "wobbly":
         body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
     return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
@@ -211,8 +215,10 @@ def bounds(p):
     """The box (x0, y0, x1, y1) in scene coordinates that holds the mantle and every arm, for framing a camera."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
     w, h = MANTLE_BOX[q["species"]]
-    xs = [x for a in _arms(q) for x, _ in a["pts"]] + [-w, w]
-    ys = [y for a in _arms(q) for _, y in a["pts"]] + [-h]
+    t = math.radians(q["tilt"])   # the mantle's corners, rolled with it
+    box = [(x*math.cos(t) - y*math.sin(t), x*math.sin(t) + y*math.cos(t)) for x, y in ((-w, 0), (w, 0), (-w, -h), (w, -h))]
+    xs = [x for a in _arms(q) for x, _ in a["pts"]] + [x for x, _ in box]
+    ys = [y for a in _arms(q) for _, y in a["pts"]] + [y for _, y in box]
     s = q["s"]
     return (q["x"] + s*min(xs), q["y"] + s*min(ys), q["x"] + s*max(xs), q["y"] + s*max(ys))
 

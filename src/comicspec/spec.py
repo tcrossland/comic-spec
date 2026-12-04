@@ -82,7 +82,7 @@ KINDS = {None: (figure, mouth), "ai": (ai_figure, ai_voice), "cephalopod": (ceph
 def _kind(pose):
     """What draws a cast member and finds its voice: a person (no `kind`), an AI or a cephalopod."""
     kind = pose.get("kind")
-    if kind not in KINDS:
+    if not isinstance(kind, (str, type(None))) or kind not in KINDS:
         raise ValueError(f"kind must be ai or cephalopod, or left out for a person, not {kind!r}")
     return KINDS[kind]
 

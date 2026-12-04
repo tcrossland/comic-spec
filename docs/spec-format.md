@@ -104,7 +104,7 @@ A cast entry with `kind: cephalopod` is an octopus, a squid or a cuttlefish: a m
 cast:
   olga: {kind: cephalopod, species: octopus, x: 310, ground: 425}
 panels:
-  - figures: [{who: olga, yaw: 30, arms: {4: [70, -30], 5: [-70, 30]}, hold: [[keyboard, 4], [mug, 5]]}]
+  - figures: [{who: olga, yaw: 30, arms: {4: [-70, 30], 5: [70, -30]}, hold: [[mug, 4], [keyboard, 5]]}]
 ```
 
 | key | values | notes |
@@ -118,10 +118,10 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or a list of them | any object a person can hold, at the tip of arm `n`, one per arm. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `blush`, `glasses`, `sweat` | as for a person | drawn larger, on the mantle; there is no nose |
+| `eyes`, `brows`, `mouth`, `blush`, `glasses`, `sweat` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on |
 | `line`, `seed` | as for a person | |
 
-A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish) and a hand given as a letter.
+A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
 
 ### Character sheets and `card:`
 
@@ -134,7 +134,7 @@ A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `de
 
 An AI cast member (`kind: ai`) gets a sheet of its own: the card, its mark in each `state` in the ether, and the mark on each `device`. Its `card.pose` takes `device`, `state`, `x` and `y` (default: a laptop standing on y 425).
 
-A cephalopod (`kind: cephalopod`) gets the same three rows as a person: the card, the cephalopod turned through the six angles, and the six expressions on its mantle. Its `card.pose` takes the cephalopod's keys (default: yaw 30, standing on y 425), and each panel is framed to hold its mantle and every arm.
+A cephalopod (`kind: cephalopod`) gets the same three rows as a person: the card, the cephalopod turned through the six angles, and the six expressions on its mantle. Its `card.pose` takes the cephalopod's keys (default: yaw 30, standing on y 425 or the cast file's own `ground`), and each panel is framed to hold its mantle and every arm.
 
 A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
 
