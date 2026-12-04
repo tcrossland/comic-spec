@@ -26,6 +26,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
+- `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
@@ -38,6 +39,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - **Near vs far arm.** Facing right (yaw > 0), arm A is the near arm; facing left, arm B is. A raised near arm crosses the face. To raise a hand above the head, raise the far arm.
 - **Scene space** is about 620 × 460 with the ground at y = 425 and hips at y ≈ 330. Panels never draw scene coordinates directly; they frame the scene with `camera: [cx, cy, zoom]`.
 - **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Do not "fix" these into prose punctuation.
+- **Claudia** (`cast/claudia.yaml`, an AI) never signals a blunder: no sweat, wobble or pause. Her mistakes come in the same calm chat balloon as her answers, and the reader has to catch them.
 - **Language.** Strips mix Spanish and English freely; keep each character's lines in the language they speak. British spelling in English.
 - **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels.
 - **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. Fonts are Google Fonts loaded by URL.

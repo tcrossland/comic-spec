@@ -111,7 +111,7 @@ A 3×3 grid in which each panel is a slightly worse copy of the last, until the 
 
 ### Cast
 
-The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png) and [Mika](examples/cast/mika.png).
+The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), and [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen.
 
 ![Character sheet for Lucía: a card of her holding a phone in a café, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/lucia.png)
 

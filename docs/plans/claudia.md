@@ -25,9 +25,9 @@ Add Claudia to the shared cast: an AI assistant drawn as a small mark on a devic
 - Acceptance: tests for case, shape, family, tail and CSS; mutation check on case.
 
 ## Stage 3 — her sheet, cast file and docs   [current]
-- [ ] AI sheets: card, four states, four devices — files: `src/comicspec/sheet.py`
-- [ ] `cast/claudia.yaml`, `examples/cast/claudia.{svg,png}`, README cast line
-- [ ] `docs/spec-format.md`, `CLAUDE.md`, `CHANGELOG.md`
+- [x] AI sheets: card, four states, four devices — files: `src/comicspec/sheet.py`
+- [x] `cast/claudia.yaml`, `examples/cast/claudia.{svg,png}`, README cast line
+- [x] `docs/spec-format.md`, `CLAUDE.md`, `CHANGELOG.md`
 - Acceptance: Definition of Done, including the review on the final branch diff.
 
 ---
