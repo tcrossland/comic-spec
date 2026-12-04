@@ -25,6 +25,7 @@ pytest -q
 - `specs/detras.yaml`: *Detrás de cámaras / Behind the Scenes*. The characters gain the ability to rotate and discover they are cardboard cut-outs.
 - `specs/prompts.yaml`: *Prompt Engineering / Ingeniería de prompts*. The caption is an image prompt that grows every panel until it fills the frame, while the woman it describes shrinks into a corner.
 - `specs/portfolio.yaml`: *El portafolio / The Portfolio*. An illustrator, the only figure drawn in wobbly hand-made line, is told at an interview that her work looks a bit too human.
+- `specs/bucle.yaml`: *Bucle / Feedback Loop*. A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently.
 
 Rendered versions are in `examples/`.
 

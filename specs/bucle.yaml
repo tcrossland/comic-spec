@@ -1,0 +1,87 @@
+# Bucle / Feedback Loop — anime, colour. A strict 3×3 grid; each panel is a copy of the one before, a little
+# worse. `degrade` rises by 0.125 a panel on the figures, the background and the table; the lettering stays crisp.
+title: Bucle / Feedback Loop
+subtitle: Anime · strict 3×3 grid, each panel a worse copy
+lang: es
+alt: Lucía and Tom talk at a café about AI models trained on their own output. Across nine identical panels they and the café degrade into smooth blobs while their dialogue stays perfectly fluent.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 16
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - {h: 340, panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]}
+    - {h: 340, panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]}
+    - {h: 340, panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]}
+
+cast:
+  lucia: {from: lucia, x: 250, y: 330, yaw: 50, hyaw: 45, seed: 1, armA: [55, 45], armB: [-8, 0], legA: [6, 0],
+          legB: [-6, 0]}
+  tom: {from: tom, x: 372, y: 330, yaw: -50, hyaw: -45, seed: 2, armB: [-55, -45], armA: [8, 0], legA: [6, 0],
+        legB: [-6, 0], hold: [mug, B]}
+
+panels:
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.0}
+    figures: [{who: lucia, degrade: 0.0}, {who: tom, degrade: 0.0}]
+    over: [{type: table, x: 311, degrade: 0.0}]
+    balloons:
+      - {text: "¿Viste? Entrenaron el modelo nuevo con imágenes del anterior.", at: [0.36, 0.14], width: 205, speaker: lucia, size: 12.5}
+      - {text: "Clever. Free data.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.125}
+    figures: [{who: lucia, degrade: 0.125}, {who: tom, degrade: 0.125}]
+    over: [{type: table, x: 311, degrade: 0.125}]
+    balloons:
+      - {text: "And that one was trained on the one before.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "Y así hasta el original.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.25}
+    figures: [{who: lucia, degrade: 0.25}, {who: tom, degrade: 0.25}]
+    over: [{type: table, x: 311, degrade: 0.25}]
+    balloons:
+      - {text: "Dicen que cada copia sale un poquito peor.", at: [0.31, 0.13], width: 175, speaker: lucia, size: 12.5}
+      - {text: "Rubbish. Detail is overrated.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.375}
+    figures: [{who: lucia, degrade: 0.375}, {who: tom, degrade: 0.375}]
+    over: [{type: table, x: 311, degrade: 0.375}]
+    balloons:
+      - {text: "Look at us. Same as ever.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "Idénticos.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.5}
+    figures: [{who: lucia, degrade: 0.5}, {who: tom, degrade: 0.5}]
+    over: [{type: table, x: 311, degrade: 0.5}]
+    balloons:
+      - {text: "*Honestly*, the conversation's never been better.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.625}
+    figures: [{who: lucia, degrade: 0.625}, {who: tom, degrade: 0.625}]
+    over: [{type: table, x: 311, degrade: 0.625}]
+    balloons:
+      - {text: "Tienes razón. Fluye.", at: [0.31, 0.13], width: 170, speaker: lucia, size: 12.5}
+      - {text: "Effortless.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.75}
+    figures: [{who: lucia, degrade: 0.75}, {who: tom, degrade: 0.75}]
+    over: [{type: table, x: 311, degrade: 0.75}]
+    balloons:
+      - {text: "No friction at all.", at: [0.69, 0.13], width: 170, speaker: tom, size: 12.5}
+      - {text: "Ninguna aspereza.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 0.875}
+    figures: [{who: lucia, degrade: 0.875}, {who: tom, degrade: 0.875}]
+    over: [{type: table, x: 311, degrade: 0.875}]
+    balloons:
+      - {text: "Totalmente pulido.", at: [0.31, 0.13], width: 170, speaker: lucia, size: 12.5}
+      - {text: "Smooth.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
+  - camera: [311, 172, 0.82]
+    background: {type: cafe, degrade: 1.0}
+    figures: [{who: lucia, degrade: 1.0}, {who: tom, degrade: 1.0}]
+    over: [{type: table, x: 311, degrade: 1.0}]
+    balloons:
+      - {text: "I think we've finally found our style.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "Inconfundible.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}

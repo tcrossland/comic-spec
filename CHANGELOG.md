@@ -18,6 +18,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Figures: `line: wobbly` for hand-made line (with `seed`), `pocket` to put a hand in a pocket, and mismatched eyes with `eyes: [left, right]`.
 - An `office` background, and `desk` and `page` props (a sheet with a figure drawn on it).
 - `degrade: 0..1` on figures, backgrounds and props: each step draws them as a worse copy, down to smooth blobs.
+- Bucle / Feedback Loop, a new strip.
 
 ### Fixed
 
