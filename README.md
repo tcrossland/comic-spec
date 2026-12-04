@@ -1,44 +1,121 @@
 # comicspec
 
-Comic strips as data: a YAML spec of page layout, posable figures, cameras and lettering, rendered to SVG or HTML.
+[![CI](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml)
 
-```bash
-pip install -e ".[dev]"
-comicspec render specs/raccord.yaml -o out/raccord.html
-comicspec render specs/*.yaml -o out/          # several at once
-# a PNG with the bundled fonts (needs rsvg-convert, from librsvg)
-comicspec render specs/raccord.yaml -o out/raccord.svg
-PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
-pytest -q
+Comic strips written as text. A YAML file (the **spec**) describes the page layout, a cast of posable figures, a camera for each panel, and the lettering; `comicspec render` turns it into an SVG or HTML page. Every line is vector geometry drawn from the spec, with no image generation, so a strip can be edited, diffed and reviewed like code: by hand, or with an AI assistant such as Claude Code.
+
+![Detrás de cámaras, a four-panel strip in black-and-white manga style with screentone: two characters learn they can rotate, and when one turns side-on it is revealed as a flat cardboard cut-out on a stand.](examples/detras.png)
+
+## A spec, and what it draws
+
+![Más de cómic, a four-panel strip in anime colour: Lucía asks an AI to make her comic "more comic", the next panel is identical except that every balloon is now in a Comic Sans-style font, and Tom recognises the font with horror.](examples/comic.png)
+
+The first two panels of this strip come from this part of [`specs/comic.yaml`](specs/comic.yaml) (abridged):
+
+```yaml
+cast:                               # base poses; each panel starts from these
+  lucia: {from: lucia, x: 218, y: 330, yaw: 55, armA: [70, 60], hold: [phone, A]}
+  tom: {from: tom, x: 410, y: 330, yaw: -55, armB: [-55, -45], hold: [mug, B]}
+
+panels:
+  - camera: [312, 222, 1.2]         # scene point at the panel's centre, and zoom
+    background: {type: cafe}
+    figures: [{who: lucia, eyes: happy, mouth: open}, {who: tom}]
+    over: [{type: table, x: 310}]
+    balloons:                       # `at` is a fraction of the panel; tails aim at the speaker's mouth
+      - {text: "Le he pedido a la IA que lo haga más de cómic.", at: [0.52, 0.1], width: 270, speaker: lucia}
+      - {text: "More comic how?", at: [0.565, 0.46], width: 80, speaker: tom, size: 13}
+
+  - camera: [312, 222, 1.2]         # the same shot...
+    font: comic                     # ...lettered in Comic Neue
+    background: {type: cafe}
+    figures: [{who: lucia, eyes: happy}, {who: tom, mouth: open}]
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Did anything change?", at: [0.47, 0.09], width: 130, speaker: tom, size: 13}
+      - {text: "Mira las letras.", at: [0.465, 0.44], width: 80, speaker: lucia}
 ```
+
+`from: lucia` pulls her look from [`cast/lucia.yaml`](cast/lucia.yaml), so a character looks the same in every strip. Every key is in [`docs/spec-format.md`](docs/spec-format.md).
 
 ## What it does
 
-- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, and faces change expression. Anime colour or black-and-white manga with screentone.
+- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone or a cigarette. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs.
 - **Page layout.** Tiers, gutters, slanted gutters, sloped tier edges and borderless panels. Each panel is a camera onto a wider scene, so a close-up and a wide shot come from the same drawing.
-- **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX.
+- **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX. Balloons are lettered in Kalam, or in Comic Neue with `font: comic`.
+- **Scenes and props.** Café, stage, beach, office, airport, bedroom and port backgrounds, and props from tables and desks to suitcases, signs and duvets.
+
+## Install and render
+
+You need Python 3.10 or later. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
+
+```bash
+git clone https://github.com/tcrossland/comic-spec.git
+cd comic-spec
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+```
+
+From the repository root:
+
+```bash
+.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html   # or .svg
+.venv/bin/comicspec render specs/*.yaml -o out/                     # several at once
+```
+
+The SVG and HTML load their fonts from Google Fonts. For a PNG, render to SVG and convert it with the fonts bundled in `fonts/`:
+
+```bash
+.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.svg
+PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
+```
+
+Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples
 
+Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`. All are in mixed Spanish and English, and all are about AI-generated art one way or another.
+
+- **Detrás de cámaras / Behind the Scenes** (top of this page): the characters gain the ability to rotate and discover they are cardboard cut-outs. [`specs/detras.yaml`](specs/detras.yaml)
+- **Más de cómic / More Comic** (above): Lucía asks an AI to make her comic "more comic", and all it changes is the lettering. [`specs/comic.yaml`](specs/comic.yaml)
+
+### Raccord / Continuity
+
+Two friends at a café discuss inconsistent AI art while their own clothes, hair and glasses change between panels. [`specs/raccord.yaml`](specs/raccord.yaml)
+
 ![Raccord, a four-panel strip in anime colour: two friends at a café table talk about continuity errors in AI art while one's jacket changes colour and the other gains glasses and a fringe between panels.](examples/raccord.png)
 
-![Detrás de cámaras, a four-panel strip in black-and-white manga style with screentone: two characters learn they can rotate, and one turns side-on to reveal she is a flat cardboard cut-out.](examples/detras.png)
+### Prompt Engineering / Ingeniería de prompts
 
-- `specs/raccord.yaml`: *Raccord / Continuity*. Two friends at a café discuss inconsistent AI art while their own clothes, hair and glasses change between panels.
-- `specs/detras.yaml`: *Detrás de cámaras / Behind the Scenes*. The characters gain the ability to rotate and discover they are cardboard cut-outs.
-- `specs/prompts.yaml`: *Prompt Engineering / Ingeniería de prompts*. The caption is an image prompt that grows every panel until it fills the frame, while the woman it describes shrinks into a corner.
-- `specs/portfolio.yaml`: *El portafolio / The Portfolio*. An illustrator, the only figure drawn in wobbly hand-made line, is told at an interview that her work looks a bit too human.
-- `specs/bucle.yaml`: *Bucle / Feedback Loop*. A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently.
+The caption is an image prompt that grows every panel until it fills the frame, while the woman it describes shrinks into a corner. [`specs/prompts.yaml`](specs/prompts.yaml)
 
-Rendered versions are in `examples/`.
+![Prompt Engineering, four wide panels of a woman on a beach at sunset: the prompt caption above her grows longer each panel while she gets smaller, until it fills the frame and she holds up her circle hands in a corner.](examples/prompts.png)
+
+### El portafolio / The Portfolio
+
+An illustrator, the only figure drawn in wobbly hand-made line, is told at an interview that her work looks a bit too human. [`specs/portfolio.yaml`](specs/portfolio.yaml)
+
+![El portafolio, a four-panel strip: an illustrator drawn in wobbly line shows her portfolio to two identical interviewers, who say it looks a bit too human, and in the last panel a row of five identical interviewers wants something more consistent.](examples/portfolio.png)
+
+### Bucle / Feedback Loop
+
+A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently. [`specs/bucle.yaml`](specs/bucle.yaml)
+
+![Bucle, a three-by-three grid of the same café scene: each panel is blurrier and simpler than the last, until the two friends are faceless blobs, still chatting about how good the conversation is.](examples/bucle.png)
+
+## Make a strip
+
+Write a spec by hand, starting from one in `specs/` and [`docs/spec-format.md`](docs/spec-format.md). Render it and look at the result after each panel: balloon positions and tails take a few tries.
+
+With [Claude Code](https://claude.com/claude-code), run `/new-strip <idea>` in this repository. It drafts the script (who says what, and the gag in the last panel), waits for your go-ahead, then builds the spec panel by panel and checks each render. [`CLAUDE.md`](CLAUDE.md) holds the conventions it follows.
 
 ## Docs
 
-- `docs/spec-format.md`: every key in a spec.
-- `docs/lettering.md`: the lettering rules and which ones the renderer enforces.
-- `docs/roadmap.md`: strips still to make.
-- `docs/backlog.md`: renderer and tooling work, in priority order.
-- `CLAUDE.md`: conventions and workflow for working on this with Claude Code; `/new-strip <idea>` drafts a new one.
+- [`docs/spec-format.md`](docs/spec-format.md): every key in a spec.
+- [`docs/lettering.md`](docs/lettering.md): the lettering rules, and which ones the renderer enforces.
+- [`docs/roadmap.md`](docs/roadmap.md): strips still to make.
+- [`docs/backlog.md`](docs/backlog.md): renderer and tooling work, in priority order.
+- [`CHANGELOG.md`](CHANGELOG.md): what changed in each release.
 
 ## Licence
 
