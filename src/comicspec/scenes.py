@@ -289,8 +289,8 @@ MIASMA = ("#2A1633", "#4A2659", "#6E3A80")   # deep to light: the smoke's body, 
 
 
 def _op(v):
-    """An opacity to two places, so a faint miasma stays faint rather than rounding away."""
-    return f"{v:.2f}"
+    """An opacity to two places and never below .01, so even the faintest miasma draws every layer."""
+    return f"{max(v, .01):.2f}"
 
 
 def _blob(cx, cy, rx, ry, seed):
@@ -332,8 +332,8 @@ def _miasma(pt, F, half, near, far, amount):
 
 
 def _outside(miasma):
-    """The datacentre from its car park at night: a long, windowless hall running out of frame to the right,
-    chillers on the roof, a lit entrance and a loading bay, behind a security fence under floodlights."""
+    """The datacentre from its car park at night: a long hall with a few lit windows running out of frame to the
+    right, chillers on the roof, a lit entrance and a loading bay, behind a security fence under floodlights."""
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill="#151C27")]
     s += [E("circle", cx=x, cy=y, r=1.1, fill="#C9D3E0") for x, y in
           ((-40, 40), (30, 120), (95, 22), (170, 80), (240, 30), (330, 110), (395, 55), (470, 18), (540, 95),
@@ -347,7 +347,8 @@ def _outside(miasma):
                  + "".join(P(f"M{x + 6 + 9*k} {top - 20} v16", stroke="#2B313A", sw=1.6) for k in range(6)))
         if i % 3 == 1:
             s.append(E("rect", x=x + 62, y=top - 46, width=8, height=46, fill="#4E5763", stroke=INK, stroke_width=1.6))
-    # the hall: cladding panels, a louvre band, an entrance and a loading bay
+    rise, seep = _outside_miasma(x0, x1, top, base, miasma) if miasma else ("", "")
+    # the hall: cladding panels, a louvre band, an entrance, a loading bay and a few lit windows
     s.append(E("rect", x=x0, y=top, width=x1 - x0, height=base - top, fill="#4E5763", stroke=INK, stroke_width=2.4))
     s.append("".join(P(f"M{x} {top + 44} V{base}", stroke="#434B56", sw=1.4) for x in range(x0 + 46, x1, 46)))
     s.append(E("rect", x=x0, y=top + 10, width=x1 - x0, height=26, fill="#3A414C", stroke=INK, stroke_width=1.6)
@@ -363,6 +364,7 @@ def _outside(miasma):
     s.append(E("rect", x=-400, y=base, width=SW + 800, height=600, fill="#2E3238")
              + P(f"M-400 {base} H{SW + 400}", sw=2.4)
              + "".join(P(f"M{x} 452 L{x + 40} 470", stroke="#A9A48F", sw=2) for x in range(-60, SW + 80, 90)))
+    s.append(seep)   # between the hall and the fence
     fy, fh = 398, 64
     mesh = "".join(P(f"M{x} {fy - fh} l{fh} {fh} M{x + fh} {fy - fh} l{-fh} {fh}", stroke="#7A828C", sw=.9)
                    for x in range(-400, SW + 400, 18))
@@ -377,13 +379,13 @@ def _outside(miasma):
                    fill="#F6E7B0", stroke="none", sw=0, opacity=".05")
                  + P(f"M{x} {GROUND} V146", stroke="#6F7782", sw=4)
                  + E("rect", x=x - 12, y=140, width=24, height=10, rx=2, fill="#F6E7B0", stroke=INK, stroke_width=1.8))
-    if miasma:
-        s.append(_outside_miasma(x0, x1, top, base, miasma))
+    s.append(rise)
     return "".join(s)
 
 
 def _outside_miasma(x0, x1, top, base, amount):
-    """Smoke rising from the chillers and seeping out under the loading bay door into the car park."""
+    """Smoke rising from the chillers, and smoke seeping out under the loading bay door into the car park:
+    returned apart, since the fence stands between them."""
     out = []
     for i, x in enumerate(range(x0 + 59, x1, 148)):
         puffs = "".join(P(_blob(x + 6*j*(-1)**i, top - 34 - 26*j, 30 - 5*j, 16 - 3*j, i*5 + j), fill=MIASMA[2 - j],
@@ -392,9 +394,8 @@ def _outside_miasma(x0, x1, top, base, amount):
                    f'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>')
     seep = "".join(P(_blob(348 + 40*k, base + 6 + 8*abs(k), 60 - 10*abs(k), 10, 40 + k), fill=MIASMA[abs(k) % 2],
                      stroke="none", sw=0, opacity=_op(amount*.7)) for k in (-2, -1, 0, 1, 2))
-    out.append(f'<g>{seep}<animateTransform attributeName="transform" type="translate" '
-               f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
-    return "".join(out)
+    return "".join(out), (f'<g>{seep}<animateTransform attributeName="transform" type="translate" '
+                          f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
 
 
 BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,

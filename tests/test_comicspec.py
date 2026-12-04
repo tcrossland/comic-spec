@@ -1289,7 +1289,11 @@ def test_vault_defaults_to_none_and_the_name_alone_draws_it():
 def test_the_outside_view_shows_the_hall_from_its_car_park():
     svg = _dc(view="outside")
     ET.fromstring(f"<svg>{svg}</svg>")
-    assert svg != _dc() and 'fill="#F2D27A"' in svg   # a lit entrance
+    assert svg != _dc()
+    assert 'width="44" height="66" fill="#F2D27A"' in svg   # the lit entrance
+    assert len(re.findall(r'width="58" height="24" fill="#3E4652"', svg)) >= 8   # chillers along the roof
+    assert "a5 5 0 1 1 10 0" in svg   # razor wire along the fence
+    assert len(re.findall(r'width="24" height="10" rx="2" fill="#F6E7B0"', svg)) == 2   # two floodlights
     assert not any(s in svg for s in (DOOR, VAULT_DARK, 'fill="url(#tn)"'))   # no vault, no aisle
     assert _dc(view="outside", vault="none") == _dc(view="outside", miasma=0) == svg
 
@@ -1331,6 +1335,23 @@ def test_racks_carry_a_status_light_per_unit_on_both_sides():
     assert 'fill="url(#tn)"' in svg   # the perforated tiles of the cold aisle
 
 
+def test_the_seep_outside_is_drawn_behind_the_fence():
+    from comicspec.scenes import MIASMA
+    svg = _dc(view="outside", miasma=1)
+    seep = max(svg.rfind(f'fill="{c}"', 0, svg.index("a5 5 0 1 1 10 0")) for c in MIASMA[:2])
+    fence = svg.index('stroke="#7A828C"')
+    assert -1 < seep < fence < svg.rindex(f'fill="{MIASMA[2]}"')   # the seep behind the mesh, the rising smoke over all
+    assert svg.count('values="0 0;0 4;0 0"') == 1 and svg.index('values="0 0;0 4;0 0"') < fence   # drawn once
+
+
+def test_the_end_wall_meets_the_last_racks():
+    svg = _dc()
+    wall = re.search(r'<rect x="([-\d.]+)" y="[-\d.]+" width="([-\d.]+)"[^>]*fill="#3A404A"', svg)
+    racks = re.findall(r'd="M([-\d.]+) [-\d.]+ L([-\d.]+) [-\d.]+ L[^"]*Z" fill="#2B3038"', svg)
+    far_left = max(float(b) for a, b in racks if float(a) < 310)   # the far edge of the deepest left rack
+    assert float(wall[1]) == pytest.approx(far_left, abs=.1)
+
+
 @pytest.mark.parametrize("view", ["inside", "outside"])
 def test_miasma_thickens_with_its_amount(view):
     from comicspec.scenes import MIASMA
@@ -1350,10 +1371,12 @@ def test_miasma_drifts_once_and_stops_within_five_seconds(view):
 
 
 @pytest.mark.parametrize("view", ["inside", "outside"])
-def test_the_faintest_miasma_still_draws(view):
+@pytest.mark.parametrize("amount", [.001, .01, .05])
+def test_a_faint_miasma_draws_every_layer(view, amount):
     from comicspec.scenes import MIASMA
-    smoke = re.findall(f'fill="(?:{"|".join(MIASMA)})"[^>]*opacity="([\\d.]+)"', _dc(view=view, miasma=.05))
-    assert smoke and all(float(o) > 0 for o in smoke)
+    smoke = re.findall(f'fill="(?:{"|".join(MIASMA)})"[^>]*opacity="([\\d.]+)"', _dc(view=view, miasma=amount))
+    assert len(smoke) == len(re.findall(f'fill="(?:{"|".join(MIASMA)})"', _dc(view=view, miasma=1)))
+    assert all(float(o) > 0 for o in smoke)
 
 
 @pytest.mark.parametrize("bad", [-.1, 1.5, "lots", True, None])
