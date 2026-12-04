@@ -41,7 +41,7 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - Acceptance: tests for each prop, each `show:` and `trend:` value and bad values; rendered and looked at; examples byte-identical; the Definition of Done.
 
 ## Stage 5 — The strip   [not started]
-- [ ] Script first, as `/new-strip` asks: beats, who speaks in which language, the gag in the last panel; agreed before layout starts
+- [ ] Script first, as `/new-strip` asks: beats, who speaks in which language, the gag in the last panel; agreed before layout starts. A beat to try: to open the vault, the octopus recites the passphrase it recovered, twelve words that read as a sentence about the octopus itself. Every word is checked against the standard BIP-39 word list, and the phrase matches no real wallet's
 - [ ] A cast file for each cephalopod in `cast/`, with its sheet in `examples/cast/`
 - [ ] Layout, poses and lettering, rendering after each panel — files: `specs/cefalopodos.yaml`
 - [ ] Re-render `examples/`; the entry leaves `docs/roadmap.md`; the strip goes in `CHANGELOG.md` and the README, rechecking the README's line that every strip is about AI
