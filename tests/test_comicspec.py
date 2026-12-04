@@ -468,9 +468,12 @@ def test_a_phone_is_held_in_the_named_hand(which):
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
     from comicspec.spec import FONTS_CSS
     fonts = Path(__file__).parent.parent / "fonts"
+    vendored = {"bangers": ["Bangers-Regular.ttf"],
+                "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
+                "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"]}
     families = re.findall(r"family=([A-Za-z]+)", FONTS_CSS)
-    assert len(families) >= 3, FONTS_CSS  # the pattern still finds the families
-    for fam in families:
-        folder = fonts / fam.lower()
-        assert list(folder.glob(f"{fam}*.ttf")), f"no {fam} font in {folder}"
-        assert (folder / "OFL.txt").read_text().startswith("Copyright"), f"no licence for {fam}"
+    assert sorted(f.lower() for f in families) == sorted(vendored), FONTS_CSS
+    for fam, files in vendored.items():
+        for name in files:
+            assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
+        assert (fonts / fam / "OFL.txt").read_text(encoding="utf-8").startswith("Copyright"), f"no licence for {fam}"
