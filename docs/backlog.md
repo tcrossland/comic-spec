@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.3.0
-- [ ] Datacentre background: rows of racks with status lights and a cold aisle, and a vault door that can be drawn open on an empty vault — feat — value: M, effort: L — why now: Los cefalópodos needs somewhere to break in and a vault that holds nothing, and Claudia has nowhere to be shown running.
 - [ ] Quantum and blockchain props: a quantum computer (a cryostat's stacked gold plates, with no maker's design), qubits as spheres with an arrow, a chain of blocks linked by hashes, a padlock that can be drawn broken, a `screen` prop whose `show:` key picks what it shows (`code`, `chart` with `trend: up | down`, `alert`, `blueprint`, `dials`), built on the monitor an AI sits on, and the desk keyboard drawn like the held `keyboard` — feat — value: M, effort: M — why now: Los cefalópodos needs them, and the AI strips talk about computing with nothing to draw it but phones, laptops and monitors.
 
 ### 0.4.0

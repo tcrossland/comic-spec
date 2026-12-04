@@ -1277,13 +1277,33 @@ def test_the_open_door_swings_aside_from_an_empty_vault():
     door = re.search(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(\.3 1\)">', svg)
     vault = re.search(r'<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)" fill="#15171B"', svg)
     cx, cy, r = map(float, vault.groups())
-    assert float(door[1]) > cx + r and float(door[2]) == cy   # beside the opening, not over it
+    assert float(door[1]) > cx + r and float(door[2]) == cy   # hinged at the rim, its centre beside the opening
     assert svg.count('stroke="#4A515C"') == 3   # three bare shelves, and nothing on them
 
 
 def test_vault_defaults_to_none_and_the_name_alone_draws_it():
     from comicspec.spec import _background
-    assert _background("datacentre") == _dc() == _dc(vault="none") == _dc(miasma=0)
+    assert _background("datacentre") == _dc() == _dc(vault="none") == _dc(miasma=0) == _dc(view="inside")
+
+
+def test_the_outside_view_shows_the_hall_from_its_car_park():
+    svg = _dc(view="outside")
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert svg != _dc() and 'fill="#F2D27A"' in svg   # a lit entrance
+    assert not any(s in svg for s in (DOOR, VAULT_DARK, 'fill="url(#tn)"'))   # no vault, no aisle
+    assert _dc(view="outside", vault="none") == _dc(view="outside", miasma=0) == svg
+
+
+@pytest.mark.parametrize("vault", ["closed", "open"])
+def test_a_vault_cannot_be_seen_from_outside(vault):
+    with pytest.raises(ValueError, match=f"vault: {vault} can't be seen with view: outside"):
+        _dc(view="outside", vault=vault)
+
+
+@pytest.mark.parametrize("bad", ["front", "", None, True])
+def test_an_unknown_view_is_refused(bad):
+    with pytest.raises(ValueError, match="view must be one of inside, outside"):
+        _dc(view=bad)
 
 
 @pytest.mark.parametrize("bad", ["ajar", "", None, True])
@@ -1302,26 +1322,38 @@ def test_racks_carry_a_status_light_per_unit_on_both_sides():
     svg = _dc()
     lights = re.findall(r'<circle cx="([-\d.]+)" cy="[-\d.]+" r="[-\d.]+" fill="(#[0-9A-F]{6})"', svg)
     lights = [(float(x), c) for x, c in lights if c in LIGHTS]
-    assert len(lights) == 2 * 7 * 11   # two rows of seven racks, eleven units each
+    assert len(lights) == 2 * 6 * 11   # two rows of six racks, eleven units each
+    wall = re.search(r'<rect x="([-\d.]+)" y="[-\d.]+" width="([-\d.]+)" height="[-\d.]+" fill="#3A404A"', svg)
+    x0, w = map(float, wall.groups())
+    assert not any(x0 < x < x0 + w for x, _ in lights)   # every light on a rack, none on the end wall
     assert sum(x < 310 for x, _ in lights) == sum(x > 310 for x, _ in lights)
     assert {c for _, c in lights} == set(LIGHTS)
     assert 'fill="url(#tn)"' in svg   # the perforated tiles of the cold aisle
 
 
-def test_miasma_thickens_with_its_amount():
+@pytest.mark.parametrize("view", ["inside", "outside"])
+def test_miasma_thickens_with_its_amount(view):
     from comicspec.scenes import MIASMA
-    opacities = lambda svg: [float(o) for o in re.findall(r'opacity="([\d.]+)"', svg)]
-    thin, thick = _dc(miasma=.4), _dc(miasma=1)
-    assert all(c in thick for c in MIASMA) and not any(c in _dc() for c in MIASMA)
+    opacities = lambda svg: [float(o) for o in re.findall(f'fill="(?:{"|".join(MIASMA)})"[^>]*opacity="([\\d.]+)"', svg)]
+    thin, thick = _dc(view=view, miasma=.4), _dc(view=view, miasma=1)
+    assert all(c in thick for c in MIASMA) and not any(c in _dc(view=view) for c in MIASMA)
     assert len(opacities(thin)) == len(opacities(thick))
     assert all(a < b for a, b in zip(opacities(thin), opacities(thick)))
 
 
-def test_miasma_drifts_once_and_stops_within_five_seconds():
-    svg = _dc(miasma=1)
+@pytest.mark.parametrize("view", ["inside", "outside"])
+def test_miasma_drifts_once_and_stops_within_five_seconds(view):
+    svg = _dc(view=view, miasma=1)
     anims = re.findall(r"<animateTransform [^>]*/>", svg)
     assert anims and all('fill="freeze"' in a and "repeatCount" not in a for a in anims)
     assert max(float(d) for d in re.findall(r'dur="([\d.]+)s"', svg)) <= 5
+
+
+@pytest.mark.parametrize("view", ["inside", "outside"])
+def test_the_faintest_miasma_still_draws(view):
+    from comicspec.scenes import MIASMA
+    smoke = re.findall(f'fill="(?:{"|".join(MIASMA)})"[^>]*opacity="([\\d.]+)"', _dc(view=view, miasma=.05))
+    assert smoke and all(float(o) > 0 for o in smoke)
 
 
 @pytest.mark.parametrize("bad", [-.1, 1.5, "lots", True, None])
@@ -1335,5 +1367,5 @@ def test_a_strip_in_the_datacentre_renders():
             "panels": [{"camera": [310, 260, 1], "background": {"type": "datacentre", "vault": "open", "miasma": .6,
                                                                   "degrade": .3},
                         "figures": [{"kind": "cephalopod", "x": 380, "y": 330}]},
-                       {"camera": [310, 230, 2], "background": {"type": "datacentre", "vault": "closed"}}]}
+                       {"camera": [310, 230, 2], "background": {"type": "datacentre", "view": "outside", "miasma": .4}}]}
     ET.fromstring(to_svg(spec))

@@ -187,23 +187,31 @@ def port(horizon=250, quay_y=345, sky="#9CC8E4", sea="#3F7FA6", quay="#A39B92"):
     return "".join(s)
 
 
-
+VIEWS = ("inside", "outside")
 VAULTS = ("none", "closed", "open")
 LIGHTS = ("#5BE37D", "#5BE37D", "#5BE37D", "#5AA8F0", "#5BE37D", "#F2B544", "#5BE37D", "#5AA8F0")
 
 
-def datacentre(vault="none", miasma=0):
-    """A datacentre seen down its cold aisle: rows of racks facing each other, each unit with its status lights,
-    perforated blue floor tiles, cable trays and light strips overhead. At the aisle's end, `vault: closed` draws a
-    round vault door in the wall and `vault: open` swings it open on an empty vault; `none` (default) is a plain wall.
-    `miasma` (0 to 1) seeps a dark violet smoke out from under the racks, pooling in the aisle and rising up their
-    faces; it drifts for 4 s and stops."""
-    if vault not in VAULTS:
+def datacentre(view="inside", vault="none", miasma=0):
+    """A datacentre. `view: inside` (default) looks down its cold aisle: rows of racks facing each other, each unit
+    with a status light, perforated blue floor tiles, cable trays and a light strip overhead. At the aisle's end,
+    `vault: closed` draws a round vault door in the wall and `vault: open` swings it open on an empty vault; `none`
+    (default) is a plain wall. `view: outside` is the hall from its car park at night, where no vault can be seen.
+    `miasma` (0 to 1) seeps a dark violet smoke from under the racks, or from the chillers and the loading bay outside;
+    it drifts for 4 s and stops."""
+    if not isinstance(view, str) or view not in VIEWS:
+        raise ValueError(f"view must be one of {', '.join(VIEWS)}, not {view!r}")
+    if not isinstance(vault, str) or vault not in VAULTS:
         raise ValueError(f"vault must be one of {', '.join(VAULTS)}, not {vault!r}")
     if not isinstance(miasma, (int, float)) or isinstance(miasma, bool) or not 0 <= miasma <= 1:
         raise ValueError(f"miasma must be a number from 0 to 1, not {miasma!r}")
+    if view == "outside":
+        if vault != "none":
+            raise ValueError(f"vault: {vault} can't be seen with view: outside")
+        return _outside(miasma)
     vx, vy, F = 310, 230, 420   # vanishing point and focal length: the floor meets the ground line two units in
-    half, top, ceil, near, far = 1.2, -1.15, -1.6, 1.2, 7.0   # aisle half-width, rack top, ceiling, depths
+    half, top, ceil, near, depth, racks = 1.2, -1.15, -1.6, 1.2, .95, 6   # aisle half-width, rack top, ceiling
+    far = near + racks*depth   # the end wall, just behind the last rack
 
     def pt(X, Y, Z):   # aisle space (X across, Y down, Z away; the floor at Y = 1) to scene space
         return vx + F*X/Z, vy + F*Y/Z
@@ -248,10 +256,9 @@ def datacentre(vault="none", miasma=0):
         s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
     # the racks: each a face on the aisle, its servers in rows and their lights
     for side in (-1, 1):
-        z, n = near, 0
-        while z < far - .01:
-            z1 = min(z + .95, far)
-            X = side*half
+        for n in range(racks):
+            z = near + n*depth
+            z1, X = z + depth, side*half
             a, b, c, d = pt(X, top, z), pt(X, top, z1), pt(X, 1, z1), pt(X, 1, z)
             s.append(quad(a, b, c, d, fill="#2B3038", stroke=INK, sw=2))
             for i in range(1, 12):   # the units, and a light at the aisle end of each
@@ -261,7 +268,6 @@ def datacentre(vault="none", miasma=0):
                 lx, ly = pt(X, Y - .05, z + .18 + .1*((i + n) % 3))
                 s.append(E("circle", cx=f(lx), cy=f(ly), r=f(max(.8, F*.022/z)),
                            fill=LIGHTS[(3*i + 5*n + (side > 0)) % len(LIGHTS)]))
-            z, n = z1, n + 1
     if miasma:
         s.append(_miasma(pt, F, half, near, far, miasma))
     return "".join(s)
@@ -280,6 +286,11 @@ def _vault_door(cx, cy, r):
 
 
 MIASMA = ("#2A1633", "#4A2659", "#6E3A80")   # deep to light: the smoke's body, its folds, its glowing edge
+
+
+def _op(v):
+    """An opacity to two places, so a faint miasma stays faint rather than rounding away."""
+    return f"{v:.2f}"
 
 
 def _blob(cx, cy, rx, ry, seed):
@@ -307,16 +318,82 @@ def _miasma(pt, F, half, near, far, amount):
             r = min(F*.5/z, 60)
             dx, dy = -side*r*.12, -r*.18
             puff = "".join(P(_blob(x - side*r*.2*k, y - r*.12*k, r*(1.3 - .3*k), r*(.32 - .06*k), i + k),
-                             fill=MIASMA[k], stroke="none", sw=0, opacity=f(amount*(.7 - .15*k))) for k in range(3))
+                             fill=MIASMA[k], stroke="none", sw=0, opacity=_op(amount*(.7 - .15*k))) for k in range(3))
             rise = "".join(P(_blob(*pt(side*(half - .05), .75 - .35*j - .12*(i % 3), z + .35 + .1*j), r*(.32 - .07*j),
                                    r*(.22 - .05*j), i*7 + j), fill=MIASMA[1 + j % 2], stroke="none", sw=0,
-                             opacity=f(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
+                             opacity=_op(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
             out.append(f'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
                        f'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>')
             z, i = z + .7, i + 1
     x0, y0 = pt(0, 1, near + .9)
     out.insert(0, P(_blob(x0, y0, 150*amount + 60, 26*amount + 12, 0), fill=MIASMA[0], stroke="none", sw=0,
-                    opacity=f(amount*.75)))   # the pool in the aisle
+                    opacity=_op(amount*.75)))   # the pool in the aisle
+    return "".join(out)
+
+
+def _outside(miasma):
+    """The datacentre from its car park at night: a long, windowless hall running out of frame to the right,
+    chillers on the roof, a lit entrance and a loading bay, behind a security fence under floodlights."""
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill="#151C27")]
+    s += [E("circle", cx=x, cy=y, r=1.1, fill="#C9D3E0") for x, y in
+          ((-40, 40), (30, 120), (95, 22), (170, 80), (240, 30), (330, 110), (395, 55), (470, 18), (540, 95),
+           (610, 45), (680, 130))]
+    hills = "M-400 330 Q-200 300 0 318 T420 306 T900 322 V430 H-400Z"
+    s.append(P(hills, fill="#222C3A", stroke="none", sw=0))
+    x0, x1, top, base = 40, SW + 400, 222, 372
+    # the roof: chillers in a row, with exhaust stacks
+    for i, x in enumerate(range(x0 + 30, x1, 74)):
+        s.append(E("rect", x=x, y=top - 24, width=58, height=24, fill="#3E4652", stroke=INK, stroke_width=1.8)
+                 + "".join(P(f"M{x + 6 + 9*k} {top - 20} v16", stroke="#2B313A", sw=1.6) for k in range(6)))
+        if i % 3 == 1:
+            s.append(E("rect", x=x + 62, y=top - 46, width=8, height=46, fill="#4E5763", stroke=INK, stroke_width=1.6))
+    # the hall: cladding panels, a louvre band, an entrance and a loading bay
+    s.append(E("rect", x=x0, y=top, width=x1 - x0, height=base - top, fill="#4E5763", stroke=INK, stroke_width=2.4))
+    s.append("".join(P(f"M{x} {top + 44} V{base}", stroke="#434B56", sw=1.4) for x in range(x0 + 46, x1, 46)))
+    s.append(E("rect", x=x0, y=top + 10, width=x1 - x0, height=26, fill="#3A414C", stroke=INK, stroke_width=1.6)
+             + "".join(P(f"M{x0} {top + 15 + 5*k} H{x1}", stroke="#2B313A", sw=1.2) for k in range(4)))
+    s.append(E("rect", x=96, y=base - 66, width=44, height=66, fill="#F2D27A", stroke=INK, stroke_width=2)
+             + P(f"M118 {base - 66} V{base}", stroke=INK, sw=1.6)
+             + P(f"M84 {base - 74} h68 l-6 8 h-56z", fill="#3A414C", sw=1.8))   # the lit entrance under its canopy
+    s.append(E("rect", x=300, y=base - 78, width=96, height=78, fill="#6B7380", stroke=INK, stroke_width=2)
+             + "".join(P(f"M300 {base - 78 + 7*k} h96", stroke="#5A626E", sw=1.2) for k in range(1, 11)))
+    s.append("".join(E("rect", x=x, y=top + 52, width=10, height=10, fill="#F2D27A", stroke=INK, stroke_width=1.2)
+                     for x in (168, 192, 470)))
+    # the car park, and the fence in front of the hall
+    s.append(E("rect", x=-400, y=base, width=SW + 800, height=600, fill="#2E3238")
+             + P(f"M-400 {base} H{SW + 400}", sw=2.4)
+             + "".join(P(f"M{x} 452 L{x + 40} 470", stroke="#A9A48F", sw=2) for x in range(-60, SW + 80, 90)))
+    fy, fh = 398, 64
+    mesh = "".join(P(f"M{x} {fy - fh} l{fh} {fh} M{x + fh} {fy - fh} l{-fh} {fh}", stroke="#7A828C", sw=.9)
+                   for x in range(-400, SW + 400, 18))
+    s.append(f'<g opacity=".55">{mesh}</g>'
+             + P(f"M-400 {fy - fh} H{SW + 400}", stroke="#8A929C", sw=2.4)
+             + "".join(P(f"M{x} {fy - fh - 10} V{fy}", stroke="#8A929C", sw=3.2) for x in range(-380, SW + 400, 110))
+             + P(" ".join(f"M{x} {fy - fh - 6} a5 5 0 1 1 10 0" for x in range(-400, SW + 400, 10)),
+                 stroke="#8A929C", sw=1.1))   # razor wire
+    # floodlights on poles, each throwing a pale cone onto the car park
+    for x in (10, 560):
+        s.append(P(f"M{x} {GROUND + 10} L{x - 90} {GROUND + 10} L{x - 6} 150 L{x + 6} 150 L{x + 90} {GROUND + 10}Z",
+                   fill="#F6E7B0", stroke="none", sw=0, opacity=".05")
+                 + P(f"M{x} {GROUND} V146", stroke="#6F7782", sw=4)
+                 + E("rect", x=x - 12, y=140, width=24, height=10, rx=2, fill="#F6E7B0", stroke=INK, stroke_width=1.8))
+    if miasma:
+        s.append(_outside_miasma(x0, x1, top, base, miasma))
+    return "".join(s)
+
+
+def _outside_miasma(x0, x1, top, base, amount):
+    """Smoke rising from the chillers and seeping out under the loading bay door into the car park."""
+    out = []
+    for i, x in enumerate(range(x0 + 59, x1, 148)):
+        puffs = "".join(P(_blob(x + 6*j*(-1)**i, top - 34 - 26*j, 30 - 5*j, 16 - 3*j, i*5 + j), fill=MIASMA[2 - j],
+                          stroke="none", sw=0, opacity=_op(amount*(.8 - .15*j))) for j in range(3))
+        out.append(f'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
+                   f'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>')
+    seep = "".join(P(_blob(348 + 40*k, base + 6 + 8*abs(k), 60 - 10*abs(k), 10, 40 + k), fill=MIASMA[abs(k) % 2],
+                     stroke="none", sw=0, opacity=_op(amount*.7)) for k in (-2, -1, 0, 1, 2))
+    out.append(f'<g>{seep}<animateTransform attributeName="transform" type="translate" '
+               f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
     return "".join(out)
 
 

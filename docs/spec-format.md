@@ -192,7 +192,7 @@ captions:
 - `airport`: `wall`, `floor`, `sky`, `title` (departures hall: a long window with a plane passing, a departures board headed `title`)
 - `bedroom`: `night`, `wall`, `bed_x`, `bed_w`, `pillow_y` (the bed seen from its foot, with a bedside table and lamp; `night: true` darkens the room and puts a moon in the window. Lay a figure's head on the pillow with its `y` and `tilt`, and tuck it in with a `duvet` in `over`)
 - `port`: `horizon`, `quay_y`, `sky`, `sea`, `quay` (a quay with bollards, open sea and a headland with a lighthouse)
-- `datacentre`: `vault`, `miasma` (looking down the cold aisle between two rows of racks, each unit with a status light, under cable trays and a light strip. `vault: closed` puts a round vault door in the end wall, `vault: open` swings it aside on an empty vault, and `none`, the default, leaves a plain wall with a vent. `miasma`, from 0 (none, the default) to 1, seeps dark violet smoke from under the racks that drifts once over 4 s and stops)
+- `datacentre`: `view`, `vault`, `miasma`. `view: inside`, the default, looks down the cold aisle between two rows of racks, each unit with a status light, under cable trays and a light strip. `vault: closed` puts a round vault door in the end wall, `vault: open` swings it aside on an empty vault, and `none`, the default, leaves a plain wall with a vent. `view: outside` shows the hall from its car park at night, with chillers on the roof, a lit entrance and a loading bay behind a security fence; a `vault` other than `none` is refused there, since it can't be seen. `miasma`, from 0 (none, the default) to 1, seeps dark violet smoke from under the racks, or from the chillers and the loading bay outside, that drifts once over 4 s and stops
 - `none`
 
 ## Props (`scenes.PROPS`)
