@@ -1,2 +1,2 @@
-- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks, vendored fonts, CI pins
+- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, DoD record labels, PNG crops, vendored fonts, CI pins
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
