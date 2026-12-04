@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.
 - Nuria, a night-shift datacentre engineer who speaks Catalan, Spanish and English, in the shared cast, with her character sheet in `examples/cast/`.
 - Cephalopod cast members: `kind: cephalopod` draws an octopus, a squid or a cuttlefish with a person's eyes, brows and mouth on its mantle, and eight arms (ten for a squid or a cuttlefish) that `arms:` poses one by one and that hold objects at their tips, with tails aimed at the mouth. `comicspec sheet` draws a cephalopod's card, turnaround and expressions.
 - `hold` takes a list of `[object, hand]` pairs, so a figure can hold several things, with `both` for an object between the hands and `back` for a backpack worn on the back. New objects: `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack` and `rollup`, a hand-rolled cigarette.
