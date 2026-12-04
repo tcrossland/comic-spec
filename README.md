@@ -30,7 +30,8 @@ Rendered versions are in `examples/`.
 
 - `docs/spec-format.md`: every key in a spec.
 - `docs/lettering.md`: the lettering rules and which ones the renderer enforces.
-- `docs/roadmap.md`: strips still to make and renderer improvements.
+- `docs/roadmap.md`: strips still to make.
+- `docs/backlog.md`: renderer and tooling work, in priority order.
 - `CLAUDE.md`: conventions and workflow for working on this with Claude Code; `/new-strip <idea>` drafts a new one.
 
 ## Licence
