@@ -1,6 +1,6 @@
 ---
 name: comicspec-review-checks
-description: Checks that found real bugs in comicspec reviews: golden compare vs main, SVG string post-processing, lettering asterisks, private-cast leaks, vendored fonts and CI pins verified against upstream
+description: Checks that found real bugs in comicspec reviews: golden compare vs main, SVG string post-processing, tail crossings on flat balloons, font width measurement, lettering asterisks, private-cast leaks, vendored fonts and CI pins verified against upstream
 metadata:
   type: project
 ---
@@ -18,6 +18,12 @@ Recurring review checks for the comicspec renderer (first noted 2026-12-04, bran
 **Pose mutations vs grounding.** `grounded()` uses `rested()` so feet stay on the ground under degrade. Any new pose mutation in `figure()` must be reflected in `grounded()` and `mouth()`, and cutouts pass `ground=None` to the inner figure call so they aren't placed twice.
 
 **Lettering asterisks.** `wrap()` treats an odd `*` count on a line as open emphasis (since 2026-12-04), so a lone `*` (grawlix `#@*%!`, footnote `*SEE…`) gets a closing `*` and part of the line turns bold italic. `tspans` also drops the last character of a part that starts with an unpaired `*`. Test lettering changes with a lone asterisk.
+
+**Balloon tail geometry** (`balloon()` in lettering.py, as of 2026-12-04). A test over directions with one balloon shape misses the flat case: sweep text width (a one-line 480-wide balloon is the stress case), target distance and angles near 0°/180°, and count crossings outside the ellipse body (inside ones are hidden by the fill). The equal-bow tail is crossing-free only when the base chord b1→b2 is perpendicular to the mid→tip axis; on a flat ellipse it isn't. Also scan `examples/*.svg` tails by regex on the `M Q Q Z` path shape.
+
+**Font width figures.** Check a claimed average caps width by parsing `hmtx` + `cmap` format 4 with `struct` under `python3 -I` over the uppercased balloon texts of `specs/*.yaml` (Kalam Bold 0.529, Comic Neue Bold 0.528 on 2026-12-04; `CW` = 0.64 is a tuned value, not a measurement).
+
+**Byte-identical claims across commits.** `git archive <sha> src specs cast | tar -x` per commit into scratch, render each tree with `python -I` after `sys.path.insert(0, tree/src)` (print `__file__` to confirm), `diff -rq`.
 
 **Captions.** `caption_layout` raises ValueError on overflow (and fit bottoming out at size 5). The CLI doesn't catch ValueError, so render errors arrive as tracebacks without the spec's name.
 

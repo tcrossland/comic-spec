@@ -1,1 +1,1 @@
-- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, SVG regex, blank/degrade, grounding, private-cast leaks, vendored fonts and CI pins
+- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks, vendored fonts, CI pins
