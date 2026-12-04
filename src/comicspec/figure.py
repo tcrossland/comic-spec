@@ -134,7 +134,10 @@ def head(p):
         tx = -R*.95*sn(H)
         tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
         (out_back if cs(H) > -.2 else out).append(tail)
-        out.append(E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2))
+        # the tie sits on the back of the head: in view from near profile round to the back, hidden behind the
+        # head when the figure faces the reader (it would otherwise land on the forehead)
+        tie = E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2)
+        (out if cs(H) < .2 else out_back).append(tie)
     if p["style"] == "long":
         bx = -.4*R*sn(H)
         mass = P(f"M{f(bx-1.05*R)} {f(-.2*R)} Q{f(bx-1.25*R)} {f(1.6*R)} {f(bx-.85*R)} {f(2.3*R)} L{f(bx+.85*R)} {f(2.3*R)} Q{f(bx+1.25*R)} {f(1.6*R)} {f(bx+1.05*R)} {f(-.2*R)}Z", fill=hr, stroke=lc, sw=1.8)
