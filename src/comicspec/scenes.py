@@ -26,10 +26,14 @@ PATTERNS = (
 
 
 # ---------------- backgrounds ----------------
-def cafe(stripes=12, hour=4, minute=0, plant=None, wall=None, awning=None, mono=False, clock=True):
+def cafe(stripes=12, hour=None, minute=None, plant=None, wall=None, awning=None, mono=False, clock=True):
     """A café wall with a striped awning, a window, a clock and a potted plant. mono: black and white with
     screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it.
-    clock: false leaves the clock off the wall, for a panel where it would sit on someone's head."""
+    clock: false leaves the clock off the wall, for a panel where it would sit on someone's head; hour and minute
+    are refused alongside it."""
+    if not clock and (hour is not None or minute is not None):
+        raise ValueError("a café without a clock takes no hour or minute")
+    hour, minute = 4 if hour is None else hour, 0 if minute is None else minute
     given = [k for k, v in (("plant", plant), ("wall", wall), ("awning", awning)) if v is not None]
     if mono and given:
         raise ValueError(f"a mono café sets its own colours: drop {', '.join(given)}")
@@ -37,7 +41,9 @@ def cafe(stripes=12, hour=4, minute=0, plant=None, wall=None, awning=None, mono=
         plant, wall, awning = INK, "#fff", "url(#t2)"
         glass, floor, pot, leaves, stripe = "url(#t1)", "#fff", "url(#t2)", "#fff", "#fff"
     else:
-        plant, wall, awning = plant or "#E0453A", wall or "#F3E3C8", awning or "#C0453A"
+        plant = "#E0453A" if plant is None else plant
+        wall = "#F3E3C8" if wall is None else wall
+        awning = "#C0453A" if awning is None else awning
         glass, floor, pot, leaves, stripe = "#CFE6F2", "#C9B08A", "#B9653A", "#7E9A5C", "#FBF6EC"
     s = [E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=wall)]
     w = (SW + 200) / stripes

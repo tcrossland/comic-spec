@@ -348,6 +348,13 @@ def test_cafe_clock_can_be_left_off():
     assert 'cx="520" cy="190"' not in cafe(clock=False) and "M520 190" not in cafe(clock=False)
 
 
+@pytest.mark.parametrize("key", ["hour", "minute"])
+def test_cafe_without_a_clock_refuses_a_time(key):
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match="hour or minute"):
+        cafe(clock=False, **{key: 9})
+
+
 @pytest.mark.parametrize("key", ["plant", "wall", "awning"])
 def test_mono_cafe_refuses_a_colour_it_would_ignore(key):
     from comicspec.scenes import cafe
