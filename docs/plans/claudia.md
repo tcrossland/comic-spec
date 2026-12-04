@@ -1,0 +1,44 @@
+# Plan: Claudia, an AI cast member   (approved 2026-12-04)
+
+**Status:** in progress — Stage 2 of 3
+
+## Goal
+Add Claudia to the shared cast: an AI assistant drawn as a small mark on a device's screen or floating in the ether, who speaks in chat bubbles and whose blunders look exactly like her answers.
+
+## Out of scope
+- A strip introducing Claudia: the sheet shows her; a strip is roadmap work.
+- A "blundering" state or any visual cue for a mistake: hiding them is the character.
+- Moving each lettering font's CSS into one table: a backlog item of its own.
+
+---
+
+## Stage 1 — AI cast members, drawn   [done]
+- [x] `ai.py`: `ai_figure` draws the mark (`mark` colour, `device: phone | laptop | monitor | ether`, `state: idle | thinking | answering | confident`) and `ai_voice` gives the tail's target; bad values raise — files: `src/comicspec/ai.py`
+- [x] `render()` dispatches drawing and tail aim on `kind: ai`; any other `kind` is an error — files: `src/comicspec/spec.py`
+- [x] `screen: <name>` on a figure holding a phone draws that member's mark on the phone, and a `speaker` on a held phone aims there — files: `src/comicspec/spec.py`, `src/comicspec/figure.py`
+- Acceptance: tests for each `device` and `state`, bad values, tail aim and the held phone; strip examples byte-identical.
+
+## Stage 2 — chat bubbles   [current]
+- [ ] `kind: chat`: rounded rectangle, sentence case, a bundled OFL sans, a short wedge tail or none — files: `src/comicspec/lettering.py`, `src/comicspec/spec.py`, `fonts/`
+- [ ] Licence read from the font's own name table and upstream `OFL.txt`; wrap width measured
+- [ ] `docs/lettering.md`: chat bubbles keep sentence case
+- Acceptance: tests for case, shape, family, tail and CSS; mutation check on case.
+
+## Stage 3 — her sheet, cast file and docs   [not started]
+- [ ] AI sheets: card, four states, four devices — files: `src/comicspec/sheet.py`
+- [ ] `cast/claudia.yaml`, `examples/cast/claudia.{svg,png}`, README cast line
+- [ ] `docs/spec-format.md`, `CLAUDE.md`, `CHANGELOG.md`
+- Acceptance: Definition of Done, including the review on the final branch diff.
+
+---
+
+## Deviations
+- 2026-12-04, Stage 1 — the AI docs in `docs/spec-format.md` and the changelog line landed with Stage 1, not Stage 3: each change carries its own docs and changelog line.
+- 2026-12-04, Stage 1 — the setting key is `device:`, not `on:`: YAML 1.1 reads a bare `on` key as the boolean true.
+- 2026-12-04, Stage 1 — tails aim at the mark itself on every device, not the screen's lower edge: a balloon above a laptop would otherwise aim through the screen, and tails stop at 55% anyway.
+
+## Decisions
+- 2026-12-04 — Claudia is public, in `cast/` — she is fictional and fits the strips' AI theme.
+- 2026-12-04 — her mark and colour stay clear of Anthropic's logo and orange and of other assistants' marks — the originality rule, given her name echoes Claude.
+
+## Corrections

@@ -635,3 +635,92 @@ def test_a_figure_never_receives_its_cast_files_card():
     from comicspec.spec import _pose
     pose = _pose({"ana": {**LOOK, "card": {"name": "Ana"}}}, {"who": "ana", "yaw": 30})
     assert "card" not in pose and pose["yaw"] == 30 and pose["hair"] == LOOK["hair"]
+
+
+# ---------------- AI cast members ----------------
+from comicspec.ai import ai_figure, ai_voice, DEVICES, STATES  # noqa: E402
+from comicspec.figure import held  # noqa: E402
+
+AI_SPEC = """page: {width: 600, tiers: [{h: 300, panels: [{w: 1}]}]}
+cast:
+  claudia: {kind: ai, mark: "#4F7FD9"}
+  ana: {x: 300, y: 330, yaw: 55, armA: [70, 60], hold: [phone, A], screen: claudia}
+panels:
+  - camera: [310, 250, 1]
+    figures: %s
+    balloons: [{text: "Hola.", at: [0.5, 0.1], width: 100, speaker: claudia}]
+"""
+
+
+def _tail_tip(svg):
+    tail = re.findall(r'<path d="(M[^"]*Q[^"]*Z)"', svg)[-1]   # the balloons are drawn last
+    v = [float(n) for n in re.findall(r"-?[\d.]+", tail)]
+    return v[4], v[5]
+
+
+def _aims_at(svg, scene_point):
+    """Does the tail point from the balloon's centre straight at this scene point (camera [310, 250, 1])?"""
+    tip = _tail_tip(svg)
+    target = (scene_point[0] - 310 + 300, scene_point[1] - 250 + 150)
+    centre = (300, 30)   # the balloon's `at: [0.5, 0.1]` on a 600 x 300 panel
+    a = math.atan2(tip[1] - centre[1], tip[0] - centre[0]) - math.atan2(target[1] - centre[1], target[0] - centre[0])
+    return abs(a) < math.radians(2) and math.dist(tip, target) < math.dist(centre, target)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("state", STATES)
+def test_an_ai_draws_on_every_device_in_every_state(device, state):
+    svg = ai_figure(device=device, state=state, mark="#123456")
+    assert "#123456" in svg
+
+
+@pytest.mark.parametrize("key, value, allowed", [("device", "tablet", "phone, laptop"), ("state", "wrong", "idle, thinking")])
+def test_an_ai_refuses_a_device_or_state_it_cannot_draw(key, value, allowed):
+    with pytest.raises(ValueError, match=allowed):
+        ai_figure(**{key: value})
+
+
+@pytest.mark.parametrize("device", ["laptop", "ether"])
+def test_a_tail_for_an_ai_aims_at_its_mark(device, tmp_path):
+    fig = '[{who: claudia, device: %s, x: 310, y: 300}]' % device
+    svg = to_svg(yaml.safe_load(AI_SPEC % fig.replace("x: 310", "x: 380")))
+    assert 'fill="#4F7FD9"' in svg and "#F6DCC0" not in svg   # drawn as a mark, with no skin anywhere
+    assert _aims_at(svg, ai_voice({"device": device, "x": 380, "y": 300}))
+
+
+def test_an_ai_on_someones_phone_shows_its_mark_and_takes_the_tail():
+    svg = to_svg(yaml.safe_load(AI_SPEC % "[{who: ana}]"))
+    assert 'fill="#4F7FD9"' in svg   # the mark on the phone's screen
+    pose = {"x": 300, "y": 330, "yaw": 55, "armA": (70, 60), "hold": ("phone", "A")}
+    assert _aims_at(svg, held(pose)) and not _aims_at(svg, mouth(pose))
+
+
+def test_held_follows_the_hand_holding_the_phone():
+    a = held({"x": 300, "y": 330, "armA": (70, 60), "hold": ("phone", "A")})
+    b = held({"x": 300, "y": 330, "armA": (70, 60), "hold": ("phone", "A"), "lean": 20})
+    up = held({"x": 300, "y": 330, "armA": (150, 0), "hold": ("phone", "A")})
+    assert a != b and up[1] < a[1] - 20
+
+
+def test_a_speaker_neither_drawn_nor_on_a_phone_is_an_error():
+    with pytest.raises(ValueError, match="not in this panel"):
+        to_svg(yaml.safe_load(AI_SPEC % "[]"))
+
+
+def test_screen_must_name_an_ai():
+    spec = yaml.safe_load(AI_SPEC % "[{who: ana, screen: ana}]")
+    with pytest.raises(ValueError, match="not an AI cast member"):
+        to_svg(spec)
+
+
+def test_an_unknown_kind_is_an_error():
+    spec = yaml.safe_load(AI_SPEC % "[{who: claudia, kind: robot}]")
+    with pytest.raises(ValueError, match="kind must be ai"):
+        to_svg(spec)
+
+
+def test_an_ais_voice_is_its_mark_on_the_screen_above_the_surface():
+    assert ai_voice({"device": "ether", "x": 310, "y": 200}) == (310, 200)
+    for device in ("phone", "laptop", "monitor"):   # the device stands on y, its screen above
+        x, y = ai_voice({"device": device, "x": 310, "y": 330, "s": 2})
+        assert x == 310 and y < 330 - 2*25

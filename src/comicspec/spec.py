@@ -3,7 +3,8 @@ import html as _html
 import json
 from pathlib import Path
 
-from .figure import figure, mouth
+from .ai import ai_figure, ai_voice
+from .figure import figure, held, mouth
 from .layout import layout, compose, anchor
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
@@ -60,7 +61,33 @@ def _pose(cast, fig):
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
             d[k] = tuple(d[k])
+    if d.get("screen"):   # an AI cast member shown on this figure's phone
+        ai = cast.get(d["screen"])
+        if not ai or ai.get("kind") != "ai":
+            raise ValueError(f"screen: {d['screen']!r} is not an AI cast member (kind: ai)")
+        d["screen_mark"] = ai.get("mark", "#4F7FD9")
     return d
+
+
+def _is_ai(pose):
+    kind = pose.get("kind")
+    if kind not in (None, "ai"):
+        raise ValueError(f"kind must be ai or left out, not {kind!r}")
+    return kind == "ai"
+
+
+def _draw(pose):
+    return ai_figure(**pose) if _is_ai(pose) else figure(**pose)
+
+
+def _voice(poses, who):
+    """Where a tail for `who` aims: their mouth, an AI's mark, or the phone showing an AI who isn't drawn."""
+    if who in poses:
+        return ai_voice(poses[who]) if _is_ai(poses[who]) else mouth(poses[who])
+    on_phone = [p for p in poses.values() if p.get("screen") == who and p.get("hold") and p["hold"][0] == "phone"]
+    if on_phone:
+        return held(on_phone[0])
+    raise ValueError(f"speaker {who!r} is not in this panel, nor on a phone in it")
 
 
 def _degraded(svg, d):
@@ -135,7 +162,7 @@ def render(spec):
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(figure(**pose))
+            figs.append(_draw(pose))
         scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
 
         def ink(mp, pn, ps=ps, poses=poses):
@@ -144,7 +171,7 @@ def render(spec):
                 cx, cy = anchor(pn, b["at"])
                 target = off = None
                 if "speaker" in b:
-                    target = mp(mouth(poses[b["speaker"]]))
+                    target = mp(_voice(poses, b["speaker"]))
                 elif "tail_to" in b:
                     target = mp(tuple(b["tail_to"]))
                 if "offpanel" in b:

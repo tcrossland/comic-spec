@@ -75,6 +75,27 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### AI cast members
+
+A cast entry with `kind: ai` is an AI assistant, drawn as a small mark on a device's screen or floating in the ether instead of as a body. Its balloons' tails aim at the mark.
+
+```yaml
+cast:
+  claudia: {from: claudia}   # cast/claudia.yaml sets kind: ai and mark
+panels:
+  - figures: [{who: claudia, device: laptop, x: 310, y: 318, state: answering}]
+```
+
+| key | values | notes |
+|---|---|---|
+| `kind` | `ai` | leave it out for a person; any other value is an error |
+| `mark` | colour | the mark's colour |
+| `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. There is no state for a mistake: an AI's blunders look like its answers |
+| `x`, `y`, `s` | numbers | position and scale, as for a person |
+
+A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudia` draws the AI's mark on the phone's screen. A balloon with `speaker: claudia` in a panel where Claudia isn't drawn aims its tail at that phone.
+
 ### Character sheets and `card:`
 
 `comicspec sheet` renders a character sheet for each cast file it's given: a card with the character in a typical pose, their name and a line about them; the figure turned through yaw -90, -45, 0, 45, 90 and 180; and six expressions (neutral, happy, surprised, angry, worried, embarrassed).

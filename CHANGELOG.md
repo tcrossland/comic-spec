@@ -8,6 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - Ren and Mika, from Detrás de cámaras, in the shared cast.
 - Más de cómic, a sixth example strip, lettered in Comic Neue from its second panel on.
+- AI cast members: `kind: ai` draws a character as a mark on a phone, laptop or monitor, or floating in the ether, with tails aimed at it; `screen:` shows one on a held phone.
 - `comicspec sheet` renders a character sheet for each cast file: a card with the character's name and a typical pose, a turnaround through six angles, and six expressions. A cast file's optional `card:` block sets the card's name, blurb, pose and background. Sheets for the shared cast are in `examples/cast/`.
 - `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon. `fonts/` bundles Comic Neue for PNG renders.
 
