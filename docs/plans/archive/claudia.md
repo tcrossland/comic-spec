@@ -1,6 +1,6 @@
 # Plan: Claudia, an AI cast member   (approved 2026-12-04)
 
-**Status:** in progress — all stages built; review findings applied, awaiting merge
+**Status:** done (2026-12-04)
 
 ## Goal
 Add Claudia to the shared cast: an AI assistant drawn as a small mark on a device's screen or floating in the ether, who speaks in chat balloons and whose blunders look exactly like her answers.
