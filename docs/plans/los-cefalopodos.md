@@ -1,6 +1,6 @@
 # Plan: Los cefalópodos   (approved 2026-12-04)
 
-**Status:** in progress — Stage 2 of 5 current
+**Status:** in progress — Stage 3 of 5 current
 
 ## Goal
 Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-intelligent cephalopods break encryption with a quantum computer, then the blockchain, one tentacle per keyboard, and find the vault holds nothing they want. Build the four 0.3.0 items it waits on first, in the order the backlog gives them.
@@ -20,15 +20,15 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - [x] `docs/spec-format.md`, `CHANGELOG.md` (Unreleased)
 - Acceptance: tests for each object, the list form, `both`, `back` in front and back view, an unknown object, an unknown hand and a phone refused on `both` or `back`; `screen:` and tails find the phone in any position of the list; the golden fixture (`tests/fixtures/main-b0cd167.json`, which covers the mug, cigarette and glass) and every example byte-identical; each new object rendered to PNG and looked at; the Definition of Done.
 
-## Stage 2 — Cephalopod figures   [current]
-- [ ] Factor the eyes, brows and mouth out of `figure.head()` as functions of head yaw and `degrade`, keeping the per-side draw order (eye, brow, blush, glasses), drawn byte-identically; a mantle scales them with a transform rather than a larger radius, since many of their sizes are fixed — files: `src/comicspec/figure.py`
-- [ ] `kind: cephalopod` with `species: octopus | squid | cuttlefish`, dispatched like `kind: ai` (`spec._is_ai`, `_draw`, `_voice`): a mantle carrying those eyes, brows and mouths, and eight or ten tentacles as bendable curves — files: new `src/comicspec/cephalopod.py`, `src/comicspec/spec.py`
-- [ ] Choose the keys that pose a tentacle and name it as a hand in a `hold` pair, and record them under Decisions; each tentacle can hold an object from Stage 1's registry; tails aim at the mouth; `screen:` on a cephalopod is refused
-- [ ] Character sheets for cephalopod cast files, as for AI members: `sheet_spec` sends any non-AI cast file down the person path today — files: `src/comicspec/sheet.py`
-- [ ] `docs/spec-format.md`, `CHANGELOG.md`
+## Stage 2 — Cephalopod figures   [done]
+- [x] Factor the eyes, brows and mouth out of `figure.head()` as functions of head yaw and `degrade`, keeping the per-side draw order (eye, brow, blush, glasses), drawn byte-identically; a mantle scales them with a transform rather than a larger radius, since many of their sizes are fixed — files: `src/comicspec/figure.py`
+- [x] `kind: cephalopod` with `species: octopus | squid | cuttlefish`, dispatched like `kind: ai` (`spec._is_ai`, `_draw`, `_voice`): a mantle carrying those eyes, brows and mouths, and eight or ten tentacles as bendable curves — files: new `src/comicspec/cephalopod.py`, `src/comicspec/spec.py`
+- [x] Choose the keys that pose a tentacle and name it as a hand in a `hold` pair, and record them under Decisions; each tentacle can hold an object from Stage 1's registry; tails aim at the mouth; `screen:` on a cephalopod is refused
+- [x] Character sheets for cephalopod cast files, as for AI members: `sheet_spec` sends any non-AI cast file down the person path today — files: `src/comicspec/sheet.py`
+- [x] `docs/spec-format.md`, `CHANGELOG.md`
 - Acceptance: tests for each species, tentacle count, a held object, tail aim, the refused `screen:` and bad values; the golden fixture and every example byte-identical; a sheet from a test cast file rendered and looked at; the Definition of Done.
 
-## Stage 3 — Datacentre background   [not started]
+## Stage 3 — Datacentre background   [current]
 - [ ] `datacentre`: rows of racks with status lights and a cold aisle, and `vault: closed | open | none` (default `none`), the open door showing an empty vault — files: `src/comicspec/scenes.py`
 - [ ] `docs/spec-format.md`, `CHANGELOG.md`
 - Acceptance: tests for the background and each vault state; rendered and looked at; examples byte-identical; the Definition of Done.
@@ -57,9 +57,16 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - 2026-12-04, Stage 1, review — the review at 0636eda found no Critical issues. Its four Warnings are fixed: a worn backpack covers the far arm in side view; tests now catch the hanging layer losing its lean, `both` taking one hand's height and the straps going under the torso; the shipped backlog item is deleted and the items that waited on it reworded; the backpack is blue, not the default top's red. Of its Suggestions, `hold` now refuses a hand in a pocket and a second phone, the wand's tip is a filled shape that `line: wobbly` leaves alone, the refusals are under Changed in the changelog, `CLAUDE.md` lists `held.py`, and `held.py` names its key colour `KEYCAPS` and binds repeated paths once. A far hand's hanging object stays in front of the legs, now documented.
 - 2026-12-04, Stage 1, review — Definition of Done record on 40db41a: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 310 passed; every example and sheet byte-identical to main; the 420 held-object cases byte-identical. The re-review at af6e66f found no Critical issues or Warnings; of its Suggestions, the wand's tip now ends in a half circle that covers the stick's round cap, the pocket refusal names the pocketed hand, and this list is tidied.
 
+- 2026-12-05, Stage 2 — `face()` takes `nose=False`: a mantle has no nose. `tilt` rolls the mantle about where the arms meet it and leaves the arms where they are.
+- 2026-12-05, Stage 2 — side-on, a mantle's outline bulges towards the side it faces, as a person's head takes in the nose and chin; without it the eyes and mouth slid off the mantle's edge.
+- 2026-12-05, Stage 2 — a cephalopod refuses `degrade` with a person's other keys rather than drawing it half: the face would fade while the mantle and arms stayed sharp.
+- 2026-12-05, Stage 2 — `held.pairs` takes a cephalopod's number of arms, and then refuses a letter for a hand and a second object in one arm; a phone may go in any arm, since `screen:` is refused on a cephalopod.
+- 2026-12-05, Stage 2 — Definition of Done record on 92677bf: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 361 passed; 23,044 head variants, every strip, every sheet and the 420 held-object cases compared with `cmp` against renders from before the change: byte-identical; the private specs render. Thirteen mutation checks (shading, the mouth's tilt, `ground`, the held object at the tip, the face from behind, the tentacles, arm length, the screen and second-object refusals, the nose, the sheet and its framing) each caught. Each species rendered to PNG at six yaws, in the six moods, holding objects, on a sheet from a test cast file and in a two-panel test strip with tails, and looked at.
+
 ## Decisions
 - 2026-12-04 — each stage carries its own docs and changelog lines — because each merges on its own branch and must leave `main` documented.
 - 2026-12-04 — Datacentre comes before the quantum props — because it is the smaller item and neither depends on the other.
 - 2026-12-04 — cephalopods get character sheets — because `comicspec sheet` would otherwise draw a cephalopod cast file as a person and fail.
+- 2026-12-05 — a cephalopod's arms are posed with `arms: {n: [angle, curl, length]}` and named in `hold` by number: 1 to 8 round the base from the back on the reader's left, 9 and 10 the tentacles — because numbers name ten arms without new words, the angle follows a person's limb convention, and a curl is the one thing a limb's bend can't say.
 
 ## Corrections
