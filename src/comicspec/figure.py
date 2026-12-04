@@ -24,6 +24,71 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
            blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0)
 
+def face(p, H, nose=True):
+    """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
+    Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
+    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose."""
+    lc, d = p["lc"], p.get("degrade", 0)
+    keep = lambda a, b: 1 - ramp(d, a, b)
+    def fade(svg, o):
+        return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+    feat = []
+    for k, L in ((-1, H-24), (1, H+24)):
+        q = cs(L)
+        if q < .15: continue
+        ex, ey = R*.94*sn(L), .12*R
+        rx, ry = .19*R*q, .27*R
+        e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
+        if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
+        eye_at = len(feat)
+        if e == "dot":
+            feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
+        elif e == "open":
+            feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
+                + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
+                + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
+                + P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6))
+        elif e == "wide":
+            feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
+                + E("circle", cx=f(ex), cy=f(ey+1), r=f(max(1.2, 2*q)), fill=lc))
+        elif e == "happy":
+            feat.append(P(f"M{f(ex-rx*1.2)} {f(ey+3)} Q{f(ex)} {f(ey-7)} {f(ex+rx*1.2)} {f(ey+3)}", stroke=lc, sw=2.4))
+        elif e == "closed":
+            feat.append(P(f"M{f(ex-rx*1.2)} {f(ey)} Q{f(ex)} {f(ey+5)} {f(ex+rx*1.2)} {f(ey)}", stroke=lc, sw=2.4))
+        elif e == "narrow":
+            feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
+                + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
+        feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
+        by = -.2*R if p["brows"] != "up" else -.34*R
+        bl = .26*R*q
+        tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
+        feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
+        if p["blush"]:
+            feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
+        if p["glasses"]:
+            feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
+    if p["glasses"] and cs(H) > .1:   # bridge and temple fade with the lenses
+        side = -1 if sn(H) > 0 else 1
+        Ls = H + side*60
+        feat.append(fade(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
+                         + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4),
+                         keep(.2, .6)))
+    # nose and mouth
+    nx = R*1.0*sn(H)
+    if nose and abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
+    mx, mw = R*.86*sn(H), 5.5*max(.35, cs(H))
+    my = .7*R
+    m = p["mouth"]
+    mouth_at = len(feat)
+    if m == "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
+    elif m == "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
+    elif m == "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
+    elif m == "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
+    elif m == "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
+    feat[mouth_at:] = [fade("".join(feat[mouth_at:]), keep(.5, .95))]
+    return "".join(feat)
+
+
 def head(p):
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
     lc, hr = p["lc"], p["hair"]
@@ -52,61 +117,7 @@ def head(p):
             ex = R*.95*sn(L)
             out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
-        feat = []
-        for k, L in ((-1, H-24), (1, H+24)):
-            q = cs(L)
-            if q < .15: continue
-            ex, ey = R*.94*sn(L), .12*R
-            rx, ry = .19*R*q, .27*R
-            e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
-            if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
-            eye_at = len(feat)
-            if e == "dot":
-                feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
-            elif e == "open":
-                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
-                    + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
-                    + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
-                    + P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6))
-            elif e == "wide":
-                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
-                    + E("circle", cx=f(ex), cy=f(ey+1), r=f(max(1.2, 2*q)), fill=lc))
-            elif e == "happy":
-                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey+3)} Q{f(ex)} {f(ey-7)} {f(ex+rx*1.2)} {f(ey+3)}", stroke=lc, sw=2.4))
-            elif e == "closed":
-                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey)} Q{f(ex)} {f(ey+5)} {f(ex+rx*1.2)} {f(ey)}", stroke=lc, sw=2.4))
-            elif e == "narrow":
-                feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
-                    + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
-            feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
-            by = -.2*R if p["brows"] != "up" else -.34*R
-            bl = .26*R*q
-            tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
-            feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
-            if p["blush"]:
-                feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
-            if p["glasses"]:
-                feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
-        if p["glasses"] and cs(H) > .1:   # bridge and temple fade with the lenses
-            side = -1 if sn(H) > 0 else 1
-            Ls = H + side*60
-            feat.append(fade(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
-                             + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4),
-                             keep(.2, .6)))
-        # nose and mouth
-        nx = R*1.0*sn(H)
-        if abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
-        mx, mw = R*.86*sn(H), 5.5*max(.35, cs(H))
-        my = .7*R
-        m = p["mouth"]
-        mouth_at = len(feat)
-        if m == "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
-        elif m == "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
-        elif m == "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
-        elif m == "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
-        elif m == "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
-        feat[mouth_at:] = [fade("".join(feat[mouth_at:]), keep(.5, .95))]
-        out += feat
+        out.append(face(p, H))
     # top cap + bangs
     cut = -.34*R
     a0 = math.degrees(math.asin(-cut/RH))
