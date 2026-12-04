@@ -135,7 +135,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       speaker: lucia         # tail aims at this figure's mouth
       # tail_to: [x, y]      # or aim at a scene point
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
-      kind: normal           # normal | small | burst | dashed
+      kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
       # font: comic          # this balloon only
   captions:

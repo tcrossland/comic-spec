@@ -16,6 +16,9 @@ CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
 # Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
 LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
+# chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
+# sentence-case dialogue; 0.48 leaves a margin.
+CHAT = ("Atkinson Hyperlegible Next", 0.48)
 
 def wrap(text, maxc):
     words, lines, cur = text.split(), [], ""
@@ -56,7 +59,10 @@ def tspans(line, x, y, size, anchor="middle"):
 def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam"):
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
-    family, cw = LETTERING[font]
+    chat = kind == "chat"
+    family, cw = CHAT if chat else LETTERING[font]
+    if chat:
+        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw)
     s = size*(.8 if kind == "small" else 1)
     maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
@@ -106,6 +112,32 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
     return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family)
 
+def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
+    """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
+    for a tail (none without a target: a voice in the ether)."""
+    lines = wrap(text, max(6, int(maxw/(size*cw))))
+    tw = max(len(l.replace("*", "")) for l in lines)*size*cw
+    th = len(lines)*size*1.25
+    hx, hy, r = tw/2 + 12, th/2 + 8, 10
+    x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
+    shape = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{r} {r} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} A{r} {r} 0 0 1 {f(x1-r)} {f(y1)} "
+             f"H{f(x0+r)} A{r} {r} 0 0 1 {f(x0)} {f(y1-r)} V{f(y0+r)} A{r} {r} 0 0 1 {f(x0+r)} {f(y0)}Z")
+    tails = []
+    aim = target or offpanel
+    if aim and (aim[0] != cx or aim[1] != cy):
+        dx, dy = aim[0] - cx, aim[1] - cy
+        n = math.hypot(dx, dy); ux, uy = dx/n, dy/n
+        t = min(hx/abs(dx) if dx else math.inf, hy/abs(dy) if dy else math.inf)
+        ex, ey = cx + dx*t, cy + dy*t   # where the line to the target leaves the balloon
+        k = tail if target else 1.0
+        tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
+        bx, by = ex - 6*ux, ey - 6*uy   # the base sits just inside, under the fill
+        tails.append(poly([(bx - 7*uy, by + 7*ux), (tipx, tipy), (bx + 7*uy, by - 7*ux)]))
+    ytop = cy - th/2 + size*.95
+    txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
+    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400)
+
+
 def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
     """draw balloons together so outlines merge (strokes first, fills on top). Each balloon's text is in its
     own font's family; `font` (a family name) overrides them all."""
@@ -125,7 +157,8 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
     for b in dashed:
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
-        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
+        generic = "sans-serif" if b["kind"] == "chat" else "cursive"
+        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>')
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)

@@ -13,6 +13,7 @@ from .geometry import degrade_id, degrade_defs
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
+CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,700"   # added only for pages with chat balloons
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 
 
@@ -140,11 +141,12 @@ def _font(page, panel, balloon):
 
 
 def fonts_css(spec):
-    """The Google Fonts URL for a page: the base families, plus Comic Neue if any balloon uses it."""
+    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them."""
     page = spec["page"]
-    used = {_font(page, ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])}
-    css = FONTS_CSS.replace("&display=swap", COMIC_CSS + "&display=swap") if "comic" in used else FONTS_CSS
-    return css.replace("&", "&amp;")
+    bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
+    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
+        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs) else "")
+    return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
 def render(spec):

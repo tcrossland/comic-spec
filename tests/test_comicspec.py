@@ -466,14 +466,16 @@ def test_a_phone_is_held_in_the_named_hand(which):
 
 
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
-    from comicspec.spec import FONTS_CSS, COMIC_CSS
+    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS
     fonts = Path(__file__).parent.parent / "fonts"
     vendored = {"bangers": ["Bangers-Regular.ttf"],
                 "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
                 "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"],
-                "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"]}
-    families = re.findall(r"family=([A-Za-z+]+)", FONTS_CSS + COMIC_CSS)
-    assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), FONTS_CSS + COMIC_CSS
+                "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"],
+                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"]}
+    css = FONTS_CSS + COMIC_CSS + CHAT_CSS
+    families = re.findall(r"family=([A-Za-z+]+)", css)
+    assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), css
     for fam, files in vendored.items():
         for name in files:
             assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
@@ -724,3 +726,34 @@ def test_an_ais_voice_is_its_mark_on_the_screen_above_the_surface():
     for device in ("phone", "laptop", "monitor"):   # the device stands on y, its screen above
         x, y = ai_voice({"device": device, "x": 310, "y": 330, "s": 2})
         assert x == 310 and y < 330 - 2*25
+
+
+# ---------------- chat balloons ----------------
+def test_a_chat_balloon_keeps_its_case_in_a_sans_and_a_rounded_rectangle():
+    b = balloon("Of course. Here is *your* summary.", 300, 200, 200, target=(420, 330), kind="chat")
+    assert "Of course." in b["text"] and "OF COURSE" not in b["text"]
+    assert b["family"] == "Atkinson Hyperlegible Next" and b["weight"] == 400
+    assert b["shapes"][0].count(" A10 10 ") == 4   # four rounded corners, no oval
+    assert len(b["shapes"]) == 2
+    out = letter(b)
+    assert 'font-family="Atkinson Hyperlegible Next, sans-serif" font-weight="400"' in out
+    assert '<tspan font-style="italic" font-weight="700">your</tspan>' in out
+
+
+def test_a_chat_balloon_with_no_one_to_point_at_has_no_tail():
+    assert len(balloon("I checked twice.", 300, 200, 200, kind="chat")["shapes"]) == 1
+
+
+def test_a_chat_tail_is_a_short_wedge_toward_the_target():
+    b = balloon("Hola.", 300, 200, 200, target=(300, 400), kind="chat")
+    pts = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+    tip = (pts[2], pts[3])
+    assert tip[0] == 300 and 200 < tip[1] < 400   # straight down, stopping short of the target
+
+
+def test_the_chat_font_is_loaded_only_when_a_page_has_a_chat_balloon():
+    from comicspec.spec import fonts_css
+    page = {"page": {"tiers": []}, "panels": [{"balloons": [{"text": "Hi."}]}]}
+    assert "Atkinson" not in fonts_css(page)
+    page["panels"][0]["balloons"][0]["kind"] = "chat"
+    assert "Atkinson+Hyperlegible+Next" in fonts_css(page)
