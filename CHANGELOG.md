@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
 ### Fixed
 
 - PNG renders draw the real lettering fonts: `fonts/` bundles Bangers, Fraunces and Kalam with a `fonts.conf` for `rsvg-convert`, and the example PNGs are re-rendered with them.
