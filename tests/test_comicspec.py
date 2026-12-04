@@ -337,9 +337,16 @@ def test_page_defines_each_degrade_filter_once():
 def test_mono_cafe_uses_only_ink_white_and_screentone():
     from comicspec.scenes import cafe
     from comicspec.geometry import INK
-    fills = set(re.findall(r'fill="([^"]+)"', cafe(mono=True)))
-    assert fills <= {INK, "#fff", "none", "url(#t1)", "url(#t2)", "url(#tn)"}, fills
-    assert "url(#t2)" in fills and INK in fills
+    paints = set(re.findall(r'(?:fill|stroke)="([^"]+)"', cafe(mono=True)))
+    assert paints <= {INK, "#fff", "none", "url(#t1)", "url(#t2)", "url(#tn)"}, paints
+    assert "url(#t2)" in paints and INK in paints
+
+
+@pytest.mark.parametrize("key", ["plant", "wall", "awning"])
+def test_mono_cafe_refuses_a_colour_it_would_ignore(key):
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match=key):
+        cafe(mono=True, **{key: "#C0453A"})
 
 
 @pytest.mark.parametrize("name", sorted(GOLDEN["backgrounds"]))

@@ -155,7 +155,7 @@ captions:
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
-- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, overriding the three colours
+- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
