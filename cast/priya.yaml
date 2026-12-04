@@ -1,10 +1,11 @@
 # Priya: quant researcher. Speaks English and Hindi. Distrusts every backtest, her own first; asks where
 # the data came from before she looks at the curve. Her look; strips set her position and pose.
 style: long
+fringe: true
 hair: "#1A1412"
 skin: "#B57E5A"
 iris: "#2E1F16"
-top: "#6B3A7A"
+top: "#D9704A"
 bottom: "#2A2A33"
 card:
   name: Priya
