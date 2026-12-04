@@ -953,6 +953,8 @@ def test_a_hand_in_a_pocket_holds_nothing():
     for pocket, hold in (("A", ("mug", "A")), ("both", ("mug", "B")), ("B", ("laptop", "both"))):
         with pytest.raises(ValueError, match="in a pocket"):
             figure(pocket=pocket, hold=hold)
+    with pytest.raises(ValueError, match="hand A is in a pocket"):   # names the pocketed hand, not `both`
+        figure(pocket="A", hold=("laptop", "both"))
     figure(pocket="A", hold=("mug", "B"))   # the other hand is free
     figure(pocket="both", hold=("backpack", "back"))   # and a backpack is worn, not held
 

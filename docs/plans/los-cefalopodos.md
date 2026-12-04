@@ -1,6 +1,6 @@
 # Plan: Los cefalópodos   (approved 2026-12-04)
 
-**Status:** in progress — Stage 2 of 5 next
+**Status:** in progress — Stage 2 of 5 current
 
 ## Goal
 Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-intelligent cephalopods break encryption with a quantum computer, then the blockchain, one tentacle per keyboard, and find the vault holds nothing they want. Build the four 0.3.0 items it waits on first, in the order the backlog gives them.
@@ -54,8 +54,9 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - 2026-12-04, Stage 1 — keys, handbags and backpacks hang below the hand, so they are drawn in a layer after the near leg (`held.HANGS`); everything else is still drawn after the near arm, which keeps the old output byte-identical.
 - 2026-12-04, Stage 1 — `figure.held` refuses a figure with no phone rather than raising a KeyError.
 - 2026-12-04, Stage 1 — Definition of Done record on 66a5ecf: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 303 passed; 420 held-object cases (four objects × seven yaws × two hands × six variants, and `held()` for the phone), every strip, every example and every sheet compared with `cmp` against renders from before the change: byte-identical. Mutation checks on the back view, the hanging layer, the phone found anywhere in the list, the hand check, the `both` midpoint, the straps and the rollup's paper were each caught. Each new object rendered to PNG at ±40° and looked at.
-
 - 2026-12-04, Stage 1, review — the review at 0636eda found no Critical issues. Its four Warnings are fixed: a worn backpack covers the far arm in side view; tests now catch the hanging layer losing its lean, `both` taking one hand's height and the straps going under the torso; the shipped backlog item is deleted and the items that waited on it reworded; the backpack is blue, not the default top's red. Of its Suggestions, `hold` now refuses a hand in a pocket and a second phone, the wand's tip is a filled shape that `line: wobbly` leaves alone, the refusals are under Changed in the changelog, `CLAUDE.md` lists `held.py`, and `held.py` names its key colour `KEYCAPS` and binds repeated paths once. A far hand's hanging object stays in front of the legs, now documented.
+- 2026-12-04, Stage 1, review — Definition of Done record on 40db41a: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 310 passed; every example and sheet byte-identical to main; the 420 held-object cases byte-identical. The re-review at af6e66f found no Critical issues or Warnings; of its Suggestions, the wand's tip now ends in a half circle that covers the stick's round cap, the pocket refusal names the pocketed hand, and this list is tidied.
+
 ## Decisions
 - 2026-12-04 — each stage carries its own docs and changelog lines — because each merges on its own branch and must leave `main` documented.
 - 2026-12-04 — Datacentre comes before the quantum props — because it is the smaller item and neither depends on the other.

@@ -4,6 +4,8 @@ Each object in `HELD` is drawn by a function of the hand's position (x, y), the 
 (`d`: 1 right or to the reader, -1 left), the line colour and the pose's `screen_mark` (an AI's mark on a phone),
 so a new object needs only an entry here, not a change to `figure()`. A hand is `A`, `B`, `both` (the object
 drawn between the two hands) or `back`, where `WORN` objects are worn rather than held."""
+from math import cos, pi, sin
+
 from .ai import _device
 from .geometry import E, P, f, poly
 
@@ -70,9 +72,11 @@ def wand(x, y, d, lc, mark):
     """A plain black stick with a white tip, raised the way the figure faces."""
     stick = f"M{f(x+2*d)} {f(y+4)} L{f(x+18*d)} {f(y-20)}"
     # the white tip is a filled shape with no stroke, so `line: wobbly` can't widen it past the stick's outline
+    # and it ends in a half circle as wide as the fill, covering the fill's round cap
     ux, uy, nx, ny = .55*d, -.83, .83*1.4, .55*d*1.4   # along the stick, and half its fill's width across it
     a, b = (x + 15.3*d, y - 16), (x + 18*d, y - 20)
-    tip = poly([(a[0]-nx, a[1]-ny), (b[0]-nx, b[1]-ny), (b[0]+nx, b[1]+ny), (a[0]+nx, a[1]+ny)])
+    end = [(b[0] - nx*cos(t) + 1.4*ux*sin(t), b[1] - ny*cos(t) + 1.4*uy*sin(t)) for t in (i*pi/6 for i in range(7))]
+    tip = poly([(a[0]-nx, a[1]-ny)] + end + [(a[0]+nx, a[1]+ny)])
     return P(stick, stroke=lc, sw=4.4) + P(stick, stroke="#2A2622", sw=2.8) + P(tip, fill="#F4F1EC", stroke="none", sw=0)
 
 

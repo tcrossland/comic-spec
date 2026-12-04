@@ -221,7 +221,7 @@ def checked(p):
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):
-            raise ValueError(f"hold: hand {hand} is in a pocket, so it can't hold the {obj}")
+            raise ValueError(f"hold: the {obj} is in hand {hand}, but hand {p['pocket']} is in a pocket")
     return p
 
 
