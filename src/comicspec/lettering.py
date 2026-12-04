@@ -22,14 +22,14 @@ def wrap(text, maxc):
     if cur: lines.append(cur)
     return lines
 
-def tspans(line, x, y, size):
+def tspans(line, x, y, size, anchor="middle"):
     out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
     for part in parts:
         if not part: continue
         if part.startswith("*"):
             out.append(f'<tspan font-style="italic" font-weight="700">{_html.escape(part[1:-1])}</tspan>')
         else: out.append(_html.escape(part))
-    return f'<text x="{f(x)}" y="{f(y)}" text-anchor="middle" font-size="{size}">{"".join(out)}</text>'
+    return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
 
 def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None):
     s = size*(.8 if kind == "small" else 1)
@@ -82,13 +82,28 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
         out.append(f'<g font-family="{font}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
     return "".join(out)
 
-def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=False):
-    maxc = max(8, int((w-16)/(size*.56)))
-    lines = wrap(text, maxc)
-    h = len(lines)*size*1.3 + 12
+CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
+
+
+def caption_layout(text, w, size=12, height=None, fit=False):
+    """(size, lines, box height) for a caption w wide. `height` is the box's maximum height: the box hugs
+    its text up to that height. With fit, text that would be taller shrinks (down to size 5) until it fits."""
+    def lay(s):
+        lines = wrap(text, max(8, int((w-16)/(s*CAPTION_CW))))
+        return lines, len(lines)*s*1.3 + 12
+    lines, h = lay(size)
+    while fit and height and h > height and size > 5:
+        size = round(size - .25, 2)
+        lines, h = lay(size)
+    return size, lines, (min(h, height) if height else h)
+
+
+def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=False, height=None, fit=False):
+    """Caption box with its top-left corner at (x, y). *word* is bold italic, as in balloons."""
+    size, lines, h = caption_layout(text, w, size, height, fit)
     st = ' font-style="italic"' if italic else ""
-    t = "".join(f'<text x="{f(x+8)}" y="{f(y+8+size+i*size*1.3)}"{st} font-size="{size}">{_html.escape(l)}</text>' for i, l in enumerate(lines))
-    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + f'<g font-family="Fraunces, serif" fill="{lc}">{t}</g>'
+    t = "".join(tspans(l, x+8, y+8+size+i*size*1.3, size, anchor="start") for i, l in enumerate(lines))
+    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + f'<g font-family="Fraunces, serif" fill="{lc}"{st}>{t}</g>'
 
 def sfx(text, x, y, size=30, rot=-8, fill="#E0453A", lc=INK):
     return (f'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '

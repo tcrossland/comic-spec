@@ -62,7 +62,29 @@ def plain(color="#fff"):
     return E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=color)
 
 
-BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, none=lambda: "")
+def beach(sun_x=430, horizon=290, shore=365, sky="#F7CF92", glow="#F29A6A", sun="#FCE7A8",
+          sea="#3F7FA6", sand="#E9CB91"):
+    """Sunset beach: banded sky, a low sun half-set on the horizon, sea with a glitter path, sand from the
+    shoreline down. Drawn from x=-800 to 1400 so very wide panels stay covered."""
+    x0, w = -800, 2200
+    s = [E("rect", x=x0, y=-200, width=w, height=horizon + 200, fill=sky)]
+    s += [E("rect", x=x0, y=f(horizon - h), width=w, height=f(h), fill=glow, opacity=f(o))
+          for h, o in ((110, .25), (70, .35), (35, .5))]
+    s.append(E("circle", cx=sun_x, cy=horizon, r=46, fill=sun, stroke=INK, stroke_width=2.2))
+    s.append(E("rect", x=x0, y=horizon, width=w, height=shore - horizon, fill=sea)
+             + P(f"M{x0} {horizon} H{x0 + w}", sw=2.2))
+    s.append("".join(P(f"M{f(sun_x - 40 + 9*i)} {f(horizon + 10 + 11*i)} h{f(80 - 18*i)}", stroke=sun, sw=2.4)
+                     for i in range(4)))
+    s.append("".join(P(f"M{f(x)} {f(y)} q10 -5 20 0 q10 5 20 0", stroke="#D8EAF2", sw=1.6)
+                     for x, y in ((-150, 318), (60, 340), (250, 326), (560, 344), (760, 318), (980, 338))))
+    s.append(E("rect", x=x0, y=shore, width=w, height=600, fill=sand)
+             + E("rect", x=x0, y=shore, width=w, height=600, fill="url(#tn)")
+             + P(f"M{x0} {shore} q100 -8 200 0 q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0 "
+                 f"q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0", sw=2))
+    return "".join(s)
+
+
+BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, none=lambda: "")
 
 
 # ---------------- props ----------------

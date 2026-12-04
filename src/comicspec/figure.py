@@ -17,7 +17,7 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
            skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None)
+           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None)
 
 def head(p):
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
@@ -134,8 +134,20 @@ def limb(a, A1, A2, L1, L2, w, col, lc, end=None, endcol=None):
     if end == "hand": s += E("circle", cx=f(x2), cy=f(y2), r=5.5, fill=endcol, stroke=lc, stroke_width=1.6)
     return s, (x2, y2)
 
+def grounded(p):
+    """With `ground` set, place the figure so its lower shoe rests on that line whatever its scale `s`;
+    otherwise return p unchanged. Straight legs at s=1 put the hips 95 above the ground (y=330 on y=425)."""
+    if p.get("ground") is None:
+        return p
+    def foot(leg):
+        a, b = leg
+        return -2 + 46*cs(a) + 46*cs(a + b)
+    low = max(foot(p["legA"]), foot(p["legB"])) + 5
+    return dict(p, y=p["ground"] - low*p["s"])
+
 def figure(**kw):
     p = dict(DEF); p.update(kw)
+    p = grounded(p)
     Y, lc = p["yaw"], p["lc"]
     if p["cutout"] == "edge":   # paper-thin profile
         q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
@@ -206,6 +218,7 @@ def figure(**kw):
 def mouth(p):
     """approximate screen position of a figure's mouth (for aiming tails)."""
     q = dict(DEF); q.update(p)
+    q = grounded(q)
     if q["cutout"] == "edge":
         return (q["x"], q["y"] - 88 * q["s"])
     if q["cutout"] == "back":

@@ -54,6 +54,7 @@ cast:
 | key | values | notes |
 |---|---|---|
 | `x`, `y`, `s` | numbers | hip position in scene space, scale |
+| `ground` | number | place the figure so its lower shoe rests on this scene y, whatever `s` is; overrides `y`. Lets a figure shrink across panels without floating |
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |
 | `tilt`, `lean` | degrees | head roll; upper-body lean about the hips |
@@ -91,11 +92,19 @@ cast:
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
+Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text), `fit: true` (shrink the text until it fits `height`), `size`, `fill`, `italic` (default true). `*word*` in a caption is bold italic, as in balloons.
+
+```yaml
+captions:
+  - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
+```
+
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
 - `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
+- `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
 - `none`
 
 ## Props (`scenes.PROPS`)

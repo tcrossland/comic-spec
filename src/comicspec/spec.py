@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .figure import figure, mouth
 from .layout import layout, compose, anchor
-from .lettering import balloon, letter, caption, wrap
+from .lettering import balloon, letter, caption, caption_layout, wrap
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
@@ -79,18 +79,22 @@ def _background(bg):
 
 
 def _caption(pn, c):
+    """width and height are px, or fractions of the panel when 1 or less."""
+    bw, bh = pn["bbox"][2], pn["bbox"][3]
     w, size = c.get("width", 200), c.get("size", 12.5)
+    w = w * bw if w <= 1 else w
+    hh = c.get("height")
+    hh = hh * bh if hh is not None and hh <= 1 else hh
     x, y = anchor(pn, c.get("at", "top-left"))
     corner = c.get("at", "top-left") if isinstance(c.get("at"), str) else "top-left"
-    lines = wrap(c["text"], max(8, int((w - 16) / (size * .56))))
-    h = len(lines) * size * 1.3 + 12
+    size, _, h = caption_layout(c["text"], w, size, hh, c.get("fit", False))
     if corner.endswith("right"):
         x -= w
     if corner.endswith("center"):
         x -= w / 2
     if corner.startswith("bottom"):
         y -= h
-    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size)
+    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
 
 
 def render(spec):

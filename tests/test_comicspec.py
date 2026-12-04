@@ -1,4 +1,5 @@
 import math
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -126,3 +127,65 @@ def test_missing_character_file_names_the_entry(tmp_path):
 def test_inline_cast_entries_are_left_alone(tmp_path):
     spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"style": "pony"}}))
     assert spec["cast"]["ana"] == {"style": "pony"}
+
+
+def _shoe_bottoms(svg):
+    root = ET.fromstring(f"<svg>{svg}</svg>")
+    g = next(root.iter("g"))                      # outer group: translate(x y) scale(s)
+    tx, ty, s = (float(v) for v in re.findall(r"[-\d.]+", g.get("transform")))
+    shoes = [e for e in root.iter("ellipse") if e.get("rx") == "9"]
+    return [ty + s * (float(e.get("cy")) + float(e.get("ry"))) for e in shoes]
+
+
+@pytest.mark.parametrize("s", [1.0, 0.6, 0.25])
+def test_ground_keeps_the_feet_on_the_line_at_any_scale(s):
+    bottoms = _shoe_bottoms(figure(x=300, s=s, ground=425))
+    assert all(abs(b - 427) <= 3 for b in bottoms)  # shoe soles on the ground, as at y=330, s=1
+
+
+def test_ground_matches_the_usual_standing_height():
+    assert _shoe_bottoms(figure(x=300, ground=425)) == pytest.approx(_shoe_bottoms(figure(x=300, y=330)), abs=.5)
+
+
+def test_mouth_follows_ground():
+    assert mouth(dict(x=300, s=.5, ground=425))[1] > mouth(dict(x=300, s=.5, y=330))[1]
+
+
+def test_fit_shrinks_caption_text_into_its_box():
+    from comicspec.lettering import caption_layout
+    long = "word " * 120
+    size, lines, h = caption_layout(long, 300, size=14, height=120, fit=True)
+    assert size < 14 and 100 < h <= 120     # shrunk just enough to fill most of the box
+    assert len(lines) * size * 1.3 + 12 == pytest.approx(h)
+
+
+def test_short_caption_box_hugs_its_text_below_the_maximum():
+    from comicspec.lettering import caption_layout
+    size, lines, h = caption_layout("A woman on a beach.", 300, size=14, height=200, fit=True)
+    assert size == 14 and h == pytest.approx(len(lines) * 14 * 1.3 + 12) and h < 200
+
+
+def test_unfitted_caption_keeps_its_size():
+    from comicspec.lettering import caption_layout
+    size, _, h = caption_layout("A woman on a beach.", 300, size=14)
+    assert size == 14 and h == 14 * 1.3 + 12
+
+
+def test_caption_emphasis_is_bold_italic():
+    from comicspec.lettering import caption
+    svg = caption("not *that* happy", 0, 0, 200)
+    assert '<tspan font-style="italic" font-weight="700">that</tspan>' in svg and "*" not in svg
+
+
+def _one_panel_spec(**cap):
+    return {"page": {"width": 1000, "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": "beach", "captions": [dict(text="x", **cap)]}]}
+
+
+def test_caption_width_and_height_can_be_panel_fractions():
+    spec = _one_panel_spec(width=.5, height=.5, fit=True)
+    spec["panels"][0]["captions"][0]["text"] = "word " * 200
+    root = ET.fromstring(to_svg(spec))
+    box = next(r for r in root.iter("{http://www.w3.org/2000/svg}rect") if r.get("fill") == "#FBF6EC")
+    assert float(box.get("width")) == pytest.approx(500, rel=.02)
+    assert 85 < float(box.get("height")) <= 100
