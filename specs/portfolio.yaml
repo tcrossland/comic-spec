@@ -1,0 +1,80 @@
+# El portafolio / The Portfolio — anime, colour. The interviewers are drawn in one smooth, uniform line;
+# Lucía, the illustrator, is the only figure in wobbly, hand-made line.
+title: El portafolio / The Portfolio
+subtitle: Anime · one hand-drawn figure among clean ones
+lang: es
+alt: At a job interview, two identical interviewers tell Lucía, an illustrator drawn in wobbly hand-made line, that her portfolio looks a bit too human; by the last panel there are five identical interviewers.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 300
+      panels: [{w: 0.62}, {w: 0.38}]
+    - h: 300
+      panels: [{w: 0.38}, {w: 0.62}]
+
+cast:
+  lucia: {from: lucia, x: 175, y: 330, yaw: 40, hyaw: 35, line: wobbly, armA: [20, 10], armB: [-10, 0],
+          legA: [6, 0], legB: [-6, 0]}
+  suit: {style: short, hair: "#34343C", top: "#5E6676", bottom: "#3A3E48", iris: "#4A4E5A", blush: false,
+         x: 420, y: 330, yaw: -35, hyaw: -30, armA: [12, 0], armB: [-12, 0], mouth: smile}
+
+panels:
+  - camera: [330, 262, 1.3]
+    background: {type: office}
+    figures:
+      - {who: lucia, eyes: happy, mouth: open}
+      - {who: suit, id: one, x: 420}
+      - {who: suit, id: two, x: 510}
+    over:
+      - {type: desk, x1: 280, x2: 580}
+      - {type: page, x: 312, y: 292, w: 34, h: 46, rot: -8, figure: {eyes: [open, narrow], tilt: 8}}
+      - {type: page, x: 348, y: 290, w: 34, h: 46, rot: 2, pencil: true, figure: {yaw: 20}}
+      - {type: page, x: 384, y: 292, w: 34, h: 46, rot: 9, figure: {yaw: 30, pocket: A}}
+    balloons:
+      - {text: "Thank you for coming in. We love the portfolio.", at: [0.6, 0.16], width: 220, speaker: one}
+      - {text: "¡Gracias!", at: [0.38, 0.4], width: 80, speaker: lucia}
+    captions:
+      - {text: "Entrevista, 10:00.", at: top-left, width: 150}
+
+  - camera: [330, 290, 1.1]
+    background: {type: office}
+    over:
+      - {type: desk, x1: 60, x2: 600, top: 360}
+      - {type: page, x: 215, y: 330, w: 118, h: 160, rot: -7,
+         figure: {line: wobbly, seed: 3, yaw: 10, tilt: 12, eyes: [open, narrow], mouth: smile}}
+      - {type: page, x: 335, y: 326, w: 118, h: 160, rot: 1, pencil: true,
+         figure: {line: wobbly, seed: 4, yaw: 20, eyes: happy}}
+      - {type: page, x: 455, y: 332, w: 118, h: 160, rot: 8,
+         figure: {line: wobbly, seed: 5, yaw: 30, pocket: A, armB: [-20, 0], mouth: smile}}
+    balloons:
+      - {text: "It's just a bit...*human*.", at: [0.8, 0.16], width: 120, offpanel: [1.0, 0.24]}
+  - camera: [300, 262, 1.2]
+    background: {type: office}
+    figures:
+      - {who: lucia, x: 190, seed: 2, armA: [35, 85], eyes: wide, brows: worried, mouth: open, sweat: true}
+      - {who: suit, id: one, x: 410, mouth: flat}
+    over:
+      - {type: desk, x1: 300, x2: 600}
+    balloons:
+      - {text: "¿Humano? Es que...soy humana.", at: [0.44, 0.15], width: 160, speaker: lucia}
+      - {text: "The eyes don't match. There's a pencil line. And she's hiding a hand.", at: [0.62, 0.76],
+         width: 190, speaker: one}
+  - camera: [322, 262, 1.2]
+    background: {type: office}
+    figures:
+      - {who: lucia, x: 80, seed: 6, yaw: 30, hyaw: 25, pocket: A, eyes: open, brows: worried, mouth: flat}
+      - {who: suit, id: s1, x: 245, yaw: -20, hyaw: -20}
+      - {who: suit, id: s2, x: 333, yaw: -20, hyaw: -20}
+      - {who: suit, id: s3, x: 421, yaw: -20, hyaw: -20}
+      - {who: suit, id: s4, x: 509, yaw: -20, hyaw: -20}
+      - {who: suit, id: s5, x: 597, yaw: -20, hyaw: -20}
+    over:
+      - {type: desk, x1: 190, x2: 640}
+    balloons:
+      - {text: "We're after something more...*consistent*.", at: [0.58, 0.13], width: 230, speaker: s3}
+      - {text: "Ya veo.", at: [0.21, 0.4], width: 56, speaker: lucia, kind: small}
