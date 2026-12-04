@@ -113,7 +113,7 @@ A 3×3 grid in which each panel is a slightly worse copy of the last, until the 
 
 Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and Ren's glasses wrong in the same calm tone as everything else; nobody notices. [`specs/presento.yaml`](specs/presento.yaml)
 
-![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, the AI's dark red mark the only colour: Valeria introduces Ren to Claudia on a laptop, Ren asks what 17 times 23 is, Claudia answers 404 and Ren is impressed, and Claudia's summary says Ren was impressed in his new glasses, though he wears none.](examples/presento.png)
+![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, the only colour in the AI's dark red mark, her laptop and a brown café table: Valeria introduces Ren to Claudia on a laptop, Ren asks what 17 times 23 is, Claudia answers 404 and Ren is impressed, and Claudia's summary says Ren was impressed in his new glasses, though he wears none.](examples/presento.png)
 
 ### Cast
 

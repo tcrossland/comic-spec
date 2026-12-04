@@ -1,5 +1,5 @@
-# Te presento a Claudia / Meet Claudia — manga, black and white with screentone; Claudia's dark red is the only
-# colour. Valeria introduces Claudia and Ren tests her: 17 × 23 is 391, she says 404 (not found), and her summary
+# Te presento a Claudia / Meet Claudia — manga, black and white with screentone; the only colour is Claudia's dark
+# red mark, her laptop and the café table. Valeria introduces Claudia and Ren tests her: 17 × 23 is 391, she says 404 (not found), and her summary
 # gives Ren glasses he doesn't wear. Nobody in the strip notices: the reader has to (her blunders come in the same
 # calm tone as her answers).
 title: Te presento a Claudia / Meet Claudia
@@ -19,7 +19,7 @@ page:
       panels: [{w: 0.4}, {w: 0.6}]
 
 cast:
-  # Valeria in black and white for this strip only; Ren is drawn that way already
+  # Valeria in black and white for this strip only (a light grey skin keeps her skin tone); Ren is drawn that way already
   valeria: {from: valeria, x: 200, y: 330, yaw: 50, hyaw: 45, skin: "#E2DCD4", hair: "#1E1A16", top: "url(#t1)",
             bottom: "#1E1A16", iris: "#555", blush: false, armA: [12, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
   ren: {from: ren, x: 420, y: 330, yaw: -50, hyaw: -45, armA: [8, 0], armB: [-12, 0], legA: [6, 0], legB: [-6, 0]}
@@ -34,8 +34,8 @@ panels:
       - {who: ren}
       - {who: claudia, state: answering}
     balloons:
-      - {text: "Ren, te presento a Claudia.", at: [0.2, 0.15], width: 170, speaker: valeria}
-      - {text: "Encantada, Ren.", at: [0.55, 0.3], width: 120, speaker: claudia, kind: chat}
+      - {text: "Ren, te presento a Claudia.", at: [0.4, 0.09], width: 170, speaker: valeria}
+      - {text: "Encantada, Ren.", at: [0.52, 0.33], width: 120, speaker: claudia, kind: chat}
 
   - camera: [360, 250, 1.9]
     background: {type: cafe, mono: true}
@@ -55,17 +55,17 @@ panels:
       - {who: claudia, state: answering}
     balloons:
       - {text: "404.", at: [0.53, 0.42], width: 60, speaker: claudia, kind: chat}
-      - {text: "...Vale. Impressive.", at: [0.77, 0.12], width: 120, speaker: ren}
-      - {text: "Te lo dije.", at: [0.21, 0.12], width: 90, speaker: valeria, kind: small}
+      - {text: "Te lo dije.", at: [0.35, 0.12], width: 90, speaker: valeria, kind: small}
+      - {text: "...Vale. Impressive.", at: [0.71, 0.13], width: 120, speaker: ren}
 
-  - camera: [310, 256, 1.3]
-    background: {type: cafe, mono: true}
+  - camera: [322, 256, 1.3]
+    background: {type: cafe, mono: true, clock: false}   # the clock would sit on Ren's head
     under: [{type: table, x: 310}]
     figures:
       - {who: valeria, x: 170, lean: -4, eyes: happy, mouth: smile}
-      - {who: ren, x: 450, lean: 4, mouth: smile}
+      - {who: ren, x: 522, lean: 4, mouth: smile}
       - {who: claudia, state: confident}
     balloons:
-      - {text: "Claudia, resume la conversación.", at: [0.17, 0.1], width: 160, speaker: valeria}
-      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.5, 0.22], width: 240, speaker: claudia, kind: chat}
-      - {text: "Muy thorough.", at: [0.88, 0.22], width: 110, speaker: ren}
+      - {text: "Claudia, resume la conversación.", at: [0.36, 0.11], width: 160, speaker: valeria}
+      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.5, 0.35], width: 240, speaker: claudia, kind: chat}
+      - {text: "Muy thorough.", at: [0.71, 0.6], width: 96, speaker: ren}
