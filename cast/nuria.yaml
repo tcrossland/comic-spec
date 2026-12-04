@@ -1,0 +1,14 @@
+# Nuria Vidal: night-shift engineer at the datacentre. Speaks Catalan, Spanish and English, and turns to
+# Catalan when she's annoyed. Unflappable and dry; reads the logs, and is the first to catch a mistake.
+# Her look; strips set her position and pose.
+style: pony
+hair: "#2B211C"
+skin: "#E2B48F"
+iris: "#3B5A3A"
+glasses: true
+top: "#C9932E"
+bottom: "#2C2F36"
+card:
+  name: Nuria
+  blurb: Night shift. Has read every log. Unimpressed by the octopus.
+  pose: {yaw: -40, hyaw: -30, armB: [-25, -75], hold: [[mug, B], [keys, A]], brows: neutral, eyes: narrow, mouth: flat}
