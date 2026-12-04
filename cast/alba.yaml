@@ -1,0 +1,15 @@
+# Alba: in her twenties; works in a music shop that sells instruments and gives lessons, and teaches guitar
+# there. Musical: hears a wrong note from across the shop. Speaks Spanish. Her look; strips set her position
+# and pose.
+style: long
+fringe: true
+hair: "#C8964A"
+skin: "#F0C8A8"
+iris: "#5A4A2E"
+top: "#2E6E8E"
+bottom: "#3A2E2A"
+card:
+  name: Alba
+  blurb: Teaches guitar and sells strings. Hears a wrong note from across the shop.
+  pose: {yaw: 30, hyaw: 20, armA: [20, 60], armB: [-25, -50], eyes: happy, mouth: smile, legA: [6, 0], legB: [-6, 0]}
+  background: {type: stage}

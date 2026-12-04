@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- Alba, a guitar teacher in a music shop who speaks Spanish, in the shared cast, with her character sheet in `examples/cast/`.
 - Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.
 - Nuria, a night-shift datacentre engineer who speaks Catalan, Spanish and English, in the shared cast, with her character sheet in `examples/cast/`.
 - Cephalopod cast members: `kind: cephalopod` draws an octopus, a squid or a cuttlefish with a person's eyes, brows and mouth on its mantle, and eight arms (ten for a squid or a cuttlefish) that `arms:` poses one by one and that hold objects at their tips, with tails aimed at the mouth. `comicspec sheet` draws a cephalopod's card, turnaround and expressions.

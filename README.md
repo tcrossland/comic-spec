@@ -117,7 +117,7 @@ Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and
 
 ### Cast
 
-The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), and [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen.
+The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), and [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen.
 
 ![Character sheet for Lucía: a card of her holding a phone in a café, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/lucia.png)
 
