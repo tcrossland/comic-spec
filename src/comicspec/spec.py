@@ -7,6 +7,7 @@ from .figure import figure, mouth
 from .layout import layout, compose, anchor
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
+from .geometry import degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -61,12 +62,19 @@ def _pose(cast, fig):
     return d
 
 
+def _degraded(svg, d):
+    """`degrade` on a background or prop: blur and wash it out through the page's degrade filter."""
+    return f'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>' if d else svg
+
+
+def _drawn(table, item):
+    item = dict(item)
+    d = item.pop("degrade", 0)
+    return _degraded(table[item.pop("type")](**item), d)
+
+
 def _props(items):
-    out = []
-    for it in items or []:
-        it = dict(it)
-        out.append(PROPS[it.pop("type")](**it))
-    return "".join(out)
+    return "".join(_drawn(PROPS, it) for it in items or [])
 
 
 def _background(bg):
@@ -74,8 +82,7 @@ def _background(bg):
         return ""
     if isinstance(bg, str):
         return BACKGROUNDS[bg]()
-    bg = dict(bg)
-    return BACKGROUNDS[bg.pop("type")](**bg)
+    return _drawn(BACKGROUNDS, bg)
 
 
 def _caption(pn, c):
@@ -132,7 +139,7 @@ def render(spec):
 
         shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
-    return "<defs>" + PATTERNS + "</defs>" + svg, width, height
+    return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 
 
 def to_svg(spec):

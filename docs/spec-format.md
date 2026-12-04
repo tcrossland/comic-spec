@@ -69,7 +69,8 @@ cast:
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
-| `seed` | integer | which stroke-width variation a `wobbly` figure gets; change it between panels so the line is redrawn, not copied |
+| `seed` | integer | which stroke-width variation a `wobbly` figure gets; change it between panels so the line is redrawn, not copied. Also sets which way a `degrade`d figure drifts |
+| `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
 ## panels
 
@@ -123,5 +124,12 @@ captions:
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
 - `page`: `x`, `y`, `w`, `h`, `rot`, `figure`, `pencil`, `paper`. A sheet centred on (`x`, `y`), turned by `rot`. `figure` is a dict of figure keys drawn on the sheet, scaled to fit and standing on its bottom margin; `pencil: true` leaves light construction lines visible
+
+Any background or prop given as a mapping takes `degrade` (0 to 1) as well: it blurs and washes out, as a copy of a copy would.
+
+```yaml
+background: {type: cafe, degrade: .5}
+over: [{type: table, x: 311, degrade: .5}]
+```
 
 To add one, write a function in `scenes.py` taking keyword arguments and returning an SVG string, then register it.

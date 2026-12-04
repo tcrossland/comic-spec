@@ -7,11 +7,13 @@ Conventions
 - Limb angles are screen-space degrees: 0 points straight down, +90 points right, 180 points up.
   armA/armB/legA/legB = (upper angle, bend relative to the upper segment).
 - cutout: None | "edge" (paper-thin profile) | "back" (flat cardboard with a stand).
+- degrade: 0..1, a copy of a copy. Proportions drift, features fade (brows first, mouth last), hair loses its
+  spikes, line weights even out and the silhouette is smoothed into a blob. 0 draws the figure unchanged.
 """
 import math
 import random
 import re
-from .geometry import INK, sn, cs, f, E, P, poly, hull, shade
+from .geometry import INK, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id
 
 R = 24  # head radius
 
@@ -19,12 +21,16 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
            skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1)
+           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0)
 
 def head(p):
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
     lc, hr = p["lc"], p["hair"]
     out_back, out = [], []
+    d = p.get("degrade", 0)
+    keep = lambda a, b: 1 - ramp(d, a, b)   # how much of a feature is left: gone between degrade a and b
+    def fade(svg, o):
+        return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
     face_vis = cs(H) > -0.25
     # face silhouette = hull(circle, chin, nose, jaw)
     pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
@@ -43,7 +49,7 @@ def head(p):
     for L in (H-90, H+90):
         if cs(L) > .25:
             ex = R*.95*sn(L)
-            out.append(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6))
+            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
         feat = []
         for k, L in ((-1, H-24), (1, H+24)):
@@ -52,7 +58,11 @@ def head(p):
             ex, ey = R*.94*sn(L), .12*R
             rx, ry = .19*R*q, .27*R
             e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
-            if e == "open":
+            if d >= .45: e = "dot"   # degraded: every expression collapses to a dot
+            eye_at = len(feat)
+            if e == "dot":
+                feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
+            elif e == "open":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
                     + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
                     + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
@@ -67,30 +77,33 @@ def head(p):
             elif e == "narrow":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
                     + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
+            feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
             by = -.2*R if p["brows"] != "up" else -.34*R
             bl = .26*R*q
             tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
-            feat.append(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8))
+            feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
             if p["blush"]:
-                feat.append(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"))
+                feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
             if p["glasses"]:
-                feat.append(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6))
-        if p["glasses"] and cs(H) > .1:
+                feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
+        if p["glasses"] and cs(H) > .1 and keep(.2, .6) > 0:
             feat.append(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4))
             side = -1 if sn(H) > 0 else 1
             Ls = H + side*60
             feat.append(P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
         # nose and mouth
         nx = R*1.0*sn(H)
-        if abs(sn(H)) < .55: feat.append(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4))
+        if abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
         mx, mw = R*.86*sn(H), 5.5*max(.35, cs(H))
         my = .7*R
         m = p["mouth"]
+        mouth_at = len(feat)
         if m == "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
         elif m == "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
         elif m == "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
         elif m == "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
         elif m == "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
+        feat[mouth_at:] = [fade("".join(feat[mouth_at:]), keep(.5, .95))]
         out += feat
     # top cap + bangs
     cut = -.34*R
@@ -99,17 +112,20 @@ def head(p):
     out.append(P(poly(cap), fill=hr, stroke=hr, sw=1))
     tipY = -.02*R if p["fringe"] else -.2*R
     ks = (-62, -40, -18, 4, 26, 48, 66) if p["fringe"] else (-58, -30, -6, 22, 50)
+    bangs = keep(.1, .5)   # degraded bangs shorten into the cap
+    tipY = cut - 2 + (tipY - cut + 2)*bangs
     for k in ks:
         L = H + k
-        if cs(L) < .05: continue
+        if cs(L) < .05 or bangs <= 0: continue
         x1, x2, xt = RH*sn(L-12)*.97, RH*sn(L+12)*.97, R*.96*sn(L+4)
-        out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
-    out.append(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9))
-    if p["style"] == "spiky":
+        out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
+    out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9), keep(.2, .5)))
+    spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
+    if p["style"] == "spiky" and spike > .02:
         for a in range(30, 160, 22):
             ang = a + 8*sn(H)
             bx, by = RH*cs(ang), -RH*sn(ang)
-            out.append(P(f"M{f(RH*cs(ang-10))} {f(-RH*sn(ang-10))} L{f(bx*1.38)} {f(by*1.38)} L{f(RH*cs(ang+10))} {f(-RH*sn(ang+10))}Z", fill=hr, stroke=lc, sw=1.6))
+            out.append(P(f"M{f(RH*cs(ang-10))} {f(-RH*sn(ang-10))} L{f(bx*(1+spike))} {f(by*(1+spike))} L{f(RH*cs(ang+10))} {f(-RH*sn(ang+10))}Z", fill=hr, stroke=lc, sw=1.6))
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
     # pony / long hair behind or in front
@@ -158,6 +174,24 @@ def wobble(svg, seed):
     return re.sub(r'stroke-width="([\d.]+)"', lambda m: f'stroke-width="{float(m.group(1))*rnd.uniform(.6, 1.45):.2f}"', svg)
 
 
+def drift(p):
+    """Degraded proportions: (head scale, head x offset, extra head tilt). The drift's direction comes from
+    `seed` and its size grows with `degrade`, so a strip of rising degrade drifts one way, panel after panel."""
+    d = p.get("degrade", 0)
+    if not d:
+        return 1.0, 0.0, 0.0
+    rnd = random.Random(p["seed"])
+    return 1 + .3*d, 5*d*rnd.uniform(-1, 1), 8*d*rnd.uniform(-1, 1)
+
+
+def flatten(svg, d, to=1.8):
+    """Degraded line: pull every thin stroke (3 or less; thicker ones are limbs) towards one width."""
+    def one(m):
+        w = float(m.group(1))
+        return m.group(0) if w > 3 else f'stroke-width="{w + (to - w)*d:.2f}"'
+    return re.sub(r'stroke-width="([\d.]+)"', one, svg)
+
+
 def grounded(p):
     """With `ground` set, place the figure so its lower shoe rests on that line whatever its scale `s`;
     otherwise return p unchanged. Straight legs at s=1 put the hips 95 above the ground (y=330 on y=425)."""
@@ -189,8 +223,15 @@ def figure(**kw):
                 + inner
                 + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
                 + "</g>")
+    dg = p["degrade"]
+    hs, hdx, htilt = drift(p)
+    if dg:   # a copy of a copy: softer line colour, limbs drifting back to rest
+        lc = p["lc"] = mix(lc, "#8A7E74", .6*dg)
+        k = ramp(dg, .3, .9)
+        for w, rest in (("armA", (8, 0)), ("armB", (-8, 0)), ("legA", (4, 0)), ("legB", (-4, 0))):
+            p[w] = tuple(a + (r - a)*k for a, r in zip(p[w], rest))
     sY, cY = sn(Y), cs(Y)
-    sw_, ww, hw = max(21*abs(cY), 11), max(14*abs(cY), 10), max(16*abs(cY), 11)
+    sw_, ww, hw = max(21*abs(cY), 11)*(1 + .2*dg), max(14*abs(cY), 10)*(1 + .35*dg), max(16*abs(cY), 11)*(1 + .3*dg)
     chest = 3*sY
     shA, shB = (-21*cY + chest, -66), (21*cY + chest, -66)
     zA, zB = 21*sY, -21*sY
@@ -203,15 +244,17 @@ def figure(**kw):
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False))
-    hx, hy = chest*.5, -104
-    hd_g = f'<g transform="rotate({p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy})">'
-    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, 14, p["bottom"] if not p["skirt"] else p["skin"], lc)
+    hx, hy = chest*.5 + hdx, -104
+    sc = f" scale({hs:.2f})" if hs != 1 else ""
+    hd_g = f'<g transform="rotate({f(p["tilt"] + htilt) if htilt else p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy}){sc}">'
+    la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
+    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
     for w, sh in (("A", shA), ("B", shB)):
         if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
             side = 1 if sh[0] >= 0 else -1
-            p["arm" + w] = reach(sh, (side*(hw - 1), -10), out=side)
-    arm = lambda a, ang, w="": limb(a, ang[0], ang[1], 34, 32, 11, p["top"], lc, None if w in pockets else "hand", p["skin"])
+            p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
+    arm = lambda a, ang, w="": limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, None if w in pockets else "hand", p["skin"])
     lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
@@ -243,6 +286,8 @@ def figure(**kw):
     body = back + farL + upper + nearL
     if p["line"] == "wobbly":
         body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
+    if dg:
+        body = f'<g filter="url(#{degrade_id("fig", dg)})">{flatten(body, dg)}</g>'
     return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">' + body + "</g>"
 
 
@@ -256,7 +301,8 @@ def mouth(p):
         return (q["x"], q["y"] - 104 * q["s"])
     H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
     s = q["s"]; chest = 3*sn(q["yaw"])
-    mx, my = chest*.5 + R*.86*sn(H), -104 + .7*R
+    hs, hdx, _ = drift(q)
+    mx, my = chest*.5 + hdx + hs*R*.86*sn(H), -104 + hs*.7*R
     a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)
     return (q["x"] + s*x2, q["y"] + s*y2)
 

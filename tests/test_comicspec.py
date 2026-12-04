@@ -260,3 +260,60 @@ def test_page_figure_stands_inside_the_page():
 def test_office_and_desk_render():
     from comicspec.scenes import BACKGROUNDS, PROPS
     ET.fromstring(f"<svg>{BACKGROUNDS['office']()}{PROPS['desk']()}</svg>")
+
+
+# ---------------- degrade ----------------
+def test_degrade_zero_draws_the_figure_unchanged():
+    pose = dict(x=300, y=330, yaw=30, style="spiky", glasses=True)
+    assert figure(**pose, degrade=0) == figure(**pose)
+
+
+def test_degrade_refers_to_a_figure_filter_by_value():
+    assert 'filter="url(#degrade-fig-500)"' in figure(degrade=.5)
+
+
+def test_degrade_fades_eyes_and_mouth_away():
+    iris, lips = "#ABCDEF", "#7A2F2F"
+    assert iris in figure(iris=iris, mouth="open")
+    gone = figure(iris=iris, mouth="open", degrade=1)
+    assert iris not in gone and lips not in gone
+    assert iris not in figure(iris=iris, degrade=.5)      # past halfway, eyes are dots
+
+
+def test_degraded_spiky_hair_loses_its_spikes():
+    assert figure(style="spiky", degrade=.6) == figure(style="short", degrade=.6)
+    assert figure(style="spiky", degrade=.2) != figure(style="short", degrade=.2)
+
+
+def test_degrade_evens_out_line_weights():
+    def thin(svg):
+        return {float(w) for w in re.findall(r'stroke-width="([\d.]+)"', svg) if float(w) <= 3}
+    assert len(thin(figure())) > 3
+    assert thin(figure(degrade=1)) == {1.8}
+
+
+def test_degrade_grows_the_head_and_the_mouth_follows():
+    assert "scale(1.30)" in figure(degrade=1)
+    assert mouth(dict(x=300, y=330, degrade=1))[1] > mouth(dict(x=300, y=330))[1]
+
+
+def test_degrade_drift_is_repeatable_per_seed():
+    assert figure(degrade=.5, seed=3) == figure(degrade=.5, seed=3)
+    assert figure(degrade=.5, seed=3) != figure(degrade=.5, seed=4)
+
+
+def _degraded_spec(**bg):
+    return {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": dict(type="cafe", **bg),
+                        "figures": [{"x": 250, "y": 330, "degrade": .5}, {"x": 370, "y": 330, "degrade": .5}]},
+                       {"camera": [310, 230, 1], "background": "cafe", "over": [{"type": "table", "degrade": .25}]}]}
+
+
+def test_page_defines_each_degrade_filter_once():
+    root = ET.fromstring(to_svg(_degraded_spec(degrade=.5)))
+    ids = [e.get("id") for e in root.iter("{http://www.w3.org/2000/svg}filter") if e.get("id").startswith("degrade")]
+    assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
+
+
+def test_background_degrade_zero_is_unchanged():
+    assert to_svg(_degraded_spec(degrade=0)) == to_svg(_degraded_spec())
