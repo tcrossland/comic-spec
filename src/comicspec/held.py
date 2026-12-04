@@ -1,0 +1,174 @@
+"""Things a figure holds: `hold: [object, hand]`, or a list of such pairs to hold several at once.
+
+Each object in `HELD` is drawn by a function of the hand's position (x, y), the way the figure faces
+(`d`: 1 right or to the reader, -1 left), the line colour and the pose's `screen_mark` (an AI's mark on a phone),
+so a new object needs only an entry here, not a change to `figure()`. A hand is `A`, `B`, `both` (the object
+drawn between the two hands) or `back`, where `WORN` objects are worn rather than held."""
+from .ai import _device
+from .geometry import E, P, f
+
+HANDS = ("A", "B", "both", "back")
+KEYS, STRAP = "#E4E4E8", "#8A2E26"
+
+
+def mug(x, y, d, lc, mark):
+    return (P(f"M{f(x-7)} {f(y-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6)
+            + P(f"M{f(x+7)} {f(y-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6))
+
+
+def glass(x, y, d, lc, mark):
+    return (P(f"M{f(x-6)} {f(y-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6)
+            + P(f"M{f(x-4)} {f(y-14)} h8", stroke="#D9A62B", sw=4, opacity=".7"))
+
+
+def _smoke(tx, ty, d):
+    return P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6")
+
+
+def cigarette(x, y, d, lc, mark):
+    """Between the fingers, pointing the way the figure faces, smoke rising off the ember."""
+    stick = f"M{f(x+3*d)} {f(y-1)} L{f(x+17*d)} {f(y-6)}"
+    tx, ty = x + 17*d, y - 6
+    return (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
+            + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
+            + _smoke(tx, ty, d))
+
+
+def rollup(x, y, d, lc, mark):
+    """A hand-rolled cigarette: thinner than `cigarette`, bent a little, in unbleached paper, its lit end twisted."""
+    stick = f"M{f(x+3*d)} {f(y-1)} Q{f(x+10*d)} {f(y-6)} {f(x+16*d)} {f(y-5)}"
+    tx, ty = x + 16*d, y - 5
+    return (P(stick, stroke=lc, sw=3.8) + P(stick, stroke="#E8DCC0", sw=2.2)
+            + P(f"M{f(tx)} {f(ty-1.6)} l{f(2.4*d)} 1.6 l{f(-2.4*d)} 1.6", stroke=lc, sw=1)
+            + E("circle", cx=f(tx+1.4*d), cy=f(ty), r=1.7, fill="#E0503A", stroke=lc, stroke_width=.9)
+            + _smoke(tx, ty, d))
+
+
+def phone(x, y, d, lc, mark):
+    """Upright in the hand, screen lit; `mark` shows an AI's mark on it."""
+    out = (E("rect", x=f(x-5), y=f(y-19), width=10, height=17, rx=2, fill="#22262C", stroke=lc, stroke_width=1.4)
+           + E("rect", x=f(x-3.2), y=f(y-17), width=6.4, height=12, rx=1, fill="#9FD3F0"))
+    if mark:
+        out += E("rect", x=f(x-2.5), y=f(y-13.5), width=5, height=5, rx=1.5, fill=mark)
+    return out
+
+
+def keyboard(x, y, d, lc, mark):
+    """Held by one end and reaching the way the figure faces, its rows of keys seen from above."""
+    x0 = x - 6 if d > 0 else x - 40
+    rows = "".join(P(f"M{f(x0+4)} {f(y-3+3*i)} h38", stroke="#9A9EA4", sw=1.6, stroke_dasharray="2.6 1.4")
+                   for i in range(3))
+    return E("rect", x=f(x0), y=f(y-6), width=46, height=12, rx=2, fill=KEYS, stroke=lc, stroke_width=1.4) + rows
+
+
+def laptop(x, y, d, lc, mark):
+    """Open, held by its base: the laptop an AI cast member sits on, at two fifths of its size."""
+    return f'<g transform="translate({f(x+14*d)} {f(y+3)}) scale(.4)">{_device("laptop", lc)}</g>'
+
+
+def wand(x, y, d, lc, mark):
+    """A plain black stick with a white tip, raised the way the figure faces."""
+    stick = f"M{f(x+2*d)} {f(y+4)} L{f(x+18*d)} {f(y-20)}"
+    tip = f"M{f(x+15.3*d)} {f(y-16)} L{f(x+18*d)} {f(y-20)}"
+    return P(stick, stroke=lc, sw=4.4) + P(stick, stroke="#2A2622", sw=2.8) + P(tip, stroke="#F4F1EC", sw=2.8)
+
+
+def magnifier(x, y, d, lc, mark):
+    """A round lens on a handle, held up the way the figure faces."""
+    cx, cy = x + 14*d, y - 17
+    return (P(f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}", stroke=lc, sw=5) + P(f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}", stroke="#5A3A22", sw=3.2)
+            + E("circle", cx=f(cx), cy=f(cy), r=9, fill="#CFE6F2", fill_opacity=".55", stroke=lc, stroke_width=2.4)
+            + P(f"M{f(cx-5*d)} {f(cy-2)} q{f(1*d)} -4 {f(4*d)} -4.5", stroke="#fff", sw=1.4))
+
+
+def console(x, y, d, lc, mark):
+    """A generic handheld games console held side-on: a dark body, a lit screen, a cross and two buttons."""
+    cx, cy = x + 10*d, y - 4
+    cross = P(f"M{f(cx-11)} {f(cy)} h5 M{f(cx-8.5)} {f(cy-2.5)} v5", stroke="#C9CDD2", sw=1.6)
+    buttons = "".join(E("circle", cx=f(cx+bx), cy=f(cy+by), r=1.4, fill="#E0503A") for bx, by in ((8, -1.5), (10.5, 1.5)))
+    return (E("rect", x=f(cx-15), y=f(cy-8), width=30, height=16, rx=5, fill="#3A3E48", stroke=lc, stroke_width=1.4)
+            + E("rect", x=f(cx-5), y=f(cy-5), width=10, height=9, rx=1, fill="#9FD3F0") + cross + buttons)
+
+
+def keys(x, y, d, lc, mark):
+    """A ring of keys hanging from the fingers: two keys, each a round bow and a toothed blade."""
+    def key(bx, by, ex, ey):
+        blade = f"M{f(bx)} {f(by+3)} L{f(ex)} {f(ey)}"
+        teeth = f"M{f(bx+(ex-bx)*.6)} {f(by+3+(ey-by-3)*.6)} h2.6 M{f(bx+(ex-bx)*.8)} {f(by+3+(ey-by-3)*.8)} h2.2"
+        return (P(blade, stroke=lc, sw=4) + P(blade, stroke="#C9A64A", sw=2.4) + P(teeth, stroke=lc, sw=1.4)
+                + E("circle", cx=f(bx), cy=f(by), r=3.2, fill="#C9A64A", stroke=lc, stroke_width=1.2))
+    return (E("circle", cx=f(x), cy=f(y+7), r=5, fill="none", stroke="#8A8E94", stroke_width=1.8)
+            + key(x-3, y+13, x-6, y+27) + key(x+3, y+13, x+7, y+25))
+
+
+def handbag(x, y, d, lc, mark):
+    """Hanging from its handle."""
+    return (P(f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}", stroke=lc, sw=3.6)
+            + P(f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}", stroke="#5A2E22", sw=2)
+            + P(f"M{f(x-13)} {f(y+12)} h26 l3 20 h-32Z", fill="#7A3E2E", stroke=lc, sw=1.6)
+            + P(f"M{f(x-13)} {f(y+18)} h26", stroke=lc, sw=1.2) + E("circle", cx=f(x), cy=f(y+18), r=1.6, fill="#D9A62B"))
+
+
+def _pack(x, top, w, lc):
+    """A school backpack's body, `w` wide, its top at `top`: a rounded bag with a flap and a front pocket."""
+    return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill="#C0453A", stroke=lc, stroke_width=1.6)
+            + P(f"M{f(x-w/2)} {f(top+10)} Q{f(x)} {f(top+16)} {f(x+w/2)} {f(top+10)}", stroke=lc, sw=1.4)
+            + E("rect", x=f(x-w/3), y=f(top+19), width=f(w*2/3), height=11, rx=3, fill="#A8392F", stroke=lc, stroke_width=1.2))
+
+
+def backpack(x, y, d, lc, mark):
+    """Carried by its top strap."""
+    return (P(f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}", stroke=lc, sw=4.2)
+            + P(f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}", stroke=STRAP, sw=2.6)
+            + _pack(x, y + 13, 28, lc))
+
+
+def worn_backpack(chest, sY, cY, sw_, ww, lc):
+    """A backpack on the back: (the bag, the straps). The bag goes behind the torso, or in front of it in back
+    view; the straps show over the shoulders only when the figure faces the reader."""
+    d = 1 if sY >= 0 else -1
+    bag = _pack(chest*.5 - d*19*abs(sY), -70, 16 + 18*abs(cY), lc)
+    straps = ""
+    if cY > .2:
+        for s in (-1, 1):
+            path = f"M{f(s*(sw_-12)+chest)} -69 L{f(s*(ww-6))} -34"
+            straps += P(path, stroke=lc, sw=4.4) + P(path, stroke=STRAP, sw=2.8)
+    return bag, straps
+
+
+HELD = dict(mug=mug, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+            laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
+            backpack=backpack)
+WORN = dict(backpack=worn_backpack)
+HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
+
+
+def pairs(hold):
+    """The (object, hand) pairs of a `hold` value: None, one pair, or a list of pairs. Refuses an unknown object
+    or hand, a phone anywhere but hand A or B (an AI's mark and tails find it there), and anything worn on the
+    back but a backpack."""
+    if hold is None:
+        return ()
+    if not isinstance(hold, (list, tuple)):
+        raise ValueError(f"hold takes [object, hand] or a list of them, not {hold!r}")
+    items = [hold] if len(hold) == 2 and isinstance(hold[0], str) else list(hold)
+    out = []
+    for it in items:
+        if not (isinstance(it, (list, tuple)) and len(it) == 2 and isinstance(it[0], str)):
+            raise ValueError(f"hold takes [object, hand] or a list of them, not {it!r}")
+        obj, hand = it
+        if obj not in HELD:
+            raise ValueError(f"hold: no object {obj!r}; use one of {', '.join(sorted(HELD))}")
+        if hand not in HANDS:
+            raise ValueError(f"hold: hand must be A, B, both or back, not {hand!r}")
+        if hand == "back" and obj not in WORN:
+            raise ValueError(f"hold: only a backpack is worn on the back, not {obj!r}")
+        if obj == "phone" and hand not in ("A", "B"):
+            raise ValueError(f"hold: a phone is held in hand A or B, not {hand!r}")
+        out.append((obj, hand))
+    return tuple(out)
+
+
+def phone_hand(hold):
+    """The hand holding a phone, or None."""
+    return next((hand for obj, hand in pairs(hold) if obj == "phone"), None)

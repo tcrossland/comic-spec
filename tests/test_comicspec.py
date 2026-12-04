@@ -874,3 +874,87 @@ def test_screen_on_a_figure_without_a_phone_is_an_error():
 def test_a_cast_file_that_is_not_a_mapping_is_an_error():
     with pytest.raises(ValueError, match="mapping"):
         sheet_spec("x", ["style", "long"])
+
+
+# ---------------- held objects ----------------
+from comicspec.held import HELD, STRAP  # noqa: E402
+
+NEW_HELD = ["keyboard", "laptop", "wand", "magnifier", "console", "keys", "handbag", "backpack", "rollup"]
+
+
+@pytest.mark.parametrize("obj", NEW_HELD)
+@pytest.mark.parametrize("yaw, hand", [(40, "A"), (-40, "B")])
+def test_every_new_object_draws_in_either_hand(obj, yaw, hand):
+    bare = figure(yaw=yaw)
+    svg = figure(yaw=yaw, hold=(obj, hand))
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert len(svg) > len(bare) and obj in HELD
+
+
+def test_a_rollup_is_not_a_cigarette():
+    rollup, cig = figure(yaw=30, hold=("rollup", "A")), figure(yaw=30, hold=("cigarette", "A"))
+    assert "#E8DCC0" in rollup and "#E8DCC0" not in cig and "#E0503A" in rollup   # its own paper, and lit
+
+
+def test_the_held_laptop_is_the_ai_laptop():
+    from comicspec.ai import _device
+    assert _device("laptop", "#1E1A16") in figure(yaw=30, hold=("laptop", "A"))
+
+
+def test_hold_takes_a_list_and_draws_each_object():
+    svg = figure(yaw=30, hold=[["mug", "A"], ["glass", "B"]])
+    assert svg.count('fill="#fff"') >= figure(yaw=30, hold=("mug", "A")).count('fill="#fff"')
+    assert "#E9F2F5" in svg and "#E9F2F5" not in figure(yaw=30, hold=("mug", "A"))
+
+
+def test_both_hands_hold_one_object_between_them():
+    pose = dict(yaw=0, armA=(30, 0), armB=(-30, 0))   # symmetric, so the hands' midpoint is x = 0
+    mug_x = lambda svg: float(re.search(r'd="M(-?[\d.]+) -?[\d.]+ h14 l-2 16 h-10Z"', svg).group(1))
+    assert mug_x(figure(**pose, hold=("mug", "both"))) == -7
+    assert abs(mug_x(figure(**pose, hold=("mug", "A"))) + 7) > 10
+
+
+@pytest.mark.parametrize("yaw, behind", [(0, True), (40, True), (90, True), (-90, True), (180, False), (150, False)])
+def test_a_backpack_on_the_back_sits_behind_the_torso_except_in_back_view(yaw, behind):
+    svg = figure(yaw=yaw, top="#2E6B3A", hold=("backpack", "back"))
+    bag, torso = svg.index('fill="#C0453A"'), svg.index('fill="#2E6B3A"')
+    assert (bag < torso) == behind
+
+
+@pytest.mark.parametrize("yaw, shown", [(0, True), (30, True), (90, False), (180, False)])
+def test_backpack_straps_show_only_when_the_figure_faces_the_reader(yaw, shown):
+    assert (STRAP in figure(yaw=yaw, hold=("backpack", "back"))) == shown
+
+
+@pytest.mark.parametrize("obj", ["keys", "handbag", "backpack"])
+def test_things_hanging_from_a_hand_go_in_front_of_the_near_leg(obj):
+    svg = figure(yaw=30, bottom="#123456", hold=(obj, "A"))
+    assert svg.rindex("#123456") < svg.index("<g", svg.rindex("#123456"))   # a layer after the last leg
+
+
+@pytest.mark.parametrize("hold, message", [
+    (("tuba", "A"), "no object 'tuba'"),
+    (("mug", "C"), "hand must be A, B, both or back"),
+    (("mug", "back"), "only a backpack is worn"),
+    (("phone", "both"), "a phone is held in hand A or B"),
+    (("phone", "back"), "only a backpack is worn"),
+    ("mug", "hold takes"),
+    ([["mug", "A"], "glass"], "hold takes"),
+])
+def test_hold_refuses_what_it_cannot_draw(hold, message):
+    with pytest.raises(ValueError, match=message):
+        figure(hold=hold)
+
+
+def test_screen_and_tails_find_the_phone_anywhere_in_the_list():
+    fig = "[{who: ana, hold: [[keys, B], [phone, A]]}]"
+    svg = to_svg(yaml.safe_load(AI_SPEC % fig))
+    assert 'fill="#4F7FD9"' in svg
+    one = {"x": 300, "y": 330, "yaw": 55, "armA": (70, 60), "hold": ("phone", "A")}
+    two = dict(one, hold=(["keys", "B"], ["phone", "A"]))
+    assert held(two) == held(one) and _aims_at(svg, held(two))
+
+
+def test_held_refuses_a_figure_without_a_phone():
+    with pytest.raises(ValueError, match="holds no phone"):
+        held({"hold": ("mug", "A")})

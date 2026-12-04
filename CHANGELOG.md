@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `hold` takes a list of `[object, hand]` pairs, so a figure can hold several things, with `both` for an object between the hands and `back` for a backpack worn on the back. New objects: `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack` and `rollup`, a hand-rolled cigarette. An unknown object or hand, which used to draw nothing or fall back to hand B, is now an error.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added

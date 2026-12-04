@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .ai import ai_figure, ai_voice
 from .figure import figure, held, mouth
+from .held import phone_hand
 from .layout import layout, compose, anchor
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
@@ -66,7 +67,7 @@ def _pose(cast, fig):
         ai = cast.get(d["screen"])
         if not ai or ai.get("kind") != "ai":
             raise ValueError(f"screen: {d['screen']!r} is not an AI cast member (kind: ai)")
-        if "screen" in fig and not (d.get("hold") and d["hold"][0] == "phone"):   # a cast-level screen may wait
+        if "screen" in fig and not phone_hand(d.get("hold")):   # a cast-level screen may wait
             raise ValueError(f"screen: {d['screen']!r} needs the figure to hold a phone (hold: [phone, A])")
         d["screen_mark"] = ai.get("mark", "#4F7FD9")
     return d
@@ -87,7 +88,7 @@ def _voice(poses, who):
     """Where a tail for `who` aims: their mouth, an AI's mark, or the phone showing an AI who isn't drawn."""
     if who in poses:
         return ai_voice(poses[who]) if _is_ai(poses[who]) else mouth(poses[who])
-    on_phone = [p for p in poses.values() if p.get("screen") == who and p.get("hold") and p["hold"][0] == "phone"]
+    on_phone = [p for p in poses.values() if p.get("screen") == who and phone_hand(p.get("hold"))]
     if on_phone:
         return held(on_phone[0])
     raise ValueError(f"speaker {who!r} is not in this panel, nor on a phone in it")

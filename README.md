@@ -40,7 +40,7 @@ panels:
 
 ## What it does
 
-- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone or a cigarette. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs.
+- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone, a laptop, a keyboard, keys, a bag and more, several at once. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs.
 - **Page layout.** Tiers, gutters, slanted gutters, sloped tier edges and borderless panels. Each panel is a camera onto a wider scene, so a close-up and a wide shot come from the same drawing.
 - **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX. Balloons are lettered in Kalam, or in Comic Neue with `font: comic`.
 - **Scenes and props.** Café, stage, beach, office, airport, bedroom and port backgrounds, and props from tables and desks to suitcases, signs and duvets.

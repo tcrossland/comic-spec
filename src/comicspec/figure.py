@@ -14,6 +14,7 @@ import math
 import random
 import re
 from .geometry import INK, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id
+from .held import HANGS, HELD, WORN, pairs, phone_hand
 
 R = 24  # head radius
 
@@ -217,6 +218,7 @@ def checked(p):
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
+    pairs(p.get("hold"))
     return p
 
 
@@ -304,27 +306,20 @@ def figure(**kw):
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
     if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
-    hold = ""
-    if p["hold"]:
-        kind, which = p["hold"]
-        hx2, hy2 = hA if which == "A" else hB
-        if kind == "mug": hold = P(f"M{f(hx2-7)} {f(hy2-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6) + P(f"M{f(hx2+7)} {f(hy2-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6)
-        if kind == "cigarette":  # between the fingers, pointing the way the figure faces, smoke rising off the ember
-            d = 1 if sY >= 0 else -1
-            stick = f"M{f(hx2+3*d)} {f(hy2-1)} L{f(hx2+17*d)} {f(hy2-6)}"
-            tx, ty = hx2 + 17*d, hy2 - 6
-            hold = (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
-                    + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
-                    + P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6"))
-        if kind == "phone":  # upright in the hand, screen lit; `screen_mark` shows an AI's mark on it
-            hold = (E("rect", x=f(hx2-5), y=f(hy2-19), width=10, height=17, rx=2, fill="#22262C", stroke=lc, stroke_width=1.4)
-                    + E("rect", x=f(hx2-3.2), y=f(hy2-17), width=6.4, height=12, rx=1, fill="#9FD3F0"))
-            if p.get("screen_mark"):
-                hold += E("rect", x=f(hx2-2.5), y=f(hy2-13.5), width=5, height=5, rx=1.5, fill=p["screen_mark"])
-        if kind == "glass": hold = P(f"M{f(hx2-6)} {f(hy2-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6) + P(f"M{f(hx2-4)} {f(hy2-14)} h8", stroke="#D9A62B", sw=4, opacity=".7")
-    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + far_arms + torso + neck + hd_g + hd + "</g>" + near_arms + hold + "</g>")
+    hold, low, bag, straps = "", "", "", ""
+    for kind, which in pairs(p["hold"]):
+        if which == "back":
+            bag, straps = WORN[kind](chest, sY, cY, sw_, ww, lc)
+            continue
+        hx2, hy2 = ((hA[0] + hB[0])/2, (hA[1] + hB[1])/2) if which == "both" else hA if which == "A" else hB
+        drawn = HELD[kind](hx2, hy2, 1 if sY >= 0 else -1, lc, p.get("screen_mark"))
+        if kind in HANGS: low += drawn
+        else: hold += drawn
+    behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
+    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + behind + far_arms + torso + before + straps + neck + hd_g + hd + "</g>"
+             + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
-    body = back + farL + upper + nearL
+    body = back + farL + upper + nearL + (f'<g transform="rotate({p["lean"]} 0 0)">{low}</g>' if low else "")
     if p["line"] == "wobbly":
         body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
     if dg:
@@ -337,7 +332,9 @@ def held(p):
     q = grounded(checked({**DEF, **p}))
     if q["degrade"]:
         q = rested(q)
-    which = q["hold"][1]
+    which = phone_hand(q["hold"])
+    if which is None:
+        raise ValueError("held: the figure holds no phone")
     sY, cY = sn(q["yaw"]), cs(q["yaw"])
     chest, la = 3*sY, 1 - .35*q["degrade"]
     sx = (-21 if which == "A" else 21)*cY + chest
