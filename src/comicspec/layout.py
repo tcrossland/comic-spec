@@ -1,0 +1,70 @@
+"""Page layout: tiers of panels, gutters, slanted gutters, sloped tier edges, borderless panels,
+and a camera per panel that frames a wider scene (so close-ups and wide shots share one drawing)."""
+from .geometry import f, P, poly
+
+
+def layout(tiers, width=1216, gx=14, gy=18):
+    """tiers: [{h, dy=0, panels: [{w, slant=0, border=True}]}]
+
+    h      tier height at its left edge
+    dy     how far the tier's bottom edge drops across the full page width (negative rises)
+    w      panel width as a fraction of the tier (fractions of a tier should sum to 1)
+    slant  shifts the panel's right edge: top moves right by slant, bottom moves left by slant
+    Returns (panels, page_height); each panel has poly (4 points), bbox (x, y, w, h), border.
+    """
+    out = []
+    prev_bot = lambda x: -gy  # noqa: E731
+    for t in tiers:
+        top = (lambda pb: (lambda x: pb(x) + gy))(prev_bot)
+        y0, dy, th = top(0), t.get("dy", 0), t["h"]
+        bot = (lambda y0=y0, dy=dy, th=th: (lambda x: y0 + th + dy * x / width))()
+        n = len(t["panels"])
+        avail = width - gx * (n - 1)
+        xl_t = xl_b = 0.0
+        for i, pn in enumerate(t["panels"]):
+            w = pn["w"] * avail
+            if i == n - 1:
+                xr_t = xr_b = width
+            else:
+                s = pn.get("slant", 0)
+                xr_t, xr_b = xl_t + w + s, xl_b + w - s
+            pts = [(xl_t, top(xl_t)), (xr_t, top(xr_t)), (xr_b, bot(xr_b)), (xl_b, bot(xl_b))]
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            out.append(dict(poly=pts, bbox=(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
+                            border=pn.get("border", True)))
+            xl_t, xl_b = xr_t + gx, xr_b + gx
+        prev_bot = bot
+    height = max(max(p[1] for p in o["poly"]) for o in out)
+    return out, height
+
+
+def camera(panel, cam):
+    """cam = (cx, cy, zoom): scene point (cx, cy) lands at the panel centre, scaled by zoom.
+    Returns (map_point, svg_transform)."""
+    bx, by, bw, bh = panel["bbox"]
+    cx, cy, k = cam
+    ox, oy = bx + bw / 2 - k * cx, by + bh / 2 - k * cy
+    return (lambda pt: (ox + k * pt[0], oy + k * pt[1])), f"translate({f(ox)} {f(oy)}) scale({k})"
+
+
+def anchor(panel, at):
+    """at: [fx, fy] fractions of the panel bbox, or a corner name."""
+    bx, by, bw, bh = panel["bbox"]
+    if isinstance(at, str):
+        fx = {"left": 0, "center": .5, "right": 1}[at.split("-")[1]]
+        fy = {"top": 0, "middle": .5, "bottom": 1}[at.split("-")[0]]
+        return bx + fx * bw, by + fy * bh
+    return bx + at[0] * bw, by + at[1] * bh
+
+
+def compose(panels, shots, border="#F4F1EC", border_width=3):
+    """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg}]"""
+    clips, art, ink = [], [], []
+    for i, (pn, sh) in enumerate(zip(panels, shots)):
+        mp, tf = camera(pn, sh["cam"])
+        clips.append(f'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>')
+        art.append(f'<g clip-path="url(#cp{i})"><g transform="{tf}">{sh["scene"]}</g></g>')
+        if pn["border"]:
+            art.append(P(poly(pn["poly"]), stroke=border, sw=border_width))
+        ink.append(sh["ink"](mp, pn))
+    return "<defs>" + "".join(clips) + "</defs>" + "".join(art) + "".join(ink)

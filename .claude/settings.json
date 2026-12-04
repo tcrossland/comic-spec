@@ -1,0 +1,5 @@
+{
+  "env": {
+    "MINNEL_CHECK_COMMAND": ".venv/bin/pytest -q"
+  }
+}

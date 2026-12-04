@@ -1,0 +1,95 @@
+"""Lettering, following traditional comic-book grammar (see docs/lettering.md).
+
+- Dialogue is upper-case; *word* marks bold-italic emphasis.
+- Balloons are ovals; tails aim at the speaker's mouth and stop ~55% of the way there.
+- kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
+- offpanel=(x, y): tail runs to the panel border and ends in a squink.
+- letter() draws a group of balloons together so overlapping outlines merge cleanly.
+"""
+import math
+import re
+import html as _html
+from .geometry import INK, f, E, P, poly
+
+CW = 0.64  # avg caps glyph width / font size (Kalam 700)
+
+def wrap(text, maxc):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if len(t.replace("*", "")) > maxc and cur: lines.append(cur); cur = w
+        else: cur = t
+    if cur: lines.append(cur)
+    return lines
+
+def tspans(line, x, y, size):
+    out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
+    for part in parts:
+        if not part: continue
+        if part.startswith("*"):
+            out.append(f'<tspan font-style="italic" font-weight="700">{_html.escape(part[1:-1])}</tspan>')
+        else: out.append(_html.escape(part))
+    return f'<text x="{f(x)}" y="{f(y)}" text-anchor="middle" font-size="{size}">{"".join(out)}</text>'
+
+def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None):
+    s = size*(.8 if kind == "small" else 1)
+    maxc = max(6, int(maxw/(s*CW)))
+    lines = wrap(text.upper(), maxc)
+    tw = max(len(l.replace("*", "")) for l in lines)*s*CW
+    th = len(lines)*s*1.18
+    pad = 1.35 if kind == "small" else 1.0
+    rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
+    shape = (f"M{f(cx-rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx+rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx-rx)} {f(cy)}Z")
+    if kind == "burst":
+        pts = []
+        for i in range(28):
+            a = i*2*math.pi/28; k = 1.32 if i % 2 else 1.0
+            pts.append((cx + rx*1.08*k*math.cos(a), cy + ry*1.12*k*math.sin(a)))
+        shape = poly(pts)
+    tails = []
+    if target or offpanel:
+        tx, ty = target if target else offpanel
+        dx, dy = tx-cx, ty-cy; ang = math.atan2(dy/ry, dx/rx)
+        ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
+        k = tail if target else 1.0
+        tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
+        b1 = (cx + rx*math.cos(ang-.2), cy + ry*math.sin(ang-.2))
+        b2 = (cx + rx*math.cos(ang+.2), cy + ry*math.sin(ang+.2))
+        mx_, my_ = (b1[0]+b2[0])/2, (b1[1]+b2[1])/2
+        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(mx_+(tipx-mx_)*.45)} {f(my_+(tipy-my_)*.55)} {f(tipx)} {f(tipy)} Q{f(mx_+(tipx-mx_)*.6)} {f(my_+(tipy-my_)*.4)} {f(b2[0])} {f(b2[1])}Z")
+        if offpanel:  # squink at the border
+            tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
+    y0 = cy - th/2 + s*.92
+    txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s)
+
+def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
+    """draw balloons together so outlines merge (strokes first, fills on top)."""
+    solid = [b for b in bs if b["kind"] != "dashed"]
+    out = []
+    for b in solid:
+        out += [E("path", d=d, fill=lc, stroke=lc, stroke_width=5, stroke_linejoin="round") for d in b["shapes"]]
+    for (x1, y1, x2, y2) in connectors:
+        out.append(P(f"M{f(x1)} {f(y1)} L{f(x2)} {f(y2)}", stroke=lc, sw=13))
+    for b in solid:
+        out += [E("path", d=d, fill=fill) for d in b["shapes"]]
+    for (x1, y1, x2, y2) in connectors:
+        out.append(P(f"M{f(x1)} {f(y1)} L{f(x2)} {f(y2)}", stroke=fill, sw=8))
+    for b in bs:
+        if b["kind"] == "dashed":
+            out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=2, stroke_dasharray="6 4") for d in b["shapes"]]
+    for b in bs:
+        out.append(f'<g font-family="{font}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
+    return "".join(out)
+
+def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=False):
+    maxc = max(8, int((w-16)/(size*.56)))
+    lines = wrap(text, maxc)
+    h = len(lines)*size*1.3 + 12
+    st = ' font-style="italic"' if italic else ""
+    t = "".join(f'<text x="{f(x+8)}" y="{f(y+8+size+i*size*1.3)}"{st} font-size="{size}">{_html.escape(l)}</text>' for i, l in enumerate(lines))
+    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + f'<g font-family="Fraunces, serif" fill="{lc}">{t}</g>'
+
+def sfx(text, x, y, size=30, rot=-8, fill="#E0453A", lc=INK):
+    return (f'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
+            f'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{_html.escape(text)}</text>')

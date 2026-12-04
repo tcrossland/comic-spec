@@ -1,0 +1,143 @@
+"""Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
+import html as _html
+import json
+from pathlib import Path
+
+from .figure import figure, mouth
+from .layout import layout, compose, anchor
+from .lettering import balloon, letter, caption, wrap
+from .scenes import BACKGROUNDS, PROPS, PATTERNS
+
+FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
+             "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
+TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
+
+
+def load(path):
+    p = Path(path)
+    text = p.read_text(encoding="utf-8")
+    if p.suffix in (".yaml", ".yml"):
+        import yaml
+        return yaml.safe_load(text)
+    return json.loads(text)
+
+
+def _pose(cast, fig):
+    who = fig.get("who")
+    d = dict(cast.get(who, {})) if who else {}
+    d.update({k: v for k, v in fig.items() if k != "who"})
+    for k in TUPLE_KEYS:
+        if isinstance(d.get(k), list):
+            d[k] = tuple(d[k])
+    return d
+
+
+def _props(items):
+    out = []
+    for it in items or []:
+        it = dict(it)
+        out.append(PROPS[it.pop("type")](**it))
+    return "".join(out)
+
+
+def _background(bg):
+    if not bg:
+        return ""
+    if isinstance(bg, str):
+        return BACKGROUNDS[bg]()
+    bg = dict(bg)
+    return BACKGROUNDS[bg.pop("type")](**bg)
+
+
+def _caption(pn, c):
+    w, size = c.get("width", 200), c.get("size", 12.5)
+    x, y = anchor(pn, c.get("at", "top-left"))
+    corner = c.get("at", "top-left") if isinstance(c.get("at"), str) else "top-left"
+    lines = wrap(c["text"], max(8, int((w - 16) / (size * .56))))
+    h = len(lines) * size * 1.3 + 12
+    if corner.endswith("right"):
+        x -= w
+    if corner.endswith("center"):
+        x -= w / 2
+    if corner.startswith("bottom"):
+        y -= h
+    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size)
+
+
+def render(spec):
+    """Return (svg_inner, width, height)."""
+    page = spec["page"]
+    width = page.get("width", 1216)
+    panels, height = layout(page["tiers"], width, page.get("gutter_x", 14), page.get("gutter_y", 18))
+    cast = spec.get("cast", {})
+    if len(spec["panels"]) != len(panels):
+        raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
+    shots = []
+    for ps in spec["panels"]:
+        poses = {}
+        figs = []
+        for fg in ps.get("figures", []):
+            pose = _pose(cast, fg)
+            poses[fg.get("id", fg.get("who"))] = pose
+            figs.append(figure(**pose))
+        scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+
+        def ink(mp, pn, ps=ps, poses=poses):
+            bs = []
+            for b in ps.get("balloons", []):
+                cx, cy = anchor(pn, b["at"])
+                target = off = None
+                if "speaker" in b:
+                    target = mp(mouth(poses[b["speaker"]]))
+                elif "tail_to" in b:
+                    target = mp(tuple(b["tail_to"]))
+                if "offpanel" in b:
+                    off = anchor(pn, b["offpanel"])
+                bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
+                                  size=b.get("size", 14), offpanel=off))
+            return letter(*bs) + "".join(_caption(pn, c) for c in ps.get("captions", []))
+
+        shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
+    svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
+    return "<defs>" + PATTERNS + "</defs>" + svg, width, height
+
+
+def to_svg(spec):
+    inner, w, h = render(spec)
+    bg = spec["page"].get("background", "#141418")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
+            f'<style>@import url("{FONTS_CSS.replace("&", "&amp;")}");</style>'
+            f'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>')
+
+
+def to_html(spec):
+    inner, w, h = render(spec)
+    page = spec["page"]
+    bg = page.get("background", "#141418")
+    title = _html.escape(spec.get("title", "Comic"))
+    sub = _html.escape(spec.get("subtitle", ""))
+    alt = _html.escape(spec.get("alt", spec.get("title", "")))
+    return f"""<!doctype html>
+<html lang="{spec.get('lang', 'en')}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="stylesheet" href="{FONTS_CSS.replace('&', '&amp;')}">
+<style>
+body {{ margin: 0; background: {bg}; color: #F4F1EC; font-family: Fraunces, serif; }}
+main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}
+h1 {{ margin: 0 0 4px; font-weight: 600; font-size: 34px; }}
+p.sub {{ margin: 0 0 18px; font-style: italic; color: #B8AFA2; }}
+svg {{ width: 100%; height: auto; display: block; overflow: visible; }}
+</style>
+</head>
+<body>
+<main>
+<h1>{title}</h1>
+<p class="sub">{sub}</p>
+<svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{alt}">{inner}</svg>
+</main>
+</body>
+</html>
+"""

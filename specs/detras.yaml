@@ -1,0 +1,76 @@
+# Detrás de cámaras / Behind the Scenes — manga, black and white. Idea 6: the figures can finally
+# rotate, and discover they only have one good side.
+title: Detrás de cámaras / Behind the Scenes
+subtitle: Manga B/N · sloped tier, borderless panel
+lang: es
+alt: Ren descubre que puede girarse; de perfil es finísimo y de espaldas es un cartón con puntal. Mika descubre que ella también.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 290
+      dy: 40                    # bottom edge drops 40px across the page
+      panels: [{w: 0.56, slant: 26}, {w: 0.44, border: false}]
+    - h: 290
+      panels: [{w: 0.62, slant: -22}, {w: 0.38}]
+
+cast:
+  ren: {x: 250, y: 330, yaw: 40, hyaw: 30, style: spiky, hair: "#1E1A16", top: "url(#t2)", bottom: "#1E1A16",
+        skin: "#fff", iris: "#555", blush: false, armA: [10, 0], armB: [-10, 0], legA: [8, 0], legB: [-6, 0]}
+  mika: {x: 372, y: 330, yaw: -40, hyaw: -35, style: pony, hair: "#1E1A16", top: "#fff", bottom: "url(#t1)",
+         skirt: true, skin: "#fff", iris: "#555", blush: false, armA: [14, 0], armB: [-10, 0], legA: [6, 0], legB: [-6, 0]}
+
+panels:
+  - camera: [312, 252, 1.45]
+    background: {type: stage}
+    under: [{type: focus, cx: 250, cy: 230, opacity: 0.12}]
+    figures:
+      - {who: ren, armB: [165, -10], eyes: happy, mouth: open, lean: 4}
+      - {who: mika, mouth: o}
+    captions:
+      - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", size: 13}
+    balloons:
+      - {text: "¡Noticia! The new update lets us *rotate*.", at: [0.3, 0.25], width: 190, speaker: ren}
+      - {text: "¿Rotar? ¿Girarnos de verdad?", at: [0.78, 0.2], width: 130, speaker: mika}
+
+  - camera: [318, 262, 1.4]
+    background: {type: stage, spot_x: 300, wall: false}
+    figures:
+      - {who: ren, x: 262, cutout: edge}
+      - {who: mika, eyes: wide, brows: up, mouth: o, sweat: true}
+    over:
+      - {type: sfx, text: FLIP, x: 282, y: 214, size: 34, rot: -10, fill: "#fff"}
+      - {type: motion, d: "M240 250 q-14 10 0 20 M286 250 q14 10 0 20", color: "#F4F1EC"}
+    balloons:
+      - {text: "Ta-da. Perfil.", at: [0.22, 0.25], width: 110, speaker: ren}
+      - {text: "Ren, you're about two millimetres thick.", at: [0.74, 0.22], width: 150, speaker: mika}
+
+  - camera: [318, 256, 1.45]
+    background: {type: stage, spot_x: 262}
+    under: [{type: focus, cx: 262, cy: 250, opacity: 0.18}]
+    figures:
+      - {who: ren, x: 262, cutout: back}
+      - {who: mika, eyes: wide, brows: up, mouth: open, sweat: true, armA: [-165, 10], armB: [-25, -35], lean: -6}
+    over:
+      - {type: text, x: 262, y: 300, lines: [ESTE LADO, HACIA EL LECTOR]}
+    balloons:
+      - {text: "¡¿Eres de CARTÓN?!", at: [0.74, 0.2], width: 140, speaker: mika, kind: burst, size: 17}
+      - {text: "We all are. Just don't check *your* back.", at: [0.22, 0.3], width: 160, speaker: ren}
+
+  - camera: [380, 262, 1.5]
+    background: {type: stage, spot_x: 372}
+    under:
+      - {type: gloom, xs: [300, 318, 336, 410, 428, 446]}
+      - {type: strut, x1: 380, y1: 250, x2: 428}
+    figures:
+      - {who: mika, x: 372, yaw: -15, hyaw: -5, eyes: wide, brows: worried, mouth: o, sweat: true,
+         armA: [40, 60], armB: [-25, -40]}
+    balloons:
+      - {text: "Ren...¿qué es este *palo*?", at: [0.55, 0.16], width: 150, speaker: mika}
+      - {text: "Don't look!", at: [0.12, 0.42], width: 80, offpanel: [0.0, 0.52]}
+    captions:
+      - {text: "Los personajes de IA tienen un lado bueno. Solo uno. / AI characters have a good side. Just the one.",
+         at: bottom-right, width: 440, fill: "#fff", size: 12}

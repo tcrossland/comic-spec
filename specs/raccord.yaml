@@ -1,0 +1,64 @@
+# Raccord / Continuity — anime, colour. Idea 3: details drift between panels and nobody notices.
+title: Raccord / Continuity
+subtitle: Anime · tiers, slanted gutter, borderless panel
+lang: es
+alt: Lucía y Tom charlan en un café; entre viñetas cambian su ropa, el flequillo y las gafas de él.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 300
+      panels: [{w: 0.6, slant: 18}, {w: 0.4}]
+    - h: 300
+      panels: [{w: 0.44, border: false}, {w: 0.56}]
+
+cast:
+  lucia: {x: 238, y: 330, yaw: 55, hyaw: 50, style: long, hair: "#6B3A22", top: "#C0453A", bottom: "#2E3A6B",
+          skirt: true, iris: "#4E7A3A", armA: [55, 45], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
+  tom: {x: 384, y: 330, yaw: -55, hyaw: -45, style: short, hair: "#22201E", top: "#3E7C5A", bottom: "#3A3A44",
+        iris: "#4A3A2A", armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0], hold: [mug, B]}
+
+panels:
+  - camera: [312, 248, 1.5]
+    background: {type: cafe}
+    figures: [{who: lucia}, {who: tom}]
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Este finde fui a una expo de arte hecho con IA.", at: [0.2, 0.17], width: 190, speaker: lucia}
+      - {text: "And? Any good?", at: [0.75, 0.2], width: 140, speaker: tom}
+
+  - camera: [300, 258, 1.55]
+    background: {type: cafe, hour: 4, minute: 10}
+    figures:
+      - {who: lucia, top: "#3C6FB0", hyaw: 25, armA: [118, -28], eyes: happy, mouth: open}
+      - {who: tom, hold: [glass, B]}
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Muy bonita...pero nada encajaba de un cuadro a otro.", at: [0.34, 0.17], width: 170, speaker: lucia}
+      - {text: "Classic. No continuity.", at: [0.78, 0.36], width: 110, speaker: tom}
+
+  - camera: [312, 262, 1.35]
+    background: none            # borderless panel: figures float on the page
+    figures:
+      - {who: lucia, top: "#3C6FB0", fringe: true, eyes: closed, tilt: 8}
+      - {who: tom, glasses: true, lean: -8, armA: [-160, 15], armB: [-30, -40], hold: null, hyaw: -50}
+    over: [{type: table, x: 310}, {type: floor_glow, x: 310}]
+    balloons:
+      - {text: "Consistency is the hard part. *Every* detail has to match.", at: [0.66, 0.16], width: 170, speaker: tom}
+      - {text: "Exacto.", at: [0.15, 0.3], width: 70, speaker: lucia}
+
+  - camera: [312, 232, 2.5]     # close-up
+    background: {type: cafe, stripes: 9, hour: 2, minute: 40, plant: "#6E8FB8"}
+    figures:
+      - {who: lucia, top: "#3E7C5A", fringe: true, hyaw: 62, eyes: narrow, brows: angry, mouth: flat}
+      - {who: tom, glasses: true, hyaw: -8, eyes: wide, brows: worried, mouth: o, sweat: true, hold: [glass, B]}
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "...¿Desde cuándo llevas gafas?", at: [0.2, 0.15], width: 150, speaker: lucia}
+      - {text: "Since when do you have a fringe?", at: [0.8, 0.2], width: 130, speaker: tom, kind: small}
+    captions:
+      - {text: "Raccord: continuity between panels. Opcional, al parecer.", at: bottom-right, width: 300}

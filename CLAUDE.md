@@ -1,0 +1,86 @@
+# comicspec
+
+Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line is vector geometry we control.
+
+## Invariants
+
+<The hard constraints that must hold on every change. Keep them specific and short.>
+- <invariant>
+
+## Commands
+
+Commands run from the venv in `.venv/` (gitignored), so they work without activating it.
+
+- Install: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
+- Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
+- Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg`; several specs → `-o out/`)
+- Test: `.venv/bin/pytest -q`
+- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.svg && rsvg-convert -w 1216 /tmp/x.svg -o /tmp/x.png`, then read the PNG. Fonts fall back without network; judge pose, layout and tails, not typography.
+
+## Layout of the code
+
+- `src/comicspec/geometry.py`: SVG string helpers (`E`, `P`, `poly`, `hull`, `shade`).
+- `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, `cutout` gags.
+- `src/comicspec/lettering.py`: balloons, tails, captions, SFX.
+- `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
+- `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
+- `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
+- `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
+
+## Conventions (read before editing poses or specs)
+
+- **Angles.** `yaw`/`hyaw`: 0 faces the reader, +90 faces right, -90 left, 180 back. Limb angles are screen degrees: 0 down, +90 right, 180 up; `armA: [upper, bend]`.
+- **Near vs far arm.** Facing right (yaw > 0), arm A is the near arm; facing left, arm B is. A raised near arm crosses the face. To raise a hand above the head, raise the far arm.
+- **Scene space** is about 620 × 460 with the ground at y = 425 and hips at y ≈ 330. Panels never draw scene coordinates directly; they frame the scene with `camera: [cx, cy, zoom]`.
+- **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Do not "fix" these into prose punctuation.
+- **Language.** Strips mix Spanish and English freely; keep each character's lines in the language they speak. British spelling in English.
+- **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels.
+- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. Fonts are Google Fonts loaded by URL.
+- **Prose** (docs, comments, CLI messages): British English, direct and terse. Dates as ISO `YYYY-MM-DD`.
+- **Commit style:** Conventional Commits, imperative mood, one concern per commit.
+- **Changelog:** Keep a Changelog with SemVer, `CHANGELOG.md` at the root. Add each user-facing change under `## [Unreleased]` in the same commit.
+
+## Active plan
+
+The active plan is named under "Now (this plan)" in `docs/backlog.md`.
+
+## Working agreement
+
+These rules govern *how* we work, not what the code does. Global working rules
+(worktree hygiene, verify-before-asserting) live in `~/.claude/CLAUDE.md` or
+`~/.claude/rules/` and apply alongside these; neither scope automatically overrides the
+other, so keep them consistent.
+
+- **Plan before you leap.** If the approach isn't obvious — a structural refactor, or
+  anything touching an invariant in `CLAUDE.md` — drop into plan mode and agree the
+  approach before editing. This is cheap; use it freely, even for a one-file change.
+- **Persist a plan only when it must outlive the session.** Write `docs/plans/<name>.md`
+  when the work is multi-stage or won't finish before the context compacts or you stop —
+  that is what the file is for. Otherwise do the thinking and skip the file.
+- **One plan file, status folded in.** Each plan is a sequence of Stages worked through
+  in order; status (current stage, ticked steps, deviations, decisions) lives in the
+  same file. After a compaction or restart, resume from the active plan.
+- **Review before merge.** Run the `minnel:code-reviewer` subagent once on the final
+  branch diff before any merge to the main branch, not after every change. Re-run it
+  only where its description says; check any other fix against its finding yourself, and
+  new work after the last re-run against the Definition of Done. There is no second
+  reviewer; this is it. Commit the reviewer's memory notes (`.claude/agent-memory/`) on
+  the branch: in a worktree, uncommitted notes are lost when the worktree is removed.
+- **Verify, don't assume.** Run the commands in `CLAUDE.md` to confirm a change works,
+  and check it against the Definition of Done (`.claude/rules/definition-of-done.md`)
+  before reporting it done.
+
+## Workflow for a new strip
+
+Use `/new-strip <idea>`. Draft the script first (beats, who speaks, the gag in the last panel), then the page layout, then poses, then lettering. Render and look after each panel, not at the end.
+
+## Where to find more
+
+- Spec format, lettering rules, roadmap: `docs/spec-format.md`, `docs/lettering.md`, `docs/roadmap.md`
+- Design decisions (ADRs): `docs/design/`
+- Plans (with folded status): `docs/plans/`
+- Backlog: `docs/backlog.md`
+- Changelog (user-facing, curated): `CHANGELOG.md`
+- Definition of Done and conditional rules: `.claude/rules/`
+- Subagents: the plugin's `minnel:code-reviewer` and `minnel:test-writer`
+- Commands: `.claude/commands/` (`/new-strip`); the plugin's skills as `/minnel:<name>`

@@ -1,0 +1,119 @@
+"""Backgrounds and props, addressed by name from specs. Scene space is ~620 x 460, ground at y=425.
+
+Add a background or prop by writing a function and registering it in BACKGROUNDS / PROPS.
+All functions take keyword arguments straight from the spec."""
+import math
+import html as _html
+from .geometry import INK, sn, cs, f, E, P
+from .lettering import sfx as _sfx
+
+SW = 620
+GROUND = 425
+
+PATTERNS = (
+    '<pattern id="t1" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect>'
+    '<circle cx="2.5" cy="2.5" r=".95" fill="#1E1A16"></circle></pattern>'
+    '<pattern id="t2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"></rect>'
+    '<circle cx="2" cy="2" r="1.35" fill="#1E1A16"></circle></pattern>'
+    '<pattern id="tn" width="6" height="6" patternUnits="userSpaceOnUse">'
+    '<circle cx="3" cy="3" r="1.1" fill="#1E1A16" fill-opacity=".3"></circle></pattern>')
+
+
+# ---------------- backgrounds ----------------
+def cafe(stripes=12, hour=4, minute=0, plant="#E0453A", wall="#F3E3C8", awning="#C0453A"):
+    s = [E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=wall)]
+    w = (SW + 200) / stripes
+    s += [E("rect", x=f(-100 + i * w), y=-100, width=f(w), height=226, fill=awning if i % 2 else "#FBF6EC")
+          for i in range(stripes)]
+    s.append(P("M-100 126 " + " ".join(f"Q{f(-100 + i * w + w / 2)} 140 {f(-100 + (i + 1) * w)} 126"
+                                        for i in range(stripes)), sw=2))
+    s.append(E("rect", x=40, y=170, width=130, height=150, fill="#CFE6F2", stroke=INK, stroke_width=2.2)
+             + P("M105 170 V320 M40 245 H170", sw=1.8))
+    s.append(E("circle", cx=520, cy=190, r=22, fill="#fff", stroke=INK, stroke_width=2.2))
+    ha, ma = (hour % 12) * 30 + minute * .5, minute * 6
+    s.append(P(f"M520 190 L{f(520 + 12 * sn(ha))} {f(190 - 12 * cs(ha))} "
+               f"M520 190 L{f(520 + 17 * sn(ma))} {f(190 - 17 * cs(ma))}", sw=2))
+    s.append(E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="#C9B08A")
+             + E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="url(#tn)")
+             + P(f"M-200 {GROUND} H{SW + 200}", sw=2.2))
+    s.append(P("M552 425 l-6 -26 h28 l-6 26Z", fill="#B9653A", sw=2)
+             + E("circle", cx=560, cy=386, r=12, fill="#7E9A5C", stroke=INK, stroke_width=1.8)
+             + E("circle", cx=554, cy=380, r=4, fill=plant) + E("circle", cx=566, cy=384, r=4, fill=plant))
+    return "".join(s)
+
+
+def stage(spot_x=310, wall=True):
+    """Manga backstage: screentone wall, spotlight cone, sandbags, floorboards. wall=False: spotlight only."""
+    s = []
+    if wall:
+        s.append(E("rect", x=-200, y=-100, width=SW + 400, height=700, fill="url(#t2)"))
+    s.append(P(f"M{spot_x - 40} -100 L{spot_x + 40} -100 L{spot_x + 220} {GROUND} L{spot_x - 220} {GROUND}Z",
+               fill="#fff", stroke="none", opacity=".96" if wall else ".12"))
+    if wall:
+        s.append(P("M70 -100 V300 M560 -100 V250", sw=2)
+                 + E("ellipse", cx=70, cy=310, rx=10, ry=13, fill="url(#t1)", stroke=INK, stroke_width=2)
+                 + E("ellipse", cx=560, cy=262, rx=10, ry=13, fill="url(#t1)", stroke=INK, stroke_width=2))
+        s.append(E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="#fff")
+                 + P(f"M-200 425 H{SW + 200} M-200 442 H{SW + 200} M90 425 V460 M260 442 V480 M420 425 V442", sw=1.6))
+    return "".join(s)
+
+
+def plain(color="#fff"):
+    return E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=color)
+
+
+BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, none=lambda: "")
+
+
+# ---------------- props ----------------
+def table(x=310, top=331):
+    return (E("rect", x=x - 4, y=top + 1, width=8, height=GROUND - top - 3, fill="#6B4A2E", stroke=INK, stroke_width=1.8)
+            + E("ellipse", cx=x, cy=GROUND - 2, rx=24, ry=5, fill="#6B4A2E", stroke=INK, stroke_width=1.8)
+            + E("ellipse", cx=x, cy=top, rx=46, ry=9, fill="#8A6A4A", stroke=INK, stroke_width=2.2))
+
+
+def focus(cx=310, cy=230, color=INK, opacity=.2):
+    """Manga focus (speed) lines radiating from a point."""
+    d = []
+    for i in range(90):
+        a = i * 2 * math.pi / 90
+        r0, da = 120 + (i * 37 % 70), .01
+        d.append(f"M{cx + r0 * math.cos(a):.0f} {cy + r0 * math.sin(a):.0f}"
+                 f"L{cx + 700 * math.cos(a - da):.0f} {cy + 700 * math.sin(a - da):.0f}"
+                 f"L{cx + 700 * math.cos(a + da):.0f} {cy + 700 * math.sin(a + da):.0f}Z")
+    return E("path", d="".join(d), fill=color, opacity=opacity)
+
+
+def floor_glow(x=310, rx=200, color="#F4F1EC", opacity=.15):
+    return E("ellipse", cx=x, cy=GROUND + 3, rx=rx, ry=10, fill=color, opacity=opacity)
+
+
+def strut(x1, y1, x2, y2=GROUND - 1):
+    """The wooden stand behind a cardboard character."""
+    d = f"M{x1} {y1} L{x2} {y2}"
+    return P(d, stroke="#8A6A4A", sw=7) + P(d, stroke="#4A3220", sw=1.5, opacity=".6")
+
+
+def gloom(xs, y=60, length=90, color=INK):
+    """Vertical 'gloom' lines above a shocked character."""
+    return P(" ".join(f"M{x} {y + (i % 3) * 6} V{y + length - (i % 2) * 10}" for i, x in enumerate(xs)),
+             stroke=color, sw=1.6, opacity=".7")
+
+
+def motion(d, color=INK, width=2.4):
+    """Free-form motion/emanata strokes as an SVG path string."""
+    return P(d, stroke=color, sw=width)
+
+
+def text(x, y, lines, size=10, color="#6B4A2E", font="Bangers"):
+    return "".join(f'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
+                   f'font-size="{size}" fill="{color}" letter-spacing="1">{_html.escape(t)}</text>'
+                   for i, t in enumerate(lines))
+
+
+def sfx(text, x, y, size=30, rot=-8, fill="#E0453A"):
+    return _sfx(text, x, y, size, rot, fill)
+
+
+PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
+             motion=motion, text=text, sfx=sfx)

@@ -1,0 +1,34 @@
+# Lettering rules
+
+Summarised from Blambot's guide to comic-book grammar and tradition (https://blambot.com/pages/comic-book-grammar-tradition). Rules marked ✓ are implemented; the rest are on the letterer (you) when writing specs.
+
+## Punctuation
+- ✓ Interrupted speech uses a double hyphen `--`, never an em or en dash. Don't swap `--` and `...` for each other.
+- ✓ An ellipsis is exactly three periods, with no spaces either side.
+- One space after sentence-ending punctuation.
+- Sound effects carry no punctuation unless you want a cartoony look.
+- In a shouted question, the question mark comes first: `?!` (Spanish: `¡¿…?!`).
+- Spell out numbers in dialogue up to twenty; dates, designations and big numbers can be numerals.
+
+## Emphasis and case
+- ✓ Dialogue is upper-case.
+- ✓ Emphasis is bold italic (`*word*` in specs), not plain bold.
+- ✓ Captions for time/place and editorial notes are italic. Spoken captions are roman and in quotation marks (open each caption in a series, close only on the last).
+- Italics also for thoughts, transmitted voices, whispers and non-words like *uh*.
+- The crossbar I belongs only to the pronoun "I" and acronyms. (Not implemented: needs a lettering font with a contextual alternate.)
+- Avoid hyphenating to fit a balloon.
+
+## Balloons
+- ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head.
+- ✓ Burst balloon for shouting; `small` (small text, roomy balloon) for muttering or sheepishness; `dashed` for whispers.
+- ✓ Off-panel speech: tail runs to the border and ends in a squink.
+- Thought balloons: at least three shrinking circles pointing at the head.
+- Radio/transmitted voices: spiky balloon, lightning tail, italic text.
+- Double outline for extra emphasis; wavy balloon and shaky text for distress.
+- Call them balloons, not bubbles.
+
+## Placement
+- Reading order is left to right, top to bottom: the first speaker's balloon goes top-left.
+- Join balloons for one thought; use connectors for separate beats or back-and-forth.
+- Never allow tangents: a balloon or SFX almost, but not quite, touching art or a border.
+- Don't let balloons cross panel borders unless you do it consistently.

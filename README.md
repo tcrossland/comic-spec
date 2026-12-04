@@ -1,0 +1,34 @@
+# comicspec
+
+Comic strips as data: a YAML spec of page layout, posable figures, cameras and lettering, rendered to SVG or HTML.
+
+```bash
+pip install -e ".[dev]"
+comicspec render specs/raccord.yaml -o out/raccord.html
+comicspec render specs/*.yaml -o out/          # several at once
+pytest -q
+```
+
+## What it does
+
+- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, and faces change expression. Anime colour or black-and-white manga with screentone.
+- **Page layout.** Tiers, gutters, slanted gutters, sloped tier edges and borderless panels. Each panel is a camera onto a wider scene, so a close-up and a wide shot come from the same drawing.
+- **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX.
+
+## Examples
+
+- `specs/raccord.yaml`: *Raccord / Continuity*. Two friends at a café discuss inconsistent AI art while their own clothes, hair and glasses change between panels.
+- `specs/detras.yaml`: *Detrás de cámaras / Behind the Scenes*. The characters gain the ability to rotate and discover they are cardboard cut-outs.
+
+Rendered versions are in `examples/`.
+
+## Docs
+
+- `docs/spec-format.md`: every key in a spec.
+- `docs/lettering.md`: the lettering rules and which ones the renderer enforces.
+- `docs/roadmap.md`: strips still to make and renderer improvements.
+- `CLAUDE.md`: conventions and workflow for working on this with Claude Code; `/new-strip <idea>` drafts a new one.
+
+## Licence
+
+The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland.

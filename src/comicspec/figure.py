@@ -1,0 +1,211 @@
+"""Posable figure: a pose spec (dict) -> SVG group.
+
+Conventions
+- Figure origin is the hip point (x, y); the figure is ~230 units tall at s=1, feet ~92 below the hip.
+- yaw / hyaw: degrees. 0 faces the reader, +90 faces right (+x), -90 faces left, 180 shows the back.
+  Head and torso are projected in pseudo-3D (orthographic), so features slide round the head.
+- Limb angles are screen-space degrees: 0 points straight down, +90 points right, 180 points up.
+  armA/armB/legA/legB = (upper angle, bend relative to the upper segment).
+- cutout: None | "edge" (paper-thin profile) | "back" (flat cardboard with a stand).
+"""
+import math
+from .geometry import INK, sn, cs, f, E, P, poly, hull, shade
+
+R = 24  # head radius
+
+DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
+           armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
+           skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
+           style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
+           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None)
+
+def head(p):
+    H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
+    lc, hr = p["lc"], p["hair"]
+    out_back, out = [], []
+    face_vis = cs(H) > -0.25
+    # face silhouette = hull(circle, chin, nose, jaw)
+    pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
+    def proj(X, Y, Z): return (X*cs(H) + Z*sn(H), Y)
+    pts += [proj(0, 1.2*R, .38*R), proj(-.72*R, .78*R, .35*R), proj(.72*R, .78*R, .35*R)]
+    if face_vis: pts.append(proj(0, .36*R, 1.1*R))
+    out.append(P(poly(hull(pts)), fill=p["skin"], stroke=lc, sw=1.9))
+    RH = R*1.07
+    # side / back hair crescents bounded by meridians H-75 / H+75
+    for L, side in ((H-75, -1), (H+75, 1)):
+        if cs(L) <= 0: continue
+        mer = [(R*sn(L)*cs(lat), -R*sn(lat)) for lat in range(-30, 91, 6)]
+        arc = [(side*RH*cs(lat), -RH*sn(lat)) for lat in range(90, -31, -6)]
+        out.append(P(poly(mer + arc), fill=hr, stroke=lc, sw=1.8))
+    # ears
+    for L in (H-90, H+90):
+        if cs(L) > .25:
+            ex = R*.95*sn(L)
+            out.append(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6))
+    if face_vis:
+        feat = []
+        for k, L in ((-1, H-24), (1, H+24)):
+            q = cs(L)
+            if q < .15: continue
+            ex, ey = R*.94*sn(L), .12*R
+            rx, ry = .19*R*q, .27*R
+            e = p["eyes"]
+            if e == "open":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
+                    + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
+                    + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
+                    + P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6))
+            elif e == "wide":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
+                    + E("circle", cx=f(ex), cy=f(ey+1), r=f(max(1.2, 2*q)), fill=lc))
+            elif e == "happy":
+                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey+3)} Q{f(ex)} {f(ey-7)} {f(ex+rx*1.2)} {f(ey+3)}", stroke=lc, sw=2.4))
+            elif e == "closed":
+                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey)} Q{f(ex)} {f(ey+5)} {f(ex+rx*1.2)} {f(ey)}", stroke=lc, sw=2.4))
+            elif e == "narrow":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
+                    + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
+            by = -.2*R if p["brows"] != "up" else -.34*R
+            bl = .26*R*q
+            tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
+            feat.append(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8))
+            if p["blush"]:
+                feat.append(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"))
+            if p["glasses"]:
+                feat.append(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6))
+        if p["glasses"] and cs(H) > .1:
+            feat.append(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4))
+            side = -1 if sn(H) > 0 else 1
+            Ls = H + side*60
+            feat.append(P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
+        # nose and mouth
+        nx = R*1.0*sn(H)
+        if abs(sn(H)) < .55: feat.append(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4))
+        mx, mw = R*.86*sn(H), 5.5*max(.35, cs(H))
+        my = .7*R
+        m = p["mouth"]
+        if m == "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
+        elif m == "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
+        elif m == "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
+        elif m == "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
+        elif m == "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
+        out += feat
+    # top cap + bangs
+    cut = -.34*R
+    a0 = math.degrees(math.asin(-cut/RH))
+    cap = [(RH*cs(a), -RH*sn(a)) for a in range(int(a0), int(180-a0)+1, 6)]
+    out.append(P(poly(cap), fill=hr, stroke=hr, sw=1))
+    tipY = -.02*R if p["fringe"] else -.2*R
+    ks = (-62, -40, -18, 4, 26, 48, 66) if p["fringe"] else (-58, -30, -6, 22, 50)
+    for k in ks:
+        L = H + k
+        if cs(L) < .05: continue
+        x1, x2, xt = RH*sn(L-12)*.97, RH*sn(L+12)*.97, R*.96*sn(L+4)
+        out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
+    out.append(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9))
+    if p["style"] == "spiky":
+        for a in range(30, 160, 22):
+            ang = a + 8*sn(H)
+            bx, by = RH*cs(ang), -RH*sn(ang)
+            out.append(P(f"M{f(RH*cs(ang-10))} {f(-RH*sn(ang-10))} L{f(bx*1.38)} {f(by*1.38)} L{f(RH*cs(ang+10))} {f(-RH*sn(ang+10))}Z", fill=hr, stroke=lc, sw=1.6))
+    if not face_vis:
+        out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
+    # pony / long hair behind or in front
+    if p["style"] == "pony":
+        tx = -R*.95*sn(H)
+        tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
+        (out_back if cs(H) > -.2 else out).append(tail)
+        out.append(E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2))
+    if p["style"] == "long":
+        bx = -.4*R*sn(H)
+        mass = P(f"M{f(bx-1.05*R)} {f(-.2*R)} Q{f(bx-1.25*R)} {f(1.6*R)} {f(bx-.85*R)} {f(2.3*R)} L{f(bx+.85*R)} {f(2.3*R)} Q{f(bx+1.25*R)} {f(1.6*R)} {f(bx+1.05*R)} {f(-.2*R)}Z", fill=hr, stroke=lc, sw=1.8)
+        (out_back if cs(H) > -.2 else out).append(mass)
+    if p["sweat"]:
+        sx = R*1.05*(-1 if sn(H) > 0 else 1)
+        out.append(P(f"M{f(sx)} {f(-R*.5)} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4))
+    return "".join(out_back), "".join(out)
+
+def limb(a, A1, A2, L1, L2, w, col, lc, end=None, endcol=None):
+    x0, y0 = a
+    x1, y1 = x0 + L1*sn(A1), y0 + L1*cs(A1)
+    x2, y2 = x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2)
+    d = f"M{f(x0)} {f(y0)} L{f(x1)} {f(y1)} L{f(x2)} {f(y2)}"
+    s = P(d, stroke=lc, sw=w+3.6) + P(d, stroke=col, sw=w)
+    if end == "hand": s += E("circle", cx=f(x2), cy=f(y2), r=5.5, fill=endcol, stroke=lc, stroke_width=1.6)
+    return s, (x2, y2)
+
+def figure(**kw):
+    p = dict(DEF); p.update(kw)
+    Y, lc = p["yaw"], p["lc"]
+    if p["cutout"] == "edge":   # paper-thin profile
+        q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
+        inner = figure(**dict(q, x=0, y=0, s=1))
+        return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+                f'<g transform="scale(.07 1)">{inner}</g>'
+                + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
+    if p["cutout"] == "back":   # flat cardboard back with a strut
+        card = "#C8A878"
+        q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
+                             blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
+        inner = figure(**dict(q, x=0, y=0, s=1))
+        return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+                + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
+                + inner
+                + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
+                + "</g>")
+    sY, cY = sn(Y), cs(Y)
+    sw_, ww, hw = max(21*abs(cY), 11), max(14*abs(cY), 10), max(16*abs(cY), 11)
+    chest = 3*sY
+    shA, shB = (-21*cY + chest, -66), (21*cY + chest, -66)
+    zA, zB = 21*sY, -21*sY
+    hpA, hpB = (-10*cY, -2), (10*cY, -2)
+    torso = P(f"M{f(-sw_+chest)} -68 Q{f(-sw_-2+chest)} -45 {f(-ww)} -30 L{f(-hw)} 2 H{f(hw)} L{f(ww)} -30 Q{f(sw_+2+chest)} -45 {f(sw_+chest)} -68 Q{f(chest)} -78 {f(-sw_+chest)} -68Z", fill=p["top"], stroke=lc, sw=2)
+    if p["skirt"]:
+        torso += P(f"M{f(-hw)} -6 L{f(-hw-10)} 34 H{f(hw+10)} L{f(hw)} -6Z", fill=p["bottom"], stroke=lc, sw=2)
+    if cY > .2 and not p["blank"]:
+        xc = 12*sY + chest
+        torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
+    neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
+    hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False))
+    hx, hy = chest*.5, -104
+    hd_g = f'<g transform="rotate({p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy})">'
+    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, 14, p["bottom"] if not p["skirt"] else p["skin"], lc)
+    arm = lambda a, ang: limb(a, ang[0], ang[1], 34, 32, 11, p["top"], lc, "hand", p["skin"])
+    lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
+    aA, hA = arm(shA, p["armA"]); aB, hB = arm(shB, p["armB"])
+    shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    if p["skirt"]:
+        lA = P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=lc, sw=10) + P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=p["skin"], sw=6.5)
+        lB = P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=lc, sw=10) + P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=p["skin"], sw=6.5)
+    farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
+    if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
+    darkA = arm(shA, p["armA"])[0].replace(p["top"], shade(p["top"])) if zA < 0 else aA
+    darkB = arm(shB, p["armB"])[0].replace(p["top"], shade(p["top"])) if zB < 0 else aB
+    far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
+    near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
+    if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
+    hold = ""
+    if p["hold"]:
+        kind, which = p["hold"]
+        hx2, hy2 = hA if which == "A" else hB
+        if kind == "mug": hold = P(f"M{f(hx2-7)} {f(hy2-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6) + P(f"M{f(hx2+7)} {f(hy2-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6)
+        if kind == "glass": hold = P(f"M{f(hx2-6)} {f(hy2-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6) + P(f"M{f(hx2-4)} {f(hy2-14)} h8", stroke="#D9A62B", sw=4, opacity=".7")
+    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + far_arms + torso + neck + hd_g + hd + "</g>" + near_arms + hold + "</g>")
+    back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
+    return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+            + back + farL + upper + nearL + "</g>")
+
+
+def mouth(p):
+    """approximate screen position of a figure's mouth (for aiming tails)."""
+    q = dict(DEF); q.update(p)
+    if q["cutout"] == "edge":
+        return (q["x"], q["y"] - 88 * q["s"])
+    if q["cutout"] == "back":
+        return (q["x"], q["y"] - 104 * q["s"])
+    H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
+    s = q["s"]; chest = 3*sn(q["yaw"])
+    mx, my = chest*.5 + R*.86*sn(H), -104 + .7*R
+    a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)
+    return (q["x"] + s*x2, q["y"] + s*y2)
+
