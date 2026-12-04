@@ -8,7 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - Ren and Mika, from Detrás de cámaras, in the shared cast.
 - Más de cómic, a sixth example strip, lettered in Comic Neue from its second panel on.
-- `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon.
+- `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon. `fonts/` bundles Comic Neue for PNG renders.
 
 ### Fixed
 

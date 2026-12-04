@@ -12,7 +12,7 @@ import re
 import html as _html
 from .geometry import INK, f, E, P, poly
 
-CW = 0.64  # avg caps glyph width / font size (Kalam 700)
+CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
 # Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
 LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
