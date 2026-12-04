@@ -17,6 +17,8 @@ pytest -q
 
 ## Examples
 
+![Detrás de cámaras, a four-panel strip in black-and-white manga style with screentone: two characters learn they can rotate, and one turns side-on to reveal she is a flat cardboard cut-out.](examples/detras.png)
+
 - `specs/raccord.yaml`: *Raccord / Continuity*. Two friends at a café discuss inconsistent AI art while their own clothes, hair and glasses change between panels.
 - `specs/detras.yaml`: *Detrás de cámaras / Behind the Scenes*. The characters gain the ability to rotate and discover they are cardboard cut-outs.
 
