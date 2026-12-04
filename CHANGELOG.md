@@ -8,22 +8,22 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- Ren and Mika, from Detrás de cámaras, in the shared cast, drawn in colour; Detrás de cámaras and Te presento a Claudia set them in black and white.
+- Ren and Mika, from Detrás de cámaras, in the shared cast, drawn in colour; Detrás de cámaras sets both in black and white, and Te presento a Claudia sets Ren.
 - Valeria, a Spanish speaker, in the shared cast, with her character sheet in `examples/cast/`.
 - Te presento a Claudia, a seventh example strip: Claudia's first appearance, in black-and-white manga.
 - Más de cómic, a sixth example strip, lettered in Comic Neue from its second panel on.
 - `kind: chat` balloons for screen text: sentence case in Atkinson Hyperlegible Next (bundled in `fonts/` for PNG renders), in a rounded rectangle, with no tail when nobody is drawn to aim at.
 - Claudia, an AI assistant, in the shared cast, with her character sheet in `examples/cast/`. Sheets for AI cast members show the mark in each state and on each device.
-- AI cast members: `kind: ai` draws a character as a mark on a phone, laptop or monitor, or floating in the ether, with tails aimed at it, and a spinner that turns three times while it's thinking; `screen:` shows one on a held phone. An AI cast member refuses a person's keys such as `yaw` or `degrade`.
+- AI cast members: `kind: ai` draws a character as a mark on a phone, laptop or monitor, or floating in the ether, with tails aimed at it, and a spinner that turns three times in a browser while it's thinking; `screen:` shows one on a held phone. An AI cast member refuses a person's keys such as `yaw` or `degrade`.
 - `comicspec sheet` renders a character sheet for each cast file: a card with the character's name and a typical pose, a turnaround through six angles, and six expressions. A cast file's optional `card:` block sets the card's name, blurb, pose and background. Sheets for the shared cast are in `examples/cast/`.
 - `mono: true` on the café background draws it in black, white and screentone, for manga strips, and `clock: false` leaves its clock off. Each refuses the keys it would ignore: `plant`, `wall` and `awning` with `mono`, and `hour` and `minute` with no clock.
 - `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon. `fonts/` bundles Comic Neue for PNG renders.
 
 ### Fixed
 
-- A ponytail's tie no longer sits on the forehead of a figure facing the reader: it shows only from near profile round to the back. Detrás de cámaras and Mika's sheet are re-rendered.
+- A ponytail's tie no longer sits on the forehead of a figure facing the reader: it shows only from near profile round to the back. Detrás de cámaras is re-rendered.
 - Balloon tails no longer twist over themselves: about a third of tails, depending on which way they pointed, pinched to a point halfway and opened out again. The example strips are re-rendered.
-- A tail aimed at a point inside its own balloon no longer draws a large tail pointing away from the speaker.
+- A whispered (`dashed`) balloon's tail joins it cleanly, with no dashed line across its base.
 
 ## [0.1.1] - 2026-12-04
 
