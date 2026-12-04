@@ -1,5 +1,6 @@
 {
  "commit": "b0cd167",
+ "amended": {"550dd7a": "figures[3] (pony, yaw 10): the tie is drawn behind the head, its only difference from b0cd167"},
  "figures": [
   {
    "pose": {

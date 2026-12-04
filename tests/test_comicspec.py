@@ -287,13 +287,19 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
 
 
-@pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"),
-                                       (90, "front"), (-90, "front"), (135, "front"), (180, "front")])
+@pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
+                                       (85, "front"), (90, "front"), (-90, "front"), (135, "front"), (180, "front")])
 def test_pony_tie_shows_only_from_near_profile_round_to_the_back(yaw, side):
     # The tie sits on the back of the head; facing the reader it would land on the forehead.
     from comicspec.figure import head, DEF
     back, front = head({**DEF, "style": "pony", "yaw": yaw, "hyaw": yaw})
     assert ("#E0453A" in front, "#E0453A" in back) == (side == "front", side == "back")
+
+
+def test_pony_tie_follows_the_head_not_the_body():
+    from comicspec.figure import head, DEF
+    back, front = head({**DEF, "style": "pony", "yaw": 90, "hyaw": 0})
+    assert "#E0453A" in back and "#E0453A" not in front
 
 
 def test_degrade_refers_to_a_figure_filter_by_value():
