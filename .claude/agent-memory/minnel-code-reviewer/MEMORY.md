@@ -5,4 +5,5 @@
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
+- [comicspec scene checks](comicspec-scene-checks.md) — new backgrounds: sliver segments, offsets past their end, f() opacity rounding, SMIL, backlog line on ship
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth vs far arm, hanging layer, pocket/phone refusals, scratch mutation runs, wobble
