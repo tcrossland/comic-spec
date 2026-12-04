@@ -572,3 +572,66 @@ def test_a_dashed_balloon_draws_every_fill_over_every_stroke():
     dashed = [m.start() for m in re.finditer(r"stroke-dasharray", out)]
     plain = [m.start() for m in re.finditer(r'<path d="[^"]*" fill="#fff"></path>', out)]
     assert len(dashed) == len(plain) == 2 and max(dashed) < min(plain)
+
+
+# ---------------- character sheets ----------------
+from comicspec.sheet import sheet_spec, TURNAROUND, SHEET_MOODS  # noqa: E402
+from comicspec.cli import main as cli_main  # noqa: E402
+
+LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
+
+
+def test_a_sheet_has_a_card_a_turnaround_and_a_row_of_expressions():
+    spec = sheet_spec("ana", LOOK)
+    tiers = spec["page"]["tiers"]
+    assert [len(t["panels"]) for t in tiers] == [2, len(TURNAROUND), len(SHEET_MOODS)]
+    assert len(spec["panels"]) == 2 + len(TURNAROUND) + len(SHEET_MOODS)
+    turns = spec["panels"][2:2 + len(TURNAROUND)]
+    assert [p["figures"][0]["yaw"] for p in turns] == [-90, -45, 0, 45, 90, 180]
+    to_svg(spec)   # and it renders
+
+
+def test_the_card_takes_its_name_and_pose_from_the_cast_file():
+    spec = sheet_spec("lucia", {**LOOK, "card": {"name": "Lucía", "blurb": "Speaks Spanish.", "pose": {"yaw": -40, "eyes": "happy"}}})
+    texts = [c["text"] for c in spec["panels"][1]["captions"]]
+    assert texts == ["Lucía", "Speaks Spanish."]
+    assert spec["cast"]["hero"]["yaw"] == -40 and spec["cast"]["hero"]["eyes"] == "happy"
+    assert spec["cast"]["rest"].get("eyes") is None   # the pose is the card's only
+    assert sheet_spec("lucia", LOOK)["title"] == "Lucia"
+
+
+def test_an_unknown_card_key_is_refused():
+    with pytest.raises(ValueError, match="unknown card key colour"):
+        sheet_spec("ana", {**LOOK, "card": {"colour": "red"}})
+
+
+def test_a_child_is_framed_closer_than_an_adult():
+    adult, child = sheet_spec("a", LOOK), sheet_spec("c", {**LOOK, "s": 0.72, "ground": 425})
+    for i in (0, 2, 2 + len(TURNAROUND)):   # the card, a turnaround panel, an expression panel
+        assert child["panels"][i]["camera"][2] > adult["panels"][i]["camera"][2] * 1.3
+
+
+def test_a_card_block_does_not_change_a_strip_that_uses_the_cast_file(tmp_path):
+    (tmp_path / "cast").mkdir()
+    spec = ("page: {width: 400, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
+            "cast: {ana: {from: ana, x: 310, y: 330}}\n"
+            "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
+    (tmp_path / "strip.yaml").write_text(spec, encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    plain = to_svg(load(tmp_path / "strip.yaml"))
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}), encoding="utf-8")
+    assert to_svg(load(tmp_path / "strip.yaml")) == plain
+
+
+def test_the_sheet_command_writes_one_page_per_cast_file(tmp_path, capsys):
+    for n in ("ana", "bo"):
+        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    cli_main(["sheet", str(tmp_path / "ana.yaml"), str(tmp_path / "bo.yaml"), "-o", str(tmp_path / "out"), "--format", "svg"])
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["ana.svg", "bo.svg"]
+    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text(encoding="utf-8")
+
+
+def test_a_figure_never_receives_its_cast_files_card():
+    from comicspec.spec import _pose
+    pose = _pose({"ana": {**LOOK, "card": {"name": "Ana"}}}, {"who": "ana", "yaw": 30})
+    assert "card" not in pose and pose["yaw"] == 30 and pose["hair"] == LOOK["hair"]

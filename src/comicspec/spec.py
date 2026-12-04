@@ -55,7 +55,7 @@ def load(path):
 
 def _pose(cast, fig):
     who = fig.get("who")
-    d = dict(cast.get(who, {})) if who else {}
+    d = {k: v for k, v in cast.get(who, {}).items() if k != "card"} if who else {}   # a sheet's card, not the figure's
     d.update({k: v for k, v in fig.items() if k != "who"})
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):

@@ -75,6 +75,28 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### Character sheets and `card:`
+
+`comicspec sheet` renders a character sheet for each cast file it's given: a card with the character in a typical pose, their name and a line about them; the figure turned through yaw -90, -45, 0, 45, 90 and 180; and six expressions (neutral, happy, surprised, angry, worried, embarrassed).
+
+```bash
+.venv/bin/comicspec sheet cast/*.yaml -o out/sheets/
+.venv/bin/comicspec sheet private/cast/my-character.yaml -o private/out/sheets/
+```
+
+A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
+
+```yaml
+card:
+  name: Lucía                     # default: the file name, capitalised
+  blurb: Speaks Spanish.          # one line under the name
+  pose: {yaw: 55, armA: [70, 60], hold: [phone, A], eyes: happy}   # figure keys; default yaw: 30
+  background: {type: cafe}        # default: plain paper
+  over: [{type: table, x: 310}]   # props, as in a panel's `under` and `over`
+```
+
+The figure stands at x 310 on the ground at y 425 (or the cast file's own `ground`). Cameras are set from its scale `s`, so a child drawn at `s: 0.72` fills its panels as an adult does. A `card` key other than these is an error.
+
 ## panels
 
 ```yaml

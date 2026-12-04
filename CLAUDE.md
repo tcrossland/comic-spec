@@ -14,6 +14,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - Install: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
 - Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
 - Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg`; several specs → `-o out/`)
+- Character sheet: `.venv/bin/comicspec sheet cast/lucia.yaml -o out/` (private cast → `-o private/out/sheets/`)
 - Test: `.venv/bin/pytest -q`
 - Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.svg && PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 /tmp/x.svg -o /tmp/x.png`, then read the PNG. The two variables make rsvg draw the bundled fonts in `fonts/` (see `fonts/fonts.conf`); without them it falls back to system fonts.
 
@@ -25,6 +26,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
+- `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
 - `fonts/`: Bangers, Comic Neue, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
