@@ -62,14 +62,14 @@ cast:
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `style` | `short`, `long`, `pony`, `spiky` | |
 | `fringe`, `glasses`, `skirt`, `blush`, `sweat` | booleans | |
-| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, or a pair `[left, right]` | a pair draws mismatched eyes, left and right as the reader sees them |
+| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, or a pair `[left, right]` | `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them |
 | `brows` | `neutral`, `up`, `angry`, `worried` | |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown` | |
 | `hold` | `[mug, A]`, `[glass, B]`, `[cigarette, A]`, `null` | object in hand A or B; a cigarette points the way the figure faces, with smoke rising off it |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
-| `seed` | integer | which stroke-width variation a `wobbly` figure gets; change it between panels so the line is redrawn, not copied. Also sets which way a `degrade`d figure drifts |
+| `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
 ## panels
