@@ -35,7 +35,7 @@ panels:
       - {who: ren}
       - {who: claudia, state: answering}
     balloons:
-      - {text: "Ren, te presento a Claudia.", at: [0.4, 0.14], width: 170, speaker: valeria}
+      - {text: "Ren, te presento a Claudia.", at: [0.43, 0.14], width: 170, speaker: valeria}
       - {text: "Encantada, Ren.", at: [0.52, 0.38], width: 120, speaker: claudia, kind: chat}
 
   - camera: [360, 250, 1.9]
@@ -47,7 +47,7 @@ panels:
     balloons:
       - {text: "OK, Claudia: ¿cuánto es 17 times 23?", at: [0.3, 0.19], width: 170, speaker: ren}
 
-  - camera: [300, 260, 1.25]
+  - camera: [300, 244, 1.25]
     background: {type: cafe, mono: true}
     under: [{type: table, x: 310}]
     figures:
@@ -56,8 +56,8 @@ panels:
       - {who: claudia, state: answering}
     balloons:
       - {text: "404.", at: [0.53, 0.42], width: 60, speaker: claudia, kind: chat}
-      - {text: "Te lo dije.", at: [0.35, 0.12], width: 90, speaker: valeria, kind: small}
-      - {text: "...Vale. Impressive.", at: [0.71, 0.13], width: 120, speaker: ren}
+      - {text: "Te lo dije.", at: [0.38, 0.11], width: 90, speaker: valeria, kind: small}
+      - {text: "...Vale. Impressive.", at: [0.72, 0.12], width: 120, speaker: ren}
 
   - camera: [322, 256, 1.3]
     background: {type: cafe, mono: true, clock: false}   # the clock would sit on Ren's head
@@ -67,6 +67,6 @@ panels:
       - {who: ren, x: 522, lean: 4, mouth: smile}
       - {who: claudia, state: confident}
     balloons:
-      - {text: "Claudia, resume la conversación.", at: [0.29, 0.13], width: 150, speaker: valeria}
-      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.585, 0.34], width: 200, speaker: claudia, kind: chat}
+      - {text: "Claudia, resume la conversación.", at: [0.335, 0.12], width: 150, speaker: valeria}
+      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.6, 0.34], width: 200, speaker: claudia, kind: chat}
       - {text: "Muy thorough.", at: [0.72, 0.66], width: 96, speaker: ren}
