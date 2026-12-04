@@ -2,3 +2,4 @@
 - [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves and recounts, why-now vs code and world, theme prop bundles, pose claims by test render, religious themes, scripts and maths, sacred-text strips
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, validation of new values, byte-identical refactors
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
+- [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
