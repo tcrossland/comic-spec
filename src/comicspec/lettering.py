@@ -78,11 +78,21 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
         k = tail if target else 1.0
         tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
-        b1 = (cx + rx*math.cos(ang-.2), cy + ry*math.sin(ang-.2))
-        b2 = (cx + rx*math.cos(ang+.2), cy + ry*math.sin(ang+.2))
+        # the base runs at right angles to the tail, as wide as the balloon allows in that direction, and is pulled
+        # into the balloon until both ends are inside its fill. On a flat balloon a base taken along the outline
+        # can lie almost along the tail, and then its edges cross
+        ln = math.hypot(tipx-ex, tipy-ey) or 1
+        ux, uy = (tipx-ex)/ln, (tipy-ey)/ln
+        nx, ny = -uy, ux
+        hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
+        inside = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
+        d = 0.0
+        while d < rx + ry and not (inside(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and inside(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
+            d += .5
+        mx_, my_ = ex - d*ux, ey - d*uy
+        b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
         # each edge is the straight line from its base point to the tip, bowed sideways by the same amount, so
-        # the tail curves gently and its two edges can never cross
-        mx_, my_ = (b1[0]+b2[0])/2, (b1[1]+b2[1])/2
+        # the tail curves gently
         vx, vy = tipx - mx_, tipy - my_
         bow = .14  # sideways offset of each edge's control point, as a fraction of the tail's length
         ox, oy = -vy*bow, vx*bow

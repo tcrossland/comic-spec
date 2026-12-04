@@ -523,7 +523,7 @@ def _crosses(tail):
     e2 = [q(tip, c2, b2, i/40) for i in range(41)]
     return any(side(e1[i], e1[i+1], e2[j]) * side(e1[i], e1[i+1], e2[j+1]) < 0
                and side(e2[j], e2[j+1], e1[i]) * side(e2[j], e2[j+1], e1[i+1]) < 0
-               for i in range(40) for j in range(39))   # j < 39: the edges meet at the tip, which isn't a crossing
+               for i in range(40) for j in range(40))
 
 
 @pytest.mark.parametrize("deg", range(0, 360, 15))
@@ -531,3 +531,24 @@ def test_a_tail_never_twists_whichever_way_it_points(deg):
     a = math.radians(deg)
     b = balloon("Did anything change?", 300, 200, 130, target=(300 + 160*math.cos(a), 200 + 160*math.sin(a)))
     assert not _crosses(b["shapes"][1])
+
+
+WIDE = "Comic *Neue*. Open source, inspirada en Comic Sans."   # one line at 480 px: a flat balloon
+
+
+@pytest.mark.parametrize("dist", [200, 260, 320])
+@pytest.mark.parametrize("deg", [5, 8, 11, 14, 185, 188, 191, 194])
+def test_a_wide_one_line_balloon_aimed_nearly_sideways_has_an_untwisted_tail(deg, dist):
+    a = math.radians(deg)
+    b = balloon(WIDE, 300, 200, 480, target=(300 + dist*math.cos(a), 200 + dist*math.sin(a)))
+    assert not _crosses(b["shapes"][1])
+
+
+def test_a_tail_base_sits_inside_its_balloon():
+    for deg in range(0, 360, 10):
+        a = math.radians(deg)
+        b = balloon(WIDE, 300, 200, 480, target=(300 + 300*math.cos(a), 200 + 300*math.sin(a)))
+        rx, ry = [float(n) for n in re.findall(r"A([\d.]+) ([\d.]+)", b["shapes"][0])[0]]
+        v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+        for x, y in (v[0:2], v[8:10]):
+            assert ((x-300)/rx)**2 + ((y-200)/ry)**2 < .97   # under the fill, clear of the outline
