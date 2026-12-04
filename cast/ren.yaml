@@ -1,13 +1,10 @@
-# Ren: switches between Spanish and English mid-line. Drawn in black-and-white manga style with screentone (see
-# Detrás de cámaras). Ren's look; strips set position and pose.
+# Ren: switches between Spanish and English mid-line. Fancies Valeria. Ren's look; strips set position and pose.
 style: spiky
-hair: "#1E1A16"
-top: "url(#t2)"
-bottom: "#1E1A16"
-skin: "#fff"
-iris: "#555"
-blush: false
+hair: "#22201E"
+top: "#3E7A6E"
+bottom: "#2E2E36"
+iris: "#4A3A2A"
 card:
-  blurb: Switches between Spanish and English mid-line. Drawn in black-and-white manga with screentone.
+  blurb: Switches between Spanish and English mid-line.
   pose: {yaw: 40, hyaw: 30, armA: [10, 0], armB: [-10, 0], legA: [8, 0], legB: [-6, 0], eyes: happy}
   background: {type: stage}

@@ -19,10 +19,11 @@ page:
       panels: [{w: 0.4}, {w: 0.6}]
 
 cast:
-  # Valeria in black and white for this strip only (a light grey skin keeps her skin tone); Ren is drawn that way already
+  # Valeria and Ren in black and white for this strip (a light grey skin keeps Valeria's skin tone)
   valeria: {from: valeria, x: 200, y: 330, yaw: 50, hyaw: 45, skin: "#E2DCD4", hair: "#1E1A16", top: "url(#t1)",
             bottom: "#1E1A16", iris: "#555", blush: false, armA: [12, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
-  ren: {from: ren, x: 420, y: 330, yaw: -50, hyaw: -45, armA: [8, 0], armB: [-12, 0], legA: [6, 0], legB: [-6, 0]}
+  ren: {from: ren, x: 420, y: 330, yaw: -50, hyaw: -45, skin: "#fff", hair: "#1E1A16", top: "url(#t2)", bottom: "#1E1A16", iris: "#555", blush: false,
+        armA: [8, 0], armB: [-12, 0], legA: [6, 0], legB: [-6, 0]}
   claudia: {from: claudia, device: laptop, x: 310, y: 331, s: 0.8}
 
 panels:
