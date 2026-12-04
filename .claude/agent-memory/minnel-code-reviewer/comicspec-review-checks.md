@@ -1,6 +1,6 @@
 ---
 name: comicspec-review-checks
-description: Checks that found real bugs in comicspec renderer reviews: golden compare vs main, string post-processing of SVG, limb stroke pairs, lettering asterisks, private-cast leaks in docs
+description: Checks that found real bugs in comicspec reviews: golden compare vs main, SVG string post-processing, lettering asterisks, private-cast leaks, vendored fonts and CI pins verified against upstream
 metadata:
   type: project
 ---
@@ -22,5 +22,7 @@ Recurring review checks for the comicspec renderer (first noted 2026-12-04, bran
 **Captions.** `caption_layout` raises ValueError on overflow (and fit bottoming out at size 5). The CLI doesn't catch ValueError, so render errors arrive as tracebacks without the spec's name.
 
 **Private cast leaks.** `private/` is gitignored; CLAUDE.md forbids copying private characters into tracked files. Backlog "why now" lines have cited traits of private characters. Check new prose in docs/ and commit messages against tracked `cast/`, `specs/` and `docs/roadmap.md` only: a trait no tracked file has came from private/. A list of generic objects with no character named passed review; a "why now" citing strips that no tracked file has is worth a Suggestion. Never read private/ to confirm.
+
+**Vendored fonts and CI pins** (since 2026-12-04, `fonts/` and `.github/workflows/ci.yml`). Verify a vendored file against upstream by git blob SHA: `gh api repos/google/fonts/contents/ofl/<family>` lists each file's blob sha; compare with `git ls-tree -r <branch> fonts/`. A text file can differ only by CRLF because this checkout has `core.autocrlf=input` (Bangers' OFL.txt does). Read licences from the font's own name table (IDs 0, 13, 14) with a small struct parser under `python3 -I`; fontTools isn't installed. Check the render setup with `FONTCONFIG_FILE=<abs>/fonts/fonts.conf fc-match <family> file` from a scratch cwd. For action pins, `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` gives the commit; read LICENSE and action.yml at that SHA. Loop over "repo tag sha" strings in `bash -c`, not zsh: zsh doesn't word-split `set -- $r`.
 
 Related: [[minnel-dod-record]]
