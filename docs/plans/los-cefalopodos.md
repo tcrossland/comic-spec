@@ -1,6 +1,6 @@
 # Plan: Los cefalópodos   (approved 2026-12-04)
 
-**Status:** not started — Stage 1 next
+**Status:** in progress — Stage 1 of 5
 
 ## Goal
 Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-intelligent cephalopods break encryption with a quantum computer, then the blockchain, one tentacle per keyboard, and find the vault holds nothing they want. Build the four 0.3.0 items it waits on first, in the order the backlog gives them.
@@ -12,12 +12,12 @@ Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-
 
 ---
 
-## Stage 1 — More held objects   [not started]
-Starts once 0.2.0 is cut from Unreleased, so this work lands in 0.3.0's notes.
-- [ ] A registry of held objects like `scenes.PROPS`, each a function of the hand's position, the facing, the line colour and the pose's `screen_mark`, so a new one doesn't touch `figure()`; move mug, glass, cigarette and phone into it, drawn byte-identically — files: `src/comicspec/figure.py`, perhaps a new `src/comicspec/held.py`
-- [ ] `hold` takes a list of `[object, hand]` pairs as well as one pair, with `both` (the object drawn at the midpoint of the hands) and `back` (worn: behind the torso, and in front of it in back view) as hands; `hold` hands are `A`, `B`, `both` or `back` and anything else is refused, as `pocket` is; a phone is held in `A` or `B` only; every reader of `hold` handles the list: `spec._pose` and `spec._voice` find a phone in any position, `figure.held` and `TUPLE_KEYS` take pairs — files: `src/comicspec/spec.py`, `src/comicspec/figure.py`
-- [ ] The starting set: `keyboard`, `laptop` (reusing the laptop `ai._device` draws), `wand` (no franchise's design), `magnifier`, `console` (a generic handheld, no maker's design), `keys`, `handbag`, `backpack` (by a strap in a hand, or worn with `back`) and `rollup`, a hand-rolled cigarette beside the existing `cigarette`
-- [ ] `docs/spec-format.md`, `CHANGELOG.md` (Unreleased)
+## Stage 1 — More held objects   [current]
+Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
+- [x] A registry of held objects like `scenes.PROPS`, each a function of the hand's position, the facing, the line colour and the pose's `screen_mark`, so a new one doesn't touch `figure()`; move mug, glass, cigarette and phone into it, drawn byte-identically — files: `src/comicspec/figure.py`, perhaps a new `src/comicspec/held.py`
+- [x] `hold` takes a list of `[object, hand]` pairs as well as one pair, with `both` (the object drawn at the midpoint of the hands) and `back` (worn: behind the torso, and in front of it in back view) as hands; `hold` hands are `A`, `B`, `both` or `back` and anything else is refused, as `pocket` is; a phone is held in `A` or `B` only; every reader of `hold` handles the list: `spec._pose` and `spec._voice` find a phone in any position, `figure.held` and `TUPLE_KEYS` take pairs — files: `src/comicspec/spec.py`, `src/comicspec/figure.py`
+- [x] The starting set: `keyboard`, `laptop` (reusing the laptop `ai._device` draws), `wand` (no franchise's design), `magnifier`, `console` (a generic handheld, no maker's design), `keys`, `handbag`, `backpack` (by a strap in a hand, or worn with `back`) and `rollup`, a hand-rolled cigarette beside the existing `cigarette`
+- [x] `docs/spec-format.md`, `CHANGELOG.md` (Unreleased)
 - Acceptance: tests for each object, the list form, `both`, `back` in front and back view, an unknown object, an unknown hand and a phone refused on `both` or `back`; `screen:` and tails find the phone in any position of the list; the golden fixture (`tests/fixtures/main-b0cd167.json`, which covers the mug, cigarette and glass) and every example byte-identical; each new object rendered to PNG and looked at; the Definition of Done.
 
 ## Stage 2 — Cephalopod figures   [not started]
@@ -50,6 +50,10 @@ Starts once 0.2.0 is cut from Unreleased, so this work lands in 0.3.0's notes.
 ---
 
 ## Deviations
+- 2026-12-04, Stage 1 — the registry is `src/comicspec/held.py`; `TUPLE_KEYS` needed no change, since `held.pairs` takes a tuple of lists as readily as a list.
+- 2026-12-04, Stage 1 — keys, handbags and backpacks hang below the hand, so they are drawn in a layer after the near leg (`held.HANGS`); everything else is still drawn after the near arm, which keeps the old output byte-identical.
+- 2026-12-04, Stage 1 — `figure.held` refuses a figure with no phone rather than raising a KeyError.
+- 2026-12-04, Stage 1 — Definition of Done record on 66a5ecf: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 303 passed; 420 held-object cases (four objects × seven yaws × two hands × six variants, and `held()` for the phone), every strip, every example and every sheet compared with `cmp` against renders from before the change: byte-identical. Mutation checks on the back view, the hanging layer, the phone found anywhere in the list, the hand check, the `both` midpoint, the straps and the rollup's paper were each caught. Each new object rendered to PNG at ±40° and looked at.
 
 ## Decisions
 - 2026-12-04 — each stage carries its own docs and changelog lines — because each merges on its own branch and must leave `main` documented.
