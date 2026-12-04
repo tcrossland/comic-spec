@@ -22,4 +22,5 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Fixed
 
+- Tom has brown hair, not black (Raccord and Bucle re-rendered).
 - Raccord: no arm, balloon or tail crosses a face, and every panel's balloons read in speaking order.
