@@ -23,23 +23,23 @@ cast:
         iris: "#4A3A2A", armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0], hold: [mug, B]}
 
 panels:
-  - camera: [312, 248, 1.5]
+  - camera: [312, 232, 1.35]
     background: {type: cafe}
-    figures: [{who: lucia}, {who: tom}]
+    figures: [{who: lucia}, {who: tom, x: 398}]
     over: [{type: table, x: 310}]
     balloons:
-      - {text: "Este finde fui a una expo de arte hecho con IA.", at: [0.2, 0.17], width: 190, speaker: lucia}
-      - {text: "And? Any good?", at: [0.75, 0.2], width: 140, speaker: tom}
+      - {text: "Este finde fui a una expo de arte hecho con IA.", at: [0.49, 0.13], width: 190, speaker: lucia}
+      - {text: "And? Any good?", at: [0.515, 0.47], width: 100, speaker: tom, size: 13}
 
-  - camera: [300, 258, 1.55]
+  - camera: [305, 228, 1.3]
     background: {type: cafe, hour: 4, minute: 10}
     figures:
-      - {who: lucia, top: "#3C6FB0", hyaw: 25, armA: [118, -28], eyes: happy, mouth: open}
-      - {who: tom, hold: [glass, B]}
+      - {who: lucia, x: 225, top: "#3C6FB0", hyaw: 25, armA: [80, 10], eyes: happy, mouth: open}
+      - {who: tom, x: 410, hold: [glass, B]}
     over: [{type: table, x: 310}]
     balloons:
-      - {text: "Muy bonita...pero nada encajaba de un cuadro a otro.", at: [0.34, 0.17], width: 170, speaker: lucia}
-      - {text: "Classic. No continuity.", at: [0.78, 0.36], width: 110, speaker: tom}
+      - {text: "Muy bonita...pero nada encajaba de un cuadro a otro.", at: [0.42, 0.12], width: 170, speaker: lucia}
+      - {text: "Classic. No continuity.", at: [0.54, 0.44], width: 100, speaker: tom, size: 13}
 
   - camera: [312, 208, 1.2]
     background: none            # borderless panel: figures float on the page
@@ -51,14 +51,14 @@ panels:
       - {text: "Consistency is the hard part. *Every* detail has to match.", at: [0.6, 0.14], width: 200, speaker: tom}
       - {text: "Exacto.", at: [0.25, 0.36], width: 70, speaker: lucia}
 
-  - camera: [312, 232, 2.5]     # close-up
+  - camera: [312, 222, 1.9]     # close-up
     background: {type: cafe, stripes: 9, hour: 2, minute: 40, plant: "#6E8FB8"}
     figures:
-      - {who: lucia, top: "#3E7C5A", fringe: true, hyaw: 62, eyes: narrow, brows: angry, mouth: flat}
-      - {who: tom, glasses: true, hyaw: -8, eyes: wide, brows: worried, mouth: o, sweat: true, hold: [glass, B]}
+      - {who: lucia, x: 222, y: 340, top: "#3E7C5A", fringe: true, hyaw: 62, eyes: narrow, brows: angry, mouth: flat}
+      - {who: tom, x: 402, glasses: true, hyaw: -8, eyes: wide, brows: worried, mouth: o, sweat: true, hold: [glass, B]}
     over: [{type: table, x: 310}]
     balloons:
-      - {text: "...¿Desde cuándo llevas gafas?", at: [0.2, 0.15], width: 150, speaker: lucia}
-      - {text: "Since when do you have a fringe?", at: [0.8, 0.2], width: 130, speaker: tom, kind: small}
+      - {text: "...¿Desde cuándo llevas gafas?", at: [0.3, 0.13], width: 150, speaker: lucia}
+      - {text: "Since when do you have a fringe?", at: [0.47, 0.43], width: 110, speaker: tom, kind: small}
     captions:
       - {text: "Raccord: continuity between panels. Opcional, al parecer.", at: bottom-right, width: 300}

@@ -10,4 +10,4 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Fixed
 
-- Raccord, panel 3: Tom's raised arm no longer covers his face, and the two balloons now read in speaking order.
+- Raccord: no arm, balloon or tail crosses a face, and every panel's balloons read in speaking order.
