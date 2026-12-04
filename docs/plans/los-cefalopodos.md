@@ -1,6 +1,6 @@
 # Plan: Los cefalópodos   (approved 2026-12-04)
 
-**Status:** in progress — Stage 1 of 5
+**Status:** in progress — Stage 2 of 5 next
 
 ## Goal
 Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-intelligent cephalopods break encryption with a quantum computer, then the blockchain, one tentacle per keyboard, and find the vault holds nothing they want. Build the four 0.3.0 items it waits on first, in the order the backlog gives them.
@@ -12,7 +12,7 @@ Make the strip Los cefalópodos / The Cephalopods (in `docs/roadmap.md`): super-
 
 ---
 
-## Stage 1 — More held objects   [current]
+## Stage 1 — More held objects   [done]
 Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - [x] A registry of held objects like `scenes.PROPS`, each a function of the hand's position, the facing, the line colour and the pose's `screen_mark`, so a new one doesn't touch `figure()`; move mug, glass, cigarette and phone into it, drawn byte-identically — files: `src/comicspec/figure.py`, perhaps a new `src/comicspec/held.py`
 - [x] `hold` takes a list of `[object, hand]` pairs as well as one pair, with `both` (the object drawn at the midpoint of the hands) and `back` (worn: behind the torso, and in front of it in back view) as hands; `hold` hands are `A`, `B`, `both` or `back` and anything else is refused, as `pocket` is; a phone is held in `A` or `B` only; every reader of `hold` handles the list: `spec._pose` and `spec._voice` find a phone in any position, `figure.held` and `TUPLE_KEYS` take pairs — files: `src/comicspec/spec.py`, `src/comicspec/figure.py`
@@ -20,7 +20,7 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - [x] `docs/spec-format.md`, `CHANGELOG.md` (Unreleased)
 - Acceptance: tests for each object, the list form, `both`, `back` in front and back view, an unknown object, an unknown hand and a phone refused on `both` or `back`; `screen:` and tails find the phone in any position of the list; the golden fixture (`tests/fixtures/main-b0cd167.json`, which covers the mug, cigarette and glass) and every example byte-identical; each new object rendered to PNG and looked at; the Definition of Done.
 
-## Stage 2 — Cephalopod figures   [not started]
+## Stage 2 — Cephalopod figures   [current]
 - [ ] Factor the eyes, brows and mouth out of `figure.head()` as functions of head yaw and `degrade`, keeping the per-side draw order (eye, brow, blush, glasses), drawn byte-identically; a mantle scales them with a transform rather than a larger radius, since many of their sizes are fixed — files: `src/comicspec/figure.py`
 - [ ] `kind: cephalopod` with `species: octopus | squid | cuttlefish`, dispatched like `kind: ai` (`spec._is_ai`, `_draw`, `_voice`): a mantle carrying those eyes, brows and mouths, and eight or ten tentacles as bendable curves — files: new `src/comicspec/cephalopod.py`, `src/comicspec/spec.py`
 - [ ] Choose the keys that pose a tentacle and name it as a hand in a `hold` pair, and record them under Decisions; each tentacle can hold an object from Stage 1's registry; tails aim at the mouth; `screen:` on a cephalopod is refused
@@ -55,6 +55,7 @@ Started after 0.2.0 was cut, so this work lands in 0.3.0's notes.
 - 2026-12-04, Stage 1 — `figure.held` refuses a figure with no phone rather than raising a KeyError.
 - 2026-12-04, Stage 1 — Definition of Done record on 66a5ecf: `.venv/bin/comicspec render specs/*.yaml -o out/` renders every spec; `.venv/bin/pytest -q` gives 303 passed; 420 held-object cases (four objects × seven yaws × two hands × six variants, and `held()` for the phone), every strip, every example and every sheet compared with `cmp` against renders from before the change: byte-identical. Mutation checks on the back view, the hanging layer, the phone found anywhere in the list, the hand check, the `both` midpoint, the straps and the rollup's paper were each caught. Each new object rendered to PNG at ±40° and looked at.
 
+- 2026-12-04, Stage 1, review — the review at 0636eda found no Critical issues. Its four Warnings are fixed: a worn backpack covers the far arm in side view; tests now catch the hanging layer losing its lean, `both` taking one hand's height and the straps going under the torso; the shipped backlog item is deleted and the items that waited on it reworded; the backpack is blue, not the default top's red. Of its Suggestions, `hold` now refuses a hand in a pocket and a second phone, the wand's tip is a filled shape that `line: wobbly` leaves alone, the refusals are under Changed in the changelog, `CLAUDE.md` lists `held.py`, and `held.py` names its key colour `KEYCAPS` and binds repeated paths once. A far hand's hanging object stays in front of the legs, now documented.
 ## Decisions
 - 2026-12-04 — each stage carries its own docs and changelog lines — because each merges on its own branch and must leave `main` documented.
 - 2026-12-04 — Datacentre comes before the quantum props — because it is the smaller item and neither depends on the other.

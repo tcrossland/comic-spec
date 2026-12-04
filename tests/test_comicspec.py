@@ -877,7 +877,7 @@ def test_a_cast_file_that_is_not_a_mapping_is_an_error():
 
 
 # ---------------- held objects ----------------
-from comicspec.held import HELD, STRAP  # noqa: E402
+from comicspec.held import HELD, PACK, STRAP  # noqa: E402
 
 NEW_HELD = ["keyboard", "laptop", "wand", "magnifier", "console", "keys", "handbag", "backpack", "rollup"]
 
@@ -917,13 +917,54 @@ def test_both_hands_hold_one_object_between_them():
 @pytest.mark.parametrize("yaw, behind", [(0, True), (40, True), (90, True), (-90, True), (180, False), (150, False)])
 def test_a_backpack_on_the_back_sits_behind_the_torso_except_in_back_view(yaw, behind):
     svg = figure(yaw=yaw, top="#2E6B3A", hold=("backpack", "back"))
-    bag, torso = svg.index('fill="#C0453A"'), svg.index('fill="#2E6B3A"')
+    bag, torso = svg.index(f'fill="{PACK}"'), svg.index('fill="#2E6B3A"')
     assert (bag < torso) == behind
 
 
 @pytest.mark.parametrize("yaw, shown", [(0, True), (30, True), (90, False), (180, False)])
 def test_backpack_straps_show_only_when_the_figure_faces_the_reader(yaw, shown):
-    assert (STRAP in figure(yaw=yaw, hold=("backpack", "back"))) == shown
+    svg = figure(yaw=yaw, top="#2E6B3A", hold=("backpack", "back"))
+    assert (STRAP in svg) == shown
+    if shown:   # over the torso, not under it
+        assert svg.index(STRAP) > svg.index('fill="#2E6B3A"')
+
+
+@pytest.mark.parametrize("yaw", [90, -90])
+def test_in_side_view_a_worn_backpack_covers_the_far_arm(yaw):
+    from comicspec.geometry import shade
+    svg = figure(yaw=yaw, top="#2E6B3A", armA=(40, 20), armB=(-40, -20), hold=("backpack", "back"))
+    assert svg.index(f'fill="{PACK}"') > svg.index(shade("#2E6B3A"))
+
+
+def test_both_hands_take_the_midpoint_in_height_too():
+    pose = dict(yaw=0, armA=(30, 40), armB=(-30, 0))   # hand A higher than hand B
+    path = re.search(r'd="M(-?[\d.]+) (-?[\d.]+) h14 l-2 16 h-10Z"', figure(**pose, hold=("mug", "both")))
+    one = lambda w: re.search(r'd="M(-?[\d.]+) (-?[\d.]+) h14', figure(**pose, hold=("mug", w)))
+    ya, yb = float(one("A").group(2)), float(one("B").group(2))
+    assert abs(float(path.group(2)) - (ya + yb)/2) < .11 and abs(ya - yb) > 5
+
+
+def test_hanging_objects_lean_with_the_body():
+    svg = figure(yaw=30, lean=20, bottom="#123456", hold=("keys", "A"))
+    assert svg[svg.rindex("#123456"):].count('<g transform="rotate(20 0 0)">') == 1
+
+
+def test_a_hand_in_a_pocket_holds_nothing():
+    for pocket, hold in (("A", ("mug", "A")), ("both", ("mug", "B")), ("B", ("laptop", "both"))):
+        with pytest.raises(ValueError, match="in a pocket"):
+            figure(pocket=pocket, hold=hold)
+    figure(pocket="A", hold=("mug", "B"))   # the other hand is free
+    figure(pocket="both", hold=("backpack", "back"))   # and a backpack is worn, not held
+
+
+def test_one_phone_at_a_time():
+    with pytest.raises(ValueError, match="one phone at a time"):
+        figure(hold=[["phone", "A"], ["phone", "B"]])
+
+
+def test_the_wand_tip_has_no_stroke_to_wobble():
+    tip = [m for m in re.findall(r'<path [^>]*>', figure(yaw=30, hold=("wand", "A"))) if "#F4F1EC" in m]
+    assert tip and all('stroke="none"' in m for m in tip)
 
 
 @pytest.mark.parametrize("obj", ["keys", "handbag", "backpack"])

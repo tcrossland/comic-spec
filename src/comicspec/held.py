@@ -5,10 +5,10 @@ Each object in `HELD` is drawn by a function of the hand's position (x, y), the 
 so a new object needs only an entry here, not a change to `figure()`. A hand is `A`, `B`, `both` (the object
 drawn between the two hands) or `back`, where `WORN` objects are worn rather than held."""
 from .ai import _device
-from .geometry import E, P, f
+from .geometry import E, P, f, poly
 
 HANDS = ("A", "B", "both", "back")
-KEYS, STRAP = "#E4E4E8", "#8A2E26"
+KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
 
 
 def mug(x, y, d, lc, mark):
@@ -58,7 +58,7 @@ def keyboard(x, y, d, lc, mark):
     x0 = x - 6 if d > 0 else x - 40
     rows = "".join(P(f"M{f(x0+4)} {f(y-3+3*i)} h38", stroke="#9A9EA4", sw=1.6, stroke_dasharray="2.6 1.4")
                    for i in range(3))
-    return E("rect", x=f(x0), y=f(y-6), width=46, height=12, rx=2, fill=KEYS, stroke=lc, stroke_width=1.4) + rows
+    return E("rect", x=f(x0), y=f(y-6), width=46, height=12, rx=2, fill=KEYCAPS, stroke=lc, stroke_width=1.4) + rows
 
 
 def laptop(x, y, d, lc, mark):
@@ -69,14 +69,18 @@ def laptop(x, y, d, lc, mark):
 def wand(x, y, d, lc, mark):
     """A plain black stick with a white tip, raised the way the figure faces."""
     stick = f"M{f(x+2*d)} {f(y+4)} L{f(x+18*d)} {f(y-20)}"
-    tip = f"M{f(x+15.3*d)} {f(y-16)} L{f(x+18*d)} {f(y-20)}"
-    return P(stick, stroke=lc, sw=4.4) + P(stick, stroke="#2A2622", sw=2.8) + P(tip, stroke="#F4F1EC", sw=2.8)
+    # the white tip is a filled shape with no stroke, so `line: wobbly` can't widen it past the stick's outline
+    ux, uy, nx, ny = .55*d, -.83, .83*1.4, .55*d*1.4   # along the stick, and half its fill's width across it
+    a, b = (x + 15.3*d, y - 16), (x + 18*d, y - 20)
+    tip = poly([(a[0]-nx, a[1]-ny), (b[0]-nx, b[1]-ny), (b[0]+nx, b[1]+ny), (a[0]+nx, a[1]+ny)])
+    return P(stick, stroke=lc, sw=4.4) + P(stick, stroke="#2A2622", sw=2.8) + P(tip, fill="#F4F1EC", stroke="none", sw=0)
 
 
 def magnifier(x, y, d, lc, mark):
     """A round lens on a handle, held up the way the figure faces."""
     cx, cy = x + 14*d, y - 17
-    return (P(f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}", stroke=lc, sw=5) + P(f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}", stroke="#5A3A22", sw=3.2)
+    handle = f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}"
+    return (P(handle, stroke=lc, sw=5) + P(handle, stroke="#5A3A22", sw=3.2)
             + E("circle", cx=f(cx), cy=f(cy), r=9, fill="#CFE6F2", fill_opacity=".55", stroke=lc, stroke_width=2.4)
             + P(f"M{f(cx-5*d)} {f(cy-2)} q{f(1*d)} -4 {f(4*d)} -4.5", stroke="#fff", sw=1.4))
 
@@ -103,23 +107,23 @@ def keys(x, y, d, lc, mark):
 
 def handbag(x, y, d, lc, mark):
     """Hanging from its handle."""
-    return (P(f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}", stroke=lc, sw=3.6)
-            + P(f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}", stroke="#5A2E22", sw=2)
+    handle = f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}"
+    return (P(handle, stroke=lc, sw=3.6) + P(handle, stroke="#5A2E22", sw=2)
             + P(f"M{f(x-13)} {f(y+12)} h26 l3 20 h-32Z", fill="#7A3E2E", stroke=lc, sw=1.6)
             + P(f"M{f(x-13)} {f(y+18)} h26", stroke=lc, sw=1.2) + E("circle", cx=f(x), cy=f(y+18), r=1.6, fill="#D9A62B"))
 
 
 def _pack(x, top, w, lc):
     """A school backpack's body, `w` wide, its top at `top`: a rounded bag with a flap and a front pocket."""
-    return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill="#C0453A", stroke=lc, stroke_width=1.6)
+    return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill=PACK, stroke=lc, stroke_width=1.6)
             + P(f"M{f(x-w/2)} {f(top+10)} Q{f(x)} {f(top+16)} {f(x+w/2)} {f(top+10)}", stroke=lc, sw=1.4)
-            + E("rect", x=f(x-w/3), y=f(top+19), width=f(w*2/3), height=11, rx=3, fill="#A8392F", stroke=lc, stroke_width=1.2))
+            + E("rect", x=f(x-w/3), y=f(top+19), width=f(w*2/3), height=11, rx=3, fill=POCKET, stroke=lc, stroke_width=1.2))
 
 
 def backpack(x, y, d, lc, mark):
     """Carried by its top strap."""
-    return (P(f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}", stroke=lc, sw=4.2)
-            + P(f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}", stroke=STRAP, sw=2.6)
+    strap = f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}"
+    return (P(strap, stroke=lc, sw=4.2) + P(strap, stroke=STRAP, sw=2.6)
             + _pack(x, y + 13, 28, lc))
 
 
@@ -146,7 +150,7 @@ HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in f
 def pairs(hold):
     """The (object, hand) pairs of a `hold` value: None, one pair, or a list of pairs. Refuses an unknown object
     or hand, a phone anywhere but hand A or B (an AI's mark and tails find it there), and anything worn on the
-    back but a backpack."""
+    back but a backpack, and a second phone."""
     if hold is None:
         return ()
     if not isinstance(hold, (list, tuple)):
@@ -166,6 +170,8 @@ def pairs(hold):
         if obj == "phone" and hand not in ("A", "B"):
             raise ValueError(f"hold: a phone is held in hand A or B, not {hand!r}")
         out.append((obj, hand))
+    if [obj for obj, _ in out].count("phone") > 1:
+        raise ValueError("hold: one phone at a time (an AI's mark and tails go to a single phone)")
     return tuple(out)
 
 

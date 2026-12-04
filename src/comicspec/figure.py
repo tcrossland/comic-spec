@@ -218,7 +218,10 @@ def checked(p):
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
-    pairs(p.get("hold"))
+    pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
+    for obj, hand in pairs(p.get("hold")):
+        if hand in pocketed or (hand == "both" and p.get("pocket")):
+            raise ValueError(f"hold: hand {hand} is in a pocket, so it can't hold the {obj}")
     return p
 
 
@@ -316,7 +319,7 @@ def figure(**kw):
         if kind in HANGS: low += drawn
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
-    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + behind + far_arms + torso + before + straps + neck + hd_g + hd + "</g>"
+    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + torso + before + straps + neck + hd_g + hd + "</g>"
              + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
     body = back + farL + upper + nearL + (f'<g transform="rotate({p["lean"]} 0 0)">{low}</g>' if low else "")
