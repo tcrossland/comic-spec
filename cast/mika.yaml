@@ -8,3 +8,7 @@ skirt: true
 skin: "#fff"
 iris: "#555"
 blush: false
+card:
+  blurb: Switches between Spanish and English mid-line. Drawn in black-and-white manga with screentone.
+  pose: {yaw: -40, hyaw: -35, armA: [14, 0], armB: [-10, 0], legA: [6, 0], legB: [-6, 0]}
+  background: {type: stage}

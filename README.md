@@ -70,6 +70,12 @@ The SVG and HTML load their fonts from Google Fonts. For a PNG, render to SVG an
 PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
 ```
 
+Each character in `cast/` has a sheet: a card, a turnaround and six expressions. Render one with `comicspec sheet`:
+
+```bash
+.venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg
+```
+
 Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples
@@ -102,6 +108,12 @@ An illustrator, the only figure drawn in wobbly hand-made line, is told at an in
 A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently. [`specs/bucle.yaml`](specs/bucle.yaml)
 
 ![Bucle, a three-by-three grid of the same café scene: each panel is blurrier and simpler than the last, until the two friends are faceless blobs, still chatting about how good the conversation is.](examples/bucle.png)
+
+### Cast
+
+The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png) and [Mika](examples/cast/mika.png).
+
+![Character sheet for Lucía: a card of her holding a phone in a café, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/lucia.png)
 
 ## Make a strip
 
