@@ -151,10 +151,11 @@ WORN = dict(backpack=worn_backpack)
 HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
 
 
-def pairs(hold):
+def pairs(hold, arms=None):
     """The (object, hand) pairs of a `hold` value: None, one pair, or a list of pairs. Refuses an unknown object
     or hand, a phone anywhere but hand A or B (an AI's mark and tails find it there), and anything worn on the
-    back but a backpack, and a second phone."""
+    back but a backpack, and a second phone. A cephalopod passes its number of `arms`: its hands are then the
+    arms' numbers, 1 to `arms`, each holding one thing, and a phone may go in any of them."""
     if hold is None:
         return ()
     if not isinstance(hold, (list, tuple)):
@@ -167,6 +168,13 @@ def pairs(hold):
         obj, hand = it
         if obj not in HELD:
             raise ValueError(f"hold: no object {obj!r}; use one of {', '.join(sorted(HELD))}")
+        if arms is not None:
+            if isinstance(hand, bool) or not isinstance(hand, int) or not 1 <= hand <= arms:
+                raise ValueError(f"hold: a cephalopod holds in an arm numbered 1 to {arms}, not {hand!r}")
+            if hand in [h for _, h in out]:
+                raise ValueError(f"hold: arm {hand} already holds the {next(o for o, h in out if h == hand)}")
+            out.append((obj, hand))
+            continue
         if hand not in HANDS:
             raise ValueError(f"hold: hand must be A, B, both or back, not {hand!r}")
         if hand == "back" and obj not in WORN:

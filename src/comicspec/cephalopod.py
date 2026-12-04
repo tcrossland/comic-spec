@@ -1,0 +1,233 @@
+"""Cephalopod cast members (`kind: cephalopod`): an octopus, a squid or a cuttlefish, drawn as a mantle carrying a
+person's eyes, brows and mouth (`figure.face`, scaled) above eight arms, and for a squid or a cuttlefish two
+longer tentacles, each a curve that bends towards its tip.
+
+`cephalopod` draws one and `ceph_voice` gives the point a balloon's tail aims at, as `figure` and `mouth` do for
+people. The origin (x, y) is where the arms meet the mantle; `ground` puts the lowest arm on that line instead.
+
+Arms are numbered 1 to 8 round the base: seen facing the reader, 1 is at the back on the figure's right (the
+reader's left), 4 and 5 are the front pair, and 8 is at the back on the other side. A squid's and a
+cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `arms: {n: [angle, curl]}` poses
+arm n: `angle` is the screen direction it leaves the mantle in, as for a person's limbs (0 down, +90 right,
+180 up), and `curl` how far it turns by its tip (positive turns it from down towards right, counter-clockwise
+on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
+import math
+
+from .figure import R, face, wobble
+from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs
+from .held import HELD, pairs
+
+# per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
+# leave from, the tentacles (length, width) if any, the skin, and the face's centre and scale on the mantle
+SPECIES = {
+    "octopus": dict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8)),
+    "squid": dict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5)),
+    "cuttlefish": dict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
+}
+CEPH_DEF = dict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
+                eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False,
+                arms=None, hold=None, ground=None, line="clean", seed=1)
+CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
+STEPS = 16   # points along an arm's centre line
+
+
+def arm_count(species):
+    return 10 if SPECIES[species]["tentacles"] else 8
+
+
+def ceph_checked(p):
+    """Refuse a key, species or arm pose the renderer doesn't draw, rather than ignore it. A person's keys (`hyaw`,
+    `armA`, `degrade`, ...) mean nothing to a cephalopod, so they are errors here."""
+    unknown = sorted(set(p) - CEPH_KEYS)
+    if unknown:
+        raise ValueError(f"a cephalopod has no {', '.join(unknown)}: use {', '.join(sorted(CEPH_KEYS))}")
+    if p["species"] not in SPECIES:
+        raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
+    n = arm_count(p["species"])
+    arms = p["arms"] or {}
+    if not isinstance(arms, dict):
+        raise ValueError(f"arms takes a mapping of arm number to [angle, curl], not {arms!r}")
+    poses = {}
+    for k, v in arms.items():
+        num = int(k) if isinstance(k, str) and k.isdigit() else k
+        if isinstance(num, bool) or not isinstance(num, int) or not 1 <= num <= n:
+            raise ValueError(f"arms: a {p['species']} has arms numbered 1 to {n}, not {k!r}")
+        if not (isinstance(v, (list, tuple)) and len(v) in (2, 3)
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v)):
+            raise ValueError(f"arms: arm {num} takes [angle, curl] or [angle, curl, length], not {v!r}")
+        if len(v) == 3 and not .3 <= v[2] <= 2:
+            raise ValueError(f"arms: arm {num}'s length is a scale from 0.3 to 2, not {v[2]!r}")
+        poses[num] = tuple(v)
+    pairs(p["hold"], arms=n)
+    return {**p, "arms": poses}
+
+
+def _roots(species, yaw):
+    """Each arm's number, the angle round the base it leaves from (0 faces the reader) and whether it's a tentacle."""
+    out = [(k, yaw + (k - 4.5)*45, False) for k in range(1, 9)]
+    if SPECIES[species]["tentacles"]:
+        out += [(9, yaw - 42, True), (10, yaw + 42, True)]
+    return out
+
+
+def _arm(p, k, phi, tentacle):
+    """One arm: its centre line, its width at each point, and its depth (positive in front of the mantle)."""
+    sp = SPECIES[p["species"]]
+    L, w0 = sp["tentacles"] if tentacle else (sp["length"], sp["width"])
+    side = 1 if sn(phi) >= 0 else -1
+    # unless posed, the arms fan out like a skirt, the back ones wider than the front, the tips curling outwards
+    rest = ((side*(12 + 18*(1 - cs(phi))), -15*side, 1) if tentacle   # tentacles hang, their clubs turned in
+            else (side*(18 + 31*(1 - cs(phi)) + 10*abs(sn(phi))), side*(30 + 15*cs(phi)), 1))
+    given = p["arms"].get(k, ())
+    angle, curl, scale = tuple(given) + rest[len(given):]
+    L *= scale
+    x, y = .8*sp["base"]*sn(phi), -6.0
+    pts, widths = [(x, y)], [w0]
+    for i in range(1, STEPS + 1):
+        t = i/STEPS
+        th = angle + curl*t*t   # the turn gathers towards the tip
+        x, y = x + sn(th)*L/STEPS, y + cs(th)*L/STEPS
+        club = 1.5*max(0, 1 - abs(t - .82)/.14) if tentacle else 0
+        pts.append((x, y))
+        widths.append(w0*(1 - .8*t + club))
+    return dict(k=k, z=cs(phi), pts=pts, widths=widths, curl=curl)
+
+
+def _arms(p):
+    return [_arm(p, k, phi, t) for k, phi, t in _roots(p["species"], p["yaw"])]
+
+
+def _grounded(p):
+    """With `ground` set, put the lowest point of any arm on that line whatever the scale `s`."""
+    if p["ground"] is None:
+        return p
+    low = max(y for a in _arms(p) for _, y in a["pts"])
+    return {**p, "y": p["ground"] - p["s"]*low}
+
+
+def _smooth(pts, closed=True):
+    """A path through the midpoints of pts, using each point as a control point: a smooth outline."""
+    mids = [((a[0] + b[0])/2, (a[1] + b[1])/2) for a, b in zip(pts, pts[1:] + pts[:1])]
+    if closed:
+        return f"M{f(mids[-1][0])} {f(mids[-1][1])}" + "".join(
+            f"Q{f(q[0])} {f(q[1])} {f(m[0])} {f(m[1])}" for q, m in zip(pts, mids)) + "Z"
+    return f"M{f(pts[0][0])} {f(pts[0][1])}" + "".join(
+        f"Q{f(q[0])} {f(q[1])} {f(m[0])} {f(m[1])}" for q, m in zip(pts[1:-1], mids[1:-1])) \
+        + f"L{f(pts[-1][0])} {f(pts[-1][1])}"
+
+
+def _draw_arm(a, col, lc, suckers):
+    """An arm as a fill with no stroke, then an outline along both sides and round the tip, left open at the root so
+    an arm drawn over the mantle joins it without a seam."""
+    pts, ws = a["pts"], a["widths"]
+    left, right = [], []
+    for i, ((x, y), w) in enumerate(zip(pts, ws)):
+        (x0, y0), (x1, y1) = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        d = math.hypot(x1 - x0, y1 - y0) or 1
+        nx, ny = (y1 - y0)/d, -(x1 - x0)/d
+        left.append((x + nx*w/2, y + ny*w/2))
+        right.append((x - nx*w/2, y - ny*w/2))
+    (xa, ya), (xb, yb) = pts[-2], pts[-1]
+    d = math.hypot(xb - xa, yb - ya) or 1
+    tip = (xb + (xb - xa)/d*ws[-1]*.6, yb + (yb - ya)/d*ws[-1]*.6)
+    outline = left + [tip] + right[::-1]
+    svg = P(_smooth(outline, closed=False) + "Z", fill=col, stroke="none", sw=0) + P(_smooth(outline, closed=False), stroke=lc, sw=1.8)
+    if suckers:   # pale rings along the inside of the curl
+        side = 1 if a["curl"] >= 0 else -1
+        for i in range(3, len(pts) - 2, 2):
+            (x, y), w = pts[i], ws[i]
+            nx, ny = left[i][0] - x, left[i][1] - y
+            k = .45*side
+            svg += E("circle", cx=f(x + nx*k), cy=f(y + ny*k), r=f(max(.9, w*.16)), fill=mix(col, "#FFF6EE", .55),
+                     stroke=lc, stroke_width=.8)
+    return svg
+
+
+def _ellipse(cx, cy, rx, ry, step=8):
+    return [(cx + rx*cs(t), cy + ry*sn(t)) for t in range(0, 360, step)]
+
+
+def _face_side(species, yaw):
+    """Points the mantle's outline takes in on the side it faces, so the eyes and mouth stay on it side-on, as a
+    person's head takes in the nose and chin; none once the face has turned away."""
+    fy, k = SPECIES[species]["face"]
+    out = max(0, min(1, (cs(yaw) + .25)/.25))*sn(yaw)*(k*R + 4)
+    profile = ((-.7, .4), (-.45, .75), (-.15, .95), (.15, 1), (.45, .95), (.75, .75), (1, .4))   # height, reach
+    return [(out*c, fy + k*R*y) for y, c in profile] if out else []
+
+
+def _mantle(species, yaw, col, lc):
+    """The mantle, standing on the arms' ring at (0, 0), with whatever is drawn behind it (fins, frill) first."""
+    sY, cY = sn(yaw), cs(yaw)
+    side = _face_side(species, yaw)
+    if species == "octopus":
+        ox = -6*sY   # the bulb leans away from where it looks
+        body = P(poly(hull(_ellipse(ox, -66, 40, 52) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+        shine = E("ellipse", cx=f(ox - 16 + 8*sY), cy=-96, rx=7, ry=11, fill="#FFFFFF", opacity=".25")
+        return "", body + shine
+    if species == "squid":
+        fw = 46*max(.3, abs(cY))
+        fins = P(poly([(0, -178), (fw, -126), (0, -100), (-fw, -126)]), fill=shade(col), stroke=lc, sw=2)
+        body = P(poly(hull(_ellipse(0, -72, 26, 72) + [(-18, -2), (18, -2), (0, -160)] + side)), fill=col, stroke=lc, sw=2)
+        return fins, body
+    rx = 40 + 12*abs(sY)   # cuttlefish: a broad oval, longer side-on, inside a frilled fin
+    frill = [(rx*cs(t)*(1 + (6 + 2.5*sn(12*t))/rx), -46 + 40*sn(t)*(1 + (6 + 2.5*sn(12*t))/40)) for t in range(0, 360, 6)]
+    body = P(poly(hull(_ellipse(0, -46, rx, 40) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+    stripes = "".join(P(f"M{f(x - 10*sY)} -80 Q{f(x - 10*sY + 3)} -72 {f(x - 10*sY)} -64", stroke=shade(col, .7), sw=2.4)
+                      for x in (-18, -6, 6, 18))
+    return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
+
+
+def cephalopod(**kw):
+    p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
+    sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
+    col = p["skin"] or sp["skin"]
+    arms = sorted(_arms(p), key=lambda a: a["z"])
+    far = "".join(_draw_arm(a, shade(col), lc, False) for a in arms if a["z"] < 0)
+    near = "".join(_draw_arm(a, col, lc, True) for a in arms if a["z"] >= 0)
+    behind, body = _mantle(p["species"], H, col, lc)
+    fy, k = sp["face"]
+    look = ""
+    if cs(H) > -.25:
+        look = f'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}</g>'
+    if p["sweat"]:
+        sx = 34*(-1 if sn(H) > 0 else 1)
+        look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)
+    mantle = f'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>'
+    tips = {a["k"]: a["pts"][-2] for a in arms}
+    held = "".join(HELD[obj](tips[n][0], tips[n][1], 1 if tips[n][0] >= 0 else -1, lc, None)
+                   for obj, n in pairs(p["hold"], arms=arm_count(p["species"])))
+    body = far + mantle + near + held
+    if p["line"] == "wobbly":
+        body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
+    return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
+
+
+# each mantle's half-width and height above the arms' ring, for framing
+MANTLE_BOX = {"octopus": (46, 118), "squid": (46, 178), "cuttlefish": (60, 92)}
+
+
+def bounds(p):
+    """The box (x0, y0, x1, y1) in scene coordinates that holds the mantle and every arm, for framing a camera."""
+    q = _grounded(ceph_checked({**CEPH_DEF, **p}))
+    w, h = MANTLE_BOX[q["species"]]
+    xs = [x for a in _arms(q) for x, _ in a["pts"]] + [-w, w]
+    ys = [y for a in _arms(q) for _, y in a["pts"]] + [-h]
+    s = q["s"]
+    return (q["x"] + s*min(xs), q["y"] + s*min(ys), q["x"] + s*max(xs), q["y"] + s*max(ys))
+
+
+def face_at(p):
+    """The scene point at the centre of the face on the mantle, before `tilt`."""
+    q = _grounded(ceph_checked({**CEPH_DEF, **p}))
+    return (q["x"], q["y"] + q["s"]*SPECIES[q["species"]]["face"][0])
+
+
+def ceph_voice(p):
+    """Where a balloon's tail aims: the mouth on the mantle, turned with `tilt`."""
+    q = _grounded(ceph_checked({**CEPH_DEF, **p}))
+    fy, k = SPECIES[q["species"]]["face"]
+    mx, my = k*R*.86*sn(q["yaw"]), fy + k*.7*R
+    a = math.radians(q["tilt"])
+    x, y = mx*math.cos(a) - my*math.sin(a), mx*math.sin(a) + my*math.cos(a)
+    return (q["x"] + q["s"]*x, q["y"] + q["s"]*y)

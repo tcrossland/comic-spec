@@ -88,13 +88,40 @@ panels:
 
 | key | values | notes |
 |---|---|---|
-| `kind` | `ai` | leave it out for a person; any other value is an error |
+| `kind` | `ai` | leave it out for a person; `cephalopod` is below; any other value is an error |
 | `mark` | colour | the mark's colour |
 | `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
 | `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
 A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudia` draws the AI's mark on the phone's screen. A balloon with `speaker: claudia` in a panel where Claudia isn't drawn aims its tail at that phone.
+
+### Cephalopod cast members
+
+A cast entry with `kind: cephalopod` is an octopus, a squid or a cuttlefish: a mantle carrying a person's eyes, brows and mouth, above eight arms, and for a squid or a cuttlefish two longer tentacles with clubs at their ends. Each arm is a curve that bends towards its tip. Its balloons' tails aim at the mouth on the mantle.
+
+```yaml
+cast:
+  olga: {kind: cephalopod, species: octopus, x: 310, ground: 425}
+panels:
+  - figures: [{who: olga, yaw: 30, arms: {4: [70, -30], 5: [-70, 30]}, hold: [[keyboard, 4], [mug, 5]]}]
+```
+
+| key | values | notes |
+|---|---|---|
+| `kind` | `cephalopod` | |
+| `species` | `octopus` (default), `squid`, `cuttlefish` | an octopus has a round bulb and eight long arms; a squid a tall mantle with fins at the top, eight short arms and two long tentacles; a cuttlefish a broad striped mantle in a frilled fin, eight short arms and two tentacles |
+| `x`, `y`, `s` | numbers | (x, y) is where the arms meet the mantle; scale |
+| `ground` | number | place the lowest point of any arm on this scene y, whatever `s` is; overrides `y` |
+| `yaw` | degrees | as for a person: the face slides round the mantle and the arms turn with it, and from behind there is no face |
+| `tilt` | degrees | the mantle's roll about where the arms meet it; the arms stay put |
+| `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
+| `hold` | `[object, n]` or a list of them | any object a person can hold, at the tip of arm `n`, one per arm. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
+| `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
+| `eyes`, `brows`, `mouth`, `blush`, `glasses`, `sweat` | as for a person | drawn larger, on the mantle; there is no nose |
+| `line`, `seed` | as for a person | |
+
+A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish) and a hand given as a letter.
 
 ### Character sheets and `card:`
 
@@ -106,6 +133,8 @@ A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudi
 ```
 
 An AI cast member (`kind: ai`) gets a sheet of its own: the card, its mark in each `state` in the ether, and the mark on each `device`. Its `card.pose` takes `device`, `state`, `x` and `y` (default: a laptop standing on y 425).
+
+A cephalopod (`kind: cephalopod`) gets the same three rows as a person: the card, the cephalopod turned through the six angles, and the six expressions on its mantle. Its `card.pose` takes the cephalopod's keys (default: yaw 30, standing on y 425), and each panel is framed to hold its mantle and every arm.
 
 A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
 

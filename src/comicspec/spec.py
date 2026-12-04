@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from .ai import ai_figure, ai_voice
+from .cephalopod import cephalopod, ceph_voice
 from .figure import figure, held, mouth
 from .held import phone_hand
 from .layout import layout, compose, anchor
@@ -63,6 +64,8 @@ def _pose(cast, fig):
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
             d[k] = tuple(d[k])
+    if d.get("screen") and d.get("kind") == "cephalopod":
+        raise ValueError(f"screen: {d['screen']!r} can't go on a cephalopod; a person shows an AI on a phone")
     if d.get("screen"):   # an AI cast member shown on this figure's phone
         ai = cast.get(d["screen"])
         if not ai or ai.get("kind") != "ai":
@@ -73,21 +76,25 @@ def _pose(cast, fig):
     return d
 
 
-def _is_ai(pose):
+KINDS = {None: (figure, mouth), "ai": (ai_figure, ai_voice), "cephalopod": (cephalopod, ceph_voice)}
+
+
+def _kind(pose):
+    """What draws a cast member and finds its voice: a person (no `kind`), an AI or a cephalopod."""
     kind = pose.get("kind")
-    if kind not in (None, "ai"):
-        raise ValueError(f"kind must be ai or left out, not {kind!r}")
-    return kind == "ai"
+    if kind not in KINDS:
+        raise ValueError(f"kind must be ai or cephalopod, or left out for a person, not {kind!r}")
+    return KINDS[kind]
 
 
 def _draw(pose):
-    return ai_figure(**pose) if _is_ai(pose) else figure(**pose)
+    return _kind(pose)[0](**pose)
 
 
 def _voice(poses, who):
     """Where a tail for `who` aims: their mouth, an AI's mark, or the phone showing an AI who isn't drawn."""
     if who in poses:
-        return ai_voice(poses[who]) if _is_ai(poses[who]) else mouth(poses[who])
+        return _kind(poses[who])[1](poses[who])
     on_phone = [p for p in poses.values() if p.get("screen") == who and phone_hand(p.get("hold"))]
     if on_phone:
         return held(on_phone[0])

@@ -3,6 +3,7 @@
 `sheet_spec` builds an ordinary spec from a character's look, so a sheet renders through `spec.to_svg` and
 `spec.to_html` like any strip: there is no drawing code here, only framing."""
 from .ai import DEVICES, STATES
+from .cephalopod import bounds, face_at
 from .figure import DEF, grounded
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
@@ -107,6 +108,49 @@ def _ai_sheet(title, look, card):
     }
 
 
+def _ceph_cam(pose, panel_w, panel_h, fill=.86):
+    """Frame a cephalopod's mantle and arms so they fill the panel's tighter way."""
+    x0, y0, x1, y1 = bounds(pose)
+    return [round((x0 + x1)/2, 1), round((y0 + y1)/2, 1), round(fill*min(panel_w/(x1 - x0), panel_h/(y1 - y0)), 3)]
+
+
+def _ceph_face_cam(pose, panel_h):
+    """The face and the mantle round it: about 135 scene px from top to bottom at s=1."""
+    x, y = face_at(pose)
+    return [round(x, 1), round(y - 6*pose.get("s", 1), 1), round(.9*panel_h/(135*pose.get("s", 1)), 3)]
+
+
+def _ceph_sheet(title, look, card):
+    """A cephalopod's sheet, laid out as a person's: a card, a turnaround and six expressions on the mantle."""
+    base = {k: v for k, v in look.items() if k != "card"}
+    hero = {**base, "x": X, "ground": GROUND, "yaw": 30, **(card.get("pose") or {})}
+    rest = {**base, "x": X, "ground": GROUND}
+    card_w, six_w = (WIDTH - GUTTER)*.42, (WIDTH - 5*GUTTER)/6
+    panels = [
+        {"camera": _ceph_cam(hero, card_w, CARD_H), "background": card.get("background", PAPER),
+         "under": card.get("under", []), "figures": [{"who": "hero"}], "over": card.get("over", [])},
+        {"camera": [X, 200, 1], "captions": _card_text(title, card)},
+    ]
+    panels += [{"camera": _ceph_cam({**rest, "yaw": y}, six_w, TURN_H), "background": PAPER,
+                "figures": [{"who": "rest", "yaw": y}], "captions": [_label(f"{y}°")]} for y in TURNAROUND]
+    panels += [{"camera": _ceph_face_cam(rest, MOOD_H), "background": PAPER,
+                "figures": [{"who": "rest", **m}], "captions": [_label(mood)]} for mood, m in SHEET_MOODS]
+    six = [{"w": 1/6} for _ in range(6)]
+    kind = look.get("species", "octopus")
+    return {
+        "title": title,
+        "subtitle": "Character sheet · card, turnaround and expressions",
+        "alt": f"Character sheet for {title}, a {kind}: a card, the {kind} turned through six angles, and six expressions.",
+        "page": {"width": WIDTH, "gutter_x": GUTTER, "tiers": [
+            {"h": CARD_H, "panels": [{"w": .42}, {"w": .58, "border": False}]},
+            {"h": TURN_H, "panels": six},
+            {"h": MOOD_H, "panels": six},
+        ]},
+        "cast": {"hero": hero, "rest": rest},
+        "panels": panels,
+    }
+
+
 def sheet_spec(name, look):
     """The spec of a character sheet for the cast file `name` (its stem) whose contents are `look`."""
     if not isinstance(look, dict):
@@ -115,6 +159,8 @@ def sheet_spec(name, look):
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
     if look.get("kind") == "ai":
         return _ai_sheet(title, look, card)
+    if look.get("kind") == "cephalopod":
+        return _ceph_sheet(title, look, card)
     hero = _standing(look, **{"yaw": 30, **(card.get("pose") or {})})   # a ¾ view unless the card says otherwise
     rest = _standing(look)
     card_text = _card_text(title, card)
