@@ -2,7 +2,7 @@
 # balloon as everything else, so the reader has to catch them: never flag one with sweat, a wobble or a
 # "thinking" pause. Answers in whichever language she is spoken to in.
 kind: ai
-mark: "#F08A3C"   # warm orange; any colour works here, or per panel with `mark:`. The mark's shape stays her own
+mark: "#5A0A1C"   # a near-black blood red; any colour works here, or per panel with `mark:`. The mark's shape stays her own
 card:
   name: Claudia
   blurb: An AI assistant. Very capable, and wrong in the same tone as when she's right.

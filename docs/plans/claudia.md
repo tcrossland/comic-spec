@@ -48,7 +48,8 @@ Definition of Done record, at the tree of the strip commit: `.venv/bin/pytest -q
 ## Decisions
 - 2026-12-04 — chat font: Atkinson Hyperlegible Next (OFL 1.1, read from both files' name tables and its OFL.txt; no Reserved Font Name), chosen over Inter at a seventh of the size. Measured 0.437 em per character in sentence case; wrap width 0.48.
 - 2026-12-04 — Claudia is public, in `cast/` — she is fictional and fits the strips' AI theme.
-- 2026-12-04 — her mark's shape stays clear of Anthropic's logo and other assistants' marks — the originality rule, given her name echoes Claude. Her colour is orange (`#F08A3C`, not Anthropic's brand shade), at the user's request; `mark:` changes it.
+- 2026-12-04 — her mark's shape stays clear of Anthropic's logo and other assistants' marks — the originality rule, given her name echoes Claude. Her colour is a near-black blood red (`#5A0A1C`), to look sinister, at the user's request; it was orange (`#F08A3C`) before that. `mark:` changes it.
 
 ## Corrections
 - 2026-12-04 — I first kept Claudia away from orange; the user prefers orange. A colour isn't a logo, so only the mark's shape needs to stay distinct.
+- 2026-12-04 — the user then asked for a more sinister colour: the mark is now `#5A0A1C`. A lighter crimson (`#8E1430`) read as wine-red and friendly.
