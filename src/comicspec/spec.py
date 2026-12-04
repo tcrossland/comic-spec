@@ -11,6 +11,7 @@ from .geometry import degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
+COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 
 
@@ -106,6 +107,19 @@ def _caption(pn, c):
     return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
 
 
+def _font(page, panel, balloon):
+    """A balloon's lettering font: its own `font`, else its panel's, else the page's, else kalam."""
+    return balloon.get("font", panel.get("font", page.get("font", "kalam")))
+
+
+def fonts_css(spec):
+    """The Google Fonts URL for a page: the base families, plus Comic Neue if any balloon uses it."""
+    page = spec["page"]
+    used = {_font(page, ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])}
+    css = FONTS_CSS.replace("&display=swap", COMIC_CSS + "&display=swap") if "comic" in used else FONTS_CSS
+    return css.replace("&", "&amp;")
+
+
 def render(spec):
     """Return (svg_inner, width, height)."""
     page = spec["page"]
@@ -136,7 +150,7 @@ def render(spec):
                 if "offpanel" in b:
                     off = anchor(pn, b["offpanel"])
                 bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                                  size=b.get("size", 14), offpanel=off))
+                                  size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
             return letter(*bs) + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
         shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
@@ -148,7 +162,7 @@ def to_svg(spec):
     inner, w, h = render(spec)
     bg = spec["page"].get("background", "#141418")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
-            f'<style>@import url("{FONTS_CSS.replace("&", "&amp;")}");</style>'
+            f'<style>@import url("{fonts_css(spec)}");</style>'
             f'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>')
 
 
@@ -165,7 +179,7 @@ def to_html(spec):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="stylesheet" href="{FONTS_CSS.replace('&', '&amp;')}">
+<link rel="stylesheet" href="{fonts_css(spec)}">
 <style>
 body {{ margin: 0; background: {bg}; color: #F4F1EC; font-family: Fraunces, serif; }}
 main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}

@@ -22,6 +22,7 @@ page:
   background: "#141418"  # page colour (shows in gutters and behind borderless panels)
   border: "#F4F1EC"      # panel border colour
   border_width: 3
+  font: kalam            # balloon lettering: kalam (default) or comic (Comic Neue)
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -31,6 +32,8 @@ page:
 ```
 
 Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
+
+`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions stay in Fraunces and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
 
 ## cast
 
@@ -78,6 +81,7 @@ cast:
 - camera: [312, 248, 1.5]          # scene point at the panel centre, zoom
   background: {type: cafe, hour: 4, minute: 10}   # or a name, or `none`
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
+  # font: comic                                    # this panel's balloons in Comic Neue
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
   over:  [ {type: table, x: 310} ]               # props drawn in front
@@ -90,6 +94,7 @@ cast:
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
       kind: normal           # normal | small | burst | dashed
       size: 14
+      # font: comic          # this balloon only
   captions:
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```

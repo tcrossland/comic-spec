@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Ren and Mika, from Detrás de cámaras, in the shared cast.
+- `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon.
 
 ### Fixed
 

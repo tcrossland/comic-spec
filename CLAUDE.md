@@ -27,7 +27,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
-- `fonts/`: Bangers, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
+- `fonts/`: Bangers, Comic Neue, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
 - `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking.
 
 ## Conventions (read before editing poses or specs)

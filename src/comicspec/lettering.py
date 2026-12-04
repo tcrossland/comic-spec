@@ -5,6 +5,7 @@
 - kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
+- font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
 """
 import math
 import re
@@ -12,6 +13,9 @@ import html as _html
 from .geometry import INK, f, E, P, poly
 
 CW = 0.64  # avg caps glyph width / font size (Kalam 700)
+# lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
+# Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
+LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
 
 def wrap(text, maxc):
     words, lines, cur = text.split(), [], ""
@@ -49,11 +53,14 @@ def tspans(line, x, y, size, anchor="middle"):
         else: out.append(_html.escape(part))
     return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
 
-def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None):
+def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam"):
+    if font not in LETTERING:
+        raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
+    family, cw = LETTERING[font]
     s = size*(.8 if kind == "small" else 1)
-    maxc = max(6, int(maxw/(s*CW)))
+    maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
-    tw = max(len(l.replace("*", "")) for l in lines)*s*CW
+    tw = max(len(l.replace("*", "")) for l in lines)*s*cw
     th = len(lines)*s*1.18
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
@@ -79,10 +86,11 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s)
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family)
 
-def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
-    """draw balloons together so outlines merge (strokes first, fills on top)."""
+def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
+    """draw balloons together so outlines merge (strokes first, fills on top). Each balloon's text is in its
+    own font's family; `font` (a family name) overrides them all."""
     solid = [b for b in bs if b["kind"] != "dashed"]
     out = []
     for b in solid:
@@ -97,7 +105,7 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
         if b["kind"] == "dashed":
             out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=2, stroke_dasharray="6 4") for d in b["shapes"]]
     for b in bs:
-        out.append(f'<g font-family="{font}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
+        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)

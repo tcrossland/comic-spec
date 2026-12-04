@@ -42,4 +42,4 @@ Rendered versions are in `examples/`.
 
 ## Licence
 
-The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland. The fonts in `fonts/` (Bangers, Fraunces and Kalam) are under the [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt`.
+The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland. The fonts in `fonts/` (Bangers, Comic Neue, Fraunces and Kalam) are under the [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt`.

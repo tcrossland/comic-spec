@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from comicspec import figure, mouth, balloon, layout, load, to_svg
+from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec.lettering import wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
@@ -466,14 +466,48 @@ def test_a_phone_is_held_in_the_named_hand(which):
 
 
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
-    from comicspec.spec import FONTS_CSS
+    from comicspec.spec import FONTS_CSS, COMIC_CSS
     fonts = Path(__file__).parent.parent / "fonts"
     vendored = {"bangers": ["Bangers-Regular.ttf"],
                 "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
-                "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"]}
-    families = re.findall(r"family=([A-Za-z]+)", FONTS_CSS)
-    assert sorted(f.lower() for f in families) == sorted(vendored), FONTS_CSS
+                "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"],
+                "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"]}
+    families = re.findall(r"family=([A-Za-z+]+)", FONTS_CSS + COMIC_CSS)
+    assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), FONTS_CSS + COMIC_CSS
     for fam, files in vendored.items():
         for name in files:
             assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
         assert (fonts / fam / "OFL.txt").read_text(encoding="utf-8").startswith("Copyright"), f"no licence for {fam}"
+
+
+def _comic_spec(page_font=None, panel_font=None, balloon_font=None):
+    b = {"text": "hola", "at": [0.5, 0.3]}
+    if balloon_font: b["font"] = balloon_font
+    panel = {"camera": [310, 250, 1], "background": "none", "balloons": [b]}
+    if panel_font: panel["font"] = panel_font
+    page = {"width": 400, "tiers": [{"h": 200, "panels": [{"w": 1}]}]}
+    if page_font: page["font"] = page_font
+    return {"page": page, "panels": [panel]}
+
+
+@pytest.mark.parametrize("fonts, family", [
+    ({}, "Kalam"),
+    ({"page_font": "comic"}, "Comic Neue"),
+    ({"panel_font": "comic"}, "Comic Neue"),
+    ({"page_font": "comic", "panel_font": "kalam"}, "Kalam"),
+    ({"panel_font": "kalam", "balloon_font": "comic"}, "Comic Neue"),
+])
+def test_balloon_font_comes_from_balloon_then_panel_then_page(fonts, family):
+    svg = to_svg(_comic_spec(**fonts))
+    assert re.findall(r'font-family="([^,"]+), cursive" font-weight="700"', svg) == [family]
+
+
+def test_comic_neue_is_loaded_only_by_pages_that_use_it():
+    assert "Comic+Neue" not in to_svg(_comic_spec())
+    assert "Comic+Neue" in to_svg(_comic_spec(balloon_font="comic"))
+    assert "Comic+Neue" in to_html(_comic_spec(page_font="comic"))
+
+
+def test_an_unknown_lettering_font_is_an_error():
+    with pytest.raises(ValueError, match="kalam, comic"):
+        to_svg(_comic_spec(page_font="papyrus"))

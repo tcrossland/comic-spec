@@ -20,7 +20,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ### 0.1.1
 
 ### 0.2.0
-- [ ] Lettering font: a `font:` key on a page, panel or balloon, with Comic Neue (SIL OFL 1.1) vendored in `fonts/` and loaded alongside Kalam — feat — value: M, effort: L — why now: an example strip lettered in a comic-style font needs it.
 - [ ] Lettering lint: warn when a tail ends on a head, a tail crosses another balloon, or a balloon touches its panel border — feat — value: H, effort: M — why now: lettering Bucle took 11 re-renders that only moved balloons.
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug` — feat — value: H, effort: M — why now: 9 of 57 figure entries (cast and panel, across the five specs) set three or more expression keys by hand, and brows + eyes + mouth + sweat recurs 6 times.
 - [ ] Hands: replace the circles with a few shapes (open, point, fist, hold) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read.
