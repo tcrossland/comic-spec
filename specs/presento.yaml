@@ -1,7 +1,7 @@
 # Te presento a Claudia / Meet Claudia — manga, black and white with screentone; the only colour is Claudia's dark
-# red mark, her laptop and the café table. Valeria introduces Claudia and Ren tests her: 17 × 23 is 391, she says 404 (not found), and her summary
-# gives Ren glasses he doesn't wear. Nobody in the strip notices: the reader has to (her blunders come in the same
-# calm tone as her answers).
+# red mark, her laptop and the café table. Valeria introduces Claudia and Ren tests her: 17 × 23 is 391, she says
+# 404 (not found), and her summary gives Ren glasses he doesn't wear. Nobody in the strip notices: the reader has to
+# (her blunders come in the same calm tone as her answers).
 title: Te presento a Claudia / Meet Claudia
 subtitle: Manga B/N · Claudia en su portátil, globos de chat
 lang: es
@@ -34,8 +34,8 @@ panels:
       - {who: ren}
       - {who: claudia, state: answering}
     balloons:
-      - {text: "Ren, te presento a Claudia.", at: [0.4, 0.09], width: 170, speaker: valeria}
-      - {text: "Encantada, Ren.", at: [0.52, 0.33], width: 120, speaker: claudia, kind: chat}
+      - {text: "Ren, te presento a Claudia.", at: [0.4, 0.14], width: 170, speaker: valeria}
+      - {text: "Encantada, Ren.", at: [0.52, 0.38], width: 120, speaker: claudia, kind: chat}
 
   - camera: [360, 250, 1.9]
     background: {type: cafe, mono: true}
@@ -44,7 +44,7 @@ panels:
       - {who: ren, lean: -8, eyes: [open, narrow], mouth: flat}
       - {who: claudia, state: thinking}
     balloons:
-      - {text: "OK, Claudia: ¿cuánto es 17 times 23?", at: [0.3, 0.16], width: 170, speaker: ren}
+      - {text: "OK, Claudia: ¿cuánto es 17 times 23?", at: [0.3, 0.19], width: 170, speaker: ren}
 
   - camera: [300, 260, 1.25]
     background: {type: cafe, mono: true}
@@ -66,6 +66,6 @@ panels:
       - {who: ren, x: 522, lean: 4, mouth: smile}
       - {who: claudia, state: confident}
     balloons:
-      - {text: "Claudia, resume la conversación.", at: [0.36, 0.11], width: 160, speaker: valeria}
-      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.5, 0.35], width: 240, speaker: claudia, kind: chat}
-      - {text: "Muy thorough.", at: [0.71, 0.6], width: 96, speaker: ren}
+      - {text: "Claudia, resume la conversación.", at: [0.29, 0.13], width: 150, speaker: valeria}
+      - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.585, 0.34], width: 200, speaker: claudia, kind: chat}
+      - {text: "Muy thorough.", at: [0.72, 0.66], width: 96, speaker: ren}
