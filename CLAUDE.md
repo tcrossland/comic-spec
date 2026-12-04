@@ -14,6 +14,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - Install: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
 - Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
 - Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg`; several specs → `-o out/`)
+- Character sheet: `.venv/bin/comicspec sheet cast/lucia.yaml -o out/` (private cast → `-o private/out/sheets/`)
 - Test: `.venv/bin/pytest -q`
 - Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.svg && PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 /tmp/x.svg -o /tmp/x.png`, then read the PNG. The two variables make rsvg draw the bundled fonts in `fonts/` (see `fonts/fonts.conf`); without them it falls back to system fonts.
 
@@ -25,20 +26,23 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
+- `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
+- `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
-- `fonts/`: Bangers, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
-- `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking.
+- `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
+- `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`style`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
 
 ## Conventions (read before editing poses or specs)
 
 - **Angles.** `yaw`/`hyaw`: 0 faces the reader, +90 faces right, -90 left, 180 back. Limb angles are screen degrees: 0 down, +90 right, 180 up; `armA: [upper, bend]`.
 - **Near vs far arm.** Facing right (yaw > 0), arm A is the near arm; facing left, arm B is. A raised near arm crosses the face. To raise a hand above the head, raise the far arm.
 - **Scene space** is about 620 × 460 with the ground at y = 425 and hips at y ≈ 330. Panels never draw scene coordinates directly; they frame the scene with `camera: [cx, cy, zoom]`.
-- **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Do not "fix" these into prose punctuation.
+- **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Chat balloons (`kind: chat`, screen text) keep sentence case. Do not "fix" these into prose punctuation.
+- **Claudia** (`cast/claudia.yaml`, an AI) never signals a blunder: no sweat, wobble or pause. Her mistakes come in the same calm chat balloon as her answers, and the reader has to catch them.
 - **Language.** Strips mix Spanish and English freely; keep each character's lines in the language they speak. British spelling in English.
 - **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels.
-- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. Fonts are Google Fonts loaded by URL.
+- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Fonts are Google Fonts loaded by URL.
 - **Prose** (docs, comments, CLI messages): British English, direct and terse. Dates as ISO `YYYY-MM-DD`.
 - **Commit style:** Conventional Commits, imperative mood, one concern per commit.
 - **Changelog:** Keep a Changelog with SemVer, `CHANGELOG.md` at the root. Add each user-facing change under `## [Unreleased]` in the same commit.

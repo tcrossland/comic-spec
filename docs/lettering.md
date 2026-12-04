@@ -12,6 +12,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 
 ## Emphasis and case
 - ✓ Dialogue is upper-case.
+- ✓ Chat balloons (`kind: chat`) hold screen text, as a message or an AI's answer: sentence case in a sans (Atkinson Hyperlegible Next), in a rounded rectangle, so they read apart from speech.
 - ✓ Emphasis is bold italic (`*word*` in specs), not plain bold.
 - ✓ Captions for time/place and editorial notes are italic. Spoken captions are roman and in quotation marks (open each caption in a series, close only on the last).
 - Italics also for thoughts, transmitted voices, whispers and non-words like *uh*.

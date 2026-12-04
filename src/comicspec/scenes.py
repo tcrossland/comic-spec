@@ -26,24 +26,43 @@ PATTERNS = (
 
 
 # ---------------- backgrounds ----------------
-def cafe(stripes=12, hour=4, minute=0, plant="#E0453A", wall="#F3E3C8", awning="#C0453A"):
+def cafe(stripes=12, hour=None, minute=None, plant=None, wall=None, awning=None, mono=False, clock=True):
+    """A café wall with a striped awning, a window, a clock and a potted plant. mono: black and white with
+    screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it.
+    clock: false leaves the clock off the wall, for a panel where it would sit on someone's head; hour and minute
+    are refused alongside it."""
+    if not clock and (hour is not None or minute is not None):
+        raise ValueError("a café without a clock takes no hour or minute")
+    hour, minute = 4 if hour is None else hour, 0 if minute is None else minute
+    given = [k for k, v in (("plant", plant), ("wall", wall), ("awning", awning)) if v is not None]
+    if mono and given:
+        raise ValueError(f"a mono café sets its own colours: drop {', '.join(given)}")
+    if mono:
+        plant, wall, awning = INK, "#fff", "url(#t2)"
+        glass, floor, pot, leaves, stripe = "url(#t1)", "#fff", "url(#t2)", "#fff", "#fff"
+    else:
+        plant = "#E0453A" if plant is None else plant
+        wall = "#F3E3C8" if wall is None else wall
+        awning = "#C0453A" if awning is None else awning
+        glass, floor, pot, leaves, stripe = "#CFE6F2", "#C9B08A", "#B9653A", "#7E9A5C", "#FBF6EC"
     s = [E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=wall)]
     w = (SW + 200) / stripes
-    s += [E("rect", x=f(-100 + i * w), y=-100, width=f(w), height=226, fill=awning if i % 2 else "#FBF6EC")
+    s += [E("rect", x=f(-100 + i * w), y=-100, width=f(w), height=226, fill=awning if i % 2 else stripe)
           for i in range(stripes)]
     s.append(P("M-100 126 " + " ".join(f"Q{f(-100 + i * w + w / 2)} 140 {f(-100 + (i + 1) * w)} 126"
                                         for i in range(stripes)), sw=2))
-    s.append(E("rect", x=40, y=170, width=130, height=150, fill="#CFE6F2", stroke=INK, stroke_width=2.2)
+    s.append(E("rect", x=40, y=170, width=130, height=150, fill=glass, stroke=INK, stroke_width=2.2)
              + P("M105 170 V320 M40 245 H170", sw=1.8))
-    s.append(E("circle", cx=520, cy=190, r=22, fill="#fff", stroke=INK, stroke_width=2.2))
-    ha, ma = (hour % 12) * 30 + minute * .5, minute * 6
-    s.append(P(f"M520 190 L{f(520 + 12 * sn(ha))} {f(190 - 12 * cs(ha))} "
-               f"M520 190 L{f(520 + 17 * sn(ma))} {f(190 - 17 * cs(ma))}", sw=2))
-    s.append(E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="#C9B08A")
+    if clock:
+        s.append(E("circle", cx=520, cy=190, r=22, fill="#fff", stroke=INK, stroke_width=2.2))
+        ha, ma = (hour % 12) * 30 + minute * .5, minute * 6
+        s.append(P(f"M520 190 L{f(520 + 12 * sn(ha))} {f(190 - 12 * cs(ha))} "
+                   f"M520 190 L{f(520 + 17 * sn(ma))} {f(190 - 17 * cs(ma))}", sw=2))
+    s.append(E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill=floor)
              + E("rect", x=-200, y=GROUND, width=SW + 400, height=200, fill="url(#tn)")
              + P(f"M-200 {GROUND} H{SW + 200}", sw=2.2))
-    s.append(P("M552 425 l-6 -26 h28 l-6 26Z", fill="#B9653A", sw=2)
-             + E("circle", cx=560, cy=386, r=12, fill="#7E9A5C", stroke=INK, stroke_width=1.8)
+    s.append(P("M552 425 l-6 -26 h28 l-6 26Z", fill=pot, sw=2)
+             + E("circle", cx=560, cy=386, r=12, fill=leaves, stroke=INK, stroke_width=1.8)
              + E("circle", cx=554, cy=380, r=4, fill=plant) + E("circle", cx=566, cy=384, r=4, fill=plant))
     return "".join(s)
 

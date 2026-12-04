@@ -1,0 +1,64 @@
+# Más de cómic / More Comic — anime, colour. Lucía asks an AI to make her comic "more comic", and all it changes
+# is the lettering: from panel 2 on, every balloon is in Comic Neue (`font: comic`).
+title: Más de cómic / More Comic
+subtitle: Anime · the same shot twice, then comic lettering
+lang: es
+alt: Lucía le pide a una IA que su cómic sea "más de cómic"; lo único que cambia es la letra de los globos, y Tom reconoce la fuente con horror.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 300
+      panels: [{w: 0.5}, {w: 0.5}]
+    - h: 300
+      panels: [{w: 0.36}, {w: 0.64}]
+
+cast:
+  lucia: {from: lucia, x: 218, y: 330, yaw: 55, hyaw: 50, armA: [70, 60], armB: [-8, 0], legA: [6, 0], legB: [-6, 0],
+          hold: [phone, A]}
+  tom: {from: tom, x: 410, y: 330, yaw: -55, hyaw: -45, armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0],
+        hold: [mug, B]}
+
+panels:
+  - camera: [312, 222, 1.2]
+    background: {type: cafe}
+    figures: [{who: lucia, eyes: happy, mouth: open}, {who: tom}]
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Le he pedido a la IA que lo haga más de cómic.", at: [0.52, 0.1], width: 270, speaker: lucia}
+      - {text: "More comic how?", at: [0.565, 0.46], width: 80, speaker: tom, size: 13}
+    captions:
+      - {text: "Prompt: «hazlo más de cómic».", at: bottom-left, width: 250, fill: "#fff"}
+
+  - camera: [312, 222, 1.2]
+    font: comic
+    background: {type: cafe}
+    figures: [{who: lucia, eyes: happy}, {who: tom, mouth: open}]
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Did anything change?", at: [0.47, 0.11], width: 130, speaker: tom, size: 13}
+      - {text: "Mira las letras.", at: [0.465, 0.44], width: 80, speaker: lucia}
+
+  - camera: [384, 200, 2.0]     # close-up
+    font: comic
+    background: {type: cafe, stripes: 9}
+    figures:
+      - {who: tom, hyaw: -15, eyes: wide, brows: up, mouth: o, sweat: true, hold: null}
+    balloons:
+      - {text: "*Comic Sans?!*", at: [0.5, 0.2], width: 130, tail_to: [410, 204], kind: burst, size: 18}
+
+  - camera: [320, 212, 1.2]
+    font: comic
+    background: {type: cafe}
+    figures:
+      - {who: lucia, x: 236, hyaw: -25, armA: [30, 120], eyes: narrow, mouth: smile}
+      - {who: tom, x: 430, eyes: open, brows: worried, mouth: flat, sweat: true}
+    over: [{type: table, x: 310}]
+    balloons:
+      - {text: "Comic *Neue*. Open source, inspirada en Comic Sans.", at: [0.45, 0.09], width: 480, speaker: lucia}
+      - {text: "So...it's Comic Sans.", at: [0.51, 0.4], width: 100, speaker: tom, size: 13}
+      - {text: "Como todo lo que hace la IA: *inspirado en*.", at: [0.14, 0.52], width: 110, speaker: lucia, kind: small}

@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from comicspec import figure, mouth, balloon, layout, load, to_svg
-from comicspec.lettering import wrap
+from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
+from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
 
@@ -334,6 +334,40 @@ def test_page_defines_each_degrade_filter_once():
     assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
 
 
+def test_mono_cafe_uses_only_ink_white_and_screentone():
+    from comicspec.scenes import cafe
+    from comicspec.geometry import INK
+    paints = set(re.findall(r'(?:fill|stroke)="([^"]+)"', cafe(mono=True)))
+    assert paints <= {INK, "#fff", "none", "url(#t1)", "url(#t2)", "url(#tn)"}, paints
+    assert "url(#t2)" in paints and INK in paints
+
+
+def test_cafe_clock_can_be_left_off():
+    from comicspec.scenes import cafe
+    assert 'cx="520" cy="190"' in cafe()
+    assert 'cx="520" cy="190"' not in cafe(clock=False) and "M520 190" not in cafe(clock=False)
+
+
+@pytest.mark.parametrize("key", ["plant", "wall", "awning"])
+def test_cafe_draws_an_empty_colour_as_given(key):
+    from comicspec.scenes import cafe
+    assert 'fill=""' in cafe(**{key: ""}) and 'fill=""' not in cafe()
+
+
+@pytest.mark.parametrize("key", ["hour", "minute"])
+def test_cafe_without_a_clock_refuses_a_time(key):
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match="hour or minute"):
+        cafe(clock=False, **{key: 9})
+
+
+@pytest.mark.parametrize("key", ["plant", "wall", "awning"])
+def test_mono_cafe_refuses_a_colour_it_would_ignore(key):
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match=key):
+        cafe(mono=True, **{key: "#C0453A"})
+
+
 @pytest.mark.parametrize("name", sorted(GOLDEN["backgrounds"]))
 def test_backgrounds_draw_as_on_main_at_degrade_zero(name):
     from comicspec.spec import _background
@@ -466,14 +500,362 @@ def test_a_phone_is_held_in_the_named_hand(which):
 
 
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
-    from comicspec.spec import FONTS_CSS
+    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS
     fonts = Path(__file__).parent.parent / "fonts"
     vendored = {"bangers": ["Bangers-Regular.ttf"],
                 "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
-                "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"]}
-    families = re.findall(r"family=([A-Za-z]+)", FONTS_CSS)
-    assert sorted(f.lower() for f in families) == sorted(vendored), FONTS_CSS
+                "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"],
+                "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"],
+                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"]}
+    css = FONTS_CSS + COMIC_CSS + CHAT_CSS
+    families = re.findall(r"family=([A-Za-z+]+)", css)
+    assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), css
     for fam, files in vendored.items():
         for name in files:
             assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
         assert (fonts / fam / "OFL.txt").read_text(encoding="utf-8").startswith("Copyright"), f"no licence for {fam}"
+
+
+def _comic_spec(page_font=None, panel_font=None, balloon_font=None):
+    b = {"text": "hola", "at": [0.5, 0.3]}
+    if balloon_font: b["font"] = balloon_font
+    panel = {"camera": [310, 250, 1], "background": "none", "balloons": [b]}
+    if panel_font: panel["font"] = panel_font
+    page = {"width": 400, "tiers": [{"h": 200, "panels": [{"w": 1}]}]}
+    if page_font: page["font"] = page_font
+    return {"page": page, "panels": [panel]}
+
+
+@pytest.mark.parametrize("fonts, family", [
+    ({}, "Kalam"),
+    ({"page_font": "comic"}, "Comic Neue"),
+    ({"panel_font": "comic"}, "Comic Neue"),
+    ({"page_font": "comic", "panel_font": "kalam"}, "Kalam"),
+    ({"panel_font": "kalam", "balloon_font": "comic"}, "Comic Neue"),
+])
+def test_balloon_font_comes_from_balloon_then_panel_then_page(fonts, family):
+    svg = to_svg(_comic_spec(**fonts))
+    assert re.findall(r'font-family="([^,"]+), cursive" font-weight="700"', svg) == [family]
+
+
+def test_comic_neue_is_loaded_only_by_pages_that_use_it():
+    assert "Comic+Neue" not in to_svg(_comic_spec())
+    assert "Comic+Neue" in to_svg(_comic_spec(balloon_font="comic"))
+    assert "Comic+Neue" in to_html(_comic_spec(page_font="comic"))
+
+
+def test_an_unknown_lettering_font_is_an_error():
+    with pytest.raises(ValueError, match="kalam, comic"):
+        to_svg(_comic_spec(page_font="papyrus"))
+
+
+def _crosses(tail):
+    """Do the two edges of a tail path (M b1 Q c1 tip Q c2 b2 Z) cross each other?"""
+    v = [float(n) for n in re.findall(r"-?[\d.]+", tail)]
+    b1, c1, tip, c2, b2 = v[0:2], v[2:4], v[4:6], v[6:8], v[8:10]
+    def q(p0, c, p1, t): return [(1-t)**2*a + 2*(1-t)*t*b + t*t*e for a, b, e in zip(p0, c, p1)]
+    def side(p, q_, r): return (q_[0]-p[0])*(r[1]-p[1]) - (q_[1]-p[1])*(r[0]-p[0])
+    e1 = [q(b1, c1, tip, i/40) for i in range(41)]
+    e2 = [q(tip, c2, b2, i/40) for i in range(41)]
+    return any(side(e1[i], e1[i+1], e2[j]) * side(e1[i], e1[i+1], e2[j+1]) < 0
+               and side(e2[j], e2[j+1], e1[i]) * side(e2[j], e2[j+1], e1[i+1]) < 0
+               for i in range(40) for j in range(40))
+
+
+@pytest.mark.parametrize("deg", range(0, 360, 15))
+def test_a_tail_never_twists_whichever_way_it_points(deg):
+    a = math.radians(deg)
+    b = balloon("Did anything change?", 300, 200, 130, target=(300 + 160*math.cos(a), 200 + 160*math.sin(a)))
+    assert not _crosses(b["shapes"][1])
+
+
+WIDE = "Comic *Neue*. Open source, inspirada en Comic Sans."   # one line at 480 px: a flat balloon
+
+
+@pytest.mark.parametrize("dist", [200, 260, 320])
+@pytest.mark.parametrize("deg", [5, 8, 11, 14, 185, 188, 191, 194])
+def test_a_wide_one_line_balloon_aimed_nearly_sideways_has_an_untwisted_tail(deg, dist):
+    a = math.radians(deg)
+    b = balloon(WIDE, 300, 200, 480, target=(300 + dist*math.cos(a), 200 + dist*math.sin(a)))
+    assert not _crosses(b["shapes"][1])
+
+
+def test_a_tail_base_sits_inside_its_balloon():
+    for deg in range(0, 360, 10):
+        a = math.radians(deg)
+        b = balloon(WIDE, 300, 200, 480, target=(300 + 300*math.cos(a), 200 + 300*math.sin(a)))
+        rx, ry = [float(n) for n in re.findall(r"A([\d.]+) ([\d.]+)", b["shapes"][0])[0]]
+        v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+        for x, y in (v[0:2], v[8:10]):
+            assert ((x-300)/rx)**2 + ((y-200)/ry)**2 < .97   # under the fill, clear of the outline
+
+
+@pytest.mark.parametrize("target", [(300, 200), (310, 205), (250, 190)])
+def test_a_tail_aimed_inside_its_balloon_stays_under_the_fill(target):
+    b = balloon(WIDE, 300, 200, 480, target=target)
+    rx, ry = [float(n) for n in re.findall(r"A([\d.]+) ([\d.]+)", b["shapes"][0])[0]]
+    v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+    for x, y in (v[0:2], v[4:6], v[8:10]):   # base, tip, base
+        assert ((x-300)/rx)**2 + ((y-200)/ry)**2 < 1
+
+
+def test_a_tail_whose_tip_is_on_the_outline_is_drawn():
+    assert len(balloon("Hola.", 300, 200, 130, target=(500, 260), tail=0)["shapes"]) == 2   # tip = the outline point
+
+
+def test_a_dashed_balloon_draws_every_fill_over_every_stroke():
+    out = letter(balloon("Pssst, over here.", 300, 200, 480, target=(560, 230), kind="dashed"))
+    dashed = [m.start() for m in re.finditer(r"stroke-dasharray", out)]
+    plain = [m.start() for m in re.finditer(r'<path d="[^"]*" fill="#fff"></path>', out)]
+    assert len(dashed) == len(plain) == 2 and max(dashed) < min(plain)
+
+
+# ---------------- character sheets ----------------
+from comicspec.sheet import sheet_spec, TURNAROUND, SHEET_MOODS  # noqa: E402
+from comicspec.cli import main as cli_main  # noqa: E402
+
+LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
+
+
+def test_a_sheet_has_a_card_a_turnaround_and_a_row_of_expressions():
+    spec = sheet_spec("ana", LOOK)
+    tiers = spec["page"]["tiers"]
+    assert [len(t["panels"]) for t in tiers] == [2, len(TURNAROUND), len(SHEET_MOODS)]
+    assert len(spec["panels"]) == 2 + len(TURNAROUND) + len(SHEET_MOODS)
+    turns = spec["panels"][2:2 + len(TURNAROUND)]
+    assert [p["figures"][0]["yaw"] for p in turns] == [-90, -45, 0, 45, 90, 180]
+    to_svg(spec)   # and it renders
+
+
+def test_the_card_takes_its_name_and_pose_from_the_cast_file():
+    spec = sheet_spec("lucia", {**LOOK, "card": {"name": "Lucía", "blurb": "Speaks Spanish.", "pose": {"yaw": -40, "eyes": "happy"}}})
+    texts = [c["text"] for c in spec["panels"][1]["captions"]]
+    assert texts == ["Lucía", "Speaks Spanish."]
+    assert spec["cast"]["hero"]["yaw"] == -40 and spec["cast"]["hero"]["eyes"] == "happy"
+    assert spec["cast"]["rest"].get("eyes") is None   # the pose is the card's only
+    assert sheet_spec("lucia", LOOK)["title"] == "Lucia"
+
+
+def test_an_unknown_card_key_is_refused():
+    with pytest.raises(ValueError, match="unknown card key colour"):
+        sheet_spec("ana", {**LOOK, "card": {"colour": "red"}})
+
+
+def test_a_child_is_framed_closer_than_an_adult():
+    adult, child = sheet_spec("a", LOOK), sheet_spec("c", {**LOOK, "s": 0.72, "ground": 425})
+    for i in (0, 2, 2 + len(TURNAROUND)):   # the card, a turnaround panel, an expression panel
+        assert child["panels"][i]["camera"][2] > adult["panels"][i]["camera"][2] * 1.3
+
+
+def test_a_card_block_does_not_change_a_strip_that_uses_the_cast_file(tmp_path):
+    (tmp_path / "cast").mkdir()
+    spec = ("page: {width: 400, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
+            "cast: {ana: {from: ana, x: 310, y: 330}}\n"
+            "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
+    (tmp_path / "strip.yaml").write_text(spec, encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    plain = to_svg(load(tmp_path / "strip.yaml"))
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}), encoding="utf-8")
+    assert to_svg(load(tmp_path / "strip.yaml")) == plain
+
+
+def test_the_sheet_command_writes_one_page_per_cast_file(tmp_path, capsys):
+    for n in ("ana", "bo"):
+        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    cli_main(["sheet", str(tmp_path / "ana.yaml"), str(tmp_path / "bo.yaml"), "-o", str(tmp_path / "out"), "--format", "svg"])
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["ana.svg", "bo.svg"]
+    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text(encoding="utf-8")
+
+
+def test_a_figure_never_receives_its_cast_files_card():
+    from comicspec.spec import _pose
+    pose = _pose({"ana": {**LOOK, "card": {"name": "Ana"}}}, {"who": "ana", "yaw": 30})
+    assert "card" not in pose and pose["yaw"] == 30 and pose["hair"] == LOOK["hair"]
+
+
+# ---------------- AI cast members ----------------
+from comicspec.ai import ai_figure, ai_voice, DEVICES, STATES  # noqa: E402
+from comicspec.figure import held  # noqa: E402
+
+AI_SPEC = """page: {width: 600, tiers: [{h: 300, panels: [{w: 1}]}]}
+cast:
+  claudia: {kind: ai, mark: "#4F7FD9"}
+  ana: {x: 300, y: 330, yaw: 55, armA: [70, 60], hold: [phone, A], screen: claudia}
+panels:
+  - camera: [310, 250, 1]
+    figures: %s
+    balloons: [{text: "Hola.", at: [0.5, 0.1], width: 100, speaker: claudia}]
+"""
+
+
+def _tail_tip(svg):
+    tail = re.findall(r'<path d="(M[^"]*Q[^"]*Z)"', svg)[-1]   # the balloons are drawn last
+    v = [float(n) for n in re.findall(r"-?[\d.]+", tail)]
+    return v[4], v[5]
+
+
+def _aims_at(svg, scene_point):
+    """Does the tail point from the balloon's centre straight at this scene point (camera [310, 250, 1])?"""
+    tip = _tail_tip(svg)
+    target = (scene_point[0] - 310 + 300, scene_point[1] - 250 + 150)
+    centre = (300, 30)   # the balloon's `at: [0.5, 0.1]` on a 600 x 300 panel
+    a = math.atan2(tip[1] - centre[1], tip[0] - centre[0]) - math.atan2(target[1] - centre[1], target[0] - centre[0])
+    return abs(a) < math.radians(2) and math.dist(tip, target) < math.dist(centre, target)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+@pytest.mark.parametrize("state", STATES)
+def test_an_ai_draws_on_every_device_in_every_state(device, state):
+    svg = ai_figure(device=device, state=state, mark="#123456")
+    assert "#123456" in svg
+
+
+@pytest.mark.parametrize("key, value, allowed", [("device", "tablet", "phone, laptop"), ("state", "wrong", "idle, thinking")])
+def test_an_ai_refuses_a_device_or_state_it_cannot_draw(key, value, allowed):
+    with pytest.raises(ValueError, match=allowed):
+        ai_figure(**{key: value})
+
+
+@pytest.mark.parametrize("device", ["laptop", "ether"])
+def test_a_tail_for_an_ai_aims_at_its_mark(device):
+    fig = '[{who: claudia, device: %s, x: 380, y: 300}]' % device
+    svg = to_svg(yaml.safe_load(AI_SPEC % fig))
+    assert 'fill="#4F7FD9"' in svg and "#F6DCC0" not in svg   # drawn as a mark, with no skin anywhere
+    assert _aims_at(svg, ai_voice({"device": device, "x": 380, "y": 300}))
+
+
+def test_an_ai_on_someones_phone_shows_its_mark_and_takes_the_tail():
+    svg = to_svg(yaml.safe_load(AI_SPEC % "[{who: ana}]"))
+    assert 'fill="#4F7FD9"' in svg   # the mark on the phone's screen
+    pose = {"x": 300, "y": 330, "yaw": 55, "armA": (70, 60), "hold": ("phone", "A")}
+    assert _aims_at(svg, held(pose)) and not _aims_at(svg, mouth(pose))
+
+
+def test_held_follows_the_hand_holding_the_phone():
+    a = held({"x": 300, "y": 330, "armA": (70, 60), "hold": ("phone", "A")})
+    b = held({"x": 300, "y": 330, "armA": (70, 60), "hold": ("phone", "A"), "lean": 20})
+    up = held({"x": 300, "y": 330, "armA": (150, 0), "hold": ("phone", "A")})
+    assert a != b and up[1] < a[1] - 20
+
+
+def test_a_speaker_neither_drawn_nor_on_a_phone_is_an_error():
+    with pytest.raises(ValueError, match="not in this panel"):
+        to_svg(yaml.safe_load(AI_SPEC % "[]"))
+
+
+def test_screen_must_name_an_ai():
+    spec = yaml.safe_load(AI_SPEC % "[{who: ana, screen: ana}]")
+    with pytest.raises(ValueError, match="not an AI cast member"):
+        to_svg(spec)
+
+
+def test_an_unknown_kind_is_an_error():
+    spec = yaml.safe_load(AI_SPEC % "[{who: claudia, kind: robot}]")
+    with pytest.raises(ValueError, match="kind must be ai"):
+        to_svg(spec)
+
+
+def test_an_ais_voice_is_its_mark_on_the_screen_above_the_surface():
+    assert ai_voice({"device": "ether", "x": 310, "y": 200}) == (310, 200)
+    for device in ("phone", "laptop", "monitor"):   # the device stands on y, its screen above
+        x, y = ai_voice({"device": device, "x": 310, "y": 330, "s": 2})
+        assert x == 310 and y < 330 - 2*25
+
+
+# ---------------- chat balloons ----------------
+def test_a_chat_balloon_keeps_its_case_in_a_sans_and_a_rounded_rectangle():
+    b = balloon("Of course. Here is *your* summary.", 300, 200, 200, target=(420, 330), kind="chat")
+    assert "Of course." in b["text"] and "OF COURSE" not in b["text"]
+    assert b["family"] == "Atkinson Hyperlegible Next" and b["weight"] == 400
+    assert b["shapes"][0].count(" A10 10 ") == 4   # four rounded corners, no oval
+    assert len(b["shapes"]) == 2
+    out = letter(b)
+    assert 'font-family="Atkinson Hyperlegible Next, sans-serif" font-weight="400"' in out
+    assert '<tspan font-style="italic" font-weight="700">your</tspan>' in out
+
+
+def test_a_chat_balloon_with_no_one_to_point_at_has_no_tail():
+    assert len(balloon("I checked twice.", 300, 200, 200, kind="chat")["shapes"]) == 1
+
+
+def test_a_chat_tail_is_a_short_wedge_toward_the_target():
+    b = balloon("Hola.", 300, 200, 200, target=(300, 400), kind="chat")
+    pts = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+    tip = (pts[2], pts[3])
+    assert tip[0] == 300 and 200 < tip[1] < 400   # straight down, stopping short of the target
+
+
+def test_the_chat_font_is_loaded_only_when_a_page_has_a_chat_balloon():
+    from comicspec.spec import fonts_css
+    page = {"page": {"tiers": []}, "panels": [{"balloons": [{"text": "Hi."}]}]}
+    assert "Atkinson" not in fonts_css(page)
+    page["panels"][0]["balloons"][0]["kind"] = "chat"
+    assert "Atkinson+Hyperlegible+Next" in fonts_css(page)
+
+
+def test_an_ai_sheet_has_a_card_four_states_and_four_devices():
+    spec = sheet_spec("claudia", {"kind": "ai", "mark": "#4F7FD9", "card": {"pose": {"device": "phone"}}})
+    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, 4]
+    figs = [p["figures"][0] for p in spec["panels"][2:]]
+    assert [f["state"] for f in figs[:4]] == list(STATES) and {f["device"] for f in figs[:4]} == {"ether"}
+    assert [f["device"] for f in figs[4:]] == list(DEVICES)
+    assert spec["cast"]["hero"]["device"] == "phone"
+    svg = to_svg(spec)
+    assert "#4F7FD9" in svg and "#F6DCC0" not in svg   # marks only, no body anywhere
+
+
+def test_a_thinking_ai_has_a_spinner_and_no_other_state_does():
+    for st in STATES:
+        svg = ai_figure(state=st, mark="#F08A3C")
+        assert ('class="spinner"' in svg) == (st == "thinking")
+    svg = ai_figure(state="thinking", mark="#F08A3C")
+    spin = re.search(r'<g class="spinner">(.*?)</g>', svg).group(1)
+    opacities = [float(o) for o in re.findall(r'opacity="([\d.]+)"', spin)]
+    assert len(opacities) == 8 and opacities == sorted(opacities, reverse=True)   # fading round the ring
+    assert 'type="rotate"' in spin and "<script" not in svg
+
+
+def _in_rounded_rect(pt, shape):
+    """Is pt inside the chat balloon's rounded rectangle (corner radius 10), parsed from its path?"""
+    v = [float(n) for n in re.findall(r"-?[\d.]+", shape)]
+    x0, y0, x1, y1, r = v[0] - 10, v[1], v[8], v[17], 10   # M x0+r y0 H x1-r A r r 0 0 1 x1 y0+r V y1-r A r r 0 0 1 x1-r y1
+    x, y = pt
+    if not (x0 <= x <= x1 and y0 <= y <= y1):
+        return False
+    cx_, cy_ = min(max(x, x0 + r), x1 - r), min(max(y, y0 + r), y1 - r)
+    return math.dist((x, y), (cx_, cy_)) <= r
+
+
+@pytest.mark.parametrize("text", ["Hola.", "Of course. Here is your summary, with every figure checked twice."])
+def test_a_chat_tails_base_stays_inside_the_rounded_rectangle_whichever_way_it_points(text):
+    for deg in range(0, 360, 3):
+        for dist in (120, 260):
+            a = math.radians(deg)
+            b = balloon(text, 300, 200, 220, target=(300 + dist*math.cos(a), 200 + dist*math.sin(a)), kind="chat")
+            v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+            for pt in ((v[0], v[1]), (v[4], v[5])):
+                assert _in_rounded_rect(pt, b["shapes"][0]), (deg, dist, pt)
+
+
+def test_the_spinner_stops_within_five_seconds():
+    spin = re.search(r"<animateTransform[^>]*>", ai_figure(state="thinking")).group(0)
+    dur = float(re.search(r'dur="([\d.]+)s"', spin).group(1))
+    count = re.search(r'repeatCount="([^"]+)"', spin).group(1)
+    assert count != "indefinite" and dur*float(count) < 5
+
+
+def test_an_ai_refuses_a_persons_keys():
+    for key, value in (("ground", 425), ("yaw", 90), ("degrade", .5)):
+        with pytest.raises(ValueError, match=f"has no {key}"):
+            ai_figure(**{key: value})
+
+
+def test_screen_on_a_figure_without_a_phone_is_an_error():
+    spec = yaml.safe_load(AI_SPEC % "[{who: ana, hold: null, screen: claudia}]")
+    with pytest.raises(ValueError, match="needs the figure to hold a phone"):
+        to_svg(spec)
+
+
+def test_a_cast_file_that_is_not_a_mapping_is_an_error():
+    with pytest.raises(ValueError, match="mapping"):
+        sheet_spec("x", ["style", "long"])

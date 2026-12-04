@@ -5,3 +5,8 @@ top: "#C0453A"
 bottom: "#2E3A6B"
 skirt: true
 iris: "#4E7A3A"
+card:
+  name: Lucía
+  blurb: Speaks Spanish. Asks the AI for things, then reads the result closely.
+  pose: {yaw: 55, hyaw: 50, armA: [70, 60], hold: [phone, A], eyes: happy, legA: [6, 0], legB: [-6, 0]}
+  background: {type: cafe}

@@ -1,9 +1,11 @@
-"""comicspec render specs/raccord.yaml -o out/raccord.html   (or .svg)"""
+"""comicspec render specs/raccord.yaml -o out/raccord.html   (or .svg)
+comicspec sheet cast/lucia.yaml -o out/                     (a character sheet per cast file)"""
 import argparse
 import sys
 from pathlib import Path
 
-from .spec import load, to_html, to_svg
+from .sheet import sheet_spec
+from .spec import _read, load, to_html, to_svg
 
 
 def main(argv=None):
@@ -13,11 +15,15 @@ def main(argv=None):
     r.add_argument("specs", nargs="+")
     r.add_argument("-o", "--out", help="output file (single spec) or directory (several)")
     r.add_argument("--format", choices=["html", "svg"], help="default: from --out extension, else html")
+    sh = sub.add_parser("sheet", help="render a character sheet for one or more cast files")
+    sh.add_argument("specs", nargs="+", metavar="cast")
+    sh.add_argument("-o", "--out", help="output file (single cast file) or directory (several)")
+    sh.add_argument("--format", choices=["html", "svg"], help="default: from --out extension, else html")
     a = ap.parse_args(argv)
 
     out = Path(a.out) if a.out else None
     for sp in a.specs:
-        spec = load(sp)
+        spec = sheet_spec(Path(sp).stem, _read(Path(sp)) or {}) if a.cmd == "sheet" else load(sp)
         if out and out.suffix in (".html", ".svg") and len(a.specs) == 1:
             dest = out
         else:

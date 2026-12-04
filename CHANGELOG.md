@@ -4,6 +4,23 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Ren and Mika, from Detrás de cámaras, in the shared cast.
+- Valeria, a Spanish speaker, in the shared cast, with her character sheet in `examples/cast/`.
+- Te presento a Claudia, a seventh example strip: Claudia's first appearance, in black-and-white manga.
+- Más de cómic, a sixth example strip, lettered in Comic Neue from its second panel on.
+- `kind: chat` balloons for screen text: sentence case in Atkinson Hyperlegible Next (bundled in `fonts/` for PNG renders), in a rounded rectangle, with no tail when nobody is drawn to aim at.
+- Claudia, an AI assistant, in the shared cast, with her character sheet in `examples/cast/`. Sheets for AI cast members show the mark in each state and on each device.
+- AI cast members: `kind: ai` draws a character as a mark on a phone, laptop or monitor, or floating in the ether, with tails aimed at it, and a spinner while it's thinking; `screen:` shows one on a held phone.
+- `comicspec sheet` renders a character sheet for each cast file: a card with the character's name and a typical pose, a turnaround through six angles, and six expressions. A cast file's optional `card:` block sets the card's name, blurb, pose and background. Sheets for the shared cast are in `examples/cast/`.
+- `mono: true` on the café background draws it in black, white and screentone, for manga strips, and `clock: false` leaves its clock off.
+- `font: comic` letters balloons in Comic Neue, a casual comic face; set it on a page, a panel or a balloon. `fonts/` bundles Comic Neue for PNG renders.
+
+### Fixed
+
+- Balloon tails no longer twist over themselves: about a third of tails, depending on which way they pointed, pinched to a point halfway and opened out again. The example strips are re-rendered.
+
 ## [0.1.1] - 2026-12-04
 
 ### Fixed

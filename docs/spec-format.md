@@ -22,6 +22,7 @@ page:
   background: "#141418"  # page colour (shows in gutters and behind borderless panels)
   border: "#F4F1EC"      # panel border colour
   border_width: 3
+  font: kalam            # balloon lettering: kalam (default) or comic (Comic Neue)
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -31,6 +32,8 @@ page:
 ```
 
 Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
+
+`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions stay in Fraunces and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
 
 ## cast
 
@@ -72,12 +75,58 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### AI cast members
+
+A cast entry with `kind: ai` is an AI assistant, drawn as a small mark on a device's screen or floating in the ether instead of as a body. Its balloons' tails aim at the mark.
+
+```yaml
+cast:
+  claudia: {from: claudia}   # cast/claudia.yaml sets kind: ai and mark
+panels:
+  - figures: [{who: claudia, device: laptop, x: 310, y: 318, state: answering}]
+```
+
+| key | values | notes |
+|---|---|---|
+| `kind` | `ai` | leave it out for a person; any other value is an error |
+| `mark` | colour | the mark's colour |
+| `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
+| `x`, `y`, `s` | numbers | position and scale, as for a person |
+
+A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudia` draws the AI's mark on the phone's screen. A balloon with `speaker: claudia` in a panel where Claudia isn't drawn aims its tail at that phone.
+
+### Character sheets and `card:`
+
+`comicspec sheet` renders a character sheet for each cast file it's given: a card with the character in a typical pose, their name and a line about them; the figure turned through yaw -90, -45, 0, 45, 90 and 180; and six expressions (neutral, happy, surprised, angry, worried, embarrassed).
+
+```bash
+.venv/bin/comicspec sheet cast/*.yaml -o out/sheets/
+.venv/bin/comicspec sheet private/cast/my-character.yaml -o private/out/sheets/
+```
+
+An AI cast member (`kind: ai`) gets a sheet of its own: the card, its mark in each `state` in the ether, and the mark on each `device`. Its `card.pose` takes `device`, `state`, `x` and `y` (default: a laptop standing on y 425).
+
+A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
+
+```yaml
+card:
+  name: Lucía                     # default: the file name, capitalised
+  blurb: Speaks Spanish.          # one line under the name
+  pose: {yaw: 55, armA: [70, 60], hold: [phone, A], eyes: happy}   # figure keys; default yaw: 30
+  background: {type: cafe}        # default: plain paper
+  over: [{type: table, x: 310}]   # props, as in a panel's `under` and `over`
+```
+
+The figure stands at x 310 on the ground at y 425 (or the cast file's own `ground`). Cameras are set from its scale `s`, so a child drawn at `s: 0.72` fills its panels as an adult does. A `card` key other than these is an error.
+
 ## panels
 
 ```yaml
 - camera: [312, 248, 1.5]          # scene point at the panel centre, zoom
   background: {type: cafe, hour: 4, minute: 10}   # or a name, or `none`
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
+  # font: comic                                    # this panel's balloons in Comic Neue
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
   over:  [ {type: table, x: 310} ]               # props drawn in front
@@ -88,8 +137,9 @@ cast:
       speaker: lucia         # tail aims at this figure's mouth
       # tail_to: [x, y]      # or aim at a scene point
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
-      kind: normal           # normal | small | burst | dashed
+      kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
+      # font: comic          # this balloon only
   captions:
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```
@@ -105,7 +155,7 @@ captions:
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
-- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`
+- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours; `clock: false` leaves the clock off the wall
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)

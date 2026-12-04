@@ -5,13 +5,20 @@
 - kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
+- font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
 """
 import math
 import re
 import html as _html
 from .geometry import INK, f, E, P, poly
 
-CW = 0.64  # avg caps glyph width / font size (Kalam 700)
+CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
+# lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
+# Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
+LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
+# chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
+# sentence-case dialogue; 0.48 leaves a margin.
+CHAT = ("Atkinson Hyperlegible Next", 0.48)
 
 def wrap(text, maxc):
     words, lines, cur = text.split(), [], ""
@@ -49,11 +56,17 @@ def tspans(line, x, y, size, anchor="middle"):
         else: out.append(_html.escape(part))
     return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
 
-def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None):
+def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam"):
+    if font not in LETTERING:
+        raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
+    chat = kind == "chat"
+    family, cw = CHAT if chat else LETTERING[font]
+    if chat:
+        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw)
     s = size*(.8 if kind == "small" else 1)
-    maxc = max(6, int(maxw/(s*CW)))
+    maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
-    tw = max(len(l.replace("*", "")) for l in lines)*s*CW
+    tw = max(len(l.replace("*", "")) for l in lines)*s*cw
     th = len(lines)*s*1.18
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
@@ -71,18 +84,71 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
         k = tail if target else 1.0
         tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
-        b1 = (cx + rx*math.cos(ang-.2), cy + ry*math.sin(ang-.2))
-        b2 = (cx + rx*math.cos(ang+.2), cy + ry*math.sin(ang+.2))
-        mx_, my_ = (b1[0]+b2[0])/2, (b1[1]+b2[1])/2
-        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(mx_+(tipx-mx_)*.45)} {f(my_+(tipy-my_)*.55)} {f(tipx)} {f(tipy)} Q{f(mx_+(tipx-mx_)*.6)} {f(my_+(tipy-my_)*.4)} {f(b2[0])} {f(b2[1])}Z")
+        # the base runs at right angles to the tail, as wide as the balloon allows in that direction, and is pulled
+        # into the balloon until both ends are inside its fill. On a flat balloon a base taken along the outline
+        # can lie almost along the tail, and then its edges cross. The direction is the centre's to e, which is the
+        # tail's own for a target outside, and still points out of the balloon for one inside or on the outline
+        ln = math.hypot(ex-cx, ey-cy)   # > 0: e is on the outline
+        ux, uy = (ex-cx)/ln, (ey-cy)/ln
+        nx, ny = -uy, ux
+        hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
+        inside = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
+        d = 0.0
+        while d < rx + ry and not (inside(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and inside(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
+            d += .5
+        mx_, my_ = ex - d*ux, ey - d*uy
+        b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
+        # each edge is the straight line from its base point to the tip, bowed sideways by the same amount, so
+        # the tail curves gently
+        vx, vy = tipx - mx_, tipy - my_
+        bow = .14  # sideways offset of each edge's control point, as a fraction of the tail's length
+        ox, oy = -vy*bow, vx*bow
+        c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
+        c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
+        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z")
         if offpanel:  # squink at the border
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s)
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family)
 
-def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
-    """draw balloons together so outlines merge (strokes first, fills on top)."""
+def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
+    """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
+    for a tail (none without a target: a voice in the ether)."""
+    lines = wrap(text, max(6, int(maxw/(size*cw))))
+    tw = max(len(l.replace("*", "")) for l in lines)*size*cw
+    th = len(lines)*size*1.25
+    hx, hy, r = tw/2 + 12, th/2 + 8, 10
+    x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
+    shape = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{r} {r} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} A{r} {r} 0 0 1 {f(x1-r)} {f(y1)} "
+             f"H{f(x0+r)} A{r} {r} 0 0 1 {f(x0)} {f(y1-r)} V{f(y0+r)} A{r} {r} 0 0 1 {f(x0+r)} {f(y0)}Z")
+    tails = []
+    aim = target or offpanel
+    if aim and (aim[0] != cx or aim[1] != cy):
+        dx, dy = aim[0] - cx, aim[1] - cy
+        # the tail leaves through the top or bottom edge for a target above or below the balloon, through a side
+        # only for one level with it, and always from the straight part of that edge, clear of the rounded corners
+        if not y0 <= aim[1] <= y1:
+            sy = 1 if dy > 0 else -1
+            ex = min(max(cx + dx*hy/abs(dy), x0 + r + 8), x1 - r - 8) if x1 - x0 > 2*r + 16 else cx
+            ey = cy + sy*hy
+            base = [(ex - 7, ey - 6*sy), (ex + 7, ey - 6*sy)]   # along the edge, just inside it, under the fill
+        else:
+            sx = 1 if dx > 0 else -1
+            ex, ey = cx + sx*hx, cy
+            w = min(7, max(hy - r - 1, 2))
+            base = [(ex - 6*sx, ey - w), (ex - 6*sx, ey + w)]
+        k = tail if target else 1.0
+        tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
+        tails.append(poly([base[0], (tipx, tipy), base[1]]))
+    ytop = cy - th/2 + size*.95
+    txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
+    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400)
+
+
+def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
+    """draw balloons together so outlines merge (strokes first, fills on top). Each balloon's text is in its
+    own font's family; `font` (a family name) overrides them all."""
     solid = [b for b in bs if b["kind"] != "dashed"]
     out = []
     for b in solid:
@@ -93,11 +159,14 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font="Kalam"):
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for (x1, y1, x2, y2) in connectors:
         out.append(P(f"M{f(x1)} {f(y1)} L{f(x2)} {f(y2)}", stroke=fill, sw=8))
+    dashed = [b for b in bs if b["kind"] == "dashed"]   # dashed strokes first, then plain fills over them, so a
+    for b in dashed:                                     # tail's base inside the balloon stays hidden
+        out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=4, stroke_dasharray="6 4") for d in b["shapes"]]
+    for b in dashed:
+        out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
-        if b["kind"] == "dashed":
-            out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=2, stroke_dasharray="6 4") for d in b["shapes"]]
-    for b in bs:
-        out.append(f'<g font-family="{font}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
+        generic = "sans-serif" if b["kind"] == "chat" else "cursive"
+        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>')
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)

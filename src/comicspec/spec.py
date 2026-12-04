@@ -3,7 +3,8 @@ import html as _html
 import json
 from pathlib import Path
 
-from .figure import figure, mouth
+from .ai import ai_figure, ai_voice
+from .figure import figure, held, mouth
 from .layout import layout, compose, anchor
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
@@ -11,6 +12,8 @@ from .geometry import degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
+COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
+CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,700"   # added only for pages with chat balloons
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 
 
@@ -54,12 +57,40 @@ def load(path):
 
 def _pose(cast, fig):
     who = fig.get("who")
-    d = dict(cast.get(who, {})) if who else {}
+    d = {k: v for k, v in cast.get(who, {}).items() if k != "card"} if who else {}   # a sheet's card, not the figure's
     d.update({k: v for k, v in fig.items() if k != "who"})
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
             d[k] = tuple(d[k])
+    if d.get("screen"):   # an AI cast member shown on this figure's phone
+        ai = cast.get(d["screen"])
+        if not ai or ai.get("kind") != "ai":
+            raise ValueError(f"screen: {d['screen']!r} is not an AI cast member (kind: ai)")
+        if "screen" in fig and not (d.get("hold") and d["hold"][0] == "phone"):   # a cast-level screen may wait
+            raise ValueError(f"screen: {d['screen']!r} needs the figure to hold a phone (hold: [phone, A])")
+        d["screen_mark"] = ai.get("mark", "#4F7FD9")
     return d
+
+
+def _is_ai(pose):
+    kind = pose.get("kind")
+    if kind not in (None, "ai"):
+        raise ValueError(f"kind must be ai or left out, not {kind!r}")
+    return kind == "ai"
+
+
+def _draw(pose):
+    return ai_figure(**pose) if _is_ai(pose) else figure(**pose)
+
+
+def _voice(poses, who):
+    """Where a tail for `who` aims: their mouth, an AI's mark, or the phone showing an AI who isn't drawn."""
+    if who in poses:
+        return ai_voice(poses[who]) if _is_ai(poses[who]) else mouth(poses[who])
+    on_phone = [p for p in poses.values() if p.get("screen") == who and p.get("hold") and p["hold"][0] == "phone"]
+    if on_phone:
+        return held(on_phone[0])
+    raise ValueError(f"speaker {who!r} is not in this panel, nor on a phone in it")
 
 
 def _degraded(svg, d):
@@ -106,6 +137,20 @@ def _caption(pn, c):
     return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
 
 
+def _font(page, panel, balloon):
+    """A balloon's lettering font: its own `font`, else its panel's, else the page's, else kalam."""
+    return balloon.get("font", panel.get("font", page.get("font", "kalam")))
+
+
+def fonts_css(spec):
+    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them."""
+    page = spec["page"]
+    bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
+    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
+        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs) else "")
+    return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
+
+
 def render(spec):
     """Return (svg_inner, width, height)."""
     page = spec["page"]
@@ -121,7 +166,7 @@ def render(spec):
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(figure(**pose))
+            figs.append(_draw(pose))
         scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
 
         def ink(mp, pn, ps=ps, poses=poses):
@@ -130,13 +175,13 @@ def render(spec):
                 cx, cy = anchor(pn, b["at"])
                 target = off = None
                 if "speaker" in b:
-                    target = mp(mouth(poses[b["speaker"]]))
+                    target = mp(_voice(poses, b["speaker"]))
                 elif "tail_to" in b:
                     target = mp(tuple(b["tail_to"]))
                 if "offpanel" in b:
                     off = anchor(pn, b["offpanel"])
                 bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                                  size=b.get("size", 14), offpanel=off))
+                                  size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
             return letter(*bs) + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
         shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
@@ -148,7 +193,7 @@ def to_svg(spec):
     inner, w, h = render(spec)
     bg = spec["page"].get("background", "#141418")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
-            f'<style>@import url("{FONTS_CSS.replace("&", "&amp;")}");</style>'
+            f'<style>@import url("{fonts_css(spec)}");</style>'
             f'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>')
 
 
@@ -165,7 +210,7 @@ def to_html(spec):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="stylesheet" href="{FONTS_CSS.replace('&', '&amp;')}">
+<link rel="stylesheet" href="{fonts_css(spec)}">
 <style>
 body {{ margin: 0; background: {bg}; color: #F4F1EC; font-family: Fraunces, serif; }}
 main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}
