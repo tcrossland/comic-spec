@@ -1,3 +1,3 @@
 - [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, yaw cuts in head(), SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
-- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves and recounts, why-now vs code and world, theme prop bundles, pose claims by test render, religious themes
+- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves and recounts, why-now vs code and world, theme prop bundles, pose claims by test render, religious themes, scripts and maths
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
