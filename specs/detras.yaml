@@ -18,10 +18,11 @@ page:
       panels: [{w: 0.62, slant: -22}, {w: 0.38}]
 
 cast:
-  # Ren in black and white for this strip
+  # Ren and Mika in black and white for this strip
   ren: {from: ren, x: 250, y: 330, yaw: 40, hyaw: 30, skin: "#fff", hair: "#1E1A16", top: "url(#t2)", bottom: "#1E1A16", iris: "#555", blush: false,
         armA: [10, 0], armB: [-10, 0], legA: [8, 0], legB: [-6, 0]}
-  mika: {from: mika, x: 372, y: 330, yaw: -40, hyaw: -35, armA: [14, 0], armB: [-10, 0], legA: [6, 0], legB: [-6, 0]}
+  mika: {from: mika, x: 372, y: 330, yaw: -40, hyaw: -35, skin: "#fff", hair: "#1E1A16", top: "#fff", bottom: "url(#t1)",
+         iris: "#555", blush: false, armA: [14, 0], armB: [-10, 0], legA: [6, 0], legB: [-6, 0]}
 
 panels:
   - camera: [312, 252, 1.45]
