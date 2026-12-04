@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### Unscheduled
-- [ ] Fix Raccord panel 3: Tom's raised arm covers his face — fix — value: M, effort: L — why now: it's the first image on the public README.
 - [ ] CI: a GitHub Actions workflow that runs the tests and renders every spec on each push — chore — value: M, effort: L — why now: the repository is public with no checks.
 - [ ] Shared cast files: define each character once in `cast/<name>.yaml` and pull it into a spec (`cast: {lucia: {from: lucia}}`), overridable per key — feat — value: H, effort: L — why now: each spec redefines its characters inline, so a third strip reusing one would copy and drift.
 - [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: every gesture is hand-tuned `[upper, bend]` pairs, and the near-arm rule is what failed in Raccord panel 3.

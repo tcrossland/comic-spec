@@ -41,15 +41,15 @@ panels:
       - {text: "Muy bonita...pero nada encajaba de un cuadro a otro.", at: [0.34, 0.17], width: 170, speaker: lucia}
       - {text: "Classic. No continuity.", at: [0.78, 0.36], width: 110, speaker: tom}
 
-  - camera: [312, 262, 1.35]
+  - camera: [312, 208, 1.2]
     background: none            # borderless panel: figures float on the page
     figures:
       - {who: lucia, top: "#3C6FB0", fringe: true, eyes: closed, tilt: 8}
-      - {who: tom, glasses: true, lean: -8, armA: [-160, 15], armB: [-30, -40], hold: null, hyaw: -50}
+      - {who: tom, glasses: true, lean: -8, armA: [-80, -90], armB: [-30, -40], hold: null, hyaw: -50}
     over: [{type: table, x: 310}, {type: floor_glow, x: 310}]
     balloons:
-      - {text: "Consistency is the hard part. *Every* detail has to match.", at: [0.66, 0.16], width: 170, speaker: tom}
-      - {text: "Exacto.", at: [0.15, 0.3], width: 70, speaker: lucia}
+      - {text: "Consistency is the hard part. *Every* detail has to match.", at: [0.6, 0.14], width: 200, speaker: tom}
+      - {text: "Exacto.", at: [0.25, 0.36], width: 70, speaker: lucia}
 
   - camera: [312, 232, 2.5]     # close-up
     background: {type: cafe, stripes: 9, hour: 2, minute: 40, plant: "#6E8FB8"}
