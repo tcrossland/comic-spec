@@ -91,7 +91,7 @@ panels:
 | `kind` | `ai` | leave it out for a person; any other value is an error |
 | `mark` | colour | the mark's colour |
 | `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
-| `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. There is no state for a mistake: an AI's blunders look like its answers |
+| `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
 A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudia` draws the AI's mark on the phone's screen. A balloon with `speaker: claudia` in a panel where Claudia isn't drawn aims its tail at that phone.

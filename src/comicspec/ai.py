@@ -2,6 +2,8 @@
 
 `ai_figure` draws one and `ai_voice` gives the point a balloon's tail aims at, as `figure` and `mouth` do for
 people. The mark has no state for a mistake: an AI's blunders look exactly like its answers."""
+import math
+
 from .geometry import INK, E, P, f
 
 DEVICES = ("phone", "laptop", "monitor", "ether")
@@ -35,6 +37,15 @@ def mark(state, colour, lc=INK):
     return face + eyes + mouth
 
 
+def spinner(colour, r=22, n=8):
+    """A loading spinner around the mark: a ring of dots fading round the circle, so it reads as spinning on a
+    still page. Browsers also turn it with an SVG animation (no script); a PNG shows it still."""
+    dots = "".join(E("circle", cx=f(r*math.sin(2*math.pi*i/n)), cy=f(-r*math.cos(2*math.pi*i/n)), r=f(3.2 - 1.6*i/n),
+                     fill=colour, opacity=f"{1 - .8*i/n:.2f}") for i in range(n))
+    turn = '<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="1.2s" repeatCount="indefinite"/>'
+    return f'<g class="spinner">{dots}{turn}</g>'
+
+
 def _device(on, lc):
     """The device, with (0, 0) on the surface it stands on; the ether has none, only rings."""
     if on == "phone":
@@ -59,8 +70,9 @@ def ai_figure(**kw):
     if p["device"] == "ether":
         rings = "".join(E("circle", cx=0, cy=0, r=r, fill="none", stroke=p["mark"], stroke_width=2, opacity=o)
                         for r, o in ((34, ".35"), (46, ".22"), (58, ".12")))
+    spin = spinner(p["mark"]) if p["state"] == "thinking" else ""
     body = (_device(p["device"], p["lc"]) + rings
-            + f'<g transform="translate({dx} {dy}) scale({k})">{mark(p["state"], p["mark"], p["lc"])}</g>')
+            + f'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"])}</g>')
     return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
 
 

@@ -768,3 +768,14 @@ def test_an_ai_sheet_has_a_card_four_states_and_four_devices():
     assert spec["cast"]["hero"]["device"] == "phone"
     svg = to_svg(spec)
     assert "#4F7FD9" in svg and "#F6DCC0" not in svg   # marks only, no body anywhere
+
+
+def test_a_thinking_ai_has_a_spinner_and_no_other_state_does():
+    for st in STATES:
+        svg = ai_figure(state=st, mark="#F08A3C")
+        assert ('class="spinner"' in svg) == (st == "thinking")
+    svg = ai_figure(state="thinking", mark="#F08A3C")
+    spin = re.search(r'<g class="spinner">(.*?)</g>', svg).group(1)
+    opacities = [float(o) for o in re.findall(r'opacity="([\d.]+)"', spin)]
+    assert len(opacities) == 8 and opacities == sorted(opacities, reverse=True)   # fading round the ring
+    assert 'type="rotate"' in spin and "<script" not in svg
