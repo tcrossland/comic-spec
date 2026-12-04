@@ -105,6 +105,8 @@ A person holding a phone can show an AI on it: `hold: [phone, A], screen: claudi
 .venv/bin/comicspec sheet private/cast/my-character.yaml -o private/out/sheets/
 ```
 
+An AI cast member (`kind: ai`) gets a sheet of its own: the card, its mark in each `state` in the ether, and the mark on each `device`. Its `card.pose` takes `device`, `state`, `x` and `y` (default: a laptop standing on y 425).
+
 A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
 
 ```yaml

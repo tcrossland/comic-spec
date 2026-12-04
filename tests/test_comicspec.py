@@ -757,3 +757,14 @@ def test_the_chat_font_is_loaded_only_when_a_page_has_a_chat_balloon():
     assert "Atkinson" not in fonts_css(page)
     page["panels"][0]["balloons"][0]["kind"] = "chat"
     assert "Atkinson+Hyperlegible+Next" in fonts_css(page)
+
+
+def test_an_ai_sheet_has_a_card_four_states_and_four_devices():
+    spec = sheet_spec("claudia", {"kind": "ai", "mark": "#4F7FD9", "card": {"pose": {"device": "phone"}}})
+    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, 4]
+    figs = [p["figures"][0] for p in spec["panels"][2:]]
+    assert [f["state"] for f in figs[:4]] == list(STATES) and {f["device"] for f in figs[:4]} == {"ether"}
+    assert [f["device"] for f in figs[4:]] == list(DEVICES)
+    assert spec["cast"]["hero"]["device"] == "phone"
+    svg = to_svg(spec)
+    assert "#4F7FD9" in svg and "#F6DCC0" not in svg   # marks only, no body anywhere

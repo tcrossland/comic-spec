@@ -2,6 +2,7 @@
 
 `sheet_spec` builds an ordinary spec from a character's look, so a sheet renders through `spec.to_svg` and
 `spec.to_html` like any strip: there is no drawing code here, only framing."""
+from .ai import DEVICES, STATES
 from .figure import DEF, grounded
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
@@ -54,15 +55,66 @@ def _label(text):
     return {"text": text, "at": "bottom-left", "width": round(18 + 6.4*len(text)), "size": 11, "fill": "#FBF6EC"}   # hugs the word
 
 
+def _card_text(title, card):
+    text = [{"text": title, "at": "top-left", "width": .9, "size": 40, "italic": False}]
+    if card.get("blurb"):
+        text.append({"text": card["blurb"], "at": [0, .3], "width": .9, "size": 16})
+    return text
+
+
+# AI cast members: each device's size in scene px (width, height) at s=1, standing on y; the ether is centred on y
+AI_BOX = {"phone": (34, 62), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)}
+AI_ROW_H, AI_PANEL_W = 230, (1216 - 3*14)/4
+
+
+def _ai_cam(pose, panel_w, panel_h, fill=.8):
+    """Frame an AI's device (or its rings, in the ether) so it fills the panel's shorter way."""
+    w, h = AI_BOX[pose["device"]]
+    s = pose.get("s", 1)
+    cy = pose["y"] if pose["device"] == "ether" else pose["y"] - h*s/2
+    return [pose["x"], cy, round(fill*min(panel_w/(w*s), panel_h/(h*s)), 3)]
+
+
+def _ai_sheet(title, look, card):
+    """An AI's sheet: a card, then its four states in the ether, then the four devices it can appear on."""
+    base = {k: v for k, v in look.items() if k != "card"}
+    hero = {**base, "x": X, "device": "laptop", "state": "answering", **(card.get("pose") or {})}
+    hero.setdefault("y", 250 if hero["device"] == "ether" else GROUND)
+    states = [{**base, "x": X, "y": 250, "device": "ether", "state": st} for st in STATES]
+    devices = [{**base, "x": X, "y": 250 if d == "ether" else GROUND, "device": d, "state": "answering"} for d in DEVICES]
+    card_w = (1216 - 14)*.42
+    panels = [
+        {"camera": _ai_cam(hero, card_w, CARD_H, .7), "background": card.get("background", PAPER),
+         "under": card.get("under", []), "figures": [{"who": "hero"}], "over": card.get("over", [])},
+        {"camera": [X, 200, 1], "captions": _card_text(title, card)},
+    ]
+    panels += [{"camera": _ai_cam(p, AI_PANEL_W, AI_ROW_H), "background": PAPER, "figures": [{"who": "hero", **p}],
+                "captions": [_label(p["state"] if row == "state" else p["device"])]}
+               for row, ps in (("state", states), ("device", devices)) for p in ps]
+    four = [{"w": .25} for _ in range(4)]
+    return {
+        "title": title,
+        "subtitle": "Character sheet · card, states and devices",
+        "alt": f"Character sheet for {title}, an AI: a card, its mark in four states, and the mark on four devices.",
+        "page": {"width": 1216, "tiers": [
+            {"h": CARD_H, "panels": [{"w": .42}, {"w": .58, "border": False}]},
+            {"h": AI_ROW_H, "panels": four},
+            {"h": AI_ROW_H, "panels": four},
+        ]},
+        "cast": {"hero": hero},
+        "panels": panels,
+    }
+
+
 def sheet_spec(name, look):
     """The spec of a character sheet for the cast file `name` (its stem) whose contents are `look`."""
     card = card_of(look)
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
+    if look.get("kind") == "ai":
+        return _ai_sheet(title, look, card)
     hero = _standing(look, **{"yaw": 30, **(card.get("pose") or {})})   # a ¾ view unless the card says otherwise
     rest = _standing(look)
-    card_text = [{"text": title, "at": "top-left", "width": .9, "size": 40, "italic": False}]
-    if card.get("blurb"):
-        card_text.append({"text": card["blurb"], "at": [0, .3], "width": .9, "size": 16})
+    card_text = _card_text(title, card)
     panels = [
         {"camera": _body_cam(hero, CARD_H), "background": card.get("background", PAPER),
          "under": card.get("under", []), "figures": [{"who": "hero"}], "over": card.get("over", [])},
