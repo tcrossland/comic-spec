@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg
 from comicspec.lettering import wrap
@@ -82,3 +83,46 @@ def test_cigarette_points_the_way_the_figure_faces():
         return x1 - x0
     assert stick_dx(60) > 0            # facing right: the lit end points right
     assert stick_dx(-60) < 0           # facing left: it points left
+
+
+def _spec_with_cast(folder, cast):
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "strip.yaml"
+    path.write_text(yaml.safe_dump({"cast": cast}), encoding="utf-8")
+    return path
+
+
+def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n", encoding="utf-8")
+    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "x": 300}}))
+    assert spec["cast"]["ana"] == {"style": "long", "hair": "#111", "x": 300}
+
+
+def test_nearest_cast_folder_wins(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "ana.yaml").write_text("hair: public\n", encoding="utf-8")
+    (tmp_path / "private" / "cast").mkdir(parents=True)
+    (tmp_path / "private" / "cast" / "ana.yaml").write_text("hair: private\n", encoding="utf-8")
+    nested = load(_spec_with_cast(tmp_path / "private" / "specs", {"ana": {"from": "ana"}}))
+    outer = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana"}}))
+    assert nested["cast"]["ana"]["hair"] == "private"
+    assert outer["cast"]["ana"]["hair"] == "public"
+
+
+def test_nested_spec_still_finds_outer_characters(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n", encoding="utf-8")
+    (tmp_path / "private" / "cast").mkdir(parents=True)
+    spec = load(_spec_with_cast(tmp_path / "private" / "specs", {"tom": {"from": "tom"}}))
+    assert spec["cast"]["tom"] == {"style": "short"}
+
+
+def test_missing_character_file_names_the_entry(tmp_path):
+    with pytest.raises(ValueError, match="'ana'.*nobody.yaml"):
+        load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "nobody"}}))
+
+
+def test_inline_cast_entries_are_left_alone(tmp_path):
+    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"style": "pony"}}))
+    assert spec["cast"]["ana"] == {"style": "pony"}

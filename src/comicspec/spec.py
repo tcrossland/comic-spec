@@ -13,13 +13,42 @@ FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 
 
-def load(path):
-    p = Path(path)
+def _read(p):
     text = p.read_text(encoding="utf-8")
     if p.suffix in (".yaml", ".yml"):
         import yaml
         return yaml.safe_load(text)
     return json.loads(text)
+
+
+def cast_dirs(path):
+    """Every cast/ folder in the spec's folder and its parents, nearest first."""
+    here = Path(path).resolve().parent
+    return [d / "cast" for d in (here, *here.parents) if (d / "cast").is_dir()]
+
+
+def resolve_cast(cast, dirs):
+    """Expand each `from: <name>` cast entry with cast/<name>.yaml from the first folder in dirs that has it.
+    The entry's own keys override the file's."""
+    out = {}
+    for name, entry in (cast or {}).items():
+        entry = dict(entry or {})
+        src = entry.pop("from", None)
+        if src is not None:
+            found = next((d / f"{src}.yaml" for d in dirs if (d / f"{src}.yaml").is_file()), None)
+            if found is None:
+                where = ", ".join(str(d) for d in dirs) or "no cast/ folder found"
+                raise ValueError(f"cast entry {name!r}: no {src}.yaml in {where}")
+            entry = {**(_read(found) or {}), **entry}
+        out[name] = entry
+    return out
+
+
+def load(path):
+    spec = _read(Path(path))
+    if spec.get("cast"):
+        spec = {**spec, "cast": resolve_cast(spec["cast"], cast_dirs(path))}
+    return spec
 
 
 def _pose(cast, fig):

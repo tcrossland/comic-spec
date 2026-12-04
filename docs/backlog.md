@@ -19,7 +19,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ### Unscheduled
 - [ ] CI: a GitHub Actions workflow that runs the tests and renders every spec on each push — chore — value: M, effort: L — why now: the repository is public with no checks.
-- [ ] Shared cast files: define each character once in `cast/<name>.yaml` and pull it into a spec (`cast: {lucia: {from: lucia}}`), overridable per key — feat — value: H, effort: L — why now: each spec redefines its characters inline, so a third strip reusing one would copy and drift.
 - [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: every gesture is hand-tuned `[upper, bend]` pairs, and the near-arm rule is what failed in Raccord panel 3.
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug` — feat — value: H, effort: M — why now: panels repeat the same four- or five-key expression combinations, and personality belongs with the character.
 - [ ] Voice defaults per character: `speaks: es` and a default balloon `kind` and `size`, so a check can flag a line in the wrong language — feat — value: M, effort: L — why now: language per character is a convention only, kept by hand.

@@ -17,10 +17,9 @@ page:
       panels: [{w: 0.44, border: false}, {w: 0.56}]
 
 cast:
-  lucia: {x: 238, y: 330, yaw: 55, hyaw: 50, style: long, hair: "#6B3A22", top: "#C0453A", bottom: "#2E3A6B",
-          skirt: true, iris: "#4E7A3A", armA: [55, 45], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
-  tom: {x: 384, y: 330, yaw: -55, hyaw: -45, style: short, hair: "#22201E", top: "#3E7C5A", bottom: "#3A3A44",
-        iris: "#4A3A2A", armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0], hold: [mug, B]}
+  lucia: {from: lucia, x: 238, y: 330, yaw: 55, hyaw: 50, armA: [55, 45], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
+  tom: {from: tom, x: 384, y: 330, yaw: -55, hyaw: -45, armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0],
+        hold: [mug, B]}
 
 panels:
   - camera: [312, 232, 1.35]
