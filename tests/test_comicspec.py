@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
-from comicspec.lettering import wrap
+from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
 
@@ -552,3 +552,23 @@ def test_a_tail_base_sits_inside_its_balloon():
         v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
         for x, y in (v[0:2], v[8:10]):
             assert ((x-300)/rx)**2 + ((y-200)/ry)**2 < .97   # under the fill, clear of the outline
+
+
+@pytest.mark.parametrize("target", [(300, 200), (310, 205), (250, 190)])
+def test_a_tail_aimed_inside_its_balloon_stays_under_the_fill(target):
+    b = balloon(WIDE, 300, 200, 480, target=target)
+    rx, ry = [float(n) for n in re.findall(r"A([\d.]+) ([\d.]+)", b["shapes"][0])[0]]
+    v = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+    for x, y in (v[0:2], v[4:6], v[8:10]):   # base, tip, base
+        assert ((x-300)/rx)**2 + ((y-200)/ry)**2 < 1
+
+
+def test_a_tail_whose_tip_is_on_the_outline_is_drawn():
+    assert len(balloon("Hola.", 300, 200, 130, target=(500, 260), tail=0)["shapes"]) == 2   # tip = the outline point
+
+
+def test_a_dashed_balloon_draws_every_fill_over_every_stroke():
+    out = letter(balloon("Pssst, over here.", 300, 200, 480, target=(560, 230), kind="dashed"))
+    dashed = [m.start() for m in re.finditer(r"stroke-dasharray", out)]
+    plain = [m.start() for m in re.finditer(r'<path d="[^"]*" fill="#fff"></path>', out)]
+    assert len(dashed) == len(plain) == 2 and max(dashed) < min(plain)

@@ -80,9 +80,10 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
         # the base runs at right angles to the tail, as wide as the balloon allows in that direction, and is pulled
         # into the balloon until both ends are inside its fill. On a flat balloon a base taken along the outline
-        # can lie almost along the tail, and then its edges cross
-        ln = math.hypot(tipx-ex, tipy-ey) or 1
-        ux, uy = (tipx-ex)/ln, (tipy-ey)/ln
+        # can lie almost along the tail, and then its edges cross. The direction is the centre's to e, which is the
+        # tail's own for a target outside, and still points out of the balloon for one inside or on the outline
+        ln = math.hypot(ex-cx, ey-cy)   # > 0: e is on the outline
+        ux, uy = (ex-cx)/ln, (ey-cy)/ln
         nx, ny = -uy, ux
         hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
         inside = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
@@ -118,9 +119,11 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for (x1, y1, x2, y2) in connectors:
         out.append(P(f"M{f(x1)} {f(y1)} L{f(x2)} {f(y2)}", stroke=fill, sw=8))
-    for b in bs:
-        if b["kind"] == "dashed":
-            out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=2, stroke_dasharray="6 4") for d in b["shapes"]]
+    dashed = [b for b in bs if b["kind"] == "dashed"]   # dashed strokes first, then plain fills over them, so a
+    for b in dashed:                                     # tail's base inside the balloon stays hidden
+        out += [E("path", d=d, fill=fill, stroke=lc, stroke_width=4, stroke_dasharray="6 4") for d in b["shapes"]]
+    for b in dashed:
+        out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
         out.append(f'<g font-family="{font or b.get("family", "Kalam")}, cursive" font-weight="700" fill="{lc}">{b["text"]}</g>')
     return "".join(out)
