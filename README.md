@@ -32,7 +32,7 @@ panels:
     figures: [{who: lucia, eyes: happy}, {who: tom, mouth: open}]
     over: [{type: table, x: 310}]
     balloons:
-      - {text: "Did anything change?", at: [0.47, 0.09], width: 130, speaker: tom, size: 13}
+      - {text: "Did anything change?", at: [0.47, 0.11], width: 130, speaker: tom, size: 13}
       - {text: "Mira las letras.", at: [0.465, 0.44], width: 80, speaker: lucia}
 ```
 
