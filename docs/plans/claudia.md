@@ -40,6 +40,7 @@ Add Claudia to the shared cast: an AI assistant drawn as a small mark on a devic
 ## Decisions
 - 2026-12-04 — chat font: Atkinson Hyperlegible Next (OFL 1.1, read from both files' name tables and its OFL.txt; no Reserved Font Name), chosen over Inter at a seventh of the size. Measured 0.437 em per character in sentence case; wrap width 0.48.
 - 2026-12-04 — Claudia is public, in `cast/` — she is fictional and fits the strips' AI theme.
-- 2026-12-04 — her mark and colour stay clear of Anthropic's logo and orange and of other assistants' marks — the originality rule, given her name echoes Claude.
+- 2026-12-04 — her mark's shape stays clear of Anthropic's logo and other assistants' marks — the originality rule, given her name echoes Claude. Her colour is orange (`#F08A3C`, not Anthropic's brand shade), at the user's request; `mark:` changes it.
 
 ## Corrections
+- 2026-12-04 — I first kept Claudia away from orange; the user prefers orange. A colour isn't a logo, so only the mark's shape needs to stay distinct.
