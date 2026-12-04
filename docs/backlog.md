@@ -30,6 +30,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ### Unscheduled
 - [ ] Crutches: `hold: [crutch, A]`, a shaft from the hand to the floor, with `hold` taking a list so a figure can use two — feat — value: M, effort: L — why now: figures can't use crutches or any other floor-length aid.
+- [ ] More held objects: a registry of things a hand can hold, like `scenes.PROPS`, so a new one doesn't touch `figure()`; start with a wand, a magnifying glass, a handheld games console (generic, no maker's design), keys, a handbag, a school backpack (held by a strap, or worn, which anchors at the shoulders) and a hand-rolled cigarette — feat — value: M, effort: M — why now: `hold` knows only a mug, a glass, a cigarette and a phone, and strips need more; it builds on the list form of `hold` in the crutches item above.
 - [ ] Check the filters in a browser: `line: wobbly` and `degrade` have only been looked at in rsvg — chore — value: M, effort: L — why now: the HTML output is viewed in browsers, which may draw `feDisplacementMap` and blur differently.
 - [ ] Seated and crouching poses: add hip rotation so thighs can come forward when seated — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, and El portafolio hides its interviewers' legs behind a desk.
 - [ ] Body proportions: `height`, `build` and `head` per figure, beyond the uniform `s` — feat — value: M, effort: M — why now: a child can only be drawn as a scaled-down adult with `s`; `degrade` already scales the head, so reuse that.
