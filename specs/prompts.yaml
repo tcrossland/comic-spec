@@ -1,0 +1,76 @@
+# Prompt Engineering / Ingeniería de prompts — anime, colour. The caption is the prompt; it grows every panel
+# while the picture it describes shrinks into the corner.
+title: Prompt Engineering / Ingeniería de prompts
+subtitle: Anime · wide panels, growing caption
+lang: es
+alt: A prompt grows longer every panel until it fills the frame, while Lucía, the picture it describes, shrinks into a corner and holds up her circle hands.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+
+cast:
+  lucia: {from: lucia, x: 330, y: 330, yaw: 15, hyaw: 10, armA: [8, 0], armB: [-8, 0], legA: [4, 0], legB: [-4, 0]}
+
+panels:
+  - camera: [310, 262, 2]
+    background: {type: beach, horizon: 250, shore: 315, sun_x: 230}
+    figures:
+      - {who: lucia, eyes: happy, mouth: smile}
+    balloons:
+      - {text: "Ay, qué bonito.", at: [0.69, 0.22], width: 110, speaker: lucia}
+    captions:
+      - {text: "A woman on a beach at sunset, smiling.", at: top-left, width: 380, size: 16, italic: false}
+
+  - camera: [310, 262, 2]
+    background: {type: beach, horizon: 250, shore: 315, sun_x: 230}
+    figures:
+      - {who: lucia, x: 400, s: .8, eyes: wide, brows: up, mouth: open}
+    balloons:
+      - {text: "¿Más feliz?", at: [0.8, 0.3], width: 100, speaker: lucia}
+    captions:
+      - {text: "A woman on a beach at sunset, smiling, but happier.", at: top-left, width: 560, size: 16, italic: false}
+
+  - camera: [310, 262, 2]
+    background: {type: beach, horizon: 250, shore: 315, sun_x: 230}
+    figures:
+      - {who: lucia, x: 520, s: .55, eyes: open, brows: worried, mouth: flat, sweat: true}
+    balloons:
+      - {text: "Natural. Vale. Natural.", at: [0.94, 0.45], width: 90, speaker: lucia, kind: small}
+    captions:
+      - text: "A woman on a beach at sunset, smiling, but happier. Not *that* happy. Natural smile, relaxed, candid,
+          cinematic lighting, golden hour, shallow depth of field, 8K, trending..."
+        at: top-left
+        width: .66
+        height: .58
+        fit: true
+        size: 26
+        italic: false
+
+  - camera: [310, 262, 2]
+    background: {type: beach, horizon: 250, shore: 315, sun_x: 230}
+    figures:
+      - {who: lucia, x: 585, s: .3, ground: 333, yaw: 0, hyaw: 0, armA: [-140, 0], armB: [140, 0], eyes: narrow,
+         mouth: flat}
+    balloons:
+      - {text: "Son círculos. Es lo que hay.", at: [0.93, 0.35], width: 70, speaker: lucia, kind: small, size: 12}
+    captions:
+      - text: "A woman on a beach at sunset, smiling, but happier. Not *that* happy. Natural smile, relaxed, candid,
+          cinematic lighting, golden hour, shallow depth of field, 8K, trending, with normal hands, five fingers each,
+          no extra arms, no extra fingers, award-winning, masterpiece, ultra detailed, sharp focus, symmetrical face,
+          perfect anatomy, photorealistic but also anime, as painted by nobody in particular, NO WEIRD HANDS,
+          *please*, normal hands, NORMAL HANDS."
+        at: top-left
+        width: .85
+        height: .97
+        fit: true
+        size: 40
+        italic: false

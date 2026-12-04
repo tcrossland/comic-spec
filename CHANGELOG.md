@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `hold: [cigarette, A]` (or `B`): a lit cigarette between the fingers, pointing the way the figure faces.
 - Shared characters: `cast/<name>.yaml` holds a character's look, and a spec pulls it in with `cast: {lucia: {from: lucia}}`. Lucía and Tom now live there.
 - Private characters and strips: a gitignored `private/` folder with its own `cast/` and `specs/`, looked up before the shared `cast/`.
+- Prompt Engineering / Ingeniería de prompts, a new strip.
 - Captions: `height` caps the box, `fit: true` shrinks the text to fit it, `width` and `height` can be fractions of the panel, and `*word*` is bold italic.
 - Figures: `ground` keeps the feet on a line at any scale `s`.
 - A `beach` background (sunset).
