@@ -17,6 +17,6 @@ Checks for the AI-cast, chat-balloon and sheet code (first noted 2026-12-04, bra
 
 **Sheets.** `comicspec sheet cast/*.yaml -o <scratch> --format svg` then `cmp` against `examples/cast/*.svg` confirms the committed sheets match HEAD. `sheet.py` repeats layout defaults (page width 1216, gutter 14) in its camera maths.
 
-**Originality of AI marks.** Judge the mark's shape against real assistants' logos (spark/starburst, knot, four-point star, ring); a plain colour or rounded square is generic. The user chose orange for Claudia knowingly (plan Decisions); don't re-flag the colour, only a shape that reproduces a logo.
+**Originality of AI marks.** Judge the mark's shape against real assistants' logos (spark/starburst, knot, four-point star, ring); a plain colour or rounded square is generic. The user chose Claudia's colour knowingly (orange, then a near-black blood red; plan Decisions); don't re-flag the colour, only a shape that reproduces a logo.
 
 Related: [[comicspec-review-checks]]
