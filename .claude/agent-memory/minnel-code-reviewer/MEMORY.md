@@ -1,2 +1,2 @@
-- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, yaw cuts in head(), SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins, backlog recounts
+- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, yaw cuts in head(), SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins, backlog recounts, new background items
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
