@@ -3,5 +3,5 @@
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, validation of new values, byte-identical refactors
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
-- [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tail/bounds tests, arm numbering unpinned, far-arm held objects over the mantle, tilt vs framing, fast mutation runs
+- [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth vs far arm, hanging layer, pocket/phone refusals, scratch mutation runs, wobble
