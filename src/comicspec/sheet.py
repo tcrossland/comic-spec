@@ -122,9 +122,8 @@ def _ceph_face_cam(pose, panel_h):
 
 def _ceph_sheet(title, look, card):
     """A cephalopod's sheet, laid out as a person's: a card, a turnaround and six expressions on the mantle."""
-    base = {k: v for k, v in look.items() if k != "card"}
-    hero = {**base, "x": X, "ground": base.get("ground", GROUND), "yaw": 30, **(card.get("pose") or {})}
-    rest = {**base, "x": X, "ground": base.get("ground", GROUND)}
+    hero = _standing(look, **{"yaw": 30, **(card.get("pose") or {})})
+    rest = _standing(look)
     card_w, six_w = (WIDTH - GUTTER)*.42, (WIDTH - 5*GUTTER)/6
     panels = [
         {"camera": _ceph_cam(hero, card_w, CARD_H), "background": card.get("background", PAPER),

@@ -1013,7 +1013,6 @@ def test_held_refuses_a_figure_without_a_phone():
 
 # ---------------- cephalopods ----------------
 from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, _roots, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
-from comicspec.figure import R  # noqa: E402
 from comicspec.held import HELD  # noqa: E402
 from comicspec.figure import DEF, face, head  # noqa: E402
 from comicspec.geometry import shade  # noqa: E402
@@ -1155,18 +1154,20 @@ def test_a_tail_for_a_cephalopod_aims_at_its_mouth(pose):
 
 def _drawn_mouth(**pose):
     """The centre of the smile drawn on the mantle, in scene coordinates, read from the SVG and its transforms."""
-    svg = cephalopod(**pose)
+    svg = cephalopod(**{**pose, "mouth": "smile"})   # the smile is the mouth this reads
     x, y, s = map(float, re.match(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     tilt = float(re.search(r'<g transform="rotate\((-?[\d.]+) 0 0\)">', svg).group(1))
     fy, k = map(float, re.search(r'<g transform="translate\(0 (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     mx, my = map(float, re.search(r'Q(-?[\d.]+) (-?[\d.]+) -?[\d.]+ -?[\d.]+" fill="none" stroke="#1E1A16" stroke-width="1.7"', svg).groups())
-    lx, ly = k*mx, fy + k*(my - 3)   # the smile's control point sits 3 below its ends
+    lx, ly = k*mx, fy + k*(my - 3)   # the smile's control point sits 3 below face()'s my, where ceph_voice aims
     a = math.radians(tilt)
     return x + s*(lx*math.cos(a) - ly*math.sin(a)), y + s*(lx*math.sin(a) + ly*math.cos(a))
 
 
 @pytest.mark.parametrize("pose", [dict(), dict(tilt=20), dict(tilt=-20, yaw=60), dict(yaw=-60, s=1.3, tilt=12),
-                                  dict(species="squid", tilt=-15), dict(species="cuttlefish", yaw=40, tilt=20)])
+                                  dict(species="squid", tilt=-15), dict(species="cuttlefish", yaw=40, tilt=20),
+                                  dict(ground=425, arms={k: [170, 0] for k in range(1, 9)}),
+                                  dict(species="squid", ground=425, tilt=20, s=1.2), dict(mouth="frown", yaw=30)])
 def test_the_voice_is_the_mouth_as_drawn(pose):
     assert ceph_voice(pose) == pytest.approx(_drawn_mouth(**pose), abs=.6)
 
@@ -1214,6 +1215,8 @@ def test_bounds_hold_a_tilted_mantle():
     upright = bounds({"species": "squid"})
     right, left = bounds({"species": "squid", "tilt": 35}), bounds({"species": "squid", "tilt": -35})
     assert right[2] > upright[2] + 60 and left[0] < upright[0] - 60   # the tall mantle swings over to the side
+    t = math.radians(35)   # and its top corner comes down, rolled as SVG's rotate rolls it
+    assert right[1] == pytest.approx(upright[1] + 178 + min(46*math.sin(t) - 178*math.cos(t), -46*math.sin(t) - 178*math.cos(t)))
 
 
 @pytest.mark.parametrize("species", SPECIES)
