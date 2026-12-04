@@ -14,6 +14,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Captions: `height` caps the box, `fit: true` shrinks the text to fit it, `width` and `height` can be fractions of the panel, and `*word*` is bold italic.
 - Figures: `ground` keeps the feet on a line at any scale `s`.
 - A `beach` background (sunset).
+- Figures: `line: wobbly` for hand-made line (with `seed`), `pocket` to put a hand in a pocket, and mismatched eyes with `eyes: [left, right]`.
+- An `office` background, and `desk` and `page` props (a sheet with a figure drawn on it).
 
 ### Fixed
 

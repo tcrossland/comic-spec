@@ -62,11 +62,14 @@ cast:
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `style` | `short`, `long`, `pony`, `spiky` | |
 | `fringe`, `glasses`, `skirt`, `blush`, `sweat` | booleans | |
-| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow` | |
+| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, or a pair `[left, right]` | a pair draws mismatched eyes, left and right as the reader sees them |
 | `brows` | `neutral`, `up`, `angry`, `worried` | |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown` | |
 | `hold` | `[mug, A]`, `[glass, B]`, `[cigarette, A]`, `null` | object in hand A or B; a cigarette points the way the figure faces, with smoke rising off it |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
+| `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
+| `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
+| `seed` | integer | which stroke-width variation a `wobbly` figure gets; change it between panels so the line is redrawn, not copied |
 
 ## panels
 
@@ -105,6 +108,7 @@ captions:
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
+- `office`: `wall`, `floor`, `print_colors` (interview room: window with blinds, a framed abstract print)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -117,5 +121,7 @@ captions:
 - `motion`: `d` (SVG path), `color`, `width`
 - `text`: `x`, `y`, `lines`, `size`, `color`, `font`
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
+- `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
+- `page`: `x`, `y`, `w`, `h`, `rot`, `figure`, `pencil`, `paper`. A sheet centred on (`x`, `y`), turned by `rot`. `figure` is a dict of figure keys drawn on the sheet, scaled to fit and standing on its bottom margin; `pencil: true` leaves light construction lines visible
 
 To add one, write a function in `scenes.py` taking keyword arguments and returning an SVG string, then register it.

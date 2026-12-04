@@ -131,7 +131,7 @@ def test_inline_cast_entries_are_left_alone(tmp_path):
 
 def _shoe_bottoms(svg):
     root = ET.fromstring(f"<svg>{svg}</svg>")
-    g = next(root.iter("g"))                      # outer group: translate(x y) scale(s)
+    g = next(g for g in root.iter("g") if g.get("transform", "").startswith("translate"))  # translate(x y) scale(s)
     tx, ty, s = (float(v) for v in re.findall(r"[-\d.]+", g.get("transform")))
     shoes = [e for e in root.iter("ellipse") if e.get("rx") == "9"]
     return [ty + s * (float(e.get("cy")) + float(e.get("ry"))) for e in shoes]
@@ -189,3 +189,74 @@ def test_caption_width_and_height_can_be_panel_fractions():
     box = next(r for r in root.iter("{http://www.w3.org/2000/svg}rect") if r.get("fill") == "#FBF6EC")
     assert float(box.get("width")) == pytest.approx(500, rel=.02)
     assert 85 < float(box.get("height")) <= 100
+
+
+def test_each_eye_can_have_its_own_expression():
+    iris = "#ABCDEF"
+    assert figure(eyes="open", iris=iris).count(iris) == 2
+    assert figure(eyes=["open", "closed"], iris=iris).count(iris) == 1
+
+
+def _hands(svg):
+    return [c for c in ET.fromstring(f"<svg>{svg}</svg>").iter("circle") if c.get("r") == "5.5"]
+
+
+@pytest.mark.parametrize("pocket, hands", [(None, 2), ("A", 1), ("B", 1), ("both", 0)])
+def test_a_hand_in_a_pocket_is_not_drawn(pocket, hands):
+    assert len(_hands(figure(pocket=pocket))) == hands
+
+
+@pytest.mark.parametrize("target", [(12, 50), (-20, 55), (30, 30)])
+def test_reach_puts_the_hand_on_the_target(target):
+    from comicspec.figure import reach
+    from comicspec.geometry import sn, cs
+    upper, bend = reach((0, 0), target, out=1)
+    hx = 34 * sn(upper) + 32 * sn(upper + bend)
+    hy = 34 * cs(upper) + 32 * cs(upper + bend)
+    assert hx == pytest.approx(target[0], abs=.01) and hy == pytest.approx(target[1], abs=.01)
+
+
+def test_reach_bows_the_elbow_outwards():
+    from comicspec.figure import reach
+    from comicspec.geometry import sn
+    for out in (1, -1):
+        upper, _ = reach((0, 0), (0, 50), out=out)
+        assert 34 * sn(upper) * out > 0
+
+
+def _widths(svg):
+    return re.findall(r'stroke-width="([\d.]+)"', svg)
+
+
+def test_wobbly_line_filters_the_figure_and_varies_its_strokes_repeatably():
+    clean, wob = figure(), figure(line="wobbly", seed=3)
+    assert 'filter="url(#wobble)"' in wob and "filter=" not in clean
+    assert _widths(wob) != _widths(clean)
+    assert wob == figure(line="wobbly", seed=3)          # same seed, same drawing
+    assert wob != figure(line="wobbly", seed=4)
+
+
+def test_rendered_pages_define_the_wobble_filter():
+    root = ET.fromstring(to_svg(_one_panel_spec()))
+    assert any(e.get("id") == "wobble" for e in root.iter("{http://www.w3.org/2000/svg}filter"))
+
+
+def test_page_prop_draws_a_small_figure_and_optional_pencil_lines():
+    from comicspec.scenes import PROPS
+    plain = PROPS["page"](x=100, y=100, w=60, h=80, rot=-6, figure={"eyes": "open"})
+    rough = PROPS["page"](x=100, y=100, w=60, h=80, figure={"eyes": "open"}, pencil=True)
+    ET.fromstring(f"<svg>{plain}{rough}</svg>")
+    assert "rotate(-6.0 100.0 100.0)" in plain
+    assert "#2A1E18" in plain                          # the figure's pupils
+    assert "#8E8E9A" in rough and "#8E8E9A" not in plain
+
+
+def test_page_figure_stands_inside_the_page():
+    from comicspec.scenes import PROPS
+    svg = PROPS["page"](x=100, y=100, w=60, h=80, figure={"yaw": 0})
+    assert all(125 <= b <= 140 for b in _shoe_bottoms(svg))   # on the bottom margin of a page ending at 140
+
+
+def test_office_and_desk_render():
+    from comicspec.scenes import BACKGROUNDS, PROPS
+    ET.fromstring(f"<svg>{BACKGROUNDS['office']()}{PROPS['desk']()}</svg>")

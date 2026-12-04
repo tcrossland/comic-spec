@@ -9,6 +9,8 @@ Conventions
 - cutout: None | "edge" (paper-thin profile) | "back" (flat cardboard with a stand).
 """
 import math
+import random
+import re
 from .geometry import INK, sn, cs, f, E, P, poly, hull, shade
 
 R = 24  # head radius
@@ -17,7 +19,7 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
            skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None)
+           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1)
 
 def head(p):
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
@@ -49,7 +51,7 @@ def head(p):
             if q < .15: continue
             ex, ey = R*.94*sn(L), .12*R
             rx, ry = .19*R*q, .27*R
-            e = p["eyes"]
+            e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
             if e == "open":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
                     + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
@@ -134,6 +136,28 @@ def limb(a, A1, A2, L1, L2, w, col, lc, end=None, endcol=None):
     if end == "hand": s += E("circle", cx=f(x2), cy=f(y2), r=5.5, fill=endcol, stroke=lc, stroke_width=1.6)
     return s, (x2, y2)
 
+def reach(sh, target, L1=34, L2=32, out=-1):
+    """Two-bone IK: (upper, bend) screen angles that put the hand of an arm from shoulder `sh` on `target`,
+    with the elbow bowing towards x-direction `out` (-1 left, 1 right). Out-of-reach targets get a straight arm."""
+    dx, dy = target[0] - sh[0], target[1] - sh[1]
+    d = min(math.hypot(dx, dy), L1 + L2 - 1e-6)
+    base = math.degrees(math.atan2(dx, dy))
+    alpha = math.degrees(math.acos(max(-1, min(1, (L1*L1 + d*d - L2*L2) / (2*L1*d)))))
+    best = None
+    for upper in (base - alpha, base + alpha):
+        ex, ey = sh[0] + L1*sn(upper), sh[1] + L1*cs(upper)
+        fore = math.degrees(math.atan2(target[0] - ex, target[1] - ey))
+        cand = (ex*out, upper, fore - upper)
+        best = cand if best is None or cand[0] > best[0] else best
+    return best[1], best[2]
+
+
+def wobble(svg, seed):
+    """Hand-made line: vary each stroke width by up to about two fifths, repeatably for a given seed."""
+    rnd = random.Random(seed)
+    return re.sub(r'stroke-width="([\d.]+)"', lambda m: f'stroke-width="{float(m.group(1))*rnd.uniform(.6, 1.45):.2f}"', svg)
+
+
 def grounded(p):
     """With `ground` set, place the figure so its lower shoe rests on that line whatever its scale `s`;
     otherwise return p unchanged. Straight legs at s=1 put the hips 95 above the ground (y=330 on y=425)."""
@@ -182,17 +206,22 @@ def figure(**kw):
     hx, hy = chest*.5, -104
     hd_g = f'<g transform="rotate({p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy})">'
     leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, 14, p["bottom"] if not p["skirt"] else p["skin"], lc)
-    arm = lambda a, ang: limb(a, ang[0], ang[1], 34, 32, 11, p["top"], lc, "hand", p["skin"])
+    pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
+    for w, sh in (("A", shA), ("B", shB)):
+        if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
+            side = 1 if sh[0] >= 0 else -1
+            p["arm" + w] = reach(sh, (side*(hw - 1), -10), out=side)
+    arm = lambda a, ang, w="": limb(a, ang[0], ang[1], 34, 32, 11, p["top"], lc, None if w in pockets else "hand", p["skin"])
     lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
-    aA, hA = arm(shA, p["armA"]); aB, hB = arm(shB, p["armB"])
+    aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
     if p["skirt"]:
         lA = P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=lc, sw=10) + P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=p["skin"], sw=6.5)
         lB = P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=lc, sw=10) + P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=p["skin"], sw=6.5)
     farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
     if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
-    darkA = arm(shA, p["armA"])[0].replace(p["top"], shade(p["top"])) if zA < 0 else aA
-    darkB = arm(shB, p["armB"])[0].replace(p["top"], shade(p["top"])) if zB < 0 else aB
+    darkA = arm(shA, p["armA"], "A")[0].replace(p["top"], shade(p["top"])) if zA < 0 else aA
+    darkB = arm(shB, p["armB"], "B")[0].replace(p["top"], shade(p["top"])) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
     if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
@@ -211,8 +240,10 @@ def figure(**kw):
         if kind == "glass": hold = P(f"M{f(hx2-6)} {f(hy2-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6) + P(f"M{f(hx2-4)} {f(hy2-14)} h8", stroke="#D9A62B", sw=4, opacity=".7")
     upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + far_arms + torso + neck + hd_g + hd + "</g>" + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
-    return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
-            + back + farL + upper + nearL + "</g>")
+    body = back + farL + upper + nearL
+    if p["line"] == "wobbly":
+        body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
+    return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">' + body + "</g>"
 
 
 def mouth(p):

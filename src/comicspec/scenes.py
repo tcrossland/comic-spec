@@ -6,6 +6,7 @@ import math
 import html as _html
 from .geometry import INK, sn, cs, f, E, P
 from .lettering import sfx as _sfx
+from .figure import figure as _figure
 
 SW = 620
 GROUND = 425
@@ -16,7 +17,12 @@ PATTERNS = (
     '<pattern id="t2" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"></rect>'
     '<circle cx="2" cy="2" r="1.35" fill="#1E1A16"></circle></pattern>'
     '<pattern id="tn" width="6" height="6" patternUnits="userSpaceOnUse">'
-    '<circle cx="3" cy="3" r="1.1" fill="#1E1A16" fill-opacity=".3"></circle></pattern>')
+    '<circle cx="3" cy="3" r="1.1" fill="#1E1A16" fill-opacity=".3"></circle></pattern>'
+    # line: wobbly — displace every stroke by a little low-frequency noise, like a hand-drawn line
+    '<filter id="wobble" x="-15%" y="-15%" width="130%" height="130%">'
+    '<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="noise"></feTurbulence>'
+    '<feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G">'
+    '</feDisplacementMap></filter>')
 
 
 # ---------------- backgrounds ----------------
@@ -84,7 +90,23 @@ def beach(sun_x=430, horizon=290, shore=365, sky="#F7CF92", glow="#F29A6A", sun=
     return "".join(s)
 
 
-BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, none=lambda: "")
+def office(wall="#E6E2D8", floor="#B9B3A6", print_colors=("#3C6FB0", "#E0453A", "#E8C04A")):
+    """Interview room: plain wall, a window with blinds, a framed abstract print, skirting and floor."""
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
+    s.append(E("rect", x=40, y=110, width=150, height=170, fill="#D6E7F0", stroke=INK, stroke_width=2.2)
+             + "".join(P(f"M40 {y} H190", sw=1.2, stroke="#8C9AA2") for y in range(122, 280, 12))
+             + P("M115 110 V280", sw=1.4))
+    a, b, c = print_colors
+    s.append(E("rect", x=420, y=130, width=120, height=90, fill="#FBF8F0", stroke=INK, stroke_width=2.6)
+             + E("circle", cx=460, cy=168, r=20, fill=a) + E("rect", x=482, y=150, width=40, height=40, fill=b)
+             + P("M432 205 Q470 185 528 205", stroke=c, sw=6))
+    s.append(E("rect", x=-400, y=GROUND - 10, width=SW + 800, height=10, fill="#FBF8F0", stroke=INK, stroke_width=1.6)
+             + E("rect", x=-400, y=GROUND, width=SW + 800, height=300, fill=floor)
+             + P(f"M-400 {GROUND} H{SW + 400}", sw=2.2))
+    return "".join(s)
+
+
+BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, none=lambda: "")
 
 
 # ---------------- props ----------------
@@ -137,5 +159,33 @@ def sfx(text, x, y, size=30, rot=-8, fill="#E0453A"):
     return _sfx(text, x, y, size, rot, fill)
 
 
+def desk(x1=140, x2=480, top=318, color="#8C6A4A"):
+    """A long desk seen from the front: a top slab at `top` and a front panel down to the floor."""
+    return (E("rect", x=f(x1), y=f(top + 10), width=f(x2 - x1), height=f(GROUND - top - 10), fill=color, stroke=INK, stroke_width=2.2)
+            + E("rect", x=f(x1 - 8), y=f(top), width=f(x2 - x1 + 16), height=10, fill="#B08A62", stroke=INK, stroke_width=2.2)
+            + P(f"M{f(x1 + 12)} {f(top + 24)} H{f(x2 - 12)}", stroke="#6B4E34", sw=1.4))
+
+
+def page(x=310, y=300, w=60, h=80, rot=0, figure=None, pencil=False, paper="#FBF8F0"):
+    """A sheet of paper centred on (x, y), turned by `rot` degrees, with a small figure drawn on it from the
+    `figure` dict (any figure keys; it is scaled to fit and stood on the bottom margin). pencil: light
+    construction lines (centre line, head oval, shoulder line) left visible, as in a rough."""
+    top, bottom = y - h / 2, y + h / 2
+    s = [E("rect", x=f(x - w / 2), y=f(top), width=f(w), height=f(h), fill=paper, stroke=INK, stroke_width=1.4)]
+    if pencil:
+        g = dict(stroke="#8E8E9A", sw=.8, opacity=".8")
+        s.append(P(f"M{f(x)} {f(top + 4)} V{f(bottom - 4)}", **g)
+                 + E("ellipse", cx=f(x), cy=f(top + h * .2), rx=f(w * .16), ry=f(h * .12), fill="none",
+                     stroke="#8E8E9A", stroke_width=.8, opacity=".8")
+                 + P(f"M{f(x - w * .3)} {f(top + h * .36)} H{f(x + w * .3)}", **g))
+    if figure:
+        fig = dict(figure)
+        fig.setdefault("x", x)
+        fig["s"] = fig.get("s", 1) * .8 * h / 235
+        fig["ground"] = bottom - h * .05
+        s.append(_figure(**fig))
+    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">' + "".join(s) + "</g>"
+
+
 PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
-             motion=motion, text=text, sfx=sfx)
+             motion=motion, text=text, sfx=sfx, desk=desk, page=page)
