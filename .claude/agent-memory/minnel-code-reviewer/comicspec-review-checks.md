@@ -1,24 +1,26 @@
 ---
 name: comicspec-review-checks
-description: Checks that found real bugs in comicspec renderer reviews: golden compare vs main, string post-processing of SVG, limb stroke pairs, private-cast leaks in docs
+description: Checks that found real bugs in comicspec renderer reviews: golden compare vs main, string post-processing of SVG, limb stroke pairs, lettering asterisks, private-cast leaks in docs
 metadata:
   type: project
 ---
 
 Recurring review checks for the comicspec renderer (first noted 2026-12-04, branch strips/roadmap; re-check the code's shape before trusting a detail).
 
-**"Feature at 0 draws unchanged" claims.** Tests in tests/test_comicspec.py tend to compare new code with new code (`figure(degrade=0) == figure()`), which can't catch drift from main. Verify by `git archive <main-sha>` and the branch into a scratch dir, import each tree's `src/` with `python -I`, and compare `figure(**pose)` over a few hundred random poses plus `to_svg` of the old specs. Suggest a golden fixture.
-**Why:** the tautological test would pass with the 0-path broken.
+**"Feature at 0 draws unchanged" claims.** Verify by `git archive <sha> src` for main and the branch into a scratch dir, import each tree's `src/` with `python -I`, and compare `figure(**pose)` over a few hundred random poses plus `to_svg` of the old specs. On a re-review, also diff the pre-fix commit's tree against the fixed one with the new fixes' inputs excluded (glasses, blank, ground): any other difference is an unintended change. As of 2026-12-04 `tests/fixtures/main-<sha>.json` pins eight poses, three backgrounds and a prop to main; regenerate it from main's tree to confirm it really came from main. Mismatched-eye tuples differ from main by design (main had no pair support).
+**Why:** a test comparing new code with new code passes with the 0-path broken.
 **How to apply:** any new knob on `figure()` or `_drawn`/`_caption` with a neutral value.
 
-**Regex post-processing of SVG strings** (`wobble`, `flatten` in figure.py; `degrade_defs` scanning for `url(#…)`). Limbs are two stacked strokes from `limb()` (outline `w+3.6`, fill `w`); anything that scales stroke widths independently per attribute can make the fill wider than its outline, so the limb loses its ink line. Check outline/fill pairs, and the cigarette pair (4.6/2.8) in `hold`. Also check ids built from user numbers (negative values break `\d+` regexes, leaving an undefined filter reference).
+**Regex post-processing of SVG strings** (`wobble`, `flatten` in figure.py; `degrade_defs` scanning for `url(#…)`). Limbs, skirt legs and the cigarette are two stacked strokes on the same `d` (outline wider, fill on top). Since 2026-12-04 `wobble` varies them as a pair via `_PAIR`; check any new per-attribute width rewrite the same way (find adjacent same-`d` paths, compare widths over random poses and seeds). Ids built from user numbers: degrade is now validated to 0..1 in `checked()` and `spec._drawn`, which is what keeps `\d+` id regexes safe.
 
-**Expression overrides vs `blank`.** `blank: true` and `cutout: back` call `head()` with `eyes="none"`; any rule that rewrites `e` (e.g. degrade forcing "dot") must skip "none" or the cardboard back grows eyes.
+**Expression overrides vs `blank`.** `blank: true` and `cutout: back` call `head()` with `eyes="none"`; any rule that rewrites `e` must skip "none".
 
-**`grounded()` runs before pose changes** made later in `figure()` (degrade drifting legs to rest), so feet leave the ground line. Any new pose mutation in `figure()` must happen before grounding, and `mouth()` must mirror it.
+**Pose mutations vs grounding.** `grounded()` uses `rested()` so feet stay on the ground under degrade. Any new pose mutation in `figure()` must be reflected in `grounded()` and `mouth()`, and cutouts pass `ground=None` to the inner figure call so they aren't placed twice.
 
-**Private cast leaks.** `private/` is gitignored; CLAUDE.md forbids copying private characters into tracked files. Backlog "why now" lines have cited traits of private characters. Check new prose in docs/ and commit messages against tracked `cast/` and `specs/` only: a trait no tracked file has came from private/. Never read private/ to confirm.
+**Lettering asterisks.** `wrap()` treats an odd `*` count on a line as open emphasis (since 2026-12-04), so a lone `*` (grawlix `#@*%!`, footnote `*SEE…`) gets a closing `*` and part of the line turns bold italic. `tspans` also drops the last character of a part that starts with an unpaired `*`. Test lettering changes with a lone asterisk.
 
-**Captions.** `caption_layout` `height` without `fit` caps the box but not the text (overflow); `fit` stops at size 5 silently. `wrap()` can split `*two words*` across lines, leaving literal asterisks.
+**Captions.** `caption_layout` raises ValueError on overflow (and fit bottoming out at size 5). The CLI doesn't catch ValueError, so render errors arrive as tracebacks without the spec's name.
+
+**Private cast leaks.** `private/` is gitignored; CLAUDE.md forbids copying private characters into tracked files. Backlog "why now" lines have cited traits of private characters. Check new prose in docs/ and commit messages against tracked `cast/`, `specs/` and `docs/roadmap.md` only: a trait no tracked file has came from private/. A list of generic objects with no character named passed review; a "why now" citing strips that no tracked file has is worth a Suggestion. Never read private/ to confirm.
 
 Related: [[minnel-dod-record]]
