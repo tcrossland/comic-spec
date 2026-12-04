@@ -11,5 +11,5 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Shared character files in `cast/`, and private characters and strips in a gitignored `private/` folder.
 - Figures can hold a cigarette, stand on a ground line, be drawn in wobbly hand-made line, put a hand in a pocket, have mismatched eyes, and degrade into blobs.
 - Captions can be capped to a height and shrink their text to fit.
-- Beach and office scenes, with desk and page props.
+- Beach, office, airport, bedroom and port scenes, with desk, page, duvet, phone, suitcase and sign props, and a phone figures can hold.
 - Licences: MIT for the code, CC BY 4.0 for the strips.

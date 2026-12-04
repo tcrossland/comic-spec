@@ -106,7 +106,70 @@ def office(wall="#E6E2D8", floor="#B9B3A6", print_colors=("#3C6FB0", "#E0453A", 
     return "".join(s)
 
 
-BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, none=lambda: "")
+def airport(wall="#DDE3E8", floor="#B8BEC4", sky="#BFDDF0", title="SALIDAS · DEPARTURES"):
+    """Departures hall: a long window onto the apron with a plane passing, a departures board, a tiled floor."""
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
+    s.append(E("rect", x=-400, y=70, width=SW + 800, height=220, fill=sky, stroke=INK, stroke_width=2.2)
+             + "".join(P(f"M{x} 70 V290", sw=2.2) for x in range(-280, SW + 400, 130)))
+    s.append(P("M380 150 l120 -14 q14 -1 16 6 l-4 6 l-120 14Z M450 141 l-26 -30 h14 l38 28 M444 150 l-18 26 h12 l30 -24",
+               fill="#F4F1EC", sw=1.8))   # a plane climbing past the window
+    s.append(E("rect", x=40, y=150, width=200, height=110, rx=4, fill="#22262C", stroke=INK, stroke_width=2.4)
+             + E("text", _html.escape(title), x=140, y=170, fill="#F2C84B", font_size=11, text_anchor="middle",
+                 font_family="Bangers, Kalam, cursive", letter_spacing="1")
+             + "".join(E("rect", x=54, y=180 + 14*i, width=w, height=6, fill="#F2C84B", opacity=".85")
+                       + E("rect", x=54 + w + 10, y=180 + 14*i, width=40, height=6, fill="#8FD18A", opacity=".85")
+                       for i, w in enumerate((90, 70, 110, 80, 60))))
+    s.append(E("rect", x=-400, y=GROUND - 40, width=SW + 800, height=340, fill=floor)
+             + "".join(P(f"M{x} {GROUND - 40} L{x + (x - 310)*.6} {GROUND + 120}", stroke="#9AA0A6", sw=1.2)
+                       for x in range(-380, SW + 400, 70))
+             + P(f"M-400 {GROUND - 40} H{SW + 400}", sw=2.2))
+    return "".join(s)
+
+
+def bedroom(night=True, wall=None, bed_x=310, bed_w=260, pillow_y=300):
+    """Bedroom with the bed seen from its foot: a window, a headboard and pillow centred on bed_x, a bedside
+    table with a lamp. Put a `duvet` prop in `over` to tuck a figure in; a figure with its hips about 100 below
+    pillow_y and a strong `tilt` lays its head on the pillow. night: a dark room and a moon in the window."""
+    wall = wall or ("#2E3452" if night else "#F1E6D6")
+    x1, x2 = bed_x - bed_w/2, bed_x + bed_w/2
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
+    s.append(E("rect", x=-10, y=110, width=130, height=150, fill="#1C2340" if night else "#CFE6F2", stroke=INK,
+               stroke_width=2.4) + P("M55 110 V260 M-10 185 H120", sw=2)
+             + (E("circle", cx=88, cy=145, r=14, fill="#F4EBC8") if night else ""))
+    s.append(E("rect", x=-400, y=GROUND - 20, width=SW + 800, height=320, fill="#5A4A3E" if night else "#B08A62")
+             + P(f"M-400 {GROUND - 20} H{SW + 400}", sw=2.2))
+    s.append(E("rect", x=f(x1 - 12), y=f(pillow_y - 70), width=f(bed_w + 24), height=f(GROUND - pillow_y + 50), rx=14,
+               fill="#6B4A3A" if night else "#9A6A4A", stroke=INK, stroke_width=2.4))
+    s.append(E("ellipse", cx=f(bed_x), cy=f(pillow_y), rx=f(bed_w*.32), ry=24, fill="#C9CEDF" if night else "#FBF8F0",
+               stroke=INK, stroke_width=2.2))
+    tx = x2 + 30
+    s.append(E("rect", x=f(tx), y=330, width=70, height=GROUND - 330, fill="#7A5A44", stroke=INK, stroke_width=2.2)
+             + P(f"M{f(tx + 35)} 330 V300", sw=2.4)
+             + P(f"M{f(tx + 18)} 300 h34 l-8 -26 h-18Z", fill="#E8C07A" if night else "#F4E1B8", sw=2))
+    return "".join(s)
+
+
+def port(horizon=250, quay_y=345, sky="#9CC8E4", sea="#3F7FA6", quay="#A39B92"):
+    """Harbour seen from the quay: sky, a far headland with a lighthouse, sea, and the quay's stone edge with
+    bollards in the foreground (figures stand on it at the usual ground)."""
+    s = [E("rect", x=-400, y=-200, width=SW + 800, height=horizon + 200, fill=sky)]
+    s.append(P(f"M-400 {horizon} L-60 {horizon - 30} L120 {horizon - 18} L260 {horizon} Z", fill="#7E9A7A", sw=1.8)
+             + E("rect", x=60, y=horizon - 66, width=12, height=42, fill="#F4F1EC", stroke=INK, stroke_width=1.6)
+             + P(f"M60 {horizon - 54} h12 M60 {horizon - 40} h12", stroke="#E0453A", sw=4))
+    s.append(E("rect", x=-400, y=horizon, width=SW + 800, height=quay_y - horizon, fill=sea)
+             + P(f"M-400 {horizon} H{SW + 400}", sw=2)
+             + "".join(P(f"M{x} {y} q10 -5 20 0 q10 5 20 0", stroke="#D8EAF2", sw=1.6)
+                       for x, y in ((40, 280), (260, 300), (480, 275), (640, 315), (120, 325))))
+    s.append(E("rect", x=-400, y=quay_y, width=SW + 800, height=400, fill=quay)
+             + P(f"M-400 {quay_y} H{SW + 400}", sw=2.6)
+             + P(f"M-400 {quay_y + 8} H{SW + 400}", stroke="#8A827A", sw=1.4)
+             + "".join(E("rect", x=x - 9, y=quay_y + 2, width=18, height=22, rx=5, fill="#3A3E48", stroke=INK,
+                         stroke_width=2) for x in (60, 560)))
+    return "".join(s)
+
+
+BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
+                   bedroom=bedroom, port=port, none=lambda: "")
 
 
 # ---------------- props ----------------
@@ -187,5 +250,52 @@ def page(x=310, y=300, w=60, h=80, rot=0, figure=None, pencil=False, paper="#FBF
     return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">' + "".join(s) + "</g>"
 
 
+def duvet(x=310, w=280, top=318, color="#E8B4C8", hem="#F4F1EC"):
+    """A duvet over a bed seen from its foot: a soft mound from `top` down past the floor, with a turned-down hem.
+    In `over`, it tucks in a figure drawn in the bed."""
+    x1, x2 = x - w/2, x + w/2
+    return (P(f"M{f(x1)} {GROUND + 60} L{f(x1)} {f(top + 18)} Q{f(x1)} {f(top)} {f(x1 + 30)} {f(top)} "
+              f"Q{f(x)} {f(top - 10)} {f(x2 - 30)} {f(top)} Q{f(x2)} {f(top)} {f(x2)} {f(top + 18)} L{f(x2)} {GROUND + 60}Z",
+              fill=color, sw=2.4)
+            + P(f"M{f(x1 + 2)} {f(top + 16)} Q{f(x)} {f(top + 6)} {f(x2 - 2)} {f(top + 16)}", stroke=hem, sw=7)
+            + P(f"M{f(x - w*.2)} {f(top + 50)} q20 30 0 70 M{f(x + w*.25)} {f(top + 40)} q-16 40 4 80", sw=1.4, opacity=".5"))
+
+
+def phone(x=310, y=330, glow=False, rot=0):
+    """A phone lying on a surface, seen side-on; glow: the screen is lit and it buzzes."""
+    s = E("rect", x=f(x - 12), y=f(y - 4), width=24, height=5, rx=2, fill="#22262C", stroke=INK, stroke_width=1.4)
+    if glow:
+        s = (E("ellipse", cx=f(x), cy=f(y - 8), rx=22, ry=10, fill="#9FD3F0", opacity=".35") + s
+             + "".join(P(f"M{f(x + d*18)} {f(y - 10)} q{d*4} -4 0 -9", sw=1.6) for d in (-1, 1)))
+    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">{s}</g>'
+
+
+def suitcase(x=310, color="#3C6FB0", handle=True):
+    """A wheeled suitcase standing on the ground at x, its handle pulled up when `handle` is true."""
+    top = GROUND - 56
+    s = (E("rect", x=f(x - 18), y=top, width=36, height=50, rx=5, fill=color, stroke=INK, stroke_width=2.2)
+         + P(f"M{f(x - 8)} {top + 6} V{top + 44} M{f(x + 8)} {top + 6} V{top + 44}", sw=1.4, opacity=".6")
+         + "".join(E("circle", cx=f(x + d), cy=GROUND - 3, r=3.5, fill=INK) for d in (-11, 11)))
+    if handle:
+        s = P(f"M{f(x - 6)} {top} V{top - 34} H{f(x + 6)} V{top}", sw=2.6) + s
+    return s
+
+
+def sign(x=310, y=250, lines=("SIGN",), w=130, h=None, post=True, color="#F4F1EC", ink=INK, size=13):
+    """A sign board centred on (x, y) with one or more lines of text, on a post down to the ground. The board
+    widens past `w` to fit its longest line."""
+    lines = [lines] if isinstance(lines, str) else list(lines)
+    w = max(w, 20 + size*.62*max(len(l) for l in lines))   # never narrower than its longest line
+    h = h or 14 + size*1.25*len(lines)
+    s = P(f"M{f(x)} {f(y + h/2)} V{GROUND}", sw=5) if post else ""
+    s += E("rect", x=f(x - w/2), y=f(y - h/2), width=f(w), height=f(h), rx=4, fill=color, stroke=INK, stroke_width=2.4)
+    top = y - size*1.25*len(lines)/2
+    s += "".join(E("text", _html.escape(l), x=f(x), y=f(top + size*(1.25*i + 1)), fill=ink, font_size=size,
+                   text_anchor="middle", font_family="Bangers, Kalam, cursive", letter_spacing="1")
+                 for i, l in enumerate(lines))
+    return s
+
+
 PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
-             motion=motion, text=text, sfx=sfx, desk=desk, page=page)
+             motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
+             suitcase=suitcase, sign=sign)

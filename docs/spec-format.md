@@ -65,7 +65,7 @@ cast:
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, or a pair `[left, right]` | `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them |
 | `brows` | `neutral`, `up`, `angry`, `worried` | |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown` | |
-| `hold` | `[mug, A]`, `[glass, B]`, `[cigarette, A]`, `null` | object in hand A or B; a cigarette points the way the figure faces, with smoke rising off it |
+| `hold` | `[mug, A]`, `[glass, B]`, `[cigarette, A]`, `[phone, B]`, `null` | object in hand A or B; a cigarette points the way the figure faces, with smoke rising off it; a phone is held upright with its screen lit |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
@@ -110,6 +110,9 @@ captions:
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
 - `office`: `wall`, `floor`, `print_colors` (interview room: window with blinds, a framed abstract print)
+- `airport`: `wall`, `floor`, `sky`, `title` (departures hall: a long window with a plane passing, a departures board headed `title`)
+- `bedroom`: `night`, `wall`, `bed_x`, `bed_w`, `pillow_y` (the bed seen from its foot, with a bedside table and lamp; `night: true` darkens the room and puts a moon in the window. Lay a figure's head on the pillow with its `y` and `tilt`, and tuck it in with a `duvet` in `over`)
+- `port`: `horizon`, `quay_y`, `sky`, `sea`, `quay` (a quay with bollards, open sea and a headland with a lighthouse)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -124,6 +127,10 @@ captions:
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
 - `page`: `x`, `y`, `w`, `h`, `rot`, `figure`, `pencil`, `paper`. A sheet centred on (`x`, `y`), turned by `rot`. `figure` is a dict of figure keys drawn on the sheet, scaled to fit and standing on its bottom margin; `pencil: true` leaves light construction lines visible
+- `duvet`: `x`, `w`, `top`, `color`, `hem` (a mound from `top` down past the floor; in `over`, it tucks in a figure in the bed)
+- `phone`: `x`, `y`, `glow`, `rot` (lying on a surface; `glow: true` lights the screen and adds buzz marks)
+- `suitcase`: `x`, `color`, `handle` (wheeled, standing on the ground, handle pulled up unless `handle: false`)
+- `sign`: `x`, `y`, `lines`, `w`, `h`, `post`, `color`, `ink`, `size` (a board centred on (`x`, `y`) on a post to the ground; it widens past `w` to fit its longest line)
 
 Any background or prop given as a mapping takes `degrade` (0 to 1) as well: it blurs and washes out, as a copy of a copy would.
 

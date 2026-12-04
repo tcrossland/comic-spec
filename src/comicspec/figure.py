@@ -313,6 +313,9 @@ def figure(**kw):
             hold = (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
                     + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
                     + P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6"))
+        if kind == "phone":  # upright in the hand, screen lit
+            hold = (E("rect", x=f(hx2-5), y=f(hy2-19), width=10, height=17, rx=2, fill="#22262C", stroke=lc, stroke_width=1.4)
+                    + E("rect", x=f(hx2-3.2), y=f(hy2-17), width=6.4, height=12, rx=1, fill="#9FD3F0"))
         if kind == "glass": hold = P(f"M{f(hx2-6)} {f(hy2-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6) + P(f"M{f(hx2-4)} {f(hy2-14)} h8", stroke="#D9A62B", sw=4, opacity=".7")
     upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + far_arms + torso + neck + hd_g + hd + "</g>" + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'

@@ -422,3 +422,44 @@ def test_a_lone_asterisk_is_literal(text, maxc):
 
 def test_emphasis_after_punctuation_survives_a_line_break():
     assert wrap("IT'S JUST A BIT...*VERY HUMAN*.", 16) == ["IT'S JUST A", "BIT...*VERY*", "*HUMAN*."]
+
+
+@pytest.mark.parametrize("name, kw", [("airport", {}), ("bedroom", {}), ("bedroom", {"night": False}), ("port", {})])
+def test_new_backgrounds_render(name, kw):
+    from comicspec.scenes import BACKGROUNDS
+    ET.fromstring(f"<svg>{BACKGROUNDS[name](**kw)}</svg>")
+
+
+def test_bedroom_night_and_day_differ():
+    from comicspec.scenes import BACKGROUNDS
+    assert BACKGROUNDS["bedroom"](night=True) != BACKGROUNDS["bedroom"](night=False)
+
+
+@pytest.mark.parametrize("name, kw", [("duvet", {}), ("phone", {"glow": True}), ("suitcase", {"handle": False}),
+                                      ("sign", {"lines": ["A & B", "2027"]})])
+def test_new_props_render(name, kw):
+    from comicspec.scenes import PROPS
+    ET.fromstring(f"<svg>{PROPS[name](**kw)}</svg>")
+
+
+def test_sign_widens_to_its_longest_line():
+    from comicspec.scenes import PROPS
+    board = lambda svg: next(r for r in ET.fromstring(f"<svg>{svg}</svg>").iter("rect"))
+    assert float(board(PROPS["sign"](lines=["HI"], w=100)).get("width")) == 100
+    assert float(board(PROPS["sign"](lines=["A MUCH LONGER LINE OF TEXT"], w=100)).get("width")) > 150
+
+
+def test_suitcase_stands_on_the_ground():
+    from comicspec.scenes import PROPS, GROUND
+    wheels = [e for e in ET.fromstring(f"<svg>{PROPS['suitcase']()}</svg>").iter("circle")]
+    assert all(float(c.get("cy")) + float(c.get("r")) == pytest.approx(GROUND, abs=1) for c in wheels)
+
+
+@pytest.mark.parametrize("which", ["A", "B"])
+def test_a_phone_is_held_in_the_named_hand(which):
+    pose = dict(yaw=0, armA=(60, 60), armB=(-30, 0))  # arm A ends right of arm B
+    hands = sorted(float(c.get("cx")) for c in ET.fromstring(f"<svg>{figure(**pose)}</svg>").iter("circle")
+                   if c.get("r") == "5.5")
+    held = ET.fromstring(f"<svg>{figure(**pose, hold=('phone', which))}</svg>")
+    screen = next(r for r in held.iter("rect") if r.get("fill") == "#9FD3F0")
+    assert abs(float(screen.get("x")) + 3.2 - (hands[-1] if which == "A" else hands[0])) < 1
