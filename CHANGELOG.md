@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- Props for computing: `quantum`, a quantum computer's cryostat of gold plates; `qubit`, a sphere with its state as an arrow; `chain`, a blockchain whose blocks carry each other's hashes, with `broken` to snap a link; `padlock`, whole or `broken`; `keyboard`, the held keyboard laid on a desk; and `screen`, a monitor showing `code`, a `chart` that trends `up` or `down`, an `alert`, a `blueprint` or `dials`.
 - A `datacentre` background: rows of racks with status lights down a cold aisle, with `vault: closed` or `open` for a vault door in the end wall, open on an empty vault; `view: outside` for the hall from its car park at night; and `miasma` for a dark smoke seeping from the racks, or from the roof and the loading bay outside.
 - Alba, a guitar teacher in a music shop who speaks Spanish, in the shared cast, with her character sheet in `examples/cast/`.
 - Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.

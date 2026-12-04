@@ -1392,3 +1392,126 @@ def test_a_strip_in_the_datacentre_renders():
                         "figures": [{"kind": "cephalopod", "x": 380, "y": 330}]},
                        {"camera": [310, 230, 2], "background": {"type": "datacentre", "view": "outside", "miasma": .4}}]}
     ET.fromstring(to_svg(spec))
+
+
+# ---------------- quantum and blockchain props ----------------
+def _prop(name, **kw):
+    from comicspec.spec import _props
+    return _props([{"type": name, **kw}])
+
+
+@pytest.mark.parametrize("name, kw", [("quantum", {}), ("quantum", {"plates": 2, "glow": False}), ("qubit", {}),
+                                      ("chain", {}), ("chain", {"blocks": 1}), ("chain", {"broken": 3}),
+                                      ("padlock", {}), ("padlock", {"broken": True}), ("keyboard", {}),
+                                      ("screen", {})])
+def test_stage_four_props_render(name, kw):
+    ET.fromstring(f"<svg>{_prop(name, **kw)}</svg>")
+
+
+@pytest.mark.parametrize("plates", [2, 5, 7])
+def test_the_cryostat_hangs_as_many_plates_as_asked(plates):
+    from comicspec.scenes import GOLD
+    assert len(re.findall(f'<ellipse [^>]*fill="{GOLD}"', _prop("quantum", plates=plates))) == plates
+
+
+def test_the_cryostat_glows_only_when_asked():
+    assert "#BFE6FF" in _prop("quantum") and "#BFE6FF" not in _prop("quantum", glow=False)
+
+
+@pytest.mark.parametrize("bad", [1, 8, 2.5, True, "five"])
+def test_a_cryostat_with_a_bad_number_of_plates_is_refused(bad):
+    with pytest.raises(ValueError, match="plates must be a whole number from 2 to 7"):
+        _prop("quantum", plates=bad)
+
+
+def _arrow_tip(svg, color="#4F7FD9"):
+    m = re.search(rf'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)" fill="none" stroke="{color}"', svg)
+    return float(m[3]) - float(m[1]), float(m[4]) - float(m[2])
+
+
+@pytest.mark.parametrize("theta, phi, sx, sy", [(0, 0, 0, -1), (180, 0, 0, 1), (90, 0, 1, 0), (90, 180, -1, 0)])
+def test_a_qubits_arrow_points_where_its_angles_say(theta, phi, sx, sy):
+    dx, dy = _arrow_tip(_prop("qubit", x=100, y=100, r=30, theta=theta, phi=phi))
+    assert (dx, dy) == (pytest.approx(30*sx, abs=.1), pytest.approx(30*sy, abs=.1))
+
+
+def _blocks(svg):
+    return re.findall(r'<rect x="([-\d.]+)" [^>]*fill="#F4F1EC"', svg)
+
+
+def _chips(svg):
+    from comicspec.scenes import HASHES
+    return re.findall(rf'<rect x="([-\d.]+)" [^>]*fill="({"|".join(HASHES)})"', svg)
+
+
+@pytest.mark.parametrize("blocks", [1, 4, 7])
+def test_each_block_carries_the_hash_of_the_one_before(blocks):
+    svg = _prop("chain", blocks=blocks)
+    assert len(_blocks(svg)) == blocks
+    chips = [c for _, c in _chips(svg)]   # own, then (from the second block) the previous block's
+    own, prev = chips[0::2][:1] + chips[1::2], chips[2::2]
+    assert len(chips) == 2*blocks - 1 and prev == own[:-1]
+
+
+def test_a_broken_chain_snaps_only_the_link_named():
+    whole, broken = _prop("chain", blocks=4), _prop("chain", blocks=4, broken=2)
+    link = re.compile(r'<ellipse [^>]*fill="none" stroke="#8A929C"')
+    assert len(link.findall(whole)) == 3 and len(link.findall(broken)) == 2
+    assert _blocks(whole) == _blocks(broken) and _chips(whole) == _chips(broken)   # the blocks' hashes still match
+
+
+@pytest.mark.parametrize("kw, msg", [({"blocks": 0}, "blocks must be from 1 to 7"), ({"blocks": 8}, "from 1 to 7"),
+                                     ({"blocks": 3, "broken": 3}, "from 1 to 2, or 0"), ({"broken": -1}, "or 0"),
+                                     ({"blocks": 2.5}, "whole number"), ({"broken": True}, "whole number")])
+def test_a_chain_with_bad_counts_is_refused(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        _prop("chain", **kw)
+
+
+def test_a_broken_padlock_springs_its_shackle_and_tilts():
+    whole, broken = _prop("padlock"), _prop("padlock", broken=True)
+    assert "M-14 -34 V-48 A14 14 0 0 1 14 -48 V-34" in whole and "rotate" not in whole
+    assert "M-14 -34 V-48 A14" not in broken and "rotate(8 0 0)" in broken
+
+
+def test_the_desk_keyboard_is_the_one_figures_hold():
+    from comicspec.held import keyboard as held
+    from comicspec.scenes import INK
+    assert held(-17, 6, 1, INK, None) in _prop("keyboard")
+
+
+SHOW_MARKS = {"code": "#1E2430", "chart": "#D5DCE3", "alert": "#F7D9D5", "blueprint": "#1F4E8C", "dials": "#22303C"}
+
+
+@pytest.mark.parametrize("show", sorted(SHOW_MARKS))
+def test_each_screen_shows_its_own_picture_on_the_monitor(show):
+    from comicspec.ai import _device
+    from comicspec.scenes import INK
+    svg = _prop("screen", show=show)
+    assert _device("monitor", INK) in svg and SHOW_MARKS[show] in svg
+    assert all(m not in svg for k, m in SHOW_MARKS.items() if k != show)
+
+
+def test_a_chart_trends_up_in_green_or_down_in_red():
+    def line(svg):
+        m = re.search(r'd="M([-\d.]+) ([-\d.]+) (L[-\d. L]+)" fill="none" stroke="(#2E9E5B|#D6453A)"', svg)
+        return float(m[2]), float(m[3].split()[-1]), m[4]
+    y0, y1, up = line(_prop("screen", show="chart"))
+    assert _prop("screen", show="chart") == _prop("screen", show="chart", trend="up")
+    assert y1 < y0 and up == "#2E9E5B"
+    y0, y1, down = line(_prop("screen", show="chart", trend="down"))
+    assert y1 > y0 and down == "#D6453A"
+
+
+@pytest.mark.parametrize("kw, msg", [({"show": "film"}, "show must be one of code, chart, alert, blueprint, dials"),
+                                     ({"show": None}, "show must be one of"),
+                                     ({"show": "chart", "trend": "sideways"}, "trend must be up or down"),
+                                     ({"show": "code", "trend": "up"}, "trend goes with show: chart, not show: code")])
+def test_a_screen_with_a_bad_show_or_trend_is_refused(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        _prop("screen", **kw)
+
+
+def test_an_unknown_prop_key_is_refused():
+    with pytest.raises(TypeError, match="ai"):
+        _prop("screen", ai="claudia")

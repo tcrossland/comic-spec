@@ -4,7 +4,9 @@ Add a background or prop by writing a function and registering it in BACKGROUNDS
 All functions take keyword arguments straight from the spec."""
 import math
 import html as _html
-from .geometry import INK, sn, cs, f, E, P
+from .ai import _device
+from .geometry import INK, sn, cs, f, E, P, poly
+from .held import keyboard as _held_keyboard
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
 
@@ -526,6 +528,216 @@ def sign(x=310, y=250, lines=("SIGN",), w=130, h=None, post=True, color="#F4F1EC
     return s
 
 
+GOLD, GOLD_LIT, GOLD_DARK, COPPER = "#D4A23A", "#F2CF6A", "#A87A22", "#C7803A"
+
+
+def quantum(x=310, y=60, plates=5, glow=True):
+    """A quantum computer's cryostat with its can off: stacked gold plates hung from a frame at `y`, narrowing
+    downwards, joined by rods and coiled cables, with the chip at the bottom; `glow` lights it with the cold."""
+    if not isinstance(plates, int) or isinstance(plates, bool) or not 2 <= plates <= 7:
+        raise ValueError(f"quantum: plates must be a whole number from 2 to 7, not {plates!r}")
+    gap, s = 44, []
+    radii = [74 - 10*i for i in range(plates)]
+    ys = [y + 20 + gap*i for i in range(plates)]
+    s.append(E("rect", x=f(x - 96), y=f(y - 10), width=192, height=12, rx=2, fill="#5A6270", stroke=INK,
+               stroke_width=2)
+             + "".join(P(f"M{f(x + k)} {f(y + 2)} V{f(ys[0])}", stroke="#8A929C", sw=3) for k in (-50, 50)))
+    for i in range(plates - 1):   # rods and coiled cables between each plate and the next
+        r0, r1, y0, y1 = radii[i], radii[i + 1], ys[i], ys[i + 1]
+        s.append("".join(P(f"M{f(x + k*r0*.6)} {f(y0)} L{f(x + k*r1*.6)} {f(y1)}", stroke=GOLD_DARK, sw=2.4)
+                         for k in (-1, 1)))
+        for k in (-1, 1):
+            cx = x + k*r1*.25
+            d = f"M{f(cx)} {f(y0 + 4)}" + "".join(f" q{f(k*7)} 4 0 8" if j % 2 == 0 else f" q{f(-k*7)} 4 0 8"
+                                                 for j in range(int((y1 - y0 - 8)/8)))
+            s.append(P(d, stroke=COPPER, sw=1.8))
+    for r, py in zip(radii, ys):   # each plate: a gold disc seen a little from below
+        s.append(P(f"M{f(x - r)} {f(py)} V{f(py + 7)} A{f(r)} {f(r*.18)} 0 0 0 {f(x + r)} {f(py + 7)} V{f(py)}Z",
+                   fill=GOLD_DARK, sw=2)
+                 + E("ellipse", cx=f(x), cy=f(py), rx=f(r), ry=f(r*.18), fill=GOLD, stroke=INK, stroke_width=2)
+                 + P(f"M{f(x - r*.7)} {f(py - r*.08)} A{f(r*.7)} {f(r*.1)} 0 0 1 {f(x + r*.2)} {f(py - r*.15)}",
+                     stroke=GOLD_LIT, sw=2))
+    cy = ys[-1] + 10   # the mixing chamber, and the chip under it
+    out = (E("rect", x=f(x - 12), y=f(cy), width=24, height=26, rx=3, fill=GOLD, stroke=INK, stroke_width=2)
+           + E("rect", x=f(x - 9), y=f(cy + 28), width=18, height=6, fill="#3A404A", stroke=INK, stroke_width=1.6))
+    if glow:
+        out = E("ellipse", cx=f(x), cy=f(cy + 24), rx=34, ry=20, fill="#BFE6FF", opacity=".45") + out
+    return "".join(s) + out
+
+
+def qubit(x=310, y=200, r=30, theta=45, phi=30, color="#4F7FD9"):
+    """A qubit drawn as a sphere with its state as an arrow: `theta` degrees down from the top (0 is one pole,
+    180 the other), `phi` degrees round the equator."""
+    ex, ey = r*sn(theta)*cs(phi), -r*cs(theta) + .3*r*sn(theta)*sn(phi)
+    tx, ty = x + ex, y + ey
+    ang = math.atan2(ey, ex)
+    head = [(tx, ty), (tx - 9*math.cos(ang - .45), ty - 9*math.sin(ang - .45)),
+            (tx - 9*math.cos(ang + .45), ty - 9*math.sin(ang + .45))]
+    return (E("circle", cx=f(x), cy=f(y), r=f(r), fill="#F4F7FB", stroke=INK, stroke_width=2)
+            + P(f"M{f(x - r)} {f(y)} A{f(r)} {f(.3*r)} 0 0 1 {f(x + r)} {f(y)}", stroke="#9AA3AE", sw=1.2,
+                stroke_dasharray="3 3")
+            + P(f"M{f(x - r)} {f(y)} A{f(r)} {f(.3*r)} 0 0 0 {f(x + r)} {f(y)}", stroke="#6F7782", sw=1.4)
+            + P(f"M{f(x)} {f(y - r)} V{f(y + r)}", stroke="#9AA3AE", sw=1.2)
+            + (P(f"M{f(x)} {f(y)} L{f(tx)} {f(ty)}", stroke=color, sw=3) if math.hypot(ex, ey) > 9 else "")
+            + P(poly(head), fill=color, stroke=color, sw=1.4)
+            + E("circle", cx=f(x), cy=f(y), r=2.4, fill=INK))
+
+
+HASHES = ("#E0453A", "#F2B544", "#5BE37D", "#5AA8F0", "#B57AE0", "#F28FB0", "#5ECFC4")
+
+
+def chain(x=310, y=200, blocks=4, w=64, broken=0):
+    """A blockchain: `blocks` blocks in a row centred on x, each carrying the hash of the block before it (a
+    coloured tab matching its neighbour's) and joined by a chain link; `broken: n` snaps the link after block n."""
+    for k, v in (("blocks", blocks), ("broken", broken)):
+        if not isinstance(v, int) or isinstance(v, bool):
+            raise ValueError(f"chain: {k} must be a whole number, not {v!r}")
+    if not 1 <= blocks <= 7:
+        raise ValueError(f"chain: blocks must be from 1 to 7, not {blocks}")
+    if not 0 <= broken < blocks:
+        raise ValueError(f"chain: broken must name a link between two blocks, from 1 to {blocks - 1}, or 0 for none,"
+                         f" not {broken}")
+    gap, h = w*.55, w*.8
+    x0 = x - (blocks*w + (blocks - 1)*gap)/2
+    s = []
+    for i in range(blocks - 1):   # the links first, so the blocks sit over their ends
+        a, b = x0 + i*(w + gap) + w, x0 + (i + 1)*(w + gap)
+        if broken == i + 1:
+            s.append(P(f"M{f(a - 4)} {f(y)} h{f(gap*.32)} m{f(-gap*.1)} -6 l5 6 l-5 6", stroke="#8A929C", sw=3.4)
+                     + P(f"M{f(b + 4)} {f(y + 3)} h{f(-gap*.32)} m{f(gap*.1)} -6 l-5 6 l5 6", stroke="#8A929C",
+                         sw=3.4)
+                     + P(f"M{f((a + b)/2 - 3)} {f(y - 14)} l3 6 l3 -6 M{f((a + b)/2)} {f(y + 9)} v7", sw=1.6))
+        else:
+            s.append(E("ellipse", cx=f((a + b)/2 - gap*.18), cy=f(y), rx=f(gap*.36), ry=7, fill="none",
+                       stroke="#8A929C", stroke_width=3.4)
+                     + E("ellipse", cx=f((a + b)/2 + gap*.18), cy=f(y), rx=f(gap*.36), ry=7, fill="none",
+                         stroke="#6F7782", stroke_width=3.4))
+    for i in range(blocks):
+        bx = x0 + i*(w + gap)
+        s.append(E("rect", x=f(bx), y=f(y - h/2), width=f(w), height=f(h), rx=5, fill="#F4F1EC", stroke=INK,
+                   stroke_width=2.2)
+                 + P(f"M{f(bx + 8)} {f(y - h/2 + 10)} h{f(w*.35)}", stroke=INK, sw=2.4)   # its header
+                 + "".join(P(f"M{f(bx + 8)} {f(y - h/2 + 20 + 7*k)} h{f(w*(.75 - .12*(k % 2)))}", stroke="#9AA3AE",
+                             sw=1.6) for k in range(int((h - 30)/7))))
+        own = E("rect", x=f(bx + w - 12), y=f(y + h/2 - 14), width=9, height=9, rx=1.5,
+                fill=HASHES[i % len(HASHES)], stroke=INK, stroke_width=1.4)
+        prev = E("rect", x=f(bx + 3), y=f(y + h/2 - 14), width=9, height=9, rx=1.5,
+                 fill=HASHES[(i - 1) % len(HASHES)], stroke=INK, stroke_width=1.4) if i else ""
+        s.append(own + prev)
+    return "".join(s)
+
+
+def padlock(x=310, y=300, s=1, broken=False, color="#D4A23A"):
+    """A padlock standing with its base at (x, y); `broken` snaps the shackle and springs one side free."""
+    body = (E("rect", x=-22, y=-34, width=44, height=34, rx=5, fill=color, stroke=INK, stroke_width=2.4)
+            + E("circle", cx=0, cy=-20, r=4.5, fill=INK) + P("M0 -18 V-9", stroke=INK, sw=4)
+            + P("M-17 -29 h12", stroke="#FBF0C8", sw=2.4))
+    if broken:
+        shackle = (P("M-14 -34 V-50 A14 14 0 0 1 -4 -63", stroke="#9AA3AE", sw=6)
+                   + P("M8 -68 A14 14 0 0 1 22 -54 V-44", stroke="#9AA3AE", sw=6)
+                   + P("M-2 -72 l3 6 l-4 3 l3 6 M18 -40 l6 4 M20 -34 l8 -1", sw=1.6))
+        body = f'<g transform="rotate(8 0 0)">{body}</g>'
+    else:
+        shackle = P("M-14 -34 V-48 A14 14 0 0 1 14 -48 V-34", stroke="#9AA3AE", sw=6)
+    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{shackle}{body}</g>'
+
+
+def keyboard(x=310, y=318, s=2):
+    """A keyboard lying on a desk with its back edge at `y`: the keyboard figures hold, so a cephalopod's free arm
+    can type on one it isn't holding."""
+    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>'
+
+
+SHOWS = ("code", "chart", "alert", "blueprint", "dials")
+TRENDS = ("up", "down")
+
+
+def screen(x=310, y=318, s=1, show="code", trend=None):
+    """A monitor standing on a surface at (x, y), showing `code`, a `chart` (`trend: up` or `down`), an `alert`,
+    a `blueprint` or `dials`. Not the figure key `screen:`, which puts an AI on a held phone."""
+    if not isinstance(show, str) or show not in SHOWS:
+        raise ValueError(f"screen: show must be one of {', '.join(SHOWS)}, not {show!r}")
+    if trend is not None and show != "chart":
+        raise ValueError(f"screen: trend goes with show: chart, not show: {show}")
+    trend = "up" if trend is None else trend
+    if not isinstance(trend, str) or trend not in TRENDS:
+        raise ValueError(f"screen: trend must be up or down, not {trend!r}")
+    x0, y0, w, h = -70, -144, 140, 102   # the screen inside the monitor's bezel
+    inner = _SHOWS[show](x0, y0, w, h, trend)
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
+            f'{inner}</g>')
+
+
+def _code(x0, y0, w, h, trend):
+    colours = ("#8AB4F8", "#F2B544", "#7FD1B9", "#E06C75", "#C9D1D9")
+    rows = ((0, .5), (1, .35), (1, .6), (2, .45), (2, .3), (1, .55), (0, .25), (0, .6), (1, .4), (1, .5))
+    out = E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#1E2430")
+    for i, (ind, ln) in enumerate(rows):
+        yy, xx = y0 + 10 + 9*i, x0 + 8 + 10*ind
+        out += P(f"M{f(xx)} {f(yy)} h{f(w*ln*.45)}", stroke=colours[i % 5], sw=3)
+        out += P(f"M{f(xx + w*ln*.45 + 5)} {f(yy)} h{f(w*ln*.4)}", stroke=colours[(i + 2) % 5], sw=3)
+    return out
+
+
+def _chart(x0, y0, w, h, trend):
+    up = trend == "up"
+    colour = "#2E9E5B" if up else "#D6453A"
+    ys = (.75, .7, .78, .6, .64, .48, .52, .34, .38, .2) if up else (.2, .28, .22, .4, .36, .52, .46, .66, .62, .8)
+    pts = [(x0 + 12 + (w - 24)*i/(len(ys) - 1), y0 + h*v) for i, v in enumerate(ys)]
+    ex, ey = pts[-1]
+    sign = -1 if up else 1
+    return (P(f"M{x0 + 10} {y0 + 8} V{y0 + h - 8} H{x0 + w - 6}", stroke="#6F7782", sw=1.6)
+            + "".join(P(f"M{x0 + 10} {f(y0 + h*k)} H{x0 + w - 6}", stroke="#D5DCE3", sw=1) for k in (.3, .55))
+            + P("M" + " L".join(f"{f(px)} {f(py)}" for px, py in pts), stroke=colour, sw=3)
+            + P(f"M{f(ex - 8)} {f(ey - sign*2)} L{f(ex + 2)} {f(ey + sign*6)} L{f(ex - 2)} {f(ey - sign*6)}Z",
+                fill=colour, stroke=colour, sw=1.4))
+
+
+def _alert(x0, y0, w, h, trend):
+    cx, cy = x0 + w/2, y0 + h/2 - 4
+    return (E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#F7D9D5")
+            + E("rect", x=x0, y=y0, width=w, height=14, fill="#D6453A")
+            + P(f"M{f(cx)} {f(cy - 26)} L{f(cx + 30)} {f(cy + 24)} L{f(cx - 30)} {f(cy + 24)}Z", fill="#F2B544",
+                stroke=INK, sw=2.4)
+            + P(f"M{f(cx)} {f(cy - 10)} V{f(cy + 8)}", sw=4.4) + E("circle", cx=f(cx), cy=f(cy + 16), r=2.6, fill=INK)
+            + P(f"M{f(x0 + 30)} {f(y0 + h - 10)} h{f(w - 60)}", stroke="#D6453A", sw=3))
+
+
+def _blueprint(x0, y0, w, h, trend):
+    grid = "".join(P(f"M{f(x0 + gx)} {y0} V{y0 + h}", stroke="#3B6CB0", sw=.8) for gx in range(10, w, 10))
+    grid += "".join(P(f"M{x0} {f(y0 + gy)} H{x0 + w}", stroke="#3B6CB0", sw=.8) for gy in range(10, h, 10))
+    cx, cy = x0 + w*.42, y0 + h*.5
+    line = dict(stroke="#EAF4FB", sw=1.8)
+    return (E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#1F4E8C") + grid
+            + E("circle", cx=f(cx), cy=f(cy), r=22, fill="none", stroke="#EAF4FB", stroke_width=1.8)
+            + E("circle", cx=f(cx), cy=f(cy), r=8, fill="none", stroke="#EAF4FB", stroke_width=1.8)
+            + P(f"M{f(cx + 22)} {f(cy - 12)} h30 v24 h-30", **line)
+            + P(f"M{f(cx - 22)} {f(cy + 32)} h44 M{f(cx - 22)} {f(cy + 28)} v8 M{f(cx + 22)} {f(cy + 28)} v8",
+                stroke="#EAF4FB", sw=1.2)
+            + P(f"M{f(cx + 60)} {f(cy - 12)} v24 M{f(cx + 56)} {f(cy - 12)} h8 M{f(cx + 56)} {f(cy + 12)} h8",
+                stroke="#EAF4FB", sw=1.2))
+
+
+def _dials(x0, y0, w, h, trend):
+    out = E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#22303C")
+    for i, needle in enumerate((-50, 20, 65)):
+        cx, cy = x0 + 26 + 44*i, y0 + 40
+        out += (E("circle", cx=f(cx), cy=f(cy), r=18, fill="#EAF4FB", stroke="#6F7782", stroke_width=1.6)
+                + P(f"M{f(cx - 14)} {f(cy + 4)} A14 14 0 0 1 {f(cx + 14)} {f(cy + 4)}", stroke="#2E9E5B", sw=3)
+                + P(f"M{f(cx)} {f(cy)} L{f(cx + 14*sn(needle))} {f(cy - 14*cs(needle))}", stroke="#D6453A", sw=2)
+                + E("circle", cx=f(cx), cy=f(cy), r=2.2, fill=INK))
+    bars = (.6, .35, .8, .5, .7, .45, .9)
+    for i, b in enumerate(bars):
+        bx = x0 + 12 + 17*i
+        out += E("rect", x=f(bx), y=f(y0 + h - 8 - 28*b), width=10, height=f(28*b),
+                 fill=("#5BE37D", "#F2B544")[b > .75])
+    return out
+
+
+_SHOWS = dict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
+
+
 PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
              motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
-             suitcase=suitcase, sign=sign)
+             suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
+             keyboard=keyboard, screen=screen)
