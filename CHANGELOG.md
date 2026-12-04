@@ -11,6 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Fixed
 
+- Balloon tails no longer twist over themselves: about a third of tails, depending on which way they pointed, pinched to a point halfway and opened out again. The example strips are re-rendered.
 - PNG renders draw the real lettering fonts: `fonts/` bundles Bangers, Fraunces and Kalam with a `fonts.conf` for `rsvg-convert`, and the example PNGs are re-rendered with them.
 
 ## [0.1.0] - 2026-12-04

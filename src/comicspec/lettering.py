@@ -80,8 +80,15 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
         b1 = (cx + rx*math.cos(ang-.2), cy + ry*math.sin(ang-.2))
         b2 = (cx + rx*math.cos(ang+.2), cy + ry*math.sin(ang+.2))
+        # each edge is the straight line from its base point to the tip, bowed sideways by the same amount, so
+        # the tail curves gently and its two edges can never cross
         mx_, my_ = (b1[0]+b2[0])/2, (b1[1]+b2[1])/2
-        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(mx_+(tipx-mx_)*.45)} {f(my_+(tipy-my_)*.55)} {f(tipx)} {f(tipy)} Q{f(mx_+(tipx-mx_)*.6)} {f(my_+(tipy-my_)*.4)} {f(b2[0])} {f(b2[1])}Z")
+        vx, vy = tipx - mx_, tipy - my_
+        bow = .14  # sideways offset of each edge's control point, as a fraction of the tail's length
+        ox, oy = -vy*bow, vx*bow
+        c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
+        c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
+        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z")
         if offpanel:  # squink at the border
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92

@@ -511,3 +511,23 @@ def test_comic_neue_is_loaded_only_by_pages_that_use_it():
 def test_an_unknown_lettering_font_is_an_error():
     with pytest.raises(ValueError, match="kalam, comic"):
         to_svg(_comic_spec(page_font="papyrus"))
+
+
+def _crosses(tail):
+    """Do the two edges of a tail path (M b1 Q c1 tip Q c2 b2 Z) cross each other?"""
+    v = [float(n) for n in re.findall(r"-?[\d.]+", tail)]
+    b1, c1, tip, c2, b2 = v[0:2], v[2:4], v[4:6], v[6:8], v[8:10]
+    def q(p0, c, p1, t): return [(1-t)**2*a + 2*(1-t)*t*b + t*t*e for a, b, e in zip(p0, c, p1)]
+    def side(p, q_, r): return (q_[0]-p[0])*(r[1]-p[1]) - (q_[1]-p[1])*(r[0]-p[0])
+    e1 = [q(b1, c1, tip, i/40) for i in range(41)]
+    e2 = [q(tip, c2, b2, i/40) for i in range(41)]
+    return any(side(e1[i], e1[i+1], e2[j]) * side(e1[i], e1[i+1], e2[j+1]) < 0
+               and side(e2[j], e2[j+1], e1[i]) * side(e2[j], e2[j+1], e1[i+1]) < 0
+               for i in range(40) for j in range(39))   # j < 39: the edges meet at the tip, which isn't a crossing
+
+
+@pytest.mark.parametrize("deg", range(0, 360, 15))
+def test_a_tail_never_twists_whichever_way_it_points(deg):
+    a = math.radians(deg)
+    b = balloon("Did anything change?", 300, 200, 130, target=(300 + 160*math.cos(a), 200 + 160*math.sin(a)))
+    assert not _crosses(b["shapes"][1])
