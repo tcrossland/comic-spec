@@ -55,7 +55,7 @@ panels:
     figures:
       - {who: tom, hyaw: -15, eyes: wide, brows: up, mouth: o, sweat: true, hold: null}
     balloons:
-      - {text: "*Comic Sans?!*", at: [0.43, 0.2], width: 140, tail_to: [410, 209], kind: burst, size: 19}
+      - {text: "*Comic Sans?!*", at: [0.43, 0.24], width: 140, tail_to: [410, 209], kind: burst, size: 19}
 
   - {camera: [0, 0, 1], background: none}
 
