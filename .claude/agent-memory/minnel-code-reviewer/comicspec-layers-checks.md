@@ -20,3 +20,8 @@ Reviewed feat/layers-stage-3 on 2026-12-05 (visible, panels, style, treatment, `
 Reviewed feat/layers-stage-4 on 2026-12-05 (`clip`, `_clip`, `cp{i}-<layer>`): no Critical or Warning.
 - Verified by librsvg render (zoom 2 camera, beach item clipped to a rect): clipPath in compose's top-level defs resolves in the referencing group's scene space. Insets take no `layers`, so only panel shots emit clips; reserved layers are refused by `_named`, so `figures` can't clip.
 - Probe (use tests' `_layered` helper, not a hand-built spec): tuples refused (JSON never gives them); finite 1e299 coordinates pass and write 300-digit paths (cap is `abs < 1e300`); 1e-9 sizes give an empty clip silently. Ids `cp{i}-name` can't collide: i has no hyphen.
+
+Reviewed feat/layers-stage-5 on 2026-12-05 (`blend`, `parallax`, `anchor`, `_anchors`, `isolate`): no Critical.
+- `lint` rewrite gave identical output on specs/*.yaml (compare with `git archive main src` into scratch, `load` + `lint`).
+- Found: `anchor: null` on a page layer sets the key, so `setdefault` in `_page_layers` keeps None and parallax does nothing silently; `parallax: 1e299` with `anchor: [-1e299, 0]` writes `translate(-inf ...)` (the 1e300 cap checks inputs, not the product); with parallax in a spec, a layer error in a panel now beats that panel's camera error (`_anchors` runs `_layers` first).
+- Probe recipe: item `{"type": "table", "x": 300}`; `_anchors(spec)` direct for hidden-first and `panels: [2]` cases (both anchor on the first drawing panel, correct).
