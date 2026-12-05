@@ -5348,3 +5348,20 @@ def test_a_tail_aims_at_a_speaker_where_its_parallax_layer_draws_it():
     lettering = lambda svg: svg.rsplit('stroke-linecap="round"></path>', 1)[1]   # after the panel's border
     assert '<g transform="translate(100.0 50.0)">' in to_svg(moved)
     assert lettering(to_svg(moved)) == lettering(to_svg(placed))
+
+
+def test_anchor_null_means_the_default_anchor_on_a_page_layer_and_in_a_patch():
+    base = to_svg(_panning({"z": 5, "parallax": .5, "items": [TABLE]}, 200, 300))
+    assert to_svg(_panning({"z": 5, "parallax": .5, "anchor": None, "items": [TABLE]}, 200, 300)) == base
+    spec = _panning({"z": 5, "parallax": .5, "anchor": [100, 250], "items": [TABLE]}, 200, 300)
+    spec["panels"][1]["layers"] = {"back": {"anchor": None}}
+    assert _shifts(to_svg(spec)) == [("50.0", "0.0"), ("50.0", "0.0")]   # panel 2 back on panel 1's camera
+
+
+def test_a_parallax_shift_too_big_to_write_is_refused_naming_the_layer():
+    spec = _panning({"z": 5, "parallax": 1e299, "anchor": [-1e299, 250], "items": [TABLE]}, 200, 300)
+    with pytest.raises(ValueError, match="^panel 1, layer back: parallax .* further than a number can say"):
+        to_svg(spec)
+    spec["page"]["layers"]["back"]["items"] = [{"who": "a"}]   # the lint moves figures only
+    with pytest.raises(ValueError, match="^panel 1, layer back: parallax"):
+        lint(spec)

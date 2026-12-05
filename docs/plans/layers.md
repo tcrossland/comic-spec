@@ -177,9 +177,12 @@ place to change.
   `isolation: isolate`. The gutters were never touched, since the panel's clip bounds the blend.
 - 2026-12-05, Stage 5 — `anchor` is a layer key as well as a default, and a panel's own layer anchors on its own
   camera. Default anchors are worked out once per spec, and only when some layer takes `parallax`, so a spec
-  without one reads no camera early and its errors come in the same order.
+  without one reads no camera early and its errors come in the same order. In a spec with one, a layer error
+  in any panel is found before a camera or item error in an earlier one.
 - 2026-12-05, Stage 5 — `parallax` is 0 or more (above 1 pans a near layer faster); `null` lifts a `blend`, as
   it lifts a `clip`. The clip stays with the panel's scene while the parallax layer moves inside it.
+- 2026-12-05, Stage 5 — From the code review of a12d17e: `anchor: null` means the default anchor rather than
+  none, and a shift too big for a float (a huge parallax times a far anchor) is refused, naming the layer.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and

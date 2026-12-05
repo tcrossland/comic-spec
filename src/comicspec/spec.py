@@ -155,13 +155,19 @@ def _treated(svg: Markup, treat: Params, clip_id: str | None = None, shift: Poin
     return markup(t'<g style="mix-blend-mode:{blend}">{svg}</g>') if blend else svg
 
 
-def _parallax_shift(treat: Params, cam: Sequence[float]) -> Point:
+def _parallax_shift(at: str, treat: Params, cam: Sequence[float]) -> Point:
     """How far a layer with `parallax` p moves against the panel's camera centre c, in scene units: it is drawn
     as if the camera's centre were anchor + p × (c − anchor), so by (1 − p) × (c − anchor). The anchor defaults
-    to c, which moves nothing."""
+    to c, which moves nothing. `at` names the layer if the shift is too big to draw."""
     p = treat.get("parallax", 1)
+    if p == 1:
+        return (0, 0)
     ax, ay = treat.get("anchor") or (cam[0], cam[1])
-    return ((1 - p) * (cam[0] - ax), (1 - p) * (cam[1] - ay)) if p != 1 else (0, 0)
+    shift = ((1 - p) * (cam[0] - ax), (1 - p) * (cam[1] - ay))
+    if not all(math.isfinite(v) for v in shift):
+        raise ValueError(f"{at}: parallax {p!r} with anchor [{ax!r}, {ay!r}] moves the layer further than a number "
+                         "can say; use a smaller parallax or an anchor nearer the cameras")
+    return shift
 
 
 def _moved(mp: Callable[[Point], Point], shift: Point) -> Callable[[Point], Point]:
@@ -406,10 +412,17 @@ def _page_layers(shared: Shared | None, where: str) -> dict[str, tuple[float, li
         treat = {k: layer[k] for k in (*TREATMENT, "visible") if k in layer}
         if "panels" in layer and shared and shared.n not in _panels(at, layer["panels"], shared.count):
             treat["visible"] = False
-        if shared and name in shared.anchors:
-            treat.setdefault("anchor", list(shared.anchors[name]))
         named[name] = (_layer_z(at, layer["z"]), items, treat)
     return named
+
+
+def _anchored(treat: Params, anchor: Point | None) -> dict[str, Any]:
+    """A layer's treatment as drawn: without `visible`, and with its `anchor`, else `anchor` (a page layer's
+    default) if it has one. `anchor: null` means the default."""
+    out = {k: v for k, v in treat.items() if k != "visible" and not (k == "anchor" and v is None)}
+    if anchor is not None:
+        out.setdefault("anchor", list(anchor))
+    return out
 
 
 def _layers(ps: Params, shared: Shared | None = None, where: str = "panel") -> list[Layer]:
@@ -442,8 +455,9 @@ def _layers(ps: Params, shared: Shared | None = None, where: str = "panel") -> l
             layer = _layer_checked(at, layer)
             named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")),
                            {k: layer[k] for k in (*TREATMENT, "visible") if k in layer})
+    anchors = shared.anchors if shared else {}
     layers += [(name, z, [(_item_kind(f"{where}, layer {name}", it), it) for it in items],
-                {k: v for k, v in treat.items() if k != "visible"})
+                _anchored(treat, anchors.get(name)))
                for name, (z, items, treat) in named.items() if treat.get("visible", True)]
     seen: dict[str, str] = {}
     for name, _, items, _ in layers:
@@ -705,9 +719,10 @@ def lint(spec: Params) -> list[str]:
         scr = _screen(cast, ps)
         cam = _cam(n, ps, pn, scr)
         mp, _ = camera(pn, cam)
-        placed = [(fg.get("id", fg.get("who")), _pose(cast, fg), _parallax_shift(treat, cam))
-                  for _, _, items, treat in _layers(ps, _shared(page, n, len(spec["panels"]), anchors), f"panel {n}")
-                  for kind, fg in items if kind == "figure"]
+        sh = _shared(page, n, len(spec["panels"]), anchors)
+        placed = [(fg.get("id", fg.get("who")), _pose(cast, fg),
+                   _parallax_shift(f"panel {n}, layer {name}", treat, cam))
+                  for name, _, items, treat in _layers(ps, sh, f"panel {n}") for kind, fg in items if kind == "figure"]
         poses = {name: pose for name, pose, _ in placed}
         shifts = {name: shift for name, _, shift in placed}
         heads = [(name, h) for name, pose, shift in placed   # unnamed figures too
@@ -763,7 +778,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     isolate = False   # a blended layer mixes only with its own panel
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
-        shift = _parallax_shift(treat, cam)
+        shift = _parallax_shift(f"{where}, layer {name}", treat, cam)
         treated = bool(items) and (treat.get("saturate", 1) < 1 or treat.get("degrade", 0) > 0
                                    or treat.get("opacity", 1) < 1 or treat.get("clip") is not None
                                    or treat.get("blend") is not None or shift != (0, 0))
