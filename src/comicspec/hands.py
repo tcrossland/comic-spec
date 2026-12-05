@@ -1,0 +1,93 @@
+"""Hands: the shape drawn at the end of an arm. `round` is the plain circle every figure had before shapes; the
+others are drawn small, turned along the forearm and mirrored so the thumb sits on the side it should."""
+lazy from collections.abc import Callable, Sequence
+import math
+
+from .geometry import E, P, Markup, Point, f
+
+HAND_SHAPES = ("round", "open", "point", "fist", "hold", "thumbs-up")
+HAND_KEYS = ("hands", "handA", "handB")
+R_HAND = 5.5   # the round hand's radius, which a degraded shape drifts back towards
+
+# Each shape in the hand's own frame: `a` runs from the wrist along the forearm to the fingertips, `b` across the
+# hand towards the thumb. A path is a list of (command, points); `detail` lines fade first as `degrade` rises.
+type Path = list[tuple[str, list[Point]]]
+
+_BACK = [("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.4), (1, -5.4)])]   # the round back of the palm
+_FIST: Path = [("M", [(1, -5.4)]), ("Q", [(7.4, -5.4), (7.4, -1)]), ("L", [(7.4, 1.4)]), ("Q", [(7.4, 5.4), (2, 5.4)]),
+               *_BACK]
+_THUMB = [("M", [(.4, 5.2)]), ("Q", [(5.6, 5), (5.8, 1.4)])]   # curled across the fingers
+OUTLINES: dict[str, Path] = {
+    "open": [("M", [(1, -5.2)]), ("L", [(6, -5.2)]), ("Q", [(11.8, -5.2), (11.8, -.6)]), ("Q", [(11.8, 4), (6, 4.2)]),
+             ("L", [(5.2, 4.2)]), ("Q", [(8.6, 8.8), (4.6, 9.6)]), ("Q", [(1.8, 10), (.4, 5.4)]),
+             ("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.2), (1, -5.2)])],
+    "fist": _FIST,
+    "hold": _FIST,
+    "point": [("M", [(1, -5.4)]), ("Q", [(6.8, -5.4), (7, -2)]), ("L", [(7, -.6)]), ("L", [(14, -.6)]),
+              ("Q", [(16.2, -.6), (16.2, 1.5)]), ("Q", [(16.2, 3.6), (14, 3.6)]), ("L", [(6.4, 3.8)]),
+              ("Q", [(5.4, 5.4), (1.6, 5.4)]), *_BACK],
+}
+DETAIL: dict[str, list[Path]] = {
+    "fist": [[("M", [(7.4, -2.6)]), ("L", [(4.8, -2.6)])], [("M", [(7.4, -.2)]), ("L", [(4.8, -.2)])], _THUMB],
+    "hold": [_THUMB],
+    "point": [[("M", [(7, -3)]), ("L", [(4.6, -3)])]],
+}
+
+
+def _soft(pt: Point, dg: float) -> Point:
+    """A point of a shape pulled `dg` of the way to the round hand's circle."""
+    a, b = pt
+    r = math.hypot(a, b) or 1
+    return (a + (a*R_HAND/r - a)*dg, b + (b*R_HAND/r - b)*dg)
+
+
+def _d(path: Path, to: Callable[[Point], Point], close: bool) -> str:
+    out = "".join(c + " ".join(f"{f(x)} {f(y)}" for x, y in map(to, pts)) for c, pts in path)
+    return out + ("Z" if close else "")
+
+
+def thumb_side(sY: float, shoulder_x: float) -> int:
+    """Which way across the forearm the thumb sits, as `hand` takes it. Turned away from the reader, both thumbs
+    point the way the figure faces; facing the reader, each points in towards the body."""
+    if abs(sY) > .3:
+        return 1 if sY > 0 else -1
+    return 1 if shoulder_x < 0 else -1
+
+
+def hand(shape: str, at: Point, fore: float, thumb: int, skin: str, lc: str, dg: float = 0, face: int = 1) -> Markup:
+    """A hand of `shape` at `at`, its forearm at screen angle `fore` (0 down, 90 right), the thumb on side `thumb`
+    (1 or -1), as `thumb_side` gives it. `face` is the way the figure faces (1 right or to the reader, -1 left),
+    which a thumbs-up's knuckles follow. `degrade` pulls the shape back towards the round hand."""
+    x, y = at
+    if shape == "round":
+        return E("circle", cx=f(x), cy=f(y), r=R_HAND, fill=skin, stroke=lc, stroke_width=1.6)
+    if shape == "thumbs-up":
+        return _thumbs_up(at, fore, skin, lc, dg, face)
+    r = math.radians(fore)
+    u, n = (math.sin(r), math.cos(r)), (math.cos(r)*thumb, -math.sin(r)*thumb)
+    def to(q: Point) -> Point:
+        a, b = _soft(q, dg)
+        return x + a*u[0] + b*n[0], y + a*u[1] + b*n[1]
+    out = P(_d(OUTLINES[shape], to, True), fill=skin, stroke=lc, sw=1.6)
+    if dg < .5:
+        out += "".join(P(_d(line, to, False), stroke=lc, sw=1.2) for line in DETAIL.get(shape, []))
+    return out
+
+
+def _thumbs_up(at: Point, fore: float, skin: str, lc: str, dg: float, face: int) -> Markup:
+    """A fist beyond the wrist with its fingers stacked level and the thumb straight up, whatever the forearm's
+    angle: the knuckles face the way the figure faces."""
+    r = math.radians(fore)
+    cx, cy = at[0] + 2*math.sin(r), at[1] + 2*math.cos(r)
+    def to(q: Point) -> Point:
+        a, b = _soft(q, dg)
+        return cx + a*face, cy + b
+    fist: Path = [("M", [(-5.6, -3.6)]), ("L", [(-5.6, -11.4)]), ("Q", [(-5.6, -14), (-2.9, -14)]),
+                  ("Q", [(-.2, -14), (-.2, -11.4)]), ("L", [(-.2, -5)]), ("L", [(3.8, -5)]),
+                  ("Q", [(6.4, -5), (6.4, -1.8)]), ("L", [(6.4, 3)]), ("Q", [(6.4, 6), (3, 6)]),
+                  ("L", [(-2.6, 6)]), ("Q", [(-5.6, 6), (-5.6, 3)])]
+    out = P(_d(fist, to, True), fill=skin, stroke=lc, sw=1.6)
+    if dg < .5:
+        creases: Sequence[Path] = [[("M", [(6.4, -1.4)]), ("L", [(2.2, -1.4)])], [("M", [(6.4, 1.8)]), ("L", [(2.2, 1.8)])]]
+        out += "".join(P(_d(line, to, False), stroke=lc, sw=1.2) for line in creases)
+    return out

@@ -235,7 +235,9 @@ def _hands(svg):
 
 @pytest.mark.parametrize("pocket, hands", [(None, 2), ("A", 1), ("B", 1), ("both", 0)])
 def test_a_hand_in_a_pocket_is_not_drawn(pocket, hands):
-    assert len(_hands(figure(pocket=pocket))) == hands
+    assert len(_hands(figure(pocket=pocket, hands="round"))) == hands
+    shaped = figure(pocket=pocket, hands="point")   # a shaped hand isn't drawn in a pocket either
+    assert (shaped == figure(pocket=pocket, hands="round")) == (hands == 0)
 
 
 @pytest.mark.parametrize("target", [(12, 50), (-20, 55), (30, 30)])
@@ -317,6 +319,7 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     def elements(svg):
         return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
     same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
+    pose["hands"] = "round"   # the fixtures predate hand shapes: round hands draw them byte for byte
     assert same(figure(**pose), case["svg"])
     assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
     assert same(figure(**pose, bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None), case["svg"])
@@ -327,7 +330,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
 def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
-    assert figure(**_as_fixed(_tupled(case["pose"]))) == case["svg"]
+    assert figure(**_as_fixed(_tupled(case["pose"])), hands="round") == case["svg"]
 
 
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
@@ -564,7 +567,7 @@ def test_suitcase_stands_on_the_ground():
 @pytest.mark.parametrize("which", ["A", "B"])
 def test_a_phone_is_held_in_the_named_hand(which):
     pose = dict(yaw=0, armA=(60, 60), armB=(-30, 0))  # arm A ends right of arm B
-    hands = sorted(float(c.get("cx")) for c in ET.fromstring(f"<svg>{figure(**pose)}</svg>").iter("circle")
+    hands = sorted(float(c.get("cx")) for c in ET.fromstring(f"<svg>{figure(**pose, hands='round')}</svg>").iter("circle")
                    if c.get("r") == "5.5")
     held = ET.fromstring(f"<svg>{figure(**pose, hold=('phone', which))}</svg>")
     screen = next(r for r in held.iter("rect") if r.get("fill") == "#9FD3F0")
@@ -3304,3 +3307,98 @@ def test_a_panels_moods_add_to_its_cast_entrys():
     assert _pose(cast, {"who": "ana", "moods": {"smug": {"eyes": "wide"}}, "mood": "smug"})["eyes"] == "wide"
     with pytest.raises(ValueError, match=r"ana: no mood 'x': use smug, sly, neutral"):
         _pose(cast, {"who": "ana", "moods": {"sly": {"gaze": "left"}}, "mood": "x"})
+
+
+# Hands: a shape at the end of each arm, turned along the forearm
+
+from comicspec.figure import hand_shapes, held as phone_at, mouth as mouth_at  # noqa: E402
+from comicspec.hands import HAND_SHAPES, R_HAND, hand, thumb_side  # noqa: E402
+from comicspec.geometry import INK  # noqa: E402
+
+
+def _points(svg):
+    """Every coordinate pair in a hand's paths, end points and control points alike."""
+    nums = [float(v) for d in re.findall(r' d="([^"]+)"', svg) for v in re.findall(r"-?[\d.]+", d)]
+    return list(zip(nums[::2], nums[1::2]))
+
+
+@pytest.mark.parametrize("shape", HAND_SHAPES)
+def test_each_hand_shape_draws_and_differs_from_the_others(shape):
+    svgs = {s: figure(hands=s, armA=(60, 40), armB=(-60, -40)) for s in HAND_SHAPES}
+    assert svgs[shape] not in [v for s, v in svgs.items() if s not in (shape, "hold", "fist")]
+    ET.fromstring(f"<svg>{svgs[shape]}</svg>")
+
+
+@pytest.mark.parametrize("key", ["hands", "handA", "handB"])
+def test_an_unknown_hand_shape_is_refused(key):
+    with pytest.raises(ValueError, match=rf"{key}: no 'claw'; use one of round, open, point, fist, hold, thumbs-up$"):
+        figure(**{key: "claw"})
+
+
+def test_round_hands_draw_the_circle_they_always_did():
+    assert hand("round", (3.5, 4.5), 30, 1, "#F6DCC0", INK) == \
+        '<circle cx="3.5" cy="4.5" r="5.5" fill="#F6DCC0" stroke="#1E1A16" stroke-width="1.6"></circle>'
+
+
+@pytest.mark.parametrize("pose, expected", [
+    ({}, {"A": "open", "B": "open"}),
+    ({"hold": ["mug", "A"]}, {"A": "hold", "B": "open"}),
+    ({"hold": ["laptop", "both"]}, {"A": "hold", "B": "hold"}),
+    ({"hold": ["backpack", "back"]}, {"A": "open", "B": "open"}),      # a backpack worn on the back takes no hand
+    ({"hands": "fist", "hold": ["mug", "A"]}, {"A": "fist", "B": "fist"}),
+    ({"hands": "fist", "handB": "point"}, {"A": "fist", "B": "point"}),  # one hand's own key wins
+])
+def test_a_hand_takes_its_own_shape_else_both_hands_else_what_it_does(pose, expected):
+    assert hand_shapes(pose) == expected
+
+
+def test_a_hand_is_turned_along_its_forearm():
+    for fore in (0, 60, 135, -90):
+        a, r = math.radians(fore), max(_points(hand("point", (0, 0), fore, 1, "#fff", INK)),
+                                       key=lambda q: q[0]*math.sin(math.radians(fore)) + q[1]*math.cos(math.radians(fore)))
+        assert r[0]*math.sin(a) + r[1]*math.cos(a) > 15   # the fingertip lies furthest along the forearm
+
+
+def test_the_thumb_goes_on_the_side_it_is_given():
+    # hanging straight down, the thumb's side is to the reader's right for 1 and left for -1
+    assert max(x for x, _ in _points(hand("open", (0, 0), 0, 1, "#fff", INK))) > 9
+    assert min(x for x, _ in _points(hand("open", (0, 0), 0, -1, "#fff", INK))) < -9
+
+
+@pytest.mark.parametrize("yaw, shoulder_x, side", [(60, -10, 1), (60, 10, 1), (-60, -10, -1), (-60, 10, -1),
+                                                    (0, -21, 1), (0, 21, -1), (180, 21, -1), (180, -21, 1)])
+def test_thumbs_point_the_way_the_figure_faces_or_in_towards_the_body(yaw, shoulder_x, side):
+    assert thumb_side(math.sin(math.radians(yaw)), shoulder_x) == side
+
+
+@pytest.mark.parametrize("fore", [0, 45, 90, 180, -90])
+def test_a_thumbs_up_points_up_whatever_the_forearm(fore):
+    pts = _points(hand("thumbs-up", (0, 0), fore, 1, "#fff", INK))
+    top = min(pts, key=lambda q: q[1])
+    assert top[1] < math.cos(math.radians(fore))*2 - 12   # the thumb's tip stands well above the fist
+
+
+def test_degrade_pulls_a_hand_back_to_the_round_one():
+    for shape in HAND_SHAPES[1:]:
+        pts = _points(hand(shape, (0, 0), 0, 1, "#fff", INK, dg=1))
+        centre = (0, 2) if shape == "thumbs-up" else (0, 0)   # a thumbs-up sits a little beyond the wrist
+        assert all(math.hypot(x - centre[0], y - centre[1]) == pytest.approx(R_HAND, abs=.06) for x, y in pts)
+        assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.6).count("<path") == 1   # the creases go first
+
+
+@pytest.mark.parametrize("hands", HAND_SHAPES)
+def test_a_hand_shape_moves_no_held_object_and_no_tail(hands):
+    pose = dict(yaw=30, armA=(60, 60), hold=[["phone", "A"], ["mug", "B"]], x=310, y=330)
+    screen = lambda svg: [(r.get("x"), r.get("y")) for r in ET.fromstring(f"<svg>{svg}</svg>").iter("rect")]
+    assert screen(figure(**pose, hands=hands)) == screen(figure(**pose, hands="round"))
+    assert phone_at({**pose, "hands": hands}) == phone_at(pose)
+    assert mouth_at({**pose, "hands": hands}) == mouth_at(pose)
+
+
+@pytest.mark.parametrize("name", ["prompts", "detras"])
+def test_the_strips_drawn_with_round_hands_keep_them(name):
+    spec = load(Path(__file__).parent.parent / "specs" / f"{name}.yaml")
+    rounded = {**spec, "cast": {k: {**v, "hands": "round"} for k, v in spec["cast"].items()}}
+    rounded["panels"] = [{**pn, "figures": [{**fg, "hands": "round"} for fg in pn.get("figures", [])]}
+                         for pn in spec["panels"]]
+    assert to_svg(spec) == to_svg(rounded)

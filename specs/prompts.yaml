@@ -18,7 +18,8 @@ page:
     - {h: 300, panels: [{w: 1}]}
 
 cast:
-  lucia: {from: lucia, x: 330, y: 330, yaw: 15, hyaw: 10, armA: [8, 0], armB: [-8, 0], legA: [4, 0], legB: [-4, 0]}
+  # round hands: the gag is that they are circles
+  lucia: {from: lucia, x: 330, y: 330, yaw: 15, hyaw: 10, armA: [8, 0], armB: [-8, 0], legA: [4, 0], legB: [-4, 0], hands: round}
 
 panels:
   - camera: [310, 262, 2]
