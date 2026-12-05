@@ -1,6 +1,6 @@
 ---
 name: comicspec-face-checks
-description: Review checks for new face keys in figure.face / face_marks (eyes, mouths, gaze, brow pairs, marks): blank and cutout-back leaks, profile mouths, gaze overflow, squid mantle width, weak tests
+description: Review checks for face keys and moods (figure.face, face_marks, moods.with_mood): blank and cutout-back leaks, profile mouths, gaze overflow, squid mantle width, mood paths that skip _pose, weak tests
 metadata:
   type: project
 ---
@@ -22,6 +22,8 @@ Checks for face features (first noted 2026-12-05 on feat/faces at 38c8ba6; re-ch
 **Weak tests seen.** `cephalopod(**kw) != cephalopod()` with several keys survives dropping `face_marks` from the cephalopod. A turn test comparing x at ±H survives moving the vein to the far temple (symmetric). Fade tests at degrade 1 only don't pin "fades early". At 6c98568 these survived: drawing the face's shock as well as the mantle's (test counts sw=2 lines only), the vein ignoring `wide` (test checks path end points, not stroke width), the half eye's iris at full gaze shift (tests check whites only), and `_shape` mutations (no lean, no fins). Mutation recipe in [[comicspec-cephalopod-checks]]; run the mutated copy via `sys.path.insert(0, copy/src)` and `pytest.main`, asserting `comicspec.__file__`.
 
 **Byte-identity.** Beyond `examples/`, compare main vs branch over ~600 random old-valid poses plus cephalopods (recipe in [[comicspec-review-checks]], byte-identical claims); identical on 38c8ba6.
+
+**Moods** (since feat/moods, 2026-12-05: `moods.with_mood`, called from `spec._pose`; `mood`/`moods` in `spec.NOT_DRAWN`). Anything that reads a cast look *without* `_pose` sees raw `mood`/`moods`: on 8e37147 `sheet._ceph_sheet` passed `_standing(look)` (which keeps them) to `cephalopod.bounds`/`face_at`, whose `ceph_checked` refuses them, so any cephalopod cast file with `moods:`/`mood:` or a card pose `mood:` couldn't be sheeted; and `spec._screen` drops NOT_DRAWN keys before `ai_checked`, so an AI's `mood` on a screen panel went from refused (main) to silently ignored. Probe each drawer path (person, cephalopod, AI figure, AI screen panel, AI on a held phone, every sheet kind) with `mood`, `moods` and a mood setting `hyaw`/`lean`/`tilt` (a cephalopod refuses hyaw and lean; sheet cameras ignore a mood's lean). A panel figure's `moods:` replaces its entry's rather than adding.
 
 **Pre-existing, seen while testing:** `lint.border_gap` raises ZeroDivisionError on a scratch spec of one tier with two `{w: 1}` panels and a balloon each, on main too.
 
