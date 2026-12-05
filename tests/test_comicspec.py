@@ -644,6 +644,32 @@ def test_the_market_refuses_awnings_that_arent_true_or_false(bad):
         market(awnings=bad)
 
 
+def test_a_hook_hangs_from_the_middle_of_its_rail_to_its_drop():
+    import re
+    from comicspec.market import hook
+    svg = hook(x1=500, x2=600, y=150, drop=20)
+    assert 'M500.0 150.0 H600.0' in svg
+    hook_path = re.findall(r'd="(M550.0 [^"]+)"', svg)
+    assert hook_path and "V165.0" in hook_path[0]   # down to the lower curl, which ends at y + drop - its radius
+
+
+@pytest.mark.parametrize("key", ["x1", "x2", "y", "drop"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "10"])
+def test_a_hook_refuses_a_value_that_isnt_a_finite_number(key, bad):
+    from comicspec.market import hook
+    with pytest.raises(ValueError, match=f"hook: {key} must be a number"):
+        hook(**{key: bad})
+
+
+def test_a_hook_refuses_a_backwards_rail_and_a_drop_out_of_range():
+    from comicspec.market import hook
+    with pytest.raises(ValueError, match="hook: x2 must be right of x1"):
+        hook(x1=600, x2=500)
+    for drop in (0, -5, 101):
+        with pytest.raises(ValueError, match="hook: drop must be above 0 and at most 100"):
+            hook(drop=drop)
+
+
 def test_a_stall_without_an_awning_drops_its_posts_too():
     from comicspec.market import stall
     on, off = stall(), stall(awning=False, sign="PAN")

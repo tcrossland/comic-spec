@@ -7,10 +7,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `awnings: false` on the `market` background and `awning: false` on a `stall` leave the awnings off.
+- A `hook` prop: a rail with one S-hook, to hang a cephalopod or anything else from.
 
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and the hams hang in view.
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were.
 - The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 
 ## [0.7.0] - 2026-12-05
