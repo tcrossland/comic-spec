@@ -9,12 +9,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - PNG output: `comicspec render` and `comicspec sheet` write a PNG for an `-o` ending in `.png`, or with `--format png`, drawn by `rsvg-convert` with the bundled fonts, as wide as the page. Without `rsvg-convert` they say what to install.
 - The tests check that every SVG and HTML page in `examples/` is what the renderer draws today, and name the command that re-renders a stale one.
 - A lettering lint: `comicspec render` warns on stderr when a balloon's tail ends on a head or crosses another balloon, or a balloon touches or runs over its panel's border, naming the panel and the balloon's opening words.
-- A third value in a `hold` entry turns the held object about the hand, as in `[mug, A, 38]`, for a person or a cephalopod's arm. Steam still rises straight up, and tea, coffee and matcha turned 20° or more spill from the rim.
+- A third value in a `hold` entry turns the held object about the hand, as in `[mug, A, 38]`, for a person or a cephalopod's arm. Steam and smoke still rise straight up, and tea, coffee and matcha turned 20° or more spill from the rim.
 - La especificación, a ninth example strip: Tom builds a comic renderer with Claudia through the night, one YAML key at a time.
 
 ### Changed
 
 - A speaker's tail stops at least 4 px short of the speaker's head, rather than 55% of the way to the mouth whatever lay between; a tail aimed at a nearby head used to end on the hair or the face. A balloon too near the head for a 10 px tail keeps its usual tail. Seven of the example strips are redrawn.
+- Tom wears a dark blue-grey top in place of a green one. Raccord, Más de cómic, Bucle, La especificación and his character sheet are redrawn.
 - Claudia's mark is hot pink by default, in place of a near-black red; `mark:` still sets another colour. Te presento a Claudia and her character sheet are redrawn.
 
 ### Fixed
