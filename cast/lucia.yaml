@@ -7,6 +7,8 @@ top: "#C0453A"
 bottom: "#2E3A6B"
 skirt: true
 iris: "#4E7A3A"
+moods:
+  delighted: {eyes: happy, mouth: open}
 card:
   name: Lucía
   blurb: Speaks Spanish. Asks the AI for things, then reads the result closely.

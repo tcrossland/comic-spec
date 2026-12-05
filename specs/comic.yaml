@@ -26,7 +26,7 @@ cast:
 panels:
   - camera: [312, 222, 1.2]
     background: {type: cafe}
-    figures: [{who: lucia, eyes: happy, mouth: open}, {who: tom}]
+    figures: [{who: lucia, mood: delighted}, {who: tom}]
     over: [{type: table, x: 310}]
     balloons:
       - {text: "Le he pedido a la IA que lo haga más de cómic.", at: [0.52, 0.1], width: 270, speaker: lucia}

@@ -683,7 +683,8 @@ def test_a_dashed_balloon_draws_every_fill_over_every_stroke():
 
 
 # ---------------- character sheets ----------------
-from comicspec.sheet import sheet_spec, TURNAROUND, SHEET_MOODS  # noqa: E402
+from comicspec.sheet import sheet_spec, TURNAROUND  # noqa: E402
+from comicspec.moods import MOODS  # noqa: E402
 from comicspec.cli import main as cli_main  # noqa: E402
 
 LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
@@ -692,8 +693,8 @@ LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
 def test_a_sheet_has_a_card_a_turnaround_and_a_row_of_expressions():
     spec = sheet_spec("ana", LOOK)
     tiers = spec["page"]["tiers"]
-    assert [len(t["panels"]) for t in tiers] == [2, len(TURNAROUND), len(SHEET_MOODS)]
-    assert len(spec["panels"]) == 2 + len(TURNAROUND) + len(SHEET_MOODS)
+    assert [len(t["panels"]) for t in tiers] == [2, len(TURNAROUND), len(MOODS)]
+    assert len(spec["panels"]) == 2 + len(TURNAROUND) + len(MOODS)
     turns = spec["panels"][2:2 + len(TURNAROUND)]
     assert [p["figures"][0]["yaw"] for p in turns] == [-90, -45, 0, 45, 90, 180]
     to_svg(spec)   # and it renders
@@ -3170,3 +3171,136 @@ def test_a_props_ink_lines_keep_their_width_when_the_camera_zooms(layer):
                   if e.get("stroke-width") is not None] for g in root.iter(f"{ns}g") if g.get("clip-path")]
     ink = [(a[2], b[2]) for a, b in zip(near, far) if a[0] == "#1E1A16" and a[1] != "#1E1A16"]
     assert ink and all(b == pytest.approx(a/2, abs=.01) for a, b in ink)
+
+
+# Moods: a named bundle of expression keys, between the cast entry and the panel
+
+from comicspec.moods import MOOD_KEYS  # noqa: E402
+from comicspec.spec import _pose  # noqa: E402
+
+
+def test_a_mood_sits_between_the_cast_entry_and_the_panel():
+    cast = {"ana": {"eyes": "dot", "mouth": "smile", "brows": "neutral", "mood": "angry"}}
+    assert _pose(cast, {"who": "ana"})["eyes"] == "narrow"                     # the mood over the cast entry
+    assert _pose(cast, {"who": "ana", "eyes": "wide"})["eyes"] == "wide"       # the panel over the mood
+    assert _pose(cast, {"who": "ana", "mood": "happy"})["mouth"] == "open"     # the panel's mood over the entry's
+    assert _pose({"ana": {"mouth": "smile"}}, {"who": "ana"})["mouth"] == "smile"   # no mood, no change
+
+
+def test_a_mood_and_the_moods_never_reach_the_drawer():
+    pose = _pose({"ana": {"moods": {"smug": {"eyes": "half"}}, "mood": "smug"}}, {"who": "ana"})
+    assert pose["eyes"] == "half" and "mood" not in pose and "moods" not in pose
+
+
+def test_a_cast_mood_overrides_a_global_one_whole():
+    cast = {"ana": {"moods": {"happy": {"mouth": "grin"}}}}
+    pose = _pose(cast, {"who": "ana", "mood": "happy"})
+    assert pose["mouth"] == "grin" and "eyes" not in pose   # the global happy's eyes don't come with it
+
+
+def test_a_mood_draws_as_its_keys_would():
+    spec = lambda fig: {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+                        "panels": [{"camera": [310, 250, 1], "figures": [fig]}]}
+    assert to_svg(spec({"mood": "surprised"})) == to_svg(spec(dict(MOODS["surprised"])))
+
+
+def test_an_unknown_mood_is_refused_naming_those_available():
+    with pytest.raises(ValueError, match=r"ana: no mood 'smug': use sly, neutral, happy, surprised, angry, worried, "
+                                         r"embarrassed$"):
+        _pose({"ana": {"moods": {"sly": {"eyes": "half"}}}}, {"who": "ana", "mood": "smug"})
+
+
+@pytest.mark.parametrize("moods, msg", [
+    ({"smug": {"armA": [10, 0]}}, r"mood 'smug' has no armA: use eyes, brows, mouth"),
+    ({"smug": "half"}, r"mood 'smug' must be a name with a mapping of keys"),
+    (["smug"], r"moods must be a mapping of names to keys"),
+])
+def test_a_mood_with_a_key_it_cant_set_is_refused(moods, msg):
+    with pytest.raises(ValueError, match=msg):
+        _pose({"ana": {"moods": moods}}, {"who": "ana"})   # checked even when no figure takes it
+
+
+def test_a_cephalopod_takes_a_mood():
+    spec = lambda fig: {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+                        "panels": [{"camera": [310, 250, 1], "figures": [{"kind": "cephalopod", **fig}]}]}
+    assert to_svg(spec({"mood": "worried"})) == to_svg(spec(dict(MOODS["worried"])))
+    assert to_svg(spec({"mood": "worried"})) != to_svg(spec({}))
+
+
+@pytest.mark.parametrize("key, value", [("mood", "happy"), ("moods", {"smug": {"eyes": "half"}})])
+def test_an_ai_refuses_moods(key, value):
+    with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):
+        _pose({"claudia": {"kind": "ai", key: value}}, {"who": "claudia"})
+
+
+def test_a_cast_entry_adds_moods_to_its_cast_files(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "ana.yaml").write_text("moods: {smug: {eyes: half}, sly: {gaze: left}}\n")
+    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "moods": {"sly": {"gaze": "right"}}}}))
+    assert spec["cast"]["ana"]["moods"] == {"smug": {"eyes": "half"}, "sly": {"gaze": "right"}}
+
+
+def test_mood_keys_are_expression_keys_the_drawers_know():
+    assert set(MOOD_KEYS) <= set(DEF) and all(set(m) <= set(MOOD_KEYS) for m in MOODS.values())
+
+
+@pytest.mark.parametrize("own", [0, 1, 7])
+def test_a_sheet_draws_a_cast_files_own_moods_first_in_rows_of_six(own):
+    moods = {f"m{i}": {"eyes": "half"} for i in range(own)}
+    moods["happy"] = {"mouth": "grin"}   # overrides a global one, drawn in its place
+    spec = sheet_spec("ana", {**LOOK, "moods": moods})
+    names = [f"m{i}" for i in range(own)] + list(MOODS)
+    faces = [p for p in spec["panels"] if p.get("figures") and p["figures"][0].get("mood")]
+    assert [p["figures"][0]["mood"] for p in faces] == names
+    assert [p["captions"][0]["text"] for p in faces] == names
+    rows = spec["page"]["tiers"][2:]
+    assert len(rows) == -(-len(names) // 6)
+    for row in rows:   # a short row is padded with empty columns, so its faces line up with the row above
+        assert [pn["w"] for pn in row["panels"]] == pytest.approx([1/6]*6)
+    assert len(spec["panels"]) == sum(len(t["panels"]) for t in spec["page"]["tiers"])
+    to_svg(spec)   # and it renders
+
+
+def _faces(spec):
+    return {p["figures"][0]["mood"]: p for p in spec["panels"] if p.get("figures") and p["figures"][0].get("mood")}
+
+
+def test_a_sheet_frames_each_mood_where_it_puts_the_head():
+    from comicspec.figure import head_outline
+    spec = sheet_spec("ana", {**LOOK, "moods": {"askew": {"tilt": 25, "lean": 12}}})
+    faces = _faces(spec)
+    centre = lambda m: [sum(c)/len(c) for c in zip(*head_outline(_pose(spec["cast"], {"who": "rest", "mood": m})))]
+    off = lambda m: [faces[m]["camera"][i] - centre(m)[i] for i in (0, 1)]
+    assert off("askew") == pytest.approx(off("neutral"), abs=.1)     # the camera follows the head
+    assert faces["askew"]["camera"] != faces["neutral"]["camera"]
+    assert all(faces[m]["camera"] == faces["neutral"]["camera"] for m in MOODS)   # the global moods don't move it
+
+
+def test_a_cephalopod_sheet_takes_the_cast_files_moods_and_a_mood_on_its_card():
+    look = {"kind": "cephalopod", "moods": {"smug": {"eyes": "half", "tilt": 10}}, "card": {"pose": {"mood": "smug"}}}
+    spec = sheet_spec("olga", look)
+    assert list(_faces(spec)) == ["smug", *MOODS]
+    assert spec["cast"]["hero"]["mood"] == "smug"
+    ET.fromstring(to_svg(spec))
+
+
+def test_a_cast_files_own_mood_on_its_rest_pose_reaches_a_sheet():
+    for look in ({**LOOK, "mood": "happy"}, {"kind": "cephalopod", "mood": "happy"}):
+        ET.fromstring(to_svg(sheet_spec("ana", look)))
+
+
+@pytest.mark.parametrize("key", ["mood: happy", "moods: {smug: {eyes: half}}"])
+def test_an_ai_on_a_screen_refuses_moods(key):
+    spec = yaml.safe_load(SCREEN_SPEC.replace('mark: "#4F7FD9"}', f'mark: "#4F7FD9", {key}}}')
+                          % ("{device: phone, who: claudia}", ROWS))
+    with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):
+        to_svg(spec)
+
+
+def test_a_panels_moods_add_to_its_cast_entrys():
+    cast = {"ana": {"moods": {"smug": {"eyes": "half"}}}}
+    assert _pose(cast, {"who": "ana", "moods": {"sly": {"gaze": "left"}}, "mood": "smug"})["eyes"] == "half"
+    assert _pose(cast, {"who": "ana", "moods": {"sly": {"gaze": "left"}}, "mood": "sly"})["gaze"] == "left"
+    assert _pose(cast, {"who": "ana", "moods": {"smug": {"eyes": "wide"}}, "mood": "smug"})["eyes"] == "wide"
+    with pytest.raises(ValueError, match=r"ana: no mood 'x': use smug, sly, neutral"):
+        _pose(cast, {"who": "ana", "moods": {"sly": {"gaze": "left"}}, "mood": "x"})
