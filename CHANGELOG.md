@@ -4,13 +4,15 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-05
+
 ### Added
 
 - `awnings: false` on the `market` background and `awning: false` on a `stall` leave the awnings off.
 - A `hook` prop: a rail with one S-hook, to hang a cephalopod or anything else from.
 - `glasses: aviator` draws dark aviator lenses on a person or a cephalopod.
 - A `collage` background: a pop-art street collage of torn colour blocks, drips and scrawled letters, laid out by `seed`.
-- A `framed` prop: a framed pop-art remix of a Renaissance portrait for a wall, its sitter in aviators with a cigar over a collage, or with `glasses: false` looking out with a figure's eyes.
+- A `framed` prop: a pop-art remix of a Renaissance portrait, its sitter in aviators with a cigar, or looking out with `glasses: false`.
 - `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
 - `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
 - `layers:` on the page and on a panel: named layers of backgrounds, props and figures drawn in `z` order among a panel's own, page layers in every panel, patched per panel by `id`.
@@ -19,7 +21,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `blend` and `parallax` on a layer: mix it with the panel beneath (`multiply`, `screen` and others), and pan a backdrop slower or faster than the camera.
 - `meter` and `banner` on a screen close-up: a usage meter, filling green to red, and a line of warning across the top of the screen.
 - `battery` on a screen close-up: a charge left, in the meter's place, red when it runs low.
-- `thinking` on a person or a cephalopod: a ring of dots round the head after a loading spinner (`fade`, `orbit` or `stars`), with its colour, size, speed and placement set by keys.
+- `thinking` on a person or a cephalopod: a ring of dots round the head after a loading spinner, in the style `fade`, `orbit` or `stars`.
 - A person as a screen close-up's `who`: their head beside their lines, and an AI's lines on the asking side.
 - `pitch` on a person: look down or up, the face's features and hairline moving with it; a mood may set it.
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
@@ -31,10 +33,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in; on the floor she sits with her legs posed.
+- Maravillas: Valeria's watch ages from digital to Roman numerals, the captions are larger, an octopus hangs where the hams were, and she sits on the floor with posed legs.
 - The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 - `glasses` takes only `true`, `false` or `aviator`; any other value, `null` and `0` included, is now an error.
-- The site's gallery and cast index pages are a grid of cards, each showing a thumbnail of the strip's or sheet's first panel that loads as it scrolls into view, rather than every full-size PNG.
+- `legA` or `legB` given as a list must be two finite numbers; anything else is now an error.
+- The site's gallery and cast pages show thumbnail cards of each first panel, loaded as they scroll into view, instead of every full-size PNG.
 
 ## [0.7.0] - 2026-12-05
 
