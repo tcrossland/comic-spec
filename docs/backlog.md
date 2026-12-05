@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.7.0
-- [ ] Foundry: a `foundry` background with a pool of molten metal glowing orange, and a `molten` surface prop for a panel's `over:`, so a figure drawn behind it sinks to any depth; no real company's plant or livery — feat — value: M, effort: M — why now: Retirada in `docs/roadmap.md` ends on a hand sinking into molten metal, and no background or prop draws one.
-
 ### 0.8.0
 - [ ] Emanations: an `emit:` key on any figure or AI cast member (`gloom`, `love`, `peace`, then `anger`, `sparkle`, `sleep`, `music`, which takes `tune: sweet` or `sour`) that draws a mood around it: dark wisps rising, floating hearts, soft rays, steam puffs, sparkles, a trail of Zs, notes in clean arcs or crooked and jagged. It follows the figure and scales with it, and may drift under the 5 s animation limit — feat — value: H, effort: M — why now: the only mood drawn around a figure is the `gloom` prop's vertical lines, placed by hand at fixed x positions (Detrás panel 4).
 - [ ] Sinister looks, and other temperaments (`sinister`, `smug`, `menacing`, `saintly`): a shadow across the upper face with glinting eyes, a thin wide grin, lighting from below, and the same for an AI's mark (narrowed eyes, a sharp grin); a temperament can go on a cast entry so the character always wears it, and pairs with `emit:` — feat — value: M, effort: M — why now: a figure can only look sinister through `brows: angry` and `eyes: narrow`, which read as cross; builds on `mood:` and the faces 0.7.0 adds.

@@ -1818,6 +1818,87 @@ def test_a_strip_in_the_datacentre_renders():
     ET.fromstring(to_svg(spec))
 
 
+# ---------------- the foundry ----------------
+def _foundry(**kw):
+    from comicspec.spec import _background
+    return _background({"type": "foundry", **kw})
+
+
+@pytest.mark.parametrize("kw", [{}, {"pool": False}, {"ladle": False}, {"pool_x": 200, "pool_w": 120, "pool_top": 400}])
+def test_the_foundry_draws_and_parses(kw):
+    ET.fromstring(f"<svg>{_foundry(**kw)}</svg>")
+
+
+@pytest.mark.parametrize("kw", [{}, {"glow": False}, {"x": 100, "w": 40, "top": 300}])
+def test_molten_draws_and_parses(kw):
+    ET.fromstring(f"<svg>{_prop('molten', **kw)}</svg>")
+
+
+@pytest.mark.parametrize("draw, key", [(lambda: _foundry(lava=True), "lava"), (lambda: _prop("molten", depth=3), "depth")])
+def test_a_foundry_or_molten_key_they_dont_take_is_refused(draw, key):
+    with pytest.raises(TypeError, match=key):
+        draw()
+
+
+@pytest.mark.parametrize("draw, msg", [(lambda: _foundry(pool_w=0), "foundry: pool_w must be above 0"),
+                                       (lambda: _prop("molten", w=-5), "molten: w must be above 0")])
+def test_a_pool_with_no_width_is_refused(draw, msg):
+    with pytest.raises(ValueError, match=msg):
+        draw()
+
+
+def _pool_body(svg):
+    """The molten pool's body: the first path filled with the metal's colour, as the points its `d` passes through
+    or curves towards, and its attributes."""
+    from comicspec.foundry import METAL
+    body = next(e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("path") if e.get("fill") == METAL)
+    nums = [float(v) for v in re.findall(r"-?[\d.]+", body.get("d"))]
+    return list(zip(nums[::2], nums[1::2])), body.attrib
+
+
+@pytest.mark.parametrize("x, w, top", [(310, 360, 380), (100, 40, 300), (500, 700, 420)])
+def test_molten_covers_everything_below_its_surface_across_its_width(x, w, top):
+    from comicspec.foundry import BOTTOM
+    from comicspec.scenes import GROUND
+    pts, attrs = _pool_body(_prop("molten", x=x, w=w, top=top))
+    assert "opacity" not in attrs and "fill-opacity" not in attrs
+    x1, x2 = x - w/2, x + w/2
+    # a closed shape down the left side, along the wave and back down the right side: its corners below the surface
+    # are its bottom ones, past the bottom of any panel, and every other point (curves' controls included, so the
+    # curves too) lies at or above the surface, with x running steadily from one side to the other
+    assert pts[0] == (x1, BOTTOM) and pts[-1] == (x2, BOTTOM) and BOTTOM >= GROUND + 60
+    edge = pts[1:-1]
+    assert edge[0] == pytest.approx((x1, top)) and edge[-1] == pytest.approx((x2, top))
+    assert all(py <= top for _, py in edge)
+    assert all(a[0] <= b[0] for a, b in zip(edge, edge[1:]))
+
+
+def test_the_foundrys_pool_is_the_molten_prop_drawn_at_its_place():
+    from comicspec.scenes import PROPS
+    assert PROPS["molten"](x=200, w=120, top=400, glow=False) in _foundry(pool_x=200, pool_w=120, pool_top=400)
+    assert PROPS["molten"](glow=False) in _foundry()
+    assert PROPS["molten"](glow=False) not in _foundry(pool=False)
+
+
+def test_the_foundry_hangs_its_ladle_over_the_pool_only_when_asked():
+    hook = lambda svg: re.findall(r'<rect x="([-\d.]+)" y="[-\d.]+" width="28" height="20" rx="4"', svg)
+    assert hook(_foundry(ladle=False)) == []
+    assert [float(x) + 14 for x in hook(_foundry(pool_x=200, pool_w=100))] == [200 + 100*.42]
+
+
+def test_the_foundry_carries_no_name_or_mark():
+    assert "<text" not in _foundry()
+
+
+@pytest.mark.parametrize("glow", [True, False])
+def test_molten_moves_once_and_stops_within_five_seconds(glow):
+    svg = _prop("molten", glow=glow)
+    anims = re.findall(r"<animate(?:Transform)? [^>]*/>", svg)
+    assert anims and all('fill="freeze"' in a and "repeatCount" not in a for a in anims)
+    assert max(float(d) for d in re.findall(r'dur="([\d.]+)s"', svg)) <= 5
+    assert ('attributeName="opacity"' in svg) == glow
+
+
 # ---------------- quantum and blockchain props ----------------
 def _prop(name, **kw):
     from comicspec.spec import _props
