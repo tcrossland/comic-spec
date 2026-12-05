@@ -2,6 +2,7 @@
 import html
 import importlib.util
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -50,7 +51,8 @@ def _zensical():
 TRICKY = ["# A *bold* claim_with_underscores, <b>tags</b> & [a link](x) `code` \\ done",
           "[x]", "H~2~O and x^2^", "~~gone~~ ==marked==", ":smile:", "++ctrl+c++", "(c) 1/2 +/- (tm)", "$x$",
           "!!! note", "??? note", "- a list", "+ a list", "> a quote", "12. a list", "    indented",
-          "Line one\n===", "Term\n: definition", "Two  \nlines", "One\n\nTwo"]
+          "Line one\n===", "Term\n: definition", "Two  \nlines", "One\n\nTwo", "2nd place, c/o x, 1st and 3rd",
+          "A {: .red } x", "--> <-- =/= c/o", "_c/o", "(C) 2ND C/O"]
 
 
 @pytest.mark.parametrize("text", TRICKY)
@@ -67,6 +69,26 @@ def test_a_description_reaches_the_page_as_written_on_one_line(page, text):
 def test_a_thumbnails_alt_reaches_the_index_as_written_on_one_line(text):
     out = _zensical().convert(site.index_page("Gallery", "Every strip.", [("x", "X", text)]))
     assert f'alt="{html.escape(" ".join(text.split()))}"' in out
+
+
+def _heading(out, tag):
+    """The text a reader sees in the first <tag> of rendered HTML, without the table of contents' permalink. A tag
+    left in it, other than the index's link to the page, means the Markdown formatted the text."""
+    inner = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", out, re.S).group(1)
+    inner = re.sub(r'<a class="headerlink".*?</a>', "", inner)
+    inner = re.sub(r'^<a href="x/index\.md">(.*)</a>$', r"\1", inner)
+    assert "<" not in inner, inner
+    return html.unescape(inner)
+
+
+@pytest.mark.parametrize("text", TRICKY)
+@pytest.mark.parametrize("page, tag", [
+    (lambda t: site.strip_page("x", {"title": t, "alt": "X"}, ("1", "1")), "h1"),          # a strip's title
+    (lambda t: site.cast_page("x", {"card": {"name": t}}, ("1", "1")), "h1"),               # a card's name
+    (lambda t: site.index_page("Gallery", "Every strip.", [("x", t, "X")]), "h2"),          # an index entry
+])
+def test_a_heading_reaches_the_page_as_written_on_one_line(page, tag, text):
+    assert _heading(_zensical().convert(page(text)), tag) == " ".join(text.split())
 
 
 def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
@@ -115,3 +137,22 @@ def test_a_cast_page_describes_the_sheet_it_shows(cast, says):
     page = site.cast_page("x", cast, ("10", "20"))
     assert says in sheet_spec("x", cast)["alt"]
     assert f'aria-label="{site.html.escape(sheet_spec("x", cast)["alt"], quote=True)}"' in page
+
+
+def _titles():
+    """Every strip title and character name the site shows today."""
+    import yaml
+    strips = [site.strip_label(p.stem, yaml.safe_load(p.read_text()))[0] for p in sorted((ROOT / "specs").glob("*.yaml"))]
+    names = [site.cast_label(p.stem, yaml.safe_load(p.read_text()))[0] for p in sorted((ROOT / "cast").glob("*.yaml"))]
+    return strips + names
+
+
+@pytest.mark.parametrize("title", _titles())
+def test_todays_titles_and_names_need_no_entity_so_the_search_shows_them_cleanly(title):
+    assert "&#" not in site.heading_text(title)
+
+
+@pytest.mark.parametrize("bad", ["A </title><script>alert(1)</script>", "x</TITLE >"])
+def test_a_title_or_name_that_would_end_the_pages_title_element_is_refused(bad):
+    with pytest.raises(ValueError, match="</title"):
+        site.heading_text(bad)
