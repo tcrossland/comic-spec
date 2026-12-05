@@ -3789,13 +3789,16 @@ def test_a_page_figure_takes_a_pose():
     assert posed != PROPS["page"](figure={"yaw": 40})
 
 
-@pytest.mark.parametrize("yaw", [3, -3, 5, -5])
-def test_near_the_front_the_pointing_arm_is_drawn_last(yaw):
+@pytest.mark.parametrize("yaw, near", [(3, "B"), (-3, "A"), (5, "B"), (-5, "A"), (175, "A"), (177, "A"), (180, "A"),
+                                       (-177, "B"), (-175, "B")])
+def test_facing_the_reader_or_away_point_comes_from_the_shoulder_it_faces(yaw, near):
+    """Where `figure` draws both arms alike, the pointing arm is the one whose shoulder is on the facing side, so
+    it points outwards rather than across the body."""
     p = _posed("point", yaw)
-    near = "B" if yaw > 0 else "A"   # `figure` draws both arms as near here, A then B
+    facing = 1 if math.sin(math.radians(yaw)) >= 0 else -1
     assert p["hand" + near] == "point"
-    hand = arm_points(p, near)[2]
-    assert (hand[0] - 310)*(1 if yaw > 0 else -1) > 60
+    sh, _, hand = arm_points(p, near)
+    assert (sh[0] - 310)*facing > 0 and (hand[0] - sh[0])*facing > 60
 
 
 @pytest.mark.parametrize("yaw", [80, 89, 90, -80, -89, -90])
@@ -3842,6 +3845,14 @@ def test_a_pocket_beside_a_pose_wins_and_its_hand_takes_no_shape(pose, pocket, y
     p = with_pose("x", {}, {"pose": pose, "pocket": pocket}, {"yaw": yaw, "pocket": pocket})
     assert p["pocket"] == pocket and p.get("hand" + pocket) is None
     figure(**p)   # draws, the pocketed hand with no shape
+
+
+@pytest.mark.parametrize("fig, shape", [({"pose": "shrug", "pocket": "A"}, None), ({"pose": "point", "yaw": 40, "hold": ["phone", "A"]}, None),
+                                        ({"pose": "point", "yaw": 40, "hands": "fist"}, None)])
+def test_a_yielded_hand_shape_clears_the_cast_entrys(fig, shape):
+    p = _pose({"x": {"handA": "open"}}, {"who": "x", **fig})
+    assert p["handA"] is shape
+    figure(**p)   # the pocket, the hold shape or `hands` draws
 
 
 def test_hands_on_hips_clears_a_cast_entrys_hand_shapes():

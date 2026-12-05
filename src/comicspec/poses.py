@@ -2,7 +2,7 @@
 CLAUDE.md's near-arm rule says: a raised hand goes on the far arm, so it never crosses the face, and a hand that
 points or covers the face goes on the near arm. At yaw 0 the near arm is the one on the side the figure would turn
 to, `B` on the reader's right, and so it stays until the figure has turned far enough for the drawing to put one
-arm in front of the other."""
+arm in front of the other. Seen from behind, it is the arm on the side the figure turns to, `A`."""
 import math
 lazy from typing import Any
 
@@ -21,12 +21,12 @@ def _arms(q: Params) -> tuple[int, str, str, dict[str, Point], dict[str, int]]:
     sY, cY = sn(q["yaw"]), cs(q["yaw"])
     k, chest = widths(q)[3], 3*sY
     facing = 1 if sY >= 0 else -1
-    if 21*abs(sY)*k < 2:   # `figure` draws both arms as near arms here, A then B: the one facing is B
-        near = "B" if facing == 1 else "A"
+    sh = {"A": (-21*cY*k + chest, -66.0), "B": (21*cY*k + chest, -66.0)}
+    if 21*abs(sY)*k < 2:   # `figure` draws both arms alike here, front or back: take the one on the facing side
+        near = "A" if (sh["A"][0] - chest)*facing > 0 else "B"
     else:
         near = "A" if sY > 0 else "B"
     far = "B" if near == "A" else "A"
-    sh = {"A": (-21*cY*k + chest, -66.0), "B": (21*cY*k + chest, -66.0)}
     side = {}
     for w in ("A", "B"):
         rel = sh[w][0] - chest
@@ -92,7 +92,7 @@ def with_pose(who: str, entry: Params, own: Params, d: Params) -> dict[str, Any]
     holding = {h for _, which, _ in entries(out.get("hold")) for h in (("A", "B") if which == "both" else (which,))}
     for w in "AB":   # a hand shape yields to one given beside the pose, `hands`, a pocket or a held object
         k = "hand" + w
-        if k in keys and k not in own and k not in layer:
-            if keys[k] is None or (out.get("hands") is None and w not in pocketed and w not in holding):
-                out[k] = keys[k]
+        if k in keys and k not in own and k not in layer:   # either way, it replaces the cast entry's
+            yields = out.get("hands") is not None or w in pocketed or w in holding
+            out[k] = None if yields else keys[k]
     return out
