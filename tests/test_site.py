@@ -41,8 +41,8 @@ def test_alt_text_is_escaped_in_attributes():
 
 def _zensical():
     """Markdown as the site builds it: Zensical's default extensions, which zensical.toml leaves in place."""
-    import markdown
-    defaults = pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS
+    defaults = pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS   # skips where the docs extra
+    markdown = pytest.importorskip("markdown")                                       # isn't installed, as in CI's tests
     return markdown.Markdown(extensions=list(defaults), extension_configs={k: v for k, v in defaults.items() if v})
 
 
