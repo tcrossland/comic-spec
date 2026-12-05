@@ -62,7 +62,9 @@ def test_a_thumbnails_alt_reaches_the_index_as_written_on_one_line(text):
 def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
     page = site.cast_page("lucia", {"card": {"name": "Lucía", "blurb": "Speaks Spanish."}}, ("10", "20"))
     assert page.startswith("# Lucía\n") and "Speaks Spanish." in page and "/cast/lucia.yaml)" in page
-    assert "\n\n\n" not in site.cast_page("ren", {}, ("10", "20"))
+    for card in ({}, {"card": {"blurb": " \n "}}):   # no blurb, or one of only spaces: no paragraph, no gap
+        page = site.cast_page("ren", card, ("10", "20"))
+        assert "<p>" not in page and "\n\n\n" not in page, card
 
 
 def test_the_index_links_each_entry_to_its_page_over_its_picture():

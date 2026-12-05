@@ -29,7 +29,8 @@ def paragraph(text):
 
 def alt_text(text):
     """Text for an image's alt in Markdown, `![…]`, on one line and shown as written: `<`, `>` and `&` as entities,
-    and a backslash before each character that would close the brackets, escape or start maths."""
+    and a backslash before each character that would close the brackets, escape, or start code or maths (and before
+    `*` and `_`, which can't act inside an alt, harmlessly)."""
     return re.sub(r"([\\`*_\[\]$])", r"\\\1", html.escape(" ".join(text.split()), quote=False))
 
 
@@ -80,7 +81,7 @@ def cast_page(name, cast, size):
     return "\n\n".join([p for p in [
         f"# {title}",
         figure(name, alt, size),
-        blurb and paragraph(blurb),
+        blurb.strip() and paragraph(blurb),
         f"[Cast file]({SOURCE}/cast/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
     ] if p]) + "\n"
 
