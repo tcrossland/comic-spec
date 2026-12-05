@@ -13,3 +13,4 @@
 - [comicspec markup and Python checks](comicspec-markup-python-checks.md) — t-string markup escaping and AST template check, whole-repo byte compare, match vs str, frozendict, lazy imports, CLI notes
 - [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
+- [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z

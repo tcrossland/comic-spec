@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 5
+**Status:** in progress — Stage 3 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -53,34 +53,34 @@ place to change.
 - Acceptance: every example byte-identical; the test suite passes unchanged; no change to
   `docs/spec-format.md` or the changelog.
 
-## Stage 2 — page layers, panel layers and patches by `id`   [current]
-- [ ] `layers:` on the page: a mapping of name to `{z, items}`. Every panel draws them, except a screen
+## Stage 2 — page layers, panel layers and patches by `id`   [done]
+- [x] `layers:` on the page: a mapping of name to `{z, items}`. Every panel draws them, except a screen
       close-up, whose scene is the screen.
-- [ ] `layers:` on a panel: a name the page has patches that layer; a new name adds a layer for that panel
+- [x] `layers:` on a panel: a name the page has patches that layer; a new name adds a layer for that panel
       only. Refused on a screen close-up.
-- [ ] Items: a figure (it has `who`), a background (its `type` is in `BACKGROUNDS`) or a prop (its `type` is
+- [x] Items: a figure (it has `who`), a background (its `type` is in `BACKGROUNDS`) or a prop (its `type` is
       in `PROPS`). The two registries share no name today; a test keeps it that way.
-- [ ] `id` on any item. A figure's `id` defaults to its `who`, as it does now for balloons; a background or
+- [x] `id` on any item. A figure's `id` defaults to its `who`, as it does now for balloons; a background or
       prop needs one to be patched. An `id` is unique across the page's and the panel's layers.
-- [ ] Merge rules, in `spec.py` beside the cast merge:
+- [x] Merge rules, in `spec.py` beside the cast merge:
   - a layer's `items` given as a mapping patches items by `id`, one level deep, as a cast entry patches its
     `from:` file;
   - given as a list, it replaces the layer's items;
   - `null` against an `id` removes that item;
   - a patch may not change an item's `type` or `who`.
-- [ ] Errors name the panel, the layer and the `id`: an unknown `id`, a repeated `id`, a changed `type` or
+- [x] Errors name the panel, the layer and the `id`: an unknown `id`, a repeated `id`, a changed `type` or
       `who`, an item that is neither figure, background nor prop.
-- [ ] Layer names match `[A-Za-z0-9_-]+`, since Stage 4 puts them in clip ids; any other name is refused.
-- [ ] `z` read as the spec-input rule says: a finite number, refused if a bool, `nan`, `inf`, a string or
+- [x] Layer names match `[A-Za-z0-9_-]+`, since Stage 4 puts them in clip ids; any other name is refused.
+- [x] `z` read as the spec-input rule says: a finite number, refused if a bool, `nan`, `inf`, a string or
       `null`. Layers draw in `z` order; on a tie, in the order the page then the panel declare them, after
       the reserved layers.
-- [ ] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
+- [x] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
       keys, so every current spec keeps its meaning.
-- [ ] Rewrite `specs/maravillas.yaml` with two page layers that keep today's order: `set` at `z: 5` (the hook,
+- [x] Rewrite `specs/maravillas.yaml` with two page layers that keep today's order: `set` at `z: 5` (the hook,
       then the stall, below the panel's `under`, which keeps the changing `turno`) and `octopus` at `z: 15`
       (below `figures`, so Valeria still draws over it). Each panel patches only what changes; panel 2, which
       shows neither hook nor octopus, removes the hook with `null` and gives `octopus` an empty list.
-- [ ] `docs/spec-format.md` (a Layers section with an example), CHANGELOG Added.
+- [x] `docs/spec-format.md` (a Layers section with an example), CHANGELOG Added.
 - Acceptance:
   - tests for each merge rule and each error, and `z` probed with `.nan`, `.inf`, `true`, `null` and a
     string;
@@ -91,7 +91,7 @@ place to change.
   - every other example byte-identical;
   - the lint finds the same problems in Maravillas before and after.
 
-## Stage 3 — range and treatment   [not started]
+## Stage 3 — range and treatment   [current]
 - [ ] `visible: false` in a panel's patch hides a page layer in that panel.
 - [ ] `panels: [3, 4, 5]` on a page layer limits it to those panels, counted from 1 as errors count them. A
       panel number past the page's last panel is refused.
@@ -145,6 +145,16 @@ place to change.
   layers.
 - 2026-12-05, Stage 1 — `_layers` takes no `where` yet: nothing in it can fail until Stage 2 adds checks that
   name the panel.
+- 2026-12-05, Stage 2 — A panel's patch of a page layer can also change its `z`, so a panel can move a
+  shared layer without redeclaring its items.
+- 2026-12-05, Stage 2 — `id` is read on items of named layers only. An item in a panel's own `under` or `over`
+  takes none, as before; a figure there keeps its `id` for balloons, and the uniqueness check covers it.
+- 2026-12-05, Stage 2 — Two of a panel's own figures may still share a `who` with no `id`, as before; the
+  uniqueness check covers every id that a named layer holds. From the code review of 5873608.
+- 2026-12-05, Stage 2 — The Maravillas rewrite was checked first on a generated copy outside the tracked tree,
+  then made by hand in a commit of its own to keep the spec's comments. Both drew 0 differing pixels against
+  the old `examples/maravillas.png` (its PNG came out byte-identical), with the same (empty) lint; its SVG and
+  HTML differ only in the order of groups.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and
