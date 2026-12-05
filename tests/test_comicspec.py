@@ -1132,16 +1132,24 @@ def test_steam_rises_straight_up_from_wherever_the_rim_goes(drink, rim, deg):
     assert curls(svg) == curls(upright)   # the same wisps, unturned
 
 
-@pytest.mark.parametrize("smoker, tip", [("cigarette", (17, -6)), ("rollup", (16, -5))])
+@pytest.mark.parametrize("smoker", ["cigarette", "rollup"])
 @pytest.mark.parametrize("deg, d", [(40, 1), (-70, 1), (40, -1), (150, -1)])
-def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, tip, deg, d):
-    from comicspec.held import _smoke, turned
+def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, deg, d):
+    from comicspec.held import turned
+    smoke = re.compile(r'<path d="M(-?[\d.]+) (-?[\d.]+) (q[^"]*)" fill="none" stroke="#9A9A9A"')
     svg = turned(smoker, 0, 0, deg, d, "#111", None)
     group = svg[:svg.index("</g>")]
     assert "#9A9A9A" not in group and svg.count("#9A9A9A") == 1   # the smoke is drawn once, outside the turn
-    a, tx, ty = math.radians(deg * d), tip[0] * d, tip[1]
-    ex, ey = tx*math.cos(a) - ty*math.sin(a), tx*math.sin(a) + ty*math.cos(a)   # the ember, turned about the hand
-    assert _smoke(ex, ey, d) in svg
+    ux, uy, curls = smoke.search(HELD[smoker](0, 0, d, "#111", None)).groups()   # smoke starts 4 above the ember
+    a, ux, uy = math.radians(deg * d), float(ux), float(uy) + 4   # the upright ember
+    sx, sy, turned_curls = smoke.search(svg).groups()
+    assert float(sx) == pytest.approx(ux*math.cos(a) - uy*math.sin(a), abs=.06)   # that ember, turned about the hand
+    assert float(sy) + 4 == pytest.approx(ux*math.sin(a) + uy*math.cos(a), abs=.06) and turned_curls == curls
+
+
+def test_everything_worn_on_the_back_hangs_and_takes_no_turn():
+    from comicspec.held import HANGS, WORN
+    assert set(WORN) <= HANGS
 
 
 @pytest.mark.parametrize("drink", ["tea", "coffee"])

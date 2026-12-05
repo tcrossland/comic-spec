@@ -65,10 +65,13 @@ def _smoke(tx, ty, d):
     return P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6")
 
 
+CIGARETTE_TIP, ROLLUP_TIP = (17, -6), (16, -5)   # the ember, from the hand facing right
+
+
 def cigarette(x, y, d, lc, mark, rise=True):
     """Between the fingers, pointing the way the figure faces, smoke rising off the ember."""
     stick = f"M{f(x+3*d)} {f(y-1)} L{f(x+17*d)} {f(y-6)}"
-    tx, ty = x + 17*d, y - 6
+    tx, ty = x + CIGARETTE_TIP[0]*d, y + CIGARETTE_TIP[1]
     return (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
             + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
             + (_smoke(tx, ty, d) if rise else ""))
@@ -77,7 +80,7 @@ def cigarette(x, y, d, lc, mark, rise=True):
 def rollup(x, y, d, lc, mark, rise=True):
     """A hand-rolled cigarette: thinner than `cigarette`, bent a little, in unbleached paper, its lit end twisted."""
     stick = f"M{f(x+3*d)} {f(y-1)} Q{f(x+10*d)} {f(y-6)} {f(x+16*d)} {f(y-5)}"
-    tx, ty = x + 16*d, y - 5
+    tx, ty = x + ROLLUP_TIP[0]*d, y + ROLLUP_TIP[1]
     return (P(stick, stroke=lc, sw=3.8) + P(stick, stroke="#E8DCC0", sw=2.2)
             + P(f"M{f(tx)} {f(ty-1.6)} l{f(2.4*d)} 1.6 l{f(-2.4*d)} 1.6", stroke=lc, sw=1)
             + E("circle", cx=f(tx+1.4*d), cy=f(ty), r=1.7, fill="#E0503A", stroke=lc, stroke_width=.9)
@@ -244,10 +247,10 @@ DRINKS = dict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA)
 SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from its lower rim
 # What rises from a held object, straight up however it's turned: where from, relative to the hand facing
 # right (x flips with the facing), and what draws it there, given that point and the facing `d`.
-RISES = dict(tea=((0, -24), lambda x, y, d: _tea_steam(x, y)),
-             coffee=((0, -11), lambda x, y, d: _coffee_steam(x, y)),
-             cigarette=((17, -6), _smoke),
-             rollup=((16, -5), _smoke))
+RISES = dict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
+             coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
+             cigarette=(CIGARETTE_TIP, _smoke),
+             rollup=(ROLLUP_TIP, _smoke))
 
 
 def spill(kind, x, y, deg, d, lc):
