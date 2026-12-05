@@ -5956,3 +5956,149 @@ def test_a_parallax_shift_too_big_to_write_is_refused_naming_the_layer():
     spec["page"]["layers"]["back"]["items"] = [{"who": "a"}]   # the lint moves figures only
     with pytest.raises(ValueError, match="^panel 1, layer back: parallax"):
         lint(spec)
+
+
+# --- legs posed in the body (hip rotation) ---
+from comicspec.figure import LEG_SEG, grounded, limb, posed_leg, rested  # noqa: E402
+from comicspec.geometry import cs, sn, f  # noqa: E402
+
+SIT = {"forward": 90, "knee": 90}
+
+
+@pytest.mark.parametrize("yaw, side, tuple_leg", [(90, -1, (90, -90)), (-90, 1, (-90, 90)), (90, 1, (90, -90))])
+def test_a_posed_leg_in_profile_lands_where_the_screen_angles_put_it(yaw, side, tuple_leg):
+    root = (side*10*cs(yaw), -2)
+    knee, foot, _, _ = posed_leg(root, -side*10*sn(yaw), SIT, side, yaw)
+    _, end = limb(root, *tuple_leg, LEG_SEG, LEG_SEG, 14, "#000", "#000")
+    assert math.dist(foot, end) < .01
+    assert math.dist(knee, (root[0] + LEG_SEG*sn(tuple_leg[0]), root[1] + LEG_SEG*cs(tuple_leg[0]))) < .01
+
+
+def test_a_posed_leg_hanging_straight_is_the_standing_leg():
+    knee, foot, depth, _ = posed_leg((-10, -2), 0, {}, -1, 0)
+    assert math.dist(knee, (-10, 44)) < 1e-9 and math.dist(foot, (-10, 90)) < 1e-9 and depth == 0
+
+
+def test_a_thigh_coming_at_the_reader_is_foreshortened_and_seen_from_above():
+    knee, foot, depth, _ = posed_leg((-10, -2), 0, SIT, -1, 0)
+    assert depth == pytest.approx(LEG_SEG)
+    assert knee[0] == pytest.approx(-10) and knee[1] == pytest.approx(-2 + LEG_SEG*sn(30))   # ELEV
+    assert foot[1] == pytest.approx(knee[1] + LEG_SEG)
+
+
+def test_out_swings_a_leg_to_its_own_side_and_turn_brings_a_bent_shin_across_the_front():
+    for side, root in ((-1, (-10, -2)), (1, (10, -2))):
+        knee, _, _, _ = posed_leg(root, 0, {"out": 40}, side, 0)
+        assert (knee[0] - root[0])*side > 20
+        bent = {"forward": 90, "knee": 90, "out": 30, "turn": 80}
+        knee, foot, _, _ = posed_leg(root, 0, bent, side, 0)
+        assert (foot[0] - knee[0])*side < -30   # towards the middle
+        assert abs(foot[1] - knee[1]) < 20      # nearly level
+
+
+def _first(svg, colour):
+    return svg.index(colour)
+
+
+@pytest.mark.parametrize("yaw", [0, 20, -20])
+def test_seated_facing_the_reader_the_legs_go_over_the_torso_and_under_the_hands(yaw):
+    svg = figure(yaw=yaw, top="#123456", bottom="#ABCDEF", legA=SIT, legB=SIT)
+    torso = svg.index('fill="#123456"')
+    assert torso < _first(svg, "#ABCDEF")
+    assert svg.rindex("#ABCDEF") < svg.rindex('stroke="#123456"')   # an arm after the last leg
+
+
+@pytest.mark.parametrize("yaw", [180, 160])
+def test_seated_with_the_back_to_the_reader_the_legs_go_behind_the_torso(yaw):
+    svg = figure(yaw=yaw, top="#123456", bottom="#ABCDEF", legA=SIT, legB=SIT)
+    assert svg.rindex("#ABCDEF") < svg.index('fill="#123456"')
+
+
+def test_standing_posed_legs_facing_the_reader_go_behind_the_torso_as_list_legs_do():
+    svg = figure(top="#123456", bottom="#ABCDEF", legA={}, legB={})
+    assert svg.rindex("#ABCDEF") < svg.index('fill="#123456"')
+
+
+@pytest.mark.parametrize("yaw", [30, -30])
+def test_the_nearer_knee_is_drawn_last(yaw):
+    svg = figure(yaw=yaw, legA=SIT, legB=SIT)
+    hip = lambda side: f"M{f(side*10*cs(yaw))} -2"
+    near, far = (-1, 1) if yaw > 0 else (1, -1)
+    assert svg.rindex(hip(far)) < svg.index(hip(near))
+
+
+def test_a_list_leg_beside_a_posed_leg_draws_from_its_screen_angles():
+    svg = figure(legA=SIT, legB=(-4, 0))
+    _, end = limb((10, -2), -4, 0, LEG_SEG, LEG_SEG, 14, "#000", "#000")
+    assert f"L{f(end[0])} {f(end[1])}" in svg
+
+
+def test_a_skirt_makes_a_posed_thigh_a_lap_in_its_colour_and_bares_the_shin():
+    svg = figure(skirt=True, bottom="#ABCDEF", skin="#FEDCBA", legA=SIT, legB=SIT)
+    knee, foot, _, _ = posed_leg((-10, -2), 0, SIT, -1, 0)
+    shin = f"M{f(knee[0])} {f(knee[1])} L{f(foot[0])} {f(foot[1])}"
+    assert f'd="{shin}" fill="none" stroke="#FEDCBA"' in svg
+    assert f'd="M{f(-10)} {f(-2)} L{f(knee[0])} {f(knee[1])}" fill="none" stroke="#ABCDEF"' in svg
+
+
+def test_null_in_a_posed_leg_keeps_its_default():
+    assert figure(legA={"forward": None, "knee": 90}) == figure(legA={"knee": 90})
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, True, "90", 141, -46, 10**400])
+def test_a_posed_legs_numbers_are_checked(bad):
+    with pytest.raises(ValueError, match="^legA: forward must be a number of degrees from -45 to 140"):
+        figure(legA={"forward": bad})
+
+
+@pytest.mark.parametrize("key, bad", [("knee", 161), ("knee", -1), ("out", 81), ("out", -21), ("turn", 91), ("turn", -46)])
+def test_each_posed_leg_key_has_its_range(key, bad):
+    with pytest.raises(ValueError, match=f"^legB: {key} must"):
+        figure(legB={key: bad})
+
+
+def test_a_posed_leg_names_an_unknown_key():
+    with pytest.raises(ValueError, match="^legA has no hip: use forward, knee, out, turn"):
+        figure(legA={"hip": 90})
+
+
+@pytest.mark.parametrize("bad", [None, True, "sit", "ab", 90, [90], [90, 0, 0], [90, math.nan], [math.inf, 0], [True, 0], ["a", 0]])
+def test_a_leg_must_be_two_screen_angles_or_a_mapping(bad):
+    with pytest.raises(ValueError, match="^legA must be \\[upper, bend\\]"):
+        figure(legA=bad)
+
+
+def test_degrade_leaves_a_posed_leg_posed_and_straightens_a_list_leg():
+    p = rested(dict(DEF, degrade=1, legA=SIT, legB=(-60, 40)))
+    assert p["legA"] == SIT and p["legB"] == (-4, 0)
+
+
+def test_ground_rests_a_seated_figures_feet_on_the_line():
+    assert grounded(dict(DEF, ground=425, legA=SIT, legB=SIT))["y"] == pytest.approx(425 - (-2 + LEG_SEG + 5))
+
+
+def test_a_spec_poses_legs_with_a_mapping():
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": {"ana": {"x": 200, "y": 330, "legA": {"forward": 90, "knee": 90}}},
+            "panels": [{"camera": [200, 250, 1], "figures": [{"who": "ana", "legB": {"forward": 90, "knee": 90}}]}]}
+    assert to_svg(spec) == to_svg({**spec, "cast": {"ana": {"x": 200, "y": 330, "legA": SIT, "legB": SIT}},
+                                   "panels": [{"camera": [200, 250, 1], "figures": [{"who": "ana"}]}]})
+
+
+@pytest.mark.parametrize("side, nearer", [(-1, True), (1, False)])
+def test_a_leg_swung_out_comes_nearer_on_the_side_turned_to_the_reader(side, nearer):
+    _, _, depth, _ = posed_leg((0, -2), 0, {"out": 60}, side, 90)   # facing right: leg A's side is the near one
+    assert (depth > 20) if nearer else (depth < -20)
+
+
+@pytest.mark.parametrize("yaw", [90, -90])
+def test_a_posed_legs_shoe_points_the_way_the_foot_does(yaw):
+    knee, foot, _, _ = posed_leg((0, -2), 10*sn(yaw), SIT, -1, yaw)
+    cx = float(re.search(r'<ellipse cx="([-\d.]+)" cy="' + re.escape(f(foot[1] + 2)), figure(yaw=yaw, legA=SIT, legB=SIT)).group(1))
+    assert (cx - foot[0])*(1 if yaw > 0 else -1) == pytest.approx(5)
+
+
+def test_a_thigh_coming_at_the_reader_widens_to_a_round_knee_and_a_side_on_one_does_not():
+    fill = 'fill="#ABCDEF" stroke="#1E1A16" stroke-width="1.8"'
+    assert figure(bottom="#ABCDEF", legA=SIT, legB=SIT).count(fill) == 2
+    assert fill not in figure(yaw=90, bottom="#ABCDEF", legA=SIT, legB=SIT)

@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 1 in progress
+**Status:** Stage 2 in progress
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -36,19 +36,19 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 
 ---
 
-## Stage 1 — 3D legs   [in progress]
-- [ ] Project a mapping leg into thigh and shin, drawn as `limb` draws, with a knee cap where the thigh is
+## Stage 1 — 3D legs   [done]
+- [x] Project a mapping leg into thigh and shin, drawn as `limb` draws, with a knee cap where the thigh is
   foreshortened below 40% — files: `src/comicspec/figure.py`
-- [ ] Validate per `.claude/rules/spec-inputs.md`: a list of two numbers or a mapping of the four keys; each
+- [x] Validate per `.claude/rules/spec-inputs.md`: a list of two numbers or a mapping of the four keys; each
   number refused for bool, non-number, nan, inf or out of range; an unknown key named; `null` keeps 0
-- [ ] Layering, only with a mapping leg: a leg whose knee is in front of the body's mid-plane goes over the
+- [x] Layering, only with a mapping leg: a leg whose knee is in front of the body's mid-plane goes over the
   torso, sorted by depth; near arms and held objects drawn after it, so hands lie over the lap
-- [ ] `rested` leaves mapping legs as given; `sheet.py` and `spec._pose` pass mappings through
-- [ ] Checkpoint: a seated figure at yaw 0, 30, 60, 90, 135 and 180 looked at before Stage 2
+- [x] `rested` leaves mapping legs as given; `sheet.py` and `spec._pose` pass mappings through
+- [x] Checkpoint: a seated figure at yaw 0, 30, 60, 90, 135 and 180 looked at before Stage 2
 - Accept: examples byte-identical; tests for the projection (yaw 90, forward 90 matches the list leg
   `[90, -90]` within 0.01), depth order, hands over the lap, each invalid input; mutants killed
 
-## Stage 2 — seat, skirt and ground for bent legs   [pending]
+## Stage 2 — seat, skirt and ground for bent legs   [in progress]
 - [ ] `grounded` takes the lowest of each shoe and the seat's underside, so a floor sitter rests on its seat
 - [ ] `seat_d` with a flexed thigh runs round under to the thigh's underside
 - [ ] With a skirt, a flexed thigh is drawn in the skirt's colour to the knee and the shin in skin
@@ -69,5 +69,11 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 ## Decisions
 - 2026-12-05: legs as a mapping beside the list form, so no existing figure moves; leg poses on `legs:`, apart
   from `pose:`, so a figure can sit and wave; a degraded copy of a seated figure stays seated.
+- 2026-12-05 (Stage 1): ranges widened from the plan: `forward` from -45 (a leg swung back, as in a stride)
+  and `turn` from -45 (turned in). A posed leg is seen from 30° above (`ELEV`), so a thigh coming at the reader
+  shows as a lap; at 18° the lap hid under the torso's hem. Checkpoint: at yaw 0 the seated figure read as
+  standing on short legs until a foreshortened thigh (below 60% of its length) was drawn widening to a round
+  knee over the shin; with that it reads as seated. The skirt's lap (Stage 2's) came in Stage 1, as the
+  straight skirt legs can't bend. List legs are now checked too: two finite numbers.
 
 ## Corrections
