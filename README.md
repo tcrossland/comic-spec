@@ -63,7 +63,7 @@ From the repository root:
 .venv/bin/comicspec render specs/*.yaml -o out/                     # several at once
 ```
 
-The SVG and HTML load their fonts from Google Fonts; a PNG uses the fonts bundled in `fonts/`. Render a character sheet (a card, a turnaround and six expressions) with `.venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg`.
+The SVG and HTML load their fonts from Google Fonts; a PNG uses the fonts bundled in `fonts/`. Render a character sheet (a card, a turnaround and a face for each of its moods) with `.venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg`.
 
 Run the tests with `.venv/bin/pytest -q`.
 

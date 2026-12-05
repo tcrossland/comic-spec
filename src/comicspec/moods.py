@@ -36,21 +36,27 @@ def moods_checked(who: str, moods: Any) -> dict[str, Params]:
     return moods
 
 
-def mood_names(who: str, entry: Params) -> list[str]:
-    """Every mood `entry` can take: its own that aren't global first, then the global ones, in sheet order."""
-    own = moods_checked(who, entry.get("moods"))
-    return [*(m for m in own if m not in MOODS), *MOODS]
+def _own(who: str, layers: tuple[Params, ...]) -> dict[str, Params]:
+    """The `moods:` the layers give, each checked, a later layer's mood over an earlier one's of the same name."""
+    return {k: v for layer in layers for k, v in moods_checked(who, layer.get("moods")).items()}
+
+
+def mood_names(who: str, *layers: Params) -> list[str]:
+    """Every mood a figure can take from the layers (a cast entry, then a panel's figure): their own that aren't
+    global first, then the global ones, in sheet order."""
+    return [*(m for m in _own(who, layers) if m not in MOODS), *MOODS]
 
 
 def with_mood(who: str, entry: Params, fig: Params) -> dict[str, Any]:
     """A figure's keys: the cast entry's, then its mood's, then the panel's, each over the one before. The mood is
-    the panel's `mood`, else the entry's; its keys come from the moods the entry and the panel give, else
-    `MOODS`. An unknown mood is an error naming those available."""
-    merged = {**entry, **fig}
-    table = {**MOODS, **moods_checked(who, merged.get("moods"))}
+    the panel's `mood`, else the entry's; its keys come from the moods the entry and the panel give (the panel's
+    over the entry's of the same name), else `MOODS`. An unknown mood is an error naming those available."""
+    own = _own(who, (entry, fig))
+    merged = {**entry, **fig, **({"moods": own} if own else {})}
+    table = {**MOODS, **own}
     name = merged.get("mood")
     if name is None:
         return merged
     if not isinstance(name, str) or name not in table:
-        raise ValueError(f"{who}: no mood {name!r}: use {', '.join(mood_names(who, merged))}")
+        raise ValueError(f"{who}: no mood {name!r}: use {', '.join(mood_names(who, entry, fig))}")
     return {**entry, **table[name], **fig}

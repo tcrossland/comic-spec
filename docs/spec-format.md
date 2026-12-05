@@ -94,7 +94,7 @@ figures:
   - {who: nuria, hyaw: -40, mood: unimpressed}   # mood: on a figure, or on a cast entry
 ```
 
-A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn or lean, so its moods can't set `hyaw` or `lean`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
 
 ### How a cast member speaks
 

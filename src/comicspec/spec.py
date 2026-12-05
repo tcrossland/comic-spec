@@ -295,6 +295,8 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     ai = cast[who]
     if ai.get("kind") != "ai":
         raise ValueError(f"screen: {who} is not an AI (kind: ai), so has no mark to show")
+    if any(k in ai for k in MOOD_CAST_KEYS):
+        raise ValueError(f"{who}: an AI shows a state, not a mood: set state")
     state = s.get("state", ai.get("state", AI_DEF["state"]))
     if state not in STATES:
         raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
