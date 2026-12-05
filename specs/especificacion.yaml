@@ -1,0 +1,88 @@
+# La especificación / The Spec. Tom builds a comic renderer with Claudia one YAML key at a time, through the
+# night: he specifies the angle of his mug to the degree, and takes her "call it a night" literally by typing
+# `night: true`, the key that darkens this room. By morning he holds a mug in each hand, and Claudia points out
+# that his spec still says night, so he types `night: false`, the key that lights the last panel. Claudia's one
+# blunder (a full mug spilling only past 90°) comes in the same calm chat balloon as everything else, and nobody
+# notices. Tom talks to Claudia in English and to himself in Spanish; his typed lines are chat balloons with no
+# tail, and hers have tails to her mark. Her mark is pink in this strip.
+title: La especificación / The Spec
+subtitle: Una noche, una clave cada vez
+lang: es
+alt: "De noche, en su dormitorio, Tom le dice a Claudia, una IA en su portátil, que quiere dibujar cómics como datos, y ella le aconseja empezar con una clave. A la 01:47 Tom mira su taza y escribe su ángulo exacto, 38 grados; Claudia, tranquila, le dice que una taza llena solo se derrama pasados los 90 grados. A las 03:30 ella le dice que lo deje por esta noche, y él escribe night: true. A las 06:52 ya es de día: con una taza en cada mano, Tom mira por la ventana mientras Claudia le recuerda que en su especificación sigue siendo de noche, y él escribe night: false."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 360
+      panels: [{w: 1}]
+    - h: 340
+      panels: [{w: 0.5}, {w: 0.5}]
+    - h: 360
+      panels: [{w: 1}]
+
+cast:
+  tom: {from: tom, x: 235, y: 330, yaw: 55, hyaw: 45}
+  claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8, mark: "#E0609E"}   # pink in this strip
+
+panels:
+  # 1. 23:14, a dark bedroom: Tom at his desk, Claudia on the laptop
+  - camera: [280, 248, 1.2]
+    background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
+    figures:
+      - {who: tom, armA: [40, 50], eyes: happy, mouth: open}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 160, x2: 430}
+    captions:
+      - {text: "23:14.", at: top-left, width: 90}
+    balloons:
+      - {text: "I WANT TO DRAW COMICS. AS DATA.", at: [0.5, 0.11], width: 150, speaker: tom}
+      - {text: "Lovely idea. Start with one key and build up.", at: [0.72, 0.27], width: 170, speaker: claudia, kind: chat}
+
+  # 2. 01:47: he specifies the mug's angle to the degree, and Claudia's calm answer is wrong
+  - camera: [318, 222, 1.15]
+    background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
+    figures:
+      - {who: tom, armA: [40, 50], armB: [95, 55], hold: [mug, B], eyes: narrow, mouth: flat}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 160, x2: 430}
+    captions:
+      - {text: "01:47.", at: top-left, width: 90}
+    balloons:
+      - {text: "TREINTA Y SIETE GRADOS...NO. TREINTA Y OCHO.", at: [0.5, 0.13], width: 130, speaker: tom, kind: small}
+      - {text: "mug: {angle: 38}", at: [0.85, 0.1], width: 120, kind: chat}
+      - {text: "38° is fine. A full mug only spills past 90°.", at: [0.8, 0.3], width: 170, speaker: claudia, kind: chat}
+
+  # 3. 03:30: Claudia tells him to call it a night, and he takes her literally, then carries on
+  - camera: [300, 225, 1.4]
+    background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
+    figures:
+      - {who: tom, x: 210, armA: [32, 32], armB: [44, 26], eyes: wide, mouth: smile}
+      - {who: claudia, x: 365, state: answering}
+    over:
+      - {type: desk, x1: 160, x2: 460}
+    captions:
+      - {text: "03:30.", at: top-left, width: 90}
+    balloons:
+      - {text: "It's late. Call it a night.", at: [0.55, 0.11], width: 190, speaker: claudia, kind: chat}
+      - {text: "night: true", at: [0.86, 0.12], width: 100, kind: chat}
+      - {text: "HECHO.", at: [0.46, 0.41], width: 70, speaker: tom}
+
+  # 4. 06:52, morning: a mug in each hand, he looks at the sunrise while Claudia points out that his spec still
+  #    says night
+  - camera: [280, 248, 1.2]
+    background: {type: bedroom, night: false, bed_x: 570, bed_w: 200}
+    figures:
+      - {who: tom, hyaw: -70, armA: [25, 110], armB: [-25, -110], hold: [[mug, A], [mug, B]], eyes: wide, mouth: flat}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 160, x2: 430}
+    captions:
+      - {text: "06:52.", at: top-left, width: 90}
+    balloons:
+      - {text: "Good morning! You set night: true, so it's still night in your spec.", at: [0.66, 0.2], width: 250, speaker: claudia, kind: chat}
+      - {text: "night: false", at: [0.9, 0.2], width: 110, kind: chat}

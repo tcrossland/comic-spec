@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- La especificación, a ninth example strip: Tom builds a comic renderer with Claudia through the night, one YAML key at a time.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
