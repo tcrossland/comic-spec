@@ -15,6 +15,12 @@ Checks for a new `specs/<strip>.yaml` with its examples (first noted 2026-12-05,
 
 **Bursts and art, measured** (re-review 2026-12-05). A burst is a 28-point `poly` (`M… L…Z`), not an `A` ellipse, stroked 5 wide: ink reaches 2.5 px past its points. Panel borders are stroked 3 (inner edge = clip edge ± 1.5). Its size comes from the longest wrapped line (`lettering.balloon`: rx × 1.08 × 1.32), so lowering `width` doesn't shrink it once one word sets the line ("BLOCKCHAIN!" ≈ 198 px wide). For a gap to art, scan a 2x PNG row with `magick X.png -crop 80x1+X+Y +repage txt:-` from the spike tip and count pixels to the next `#1E1A16` outline. The fix to a burst crossing a border in 8982d61 left it 1.7 px off the left border and 0.5 px off the mantle, and a moved oval's tail ran ~1 px along a monitor's bezel; the DoD record said "no balloon touching a border". Measure every balloon a fix moves, not only the one flagged.
 
+**Gap records, checked from the SVG** (second re-review 2026-12-05, eafa0d8). The re-fix moved the burst by `at` fraction, and `at` is a fraction of the panel, so reframing with `camera` doesn't move a balloon at all; it landed 1.7 px off the border again while the record said 12 px. Take the gap from the SVG: min x of the 28-point poly − 2.5 − (clip x + 1.5); then confirm on the PNG. `rows.py`-style helpers print dark backgrounds and outlines alike as `#`, so read the colours with `txt:-` before counting. A tail aimed at a squid's mouth from above crosses its fin and ends inside the mantle ("a tail ends on a head" is the backlog's lettering lint); for a head-down cephalopod the balloon belongs beside the face, not above.
+
+**Rewritten plan entries.** Check an edited old Deviations entry against the new entry that cites it: on 2026-12-05 the old entry's `tail_to` clause was deleted while the new entry still said "the `tail_to` that record named".
+
+**Reviewing a fixed range while the caller keeps working:** `git worktree add --detach <scratch>/wt <commit>` and render with `PYTHONPATH=<scratch>/wt/src` and the main `.venv`; `git worktree remove` it afterwards.
+
 **Trying a fix in scratch.** `spec.cast_dirs` looks for `cast/` beside the spec and in its parents, so copy `cast/` into the scratch folder next to a `specs/` subfolder holding the edited spec.
 
 **Alt text vs staging.** Check "under X"/"beside X" against prop and figure x positions in the spec (a squid at x 305 "under" a cryostat at x 175).

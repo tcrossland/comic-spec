@@ -17,4 +17,6 @@ Checks for `src/comicspec/held.py` and the `hold` code in `figure()` (first note
 
 **Wobble.** Two-stroke objects keep outline then fill adjacent with the same `d`, so `_PAIR` varies them together; a third stroke on the same shape with its own `d` varies alone. The wand's tip is now a filled polygon with `stroke="none"`, 2.8 wide: at the narrowest wobble the outline is 2.9, so it stays inside by 0.05. The stick's inner round cap still shows dark past the tip's flat end.
 
+**Size claims on a new object** (`tea`, 2026-12-05). "Half as large again as `mug`" was 1.69× tall and 1.71× wide (≈2.9× the area), and its test asserted `>= 1.5×` height only, so neither the claim nor width was pinned. Compute each dimension from the path (`M x y hW l-dx H h-w Z`) and ask for an equality test. `mug` and `tea` ignore `d`: the handle is always on +x. Steam repeats `_smoke`'s wave with its own colour.
+
 **Housekeeping when a stage ships a backlog item.** The backlog header says delete the item when it ships; also grep sibling items for "waits on <item>" now satisfied. Plans mark a finished stage `[done]` (`docs/plans/README.md`). Check CLAUDE.md's "Layout of the code" lists a new module. A DoD record left only in a commit body is neither of the places the DoD names (plan Deviations or PR description).
