@@ -4841,16 +4841,22 @@ def test_a_layer_with_nothing_in_it_is_empty_and_a_named_background_stays_a_name
     assert layers == {"background": [bg] if bg else [], "under": [], "figures": [], "over": []}
 
 
-def _three_layers(bg, fig, over):
+def _four_layers(bg, under, fig, over):
     return {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"a": {}},
-            "panels": [{"camera": [310, 230, 1], "background": bg, "figures": [fig], "over": [over]}]}
+            "panels": [{"camera": [310, 230, 1], "background": bg, "under": [under], "figures": [fig],
+                        "over": [over]}]}
 
 
-@pytest.mark.parametrize("bg, fig, says", [
-    ({"type": "plain", "saturate": 2}, {"who": "a", "hold": [["nope", "A"]]}, "plain: saturate"),
-    ("beach", {"who": "a", "hold": [["nope", "A"]]}, "hold: no object 'nope'"),
-    ("beach", {"who": "a"}, "table: saturate"),
+BAD_STALL, FINE_STALL = {"type": "stall", "saturate": 2}, {"type": "stall"}
+BAD_HOLD, FINE_FIGURE = {"who": "a", "hold": [["nope", "A"]]}, {"who": "a"}
+
+
+@pytest.mark.parametrize("bg, under, fig, says", [
+    ({"type": "plain", "saturate": 2}, BAD_STALL, BAD_HOLD, "plain: saturate"),
+    ("beach", BAD_STALL, BAD_HOLD, "stall: saturate"),
+    ("beach", FINE_STALL, BAD_HOLD, "hold: no object 'nope'"),
+    ("beach", FINE_STALL, FINE_FIGURE, "table: saturate"),
 ])
-def test_a_panel_with_several_bad_items_refuses_the_first_it_draws(bg, fig, says):
+def test_a_panel_with_several_bad_items_refuses_the_first_it_draws(bg, under, fig, says):
     with pytest.raises(ValueError, match=says):
-        to_svg(_three_layers(bg, fig, {"type": "table", "saturate": 2}))
+        to_svg(_four_layers(bg, under, fig, {"type": "table", "saturate": 2}))
