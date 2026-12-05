@@ -7,6 +7,8 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 
 **Originality.** The strip nods to the portrait's pose (three-quarter, folded hands, long centre-parted hair, a half-smile), never its face or landscape, and copies nothing of the remix's collage or lettering; collage letters are generated strokes that spell nothing. Tracked files name the genre ("a Renaissance portrait", "a pop-art remix"), not the title.
 
+**Deviation (Stage 6, 2026-12-05).** Asked for a closer likeness to the remix, the `framed` sitter now follows the public-domain portrait more closely: a bust filling the print, veil, gathered neckline, folded hands, and the remix's posterised yellow-orange skin, gold rims, cigar and darker, drippier collage. The remix's own lettering and collage layout stay out, and the collage letters still spell nothing.
+
 ## Out of scope
 - Insets at arbitrary positions; animating the blots; a cast file for the octopus; re-rendering Maravillas.
 

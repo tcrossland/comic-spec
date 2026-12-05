@@ -4640,7 +4640,7 @@ def test_an_inset_must_be_a_mapping():
 def _marks(svg):
     """Every drawn mark of an SVG fragment as (kind, element)."""
     root = ET.fromstring(f"<svg>{svg}</svg>")
-    return [(e.tag, e) for e in root.iter() if e.tag in ("path", "circle", "rect")]
+    return [(e.tag, e) for e in root.iter() if e.tag in ("path", "circle", "ellipse", "rect")]
 
 
 @pytest.mark.parametrize("seed", [1, 2, 9])
@@ -4695,21 +4695,38 @@ def test_a_collage_refuses_a_value_it_cannot_use(key, bad, says):
         collage(**{key: bad})
 
 
+def _mark_points(tag, e):
+    """The (x, y) points a mark puts down: an ellipse's extremes, a circle's centre, a rect's corner, a path's
+    numbers."""
+    if tag == "ellipse":
+        cx, cy, rx, ry = (float(e.get(k)) for k in ("cx", "cy", "rx", "ry"))
+        return [(cx - rx, cy - ry), (cx + rx, cy + ry)]
+    nums = ([float(e.get(k)) for k in ("cx", "cy")] if tag == "circle" else
+            [float(e.get(k)) for k in ("x", "y")] if tag == "rect" else [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))])
+    return list(zip(nums[::2], nums[1::2]))
+
+
 def test_a_framed_print_holds_a_collage_and_a_sitter_inside_its_frame():
-    from comicspec.collage import framed
+    from comicspec.collage import framed, HAIR, RIM, LENS
     from comicspec.scenes import PROPS
     assert PROPS["framed"] is framed
     svg = framed(x=300, y=200, w=150, h=200, seed=4)
-    assert "#E8B04A" in svg and "#1E2328" in svg            # the sitter's face and aviators
-    assert "#E8B04A" not in framed(x=300, y=200, w=150, h=200, seed=4, sitter=False)
+    assert all(c in svg for c in (HAIR, RIM, LENS))         # the sitter's hair and gold-rimmed aviators
+    assert not any(c in framed(x=300, y=200, w=150, h=200, seed=4, sitter=False) for c in (HAIR, RIM, LENS))
     assert framed(seed=4) != framed(seed=5)
     for tag, e in _marks(svg):                              # nothing hangs outside the frame
-        if tag == "path" and re.search(r"[a-z]", e.get("d")):
-            continue                                        # relative commands (the smoke) hold offsets, not points
-        nums = ([float(e.get(k)) for k in ("cx", "cy")] if tag == "circle" else
-                [float(e.get(k)) for k in ("x", "y")] if tag == "rect" else [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))])
-        for x, y in zip(nums[::2], nums[1::2]):
+        assert not re.search(r"[a-z]", e.get("d") or ""), "relative path commands hold offsets, not points"
+        for x, y in _mark_points(tag, e):
             assert 225 - .05 <= x <= 375 + .05 and 100 - .05 <= y <= 300 + .05
+
+
+def test_the_framed_sitter_stays_inside_the_print():
+    from comicspec.collage import _sitter
+    box = (244.5, 134, 354, 250)                            # the print's box in a 150 by 200 frame at (300, 200)
+    for tag, e in _marks(_sitter(box)):
+        assert not re.search(r"[a-z]", e.get("d") or "")
+        for x, y in _mark_points(tag, e):
+            assert box[0] - .05 <= x <= box[2] + .05 and box[1] - .05 <= y <= box[3] + .05, (tag, x, y)
 
 
 @pytest.mark.parametrize("key, bad, says", [

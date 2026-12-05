@@ -76,9 +76,10 @@ def _drip(box: Box, rng: random.Random, x: float, y: float, colour: str, s: floa
             + E("circle", cx=f(x), cy=f(end), r=f(w*.75), fill=colour))
 
 
-def _collage(box: Box, rng: random.Random, palette: Sequence[str], base: str, letters: bool, s: float = 1) -> Markup:
+def _collage(box: Box, rng: random.Random, palette: Sequence[str], base: str, letters: bool, s: float = 1,
+            drip: float = .55) -> Markup:
     """A collage filling `box`, built at scale `s`: a base coat, torn blocks of flat colour, drips running off
-    some of them and, with `letters`, rows of scrawled glyphs. Nothing leaves the box, so it needs no clip."""
+    some of them (each block's chance of one is `drip`) and, with `letters`, rows of scrawled glyphs. Nothing leaves the box, so it needs no clip."""
     x0, y0, x1, y1 = box
     out = [E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), fill=base)]
     n = max(4, round((x1 - x0)*(y1 - y0)/(70*70*s*s)))
@@ -88,7 +89,7 @@ def _collage(box: Box, rng: random.Random, palette: Sequence[str], base: str, le
         colour = rng.choice(palette)
         out.append(P(poly(_torn(box, rng, x, y, w, h)), fill=colour, stroke="none", sw=0,
                      opacity=f"{rng.uniform(.7, 1):.2f}"))
-        if rng.random() < .55:
+        if rng.random() < drip:
             out.append(_drip(box, rng, rng.uniform(max(x, x0), min(x + w, x1)), min(max(y + h, y0), y1), colour, s))
     for _ in range(max(1, n//3)):   # splatter: a cluster of small dots of one colour
         cx, cy, colour = rng.uniform(x0, x1), rng.uniform(y0, y1), rng.choice(palette)
@@ -123,39 +124,95 @@ def _number(name: str, key: str, v: object, positive: bool = False) -> float:
     return float(v)
 
 
+# the print's own colours: posterised skin in three tones, gold rims, a darker and drippier collage
+SKIN, SKIN_MID, SKIN_SHADE, SKIN_LIGHT = "#F2C230", "#E0862A", "#6E3B1E", "#FBE07A"
+HAIR, DRESS, DRAPE, PLEAT = "#241812", "#2E1C14", "#8A4A22", "#C77A35"
+RIM, LENS, GLINT, CIGAR, ASH = "#D9A93A", "#1E2328", "#5D7488", "#7A4524", "#B8B0A6"
+PRINT_PALETTE = ("#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#D8402E", "#5FA8D8", "#8A8682", "#EDE3D0")
+PRINT_BASE = "#ADA08F"
+
+
 def _sitter(box: Box) -> Markup:
-    """A generic sitter in flat pop colours, filling the bottom of `box`: long dark hair parted in the middle,
-    a plain oval face behind aviators, a half-smile, a cigarette with smoke, a dark dress and folded hands. A
-    nod to a Renaissance portrait's pose, with no likeness of any face."""
+    """A pop-art sitter filling `box`, after a Renaissance portrait (public domain): a three-quarter bust, long
+    dark hair parted in the middle under a veil, a gathered neckline and folded hands, the skin posterised in
+    three flat tones. The remix's aviators and cigar are drawn our own way."""
     x0, y0, x1, y1 = box
     bw, bh, cx = x1 - x0, y1 - y0, (x0 + x1)/2
-    X = lambda u: cx + u*bw   # noqa: E731
-    Y = lambda v: y0 + v*bh   # noqa: E731
-    skin, hair, dress = "#E8B04A", "#2A1E18", "#4A2A1A"
-    hair_back = P(f"M{f(X(-.27))} {f(y1)} L{f(X(-.25))} {f(Y(.3))} Q{f(X(-.24))} {f(Y(.1))} {f(cx)} {f(Y(.1))} "
-                  f"Q{f(X(.24))} {f(Y(.1))} {f(X(.25))} {f(Y(.3))} L{f(X(.27))} {f(y1)}Z", fill=hair, stroke=INK, sw=1)
-    body = P(f"M{f(X(-.42))} {f(y1)} Q{f(X(-.36))} {f(Y(.66))} {f(X(-.12))} {f(Y(.6))} L{f(X(.12))} {f(Y(.6))} "
-             f"Q{f(X(.36))} {f(Y(.66))} {f(X(.42))} {f(y1)}Z", fill=dress, stroke=INK, sw=1)
-    neck = P(f"M{f(X(-.11))} {f(Y(.6))} Q{f(cx)} {f(Y(.72))} {f(X(.11))} {f(Y(.6))}Z", fill=skin, stroke=INK, sw=.8)
-    face = E("ellipse", cx=f(cx), cy=f(Y(.36)), rx=f(.13*bw), ry=f(.2*bh), fill=skin, stroke=INK, stroke_width=1)
-    parting = P(f"M{f(cx)} {f(Y(.11))} L{f(cx)} {f(Y(.17))}", stroke="#6A5040", sw=1)
-    def lens(u: float, o: int) -> Markup:   # a teardrop, deepest on the outer side o
-        return P(f"M{f(X(u - o*.05))} {f(Y(.32))} L{f(X(u + o*.055))} {f(Y(.32))} "
-                 f"Q{f(X(u + o*.065))} {f(Y(.4))} {f(X(u + o*.01))} {f(Y(.415))} "
-                 f"Q{f(X(u - o*.05))} {f(Y(.41))} {f(X(u - o*.05))} {f(Y(.32))}Z", fill="#1E2328", stroke=INK, sw=.8)
-    shades = lens(-.06, -1) + lens(.06, 1) + P(f"M{f(X(-.005))} {f(Y(.33))} L{f(X(.005))} {f(Y(.33))}", stroke=INK, sw=.8)
-    smile = P(f"M{f(X(-.03))} {f(Y(.47))} Q{f(cx)} {f(Y(.485))} {f(X(.035))} {f(Y(.465))}", stroke=INK, sw=.9)
-    ember = (X(.13), Y(.53))
-    cig = (P(f"M{f(X(.02))} {f(Y(.475))} L{f(ember[0])} {f(ember[1])}", stroke="#F4F1EC", sw=round(.018*bw, 2))
-           + E("circle", cx=f(ember[0]), cy=f(ember[1]), r=f(.01*bw), fill="#E0503A")
-           + P(f"M{f(ember[0] + .01*bw)} {f(ember[1] - .02*bh)} q{f(.04*bw)} {f(-.05*bh)} {f(.01*bw)} {f(-.1*bh)} "
-               f"q{f(-.03*bw)} {f(-.05*bh)} {f(.02*bw)} {f(-.1*bh)}", stroke="#F4F1EC", sw=1, opacity=".8"))
-    hands = "".join(E("ellipse", cx=f(X(u)), cy=f(Y(.93)), rx=f(.07*bw), ry=f(.035*bh), fill=skin, stroke=INK,
-                      stroke_width=.8) for u in (-.02, .06))
-    return hair_back + body + neck + face + parting + shades + smile + cig + hands
+    k = bw/200   # line widths scale with the print
+
+    def d(spec: str) -> str:
+        """A path in box units: each pair of numbers is (u, v), u across from the centre and v down from the top,
+        both as fractions of the box; letters pass through."""
+        out, num = [], []
+        for t in spec.split():
+            if t.isalpha():
+                out.append(t)
+                continue
+            num.append(float(t))
+            if len(num) == 2:
+                out.append(f"{f(cx + num[0]*bw)} {f(y0 + num[1]*bh)}")
+                num = []
+        return " ".join(out)
+
+    def ell(u: float, v: float, ru: float, rv: float, fill: str, sw: float = 0) -> Markup:
+        return E("ellipse", cx=f(cx + u*bw), cy=f(y0 + v*bh), rx=f(ru*bw), ry=f(rv*bh), fill=fill,
+                 stroke=INK if sw else "none", stroke_width=f(sw*k) if sw else 0)
+
+    hair_back = P(d("M -.21 .32 Q -.2 .14 .01 .14 Q .22 .14 .23 .32 L .28 .7 Q .3 .78 .34 .8 L -.34 .84 "
+                    "Q -.29 .78 -.28 .7 Z"), fill=HAIR, stroke=INK, sw=k)
+    dress = P(d("M -.42 1 Q -.42 .86 -.31 .8 Q -.16 .74 .01 .74 Q .19 .72 .34 .76 Q .46 .8 .5 .9 L .5 1 Z"),
+              fill=DRESS, stroke=INK, sw=k)
+    chest = (P(d("M -.21 .8 Q -.1 .71 .01 .71 Q .13 .7 .23 .78 Q .02 .9 -.21 .8 Z"), fill=SKIN, stroke=INK, sw=.8*k)
+             + P(d("M .08 .71 Q .17 .72 .23 .78 Q .16 .82 .09 .84 Q .14 .77 .08 .71 Z"), fill=SKIN_MID, stroke="none",
+                 sw=0))
+    neck = (P(d("M -.075 .58 L -.085 .74 Q .0 .78 .085 .73 L .075 .58 Z"), fill=SKIN_MID, stroke=INK, sw=.8*k)
+            + P(d("M -.075 .6 Q .0 .66 .075 .6 L .077 .625 Q .0 .68 -.077 .625 Z"), fill=SKIN_SHADE, stroke="none", sw=0,
+                opacity=".6"))
+    neckline = (P(d("M -.21 .8 Q .02 .9 .23 .78"), stroke=PLEAT, sw=round(4*k, 2))
+                + P(" ".join(d(f"M {u:.3f} {.8 + .1*(1 - ((u - .01)/.22)**2)*.75:.3f} L {u:.3f} "
+                               f"{.86 + .1*(1 - ((u - .01)/.22)**2)*.75:.3f}") for u in [-.18 + .03*i for i in range(14)]),
+                    stroke=PLEAT, sw=round(.8*k, 2)))
+    drape = (P(d("M .15 .76 Q .31 .73 .43 .82 Q .49 .9 .5 1 L .31 1 Q .29 .87 .15 .76 Z"), fill=DRAPE, stroke=INK,
+               sw=.8*k)
+             + P(d("M .22 .78 Q .34 .82 .38 1 M .3 .77 Q .41 .83 .45 1"), stroke=PLEAT, sw=round(1.2*k, 2)))
+    face = (ell(-.005, .4, .155, .215, SKIN, 1)
+            + P(d("M .06 .2 Q .16 .25 .15 .42 Q .13 .57 .03 .612 Q .11 .5 .11 .4 Q .11 .28 .06 .2 Z"), fill=SKIN_MID,
+                stroke="none", sw=0))
+    hair_front = (P(d("M -.01 .17 Q -.17 .17 -.19 .35 Q -.2 .5 -.22 .68 L -.155 .66 Q -.16 .5 -.155 .4 "
+                      "Q -.16 .2 -.01 .19 Z"), fill=HAIR, stroke=INK, sw=.8*k)
+                  + P(d("M .02 .17 Q .18 .17 .2 .35 Q .21 .5 .23 .68 L .16 .66 Q .165 .5 .155 .4 Q .17 .2 .02 .19 Z"),
+                      fill=HAIR, stroke=INK, sw=.8*k))
+    veil = P(d("M -.195 .4 Q -.185 .165 .01 .165 Q .205 .165 .215 .4"), stroke="#6A5646", sw=round(.8*k, 2), opacity=".7")
+    parting = P(d("M .005 .14 L .005 .185"), stroke="#6A5040", sw=round(1.2*k, 2))
+    nose = (P(d("M -.005 .45 Q .025 .49 .01 .505"), stroke=INK, sw=round(.9*k, 2))
+            + ell(.0, .515, .028, .008, SKIN_SHADE))
+    mouth = (P(d("M -.045 .555 Q .0 .572 .05 .548"), stroke=INK, sw=round(1.1*k, 2))
+             + ell(.003, .568, .028, .009, SKIN_LIGHT))
+
+    def lens(u: float, o: int) -> Markup:   # a teardrop, deepest on the outer side o, rimmed in gold
+        return (P(d(f"M {u - o*.055} .35 L {u + o*.065} .35 Q {u + o*.075} .455 {u + o*.006} .465 "
+                    f"Q {u - o*.062} .46 {u - o*.055} .35 Z"), fill=LENS, stroke=RIM, sw=round(1.3*k, 2))
+                + P(d(f"M {u - o*.03} .43 L {u + o*.03} .37"), stroke=GLINT, sw=round(2.4*k, 2), opacity=".7"))
+    shades = (lens(-.07, -1) + lens(.07, 1)
+              + P(d("M -.015 .36 L .015 .36 M -.015 .385 Q .0 .375 .015 .385 M -.135 .355 L -.155 .365 "
+                    "M .135 .355 L .155 .365"), stroke=RIM, sw=round(1.1*k, 2)))
+    tip = (-.14, .6)
+    cigar = (P(d(f"M -.01 .56 L {tip[0]} {tip[1]}"), stroke=INK, sw=round(.036*bw, 2))
+             + P(d(f"M -.01 .56 L {tip[0]} {tip[1]}"), stroke=CIGAR, sw=round(.026*bw, 2))
+             + P(d("M -.03 .566 L -.045 .571"), stroke=RIM, sw=round(.026*bw, 2))
+             + P(d(f"M -.12 .594 L {tip[0]} {tip[1]}"), stroke=ASH, sw=round(.026*bw, 2))
+             + ell(tip[0] - .004, tip[1] + .001, .006, .006, "#E0503A")
+             + P(d(f"M {tip[0] - .01} {tip[1] - .02} Q -.22 .52 -.16 .44 Q -.1 .36 -.18 .27 Q -.24 .2 -.17 .13"),
+                 stroke="#F4F1EC", sw=round(1.4*k, 2), opacity=".75"))
+    hands = (ell(.29, .955, .1, .035, SKIN_MID, .8)   # the left hand, under the right, which lies across its wrist
+             + P(d("M .3 .975 Q .33 .91 .44 .915 Q .49 .93 .49 .96 L .49 .985 Q .4 .99 .3 .975 Z"), fill=SKIN, stroke=INK,
+                 sw=.8*k)
+             + P(d("M .39 .93 L .47 .935 M .38 .95 L .47 .955 M .37 .97 L .46 .972"), stroke=SKIN_MID, sw=round(.8*k, 2)))
+    return (hair_back + dress + chest + neck + drape + neckline + face + hair_front + veil + parting + nose
+            + mouth + shades + cigar + hands)
 
 
-def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed: int = 1, frame: str = "#C9A46A",
+def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed: int = 1, frame: str = "#D6B47C",
            mount: str = "#F7F5F0", sitter: bool = True) -> Markup:
     """A framed print hung on a wall, centred on (x, y), w by h overall: a wooden frame, a white mount, and a
     small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light."""
@@ -166,12 +223,12 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
     if not isinstance(sitter, bool):
         raise ValueError(f"framed: sitter must be true or false, not {sitter!r}")
     x0, y0, x1, y1 = x - w/2, y - h/2, x + w/2, y + h/2
-    fw = max(3, .05*min(w, h))
-    box = (x0 + .17*w, y0 + .16*h, x1 - .17*w, y1 - .2*h)
+    fw = max(2, .025*min(w, h))
+    box = (x0 + .13*w, y0 + .17*h, x1 - .14*w, y1 - .25*h)
     out = (E("rect", x=f(x0), y=f(y0), width=f(w), height=f(h), fill=frame, stroke=INK, stroke_width=1.6)
            + E("rect", x=f(x0 + fw), y=f(y0 + fw), width=f(w - 2*fw), height=f(h - 2*fw), fill=mount, stroke=INK,
                stroke_width=1)
-           + _collage(box, rng, PALETTE, "#E9DFC9", True, (box[2] - box[0])/400)
+           + _collage(box, rng, PRINT_PALETTE, PRINT_BASE, True, (box[2] - box[0])/400, drip=.85)
            + (_sitter(box) if sitter else "")
            + E("rect", x=f(box[0]), y=f(box[1]), width=f(box[2] - box[0]), height=f(box[3] - box[1]), fill="none",
                stroke=INK, stroke_width=.6)

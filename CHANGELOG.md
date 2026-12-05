@@ -10,7 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A `hook` prop: a rail with one S-hook, to hang a cephalopod or anything else from.
 - `glasses: aviator` draws dark aviator lenses on a person or a cephalopod.
 - A `collage` background: a pop-art street collage of torn colour blocks, drips and scrawled letters, laid out by `seed`.
-- A `framed` prop: a framed pop-art print for a wall, with a collage and a sitter in aviators.
+- A `framed` prop: a framed pop-art remix of a Renaissance portrait for a wall, its sitter in aviators with a cigar over a collage.
 - `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
 - `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
 
