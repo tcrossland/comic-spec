@@ -76,16 +76,18 @@ place to change.
       the reserved layers.
 - [ ] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
       keys, so every current spec keeps its meaning.
-- [ ] Rewrite `specs/maravillas.yaml` with a page layer for the stall, the hook and the octopus; each panel
-      patches only what changes, and panel 2, which shows neither hook nor octopus, gives that layer an empty
-      list of items.
+- [ ] Rewrite `specs/maravillas.yaml` with two page layers that keep today's order: `set` at `z: 5` (the hook,
+      then the stall, below the panel's `under`, which keeps the changing `turno`) and `octopus` at `z: 15`
+      (below `figures`, so Valeria still draws over it). Each panel patches only what changes; panel 2, which
+      shows neither hook nor octopus, removes the hook with `null` and gives `octopus` an empty list.
 - [ ] `docs/spec-format.md` (a Layers section with an example), CHANGELOG Added.
 - Acceptance:
   - tests for each merge rule and each error, and `z` probed with `.nan`, `.inf`, `true`, `null` and a
     string;
-  - the rewritten Maravillas draws the same PNG as before: `magick compare -metric AE old.png new.png
-    null:` reports 0 differing pixels (its SVG may differ in the order of groups). If it doesn't, the group
-    order changed what overlaps, and the stage isn't done;
+  - the rewritten Maravillas draws the same PNG as before: ImageMagick's `magick compare -metric AE old.png
+    new.png null:` (a one-off check, not a project dependency) reports 0 differing pixels. Its SVG may
+    differ in the order of groups; if the pixels differ, that order changed what overlaps, and the stage
+    isn't done;
   - every other example byte-identical;
   - the lint finds the same problems in Maravillas before and after.
 
