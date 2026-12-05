@@ -4973,14 +4973,14 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
     ({"set": {"z": 5, "items": [None]}}, {}, "panel 1, layer set: an item is a figure"),
     ({"set": {"z": 5, "items": [{**TABLE, "id": 3}]}}, {}, "panel 1, layer set: id must be a name"),
     ({"set": {"z": 5, "items": [{**TABLE, "id": None}]}}, {}, "panel 1, layer set: id must be a name"),
-    ({"cast": {"z": 25, "items": [{"who": "a"}, {**TABLE, "id": "a"}]}}, {}, "panel 1: id 'a' is in layer cast and"),
+    ({"cast": {"z": 25, "items": [{"who": "a"}, {**TABLE, "id": "a"}]}}, {}, "panel 1: two items in layer cast share id 'a'"),
 ])
 def test_layers_refuse_what_they_cannot_use_and_name_the_panel_and_layer(page, panel, says):
     with pytest.raises(ValueError, match=re.escape(says)):
         to_svg(_layered(page, {"layers": panel} if isinstance(panel, (dict, list)) and panel else {}))
 
 
-@pytest.mark.parametrize("z", [float("nan"), float("inf"), True, None, "5"])
+@pytest.mark.parametrize("z", [float("nan"), float("inf"), True, None, "5", 10**400])
 @pytest.mark.parametrize("where", ["page", "patch", "panel"])
 def test_a_layers_z_is_a_finite_number(z, where):
     page = {"set": {"z": z if where == "page" else 5, "items": [TABLE]}}
@@ -4993,6 +4993,31 @@ def test_a_layers_z_is_a_finite_number(z, where):
 def test_an_id_is_used_once_across_a_panels_own_figures_and_its_layers():
     with pytest.raises(ValueError, match="panel 1: id 'a' is in layer figures and layer cast; give one of them"):
         to_svg(_layered({"cast": {"z": 25, "items": [{"who": "a"}]}}, {"figures": [{"who": "a"}]}))
+
+
+def test_a_panels_own_figures_may_still_share_a_who_when_the_page_has_layers():
+    twins = {"figures": [{"who": "a", "x": 200}, {"who": "a", "x": 400}]}
+    assert to_svg(_layered({"set": {"z": 5, "items": [TABLE]}}, twins)) == \
+        to_svg(_layered(None, {"under": [TABLE], **twins}))
+
+
+def test_a_bad_page_layer_names_its_panel_whichever_check_finds_it_first():
+    spec = _layered({"s": {"z": "x", "items": []}}, {}, {"balloons": [{"text": "Hola.", "speaker": "a"}]})
+    with pytest.raises(ValueError, match=r"^panel 2, page layer s: z must be a number"):   # found by panel 2's speaker
+        to_svg(spec)
+    from comicspec.spec import resolve_voices
+    with pytest.raises(ValueError, match=r"^panel 2, layer s: z must be a number"):   # panel 2's own patch
+        resolve_voices({**spec, "page": {**spec["page"], "layers": {"s": {"z": 5, "items": []}}},
+                        "panels": [spec["panels"][0], {**spec["panels"][1], "layers": {"s": {"z": "x"}}}]})
+    with pytest.raises(ValueError, match=r"^panel 1, page layer s"):
+        fonts_css(_layered({"s": {"z": "x", "items": []}}, {}))
+
+
+def test_only_a_named_layers_items_drop_their_id_before_drawing():
+    assert to_svg(_layered({"set": {"z": 5, "items": [{**TABLE, "id": "t"}]}}, {})) == \
+        to_svg(_layered(None, {"under": [TABLE]}))
+    with pytest.raises(TypeError, match="id"):   # a panel's own prop takes no id, as before layers
+        to_svg(_layered(None, {"under": [{**TABLE, "id": "t"}]}))
 
 
 def test_a_screen_close_up_takes_no_layers():

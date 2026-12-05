@@ -198,9 +198,9 @@ LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _layer_z(at: str, v: object) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise ValueError(f"{at}: z must be a number, not {v!r}")
-    return v
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e300:   # finite, and not too big for
+        return v                                                                      # a float (10**400 overflows)
+    raise ValueError(f"{at}: z must be a number, not {v!r}")
 
 
 def _item_kind(at: str, item: object) -> str:
@@ -315,11 +315,14 @@ def _layers(ps: Params, shared: object = None, where: str = "panel") -> list[Lay
     for name, _, items in layers:
         for kind, item in items:
             if isinstance(item, dict) and (i := _item_id(f"{where}, layer {name}", item)) is not None:
-                if i in seen:
-                    raise ValueError(f"{where}: id {i!r} is in layer {seen[i]} and layer {name}; give one of them "
-                                     "an id of its own")
+                if i in seen and not (name == seen[i] == "figures"):   # a panel's own figures may share one, as before
+                    raise ValueError(f"{where}: two items in layer {name} share id {i!r}" if seen[i] == name else
+                                     f"{where}: id {i!r} is in layer {seen[i]} and layer {name}"
+                                     "; give one of them an id of its own")
                 seen[i] = name
-    return sorted(layers, key=lambda layer: layer[1])
+    named_items = [(name, z, [(kind, item if kind == "figure" else {k: v for k, v in item.items() if k != "id"})
+                              for kind, item in items]) for name, z, items in layers[len(RESERVED_LAYERS):]]
+    return sorted(layers[:len(RESERVED_LAYERS)] + named_items, key=lambda layer: layer[1])   # ids drawn by none
 
 
 def _figures(ps: Params, shared: object = None, where: str = "panel") -> list[Params]:
@@ -379,10 +382,10 @@ def _voice_checked(name: str, entry: Params) -> None:
         raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
 
 
-def _cast_name(cast: Params, ps: Params, speaker: str, shared: object = None) -> str:
+def _cast_name(cast: Params, ps: Params, speaker: str, shared: object = None, where: str = "panel") -> str:
     """The cast entry a balloon's `speaker` names: through a figure's `id`, the page's layers' figures (`shared`)
     included, or the cast member itself (an AI on a phone, or a speaker not drawn in the panel)."""
-    whos: dict[Any, Any] = {fg.get("id", fg.get("who")): fg.get("who") for fg in _figures(ps, shared)}
+    whos: dict[Any, Any] = {fg.get("id", fg.get("who")): fg.get("who") for fg in _figures(ps, shared, where)}
     return whos.get(speaker, speaker)
 
 
@@ -395,24 +398,24 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
     for name, entry in cast.items():
         _voice_checked(name, entry or {})
     panels = []
-    for ps in spec["panels"]:
+    for n, ps in enumerate(spec["panels"], 1):
         bs = []
         for b in ps.get("balloons", []):
             if "lang" in b and b["lang"] not in LANGUAGES:
                 raise ValueError(f'balloon "{b["text"]}": lang: {b["lang"]!r} is not a language code; '
                                  f'use one of {", ".join(LANGUAGES)}')
-            entry = cast.get(_cast_name(cast, ps, b["speaker"], shared)) if "speaker" in b else None
+            entry = cast.get(_cast_name(cast, ps, b["speaker"], shared, f"panel {n}")) if "speaker" in b else None
             bs.append({**((entry or {}).get("balloon") or {}), **b})
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
 
 
-def wrong_language(cast: Params, ps: Params, b: Params, shared: object = None) -> str | None:
+def wrong_language(cast: Params, ps: Params, b: Params, shared: object = None, where: str = "panel") -> str | None:
     """The lint's message for a line in a language its speaker doesn't speak, or None. Not checked: a line with
     no speaker, a speaker with no `speaks`, a chat line a person types, and a line too short or mixed to guess."""
     if "speaker" not in b:
         return None
-    name = _cast_name(cast, ps, b["speaker"], shared)
+    name = _cast_name(cast, ps, b["speaker"], shared, where)
     entry = cast.get(name) or {}
     if "speaks" not in entry or (b.get("kind") == "chat" and entry.get("kind") != "ai"):
         return None
@@ -424,14 +427,14 @@ def wrong_language(cast: Params, ps: Params, b: Params, shared: object = None) -
             "set lang: on the balloon if the guess is wrong")
 
 
-def _types(ps: Params, shared: object = None) -> Iterator[str]:
+def _types(ps: Params, shared: object = None, where: str = "panel") -> Iterator[str]:
     """The type of each background and prop a panel draws, the page's layers' (`shared`) and its inset's
     included."""
-    for _, _, items in _layers(ps, shared):
+    for _, _, items in _layers(ps, shared, where):
         yield from (item if isinstance(item, str) else str(item.get("type")) for kind, item in items
                     if kind != "figure")
     if isinstance(ps.get("inset"), dict):
-        yield from _types(ps["inset"])
+        yield from _types(ps["inset"], where=f"{where} inset")
 
 
 def fonts_css(spec: Params) -> str:
@@ -443,7 +446,8 @@ def fonts_css(spec: Params) -> str:
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
-    extra += WATCH_CSS if any(t in WATCH_TYPES for ps in spec["panels"] for t in _types(ps, page.get("layers"))) else ""
+    types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, page.get("layers"), f"panel {n}")]
+    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 
@@ -557,13 +561,15 @@ def lint(spec: Params) -> list[str]:
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
         mp, _ = camera(pn, _cam(n, ps, pn, scr))
-        named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in _figures(ps, page.get("layers"), f"panel {n}")]
+        named = [(fg.get("id", fg.get("who")), _pose(cast, fg))
+                 for fg in _figures(ps, page.get("layers"), f"panel {n}")]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
         bs = _balloons(page, ps, poses, mp, pn, scr)
         border = page.get("border_width", 3) if pn["border"] else 0
         found = problems(bs, heads, pn["poly"], border)
-        found += [(i, msg) for i, b in enumerate(ps.get("balloons", [])) if (msg := wrong_language(cast, ps, b, page.get("layers")))]
+        found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
+                  if (msg := wrong_language(cast, ps, b, page.get("layers"), f"panel {n}"))]
         for i, msg in found:
             words = ps["balloons"][i]["text"]
             words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
@@ -617,8 +623,7 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
                 drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, item, style)]["saturate"])
                 runs.append(even_lines(drawn, cam[2], _inks(pose)))   # each figure evened with its own inks
             else:
-                art = {k: v for k, v in item.items() if k != "id"} if isinstance(item, dict) else item
-                flat.append(_background(art, style, at) if kind == "background" else _drawn(PROPS, art, style, at))
+                flat.append(_background(item, style, at) if kind == "background" else _drawn(PROPS, item, style, at))
     runs.append(even("".join(flat)))
     if scr:
         scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])

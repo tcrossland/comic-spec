@@ -282,8 +282,8 @@ panels:
       sign:  {z: 35, items: [{type: sign, x: 445, y: 215, lines: [CERRADO]}]}   # this panel only
 ```
 
-- **Items.** A figure (it has `who`), a background or a prop (its `type` names one). An item takes an `id` for a panel to patch it by; a figure's `id` defaults to its `who`. An `id` is used once in a panel, across its own figures and every layer.
-- **Patches.** A panel's `layers.<name>` for a page layer can change its `z`, and its `items`: a list replaces them; a mapping of ids changes those items one level deep (a nested mapping such as a cephalopod's `arms` is replaced whole), or removes one given `null`. A patch can't change an item's `type` or `who`.
+- **Items.** A figure (it has `who`), a background or a prop (its `type` names one). An item takes an `id` for a panel to patch it by; a figure's `id` defaults to its `who`. An `id` in a named layer is used once in its panel, the panel's own figures included; two of a panel's own figures may still share a `who`, as before. A prop in a panel's own `under` or `over` takes no `id`.
+- **Patches.** A panel's `layers.<name>` for a page layer can change its `z`, and its `items`: a list replaces them; a mapping of ids changes those items one level deep (a nested mapping such as a cephalopod's `arms` is replaced whole), or removes one given `null`. A patch can't change an item's `type` or `who`. To empty a page layer in one panel, give it `items: []`; `null` in place of the whole layer is refused.
 - **Order.** Layers draw in z order; on a tie, a panel's own four first, then the page's layers, then the panel's, each in the order written. Items draw in list order.
 - **Names.** Letters, digits, `_` and `-`; `background`, `under`, `figures` and `over` are the panel's own and can't name another layer. `z` is a number, not `.nan`, `.inf`, a bool or text.
 - Page layers draw in panels, not in their insets or in screen close-ups, and a screen close-up takes no `layers`.

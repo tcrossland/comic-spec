@@ -149,6 +149,8 @@ place to change.
   shared layer without redeclaring its items.
 - 2026-12-05, Stage 2 — `id` is read on items of named layers only. An item in a panel's own `under` or `over`
   takes none, as before; a figure there keeps its `id` for balloons, and the uniqueness check covers it.
+- 2026-12-05, Stage 2 — Two of a panel's own figures may still share a `who` with no `id`, as before; the
+  uniqueness check covers every id that a named layer holds. From the code review of 5873608.
 - 2026-12-05, Stage 2 — The Maravillas rewrite was checked first on a generated copy outside the tracked tree,
   then made by hand in a commit of its own to keep the spec's comments. Both drew 0 differing pixels against
   the old `examples/maravillas.png` (its PNG came out byte-identical), with the same (empty) lint; its SVG and
