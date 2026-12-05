@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- [0.9.0](plans/0-9-0.md): La bici, its street, car and bicycle, and the strip styles core
 
 ## Next
 
