@@ -163,10 +163,9 @@ def fonts_css(spec):
 OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
 
 
-def _head(poses, who, mp):
-    """The outline of `who`'s head on the page, for a tail to stop short of; None for an AI or a speaker who
-    isn't drawn in the panel."""
-    pose = poses.get(who)
+def _head(pose, mp):
+    """The outline of a figure's head on the page, for a tail to stop short of and for the lint; None for an AI,
+    or for no figure (a speaker who isn't drawn in the panel)."""
     if pose is None or pose.get("kind") not in OUTLINES:
         return None
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
@@ -181,7 +180,7 @@ def _balloons(page, ps, poses, mp, pn):
         target = off = avoid = None
         if "speaker" in b:
             target = mp(_voice(poses, b["speaker"]))
-            avoid = _head(poses, b["speaker"], mp)
+            avoid = _head(poses.get(b["speaker"]), mp)
         elif "tail_to" in b:
             target = mp(tuple(b["tail_to"]))
         if "offpanel" in b:
@@ -199,15 +198,10 @@ def lint(spec):
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
     cast, out = spec.get("cast", {}), []
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
-        poses, heads = {}, []
-        for fg in ps.get("figures", []):
-            pose = _pose(cast, fg)
-            name = fg.get("id", fg.get("who"))
-            poses[name] = pose
-            if pose.get("kind") in OUTLINES:
-                heads.append((name, OUTLINES[pose.get("kind")](pose)))
         mp, _ = camera(pn, tuple(ps["camera"]))
-        heads = [(name, [mp(pt) for pt in outline]) for name, outline in heads]
+        named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
+        poses = dict(named)
+        heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
         bs = _balloons(page, ps, poses, mp, pn)
         border = page.get("border_width", 3) if pn["border"] else 0
         for i, msg in problems(bs, heads, pn["poly"], border):

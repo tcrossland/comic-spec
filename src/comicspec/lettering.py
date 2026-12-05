@@ -120,9 +120,9 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         ux, uy = (ex-cx)/ln, (ey-cy)/ln
         nx, ny = -uy, ux
         hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
-        inside = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
+        in_fill = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
         d = 0.0
-        while d < rx + ry and not (inside(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and inside(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
+        while d < rx + ry and not (in_fill(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and in_fill(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
             d += .5
         mx_, my_ = ex - d*ux, ey - d*uy
         b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
