@@ -6398,6 +6398,159 @@ def test_two_frame_hands_make_the_corners_of_a_viewfinder():
     assert min(x for x, _ in high) < -15 and max(y for _, y in high) > 11
 
 
+# ---------------- street, car and bicycle ----------------
+from comicspec import street as street_mod  # noqa: E402
+from comicspec.street import bicycle, car, street  # noqa: E402
+from comicspec.geometry import poly  # noqa: E402
+
+
+@pytest.mark.parametrize("view", ["across", "along"])
+@pytest.mark.parametrize("night", [False, True])
+def test_a_street_draws_in_each_view_by_day_and_night(view, night):
+    svg = street(view=view, night=night)
+    ET.fromstring(f"<svg>{svg}</svg>")
+    lit = svg.count(f'fill="{street_mod.LIT}"')
+    assert (lit > 3) if night else (lit == 0)   # windows lit only at night
+    assert (street_mod.NIGHT_SKY in svg) == night
+
+
+def test_a_street_paints_its_fronts_in_the_colours_given_in_turn():
+    svg = street(colours=["#123456", "#ABCDEF"])
+    assert svg.count('fill="#123456"') > 3 and svg.count('fill="#ABCDEF"') > 3
+    assert 'fill="#8FA9D6"' not in svg   # the defaults are replaced
+
+
+def test_a_night_street_darkens_the_fronts():
+    assert 'fill="#8FA9D6"' in street() and 'fill="#8FA9D6"' not in street(night=True)
+
+
+def _fronts(svg):
+    """Each house front's top, left to right: the tall rects a house's width wide (its plinth is 12 high)."""
+    return [float(y) for y, h in re.findall(r'<rect x="[-\d.]+" y="([-\d.]+)" width="124.0" height="([\d.]+)"', svg)
+            if float(h) > 100]
+
+
+def test_the_across_view_steps_up_the_hill_to_the_left():
+    tops = _fronts(street(slope=6))
+    assert len(tops) == 12 and all(b - a == pytest.approx(6) for a, b in zip(tops, tops[1:]))   # lower to the right
+    assert len(set(_fronts(street(slope=0)))) == 1
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"view": "sideways"}, "view must be one of across, along, not 'sideways'"),
+    ({"view": None}, "view must be one of across, along, not None"),
+    ({"night": "yes"}, "night must be true or false, not 'yes'"),
+    ({"night": 1}, "night must be true or false, not 1"),
+    ({"night": None}, "night must be true or false, not None"),
+    ({"colours": "#123456"}, "colours must be a list of hex colours"),
+    ({"colours": []}, "colours must be a list of hex colours"),
+    ({"colours": ["blue"]}, "colours must be a hex colour such as #E9DFC9, not 'blue'"),
+    *[({key: bad}, f"{key} must be a number from")
+      for key in ("lamp_x", "pole_x", "slope") for bad in (float("nan"), float("inf"), True, None, "1")],
+])
+def test_a_street_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^street: {re.escape(msg)}"):
+        street(**kw)
+
+
+def test_a_street_takes_its_default_colours_when_given_none():
+    assert street(colours=None) == street()
+
+
+def _transform(svg):
+    m = re.match(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)">', svg)
+    return tuple(float(v) for v in m.groups())
+
+
+@pytest.mark.parametrize("prop, r", [(car, street_mod.R_WHEEL), (bicycle, 44)])
+@pytest.mark.parametrize("y", [425, 380])
+@pytest.mark.parametrize("facing", ["right", "left"])
+def test_wheels_stand_on_the_ground(prop, r, y, facing):
+    svg = prop(y=y, facing=facing)
+    tx, ty, sx, sy = _transform(svg)
+    assert ty == y and (sx < 0) == (facing == "left")
+    wheels = [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("circle") if e.get("r") in (str(r), f"{r}.0")]
+    assert len(wheels) == 2 and all(float(e.get("cy")) + r == pytest.approx(0, abs=1) for e in wheels)
+
+
+def test_a_car_and_a_bicycle_are_drawn_to_a_figures_size():
+    assert _transform(car())[2] == pytest.approx(street_mod.SIZE)
+    assert _transform(car(s=2))[2] == pytest.approx(2*street_mod.SIZE)
+    assert _transform(bicycle())[2] == pytest.approx(street_mod.SIZE)
+
+
+def test_a_car_body_has_its_windows_cut_out_so_a_figure_behind_it_shows():
+    body = car(part="body")
+    path = next(e for e in ET.fromstring(f"<svg>{body}</svg>").iter("path") if e.get("fill") == "#A7ACB2")
+    assert path.get("fill-rule") == "evenodd"
+    for win in (street_mod.FRONT_WIN, street_mod.REAR_WIN, street_mod.BACK_WIN):
+        assert poly(win) in path.get("d")
+
+
+def test_a_cars_parts_split_it_in_two():
+    inside, body, whole = car(part="inside"), car(part="body"), car()
+    inner = lambda svg: re.sub(r"^<g [^>]*>|</g>$", "", svg)   # noqa: E731
+    assert inner(whole) == inner(inside) + inner(body)
+    assert "#23272D" in inside and "#23272D" not in body          # the cabin
+    assert 'fill="#A7ACB2"' in body and 'fill="#A7ACB2"' not in inside
+
+
+def test_a_broken_window_loses_its_glass_and_drops_shards():
+    whole, broken = car(), car(window="broken")
+    assert whole.count('fill="#BFD6E6"') == 3 and broken.count('fill="#BFD6E6"') == 2
+    assert broken.count('fill="#CFE0EA"') > 5 and 'fill="#CFE0EA"' not in whole
+
+
+def test_a_car_carries_a_bicycle_under_a_blanket_or_leaves_the_blanket_flat():
+    bike, covered, flat = car(load="bicycle"), car(load="bicycle", blanket=True), car(blanket=True)
+    assert "#2F7DBE" in bike and "#2F7DBE" not in car()
+    assert "#7A4A6A" in covered and "#7A4A6A" in flat and "#7A4A6A" not in bike
+    assert "Q-176 -196" in covered and "Q-176 -196" not in flat   # draped over the bicycle's humps
+    assert "#123456" in car(load="bicycle", bike="#123456")
+
+
+def test_a_cars_lights_go_on():
+    assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from") for key in ("x", "y", "s")
+      for bad in (float("nan"), float("inf"), True, None, "1")],
+    ({"s": 0}, "s must be a number from"),
+    ({"facing": "up"}, "facing must be right or left, not 'up'"),
+    ({"facing": None}, "facing must be right or left, not None"),
+    ({"color": "silver"}, "color must be a hex colour"),
+    ({"color": None}, "color must be a hex colour"),
+    ({"bike": True}, "bike must be a hex colour"),
+    ({"window": "open"}, "window must be one of whole, broken, not 'open'"),
+    ({"load": "dog"}, "load must be one of none, bicycle, not 'dog'"),
+    ({"load": None}, "load must be one of none, bicycle, not None"),
+    ({"part": "roof"}, "part must be one of whole, inside, body, not 'roof'"),
+    ({"blanket": "yes"}, "blanket must be true or false, not 'yes'"),
+    ({"lights": None}, "lights must be true or false, not None"),
+    ({"lights": float("nan")}, "lights must be true or false, not nan"),
+])
+def test_a_car_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^car: {re.escape(msg)}"):
+        car(**kw)
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from") for key in ("x", "y")
+      for bad in (float("nan"), float("inf"), True, None, "1")],
+    ({"facing": 1}, "facing must be right or left, not 1"),
+    ({"color": None}, "color must be a hex colour"),
+])
+def test_a_bicycle_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^bicycle: {re.escape(msg)}"):
+        bicycle(**kw)
+
+
+def test_the_street_and_its_props_are_registered():
+    from comicspec.scenes import BACKGROUNDS, PROPS
+    assert BACKGROUNDS["street"] is street and PROPS["car"] is car and PROPS["bicycle"] is bicycle
+
+
 # ---------------- cursing ----------------
 from comicspec.figure import FLUSH  # noqa: E402
 from comicspec.geometry import mix  # noqa: E402
