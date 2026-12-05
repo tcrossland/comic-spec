@@ -29,7 +29,7 @@ panels:
     background: {type: stage}
     under: [{type: focus, cx: 250, cy: 230, opacity: 0.12}]
     figures:
-      - {who: ren, armB: [165, -10], eyes: happy, mouth: open, lean: 4}
+      - {who: ren, pose: wave, eyes: happy, mouth: open, lean: 4}
       - {who: mika, mouth: o}
     captions:
       - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", size: 13}

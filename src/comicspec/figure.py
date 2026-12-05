@@ -718,6 +718,29 @@ def held(p: Params) -> Point:
     return (q["x"] + q["s"]*(x*math.cos(a) - y*math.sin(a)), q["y"] + q["s"]*(x*math.sin(a) + y*math.cos(a)))
 
 
+def arm_points(p: Params, which: str) -> tuple[Point, Point, Point]:
+    """Arm `which`'s shoulder, elbow and hand in scene coordinates, after degrade, `lean` and `s`; a hand in a
+    pocket rests on the hip, as the figure draws it."""
+    q = grounded(checked({**DEF, **shaped(p)}))
+    if q["degrade"]:
+        q = rested(q)
+    sY, cY = sn(q["yaw"]), cs(q["yaw"])
+    chest, la = 3*sY, 1 - .35*q["degrade"]
+    _, _, hw, k = widths(q)
+    sh = ((-21 if which == "A" else 21)*cY*k + chest, -66.0)
+    a1, a2 = q["arm" + which]
+    if q["pocket"] in (which, "both"):
+        side = 1 if sh[0] >= 0 else -1
+        a1, a2 = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
+    el = (sh[0] + 34*la*sn(a1), sh[1] + 34*la*cs(a1))
+    hd = (el[0] + 32*la*sn(a1 + a2), el[1] + 32*la*cs(a1 + a2))
+    a = math.radians(q["lean"])
+    def scene(pt: Point) -> Point:
+        x, y = pt
+        return (q["x"] + q["s"]*(x*math.cos(a) - y*math.sin(a)), q["y"] + q["s"]*(x*math.sin(a) + y*math.cos(a)))
+    return scene(sh), scene(el), scene(hd)
+
+
 def mouth(p: Params) -> Point:
     """approximate screen position of a figure's mouth (for aiming tails)."""
     q = dict(DEF); q.update(shaped(p))

@@ -16,6 +16,7 @@ from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
+from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
@@ -71,7 +72,8 @@ def load(path: str | Path) -> dict[str, Any]:
 
 
 def _pose(cast: Params, fig: Params) -> dict[str, Any]:
-    """A panel's figure entry as the keys its drawer takes: its cast entry's, then its mood's, then its own."""
+    """A panel's figure entry as the keys its drawer takes: its cast entry's, then its mood's, then its own, with
+    its pose's arms between the cast entry's and the keys given beside the pose."""
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
@@ -81,6 +83,7 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
         d = {**entry, **own}
     else:
         d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
+    d = with_pose(name, entry, own, d)
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):

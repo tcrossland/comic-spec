@@ -13,6 +13,7 @@ from .held import keyboard as _held_keyboard
 from .market import MARKET_PROPS, market
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
+from .poses import with_pose
 
 SW = 620
 GROUND = 425
@@ -496,7 +497,7 @@ def page(x: float = 310, y: float = 300, w: float = 60, h: float = 80, rot: floa
         fig.setdefault("x", x)
         fig["s"] = fig.get("s", 1) * .8 * h / 235
         fig["ground"] = bottom - h * .05
-        s.append(_figure(**fig))
+        s.append(_figure(**with_pose("page", {}, fig, fig)))
     return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">') + "".join(s) + "</g>"
 
 
