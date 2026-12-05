@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 6 in progress
+**Status:** Stage 6 done; review and merge to come
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -35,13 +35,14 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [x] `framed(x, y, w, h, seed, frame, mount, sitter)`: a wooden frame, a mount, a small collage and a generic pop-art sitter bust; registered in `PROPS`
 - Acceptance: looked at at two sizes; validation tests.
 
-## Stage 6 — the strip   [in progress]
-- [ ] `specs/autorretrato.yaml`, rendered and looked at panel by panel; examples; README line
+## Stage 6 — the strip   [done]
+- [x] `specs/autorretrato.yaml`, rendered and looked at panel by panel; examples; README line
 - Acceptance: the DoD visual list at 2x for each panel.
 
 ## Docs and close
-- [ ] `docs/spec-format.md`, CLAUDE.md layout (`collage.py`), CHANGELOG
+- [x] `docs/spec-format.md`, CLAUDE.md layout (`collage.py`), CHANGELOG
 - [ ] DoD commands; `minnel:code-reviewer` (Sonnet) on `feat/maravillas-faces` + `feat/autorretrato`
 
 ## Corrections
+- Stage 6: the octopus's folded arms and a cigar arm rising from its base both crossed its mouth, since the face sits low on the mantle; the fold was dropped and the cigar comes in from the side. A full-panel disguise couldn't hide a flat-skinned octopus in a busy collage; a wider shot makes it a hidden picture instead.
 - Stage 3: picking blot colours from the shapes' random stream moved the blots when colours were added; caught by a test, fixed with a stream of its own.

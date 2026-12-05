@@ -1,0 +1,74 @@
+# Autorretrato con gafas: a parody of a pop-art remix of a Renaissance portrait (aviators, a cigar, a street
+# collage behind). Valeria brought the octopus home from the market in her handbag; it finds the print in her
+# hallway and copies it. The title echoes painters' self-portraits; here the sitter copies the copy.
+title: Autorretrato con gafas
+subtitle: Self-Portrait in Shades
+lang: es
+alt: Valeria admira en el pasillo su lámina nueva, un retrato renacentista en versión pop con gafas de aviador y puro, sin ver que el pulpo del mercado asoma de su bolso. Luego el pulpo aparece en la mesa con gafas de aviador y un tequeño humeante a modo de puro, posa delante de la lámina, y en la foto que le hace Valeria se camufla en un collage pop; solo lo delatan las gafas, los ojos y el tequeño.
+
+page:
+  style: colour
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 380
+      panels: [{w: 0.6}, {w: 0.4}]
+    - h: 380
+      panels: [{w: 0.4}, {w: 0.6}]
+
+cast:
+  valeria: {from: valeria, x: 200, y: 330, yaw: 40, hyaw: 35, armA: [8, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
+  pulpo: {kind: cephalopod, species: octopus, glasses: aviator, pattern: rorschach, pattern_opacity: .35, seed: 3}
+
+panels:
+  # the hallway: the new print on the wall, and something in the handbag (no aviators yet)
+  - camera: [300, 240, 1.15]
+    background: {type: plain, color: "#C9D0D3"}
+    under:
+      - {type: framed, x: 400, y: 170, w: 130, h: 180}
+    figures:
+      - {who: pulpo, x: 229, y: 333, s: .22, yaw: 20, eyes: half, mouth: flat, glasses: false, arms: {6: [100, 60, 1.6]}}
+      - {who: valeria, hold: [handbag, A], armA: [38, -8], eyes: happy, mouth: open}
+    captions:
+      - {text: "Sábado, más tarde.", at: top-left, width: 150}
+    balloons:
+      - {text: "UN CLÁSICO... CON GAFAS DE SOL.", speaker: valeria, at: [.2, .2], width: 170}
+
+  # the octopus on the table, already in aviators, a tequeño for a cigar
+  - camera: [310, 270, 1.6]
+    background: {type: plain, color: "#C9D0D3"}
+    over:
+      - {type: table, x: 310}
+    figures:
+      - {who: pulpo, x: 310, y: 329, s: .7, yaw: -20, mouth: smile, eyes: half,
+         arms: {2: [-150, 140, .55]}, hold: [tequeno, 2]}
+    balloons:
+      - {text: "¿Y TÚ DE DÓNDE HAS SACADO ESAS GAFAS?", offpanel: [0, .4], at: [.32, .16], width: 170, kind: small}
+
+  # the pose, copied in front of the print; the portrait is famous for its half-smile, and she asks for less
+  - camera: [330, 228, 1.2]
+    background: {type: plain, color: "#C9D0D3"}
+    under:
+      - {type: framed, x: 400, y: 170, w: 130, h: 180}
+    over:
+      - {type: table, x: 400}
+    figures:
+      - {who: pulpo, x: 400, y: 329, s: .68, yaw: -20, mouth: smile, eyes: half,
+         arms: {2: [-150, 140, .55]}, hold: [tequeno, 2]}
+      - {who: valeria, x: 250, hold: [phone, A], armA: [70, 30], eyes: half, mouth: flat}
+    balloons:
+      - {text: "SONRÍE... *MENOS*.", speaker: valeria, at: [.17, .11], width: 110}
+
+  # the photo, in the print's own colours: a real octopus matches its background's colour and texture; this one
+  # matches the colours and keeps the aviators on
+  - camera: [310, 268, 1.3]
+    background: {type: collage, seed: 6, base: "#ADA08F", palette: ["#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#8A8682", "#EDE3D0"]}
+    figures:
+      - {who: pulpo, x: 310, y: 300, s: .6, yaw: -20, mouth: smile, eyes: half, skin: "#5FA8D8", lc: "#5FA8D8",
+         pattern_opacity: 1, pattern_colours: ["#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#8A8682", "#EDE3D0"],
+         arms: {2: [-150, 140, .55]}, hold: [tequeno, 2]}
+    balloons:
+      - {text: "¿PULPO?", offpanel: [1, .3], at: [.86, .1], width: 80}

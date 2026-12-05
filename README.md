@@ -82,6 +82,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [La frase semilla / The Seed Phrase](https://tcrossland.github.io/comic-spec/gallery/frase-semilla/): Claudia keeps Tom's seed phrase safe, until Lucía asks her for an example.
 - [Bucle / Feedback Loop](https://tcrossland.github.io/comic-spec/gallery/bucle/): Lucía and Tom talk about AI trained on its own output while they and the café blur into blobs.
 - [Maravillas](https://tcrossland.github.io/comic-spec/gallery/maravillas/): Valeria waits her turn at a market counter while the board crawls from 413 to 525 and her watch ages from digital to Roman numerals.
+- [Autorretrato con gafas / Self-Portrait in Shades](https://tcrossland.github.io/comic-spec/gallery/autorretrato/): Maravillas's octopus, taken home in Valeria's handbag, copies the pop-art portrait on her wall, aviators, cigar and all.
 
 ## Make a strip
 

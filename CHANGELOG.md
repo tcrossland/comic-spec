@@ -13,6 +13,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A `framed` prop: a framed pop-art remix of a Renaissance portrait for a wall, its sitter in aviators with a cigar over a collage.
 - `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
 - `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
+- Autorretrato con gafas, a twelfth example strip.
 
 ### Changed
 
