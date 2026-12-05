@@ -825,6 +825,14 @@ def test_a_stall_prop_refuses_a_scale_out_of_range(s):
         tequenos(s=s)
 
 
+def test_tequenos_leave_the_sauce_off_on_request():
+    from comicspec.market import tequenos
+    sauce = 'fill="#F2B8A0"'
+    assert tequenos().count(sauce) == 1 and sauce not in tequenos(sauce=False)
+    assert tequenos(sauce=False).count('fill="#E3A84A"') == 7   # the sticks and the plate stay
+    assert tequenos(sauce=False).count('fill="#F4F1EC"') == 1
+
+
 def test_tequenos_draw_one_stick_each():
     from comicspec.market import tequenos
     for n in (1, 7, 20):
