@@ -22,7 +22,13 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
            skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0)
+           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+           bust=0, waist=0, hips=0, shoulders=0, shape=None)
+
+# body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
+SHAPE_KEYS = ("bust", "waist", "hips", "shoulders")
+SHAPES = {"feminine": {"bust": .6, "waist": .5, "hips": .5}, "masculine": {"shoulders": .6}}
+BUST_DEPTH, BUST_TURN = 12, .5   # the bust's depth at bust 1 in profile, and how soon it shows as the figure turns
 
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot")
 BROWS = ("neutral", "up", "angry", "worried")
@@ -289,8 +295,55 @@ def flatten(svg, d, to=1.8):
     return re.sub(r'stroke-width="([\d.]+)"', one, svg)
 
 
+def shaped(kw):
+    """A figure's keys with its `shape` preset expanded under the keys it sets itself, and `shape` dropped."""
+    shape = kw.get("shape")
+    if shape is not None and (not isinstance(shape, str) or shape not in SHAPES):
+        raise ValueError(f"shape must be {' or '.join(SHAPES)}, not {shape!r}")
+    rest = {k: v for k, v in kw.items() if k != "shape"}
+    return {**SHAPES[shape], **rest} if shape else rest
+
+
+def widths(p):
+    """The torso's half-widths at the shoulders, waist and hips for its yaw, degrade and body shape, and the
+    factor the shoulders are broadened by, which the arms' roots follow."""
+    cY, dg = abs(cs(p["yaw"])), p["degrade"]
+    k = 1 + .25*p["shoulders"]
+    return (max(21*cY, 11)*(1 + .2*dg)*k, max(14*cY, 10)*(1 + .35*dg)*(1 - .3*p["waist"]),
+            max(16*cY, 11)*(1 + .3*dg)*(1 + .3*p["hips"]), k)
+
+
+def torso_d(p):
+    """The torso's outline as a path: shoulders curving in to the waist, straight down to the hips, and with a
+    `bust`, a curve out at the chest on the side the figure faces, as deep as the figure is turned from the
+    reader. Silhouette only."""
+    sY = sn(p["yaw"])
+    sw_, ww, hw, _ = widths(p)
+    chest = 3*sY
+    left = f"Q{f(-sw_-2+chest)} -45 {f(-ww)} -30"     # shoulder down to the waist
+    right = f"Q{f(sw_+2+chest)} -45 {f(sw_+chest)} -68"   # waist up to the shoulder
+    bump = BUST_DEPTH*p["bust"]*abs(sY)**BUST_TURN
+    if bump >= .5:
+        s = 1 if sY > 0 else -1
+        xs = sw_ + s*chest   # the shoulder's distance from the centre line on the side the figure faces
+        pt = lambda x, y: f"{f(s*x)} {f(y)}"
+        # up from the waist to a crease under the bust, round out and back to just under the shoulder, then up
+        c1, u, t = pt(xs + 1.5, -34), pt(xs + 1, -39), pt(xs + 1, -61)
+        c2, c3 = pt(xs + 1 + 1.35*bump, -39), pt(xs + 1 + 1.35*bump, -61)
+        if s > 0:
+            right = f"Q{c1} {u} C{c2} {c3} {t} L{pt(xs, -68)}"
+        else:
+            left = f"L{t} C{c3} {c2} {u} Q{c1} {f(-ww)} -30"
+    return (f"M{f(-sw_+chest)} -68 {left} L{f(-hw)} 2 H{f(hw)} L{f(ww)} -30 {right} "
+            f"Q{f(chest)} -78 {f(-sw_+chest)} -68Z")
+
+
 def checked(p):
     """Refuse values the figure would draw wrongly or silently ignore."""
+    for k in SHAPE_KEYS:
+        v = p.get(k, 0)
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
+            raise ValueError(f"{k} must be a number from 0 to 1, not {v!r}")
     d = p.get("degrade", 0)
     if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
@@ -326,7 +379,7 @@ def grounded(p):
     return dict(p, y=p["ground"] - low*p["s"])
 
 def figure(**kw):
-    p = dict(DEF); p.update(kw)
+    p = dict(DEF); p.update(shaped(kw))
     p = grounded(checked(p))
     Y, lc = p["yaw"], p["lc"]
     if p["cutout"] == "edge":   # paper-thin profile
@@ -351,12 +404,12 @@ def figure(**kw):
         lc = p["lc"] = mix(lc, "#8A7E74", .6*dg)
         p = rested(p)
     sY, cY = sn(Y), cs(Y)
-    sw_, ww, hw = max(21*abs(cY), 11)*(1 + .2*dg), max(14*abs(cY), 10)*(1 + .35*dg), max(16*abs(cY), 11)*(1 + .3*dg)
+    sw_, ww, hw, k = widths(p)
     chest = 3*sY
-    shA, shB = (-21*cY + chest, -66), (21*cY + chest, -66)
-    zA, zB = 21*sY, -21*sY
+    shA, shB = (-21*cY*k + chest, -66), (21*cY*k + chest, -66)
+    zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
-    torso = P(f"M{f(-sw_+chest)} -68 Q{f(-sw_-2+chest)} -45 {f(-ww)} -30 L{f(-hw)} 2 H{f(hw)} L{f(ww)} -30 Q{f(sw_+2+chest)} -45 {f(sw_+chest)} -68 Q{f(chest)} -78 {f(-sw_+chest)} -68Z", fill=p["top"], stroke=lc, sw=2)
+    torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
     if p["skirt"]:
         torso += P(f"M{f(-hw)} -6 L{f(-hw-10)} 34 H{f(hw+10)} L{f(hw)} -6Z", fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
@@ -412,7 +465,7 @@ def figure(**kw):
 
 def held(p):
     """approximate screen position of the screen of a phone in hand (for aiming tails at an AI on it)."""
-    q = grounded(checked({**DEF, **p}))
+    q = grounded(checked({**DEF, **shaped(p)}))
     if q["degrade"]:
         q = rested(q)
     which = phone_hand(q["hold"])
@@ -420,7 +473,7 @@ def held(p):
         raise ValueError("held: the figure holds no phone")
     sY, cY = sn(q["yaw"]), cs(q["yaw"])
     chest, la = 3*sY, 1 - .35*q["degrade"]
-    sx = (-21 if which == "A" else 21)*cY + chest
+    sx = (-21 if which == "A" else 21)*cY*widths(q)[3] + chest
     a1, a2 = q["arm" + which]
     x = sx + 34*la*sn(a1) + 32*la*sn(a1 + a2)
     y = -66 + 34*la*cs(a1) + 32*la*cs(a1 + a2) - 11
@@ -430,7 +483,7 @@ def held(p):
 
 def mouth(p):
     """approximate screen position of a figure's mouth (for aiming tails)."""
-    q = dict(DEF); q.update(p)
+    q = dict(DEF); q.update(shaped(p))
     q = grounded(checked(q))
     if q["cutout"] == "edge":
         return (q["x"], q["y"] - 88 * q["s"])
@@ -448,7 +501,7 @@ def mouth(p):
 def head_outline(p):
     """Points round a figure's head (a circle as wide as the hair cap) in scene coordinates, after drift, `tilt`,
     `lean` and `s`: what a balloon's tail must not end on."""
-    q = grounded(checked({**DEF, **p}))
+    q = grounded(checked({**DEF, **shaped(p)}))
     s, n = q["s"], 36
     if q["cutout"]:   # a cardboard figure's head sits where an upright person's does; edge on, it is 7% as wide
         w = .07*1.1 if q["cutout"] == "edge" else 1.07   # edge on, the nose is its widest point

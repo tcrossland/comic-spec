@@ -57,6 +57,8 @@ cast:
 | key | values | notes |
 |---|---|---|
 | `x`, `y`, `s` | numbers | hip position in scene space, scale |
+| `bust`, `waist`, `hips`, `shoulders` | 0 (default) to 1 | body shape, in silhouette only. `bust` curves the torso out at the chest on the side the figure faces, as far as it's turned from the reader, so it shows in three-quarter view and profile; `waist` narrows the waist; `hips` widens the hips, and a `skirt` with them; `shoulders` broadens the shoulders, and the arms move out with them |
+| `shape` | `feminine`, `masculine` | a preset: `feminine` sets `bust` .6, `waist` .5 and `hips` .5, `masculine` sets `shoulders` .6. Any of the four keys set beside it overrides the preset |
 | `ground` | number | place the figure so its lower shoe rests on this scene y, whatever `s` is; overrides `y`. Lets a figure shrink across panels without floating |
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |

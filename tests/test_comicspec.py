@@ -299,6 +299,7 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
     assert same(figure(**pose), case["svg"])
     assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
+    assert same(figure(**pose, bust=0, waist=0, hips=0, shoulders=0, shape=None), case["svg"])
 
 
 DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
@@ -2356,3 +2357,107 @@ def test_every_shared_cast_file_says_what_it_speaks():
     for p in sorted(Path("cast").glob("*.yaml")):
         speaks = yaml.safe_load(p.read_text())["speaks"]
         assert set([speaks] if isinstance(speaks, str) else speaks) <= set(language.LANGUAGES), p
+
+
+
+# --- body shape ---
+
+from comicspec.figure import SHAPES, shaped, torso_d, widths  # noqa: E402
+
+
+def _xs(d):
+    """Every point in a path's d, control points included, as (x, y); H takes its y from the point before."""
+    out, cmd, nums = [], None, []
+    for tok in re.findall(r"[A-Za-z]|-?\d+(?:\.\d+)?", d) + ["Z"]:
+        if tok.isalpha():
+            if cmd == "H":
+                out += [(float(n), out[-1][1]) for n in nums]
+            elif cmd:
+                out += [(float(x), float(y)) for x, y in zip(nums[::2], nums[1::2])]
+            cmd, nums = tok, []
+        else:
+            nums.append(tok)
+    return out
+
+
+def _fig(**kw):
+    return checked_shape({**DEF, **kw})
+
+
+def checked_shape(p):
+    from comicspec.figure import checked
+    return checked(shaped(p))
+
+
+@pytest.mark.parametrize("yaw", [0, 30, 60, 90, 135, 180, -45])
+def test_waist_narrows_hips_widen_and_shoulders_broaden(yaw):
+    sw0, ww0, hw0, k0 = widths(_fig(yaw=yaw))
+    sw, ww, hw, k = widths(_fig(yaw=yaw, waist=1, hips=1, shoulders=1))
+    assert ww < ww0 and hw > hw0 and sw > sw0 and k > k0 == 1
+
+
+@pytest.mark.parametrize("yaw, facing", [(60, 1), (90, 1), (-60, -1), (-90, -1)])
+def test_the_bust_curves_out_on_the_side_the_figure_faces_only(yaw, facing):
+    plain = _xs(torso_d(_fig(yaw=yaw)))
+    curved = _xs(torso_d(_fig(yaw=yaw, bust=1)))
+    chest = [x for x, y in curved if -62 < y < -40]
+    if facing > 0:
+        assert max(chest) > max(x for x, _ in plain) + 3 and min(x for x, _ in curved) == min(x for x, _ in plain)
+    else:
+        assert min(chest) < min(x for x, _ in plain) - 3 and max(x for x, _ in curved) == max(x for x, _ in plain)
+
+
+def test_the_bust_doesnt_change_the_outline_from_the_front():
+    assert torso_d(_fig(yaw=0, bust=1)) == torso_d(_fig(yaw=0))
+
+
+def test_the_skirt_follows_the_hips():
+    a, b = figure(skirt=True), figure(skirt=True, hips=1)
+    assert a != b
+    from comicspec.geometry import f as fmt
+    hw = widths(_fig(hips=1))[2]
+    assert f"H{fmt(hw + 10)}" in b
+
+
+@pytest.mark.parametrize("which, yaw", [("A", 0), ("B", 0), ("A", 40), ("B", -40)])
+def test_the_phone_hand_moves_with_the_shoulders(which, yaw):
+    pose = dict(yaw=yaw, hold=("phone", which), **{"arm" + which: (150, 30)})
+    x0, _ = held(pose)
+    x1, _ = held({**pose, "shoulders": 1})
+    sx = -1 if which == "A" else 1
+    assert (x1 - x0)*sx > 1   # the hand moves out with its shoulder
+
+
+def test_a_shape_presets_the_keys_and_explicit_keys_win():
+    assert shaped({"shape": "feminine"}) == {**SHAPES["feminine"]}
+    assert shaped({"shape": "feminine", "waist": 0})["waist"] == 0
+    assert shaped({"shape": "masculine"})["shoulders"] > 0
+    assert shaped({"bust": .2}) == {"bust": .2}
+    assert figure(shape="masculine") == figure(**SHAPES["masculine"])
+
+
+@pytest.mark.parametrize("kw, message", [
+    ({"bust": 1.5}, "bust must be a number from 0 to 1"),
+    ({"waist": -.1}, "waist must be a number from 0 to 1"),
+    ({"hips": "wide"}, "hips must be a number from 0 to 1"),
+    ({"shoulders": True}, "shoulders must be a number from 0 to 1"),
+    ({"shape": "curvy"}, "shape must be feminine or masculine"),
+])
+def test_body_shape_refuses_what_it_cannot_draw(kw, message):
+    with pytest.raises(ValueError, match=message):
+        figure(**kw)
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180, -90])
+@pytest.mark.parametrize("extra", [{}, {"degrade": .6}, {"line": "wobbly"}, {"skirt": True}])
+def test_a_shaped_figure_draws_at_every_yaw(yaw, extra):
+    ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{figure(yaw=yaw, shape="feminine", **extra)}</svg>')
+    ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{figure(yaw=yaw, shape="masculine", **extra)}</svg>')
+
+
+@pytest.mark.parametrize("yaw, least", [(90, 6), (45, 5)])
+def test_the_feminine_bust_shows_plainly_once_turned(yaw, least):
+    # the preset's bust stands clear of the plain outline by `least` px or more, well past the 2 px line width
+    plain = max(x for x, _ in _xs(torso_d(_fig(yaw=yaw))))
+    curved = max(x for x, y in _xs(torso_d(_fig(yaw=yaw, **SHAPES["feminine"]))) if -62 < y < -38)
+    assert curved - plain >= least

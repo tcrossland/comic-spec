@@ -11,12 +11,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A `tablet` device for AI cast members.
 - `speaks` on a cast member lists the languages it speaks, and the lint warns about a line in any other; `lang:` on a balloon corrects the lint's guess.
 - `balloon: {kind, size}` on a cast member sets the defaults for its balloons.
+- Body shape: `bust`, `waist`, `hips` and `shoulders` from 0 to 1, and `shape: feminine` or `masculine` as presets, change a figure's silhouette.
 - `lashes`, `bow` and `corner` on an AI cast member change how its mark is drawn.
 
 ### Changed
 
 - Claudia's mark has lashes, a bow and rounder corners.
 - Every shared character says which languages they speak, and Claudia's lines are chat by default.
+- Alba, Lucía, Núria, Priya and Valeria are drawn with `shape: feminine`, and Tom with `shape: masculine`.
 
 ## [0.4.0] - 2026-12-05
 
