@@ -14,6 +14,5 @@ Reviewed feat/layers-stage-2 on 2026-12-05. Re-check the code's shape first.
 
 Reviewed feat/layers-stage-3 on 2026-12-05 (visible, panels, style, treatment, `Shared`):
 - All new keys refuse nan/inf/bool/null/str/10**400 (loop in a scratch script with `width`, `tiers: [{h, panels}]`; item prop type `table`, background `none`). `panels` is checked even on a `visible: false` layer.
-- Known gap (Warning): `_layers` returns [] for a screen panel before reading page layers, so page-layer errors (bad `panels`) vanish in a spec whose panels are all screens.
-- Known nits: any treatment key present (even `saturate: 1`) flushes the even_lines run; page-layer item errors read "layer a", not "page layer a" (`_item_kind` label).
+- Fixed in 18f0e5c (re-reviewed 2026-12-05, no findings): screen panels now call `_page_layers`; item errors say "page layer"; `treated` uses effective values and needs items. Splitting an even_lines run is markup-neutral because `even_lines` is a per-path regex sub (checked).
 - Speaker in a hidden layer errors as "not in this panel" (by design, documented).
