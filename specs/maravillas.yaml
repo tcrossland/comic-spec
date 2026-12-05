@@ -28,7 +28,7 @@ panels:
   - camera: [330, 236, 1.0]
     background: {type: market, lamps: false, awnings: false, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the burst or the octopus
     under:
-      - {type: hook, x1: 510, x2: 590, y: 150, drop: 16}   # the octopus hangs from its tip
+      - {type: hook, x1: 510, x2: 590, y: 140, drop: 16}   # the octopus hangs from its tip
       - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 413}   # 413 Content Too Large: the packed hall
     over:
@@ -38,12 +38,12 @@ panels:
     inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .66], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, time: "4:13", seconds: 0, day: SA, pm: true, style: colour}]}   # the watch ages as she waits: digital, arabic, then roman for the payoff; each reads the turno number as a time
     figures:
-      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 197, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
       - {who: valeria, armA: [62, 40], handA: hold, eyes: wide, mouth: o}
     captions:
       - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 275, size: 15}
     balloons:
-      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.52, .17], width: 150, kind: burst}
+      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.54, .17], width: 150, kind: burst}
 
   # insert: her ticket against the board
   - camera: [445, 205, 3]

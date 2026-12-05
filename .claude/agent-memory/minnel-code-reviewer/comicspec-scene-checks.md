@@ -41,4 +41,6 @@ Since 6aa67eb smoke opacities go through `scenes._op` (two places), but layer co
 
 **Originality of effects.** Grep the diff and commit messages for game and brand names with `grep -iE`; "halo" matches "cephalopod", so read each hit.
 
+**Market tweaks** (feat/maravillas-faces at ab7b866, 2026-12-05). Bool keys (`awnings`, `awning: str|False`) refused with isinstance checks and probed with nan/inf/None/str/1; a new font on a board needs checking against `spec.FONTS_CSS` (Fraunces 600 is loaded). Check burst/balloon tails against name boards (the VERDURAS board edge) and an inset's top edge against hung props in the render.
+
 Related: [[comicspec-review-checks]], [[comicspec-plan-checks]], [[comicspec-backlog-checks]]

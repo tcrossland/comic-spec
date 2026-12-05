@@ -651,6 +651,14 @@ def test_a_hook_hangs_from_the_middle_of_its_rail_to_its_drop():
     assert 'M500.0 150.0 H600.0' in svg
     hook_path = re.findall(r'd="(M550.0 [^"]+)"', svg)
     assert hook_path and "V165.0" in hook_path[0]   # down to the lower curl, which ends at y + drop - its radius
+    short = re.findall(r'd="(M550.0 [^"]+)"', hook(x1=500, x2=600, y=150, drop=8))[0]
+    assert short.startswith("M550.0 148.0") and "V156.0" in short   # a short drop curls tighter: radius drop/4
+
+
+def test_a_hook_is_a_prop_a_spec_can_name():
+    from comicspec.scenes import PROPS
+    from comicspec.market import hook
+    assert PROPS["hook"] is hook
 
 
 @pytest.mark.parametrize("key", ["x1", "x2", "y", "drop"])
