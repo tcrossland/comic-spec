@@ -28,7 +28,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-                                       blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+                                       blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None,
                                        hands=None, handA=None, handB=None)
 
@@ -666,6 +666,19 @@ def widths(p: Params) -> tuple[float, float, float, float]:
             max(16*cY, 11)*(1 + .3*dg)*(1 + .3*p["hips"]), k)
 
 
+HIVIS, REFLECTIVE = "#DCEB2C", "#C9CDD2"
+
+
+def hivis(d: str, lc: str) -> Markup:
+    """A high-visibility vest over the torso outline `d`: fluorescent yellow with two reflective bands round it,
+    the sleeves left in the top's colour."""
+    clip = "hv" + hashlib.md5(d.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline
+    bands = "".join(E("rect", x=-60, y=y, width=120, height=7, fill=REFLECTIVE, stroke=lc, stroke_width=1.2)
+                    for y in (-46, -24))
+    return (markup(t'<clipPath id="{clip}"><path d="{d}"></path></clipPath>') + P(d, fill=HIVIS, stroke=lc, sw=2)
+            + markup(t'<g clip-path="url(#{clip})">') + bands + "</g>" + P(d, stroke=lc, sw=2))
+
+
 def torso_d(p: Params) -> str:
     """The torso's outline as a path: shoulders curving in to the waist, straight down to the hips, and with a
     `bust`, a curve out at the chest on the side the figure faces, as deep as the figure is turned from the
@@ -789,6 +802,8 @@ def checked[T: Params](p: T) -> T:
     if not isinstance(pt, (int, float)) or isinstance(pt, bool) or not -PITCH_MAX <= pt <= PITCH_MAX:
         raise ValueError(f"pitch must be a number of degrees from -{PITCH_MAX} (looking up) to {PITCH_MAX} (looking "
                          f"down), not {pt!r}")
+    if not isinstance(p.get("hivis", False), bool):
+        raise ValueError(f"hivis must be true or false, not {p['hivis']!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
@@ -846,7 +861,7 @@ def figure(**kw: Any) -> Markup:
                     + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
-            q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
+            q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
                                  blank=True, lc="#6B4A2E", hairstyle="short" if p["hairstyle"] != "long" else "long")
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
@@ -866,6 +881,8 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
+    if p["hivis"]:
+        torso += hivis(torso_d(p), lc)
     if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:

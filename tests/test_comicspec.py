@@ -6600,3 +6600,24 @@ def test_cursing_is_a_mood_any_figure_takes_but_no_sheet_draws():
     assert "cursing" in MORE_MOODS and "cursing" not in MOODS and "cursing" not in mood_names("ana")
     assert _pose({"ana": {}}, {"who": "ana", "mood": "cursing", "mouth": "open"})["mouth"] == "open"
 
+
+# ---------------- high-visibility vest ----------------
+from comicspec.figure import HIVIS, REFLECTIVE  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw", [0, 45, -60, 180])
+def test_a_hivis_vest_covers_the_torso_with_two_reflective_bands_and_leaves_the_sleeves(yaw):
+    plain, vest = figure(yaw=yaw, top="#123456"), figure(yaw=yaw, top="#123456", hivis=True)
+    assert HIVIS not in plain and vest.count(f'fill="{HIVIS}"') == 1
+    assert vest.count(f'fill="{REFLECTIVE}"') == 2 and "clip-path=" in vest
+    assert "#123456" in vest   # the sleeves keep the top's colour
+
+
+def test_a_cardboard_back_draws_no_vest():
+    assert HIVIS not in figure(hivis=True, cutout="back")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+def test_hivis_must_be_true_or_false(bad):
+    with pytest.raises(ValueError, match=r"^hivis must be true or false, not "):
+        figure(hivis=bad)
