@@ -1,12 +1,12 @@
 # Los cefalópodos / The Cephalopods. Octavia, an octopus, and Décimo, a squid, break into a datacentre at
-# night: Décimo breaks the encryption beside a quantum computer, Octavia breaks the blockchain with one arm on each
-# keyboard, and she opens the vault with the seed phrase she recovered. The vault holds one sheet of paper: Nuria,
-# on the night shift, says it was the seed phrase, which Octavia has just read out, and Octavia inks herself.
+# night, watched from the doorway by Nuria, on the night shift: Décimo breaks the encryption beside a quantum computer, Octavia breaks the blockchain with one arm on each
+# keyboard, and she opens the vault with the seed phrase she recovered. The vault holds one sheet of paper: Nuria
+# says it was the seed phrase, which Octavia has just read out, and Octavia inks herself.
 # The seed phrase is twelve words from the BIP-39 English list that fail its checksum, so no wallet made it.
 title: Los cefalópodos / The Cephalopods
 subtitle: Un pulpo, un calamar y una cámara acorazada
 lang: es
-alt: De noche, un pulpo con gafas, Octavia, y un calamar, Décimo, entran en un centro de datos. Décimo rompe el cifrado RSA junto a un ordenador cuántico; Octavia rompe la blockchain con un brazo en cada teclado y abre la cámara acorazada recitando la frase semilla. La cámara está vacía salvo por una hoja de papel; Nuria, la ingeniera del turno de noche, les dice que allí solo guardaban la frase semilla. Décimo señala que Octavia acaba de leerla en voz alta, y Octavia, avergonzada, suelta su tinta.
+alt: De noche, un pulpo con gafas, Octavia, y un calamar, Décimo, saltan la valla de un centro de datos mientras Nuria, la ingeniera del turno de noche, los mira desde la puerta. Décimo rompe el cifrado RSA junto a un ordenador cuántico; Octavia rompe la blockchain con un brazo en cada teclado y abre la cámara acorazada recitando la frase semilla. La cámara está vacía salvo por una hoja de papel; Nuria les dice que allí solo guardaban la frase semilla. Décimo señala que Octavia acaba de leerla en voz alta, y Octavia, avergonzada, suelta su tinta.
 
 page:
   width: 1216
@@ -27,9 +27,14 @@ cast:
   nuria: {from: nuria, y: 330}
 
 panels:
-  # 1. the datacentre from its car park, at night; nothing moves
+  # 1. the datacentre from its car park, at night: Octavia slips over the razor wire, Décimo waits at the fence,
+  #    and Nuria watches from the lit doorway
   - camera: [330, 290, 1]
     background: {type: datacentre, view: outside}
+    figures:
+      - {who: nuria, x: 118, ground: 372, s: .2, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
+      - {who: decimo, x: 462, ground: 412, s: .2, yaw: 20}
+      - {who: octavia, x: 505, ground: 338, s: .26, yaw: -20, arms: {1: [-75, 45], 2: [-55, 35], 3: [-30, 25], 4: [-10, 15], 5: [10, -15], 6: [30, -25], 7: [55, -35], 8: [75, -45]}}
     captions:
       - {text: "03:47.", at: top-left, width: 90}
 
@@ -65,11 +70,11 @@ panels:
     balloons:
       - {text: "¡Y LA BLOCKCHAIN!", at: [0.27, 0.56], width: 100, size: 13, speaker: octavia, kind: burst}
 
-  # 4. the closed vault: Octavia recites the seed phrase she recovered
-  - camera: [322, 238, 1.9]
+  # 4. the closed vault: Octavia, pleased with herself, recites the seed phrase she recovered
+  - camera: [322, 250, 1.6]
     background: {type: datacentre, vault: closed}
     figures:
-      - {who: octavia, x: 352, ground: 296, s: .3, yaw: 160}
+      - {who: octavia, x: 372, ground: 340, s: .42, yaw: -30, eyes: closed, brows: up, mouth: smile}
     balloons:
       - {text: "EIGHT ARM THREE HEART BLUE BLOOD GENIUS BRAIN CAN OPEN ANY JAR.", at: [0.42, 0.17], width: 220, speaker: octavia}
 
