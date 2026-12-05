@@ -1,6 +1,6 @@
 ---
 name: comicspec-strip-checks
-description: Checks for branches that add a new strip spec in comicspec: unvalidated expression values, balloon-to-border and tail-tip measurements, swapped brows, alt text vs staging, branch moving mid-review
+description: Checks for branches that add a new strip spec in comicspec: unvalidated expression values, balloon and burst gaps to borders and art measured in SVG and PNG, swapped brows, scratch renders of a candidate fix, alt text vs staging, branch moving mid-review
 metadata:
   type: project
 ---
@@ -13,9 +13,13 @@ Checks for a new `specs/<strip>.yaml` with its examples (first noted 2026-12-05,
 
 **Balloon edges and tails, measured.** Ellipse balloons are `M x0 cy A rx ry 0 1 0 x1 cy`; outline top is cy − ry − 2.5. Compare with the panel's `clipPath` top (`grep -o '<clipPath[^>]*>[^<]*<[^>]*>'`). Tail tips are the end point of the first `Q` in `M … Q … x y Q …`; balloons repeat (fill and outline), so dedupe. Cephalopod arms also match the Q pattern: pick tails by proximity to a balloon. On 2026-12-05 one balloon crossed the border by 5 px, its replacement sat 1.7 px under it, and a burst's tail tip rested on an octopus's glasses rim; zoom each tip at 2x then `-scale 300%`.
 
+**Bursts and art, measured** (re-review 2026-12-05). A burst is a 28-point `poly` (`M… L…Z`), not an `A` ellipse, stroked 5 wide: ink reaches 2.5 px past its points. Panel borders are stroked 3 (inner edge = clip edge ± 1.5). Its size comes from the longest wrapped line (`lettering.balloon`: rx × 1.08 × 1.32), so lowering `width` doesn't shrink it once one word sets the line ("BLOCKCHAIN!" ≈ 198 px wide). For a gap to art, scan a 2x PNG row with `magick X.png -crop 80x1+X+Y +repage txt:-` from the spike tip and count pixels to the next `#1E1A16` outline. The fix to a burst crossing a border in 8982d61 left it 1.7 px off the left border and 0.5 px off the mantle, and a moved oval's tail ran ~1 px along a monitor's bezel; the DoD record said "no balloon touching a border". Measure every balloon a fix moves, not only the one flagged.
+
+**Trying a fix in scratch.** `spec.cast_dirs` looks for `cast/` beside the spec and in its parents, so copy `cast/` into the scratch folder next to a `specs/` subfolder holding the edited spec.
+
 **Alt text vs staging.** Check "under X"/"beside X" against prop and figure x positions in the spec (a squid at x 305 "under" a cryostat at x 175).
 
-**The branch can move while you review.** Re-run `git log --oneline -3` and `git status` before reporting; on 2026-12-05 two commits landed mid-review and changed the last two panels. Review the new HEAD too and say which findings belong to which commit.
+**The branch can move while you review.** Re-run `git log --oneline -3` and `git status` before reporting; on 2026-12-05 two commits landed mid-review and changed the last two panels, and in the re-review two more (backlog moves) landed. Review the new HEAD too and say which findings belong to which commit; for backlog-only commits, `diff <(git show A:docs/backlog.md | sort) <(git show B:… | sort)` shows whether they only move lines.
 
 **Seed phrases.** A BIP-39 English list with SHA-256 2f5eed53…dbda (2048 lines) may sit in the caller's scratchpad; check its hash, then recompute: 12 words → 132 bits, first 128 are entropy, last 4 must equal the first 4 bits of SHA-256(entropy). Run the script from a separate folder with `python3 -I`. See [[comicspec-backlog-checks]] for what a failed checksum does and doesn't show.
 
