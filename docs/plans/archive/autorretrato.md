@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 6 done; review and merge to come
+**Status:** done (2026-12-05)
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -43,7 +43,7 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 
 ## Docs and close
 - [x] `docs/spec-format.md`, CLAUDE.md layout (`collage.py`), CHANGELOG
-- [ ] DoD commands; `minnel:code-reviewer` (Sonnet) on `feat/maravillas-faces` + `feat/autorretrato`
+- [x] DoD commands; `minnel:code-reviewer` (Sonnet) on `feat/maravillas-faces` + `feat/autorretrato`: no Critical; four Warnings fixed in 2ac6399 and e083353, re-review clean
 
 ## Corrections
 - Stage 6: the octopus's folded arms and a cigar arm rising from its base both crossed its mouth, since the face sits low on the mantle; the fold was dropped and the cigar comes in from the side. A full-panel disguise couldn't hide a flat-skinned octopus in a busy collage; a wider shot makes it a hidden picture instead.
