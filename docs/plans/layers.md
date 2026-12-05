@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 1 of 5
+**Status:** in progress — Stage 2 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -40,20 +40,20 @@ spec renders as it does now.
 
 ---
 
-## Stage 1 — one list of layers inside a panel   [current]
+## Stage 1 — one list of layers inside a panel   [done]
 No new keys. The four fixed groups become an internal, ordered list of layers, so the later stages have one
 place to change.
-- [ ] `_layers(where, ps)` in `spec.py` returns the panel's layers as `(name, z, items)`: `background` at 0,
+- [x] `_layers(ps)` in `spec.py` returns the panel's layers as `(name, z, items)`: `background` at 0,
       `under` at 10, `figures` at 20, `over` at 30, from the panel's keys — files: `src/comicspec/spec.py`
-- [ ] `_shot` draws the scene from that list, keeping today's `even_lines` calls: one over `background` and
+- [x] `_shot` draws the scene from that list, keeping today's `even_lines` calls: one over `background` and
       `under` together, one per figure with that figure's inks, and one over `over`.
-- [ ] `_types` (which fonts a page loads) reads background and prop types from the list, and `lint` reads
+- [x] `_types` (which fonts a page loads) reads background and prop types from the list, and `lint` reads
       figures from it, in place of the panel's keys, so neither can drift from what is drawn. `_types` still
       walks an inset's own keys — files: `src/comicspec/spec.py`
 - Acceptance: every example byte-identical; the test suite passes unchanged; no change to
   `docs/spec-format.md` or the changelog.
 
-## Stage 2 — page layers, panel layers and patches by `id`   [not started]
+## Stage 2 — page layers, panel layers and patches by `id`   [current]
 - [ ] `layers:` on the page: a mapping of name to `{z, items}`. Every panel draws them, except a screen
       close-up, whose scene is the screen.
 - [ ] `layers:` on a panel: a name the page has patches that layer; a new name adds a layer for that panel
@@ -138,6 +138,10 @@ place to change.
 ---
 
 ## Deviations
+- 2026-12-05, Stage 1 — `_cast_name`, which finds a balloon speaker's cast entry, reads figures from the list
+  too, through a `_figures` helper, since it read the panel's `figures` key as `lint` did.
+- 2026-12-05, Stage 1 — `_layers` takes no `where` yet: nothing in it can fail until Stage 2 adds checks that
+  name the panel.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and
