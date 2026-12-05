@@ -1,11 +1,14 @@
 """Named poses: `pose: wave` sets a figure's arms and hands at once. Each pose picks its arm from `yaw` as
 CLAUDE.md's near-arm rule says: a raised hand goes on the far arm, so it never crosses the face, and a hand that
 points or covers the face goes on the near arm. At yaw 0 the near arm is the one on the side the figure would turn
-to, `B` on the reader's right."""
+to, `B` on the reader's right, and so it stays until the figure has turned far enough for the drawing to put one
+arm in front of the other."""
+import math
 lazy from typing import Any
 
 from .figure import DEF, reach, shaped, widths
 from .geometry import Params, Point, cs, sn
+from .held import entries
 
 POSES = ("point", "wave", "shrug", "arms-crossed", "facepalm", "hands-on-hips")
 POSE_KEYS = ("armA", "armB", "handA", "handB", "pocket")   # what a pose sets; the same keys given beside it win
@@ -18,7 +21,10 @@ def _arms(q: Params) -> tuple[int, str, str, dict[str, Point], dict[str, int]]:
     sY, cY = sn(q["yaw"]), cs(q["yaw"])
     k, chest = widths(q)[3], 3*sY
     facing = 1 if sY >= 0 else -1
-    near = "A" if sY > 0 else "B" if sY < 0 else ("B" if facing == 1 else "A")
+    if 21*abs(sY)*k < 2:   # `figure` draws both arms as near arms here, A then B: the one facing is B
+        near = "B" if facing == 1 else "A"
+    else:
+        near = "A" if sY > 0 else "B"
     far = "B" if near == "A" else "A"
     sh = {"A": (-21*cY*k + chest, -66.0), "B": (21*cY*k + chest, -66.0)}
     side = {}
@@ -29,7 +35,13 @@ def _arms(q: Params) -> tuple[int, str, str, dict[str, Point], dict[str, int]]:
 
 
 def pose_keys(name: str, q: Params) -> dict[str, Any]:
-    """The keys pose `name` sets for a figure whose other keys are `q` (DEF and its own, `shape` expanded)."""
+    """The keys pose `name` sets for a figure whose other keys are `q` (DEF and its own, `shape` expanded). A
+    cardboard cutout is posed at the yaw it is drawn at: 0 for its back, side on for its edge."""
+    match q.get("cutout"):
+        case "back":
+            q = {**q, "yaw": 0, "hyaw": 0}
+        case "edge":
+            q = {**q, "yaw": 90 if q["yaw"] > 0 else -90, "hyaw": None}
     facing, near, far, sh, side = _arms(q)
     rest = {"armA": DEF["armA"], "armB": DEF["armB"], "pocket": None}
     match name:
@@ -40,8 +52,12 @@ def pose_keys(name: str, q: Params) -> dict[str, Any]:
         case "shrug":   # elbows at the sides, forearms out, palms up
             return {**rest, **{"arm" + w: (side[w]*30, side[w]*70) for w in "AB"}, "handA": "open", "handB": "open"}
         case "arms-crossed":
-            if abs(cs(q["yaw"])) > .3:   # each forearm across the body to the other elbow
-                arms = {"arm" + w: (side[w]*8, -side[w]*113) for w in "AB"}
+            if abs(cs(q["yaw"])) > .3:   # each forearm across the body, the fist 8 past the middle
+                arms = {}
+                for w in "AB":   # the elbow comes in for broad shoulders, so the forearms still cross
+                    rel = abs(sh[w][0] - 3*sn(q["yaw"]))
+                    upper = math.degrees(math.asin(max(-1, min(1, (32*sn(105) - 8 - rel)/34))))
+                    arms["arm" + w] = (side[w]*upper, -side[w]*(105 + upper))
             else:   # side on, both forearms forward
                 arms = {"arm" + w: (facing*5, facing*95) for w in "AB"}
             return {**rest, **arms, "handA": "fist", "handB": "fist"}
@@ -50,7 +66,7 @@ def pose_keys(name: str, q: Params) -> dict[str, Any]:
             face = (1.5*sn(q["yaw"]) + 12*sn(H), -100)
             return {**rest, "arm" + near: reach(sh[near], face, out=side[near]), "hand" + near: "open"}
         case "hands-on-hips":
-            return {"pocket": "both"}
+            return {"pocket": "both", "handA": None, "handB": None}
     raise AssertionError(name)   # `with_pose` checks the name
 
 
@@ -70,9 +86,13 @@ def with_pose(who: str, entry: Params, own: Params, d: Params) -> dict[str, Any]
                          f"{'state' if out['kind'] == 'ai' else 'arms'}")
     keys = pose_keys(name, {**DEF, **shaped(out)})
     for k, v in keys.items():
-        if k in own or k in layer:
-            continue   # given beside the pose, or by the panel
-        if k in ("handA", "handB") and out.get("hands") is not None:
-            continue
-        out[k] = v
+        if k not in own and k not in layer and k not in ("handA", "handB"):   # given beside the pose, or by the panel
+            out[k] = v
+    pocketed = {"A", "B"} if out.get("pocket") == "both" else {out.get("pocket")}
+    holding = {h for _, which, _ in entries(out.get("hold")) for h in (("A", "B") if which == "both" else (which,))}
+    for w in "AB":   # a hand shape yields to one given beside the pose, `hands`, a pocket or a held object
+        k = "hand" + w
+        if k in keys and k not in own and k not in layer:
+            if keys[k] is None or (out.get("hands") is None and w not in pocketed and w not in holding):
+                out[k] = keys[k]
     return out

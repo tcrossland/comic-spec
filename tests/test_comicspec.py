@@ -3666,10 +3666,22 @@ def _along(points, n=12):
     return [(a[0] + (b[0] - a[0])*i/n, a[1] + (b[1] - a[1])*i/n) for a, b in zip(points, points[1:]) for i in range(n + 1)]
 
 
-def test_arm_points_find_the_hand_the_figure_draws():
-    for kw in ({"yaw": 30, "armA": (40, 30)}, {"yaw": -50, "armB": (-120, 20), "lean": 0}, {"pocket": "A"}):
-        hand = arm_points(kw, "A" if "armB" not in kw else "B")[2]
-        assert f"L{hand[0]:.1f} {hand[1]:.1f}\"" in figure(**kw)
+@pytest.mark.parametrize("kw, w", [({"yaw": 30, "armA": (40, 30)}, "A"), ({"yaw": -50, "armB": (-120, 20)}, "B"),
+                                   ({"pocket": "A"}, "A"), ({"yaw": 20, "armA": (60, 40), "degrade": .5}, "A"),
+                                   ({"yaw": -30, "armB": (-70, -20), "shoulders": 1}, "B")])
+def test_arm_points_find_the_elbow_and_hand_the_figure_draws(kw, w):
+    _, el, hand = arm_points(kw, w)
+    assert f"L{el[0]:.1f} {el[1]:.1f} L{hand[0]:.1f} {hand[1]:.1f}\"" in figure(**kw)
+
+
+def test_arm_points_follow_the_figure_into_the_scene():
+    kw = {"yaw": 30, "armA": (40, 30)}
+    local = arm_points(kw, "A")
+    a = math.radians(12)
+    moved = arm_points({**kw, "x": 200, "y": 300, "s": .8, "lean": 12}, "A")
+    for (lx, ly), (x, y) in zip(local, moved):   # turned by lean, scaled by s, then placed at (x, y)
+        assert (x, y) == pytest.approx((200 + .8*(lx*math.cos(a) - ly*math.sin(a)),
+                                        300 + .8*(lx*math.sin(a) + ly*math.cos(a))))
 
 
 @pytest.mark.parametrize("yaw", [-60, 0, 60])
@@ -3772,4 +3784,89 @@ def test_hands_on_hips_refuses_a_held_object():
 
 def test_a_page_figure_takes_a_pose():
     from comicspec.scenes import PROPS
-    assert PROPS["page"](figure={"pose": "wave"}) != PROPS["page"](figure={})
+    posed = PROPS["page"](figure={"pose": "wave", "yaw": 40})
+    assert posed == PROPS["page"](figure={"yaw": 40, **pose_keys("wave", {**DEF, "yaw": 40})})
+    assert posed != PROPS["page"](figure={"yaw": 40})
+
+
+@pytest.mark.parametrize("yaw", [3, -3, 5, -5])
+def test_near_the_front_the_pointing_arm_is_drawn_last(yaw):
+    p = _posed("point", yaw)
+    near = "B" if yaw > 0 else "A"   # `figure` draws both arms as near here, A then B
+    assert p["hand" + near] == "point"
+    hand = arm_points(p, near)[2]
+    assert (hand[0] - 310)*(1 if yaw > 0 else -1) > 60
+
+
+@pytest.mark.parametrize("yaw", [80, 89, 90, -80, -89, -90])
+def test_side_on_arms_cross_forward_and_wave_ahead(yaw):
+    facing = 1 if yaw > 0 else -1
+    p = _posed("arms-crossed", yaw)
+    for w in "AB":
+        sh, _, hand = arm_points(p, w)
+        if abs(yaw) >= 85:   # forearms forward, side on
+            assert (hand[0] - sh[0])*facing > 25
+    far = "B" if yaw > 0 else "A"
+    sh, _, hand = arm_points(_posed("wave", yaw), far)
+    assert (hand[0] - sh[0])*facing > 10 and hand[1] < sh[1] - 50
+
+
+@pytest.mark.parametrize("name", ["point", "wave", "shrug", "facepalm", "hands-on-hips"])
+def test_poses_turn_smoothly_through_side_on(name):
+    a, b = _posed(name, 89), _posed(name, 90)
+    for w in "AB":
+        assert math.dist(arm_points(a, w)[2], arm_points(b, w)[2]) < 4
+
+
+def test_facepalm_follows_the_head_turned_apart_from_the_body():
+    ahead, aside = _posed("facepalm", 0, hyaw=60), _posed("facepalm", 0)
+    assert arm_points(ahead, "B")[2][0] > arm_points(aside, "B")[2][0] + 8   # the face has turned right
+    assert inside(arm_points(ahead, "B")[2], head_outline(ahead))
+
+
+@pytest.mark.parametrize("yaw", [-60, 0, 60])
+def test_facepalm_bows_the_elbow_outwards(yaw):
+    near = "A" if yaw > 0 else "B"
+    p = _posed("facepalm", yaw)
+    sh, el, _ = arm_points(p, near)
+    mid = (arm_points(p, "A")[0][0] + arm_points(p, "B")[0][0])/2
+    assert (el[0] - sh[0])*(1 if sh[0] > mid else -1) > 0
+
+
+def test_a_panel_pose_takes_the_hand_out_of_a_cast_pocket():
+    assert _pose({"lucia": {"pocket": "A"}}, {"who": "lucia", "pose": "wave", "yaw": 60})["pocket"] is None
+
+
+@pytest.mark.parametrize("pose, pocket, yaw", [("shrug", "B", 0), ("point", "A", 60), ("facepalm", "B", 0)])
+def test_a_pocket_beside_a_pose_wins_and_its_hand_takes_no_shape(pose, pocket, yaw):
+    p = with_pose("x", {}, {"pose": pose, "pocket": pocket}, {"yaw": yaw, "pocket": pocket})
+    assert p["pocket"] == pocket and p.get("hand" + pocket) is None
+    figure(**p)   # draws, the pocketed hand with no shape
+
+
+def test_hands_on_hips_clears_a_cast_entrys_hand_shapes():
+    p = _pose({"lucia": {"handA": "fist", "handB": "point"}}, {"who": "lucia", "pose": "hands-on-hips"})
+    assert p["pocket"] == "both" and p["handA"] is None and p["handB"] is None
+    figure(**p)
+
+
+@pytest.mark.parametrize("pose, yaw, hold", [("point", 60, ("phone", "A")), ("wave", 60, ("mug", "B")),
+                                            ("shrug", 0, ("laptop", "both"))])
+def test_a_pose_leaves_a_holding_hand_its_hold_shape(pose, yaw, hold):
+    p = _posed(pose, yaw, hold=hold)
+    held_by = ("A", "B") if hold[1] == "both" else (hold[1],)
+    assert all(p.get("hand" + w) is None for w in held_by)
+
+
+@pytest.mark.parametrize("cutout, yaw, near", [("back", 30, "B"), ("edge", 30, "A"), ("edge", -30, "B")])
+def test_a_cutout_is_posed_at_the_yaw_it_is_drawn_at(cutout, yaw, near):
+    p = _posed("point", yaw, cutout=cutout)
+    assert p["hand" + near] == "point"
+
+
+@pytest.mark.parametrize("shoulders", [0, .5, 1])
+def test_arms_crossed_cross_whatever_the_shoulders(shoulders):
+    p = _posed("arms-crossed", 0, shoulders=shoulders)
+    (shA, _, hA), (shB, _, hB) = arm_points(p, "A"), arm_points(p, "B")
+    middle = (shA[0] + shB[0])/2
+    assert hA[0] - middle == pytest.approx(8, abs=.5) and middle - hB[0] == pytest.approx(8, abs=.5)

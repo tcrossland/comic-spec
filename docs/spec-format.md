@@ -37,7 +37,7 @@ Panels are numbered left to right, tier by tier, and `panels:` below must list e
 
 ## cast
 
-Named base poses. Each panel's figures start from a cast entry and override any key.
+Base looks. Each panel's figures start from a cast entry and override any key.
 
 A cast entry can pull a character's look from a file with `from:`, so the same character looks the same in every strip. The entry's own keys override the file's:
 
@@ -111,7 +111,7 @@ A pose is named arms: `pose: wave` sets `armA`, `armB`, `handA`, `handB` and `po
 | `facepalm` | the near hand over the face |
 | `hands-on-hips` | both hands on the hips (`pocket: both`), so the figure can't hold anything |
 
-The near arm is `A` facing right (yaw above 0) and `B` facing left. Facing the reader, the near arm is `B`, on the reader's right, so `point` points right and `wave` raises the left hand.
+The near arm is `A` facing right (yaw above 0) and `B` facing left. Facing the reader, and within a few degrees of it, the near arm is `B`, on the reader's right, so `point` points right and `wave` raises the hand on the reader's left. A cardboard cutout is posed at the yaw it is drawn at: facing the reader for `cutout: back`, side on for `edge`.
 
 ```yaml
 figures:
@@ -119,7 +119,7 @@ figures:
   - {who: lucia, yaw: -50, pose: point, armA: [20, 10]}   # armA, given beside the pose, wins
 ```
 
-A pose goes over its cast entry's arm keys, and the arm and hand keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA`, while a cast entry's `pose:` keeps the cast entry's own `armA`. A `hands` key, set anywhere, keeps its shape over the pose's (`hands: round` stays round). An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
+A pose goes over its cast entry's `armA`, `armB`, `handA`, `handB` and `pocket`, and those keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA` or `pocket`, while a cast entry's `pose:` keeps the cast entry's own. A pose leaves a hand's shape alone where `hands` is set anywhere (`hands: round` stays round), where the hand is in a pocket, and where it holds something, which keeps the `hold` shape: `pose: point` with a phone in the near hand holds the phone out. An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
 
 ### How a cast member speaks
 
