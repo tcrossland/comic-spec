@@ -7,5 +7,5 @@ iris: "#3F6FB0"
 card:
   name: Décimo
   blurb: Breaks the encryption before his tea goes cold.
-  pose: {yaw: -25, arms: {9: [60, 40], 5: [30, -20]}, hold: [mug, 9], eyes: narrow, mouth: flat}
+  pose: {yaw: -25, arms: {9: [60, 40], 5: [30, -20]}, hold: [tea, 9], eyes: narrow, mouth: flat}
   background: {type: datacentre}

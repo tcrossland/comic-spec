@@ -40,20 +40,20 @@ panels:
       - {type: quantum, x: 175, y: 60, plates: 4}
       - {type: screen, x: 420, y: 318, show: code}
     figures:
-      - {who: decimo, x: 305, y: 300, s: .75, yaw: 35, arms: {4: [55, 0, .9], 5: [70, 0, 1], 10: [125, -30, .7]}, hold: [mug, 10], eyes: narrow, mouth: smile}
+      - {who: decimo, x: 305, y: 300, s: .75, yaw: 35, arms: {4: [55, 0, .9], 5: [70, 0, 1], 10: [125, -30, .7]}, hold: [tea, 10], eyes: narrow, mouth: smile}
     over:
       - {type: desk, x1: 240, x2: 560}
       - {type: keyboard, x: 370, y: 318, s: 1.6}
       - {type: padlock, x: 500, y: 318, s: .8, broken: true}
     balloons:
-      - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.72, 0.14], width: 150, speaker: decimo}
+      - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.45, 0.14], width: 150, speaker: decimo}
 
   # 3. Octavia, one arm on each keyboard: the blockchain falls
-  - camera: [262, 220, 1.1]
+  - camera: [250, 220, 1.1]
     background: {type: datacentre}
     under:
-      - {type: screen, x: 432, y: 318, s: .8, show: alert}
-      - {type: chain, x: 330, y: 135, blocks: 4, w: 36, broken: 2}
+      - {type: screen, x: 420, y: 318, s: .8, show: alert}
+      - {type: chain, x: 318, y: 135, blocks: 4, w: 36, broken: 2}
     figures:
       - {who: octavia, x: 310, y: 285, yaw: 0, arms: {3: [-64, 0, 1.04], 4: [-34, 0, .54], 5: [34, 0, .54], 6: [64, 0, 1.04]}, eyes: wide, mouth: open}
     over:
@@ -63,7 +63,7 @@ panels:
       - {type: keyboard, x: 345, y: 318, s: 1.5}
       - {type: keyboard, x: 415, y: 318, s: 1.5}
     balloons:
-      - {text: "¡Y LA BLOCKCHAIN!", at: [0.265, 0.42], width: 100, speaker: octavia, tail_to: [296, 268], kind: burst}
+      - {text: "¡Y LA BLOCKCHAIN!", at: [0.25, 0.56], width: 100, size: 13, speaker: octavia, kind: burst}
 
   # 4. the closed vault: Octavia recites the seed phrase she recovered
   - camera: [322, 238, 1.9]
