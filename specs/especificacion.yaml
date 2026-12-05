@@ -39,7 +39,7 @@ panels:
     captions:
       - {text: "23:14.", at: top-left, width: 90}
     balloons:
-      - {text: "I WANT TO DRAW COMICS. AS DATA.", at: [0.5, 0.11], width: 150, speaker: tom}
+      - {text: "I WANT TO DRAW COMICS. AS DATA.", at: [0.5, 0.13], width: 150, speaker: tom}
       - {text: "Lovely idea. Start with one key and build up.", at: [0.72, 0.27], width: 170, speaker: claudia, kind: chat}
 
   # 2. 01:47: he specifies the mug's angle to the degree, and Claudia's calm answer is wrong
@@ -47,13 +47,13 @@ panels:
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: tom, armA: [40, 50], armB: [95, 55], hold: [mug, B], eyes: narrow, mouth: flat}
-      - {who: claudia, state: answering}
+      - {who: claudia, x: 360, state: answering}
     over:
       - {type: desk, x1: 160, x2: 430}
     captions:
       - {text: "01:47.", at: top-left, width: 90}
     balloons:
-      - {text: "TREINTA Y SIETE GRADOS...NO. TREINTA Y OCHO.", at: [0.5, 0.13], width: 130, speaker: tom, kind: small}
+      - {text: "TREINTA Y SIETE GRADOS...NO. TREINTA Y OCHO.", at: [0.45, 0.18], width: 130, speaker: tom, kind: small}
       - {text: "mug: {angle: 38}", at: [0.85, 0.1], width: 120, kind: chat}
       - {text: "38° is fine. A full mug only spills past 90°.", at: [0.8, 0.3], width: 170, speaker: claudia, kind: chat}
 
@@ -64,7 +64,7 @@ panels:
       - {who: tom, x: 210, armA: [32, 32], armB: [44, 26], eyes: wide, mouth: smile}
       - {who: claudia, x: 365, state: answering}
     over:
-      - {type: desk, x1: 160, x2: 460}
+      - {type: desk, x1: 160, x2: 435}
     captions:
       - {text: "03:30.", at: top-left, width: 90}
     balloons:
