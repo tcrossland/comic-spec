@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation site is published from each release, so it shows the latest release rather than every change to `main`.
+
 ### Fixed
 
 - A laptop close-up's window title is drawn in the same weight in a browser as in the PNG: the SVG and HTML now load it. A title too wide for the title bar is an error, rather than running over the buttons and icons.
