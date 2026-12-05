@@ -2654,12 +2654,19 @@ def test_a_balloon_at_that_is_neither_a_corner_nor_a_point_is_refused(at):
         anchor({"bbox": (0, 0, 100, 100)}, at)
 
 
-def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path):
+PAGE = "page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\n"
+
+
+@pytest.mark.parametrize("broken, error", [
+    (PAGE + "panels: [{camera: [310, 250, 1]}]\ncast: {ana: {speaks: []}}\n", ValueError),   # a bad value
+    (PAGE + "panels: [{camera: [310, 250, 1]\n", yaml.YAMLError),                              # malformed YAML
+    (PAGE + "panels: [{figures: []}]\n", KeyError),                                            # a panel with no camera
+])
+def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path, broken, error):
     good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
-    page = "page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\npanels: [{camera: [310, 250, 1]}]\n"
-    good.write_text(page)
-    bad.write_text(page + "cast: {ana: {speaks: []}}\n")
-    with pytest.raises(ValueError) as err:
+    good.write_text(PAGE + "panels: [{camera: [310, 250, 1]}]\n")
+    bad.write_text(broken)
+    with pytest.raises(error) as err:
         cli_main(["render", str(good), str(bad), "-o", str(tmp_path / "out")])
     assert err.value.__notes__ == [f"in {bad}"]
 

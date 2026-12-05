@@ -50,8 +50,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             if a.cmd == "render":
                 for warning in lint(spec):
                     print(f"{sp}: {warning}", file=sys.stderr)
-        except ValueError as e:
-            e.add_note(f"in {sp}")   # a batch render says which spec broke
+        except Exception as e:
+            e.add_note(f"in {sp}")   # a batch render says which spec broke; the error itself is unchanged
             raise
     return 0
 
