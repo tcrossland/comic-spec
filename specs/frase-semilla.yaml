@@ -28,8 +28,8 @@ cast:
 
 panels:
   # 1. Monday night: Tom at his desk asks Claudia, on his laptop, to keep something safe
-  - camera: [302, 238, 1.25]
-    background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
+  - camera: [285, 222, 1.25]
+    background: {type: bedroom, night: true, bed_x: 590, bed_w: 200}
     figures:
       - {who: tom, armA: [40, 50], eyes: open, mouth: open}
       - {who: claudia, state: idle}
@@ -38,7 +38,7 @@ panels:
     captions:
       - {text: "Lunes.", at: top-left, width: 80}
     balloons:
-      - {text: "Claudia, keep this safe for me.", at: [0.42, 0.2], width: 150, speaker: tom}
+      - {text: "Claudia, keep this safe for me.", at: [0.58, 0.2], width: 150, speaker: tom}
 
   # 2. His laptop: he types the phrase, and she says it's safe with her
   - screen: {device: laptop, who: claudia, window: {title: Claudia}}
