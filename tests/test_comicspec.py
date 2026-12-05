@@ -3136,9 +3136,37 @@ def test_a_figures_line_colour_leaves_the_backgrounds_strokes_alone():
     assert any(e[1] == colour and e[3] < n[3] for e, n in zip(far[len(bare[1]):], near[len(bare[0]):]))   # her lines thin
 
 
-@pytest.mark.parametrize("camera", [[310, 250, 0], [310, 250, -1], [310, 250], [310, 250, "2"], [310, 250, True]])
-def test_a_camera_needs_a_zoom_above_zero(camera):
-    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
-            "panels": [{"camera": camera, "background": "cafe"}]}
-    with pytest.raises(ValueError, match=r"camera must be \[x, y, zoom\] with a zoom above 0"):
+@pytest.mark.parametrize("camera", [[310, 250, 0], [310, 250, -1], [310, 250], [310, 250, "2"], [310, 250, True],
+                                    [310, 250, math.nan], [310, 250, math.inf], [math.nan, 250, 1], [310, -math.inf, 1]])
+def test_a_camera_needs_finite_numbers_and_a_zoom_above_zero(camera):
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, 1], "background": "cafe"}, {"camera": camera, "background": "cafe"}]}
+    with pytest.raises(ValueError, match=r"^panel 2: camera must be \[x, y, zoom\], finite numbers with a zoom above 0"):
         to_svg(spec)
+
+
+def test_a_cameras_yaml_nan_and_inf_are_refused():
+    spec = yaml.safe_load("page: {width: 1000, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
+                          "panels: [{camera: [310, 250, .nan]}]")
+    with pytest.raises(ValueError, match="panel 1: camera"):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("background", ["cafe", "office"])
+def test_a_backgrounds_ink_lines_keep_their_width_when_the_camera_zooms(background):
+    near, far = _zoomed(None, background=background)
+    ink = [(a[3], b[3]) for a, b in zip(near, far) if a[1] == "#1E1A16" and a[2] != "#1E1A16"]
+    assert ink and all(b == pytest.approx(a/2, abs=.01) for a, b in ink)
+
+
+@pytest.mark.parametrize("layer", ["under", "over"])
+def test_a_props_ink_lines_keep_their_width_when_the_camera_zooms(layer):
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, k], "background": "none", layer: [{"type": "table", "x": 310}]}
+                       for k in (1, 2)]}
+    root = ET.fromstring(to_svg(spec))
+    ns = "{http://www.w3.org/2000/svg}"
+    near, far = [[(e.get("stroke"), e.get("fill"), float(e.get("stroke-width"))) for e in g.iter()
+                  if e.get("stroke-width") is not None] for g in root.iter(f"{ns}g") if g.get("clip-path")]
+    ink = [(a[2], b[2]) for a, b in zip(near, far) if a[0] == "#1E1A16" and a[1] != "#1E1A16"]
+    assert ink and all(b == pytest.approx(a/2, abs=.01) for a, b in ink)

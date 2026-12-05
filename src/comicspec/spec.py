@@ -1,5 +1,6 @@
 """Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
 import json
+import math
 lazy from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 lazy from typing import Any
@@ -290,13 +291,15 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
                 window=window_checked(s.get("window"), s["device"]))
 
 
-def _cam(ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
-    """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
+def _cam(n: int, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
+    """Panel n's camera (counted from 1): its own, or for a screen panel one that leaves page coordinates as they
+    are."""
     if scr is None:
         cam = ps.get("camera")
         if (not isinstance(cam, (list, tuple)) or len(cam) != 3
-                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in cam) or cam[2] <= 0):
-            raise ValueError(f"camera must be [x, y, zoom] with a zoom above 0, not {cam!r}")
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
+                or cam[2] <= 0):
+            raise ValueError(f"panel {n}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
         return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
@@ -348,7 +351,7 @@ def lint(spec: Params) -> list[str]:
     cast, out = spec.get("cast", {}), []
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        mp, _ = camera(pn, _cam(ps, pn, scr))
+        mp, _ = camera(pn, _cam(n, ps, pn, scr))
         named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
@@ -373,9 +376,9 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
-    for pn, ps in zip(panels, spec["panels"]):
+    for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        cam = _cam(ps, pn, scr)
+        cam = _cam(n, ps, pn, scr)
         poses = {}
         figs = []
         for fg in ps.get("figures", []):

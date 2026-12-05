@@ -13,6 +13,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Changed
 
 - Ink lines keep their width on the page whatever the camera's zoom, so close-ups and wide shots share one line weight.
+- A camera's zoom must be a number above 0: a zoom of 0 or less is an error naming the panel.
 
 ### Fixed
 
