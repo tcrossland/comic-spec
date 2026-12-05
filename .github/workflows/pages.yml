@@ -1,8 +1,9 @@
 name: Pages
 
 # Builds the documentation site from a release tag and publishes it to GitHub Pages, so the site shows the
-# latest release, not main's unreleased work. To redeploy, run it by hand and pick the tag. Pages' source must
-# be set to GitHub Actions in the repository's settings, and the github-pages environment must allow v* tags.
+# latest release, not main's unreleased work, and links each page's spec at that tag. To redeploy, run it by
+# hand and pick the tag; a run on a branch builds the site but doesn't deploy it. Pages' source must be set to
+# GitHub Actions in the repository's settings, and the github-pages environment must allow v* tags.
 on:
   push:
     tags: ["v*"]
@@ -28,6 +29,8 @@ jobs:
           python-version: "3.13"
       - run: pip install -e ".[docs]"
       - run: python scripts/site_pages.py
+        env:
+          SITE_REF: ${{ github.ref_name }}   # pages link the sources at this tag
       - run: zensical build --strict
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
@@ -35,6 +38,7 @@ jobs:
 
   deploy:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v')   # a manual run on a branch builds but doesn't deploy
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

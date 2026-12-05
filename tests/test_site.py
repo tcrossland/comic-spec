@@ -24,6 +24,14 @@ def test_a_strip_page_has_its_title_strip_description_and_spec_link():
     assert "(https://github.com/tcrossland/comic-spec/blob/main/specs/raccord.yaml)" in page
 
 
+def test_pages_link_their_sources_at_the_ref_the_site_is_built_from(monkeypatch):
+    monkeypatch.setenv("SITE_REF", "v0.5.1")
+    tagged = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(tagged)
+    assert "(https://github.com/tcrossland/comic-spec/blob/v0.5.1/specs/x.yaml)" in tagged.strip_page("x", {}, ("1", "1"))
+    assert "(https://github.com/tcrossland/comic-spec/blob/v0.5.1/cast/x.yaml)" in tagged.cast_page("x", {}, ("1", "1"))
+
+
 def test_alt_text_is_escaped_in_attributes():
     page = site.strip_page("x", {"title": "X", "alt": 'She says "more comic" & <laughs>'}, ("1", "1"))
     assert 'aria-label="She says &quot;more comic&quot; &amp; &lt;laughs&gt;"' in page

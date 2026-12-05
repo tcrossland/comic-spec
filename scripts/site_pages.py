@@ -7,6 +7,7 @@ index page. Both folders are generated and git ignores them: run this before `ze
     .venv/bin/python scripts/site_pages.py
 """
 import html
+import os
 import re
 import shutil
 import sys
@@ -17,7 +18,8 @@ import yaml
 from comicspec.sheet import sheet_spec
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = "https://github.com/tcrossland/comic-spec/blob/main"
+# The ref the site is built from: the Pages workflow passes the release tag, so a page links the spec it shows.
+SOURCE = f"https://github.com/tcrossland/comic-spec/blob/{os.environ.get('SITE_REF') or 'main'}"
 
 
 def paragraph(text):
