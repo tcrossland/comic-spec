@@ -77,6 +77,8 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
+    if "style" in entry or "style" in own:
+        raise ValueError(f"{name}: a hair style is `hairstyle`, not `style`")
     if {**entry, **own}.get("kind") == "ai":
         if any(k in entry or k in own for k in MOOD_CAST_KEYS):
             raise ValueError(f"{name}: an AI shows a state, not a mood: set state")

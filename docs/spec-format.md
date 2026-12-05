@@ -65,7 +65,7 @@ cast:
 | `tilt`, `lean` | degrees | head roll; upper-body lean about the hips |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
-| `style` | `short`, `long`, `pony`, `spiky` | |
+| `hairstyle` | `short`, `long`, `pony`, `spiky` | |
 | `fringe`, `glasses`, `skirt`, `blush`, `sweat` | booleans | |
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, or a pair `[left, right]` | `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down` | where the pupils look, left and right as the reader sees them, whichever way the head turns. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |

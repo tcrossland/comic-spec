@@ -25,7 +25,7 @@ def test_specs_render_to_well_formed_svg(path):
 
 @pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180, -45, -90])
 def test_figure_renders_at_every_yaw(yaw):
-    ET.fromstring(f"<svg>{figure(yaw=yaw, style='long', glasses=True, fringe=True)}</svg>")
+    ET.fromstring(f"<svg>{figure(yaw=yaw, hairstyle='long', glasses=True, fringe=True)}</svg>")
 
 
 @pytest.mark.parametrize("cutout", ["edge", "back"])
@@ -118,9 +118,9 @@ def _spec_with_cast(folder, cast):
 
 def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n")
+    (tmp_path / "cast" / "ana.yaml").write_text("hairstyle: long\nhair: '#111'\nx: 100\n")
     spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "x": 300}}))
-    assert spec["cast"]["ana"] == {"style": "long", "hair": "#111", "x": 300}
+    assert spec["cast"]["ana"] == {"hairstyle": "long", "hair": "#111", "x": 300}
 
 
 def test_nearest_cast_folder_wins(tmp_path):
@@ -136,10 +136,10 @@ def test_nearest_cast_folder_wins(tmp_path):
 
 def test_nested_spec_still_finds_outer_characters(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n")
+    (tmp_path / "cast" / "tom.yaml").write_text("hairstyle: short\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
     spec = load(_spec_with_cast(tmp_path / "private" / "specs", {"tom": {"from": "tom"}}))
-    assert spec["cast"]["tom"] == {"style": "short"}
+    assert spec["cast"]["tom"] == {"hairstyle": "short"}
 
 
 def test_missing_character_file_names_the_entry(tmp_path):
@@ -148,8 +148,8 @@ def test_missing_character_file_names_the_entry(tmp_path):
 
 
 def test_inline_cast_entries_are_left_alone(tmp_path):
-    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"style": "pony"}}))
-    assert spec["cast"]["ana"] == {"style": "pony"}
+    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"hairstyle": "pony"}}))
+    assert spec["cast"]["ana"] == {"hairstyle": "pony"}
 
 
 def _shoe_bottoms(svg):
@@ -301,7 +301,8 @@ GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").r
 
 
 def _tupled(pose):
-    return {k: tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
+    """A fixture's pose as `figure` takes it today: lists as tuples, and the hair's `style` as `hairstyle`."""
+    return {("hairstyle" if k == "style" else k): tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
 
 
 def _as_fixed(pose):
@@ -338,13 +339,13 @@ def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
 def test_pony_tie_shows_only_from_near_profile_round_to_the_back(yaw, side):
     # The tie sits on the back of the head; facing the reader it would land on the forehead.
     from comicspec.figure import head, DEF
-    back, front = head({**DEF, "style": "pony", "yaw": yaw, "hyaw": yaw})
+    back, front = head({**DEF, "hairstyle": "pony", "yaw": yaw, "hyaw": yaw})
     assert ("#E0453A" in front, "#E0453A" in back) == (side == "front", side == "back")
 
 
 def test_pony_tie_follows_the_head_not_the_body():
     from comicspec.figure import head, DEF
-    back, front = head({**DEF, "style": "pony", "yaw": 90, "hyaw": 0})
+    back, front = head({**DEF, "hairstyle": "pony", "yaw": 90, "hyaw": 0})
     assert "#E0453A" in back and "#E0453A" not in front
 
 
@@ -361,8 +362,8 @@ def test_degrade_fades_eyes_and_mouth_away():
 
 
 def test_degraded_spiky_hair_loses_its_spikes():
-    assert figure(style="spiky", degrade=.6) == figure(style="short", degrade=.6)
-    assert figure(style="spiky", degrade=.2) != figure(style="short", degrade=.2)
+    assert figure(hairstyle="spiky", degrade=.6) == figure(hairstyle="short", degrade=.6)
+    assert figure(hairstyle="spiky", degrade=.2) != figure(hairstyle="short", degrade=.2)
 
 
 def test_degrade_evens_out_line_weights():
@@ -981,7 +982,7 @@ from comicspec.sheet import sheet_spec, TURNAROUND  # noqa: E402
 from comicspec.moods import MOODS  # noqa: E402
 from comicspec.cli import main as cli_main  # noqa: E402
 
-LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
+LOOK = {"hairstyle": "long", "hair": "#6B3A22", "top": "#C0453A"}
 
 
 def test_a_sheet_has_a_card_a_turnaround_and_a_row_of_expressions():
@@ -1220,6 +1221,15 @@ def test_an_ai_refuses_a_persons_keys():
 def test_screen_on_a_figure_without_a_phone_is_an_error():
     spec = yaml.safe_load(AI_SPEC % "[{who: ana, hold: null, screen: claudia}]")
     with pytest.raises(ValueError, match="needs the figure to hold a phone"):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("where", ["cast", "panel"])
+def test_a_figures_hair_style_is_hairstyle_not_style(where):
+    entry = {"style": "long"}
+    spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
+            "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
+    with pytest.raises(ValueError, match="ana: a hair style is `hairstyle`, not `style`"):
         to_svg(spec)
 
 

@@ -1,6 +1,6 @@
 # Mika: switches between Spanish and English mid-line. Mika's look; strips set position and pose.
 speaks: [es, en]
-style: pony
+hairstyle: pony
 hair: "#3A2A22"
 top: "#F2E6C8"
 bottom: "#7A4E8A"
