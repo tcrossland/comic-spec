@@ -12,7 +12,6 @@ arm n: `angle` is the screen direction it leaves the mantle in, as for a person'
 180 up), and `curl` how far it turns by its tip (positive turns it from down towards right, counter-clockwise
 on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
 import math
-lazy from collections.abc import Sequence
 lazy from typing import Any
 
 from .figure import R, expression_checked, face, wobble

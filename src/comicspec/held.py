@@ -9,7 +9,7 @@ from math import cos, pi, sin
 lazy from typing import Any
 
 from .ai import _device
-from .geometry import E, P, Markup, Point, f, poly, markup
+from .geometry import E, P, Markup, f, poly, markup
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
