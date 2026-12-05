@@ -1,10 +1,11 @@
 name: Pages
 
-# Builds the documentation site from main and publishes it to GitHub Pages. Pages' source must be set to
-# GitHub Actions in the repository's settings.
+# Builds the documentation site from a release tag and publishes it to GitHub Pages, so the site shows the
+# latest release, not main's unreleased work. To redeploy, run it by hand and pick the tag. Pages' source must
+# be set to GitHub Actions in the repository's settings, and the github-pages environment must allow v* tags.
 on:
   push:
-    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
