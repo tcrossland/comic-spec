@@ -1,6 +1,6 @@
 # Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
 
-**Status:** in progress — Stage 6 of 6
+**Status:** done (2026-12-05)
 
 Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
 
@@ -42,8 +42,8 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - [x] Every function in `src/comicspec` and `scripts/` annotated, with `type` aliases for the recurring shapes (`Point`, `Markup`, `Params` in `geometry.py`; a few local to one module), and no `# type: ignore`
 - [x] mypy in the `dev` extra and CI, after reading its licence from its own metadata and checking it parses 3.15's syntax; if it can't, the hints land without the CI step and the deviation is recorded
 
-## Stage 6 — Close   [in progress]
-- [ ] `minnel:code-reviewer` on `main..build/python-3.15`; merge, push and CI on 3.15 on the user's say-so; archive this plan and clear Now
+## Stage 6 — Close   [done]
+- [x] `minnel:code-reviewer` on `main..build/python-3.15`; merge, push and CI on 3.15 on the user's say-so; archive this plan and clear Now
 
 ## Verification (each stage)
 - `.venv/bin/pytest -q`; `.venv/bin/comicspec render specs/*.yaml -o out/`; examples re-rendered with CLAUDE.md's command and `git status examples/` clean; the strict site build where `scripts/` changes.
@@ -55,7 +55,7 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - Stage 5: mypy 2.4.1 (MIT, read from its METADATA) parses 3.15's syntax, so the CI step landed. `types-PyYAML` (Apache-2.0) gives it yaml's stubs. Its own dependencies are MIT, Apache-2.0, PSF-2.0 and MPL-2.0 (`pathspec`), all in the `dev` extra only.
 - Stage 5: the `typing` and `collections.abc` imports are `lazy from`, since nothing uses them at run time; `typing` no longer loads with the CLI. The annotations still cost about 4 ms at import, spread across the modules (larger bytecode): a median of 46.2 ms against Stage 4's 42.4 ms, measured side by side today. Stage 2's 18.7 ms doesn't reproduce: the same commit measures 43 ms now, so its figures hold only against each other.
 - Stage 5: removing lettering's two `# type: ignore`s took small rewrites: `clear` became a nested function after the early return, and the balloon's target is bound with a walrus.
-- Stage 6: the review found three Warnings, fixed on the branch. The CLI's note naming the file now goes on any error, not only a `ValueError`. `anchor` refuses a malformed corner name (`top`, `top-centre`) as well as a malformed point. `markup` escapes single-quoted attributes too and refuses a value inside a tag but outside quotes, which made the caption's optional italic two templates.
+- Stage 6: the review found three Warnings, fixed on the branch. The CLI's note naming the file now goes on any error, not only a `ValueError`. `anchor` refuses a malformed corner name (`top`, `top-centre`) as well as a malformed point. `markup` escapes single-quoted attributes too and refuses a value inside a tag but outside quotes, which made the caption's optional italic two templates. Its suggestions followed: a test checks every template's form ahead of time, and the frozen-tables test covers the corner tables. A second review of the fixes found nothing Critical or Warning.
 
 ## Decisions
 - Wholesale scope (the user, in planning).
