@@ -3,14 +3,13 @@
 **Status:** done (2026-12-05) — Stages 1 and 2
 
 ## Goal
-Make La cadena / The Pipeline (`docs/roadmap.md`): six panels in three tiers of two, comicspec's pipeline drawn
+Make La cadena / The Pipeline (`docs/roadmap.md`): seven panels in tiers of two, three and two, comicspec's pipeline drawn
 as a comics studio's production line. First give figures what the strip holds and does with its hands.
 
 ## Out of scope
 - Text measurement (backlog): the last panel's gag rests on the guessed letter widths that make Tom's balloon
   roomier than its words.
 - The rest of the held objects' batches (feed pellets, noose and staff, a shaft to the floor, and so on).
-- A seven-panel layout; the user chose six.
 
 ---
 
@@ -31,7 +30,8 @@ as a comics studio's production line. First give figures what the strip holds an
       CHANGELOG line.
 - Acceptance: the Definition of Done; the last panel's balloon only looks as if it touches the border, and
   the lint is quiet.
-- Decisions: each desk's gift and price go into its characters' lines, not extra captions. Tom asks when the
+- Decisions: first built in six panels, then split to seven at the user's request, so Décimo's two beats and
+  Valeria's choice of style each have a panel and the crowd's panel is wider. Each desk's gift and price go into its characters' lines, not extra captions. Tom asks when the
   letters go on and Claudia answers, so her line is the reply. Tom carries the blank balloon in both hands at
   chest height; raised, it crossed his speech balloon's tail or his face. His speech balloon sits about 4 px
   from the panel's corner, the closest the lint allows.

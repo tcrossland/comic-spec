@@ -6300,12 +6300,36 @@ def test_a_held_balloon_hangs_from_its_tail_above_the_hand(d):
 
 
 def test_the_lint_reads_no_held_balloon():
-    # ana's hand raised straight up puts the held balloon's top above the panel's top edge, scene y 50
-    pose = {"who": "ana", "y": 230, "armB": [180, 0], "hold": ["balloon", "B"]}
+    # ana's hand raised straight up puts the held balloon's top above the panel's top edge, scene y 50, and a real
+    # balloon of hers sits over the held one: the lint finds the same as with her hand empty
+    pose = {"who": "ana", "y": 230, "armB": [180, 0]}
     ell = next(e for e in ET.fromstring(f"<svg>{figure(x=310, y=230, armB=(180, 0), hold=('balloon', 'B'))}</svg>").iter("ellipse")
                if e.get("fill") == BALLOON)
     assert float(ell.get("cy")) - float(ell.get("ry")) < 50
-    assert lint(_lint_spec([], [pose])) == []
+    said = [{"text": "Hola.", "at": [.5, .3], "width": 100, "speaker": "ana"}]
+    empty = lint(_lint_spec(said, [pose]))
+    assert lint(_lint_spec(said, [{**pose, "hold": ["balloon", "B"]}])) == empty
+    assert lint(_lint_spec([], [{**pose, "hold": ["balloon", "B"]}])) == []
+
+
+def test_both_hands_hold_a_balloon_between_them():
+    pose = dict(yaw=0, armA=(30, 0), armB=(-30, 0))   # symmetric, so the hands' midpoint is x = 0
+    ell = next(e for e in ET.fromstring(f"<svg>{figure(**pose, hold=('balloon', 'both'))}</svg>").iter("ellipse")
+               if e.get("fill") == BALLOON)
+    assert float(ell.get("cx")) == pytest.approx(8)   # the midpoint, shifted the way the figure faces
+
+
+def test_a_ruler_is_marked_every_few_units_and_longer_every_fifth():
+    ticks = re.findall(r"v([\d.]+)", next(e.get("d") for e in ET.fromstring(
+        f"<svg>{held_mod.ruler(100, 100, 1, INK, None)}</svg>").iter("path")))
+    assert len(ticks) == 15 and [float(v) > 3 for v in ticks] == [i % 5 == 0 for i in range(15)]
+
+
+@pytest.mark.parametrize("deg", [45, 90, -90])
+def test_a_turned_balloon_keeps_its_tail_in_the_hand(deg):
+    svg = held_mod.turned("balloon", 100, 100, deg, 1, INK, None)
+    rot = re.search(r'rotate\((-?[\d.]+) 100(?:\.0)? 100(?:\.0)?\)', svg)
+    assert rot and float(rot.group(1)) == deg   # turned about the hand, where the tail's point is
 
 
 def test_a_cephalopod_holds_a_pencil_in_each_of_eight_arms():
