@@ -1,7 +1,12 @@
 """Every SVG and HTML file in examples/ is what the renderer draws today from its spec or cast file.
 
 examples/<name>.svg and .html come from specs/<name>.yaml, and examples/cast/<name>.svg from the sheet of
-cast/<name>.yaml. PNGs aren't compared: rsvg-convert and cairo draw them differently from one version to the next."""
+cast/<name>.yaml. PNGs aren't compared: rsvg-convert and cairo draw them differently from one version to the next.
+
+The SVG's numbers are rounded to 0.1, so a value that lands on a rounding boundary can print one digit apart on
+another platform's maths library. A page whose text matches and whose numbers differ by at most that last digit
+counts as current."""
+import re
 from pathlib import Path
 
 import pytest
@@ -30,6 +35,25 @@ def drawn(example):
     return to_svg(spec) if example.suffix == ".svg" else to_html(spec)
 
 
+NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def same_page(new, old):
+    """Equal, or equal but for numbers that differ by no more than their last printed digit (0.1)."""
+    if new == old:
+        return True
+    if NUMBER.split(new) != NUMBER.split(old):
+        return False
+    a, b = NUMBER.findall(new), NUMBER.findall(old)
+    return len(a) == len(b) and all(x == y or abs(float(x) - float(y)) <= .1 + 1e-9 for x, y in zip(a, b))
+
+
+def test_a_last_digit_rounding_flip_still_counts_as_current():
+    assert same_page('<path d="M0.8 -3"/>', '<path d="M0.7 -3"/>')
+    assert not same_page('<path d="M0.9 -3"/>', '<path d="M0.7 -3"/>')
+    assert not same_page('<path d="M0.7 -3" fill="red"/>', '<path d="M0.7 -3"/>')
+
+
 def test_there_are_examples_to_check():
     assert any(p.parent.name == "cast" for p in EXAMPLES) and any(p.suffix == ".html" for p in EXAMPLES)
 
@@ -39,7 +63,7 @@ def test_example_is_current(example):
     src, command = source(example)
     assert src.is_file(), f"{example.relative_to(ROOT)} has no source: expected {src.relative_to(ROOT)}"
     new, old = drawn(example), example.read_text(encoding="utf-8")
-    if new != old:   # a whole page is too long for pytest's diff: say where it first differs
+    if not same_page(new, old):   # a whole page is too long for pytest's diff: say where it first differs
         at = next((i for i, (a, b) in enumerate(zip(new, old)) if a != b), min(len(new), len(old)))
         pytest.fail(f"{example.relative_to(ROOT)} is stale from character {at} ({old[at:at + 40]!r} is now "
                     f"{new[at:at + 40]!r}); re-render it, and its PNG, with: {command}", pytrace=False)
