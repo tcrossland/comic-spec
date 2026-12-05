@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
+from comicspec import lettering
 from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
@@ -1754,7 +1755,8 @@ def test_a_png_without_the_bundled_fonts_warns(monkeypatch, tmp_path, capsys):
 
 
 # ---------------- lettering lint ----------------
-from comicspec.lint import BORDER_GAP, border_gap, inside, tail_crosses, tail_on_head  # noqa: E402
+from comicspec.lint import BORDER_GAP, border_gap, tail_crosses, tail_on_head  # noqa: E402
+from comicspec.geometry import clearance, inside  # noqa: E402
 from comicspec.spec import lint  # noqa: E402
 from comicspec.figure import head_outline  # noqa: E402
 from comicspec.cephalopod import mantle_outline  # noqa: E402
@@ -1893,7 +1895,6 @@ def _ring(cx, cy, r, n=36):
 
 def _clear(pt, polygon):
     """How far pt lies outside the polygon's edges (negative inside)."""
-    from comicspec.geometry import clearance
     return -clearance(pt, polygon) if inside(pt, polygon) else clearance(pt, polygon)
 
 
@@ -1917,13 +1918,22 @@ def test_a_balloon_too_near_the_head_keeps_its_tail_for_the_lint_to_flag():
     assert balloon(**near, avoid=head) == balloon(**near)
 
 
+def test_a_tail_is_never_cut_below_the_minimum_to_clear_the_head(monkeypatch):
+    # the balloon's bottom sits about 10 px above the head: only a tail shorter than MIN_TAIL would clear it
+    head = _ring(200, 176, 25.7)
+    near = dict(text="Hola.", cx=200, cy=122, maxw=100, target=(200, 193))
+    assert balloon(**near, avoid=head) == balloon(**near)
+    monkeypatch.setattr(lettering, "MIN_TAIL", 0)
+    assert balloon(**near, avoid=head) != balloon(**near)
+
+
 def test_a_speakers_tail_stops_short_of_their_head_in_a_spec():
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])
     assert lint(spec) == []
     ET.fromstring(to_svg(spec))
 
 
-def test_a_tail_aimed_at_someone_else_is_not_stopped_short():
+def test_a_tail_to_a_point_is_not_stopped_short():
     cast = {"ana": {"x": 310, "y": 330}, "bea": {"x": 160, "y": 330}}
     near = [{"who": "ana"}, {"who": "bea"}]
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], near, cast)
