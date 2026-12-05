@@ -4,10 +4,11 @@ rsvg-convert finds fonts through fontconfig. `fonts/fonts.conf` adds the bundled
 given as an absolute path, and on macOS Pango needs PANGOCAIRO_BACKEND=fc to use fontconfig at all. The PNG is as
 wide as the SVG (the page's `width`)."""
 import os
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
+
+lazy import shutil   # needed only when a PNG is written
+lazy import subprocess
+lazy import tempfile
 
 FONTS_CONF = Path(__file__).resolve().parents[2] / "fonts" / "fonts.conf"   # in a source checkout
 INSTALL = "install librsvg: brew install librsvg, or apt install librsvg2-bin"

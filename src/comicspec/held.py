@@ -185,11 +185,11 @@ def worn_backpack(chest, sY, cY, sw_, ww, lc):
     return bag, straps
 
 
-HELD = dict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
-            laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
-            backpack=backpack)
-WORN = dict(backpack=worn_backpack)
-HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
+HELD = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+                  laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
+                  backpack=backpack)
+WORN = frozendict(backpack=worn_backpack)
+HANGS = frozenset({"keys", "handbag", "backpack"})   # hang below the hand, so they go in front of the near leg
 
 
 def entries(hold, arms=None):
@@ -243,14 +243,14 @@ def pairs(hold, arms=None):
 
 
 # Drinks that show their drink at the rim: (rim's height above the hand, rim's half width, drink's colour).
-DRINKS = dict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
+DRINKS = frozendict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
 SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from its lower rim
 # What rises from a held object, straight up however it's turned: where from, relative to the hand facing
 # right (x flips with the facing), and what draws it there, given that point and the facing `d`.
-RISES = dict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
-             coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
-             cigarette=(CIGARETTE_TIP, _smoke),
-             rollup=(ROLLUP_TIP, _smoke))
+RISES = frozendict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
+                   coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
+                   cigarette=(CIGARETTE_TIP, _smoke),
+                   rollup=(ROLLUP_TIP, _smoke))
 
 
 def spill(kind, x, y, deg, d, lc):

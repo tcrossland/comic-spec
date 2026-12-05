@@ -66,7 +66,7 @@ def _card_text(title, card):
 
 
 # AI cast members: each device's size in scene px (width, height) at s=1, standing on y; the ether is centred on y
-AI_BOX = {"phone": (34, 62), "tablet": (82, 110), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)}
+AI_BOX = frozendict({"phone": (34, 62), "tablet": (82, 110), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)})
 AI_ROW_H = 230
 AI_PANEL_W = (WIDTH - 3*GUTTER)/4   # a state panel; a device panel is narrower, one of len(DEVICES)
 

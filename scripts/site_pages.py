@@ -90,10 +90,9 @@ def cast_page(name, cast, size):
 
 def index_page(title, intro, entries):
     """An index: a heading, a line on what's here, then each entry's title linked to its page, over its PNG."""
-    parts = [f"# {title}", intro]
-    for name, label, alt in entries:
-        parts += [f"## [{label}]({name}/index.md)", f"[![{alt_text(alt)}]({name}/{name}.png)]({name}/index.md)"]
-    return "\n\n".join(parts) + "\n"
+    entry = lambda name, label, alt: (f"## [{label}]({name}/index.md)",
+                                      f"[![{alt_text(alt)}]({name}/{name}.png)]({name}/index.md)")
+    return "\n\n".join([f"# {title}", intro, *[*entry(*e) for e in entries]]) + "\n"
 
 
 def collect(sources, rendered):

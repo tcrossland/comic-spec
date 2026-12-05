@@ -3,6 +3,8 @@ import html as _html
 import json
 from pathlib import Path
 
+lazy import yaml   # only specs and cast files written in YAML need it
+
 from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import figure, head_outline, held, mouth
@@ -28,7 +30,6 @@ BALLOON_DEFAULTS = ("kind", "size")
 def _read(p):
     text = p.read_text(encoding="utf-8")
     if p.suffix in (".yaml", ".yml"):
-        import yaml
         return yaml.safe_load(text)
     return json.loads(text)
 
@@ -82,7 +83,7 @@ def _pose(cast, fig):
     return d
 
 
-KINDS = {None: (figure, mouth), "ai": (ai_figure, ai_voice), "cephalopod": (cephalopod, ceph_voice)}
+KINDS = frozendict({None: (figure, mouth), "ai": (ai_figure, ai_voice), "cephalopod": (cephalopod, ceph_voice)})
 
 
 def _kind(pose):
@@ -231,7 +232,7 @@ def fonts_css(spec):
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
-OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
+OUTLINES = frozendict({None: head_outline, "cephalopod": mantle_outline})   # an AI has no head for a tail to land on
 
 
 def _head(pose, mp):

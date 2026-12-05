@@ -1,6 +1,6 @@
 # Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 6
+**Status:** in progress — Stage 3 of 6
 
 Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
 
@@ -21,14 +21,16 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - [x] "Python 3.15 or later" and `python3.15 -m venv .venv` in the install steps; the Site command drops "(needs Python 3.11+)" — files: `README.md`, `CLAUDE.md`
 - [x] CHANGELOG Unreleased, Changed: the new floor
 
-## Stage 2 — 3.15's features   [in progress]
-- [ ] Lazy imports (PEP 810): `lazy import yaml` at the top of `spec.py`; `shutil`, `subprocess`, `tempfile` lazy in `png.py`; startup measured before and after
-- [ ] `re.prefixmatch` for the soft-deprecated `match` — files: `language.py`, `tests/test_comicspec.py`
-- [ ] Unpacking in comprehensions (PEP 798) for the two loops that flatten — files: `language.py`, `scripts/site_pages.py`
-- [ ] `frozendict` (PEP 814) and `frozenset` for the module-level lookup tables and defaults, not `sheet.PAPER` (panel data, where `isinstance(..., dict)` applies); a test that each refuses assignment
+## Stage 2 — 3.15's features   [done]
+- [x] Lazy imports (PEP 810): `lazy import yaml` at the top of `spec.py`; `shutil`, `subprocess`, `tempfile` lazy in `png.py`; importing the CLI went from about 27 ms to 18.7 ms (median of six), all from `png.py`'s three, since `yaml` was already imported inside `_read`
+- [x] `re.prefixmatch` for the soft-deprecated `match` — files: `language.py`, `tests/test_comicspec.py`
+- [x] Unpacking in comprehensions (PEP 798) for the two loops that flatten — files: `language.py`, `scripts/site_pages.py`
+- [x] `frozendict` (PEP 814) and `frozenset` for the module-level lookup tables and defaults, not `sheet.PAPER` (panel data, where `isinstance(..., dict)` applies); a test that each refuses assignment
 
-## Stage 3 — Match statements and encodings   [todo]
+## Stage 3 — Match statements and encodings   [in progress]
 - [ ] If/elif chains that test one value against literals become `match`; chains testing different conditions stay
+- [ ] Spec values accepted in more than one shape are parsed with structural patterns (`case [str(name), int(hand)]`), one `case _:` for the error: `hold`, a cephalopod's arms, `eyes`, a balloon's `at`, a background, `speaks` (the user asked for pattern matching during stage 2)
+- [ ] A spec that fails to load or render gets an exception note (`add_note`, 3.11) naming its file, so a batch render says which spec broke
 - [ ] Drop the explicit `encoding="utf-8"` arguments: 3.15 reads and writes UTF-8 by default (PEP 686)
 
 ## Stage 4 — Markup with template strings   [todo]

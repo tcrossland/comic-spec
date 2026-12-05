@@ -19,14 +19,14 @@ from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, and the face's centre and scale on the mantle
-SPECIES = {
-    "octopus": dict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8)),
-    "squid": dict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5)),
-    "cuttlefish": dict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
-}
-CEPH_DEF = dict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
-                eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False,
-                arms=None, hold=None, ground=None, line="clean", seed=1)
+SPECIES = frozendict({
+    "octopus": frozendict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8)),
+    "squid": frozendict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5)),
+    "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
+})
+CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
+                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False,
+                      arms=None, hold=None, ground=None, line="clean", seed=1)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
 
@@ -211,7 +211,7 @@ def cephalopod(**kw):
 
 
 # each mantle's half-width and height above the arms' ring, for framing
-MANTLE_BOX = {"octopus": (46, 118), "squid": (46, 178), "cuttlefish": (60, 92)}
+MANTLE_BOX = frozendict({"octopus": (46, 118), "squid": (46, 178), "cuttlefish": (60, 92)})
 
 
 def bounds(p):

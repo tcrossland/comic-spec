@@ -18,22 +18,22 @@ from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 
 R = 24  # head radius
 
-DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
-           armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
-           skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
-           style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-           blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
-           bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None)
+DEF = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
+                 armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
+                 skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
+                 style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
+                 blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+                 bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None)
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
 SHAPE_KEYS = ("bust", "waist", "hips", "shoulders", "seat")
-SHAPES = {"feminine": {"bust": .6, "waist": .5, "hips": .5, "seat": .6},
-          "hourglass": {"bust": .7, "waist": .6, "hips": .6, "seat": .6},
-          "masculine": {"shoulders": .6}}
+SHAPES = frozendict({"feminine": frozendict({"bust": .6, "waist": .5, "hips": .5, "seat": .6}),
+                     "hourglass": frozendict({"bust": .7, "waist": .6, "hips": .6, "seat": .6}),
+                     "masculine": frozendict({"shoulders": .6})})
 # how a preset draws beyond its keys: how far down the bust sits; and for a round seat, how far it stands out
 # against SEAT_DEPTH, how far the back dips in below the waist first, and the y where it folds into the thigh.
 # `hourglass` is provisional (docs/spec-format.md says so): its drawing may change while it is tuned
-DRAWN = {"hourglass": {"bust_drop": 6, "seat_out": 1.5, "lower_back": 3, "crease": 24}}
+DRAWN = frozendict({"hourglass": frozendict({"bust_drop": 6, "seat_out": 1.5, "lower_back": 3, "crease": 24})})
 BUST_DEPTH, BUST_TURN = 12, .5   # the bust's depth at bust 1 in profile, and how soon it shows as the figure turns
 SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as the bust does
 

@@ -400,8 +400,8 @@ def _outside_miasma(x0, x1, top, base, amount):
                           f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
 
 
-BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
-                   bedroom=bedroom, port=port, datacentre=datacentre, none=lambda: "")
+BACKGROUNDS = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
+                         bedroom=bedroom, port=port, datacentre=datacentre, none=lambda: "")
 
 
 # ---------------- props ----------------
@@ -736,11 +736,11 @@ def _dials(x0, y0, w, h, trend):
     return out
 
 
-_SHOWS = dict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
+_SHOWS = frozendict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
 SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
-PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
-             motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
-             suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
-             keyboard=keyboard, screen=screen)
+PROPS = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
+                   motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
+                   suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
+                   keyboard=keyboard, screen=screen)

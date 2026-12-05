@@ -8,25 +8,25 @@ of Devanagari reads as Hindi. Short lines, and lines that mix languages evenly, 
 quiet rather than guess wrong. A balloon's `lang:` overrides the guess."""
 import re
 
-LANGUAGES = {"en": "English", "es": "Spanish", "ca": "Catalan", "hi": "Hindi", "fr": "French", "de": "German",
-             "it": "Italian", "pt": "Portuguese", "ja": "Japanese"}
+LANGUAGES = frozendict({"en": "English", "es": "Spanish", "ca": "Catalan", "hi": "Hindi", "fr": "French", "de": "German",
+                        "it": "Italian", "pt": "Portuguese", "ja": "Japanese"})
 
-STOP = {
-    "en": set("""i me my we us our you your he him his she her it its they them their this that these those the a an
+STOP = frozendict({
+    "en": frozenset("""i me my we us our you your he him his she her it its they them their this that these those the a an
         and or but if so not is are was were be been am have has had do does did don't can't won't isn't it's i'm
         i've i'll you're we're we've they're let's what which who whom when where why how all any some only just
         can could will would should must of to in on at by for with from about into out up over after before
         there here then than too very more most also ever never no yes""".split()),
-    "es": set("""yo tú él ella nosotros ellos ellas me te se le les nos lo la los las el un una unos unas y o pero
+    "es": frozenset("""yo tú él ella nosotros ellos ellas me te se le les nos lo la los las el un una unos unas y o pero
         porque que qué quien quién cuando cuándo donde dónde como cómo cuánto de del al a en con por para sin
         sobre hasta desde es son está están estoy era fue ser estar hay he ha han hemos tiene tienes tengo
         puede muy más menos también ya este esta esto ese esa eso aquí allí así todo todos nada algo mi mis tu
         tus su sus sí no ni cada otro otra solo sólo bien vale""".split()),
-    "ca": set("""jo tu ell ella nosaltres ells elles em et es ens us li els les el la l' d' s' m' n' t' un una uns
+    "ca": frozenset("""jo tu ell ella nosaltres ells elles em et es ens us li els les el la l' d' s' m' n' t' un una uns
         unes i o però perquè que què qui quan on com de del dels al als a en amb per sense sobre fins des és
         són està estan estic era ser estar hi ha he han tinc tens té pot molt més menys també ja aquest aquesta
         això aquí allà així tot tots res meu teu seu sí no ni cada altre altra només bé doncs gens avui demà""".split()),
-}
+})
 
 ROMANCE = STOP["es"] | STOP["ca"]
 # Words English and the Romance pair both use, which round one counts for neither side: a, he, i, me, no, on, us
@@ -41,11 +41,13 @@ LATIN = re.compile(r"[A-Za-zÀ-ÿ]")
 
 
 def _words(text):
-    out = []
-    for w in WORD.findall(text.lower().replace("’", "'")):
-        m = ELIDED.match(w)
-        out += [m.group(1) + "'", m.group(2)] if m else [w]
-    return out
+    return [*_split(w) for w in WORD.findall(text.lower().replace("’", "'"))]
+
+
+def _split(word):
+    """A word, or an elided Catalan article and the word it joins: l'aire as l' and aire."""
+    m = ELIDED.prefixmatch(word)
+    return (m.group(1) + "'", m.group(2)) if m else (word,)
 
 
 def guess(text):

@@ -8,15 +8,15 @@ from .geometry import INK, E, P, f
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
-AI_DEF = dict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
-              corner=9)
+AI_DEF = frozendict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
+                    corner=9)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
 MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
 TABLET_SCREEN = (-35, -104, 70, 92)      # the same for a tablet propped on its stand
 
 # where the mark sits, relative to (x, y), and how big, for each setting: (dx, dy, scale)
-_SEAT = {"phone": (0, -31, .62), "tablet": (0, -58, .95), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3),
-         "ether": (0, 0, 1.6)}
+_SEAT = frozendict({"phone": (0, -31, .62), "tablet": (0, -58, .95), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3),
+                    "ether": (0, 0, 1.6)})
 
 
 AI_KEYS = set(AI_DEF) | {"kind", "id"}

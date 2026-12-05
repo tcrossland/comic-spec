@@ -1320,7 +1320,7 @@ def test_a_tail_for_a_cephalopod_aims_at_its_mouth(pose):
 def _drawn_mouth(**pose):
     """The centre of the smile drawn on the mantle, in scene coordinates, read from the SVG and its transforms."""
     svg = cephalopod(**{**pose, "mouth": "smile"})   # the smile is the mouth this reads
-    x, y, s = map(float, re.match(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
+    x, y, s = map(float, re.prefixmatch(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     tilt = float(re.search(r'<g transform="rotate\((-?[\d.]+) 0 0\)">', svg).group(1))
     fy, k = map(float, re.search(r'<g transform="translate\(0 (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     mx, my = map(float, re.search(r'Q(-?[\d.]+) (-?[\d.]+) -?[\d.]+ -?[\d.]+" fill="none" stroke="#1E1A16" stroke-width="1.7"', svg).groups())
@@ -2630,3 +2630,19 @@ def test_the_hourglass_back_dips_in_below_the_waist_before_the_seat(yaw):
 def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
     *_, (x1, y1), (x2, y2) = _xs(seat_d(_fig(yaw=yaw, shape="hourglass", seat=1))[1])
     assert y1 == y2 == 24 and abs(x1) > abs(x2)   # its last stretch runs level, in towards the leg
+
+
+FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephalopod", "CEPH_DEF"),
+          ("cephalopod", "MANTLE_BOX"), ("figure", "DEF"), ("figure", "SHAPES"), ("figure", "DRAWN"),
+          ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
+          ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
+          ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
+          ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES")]
+
+
+@pytest.mark.parametrize("module, name", FROZEN)
+def test_lookup_tables_and_defaults_cant_be_changed_in_place(module, name):
+    import importlib
+    table = getattr(importlib.import_module(f"comicspec.{module}"), name)
+    inner = [v for v in (table.values() if hasattr(table, "values") else table) if isinstance(v, (dict, set, list))]
+    assert isinstance(table, (frozendict, frozenset)) and not inner, (name, inner)

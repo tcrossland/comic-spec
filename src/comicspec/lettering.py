@@ -18,7 +18,7 @@ from .geometry import INK, f, E, P, clearance, inside, poly
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
 # Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
-LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
+LETTERING = frozendict({"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)})
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
 CHAT = ("Atkinson Hyperlegible Next", 0.48)

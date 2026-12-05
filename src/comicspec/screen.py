@@ -12,7 +12,7 @@ from .lettering import CHAT, balloon, chat_box, letter
 
 SCREEN_DEVICES = ("phone", "tablet", "laptop")
 # the bezel's width inside the panel, left, top, right, bottom; and the screen's corner radius
-BEZELS = {"phone": ((12, 34, 12, 30), 14), "tablet": ((26, 26, 26, 26), 8), "laptop": ((18, 18, 18, 40), 3)}
+BEZELS = frozendict({"phone": ((12, 34, 12, 30), 14), "tablet": ((26, 26, 26, 26), 8), "laptop": ((18, 18, 18, 40), 3)})
 SENT = "#DCEBFA"     # a person's bubble; an AI's is white
 DETAIL = "#3A3F47"   # the camera and the speaker slot, a shade off the bezel
 PAD, GAP = 14, 10    # the rows' margin inside the screen, and the space between rows
@@ -20,7 +20,7 @@ PAD, GAP = 14, 10    # the rows' margin inside the screen, and the space between
 # each theme the bar, the window's body, the title and the icons
 BAR = 28
 BUTTONS = ("#E5534B", "#E8B23A", "#57B85A")
-WINDOW = {"light": ("#E4E7EB", SCREEN, INK, "#6B7078"), "dark": ("#2B2E33", "#1E2125", "#E8EAED", "#A0A5AD")}
+WINDOW = frozendict({"light": ("#E4E7EB", SCREEN, INK, "#6B7078"), "dark": ("#2B2E33", "#1E2125", "#E8EAED", "#A0A5AD")})
 WINDOW_KEYS = ("title", "theme")
 # the title is centred on the bar; the buttons end 58 px in (the icons start 52 px from the right, so the buttons
 # bind), and the title keeps 8 px clear of them. Its width is estimated at TITLE_CW per character at 13 px, the
