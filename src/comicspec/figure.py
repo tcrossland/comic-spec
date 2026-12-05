@@ -82,7 +82,7 @@ def face(p, H, nose=True):
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
         by = -.2*R if p["brows"] != "up" else -.34*R
         bl = .26*R*q
-        tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
+        tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[p["brows"]]   # angry: inner ends down
         feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
         if p["blush"]:
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))

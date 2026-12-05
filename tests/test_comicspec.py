@@ -281,9 +281,16 @@ def _tupled(pose):
     return {k: tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
 
 
+def _as_fixed(pose):
+    """The fixtures were drawn with angry and worried brows the wrong way round; the brows the fixed code draws
+    for one are what the fixtures hold for the other."""
+    swap = {"angry": "worried", "worried": "angry"}
+    return {**pose, "brows": swap[pose["brows"]]} if pose.get("brows") in swap else pose
+
+
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
 def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
-    pose = _tupled(case["pose"])
+    pose = _as_fixed(_tupled(case["pose"]))
     assert figure(**pose) == case["svg"]
     assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
 
@@ -293,7 +300,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
 def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
-    assert figure(**_tupled(case["pose"])) == case["svg"]
+    assert figure(**_as_fixed(_tupled(case["pose"]))) == case["svg"]
 
 
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
@@ -1646,3 +1653,22 @@ def test_a_balloon_with_both_speaker_and_tail_to_is_refused():
 @pytest.mark.parametrize("b", [{"speaker": "ana"}, {"tail_to": [300, 200]}, {}])
 def test_a_balloon_with_one_aim_or_none_renders(b):
     ET.fromstring(to_svg(_one_balloon(**b)))
+
+
+# ---------------- brows ----------------
+def _brows(svg, yaw):
+    """Each brow as ((x, y) of its inner end, (x, y) of its outer end), inner being the end nearer the nose."""
+    nose, out = 24*math.sin(math.radians(yaw)), []
+    for m in re.finditer(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="1.8"', svg):
+        a, b = (float(m[1]), float(m[2])), (float(m[3]), float(m[4]))
+        out.append((a, b) if abs(a[0] - nose) < abs(b[0] - nose) else (b, a))
+    return out
+
+
+@pytest.mark.parametrize("yaw", [0, 30, -30])
+@pytest.mark.parametrize("brows, inner", [("angry", "lower"), ("worried", "higher")])
+def test_angry_brows_lower_their_inner_ends_and_worried_ones_raise_them(yaw, brows, inner):
+    bs = _brows(face({**DEF, "yaw": yaw, "brows": brows}, yaw), yaw)
+    assert len(bs) == 2
+    for (ix, iy), (ox, oy) in bs:   # screen y grows downwards
+        assert (iy > oy) if inner == "lower" else (iy < oy)

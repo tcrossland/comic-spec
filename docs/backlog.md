@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.4.0
-- [ ] Brows drawn swapped: `brows: angry` raises the inner ends, as worried brows do, and `worried` lowers them, in `figure.face`'s `tilt` table; swap them, re-render every sheet in `examples/cast/` and every strip that uses either value — fix — value: M, effort: L — why now: every character sheet shows the two moods the wrong way round, and five strips use them.
 - [ ] Brows over a fringe: `head()` draws the face before the bangs, so `fringe: true` covers the brows, and on dark hair they vanish; draw the brows over the bangs when a figure has a fringe — fix — value: M, effort: L — why now: Lucía's angry brows in Raccord sit under her fringe, and a dark-haired figure with a fringe loses its worried and sceptical brows; re-render Raccord and Alba's sheet and compare them before merging.
 - [ ] PNG output: `comicspec render -o x.png` runs `rsvg-convert` with `fonts/fonts.conf` — feat — value: M, effort: L — why now: a PNG with the real fonts takes two environment variables and an absolute path today.
 - [ ] CI checks `examples/` are current: re-render the example SVGs and fail on any difference — chore — value: M, effort: L — why now: every renderer fix so far needed a manual `cmp` of the examples.
