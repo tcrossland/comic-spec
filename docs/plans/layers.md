@@ -1,0 +1,147 @@
+# Plan: named layers   (draft 2026-12-05, not yet approved)
+
+**Status:** not started
+
+## Goal
+A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
+page declares layers once and every panel draws them; a panel patches an item by its `id`, adds a layer of its
+own, or hides one. A layer can carry a treatment (style, opacity, clip, blend, parallax) that applies to
+everything in it at once. Today's `background`, `under`, `figures` and `over` keep working, and every existing
+spec renders as it does now.
+
+## Why
+- **Repetition.** `specs/maravillas.yaml` repeats the stall, the hook and the octopus's position and arms in
+  five panels (lines 31 to 127); only the octopus's face, its seed and the crowd change. Each tweak to the hook
+  was a five-place edit, and a missed one is a continuity error. YAML anchors and merge keys
+  (`{<<: *pulpo, seed: 2}`) load today and remove most of that, since specs are read with `yaml.safe_load`.
+  They can't patch one item inside a shared list, and they leave the drawing order fixed, so repetition alone
+  doesn't justify layers; order and treatment do.
+- **Order.** The stack is fixed: background, `under`, figures, `over`. A prop can't sit between two figures,
+  and a figure can't go behind an `under` prop. An octopus peering out of a shopping bag needs the octopus
+  behind the bag and in front of the hall.
+- **Treatment.** `style`, `saturate` and `degrade` apply per item or per panel, never to a group. Weather
+  (backlog: "drawn as a layer over any background and the figures"), lighting from below for sinister looks,
+  a dream tint and screentone have nowhere to live that covers several items.
+
+## Out of scope
+- New filters (`wobble`, `blur`, halftone). A layer takes the `saturate` and `degrade` items take today; each
+  new filter is its own backlog item.
+- Weather, lighting, emanations and screentone as features. Layers give them a place; drawing them is their
+  own backlog items.
+- A `z` per item. A layer of one item puts it anywhere in the stack.
+- Lettering in layers. Balloons and captions stay outside the stack and are always drawn last, so the lint's
+  reading of them doesn't change.
+- Insets rebuilt as layers, and page layers drawn inside an inset. An inset keeps its own keys.
+- Cast looks as layer patches. Cast files hold how a character looks; layers hold placement and treatment.
+- A clip to an item's drawn outline (clip a layer to the print inside a frame). Stage 4 clips to a shape
+  given in scene coordinates.
+- Animation of any layer property.
+
+---
+
+## Stage 1 — one list of layers inside a panel   [not started]
+No new keys. The four fixed groups become an internal, ordered list of layers, so the later stages have one
+place to change.
+- [ ] `_layers(where, ps)` in `spec.py` returns the panel's layers as `(name, z, items)`: `background` at 0,
+      `under` at 10, `figures` at 20, `over` at 30, from the panel's keys — files: `src/comicspec/spec.py`
+- [ ] `_shot` draws the scene from that list. Ink lines are evened per layer, as they are per group today.
+- [ ] `_types` (which fonts a page loads) and `lint` read figures and props through the same list, so neither
+      can drift from what is drawn — files: `src/comicspec/spec.py`
+- Acceptance: every example byte-identical; the test suite passes unchanged; no change to
+  `docs/spec-format.md` or the changelog.
+
+## Stage 2 — page layers, panel layers and patches by `id`   [not started]
+- [ ] `layers:` on the page: a mapping of name to `{z, items}`. Every panel draws them, except a screen
+      close-up, whose scene is the screen.
+- [ ] `layers:` on a panel: a name the page has patches that layer; a new name adds a layer for that panel
+      only. Refused on a screen close-up.
+- [ ] Items: a figure (it has `who`), a background (its `type` is in `BACKGROUNDS`) or a prop (its `type` is
+      in `PROPS`). The two registries share no name today; a test keeps it that way.
+- [ ] `id` on any item. A figure's `id` defaults to its `who`, as it does now for balloons; a background or
+      prop needs one to be patched. An `id` is unique across the page's and the panel's layers.
+- [ ] Merge rules, in `spec.py` beside the cast merge:
+  - a layer's `items` given as a mapping patches items by `id`, one level deep, as a cast entry patches its
+    `from:` file;
+  - given as a list, it replaces the layer's items;
+  - `null` against an `id` removes that item;
+  - a patch may not change an item's `type` or `who`.
+- [ ] Errors name the panel, the layer and the `id`: an unknown `id`, a repeated `id`, a changed `type` or
+      `who`, an item that is neither figure, background nor prop.
+- [ ] `z` read as the spec-input rule says: a finite number, refused if a bool, `nan`, `inf`, a string or
+      `null`. Layers draw in `z` order; on a tie, in the order the page then the panel declare them, after
+      the reserved layers.
+- [ ] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
+      keys, so every current spec keeps its meaning.
+- [ ] Rewrite `specs/maravillas.yaml` with a page layer for the stall, the hook and the octopus; each panel
+      patches only what changes.
+- [ ] `docs/spec-format.md` (a Layers section with an example), CHANGELOG Added.
+- Acceptance:
+  - tests for each merge rule and each error, and `z` probed with `.nan`, `.inf`, `true`, `null` and a
+    string;
+  - the rewritten Maravillas draws the same PNG as before, compared pixel for pixel (its SVG may differ in
+    the order of groups);
+  - every other example byte-identical;
+  - the lint finds the same problems in Maravillas before and after.
+
+## Stage 3 — range and treatment   [not started]
+- [ ] `visible: false` in a panel's patch hides a page layer in that panel.
+- [ ] `panels: [3, 4, 5]` on a page layer limits it to those panels, counted from 1 as errors count them. A
+      panel number past the page's last panel is refused.
+- [ ] `style` on a layer: the default style for its items, as a panel's `style` is today. An item's or
+      figure's own `style` still wins.
+- [ ] `saturate` and `degrade` on a layer: one filter on the layer's group, written once by `saturate_defs` and
+      `degrade_defs`.
+- [ ] `opacity` on a layer, 0 to 1: the group composited as one, so overlapping items don't show through each
+      other. librsvg 2.63.4 does this in the PNG (checked 2026-12-05).
+- [ ] Each new key probed as in Stage 2; `docs/spec-format.md`; CHANGELOG.
+- Acceptance: tests for each key's drawing and refusals; one scratch spec rendered to PNG and looked at, with
+  a ghost layer at `opacity: .4` over two overlapping figures; every example byte-identical.
+
+## Stage 4 — clip   [not started]
+- [ ] `clip` on a layer: a rectangle `[x, y, w, h]` or a polygon of points, in scene coordinates. A window, a
+      phone screen, a picture on a wall.
+- [ ] Clip ids scoped by shot and layer (`cp{i}-{name}`): `compose` names a panel's clip `cp{i}` today, and
+      insets are shots of their own, so `i` is unique already.
+- [ ] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
+- Acceptance: a test that two panels clipping a layer of the same name get distinct ids; a scratch spec with a
+  layer clipped to a window, rendered to PNG and looked at; every example byte-identical.
+
+## Stage 5 — blend and parallax   [not started]
+- [ ] `blend` on a layer: `multiply`, `screen`, `overlay`, `darken` or `lighten`, written as
+      `mix-blend-mode` on the layer's group. librsvg 2.63.4 draws `multiply` in the PNG (a yellow over a cyan
+      square gave pure green, checked 2026-12-05); check the other four the same way, and in a browser.
+- [ ] Keep a blend inside its panel. A blended group mixes with everything beneath it up to the nearest
+      isolated group, so a `multiply` layer must not darken the page background or the gutters. Check whether
+      the panel's `clip-path` group isolates in librsvg and in a browser; if not, set `isolation: isolate` on
+      the group of each panel that draws a blended layer, and on no other, so the examples stay
+      byte-identical — files: `src/comicspec/layout.py`
+- [ ] `parallax` on a layer: how far it moves with the camera, 1 by default, 0 fixed to the panel. A pan only:
+      the layer is drawn as if the camera's centre were `anchor + parallax × (centre − anchor)`, at the
+      panel's zoom, so `even_lines` needs no change. `anchor` defaults to the camera centre of the first
+      panel that draws the layer.
+- [ ] The lint maps a figure in a parallax layer through that layer's camera, not the panel's, so tails still
+      find its head.
+- [ ] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
+- Acceptance: tests for each blend value's markup and for the parallax camera; a scratch spec with a
+  `multiply` layer over a panel on a dark page, its PNG showing the page background and gutters unchanged; a lint test with a speaker in a
+  parallax layer; a scratch spec of three panels panning across a far backdrop at `parallax: .5`, rendered to
+  PNG and looked at; every example byte-identical.
+
+---
+
+## Decisions to settle at approval
+- **Names.** `layers` and `id`, not `stack` and `as`: figures already take `id`, and balloons find speakers
+  by it.
+- **Reserved names.** A page layer can't be called `background`, `under`, `figures` or `over`. The other
+  choice, letting a page layer of that name merge with a panel's list, needs a rule for whether a panel's
+  `under:` replaces the page's items or adds to them, and either answer surprises someone.
+- **Anchors first.** Document YAML anchors and merge keys in `docs/spec-format.md` now, as a separate
+  change: it costs a paragraph and helps every strip before Stage 2 lands.
+- **Stage order.** Stages 1 and 2 remove the repetition and fix the order on their own. Stages 3 to 5 can
+  wait for a strip that needs them, and the plan can close after Stage 2 with the rest moved to the backlog.
+
+## Deviations
+
+## Decisions
+
+## Corrections
