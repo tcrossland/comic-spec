@@ -35,7 +35,9 @@ Since 6aa67eb smoke opacities go through `scenes._op` (two places), but layer co
 
 **`over:` props that hide what's below a line** (`molten`, `duvet`; feat/foundry at 3652b6f, 2026-12-05). A fixed bottom (`foundry.BOTTOM = GROUND + 80`, duvet's `GROUND + 60`) is not "past any panel": camera zoom has no floor, so the visible bottom is `cy + bh/(2*zoom)`. `[310, 300, .6]` in a 300-high tier showed a sunk figure's legs under the pool. Render a figure sunk to the documented depth under a low camera before accepting "any depth". Also check the prop's translucent glow isn't wider than its opaque body below the line.
 
-**Mutation claims in commit bodies.** feat/foundry's body said every one-line mutant was caught bar one; 12 of 15 tried survived (decor removals, SMIL `values` not ending where they start, ripple amplitude past the pool's edge, glow order). Re-run a handful rather than citing the claim; the harness above took 40 s for 15 mutants on the whole suite.
+**Mutation claims in commit bodies.** feat/foundry's body said every one-line mutant was caught bar one; 12 of 15 tried survived (decor removals, SMIL `values` not ending where they start, ripple amplitude past the pool's edge, glow order). Re-run a handful rather than citing the claim; the harness above took 40 s for 15 mutants on the whole suite. The fix (5602eb0) said "17 mutants, the reviewer's survivors among them, all fail"; decor removals (windows, columns, crust, shimmer, kerb stripes, ladle bucket) and a shortened floor or kerb still survived. Ask for the claim to name which mutants were run.
+
+**Hall width vs zoom.** A fixed `LEFT, RIGHT` span (foundry -400..1020) holds only while `bw/(2*zoom)` is under 710: a 1000-wide panel at zoom .7 or lower shows the page colour beside the hall, whatever a `BOTTOM` comment says about zoom .2. Pin both directions when a fix claims a zoom.
 
 **Originality of effects.** Grep the diff and commit messages for game and brand names with `grep -iE`; "halo" matches "cephalopod", so read each hit.
 
