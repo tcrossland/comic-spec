@@ -6,7 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- The documentation site is published from each release, so it shows the latest release rather than every change to `main`.
+- The documentation site is published from each release, so it shows the latest release rather than every change to `main`, and its Spec and Cast file links open the files at that release.
 
 ### Fixed
 
