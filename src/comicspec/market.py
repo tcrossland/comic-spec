@@ -344,7 +344,6 @@ def turno(x: float = 420, y: float = 200, number: int | str = 413, label: str = 
             + segments.digits(text, x, y + 1, digits, "turno: number"))
 
 
-
 def ticket(x: float = 250, y: float = 266, number: int | str = 525, rot: float = 0) -> Markup:
     """A paper queue ticket centred on (x, y), its number printed large."""
     text = str(number)
