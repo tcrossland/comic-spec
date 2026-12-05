@@ -1,6 +1,6 @@
 # Plan: inset panels, a digital watch prop, and watch-style lettering for `turno`   (approved 2026-12-05)
 
-**Status:** in progress — all five stages done; review before merge pending
+**Status:** done (2026-12-05)
 
 ## Goal
 A panel can hold an inset: a small bordered panel in one corner with its own camera and scene. A `watch` prop draws a 1980s-style digital watch face for one, and `turno` shares the watch's lettering (Encode Sans Expanded, OFL 1.1) and its seven-segment digits.
