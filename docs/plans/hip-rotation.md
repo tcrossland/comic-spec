@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 2 in progress
+**Status:** Stage 3 in progress
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -48,14 +48,14 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 - Accept: examples byte-identical; tests for the projection (yaw 90, forward 90 matches the list leg
   `[90, -90]` within 0.01), depth order, hands over the lap, each invalid input; mutants killed
 
-## Stage 2 — seat, skirt and ground for bent legs   [in progress]
-- [ ] `grounded` takes the lowest of each shoe and the seat's underside, so a floor sitter rests on its seat
-- [ ] `seat_d` with a flexed thigh runs round under to the thigh's underside
-- [ ] With a skirt, a flexed thigh is drawn in the skirt's colour to the knee and the shin in skin
+## Stage 2 — seat, skirt and ground for bent legs   [done]
+- [x] `grounded` takes the lowest of each shoe and the seat's underside, so a floor sitter rests on its seat
+- [x] `seat_d` with a flexed thigh runs round under to the thigh's underside
+- [x] With a skirt, a flexed thigh is drawn in the skirt's colour to the knee and the shin in skin
 - Accept: renders at the Stage 1 yaws with `seat` 0 and 1, skirt and trousers, on `ground`, cropped at 2x; no
   gap or doubled outline at the hip; tests for the ground rule
 
-## Stage 3 — leg poses and the chair   [pending]
+## Stage 3 — leg poses and the chair   [in progress]
 - [ ] `legs: sit | floor | crouch | cross-legged | lotus` in `poses.py`, resolved in `spec._pose` beside
   `pose`; keys given beside it win; refused on an AI or a cephalopod
 - [ ] `chair`: default seat lowered to a seated figure's hip height at s 1, and `facing: front`
@@ -75,5 +75,9 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
   standing on short legs until a foreshortened thigh (below 60% of its length) was drawn widening to a round
   knee over the shin; with that it reads as seated. The skirt's lap (Stage 2's) came in Stage 1, as the
   straight skirt legs can't bend. List legs are now checked too: two finite numbers.
+- 2026-12-05 (Stage 2): a figure sits once a posed thigh comes forward past 45°. Its seat then rests 8 below
+  the hips, runs round under to the thigh even at `seat` 0, and is drawn in the skirt's colour with a skirt,
+  whose flare and a round seat are dropped. A shoe turns to point along the foot when the toes point up or
+  down the page (legs out on the floor).
 
 ## Corrections

@@ -6004,7 +6004,7 @@ def _first(svg, colour):
 def test_seated_facing_the_reader_the_legs_go_over_the_torso_and_under_the_hands(yaw):
     svg = figure(yaw=yaw, top="#123456", bottom="#ABCDEF", legA=SIT, legB=SIT)
     torso = svg.index('fill="#123456"')
-    assert torso < _first(svg, "#ABCDEF")
+    assert torso < _first(svg, 'stroke="#ABCDEF"')   # a sitter's seat, a fill, may go under it
     assert svg.rindex("#ABCDEF") < svg.rindex('stroke="#123456"')   # an arm after the last leg
 
 
@@ -6102,3 +6102,69 @@ def test_a_thigh_coming_at_the_reader_widens_to_a_round_knee_and_a_side_on_one_d
     fill = 'fill="#ABCDEF" stroke="#1E1A16" stroke-width="1.8"'
     assert figure(bottom="#ABCDEF", legA=SIT, legB=SIT).count(fill) == 2
     assert fill not in figure(yaw=90, bottom="#ABCDEF", legA=SIT, legB=SIT)
+
+
+from comicspec.figure import SEAT_UNDER, _round_seat, sitting  # noqa: E402
+
+FLOOR = {"forward": 90, "knee": 0}
+
+
+@pytest.mark.parametrize("legA, legB, sits", [({"forward": 46}, (4, 0), True), ({"forward": 45}, {"forward": 45}, False),
+                                              ((90, -90), (90, -90), False), ({"forward": None}, (4, 0), False)])
+def test_a_figure_sits_once_a_posed_thigh_comes_forward_past_45(legA, legB, sits):
+    assert sitting(dict(DEF, legA=legA, legB=legB)) is sits
+
+
+def test_ground_rests_a_floor_sitter_on_its_seat_and_a_croucher_on_its_feet():
+    assert grounded(dict(DEF, ground=425, legA=FLOOR, legB=FLOOR))["y"] == 425 - SEAT_UNDER
+    crouch = {"forward": 120, "knee": 140}
+    p = grounded(dict(DEF, ground=425, legA=crouch, legB=crouch))
+    feet = -2 + LEG_SEG*(cs(120) + cs(120 - 140)) + 5
+    assert feet > SEAT_UNDER and p["y"] == pytest.approx(425 - feet)
+
+
+def test_standing_on_posed_legs_the_seat_does_not_count_for_the_ground():
+    assert grounded(dict(DEF, ground=425, legA={"forward": 45, "knee": 0}, legB={}))["y"] == pytest.approx(425 - 95)
+
+
+@pytest.mark.parametrize("seat", [0, 1])
+@pytest.mark.parametrize("yaw", [90, -60])
+def test_a_sitters_seat_runs_round_under_to_the_thigh(seat, yaw):
+    fill, curve = seat_d(dict(DEF, yaw=yaw, seat=seat, legA=SIT, legB=SIT))
+    assert curve.endswith(f"{f(0)} {f(SEAT_UNDER - 1)}") and fill.startswith(curve)
+    back = -1 if yaw > 0 else 1
+    x_out = float(curve.split("C")[1].split()[0])
+    assert x_out*back > 11   # out past the hips at the back
+
+
+def test_a_sitters_seat_stands_further_out_with_more_seat():
+    out = lambda seat: abs(float(seat_d(dict(DEF, yaw=90, seat=seat, legA=SIT, legB=SIT))[1].split("C")[1].split()[0]))
+    assert out(1) > out(0) + 5
+
+
+def test_a_sitter_facing_the_reader_shows_no_seat_and_a_skirted_one_shows_it_in_the_skirt():
+    assert seat_d(dict(DEF, yaw=0, legA=SIT, legB=SIT)) is None
+    assert seat_d(dict(DEF, yaw=90, skirt=True, legA=SIT, legB=SIT)) is not None
+
+
+def test_sitting_in_a_skirt_drops_its_flare_and_a_round_seat():
+    p = dict(DEF, yaw=90, skirt=True, legA=SIT, legB=SIT)
+    assert skirt_d(p) not in figure(**p)
+    assert skirt_d(dict(p, legA=(4, 0), legB=(-4, 0))) in figure(**dict(p, legA=(4, 0), legB=(-4, 0)))
+    hourglass = dict(DEF, yaw=90, shape="hourglass", bust=.7, waist=.6, hips=.6, seat=.6)
+    assert _round_seat(hourglass) > 0 and _round_seat(dict(hourglass, legA=SIT, legB=SIT)) == 0
+
+
+@pytest.mark.parametrize("yaw", [90, -90])
+def test_toes_up_the_shoe_turns_to_point_along_the_foot(yaw):
+    turned = lambda svg: re.findall(r'<ellipse[^>]*transform="rotate\(([-\d.]+) ', svg)
+    assert turned(figure(yaw=yaw, legA=FLOOR, legB=FLOOR)) == ["-90.0", "-90.0"]
+    assert turned(figure(yaw=yaw, legA=SIT, legB=SIT)) == []
+
+
+def test_list_legs_raised_level_are_grounded_by_their_feet_as_before():
+    assert grounded(dict(DEF, ground=425, yaw=90, legA=(90, 0), legB=(90, 0)))["y"] == pytest.approx(425 - 3)
+
+
+def test_a_standing_posed_legs_shoe_facing_the_reader_does_not_turn():
+    assert "<ellipse" in figure(legA={}, legB={}) and not re.findall(r'<ellipse[^>]*transform', figure(legA={}, legB={}))

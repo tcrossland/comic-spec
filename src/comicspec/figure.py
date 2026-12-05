@@ -480,6 +480,10 @@ def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: st
 LEG_KEYS: frozendict[str, tuple[float, float]] = frozendict(forward=(-45, 140), knee=(0, 160), out=(-20, 80), turn=(-45, 90))
 LEG_SEG = 46     # thigh and shin length
 KNEE_SHOWS = .4  # how far a thigh must be foreshortened before its knee is drawn round over the shin
+SHOE_TURNS = .7  # how much of a foot must show on the page before its shoe turns to point along it
+SITS = 45        # how far forward a posed thigh comes before the figure sits on its seat
+SEAT_UNDER = 8   # how far below the hips a sitter's seat rests: the thigh's underside, outline included
+SAT = 3          # how far a sitter's seat stands out at the back with no `seat` of its own, in profile
 ELEV = 30        # degrees we look down on a posed leg from, so a thigh coming towards the reader shows as a lap
 
 type Vec = tuple[float, float, float]
@@ -536,7 +540,7 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
                     lc: str) -> tuple[float, Markup]:
     """A posed leg drawn from its hip `root` (thigh, shin and shoe) and how near its knee is. With a skirt the
     thigh is the skirt's lap, in its colour, and the shin is bare."""
-    knee, ft, depth, (fx, _) = posed_leg(root, root_depth, leg, side, p["yaw"])
+    knee, ft, depth, (fx, fy) = posed_leg(root, root_depth, leg, side, p["yaw"])
     thigh, shin = f"M{f(root[0])} {f(root[1])} L{f(knee[0])} {f(knee[1])}", f"M{f(knee[0])} {f(knee[1])} L{f(ft[0])} {f(ft[1])}"
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
     if p["skirt"]:
@@ -550,7 +554,12 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     else:
         d = f"{thigh} L{f(ft[0])} {f(ft[1])}"
         drawn = P(d, stroke=lc, sw=w + 3.6) + P(d, stroke=p["bottom"], sw=w)
-    shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
+        cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
+        shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=9, ry=5, transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
+                 fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    else:
+        shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
     return depth, drawn + shoe
 
 
@@ -676,9 +685,14 @@ def _depth(p: Params, key: str, depth: float) -> float:
 
 def _round_seat(p: Params) -> float:
     """How far a round seat (`DRAWN`) stands out past the hips at the top's hem: 0 unless the preset draws one,
-    and 0 with a skirt or with too little seat to draw."""
+    and 0 with a skirt, sitting, or with too little seat to draw."""
     bump = _depth(p, "seat", SEAT_DEPTH)*DRAWN.get(p["shape"], {}).get("seat_out", 0)
-    return 0 if p["skirt"] or bump < .5 else bump
+    return 0 if p["skirt"] or sitting(p) or bump < .5 else bump
+
+
+def sitting(p: Params) -> bool:
+    """Whether a posed leg's thigh comes forward far enough (past `SITS`) for the figure to sit on its seat."""
+    return any(isinstance(leg, Mapping) and (leg.get("forward") or 0) > SITS for leg in (p["legA"], p["legB"]))
 
 
 def _back(p: Params) -> int:
@@ -691,7 +705,19 @@ def seat_d(p: Params) -> tuple[str, str] | None:
     into the back of the leg on that side, in the trousers' colour; a round seat (`_round_seat`) instead runs
     from its fullest point at the top's hem, round under, to fold level into the thigh. (fill, outline): a closed path to fill without a
     stroke, which merges with the leg, and the open curve to stroke. None with a skirt (the skirt
-    curves over it, see `skirt_d`), facing the reader or away, or at `seat` 0."""
+    curves over it, see `skirt_d`), facing the reader or away, or at `seat` 0. Sitting, the seat runs round
+    under to the thigh's underside instead, in the skirt's colour or the trousers', and shows a little even at
+    `seat` 0, closing the corner between the torso's back and the thigh."""
+    if sitting(p):
+        bump = _depth(p, "seat", SEAT_DEPTH) + SAT*abs(sn(p["yaw"]))**BUST_TURN
+        if bump < .5:
+            return None
+        _, ww, hw, _ = widths(p)
+        b, under = _back(p), SEAT_UNDER - 1   # the thigh's underside, its outline's middle
+        pt = lambda x, y: f"{f(b*x)} {f(y)}"
+        x0 = ww + (hw - ww)*24/32                                  # the torso's back edge at y -6
+        curve = f"M{pt(x0, -6)} C{pt(hw + 1.1*bump, -4)} {pt(hw + 1.1*bump, under)} {pt(0, under)}"
+        return f"{curve} L{pt(0, -6)}Z", curve
     bump = _depth(p, "seat", SEAT_DEPTH)
     if p["skirt"] or bump < .5:
         return None
@@ -778,7 +804,7 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
         a, b = leg
         return -2 + 46*cs(a) + 46*cs(a + b)
     legs = rested(p)   # place the feet where they end up after degrade has straightened them
-    low = max(foot(legs["legA"], -1), foot(legs["legB"], 1)) + 5
+    low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf)
     return dict(p, y=p["ground"] - low*p["s"])
 
 def figure(**kw: Any) -> Markup:
@@ -814,7 +840,7 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
-    if p["skirt"]:
+    if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
