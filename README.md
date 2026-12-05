@@ -40,7 +40,7 @@ panels:
 
 ## What it does
 
-- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone, a laptop, a keyboard, keys, a bag and more, several at once. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs.
+- **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone, a laptop, a keyboard, keys, a bag and more, several at once. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs ([`specs/bucle.yaml`](specs/bucle.yaml)).
 - **Page layout.** Tiers, gutters, slanted gutters, sloped tier edges and borderless panels. Each panel is a camera onto a wider scene, so a close-up and a wide shot come from the same drawing.
 - **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX. Balloons are lettered in Kalam, or in Comic Neue with `font: comic`.
 - **Scenes and props.** Café, stage, beach, office, airport, bedroom, port and datacentre backgrounds, and props from tables and desks to suitcases, signs, duvets and a quantum computer.
@@ -103,12 +103,6 @@ An illustrator, the only figure drawn in wobbly hand-made line, is told at an in
 
 ![El portafolio, a four-panel strip: an illustrator drawn in wobbly line shows her portfolio to two identical interviewers, who say it looks a bit too human, and in the last panel a row of five identical interviewers wants something more consistent.](examples/portfolio.png)
 
-### Bucle / Feedback Loop
-
-A 3×3 grid in which each panel is a slightly worse copy of the last, until the two speakers are blobs still talking fluently. [`specs/bucle.yaml`](specs/bucle.yaml)
-
-![Bucle, a three-by-three grid of the same café scene: each panel is blurrier and simpler than the last, until the two friends are faceless blobs, still chatting about how good the conversation is.](examples/bucle.png)
-
 ### Te presento a Claudia / Meet Claudia
 
 Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and Ren's glasses wrong in the same calm tone as everything else; nobody notices. [`specs/presento.yaml`](specs/presento.yaml)
@@ -125,7 +119,7 @@ An octopus and a squid break into a datacentre at night. One breaks the encrypti
 
 The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen, and two cephalopods, [Octavia](examples/cast/octavia.png), an octopus, and [Décimo](examples/cast/decimo.png), a squid.
 
-![Character sheet for Lucía: a card of her holding a phone in a café, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/lucia.png)
+![Character sheet for Nuria, a night-shift engineer with glasses and a ponytail: a card of her holding a small cup of black coffee, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/nuria.png)
 
 ## Make a strip
 
