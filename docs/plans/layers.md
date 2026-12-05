@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 5 of 5
+**Status:** done — Stages 1 to 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -114,22 +114,22 @@ place to change.
 - Acceptance: a test that two panels clipping a layer of the same name get distinct ids; a scratch spec with a
   layer clipped to a window, rendered to PNG and looked at; every example byte-identical.
 
-## Stage 5 — blend and parallax   [current]
-- [ ] `blend` on a layer: `multiply`, `screen`, `overlay`, `darken` or `lighten`, written as
+## Stage 5 — blend and parallax   [done]
+- [x] `blend` on a layer: `multiply`, `screen`, `overlay`, `darken` or `lighten`, written as
       `mix-blend-mode` on the layer's group. librsvg 2.63.4 draws `multiply` in the PNG (a yellow over a cyan
       square gave pure green, checked 2026-12-05); check the other four the same way, and in a browser.
-- [ ] Keep a blend inside its panel. A blended group mixes with everything beneath it up to the nearest
+- [x] Keep a blend inside its panel. A blended group mixes with everything beneath it up to the nearest
       isolated group, so a `multiply` layer must not darken the page background or the gutters. Check whether
       the panel's `clip-path` group isolates in librsvg and in a browser; if not, set `isolation: isolate` on
       the group of each panel that draws a blended layer, and on no other, so the examples stay
       byte-identical — files: `src/comicspec/layout.py`
-- [ ] `parallax` on a layer: how far it moves with the camera, 1 by default, 0 fixed to the panel. A pan only:
+- [x] `parallax` on a layer: how far it moves with the camera, 1 by default, 0 fixed to the panel. A pan only:
       the layer is drawn as if the camera's centre were `anchor + parallax × (centre − anchor)`, at the
       panel's zoom, so `even_lines` needs no change. `anchor` defaults to the camera centre of the first
       panel that draws the layer.
-- [ ] The lint maps a figure in a parallax layer through that layer's camera, not the panel's, so tails still
+- [x] The lint maps a figure in a parallax layer through that layer's camera, not the panel's, so tails still
       find its head.
-- [ ] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
+- [x] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
 - Acceptance: tests for each blend value's markup and for the parallax camera; a scratch spec with a
   `multiply` layer over a panel on a dark page, its PNG showing the page background and gutters unchanged;
   a lint test with a speaker in a parallax layer; a scratch spec of three panels panning across a far
@@ -171,6 +171,18 @@ place to change.
   `null`, and it goes round the layer's other treatment. A layer with nothing in it writes no clip path.
 - 2026-12-05, Stage 4 — `_shot` takes its shot number from `render` (`len(shots)`), and its clip paths go to
   `compose`'s `<defs>` beside the panel's own `cp{i}`.
+- 2026-12-05, Stage 5 — All five blend modes draw alike in librsvg 2.63.4 and Chrome 156 (a yellow layer over
+  cyan and over the page). Chrome isolates a `clip-path` group and librsvg doesn't, so without isolation the
+  PNG mixed a blend with the page background inside the panel; a panel that draws a blended layer gets
+  `isolation: isolate`. The gutters were never touched, since the panel's clip bounds the blend.
+- 2026-12-05, Stage 5 — `anchor` is a layer key as well as a default, and a panel's own layer anchors on its own
+  camera. Default anchors are worked out once per spec, and only when some layer takes `parallax`, so a spec
+  without one reads no camera early and its errors come in the same order. In a spec with one, a layer error
+  in any panel is found before a camera or item error in an earlier one.
+- 2026-12-05, Stage 5 — `parallax` is 0 or more (above 1 pans a near layer faster); `null` lifts a `blend`, as
+  it lifts a `clip`. The clip stays with the panel's scene while the parallax layer moves inside it.
+- 2026-12-05, Stage 5 — From the code review of a12d17e: `anchor: null` means the default anchor rather than
+  none, and a shift too big for a float (a huge parallax times a far anchor) is refused, naming the layer.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and
