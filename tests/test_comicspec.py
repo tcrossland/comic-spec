@@ -1836,10 +1836,18 @@ def test_an_edge_cutout_has_a_thin_head():
     assert max(xs) - min(xs) < 5
 
 
+@pytest.mark.parametrize("yaw", [0, 90, -90])
 @pytest.mark.parametrize("species", SPECIES)
-def test_the_mantle_outline_surrounds_the_mouth(species):
-    p = {"species": species, "x": 300, "y": 330, "tilt": 15}
-    assert inside(ceph_voice(p), mantle_outline(p))
+def test_the_mantle_outline_surrounds_the_mouth(species, yaw):
+    # side-on, the mouth sits on the mantle's silhouette, as it is drawn: within 3 px of the outline's inside
+    p = {"species": species, "x": 300, "y": 330, "tilt": 15, "yaw": yaw}
+    outline, (mx, my) = mantle_outline(p), ceph_voice(p)
+    cx, cy = sum(x for x, _ in outline)/len(outline), sum(y for _, y in outline)/len(outline)
+    d = math.hypot(cx - mx, cy - my)
+    assert inside((mx + 3*(cx - mx)/d, my + 3*(cy - my)/d), outline)
+    if yaw:   # the face's bulge widens it towards the side it faces
+        upright, front = mantle_outline({**p, "tilt": 0}), mantle_outline({**p, "tilt": 0, "yaw": 0})
+        assert max(x*yaw/90 for x, _ in upright) > max(x*yaw/90 for x, _ in front)
 
 
 def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
@@ -1864,3 +1872,14 @@ def test_a_face_without_eyes_gets_no_brows_over_a_fringe(pose):
     svg = figure(fringe=True, brows="angry", **pose)
     assert 'stroke-width="3.4"' not in svg
     assert not re.search(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)
+
+
+def test_a_tail_with_a_target_and_offpanel_is_checked_against_heads():
+    b = balloon("Hola.", 200, 100, 100, target=(200, 176), offpanel=(200, 300))
+    assert b["offpanel"] is False and balloon("Hola.", 200, 100, 100, offpanel=(200, 300))["offpanel"] is True
+
+
+def test_the_border_gap_is_measured_from_the_drawn_border():
+    square = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    near = {"outline": [(50, 10), (50, 50)]}
+    assert border_gap(near, square) == pytest.approx(7.5) and border_gap(near, square, 3) == pytest.approx(6)

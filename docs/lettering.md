@@ -37,8 +37,8 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 ## Lint
 `comicspec render` checks each panel's balloons and prints a warning on stderr for each problem it finds, naming the spec, the panel (counted from 1) and the balloon's opening words. The render still succeeds. It flags:
 
-- ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle, the speaker's included. Move the balloon further from the head. An off-panel tail ends on the border, and an AI has no head.
+- ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle, the speaker's included, and a cephalopod's side-on face. Move the balloon further from the head. An off-panel tail ends on the border, and an AI has no head.
 - ✓ A tail that crosses another balloon, which draws over it and hides it.
-- ✓ A balloon that runs over its panel's border, or comes within 4 px of it: a tangent.
+- ✓ A balloon that runs over its panel's border, or whose outline comes within 4 px of the border's inner edge (of the panel's edge, for a borderless panel): a tangent.
 
 It doesn't yet check tangents with the art, SFX or captions.

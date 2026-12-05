@@ -242,11 +242,12 @@ def ceph_voice(p):
 
 def mantle_outline(p):
     """Points round the mantle in scene coordinates, rolled with `tilt`: a cephalopod's head, for the lettering
-    lint. The ellipses `_mantle` builds each species' body round, without the arms' ring or the face's bulge."""
+    lint. The hull of the ellipse `_mantle` builds each species' body round and the face's bulge side-on, without
+    the arms' ring."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
     sY = sn(q["yaw"])
     cx, cy, rx, ry = {"octopus": (-6*sY, -66, 40, 52), "squid": (0, -72, 26, 72),
                       "cuttlefish": (0, -46, 40 + 12*abs(sY), 40)}[q["species"]]
     t, s = math.radians(q["tilt"]), q["s"]
     return [(q["x"] + s*(x*math.cos(t) - y*math.sin(t)), q["y"] + s*(x*math.sin(t) + y*math.cos(t)))
-            for x, y in _ellipse(cx, cy, rx, ry, 10)]
+            for x, y in hull(_ellipse(cx, cy, rx, ry, 10) + _face_side(q["species"], q["yaw"]))]

@@ -6,7 +6,8 @@
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
 - balloon() also returns its geometry for the lettering lint: `outline` (points round the balloon, its stroke
-  excluded), the tail's `root` (the middle of its base) and `tip`, or None for both without a tail, and `offpanel`.
+  excluded), the tail's `root` (the middle of its base) and `tip`, or None for both without a tail, and `offpanel` (the tail
+  runs to the border: there is no target, which wins over `offpanel` when both are given).
 - font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
 """
 import math
@@ -115,7 +116,7 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
     return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
-                outline=outline, root=root, tip=tip, offpanel=offpanel is not None)
+                outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
@@ -150,7 +151,7 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     ytop = cy - th/2 + size*.95
     txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
     return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400,
-                outline=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], root=root, tip=tip, offpanel=offpanel is not None)
+                outline=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 
 def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):

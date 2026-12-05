@@ -8,7 +8,7 @@ Each check is a pure function of points and polygons. A balloon is the dict `let
 import math
 
 STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
-BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's edge
+BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
 
 
 def inside(pt, polygon):
@@ -41,9 +41,9 @@ def tail_crosses(b, others, step=2.0):
     return next((o for o in others if any(inside(p, o["outline"]) for p in pts)), None)
 
 
-def border_gap(b, panel):
-    """The least clear space, in px, between the balloon's stroke and the edges of the panel polygon `panel`:
-    negative when the balloon runs over an edge."""
+def border_gap(b, panel, border=0):
+    """The least clear space, in px, between the balloon's stroke and the edges of the panel polygon `panel`,
+    whose border is drawn `border` px wide, centred on its edges: negative when the balloon runs over one."""
     n = len(panel)
     area = sum(x1*y2 - x2*y1 for (x1, y1), (x2, y2) in zip(panel, panel[1:] + panel[:1]))
     turn = 1 if area > 0 else -1   # keeps the inside of the panel on the positive side of each edge
@@ -53,11 +53,12 @@ def border_gap(b, panel):
         ln = math.hypot(x2 - x1, y2 - y1)
         for x, y in b["outline"]:
             gap = min(gap, turn*((x2 - x1)*(y - y1) - (y2 - y1)*(x - x1))/ln)
-    return gap - STROKE
+    return gap - STROKE - border/2
 
 
-def problems(balloons, heads, panel):
-    """The lint's findings for one panel: [(balloon index, message)], in balloon order."""
+def problems(balloons, heads, panel, border=0):
+    """The lint's findings for one panel: [(balloon index, message)], in balloon order. `border` is the width
+    the panel's border is drawn at, 0 for a borderless panel."""
     out = []
     for i, b in enumerate(balloons):
         head = tail_on_head(b, heads)
@@ -68,7 +69,7 @@ def problems(balloons, heads, panel):
         if other is not None:
             j = next(j for j, o in enumerate(balloons) if o is other)
             out.append((i, f"tail crosses balloon {j + 1}"))
-        gap = border_gap(b, panel)
+        gap = border_gap(b, panel, border)
         if gap < BORDER_GAP:
             out.append((i, "balloon runs over the panel border" if gap < 0 else
                         f"balloon touches the panel border ({gap:.1f} px clear; leave {BORDER_GAP})"))

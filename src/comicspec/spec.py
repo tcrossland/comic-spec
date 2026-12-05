@@ -198,7 +198,8 @@ def lint(spec):
         mp, _ = camera(pn, tuple(ps["camera"]))
         heads = [(name, [mp(pt) for pt in outline]) for name, outline in heads]
         bs = _balloons(page, ps, poses, mp, pn)
-        for i, msg in problems(bs, heads, pn["poly"]):
+        border = page.get("border_width", 3) if pn["border"] else 0
+        for i, msg in problems(bs, heads, pn["poly"], border):
             words = ps["balloons"][i]["text"]
             words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
             out.append(f'panel {n}, "{words}": {msg}')
