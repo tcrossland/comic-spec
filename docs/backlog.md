@@ -13,16 +13,15 @@ active plan's file, and reads "(none — no active plan)" when no plan is live.
 Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work.
 
 ## Now (this plan)
-- (none — no active plan)
+- [0.7.0: faces, moods, hands and poses](plans/0-7-0.md)
 
 ## Next
 
 ### 0.7.0
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug`, and character sheets draw a cast file's own moods ahead of their six defaults — feat — value: H, effort: M — why now: 16 of 88 figure entries for people (cast and panel, across the ten specs) set three or more of eyes, brows, mouth, sweat, blush, tilt and lean by hand, and brows + eyes + mouth + sweat recurs 8 times.
 - [ ] Expressivity: more faces for close-ups — eyes (sparkling, tearful, half-lidded, looking aside), one brow raised, mouths (grin, gritted teeth, wavy, pout) and marks (anger vein, blush lines, shock lines, gloom on the face); line weights that stay even when the camera zooms in on a face — feat — value: H, effort: M — why now: close-ups on a face are a camera zoom away, but the face has six eyes and five mouths, and strokes thicken with the zoom.
-- [ ] Hands: replace the circles with a few shapes (open, point, fist, hold) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read.
+- [ ] Hands: replace the circles with a few shapes (open, point, fist, hold, thumbs-up) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read, and Retirada in `docs/roadmap.md` ends on a thumbs-up.
 - [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: 21 of 88 figure entries for people set both `armA` and `armB` by hand, and the near-arm rule is what failed in Raccord panel 3.
-- [ ] Site headings: a strip's `title:` and a card's `name:` go into its page's `# {title}` and the index's `## [{label}](…)` as Markdown, so a `*`, `]` or Zensical's other marks (`==`, `~~`, `:emoji:`) would format there; write them as the descriptions are, or escape them as the thumbnails' alt is (`scripts/site_pages.py`) — fix — value: L, effort: L — why now: the 0.5.1 review found it beside the description fix; today's titles and names are clean.
 
 ### 0.8.0
 - [ ] Emanations: an `emit:` key on any figure or AI cast member (`gloom`, `love`, `peace`, then `anger`, `sparkle`, `sleep`, `music`, which takes `tune: sweet` or `sour`) that draws a mood around it: dark wisps rising, floating hearts, soft rays, steam puffs, sparkles, a trail of Zs, notes in clean arcs or crooked and jagged. It follows the figure and scales with it, and may drift under the 5 s animation limit — feat — value: H, effort: M — why now: the only mood drawn around a figure is the `gloom` prop's vertical lines, placed by hand at fixed x positions (Detrás panel 4).
