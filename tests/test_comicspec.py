@@ -886,9 +886,9 @@ def test_a_cast_file_that_is_not_a_mapping_is_an_error():
 
 
 # ---------------- held objects ----------------
-from comicspec.held import HELD, PACK, STRAP, TEA  # noqa: E402
+from comicspec.held import HELD, COFFEE, PACK, STRAP, TEA  # noqa: E402
 
-NEW_HELD = ["keyboard", "laptop", "wand", "magnifier", "console", "keys", "handbag", "backpack", "rollup", "tea"]
+NEW_HELD = ["keyboard", "laptop", "wand", "magnifier", "console", "keys", "handbag", "backpack", "rollup", "tea", "coffee"]
 
 
 @pytest.mark.parametrize("obj", NEW_HELD)
@@ -908,6 +908,14 @@ def test_tea_is_a_bigger_mug_with_milky_tea_in_it():
     assert height(tea) >= 1.5*height(mug)
     assert f'fill="{TEA}"' in tea and TEA not in mug
     assert tea.count("q-4 -6") == 2   # two wisps of steam
+
+
+def test_coffee_is_a_small_cup_of_black_coffee():
+    def height(svg):
+        return float(re.search(r'M-?[\d.]+ -?[\d.]+ h\d+ l-[\d.]+ ([\d.]+)', svg).group(1))
+    coffee, mug = HELD["coffee"](0, 0, 1, "#111", None), HELD["mug"](0, 0, 1, "#111", None)
+    assert height(coffee) < height(mug)
+    assert f'fill="{COFFEE}"' in coffee and COFFEE not in mug and TEA not in coffee
 
 
 def test_a_rollup_is_not_a_cigarette():

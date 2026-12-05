@@ -11,7 +11,7 @@ from .geometry import E, P, f, poly
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
-TEA, STEAM = "#C69A6B", "#B8B8B8"   # tea with milk
+TEA, COFFEE, STEAM = "#C69A6B", "#24150E", "#B8B8B8"   # tea with milk; black coffee, dark-roasted
 
 
 def mug(x, y, d, lc, mark):
@@ -28,6 +28,14 @@ def tea(x, y, d, lc, mark):
             + P(f"M{f(x+12)} {f(y-18)} q10 0 8.5 9 q-1.5 5 -10 5", stroke=lc, sw=1.8)
             + E("ellipse", cx=f(x), cy=f(y-24), rx=12, ry=3.5, fill=TEA, stroke=lc, stroke_width=1.4)
             + steam)
+
+
+def coffee(x, y, d, lc, mark):
+    """A small cup of black coffee, smaller than `mug`, near-black at the rim, with one wisp of steam."""
+    return (P(f"M{f(x-6)} {f(y-11)} h12 l-1.5 10 q-4.5 2.5 -9 0Z", fill="#fff", stroke=lc, sw=1.5)
+            + P(f"M{f(x+6)} {f(y-9)} q5 0 4 4 q-1 2.5 -4.5 2.5", stroke=lc, sw=1.4)
+            + E("ellipse", cx=f(x), cy=f(y-11), rx=6, ry=1.8, fill=COFFEE, stroke=lc, stroke_width=1.2)
+            + P(f"M{f(x)} {f(y-15)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7"))
 
 
 def glass(x, y, d, lc, mark):
@@ -156,7 +164,7 @@ def worn_backpack(chest, sY, cY, sw_, ww, lc):
     return bag, straps
 
 
-HELD = dict(mug=mug, tea=tea, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+HELD = dict(mug=mug, tea=tea, coffee=coffee, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
             laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
             backpack=backpack)
 WORN = dict(backpack=worn_backpack)
