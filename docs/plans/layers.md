@@ -1,6 +1,6 @@
-# Plan: named layers   (draft 2026-12-05, not yet approved)
+# Plan: named layers   (approved 2026-12-05)
 
-**Status:** not started
+**Status:** in progress — Stage 1 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -40,7 +40,7 @@ spec renders as it does now.
 
 ---
 
-## Stage 1 — one list of layers inside a panel   [not started]
+## Stage 1 — one list of layers inside a panel   [current]
 No new keys. The four fixed groups become an internal, ordered list of layers, so the later stages have one
 place to change.
 - [ ] `_layers(where, ps)` in `spec.py` returns the panel's layers as `(name, z, items)`: `background` at 0,
@@ -137,19 +137,17 @@ place to change.
 
 ---
 
-## Decisions to settle at approval
-- **Names.** `layers` and `id`, not `stack` and `as`: figures already take `id`, and balloons find speakers
-  by it.
-- **Reserved names.** A page layer can't be called `background`, `under`, `figures` or `over`. The other
-  choice, letting a page layer of that name merge with a panel's list, needs a rule for whether a panel's
-  `under:` replaces the page's items or adds to them, and either answer surprises someone.
-- **Anchors first.** Document YAML anchors and merge keys in `docs/spec-format.md` now, as a separate
-  change: it costs a paragraph and helps every strip before Stage 2 lands.
-- **Stage order.** Stages 1 and 2 remove the repetition and fix the order on their own. Stages 3 to 5 can
-  wait for a strip that needs them, and the plan can close after Stage 2 with the rest moved to the backlog.
-
 ## Deviations
 
 ## Decisions
+- 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and
+  balloons find speakers by it.
+- 2026-12-05 — A page layer can't be called `background`, `under`, `figures` or `over` — because letting a
+  page layer of that name merge with a panel's list needs a rule for whether a panel's `under:` replaces the
+  page's items or adds to them, and either answer surprises someone.
+- 2026-12-05 — YAML anchors and merge keys are documented in `docs/spec-format.md` as a separate change,
+  ahead of Stage 2 — because it costs a paragraph and helps every strip before page layers land.
+- 2026-12-05 — The plan may close after Stage 2, with Stages 3 to 5 moved to the backlog until a strip needs
+  them — because Stages 1 and 2 remove the repetition and fix the order on their own.
 
 ## Corrections
