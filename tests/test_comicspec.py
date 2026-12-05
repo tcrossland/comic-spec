@@ -539,6 +539,220 @@ def test_new_backgrounds_render(name, kw):
     ET.fromstring(f"<svg>{BACKGROUNDS[name](**kw)}</svg>")
 
 
+@pytest.mark.parametrize("kw", [{}, {"crowd": 0}, {"crowd": 40, "seed": 9}, {"signs": []}, {"lamps": False}])
+def test_market_renders(kw):
+    from comicspec.scenes import BACKGROUNDS
+    ET.fromstring(f"<svg>{BACKGROUNDS['market'](**kw)}</svg>")
+
+
+def _shopper_heads(svg, wall="#EFE4CC"):
+    """The radii of the market's shoppers' heads, in drawing order: circles outlined in the crowd's faded ink."""
+    import re
+    from comicspec.geometry import INK, mix
+    lc = mix(INK, wall, .45)
+    return [float(r) for r in re.findall(rf'<circle cx="[^"]+" cy="[^"]+" r="([\d.]+)" fill="[^"]+" stroke="{lc}"', svg)]
+
+
+def _board_names(svg):
+    import re
+    return re.findall(r'<text [^>]*font-size="13"[^>]*>([^<]*)</text>', svg)
+
+
+@pytest.mark.parametrize("crowd, seed", [(0, 1), (7, 1), (40, 1), (7, 9), (40, 9)])
+def test_the_market_draws_exactly_its_crowd(crowd, seed):
+    from comicspec.market import market
+    assert len(_shopper_heads(market(crowd=crowd, seed=seed))) == crowd
+    assert market(crowd=crowd, seed=seed) == market(crowd=crowd, seed=seed)
+
+
+def test_the_market_crowd_moves_with_seed_and_stands_back_to_front():
+    from comicspec.market import market
+    assert market(seed=1) != market(seed=2)
+    heads = _shopper_heads(market(crowd=40, seed=5))
+    assert heads == sorted(heads)   # nearer shoppers are larger, and drawn over those behind
+
+
+def test_the_market_crowd_is_faded_towards_the_wall():
+    from comicspec.geometry import mix
+    from comicspec.market import CROWD, market
+    svg = market(crowd=40, wall="#202020")
+    assert not any(f'fill="{c}"' in svg for c in CROWD)
+    assert any(f'fill="{mix(c, "#202020", .35)}"' in svg for c in CROWD)
+
+
+def test_the_market_lamps_can_be_left_off():
+    from comicspec.market import market
+    assert "#FFE7A8" in market() and "#FFE7A8" not in market(lamps=False)
+
+
+def test_the_market_boards_take_signs_in_turn_from_the_seed():
+    from comicspec.market import STALL_SIGNS, market
+    for seed in (0, 3):
+        names = _board_names(market(seed=seed, crowd=0))
+        assert names == [STALL_SIGNS[(i + seed) % len(STALL_SIGNS)] for i in range(len(names))]
+    assert set(_board_names(market(signs="FRUTAS"))) == {"FRUTAS"}
+    assert set(_board_names(market(signs=[7]))) == {"7"}
+    assert set(_board_names(market(signs=7))) == {"7"}
+    assert _board_names(market(signs=[])) == []
+
+
+def test_the_market_board_fits_its_name():
+    import re
+    from comicspec.market import market
+    long, short = market(signs=["CHARCUTERÍA YA"], crowd=0), market(signs=["PAN"], crowd=0)
+    width = lambda svg: float(re.search(r'<rect x="[^"]+" y="138" width="([\d.]+)"', svg)[1])
+    assert width(short) == 80 and width(long) == 24 + 8.5*14 <= 150
+
+
+def test_the_market_refuses_a_name_too_long_for_its_board():
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="a stall's name fits 14 characters, and 'PESCADERÍA Y MARISQUERÍA' has 24"):
+        market(signs=["FRUTAS", "PESCADERÍA Y MARISQUERÍA"])
+    with pytest.raises(ValueError, match="fits 14 characters, and 'CHARCUTERÍA YAA' has 15"):
+        market(signs=["CHARCUTERÍA YAA"])
+    market(signs=["CHARCUTERÍA YA"])
+
+
+@pytest.mark.parametrize("signs", [None, {"a": 1}])
+def test_the_market_refuses_signs_that_name_nothing(signs):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="market: signs must be a name or a list of names"):
+        market(signs=signs)
+
+
+@pytest.mark.parametrize("key, colour", [("wall", "white"), ("floor", "#12345"), ("wall", "url(#tn)"), ("floor", 7)])
+def test_the_market_refuses_a_colour_it_cannot_fade_towards(key, colour):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match=f"market: {key} must be a hex colour"):
+        market(**{key: colour})
+
+
+def test_the_market_stays_inside_its_hall():
+    import re
+    from comicspec.market import LEFT, RIGHT, market
+    svg = market(crowd=0)
+    for x, w in re.findall(r'<rect x="(-?[\d.]+)" y="[^"]+" width="([\d.]+)"', svg):
+        assert LEFT <= float(x) and float(x) + float(w) <= RIGHT
+    for d in re.findall(r'<path d="M(-?[\d.]+) 340 L(-?[\d.]+) ', svg):
+        assert all(LEFT <= float(v) <= RIGHT for v in d)
+
+
+@pytest.mark.parametrize("crowd", [-1, 41, 2.5, True, "lots"])
+def test_the_market_refuses_a_crowd_out_of_range(crowd):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="crowd must be a whole number from 0 to 40"):
+        market(crowd=crowd)
+
+
+@pytest.mark.parametrize("name, kw", [("stall", {}), ("stall", {"sign": "FRUTAS & CÍA"}), ("produce", {}),
+                                      ("produce", {"kinds": "grapes"}), ("meat", {"w": 300}), ("hams", {"n": 1}),
+                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A<7"}),
+                                      ("ticket", {"rot": -8}), ("clock", {"hour": 2, "minute": 35})])
+def test_market_props_render(name, kw):
+    from comicspec.scenes import PROPS
+    ET.fromstring(f"<svg>{PROPS[name](**kw)}</svg>")
+
+
+def test_produce_draws_every_kind_and_refuses_an_unknown_one():
+    from comicspec.market import PRODUCE, produce
+    for kind in PRODUCE:
+        assert PRODUCE[kind][0] in produce(kinds=[kind])
+    with pytest.raises(ValueError, match="produce: kinds must be one of oranges, .*, not 'kiwis'"):
+        produce(kinds=["oranges", "kiwis"])
+
+
+@pytest.mark.parametrize("n", [0, 21, 3.0, False])
+def test_tequenos_refuse_a_count_out_of_range(n):
+    from comicspec.market import tequenos
+    with pytest.raises(ValueError, match="n must be a whole number from 1 to 20"):
+        tequenos(n=n)
+
+
+@pytest.mark.parametrize("hour, minute, hands", [(3, 0, ("L172.0 120.0", "L160.0 102.0")),
+                                                   (12, 15, ("L161.6 108.1", "L178.0 120.0")),
+                                                   (15, 0, ("L172.0 120.0", "L160.0 102.0"))])
+def test_the_market_clock_tells_the_time(hour, minute, hands):
+    from comicspec.market import clock
+    svg = clock(x=160, y=120, r=24, hour=hour, minute=minute)
+    hour_hand, minute_hand = hands   # the hour hand half the radius long, the minute hand three quarters
+    assert f"M160.0 120.0 {hour_hand} M160.0 120.0 {minute_hand}" in svg
+
+
+@pytest.mark.parametrize("name, kw, text", [("turno", {"label": "A<B"}, "A&lt;B"), ("turno", {"number": "<1"}, "&lt;1"),
+                                            ("ticket", {"number": "<1"}, "&lt;1"), ("stall", {"sign": "A<B"}, "A&lt;B"),
+                                            ("stall", {"sign": 42}, ">42<"), ("turno", {"label": 7}, ">7<")])
+def test_market_props_print_their_text_escaped(name, kw, text):
+    from comicspec.scenes import PROPS
+    svg = PROPS[name](**kw)
+    assert text in svg and "A<B" not in svg and "<1" not in svg
+    ET.fromstring(f"<svg>{svg}</svg>")
+
+
+def test_the_market_boards_print_their_names_escaped():
+    from comicspec.market import market
+    svg = market(signs=["A<B"], crowd=0)
+    assert "A&lt;B" in svg and "A<B" not in svg
+
+
+def test_turno_widens_for_a_long_label():
+    import re
+    from comicspec.market import turno
+    width = lambda svg: float(re.search(r'<rect x="[^"]+" y="[^"]+" width="([\d.]+)"', svg)[1])
+    assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 11*15
+
+
+@pytest.mark.parametrize("n", [1, 4, 12])
+def test_hams_hang_n_hams(n):
+    from comicspec.market import hams
+    assert hams(n=n).count('fill="#9A4A32"') == n
+
+
+@pytest.mark.parametrize("n", [0, -1, 13, 2.5, True])
+def test_hams_refuse_a_count_out_of_range(n):
+    from comicspec.market import hams
+    with pytest.raises(ValueError, match="hams: n must be a whole number from 1 to 12"):
+        hams(n=n)
+
+
+def test_a_ticket_turns_by_rot():
+    from comicspec.market import ticket
+    assert 'rotate(-8.0 250.0 266.0)' in ticket(rot=-8) and "<g" not in ticket(rot=0)
+
+
+def test_a_stall_shows_its_sign_and_produce_and_meat_stand_where_told():
+    from comicspec.market import meat, produce, stall
+    assert ">FRUTAS<" in stall(sign="FRUTAS") and "<text" not in stall() and "<text" not in stall(sign="")
+    assert '<rect x="102.0" y="282.0" width="46.0"' in produce(x=100, kinds=["oranges"])
+    assert 'width="300.0" height="48.0"' in meat(w=300)
+
+
+@pytest.mark.parametrize("name", ["produce", "meat", "tequenos"])
+def test_a_scaled_stall_prop_grows_about_its_anchor_with_even_lines(name):
+    import re
+    from comicspec.scenes import PROPS
+    plain, big = PROPS[name](), PROPS[name](s=2)
+    assert PROPS[name](s=1) == plain
+    x, y = {"produce": (400, 300), "meat": (470, 300), "tequenos": (520, 300)}[name]   # where each stands
+    assert big.startswith(f'<g transform="translate({x}.0 {y}.0) scale(2) translate(-{x}.0 -{y}.0)">')
+    assert PROPS[name](s=1.25).startswith(f'<g transform="translate({x}.0 {y}.0) scale(1.25) ')
+    assert PROPS[name](s=.01).startswith(f'<g transform="translate({x}.0 {y}.0) scale(0.01) ')
+    widths = lambda svg: [float(w) for w in re.findall(r'stroke="#1E1A16"[^>]*?stroke-width="([\d.]+)"', svg)]
+    assert widths(big) and widths(big) == pytest.approx([w/2 for w in widths(plain)], abs=.01)
+
+
+@pytest.mark.parametrize("s", [0, -1, 4.5, True, "big"])
+def test_a_stall_prop_refuses_a_scale_out_of_range(s):
+    from comicspec.market import tequenos
+    with pytest.raises(ValueError, match="tequenos: s must be a number above 0 and at most 4"):
+        tequenos(s=s)
+
+
+def test_tequenos_draw_one_stick_each():
+    from comicspec.market import tequenos
+    for n in (1, 7, 20):
+        assert tequenos(n=n).count('fill="#E3A84A"') == n
+
+
 def test_bedroom_night_and_day_differ():
     from comicspec.scenes import BACKGROUNDS
     assert BACKGROUNDS["bedroom"](night=True) != BACKGROUNDS["bedroom"](night=False)
@@ -2937,7 +3151,7 @@ def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
 
 FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephalopod", "CEPH_DEF"),
           ("cephalopod", "MANTLE_BOX"), ("figure", "DEF"), ("figure", "SHAPES"), ("figure", "DRAWN"),
-          ("hands", "OUTLINES"), ("hands", "DETAIL"), ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
+          ("hands", "OUTLINES"), ("hands", "DETAIL"), ("market", "PRODUCE"), ("market", "MARKET_PROPS"), ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
           ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
           ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
           ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES"), ("layout", "CORNER_X"),

@@ -256,6 +256,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `bedroom`: `night`, `wall`, `bed_x`, `bed_w`, `pillow_y` (the bed seen from its foot, with a bedside table and lamp; `night: true` darkens the room and puts a moon in the window. Lay a figure's head on the pillow with its `y` and `tilt`, and tuck it in with a `duvet` in `over`)
 - `port`: `horizon`, `quay_y`, `sky`, `sea`, `quay` (a quay with bollards, open sea and a headland with a lighthouse)
 - `datacentre`: `view`, `vault`, `miasma`. `view: inside`, the default, looks down the cold aisle between two rows of racks, each unit with a status light, under cable trays and a light strip. `vault: closed` puts a round vault door in the end wall, `vault: open` swings it aside on an empty vault, and `none`, the default, leaves a plain wall with a vent. `view: outside` shows the hall from its car park at night, with chillers on the roof, a lit entrance and a loading bay behind a security fence; a `vault` other than `none` is refused there, since it can't be seen. `miasma`, from 0 (none, the default) to 1, seeps dark violet smoke from under the racks, or from the chillers and the loading bay outside, that drifts once over 4 s and stops
+- `market`: `crowd`, `seed`, `wall`, `floor`, `lamps`, `signs` (a covered food market under an iron-and-glass roof, with a row of stalls at the back under striped awnings, and `crowd` shoppers on the tiled floor, 0 to 40 (default 16), placed by `seed`. Most stand in the usual frame and a few further out for wide panels. The shoppers are faded towards the wall so the cast stand out, so `wall` and `floor` are hex colours. Each stall's name board takes the next name from `signs`, by default seven trade names (`FRUTAS`, `VERDURAS`, `CARNICERÍA` and so on), starting where `seed` says; a name has at most 14 characters, and `signs: []` leaves the boards off. `lamps: false` takes the hanging lamps down. Put a `stall` in front for the counter a figure waits at)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -281,6 +282,30 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `keyboard`: `x`, `y`, `s` (lying on a desk with its back edge at `y`, drawn at `s` (default 2) times the size of the keyboard a figure holds with `hold: [keyboard, A]`; a cephalopod can type on one with an arm that isn't holding it)
 - `screen`: `x`, `y`, `s`, `show`, `trend` (a monitor standing on a surface at (`x`, `y`), with `show: code` (the default), `chart`, `alert`, `blueprint` or `dials`. A chart takes `trend: up` (the default, in green) or `down` (in red); `trend` with any other `show` is an error. This prop is a screen in the scene; the figure key `screen:` is different, and puts an AI on a phone a person holds)
 
+For a market stall (with the `market` background, or any other):
+
+- `stall`: `x1`, `x2`, `top`, `awning`, `sign`, `color`, `roof` (a counter seen from the front, its top at `top`, under a striped `awning` held up on posts at `roof`, with its name on a board above if `sign` is given. Draw it in `under`, and the goods on it after it)
+- `produce`: `x`, `y`, `kinds`, `crate`, `seed`, `s` (crates side by side from `x`, standing on `y`, `crate` wide (default 50), each heaped with one of `kinds`: `oranges`, `lemons`, `apples`, `tomatoes`, `peppers`, `lettuce`, `aubergines`, `bananas`, `grapes`, `avocados`, `potatoes` or `onions`. An unknown kind is an error)
+- `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
+- `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
+- `tequenos`: `x`, `y`, `n`, `s` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them)
+- `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`) above `number` in lit `digits`; it widens to fit them)
+- `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
+- `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
+
+`s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
+
+```yaml
+background: {type: market, crowd: 24}
+under:
+  - {type: hams, x1: 330, x2: 610, y: 70}
+  - {type: stall, x1: 300, x2: 640, top: 300, sign: CHARCUTERÍA}
+  - {type: turno, x: 420, y: 200, number: 413}
+over:
+  - {type: meat, x: 470, y: 300}
+  - {type: tequenos, x: 580, y: 300}
+```
+
 Any background or prop given as a mapping takes `degrade` (0 to 1) as well: it blurs and washes out, as a copy of a copy would.
 
 ```yaml
@@ -288,4 +313,4 @@ background: {type: cafe, degrade: .5}
 over: [{type: table, x: 311, degrade: .5}]
 ```
 
-To add one, write a function in `scenes.py` taking keyword arguments and returning an SVG string, then register it.
+To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.
