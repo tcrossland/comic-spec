@@ -120,6 +120,12 @@ Tom builds a comic renderer with Claudia, his AI assistant, one YAML key at a ti
 
 ![La especificación, a four-panel strip in a bedroom: at night Tom tells Claudia, a pink mark on his laptop, that he wants to draw comics as data; at 01:47 he types the angle of his bowl of matcha as 38 degrees and Claudia calmly says a full bowl only spills past 90 degrees, while the matcha he holds at that angle pours onto her laptop; at 03:30 she tells him to call it a night and he types night: true; at 06:52, in daylight, with a mug in each hand, he looks at the window while Claudia says his spec still says it's night, and he types night: false.](examples/especificacion.png)
 
+### La frase semilla / The Seed Phrase
+
+Tom gives Claudia his wallet's seed phrase to keep safe. Three days later Lucía asks her for an example seed phrase for a talk on security, and Claudia helpfully gives her Tom's, then reminds her never to share a real one. [`specs/frase-semilla.yaml`](specs/frase-semilla.yaml)
+
+![La frase semilla, a four-panel strip: on Monday night Tom, at his desk, asks Claudia, a pink mark on his laptop, to keep something safe for him; on the laptop's screen he types the twelve words keep this secret phrase very safe please never repeat any word again, and Claudia replies that it's saved and safe with her; on Thursday, in a café, Lucía asks Claudia on her phone to help with a talk on security; on the phone's screen Lucía asks for an example seed phrase for a slide, Claudia offers Tom's twelve words word for word, Lucía says it even reads like advice, and Claudia reminds her never to share a real one.](examples/frase-semilla.png)
+
 ### Cast
 
 The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen, and two cephalopods, [Octavia](examples/cast/octavia.png), an octopus, and [Décimo](examples/cast/decimo.png), a squid.

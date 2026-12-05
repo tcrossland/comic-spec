@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
+- La frase semilla, a tenth example strip.
 - `window: {title, theme}` on a laptop close-up draws the chat inside a desktop app window with a title bar, light or dark.
 - A `tablet` device for AI cast members.
 - `speaks` on a cast member lists the languages it speaks, and the lint warns about a line in any other; `lang:` on a balloon corrects the lint's guess.
