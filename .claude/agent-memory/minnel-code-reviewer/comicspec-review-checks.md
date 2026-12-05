@@ -1,6 +1,6 @@
 ---
 name: comicspec-review-checks
-description: Checks that found real bugs in comicspec code reviews: golden compare vs main, SVG string post-processing, tail crossings, font widths, lettering asterisks, private-cast leaks, vendored fonts and CI pins
+description: Checks that found real bugs in comicspec code reviews: golden compare vs main, SVG string post-processing, platform-exact compares, head() draw order, lint geometry, tail crossings, font widths, private-cast leaks, vendored fonts and CI pins
 metadata:
   type: project
 ---
@@ -25,7 +25,13 @@ Recurring review checks for the comicspec renderer (first noted 2026-12-04, bran
 
 **Font width figures.** Check a claimed average caps width by parsing `hmtx` + `cmap` format 4 with `struct` under `python3 -I` over the uppercased balloon texts of `specs/*.yaml` (Kalam Bold 0.529, Comic Neue Bold 0.528 on 2026-12-04; `CW` = 0.64 is a tuned value, not a measurement).
 
-**Byte-identical claims across commits.** `git archive <sha> src specs cast | tar -x` per commit into scratch, render each tree with `python -I` after `sys.path.insert(0, tree/src)` (print `__file__` to confirm), `diff -rq`.
+**Byte-identical claims across commits.** `git archive <sha> src specs cast | tar -x` per commit into scratch, render each tree with `python -I` after `sys.path.insert(0, tree/src)` (print `__file__` to confirm), `diff -rq`. `import comicspec.figure as F` yields the *function* (the package re-exports it): use `importlib.import_module("comicspec.figure")`. For a deliberate swap (angry/worried brows, 2026-12-05), map the input on main's side and compare everything else.
+
+**Platform-exact SVG compares** (`tests/test_examples.py` since 2026-12-05; macOS-made examples, Linux CI). `f()` is `.1f`, so a value within an ulp of a .x5 boundary flips if the other libm differs by an ulp. Count them: wrap `geometry.f` in every `comicspec.*` module whose `f is geometry.f`, record values with `abs(frac(v*10) - .5) < 1e-6` and the caller via `traceback.extract_stack()[-2]`. Only callers fed by `sn`/`cs`/`atan2` are at risk (pure `+ - * /` is IEEE-exact everywhere); on 2026-12-05 one was `hd_g`'s hx at yaw 30 (sin → 0.49999999999999994). Ask whether CI ran on the branch at all.
+
+**Features moved later in `head()`** (fringe brows on a skin band since 2026-12-05). Render each combination with what `face()` draws after them: glasses (rim top ≈ y −3.9 at R 24, brows −4.8 ± 4 tilt; the band cut the rim) and `blank` / `cutout: back` (blank keeps `brows`, so a fringe now shows full brows on a featureless head).
+
+**Lint geometry** (`lint.py`, `head_outline`, `mantle_outline`, 2026-12-05). Check `head_outline` against the drawn head by composing the figure's SVG transforms (outer translate/scale, the lean `rotate`, `hd_g`) with a small matrix parser over random poses: matched within 0.13 then. Cutout outlines ignore `tilt`/`lean` though the inner figure keeps them. `balloon()` returns `offpanel=True` even when a `target` wins the tail. Run `spec.lint` on synthetic specs (AI on a phone, chat, burst, offpanel, cutouts, borderless panel) for raises.
 
 **Captions.** `caption_layout` raises ValueError on overflow (and fit bottoming out at size 5). The CLI doesn't catch ValueError, so render errors arrive as tracebacks without the spec's name.
 
