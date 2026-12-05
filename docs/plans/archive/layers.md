@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** done — Stages 1 to 5
+**Status:** done (2026-12-05) — Stages 1 to 5, each reviewed and merged
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A

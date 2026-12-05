@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- `docs/plans/layers.md`: named layers; Stages 4 (clip) and 5 (blend, parallax) to go
+- (none — no active plan)
 
 ## Next
 
