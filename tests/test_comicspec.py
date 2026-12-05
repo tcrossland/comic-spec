@@ -925,6 +925,8 @@ def test_matcha_is_a_green_bowl_with_no_handle():
     assert f'fill="{MATCHA}"' in matcha and MATCHA not in HELD["mug"](0, 0, 1, "#111", None)
     assert " q6 0 5 6" not in matcha and " q5 0 4 4" not in matcha and " q10 0" not in matcha   # no mug's, cup's or tea's handle
     assert 'fill="#fff"' not in matcha   # a glazed bowl, not a white mug
+    paths = re.findall(r'<path d="([^"]*)"([^>]*)>', matcha)
+    assert len(paths) == 2 and all(d.endswith("Z") and 'fill="#E9E1D2"' in rest for d, rest in paths)   # bowl and foot, closed and glazed
 
 
 def test_a_rollup_is_not_a_cigarette():
