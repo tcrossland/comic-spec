@@ -19,7 +19,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -134,6 +134,11 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
+def _saturated(svg: Markup, s: float) -> Markup:
+    """`saturate` on a background or prop: its colours kept to the fraction `s`, 0 grey and 1 as drawn."""
+    return markup(t'<g filter="url(#{saturate_id(s)})">{svg}</g>') if s < 1 else svg
+
+
 def _inks(pose: Params) -> set[str]:
     """A figure's ink colours, which `even_lines` keeps even: the ink, its line colour, and the softer one it draws
     in when degraded. Each figure is evened with its own, so its line colour can't thin a background's strokes."""
@@ -143,10 +148,11 @@ def _inks(pose: Params) -> set[str]:
 
 def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
     item = dict(item)
-    d = item.pop("degrade", 0)
-    if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
-        raise ValueError(f"{item.get('type')}: degrade must be a number from 0 to 1, not {d!r}")
-    return _degraded(table[item.pop("type")](**item), d)
+    d, s = item.pop("degrade", 0), item.pop("saturate", 1)
+    for key, v in (("degrade", d), ("saturate", s)):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
+            raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
+    return _saturated(_degraded(table[item.pop("type")](**item), d), s)
 
 
 def _props(items: Iterable[Params] | None) -> Markup:
@@ -425,7 +431,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
 
         shots.append(dict(scene=scene, cam=cam, ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
-    return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
+    return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
 
 
 def to_svg(spec: Params) -> Markup:

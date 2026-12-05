@@ -188,3 +188,18 @@ def degrade_defs(svg: Markup) -> Markup:
                           t'<feColorMatrix type="saturate" values="{1 - .5 * d:.2f}"></feColorMatrix>')
         out.append(head + body + "</filter>")
     return "".join(out)
+
+
+# saturate: a background or prop drawn with less colour. Like degrade, each refers to a filter by id, written once.
+SATURATE_RE = re.compile(r"url\(#saturate-(\d+)\)")
+
+
+def saturate_id(s: float) -> str:
+    return f"saturate-{round(s * 1000)}"
+
+
+def saturate_defs(svg: Markup) -> Markup:
+    """<filter> definitions for every saturate filter `svg` refers to: its colours kept to the fraction in its id."""
+    return "".join(markup(t'<filter id="saturate-{n}" color-interpolation-filters="sRGB">'
+                          t'<feColorMatrix type="saturate" values="{int(n) / 1000:.3f}"></feColorMatrix></filter>')
+                   for n in sorted(set(SATURATE_RE.findall(svg)), key=int))

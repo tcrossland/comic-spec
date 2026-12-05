@@ -339,4 +339,12 @@ background: {type: cafe, degrade: .5}
 over: [{type: table, x: 311, degrade: .5}]
 ```
 
+It takes `saturate` too, from 0 (grey) to 1 (as drawn, the default): the share of its colour it keeps. Greying the background and most props leaves the colour on what the strip is about:
+
+```yaml
+background: {type: market, saturate: 0}
+under: [{type: stall, saturate: 0}, {type: turno}]
+over: [{type: tequenos}]
+```
+
 To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.

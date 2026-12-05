@@ -395,6 +395,50 @@ def test_page_defines_each_degrade_filter_once():
     assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
 
 
+def _saturated_spec():
+    return {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0, "saturate": 0},
+                        "under": [{"type": "turno"}, {"type": "stall", "saturate": .3}],
+                        "over": [{"type": "tequenos", "saturate": 0, "degrade": .5}],
+                        "figures": [{"x": 250, "y": 330}]},
+                       {"camera": [310, 230, 1], "background": {"type": "cafe", "saturate": .3},
+                        "over": [{"type": "table", "saturate": 1}]}]}
+
+
+def test_page_defines_each_saturate_filter_once_with_its_fraction():
+    root = ET.fromstring(to_svg(_saturated_spec()))
+    filters = {e.get("id"): e for e in root.iter("{http://www.w3.org/2000/svg}filter") if e.get("id").startswith("saturate")}
+    assert sorted(filters) == ["saturate-0", "saturate-300"]
+    matrix = lambda i: next(filters[i].iter("{http://www.w3.org/2000/svg}feColorMatrix")).attrib
+    assert matrix("saturate-0") == {"type": "saturate", "values": "0.000"}
+    assert matrix("saturate-300")["values"] == "0.300"
+
+
+def test_saturate_takes_the_colour_out_of_only_what_sets_it():
+    from comicspec.spec import _background, _props
+    assert _props([{"type": "turno"}]) == _props([{"type": "turno", "saturate": 1}])
+    assert _props([{"type": "turno", "saturate": .5}]) == f'<g filter="url(#saturate-500)">{_props([{"type": "turno"}])}</g>'
+    grey = _background({"type": "market", "crowd": 0, "saturate": 0})
+    assert grey.startswith('<g filter="url(#saturate-0)">') and grey.endswith("</g>")
+    svg = to_svg(_saturated_spec())
+    assert svg.count('filter="url(#saturate-0)"') == 2 and svg.count('filter="url(#saturate-300)"') == 2
+
+
+def test_saturate_wraps_degrade_on_the_same_prop():
+    from comicspec.spec import _props
+    svg = _props([{"type": "table", "saturate": 0, "degrade": .5}])
+    assert svg.startswith('<g filter="url(#saturate-0)"><g filter="url(#degrade-bg-500)">')
+
+
+@pytest.mark.parametrize("v", [-.1, 1.5, True, "grey", None])
+def test_saturate_out_of_range_is_refused(v):
+    from comicspec.spec import _background, _props
+    with pytest.raises(ValueError, match=r"table: saturate must be a number from 0 to 1"):
+        _props([{"type": "table", "saturate": v}])
+    with pytest.raises(ValueError, match=r"market: saturate must be a number from 0 to 1"):
+        _background({"type": "market", "saturate": v})
+
+
 def test_mono_cafe_uses_only_ink_white_and_screentone():
     from comicspec.scenes import cafe
     from comicspec.geometry import INK
