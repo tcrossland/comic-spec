@@ -1,6 +1,9 @@
 """SVG string helpers and small geometry utilities. Everything renders to plain SVG strings."""
 import math
 import re
+from functools import cache
+from html import escape
+from string.templatelib import Template
 
 INK = "#1E1A16"
 
@@ -17,9 +20,45 @@ def f(v):
     return f"{v:.1f}"
 
 
+@cache
+def _in_attribute(strings):
+    """For each gap between a template's static strings, whether it falls inside a quoted attribute value."""
+    inside, in_tag, quoted = [], False, False
+    for part in strings[:-1]:
+        for ch in part:
+            if quoted:
+                quoted = ch != '"'
+            elif in_tag:
+                quoted, in_tag = ch == '"', ch != ">"
+            else:
+                in_tag = ch == "<"
+        inside.append(quoted)
+    return inside
+
+
+def markup(t: Template) -> str:
+    """A template string as SVG or HTML. A value inside a quoted attribute is escaped, so a spec's colour or name
+    can't close the attribute or add one. A value in content is markup already (an element built by `E`, say) and
+    goes in as it is, unless its format spec is `text`, which escapes it as text: `t"<title>{name:text}</title>"`.
+    Other format specs and conversions apply as in an f-string."""
+    out = list(t.strings[:1])
+    for value, attr, s in zip(t.interpolations, _in_attribute(t.strings), t.strings[1:]):
+        v = value.value
+        if value.conversion:
+            v = {"r": repr, "s": str, "a": ascii}[value.conversion](v)
+        if value.format_spec == "text":
+            out.append(escape(str(v)))
+        else:
+            v = format(v, value.format_spec)
+            out.append(escape(v) if attr else v)
+        out.append(s)
+    return "".join(out)
+
+
 def E(tag, inner="", **a):
-    """Element. Underscores in attribute names become hyphens (stroke_width -> stroke-width)."""
-    attrs = " ".join(f'{k.replace("_", "-")}="{v}"' for k, v in a.items())
+    """Element. Underscores in attribute names become hyphens (stroke_width -> stroke-width); values are escaped.
+    `inner` is markup, put in as it is."""
+    attrs = " ".join(f'{k.replace("_", "-")}="{escape(str(v))}"' for k, v in a.items())
     return f"<{tag} {attrs}>{inner}</{tag}>"
 
 
@@ -113,16 +152,16 @@ def degrade_defs(svg):
     out = []
     for kind, n in sorted(set(DEGRADE_RE.findall(svg))):
         d = int(n) / 1000
-        head = (f'<filter id="degrade-{kind}-{n}" x="-25%" y="-25%" width="150%" height="150%" '
-                f'color-interpolation-filters="sRGB">')
+        head = (markup(t'<filter id="degrade-{kind}-{n}" x="-25%" y="-25%" width="150%" height="150%" '
+                t'color-interpolation-filters="sRGB">'))
         if kind == "fig":
-            body = (f'<feGaussianBlur in="SourceGraphic" stdDeviation="{12 * d ** 2:.2f}" result="wide"></feGaussianBlur>'
-                    '<feColorMatrix in="wide" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" '
-                    'result="blob"></feColorMatrix>'
-                    f'<feGaussianBlur in="SourceGraphic" stdDeviation="{2.5 * d ** 2:.2f}" result="soft"></feGaussianBlur>'
-                    '<feComposite in="soft" in2="blob" operator="atop"></feComposite>')
+            body = (markup(t'<feGaussianBlur in="SourceGraphic" stdDeviation="{12 * d ** 2:.2f}" result="wide"></feGaussianBlur>'
+                    t'<feColorMatrix in="wide" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" '
+                    t'result="blob"></feColorMatrix>'
+                    t'<feGaussianBlur in="SourceGraphic" stdDeviation="{2.5 * d ** 2:.2f}" result="soft"></feGaussianBlur>'
+                    t'<feComposite in="soft" in2="blob" operator="atop"></feComposite>'))
         else:
-            body = (f'<feGaussianBlur in="SourceGraphic" stdDeviation="{9 * d ** 1.5:.2f}"></feGaussianBlur>'
-                    f'<feColorMatrix type="saturate" values="{1 - .5 * d:.2f}"></feColorMatrix>')
+            body = (markup(t'<feGaussianBlur in="SourceGraphic" stdDeviation="{9 * d ** 1.5:.2f}"></feGaussianBlur>'
+                    t'<feColorMatrix type="saturate" values="{1 - .5 * d:.2f}"></feColorMatrix>'))
         out.append(head + body + "</filter>")
     return "".join(out)

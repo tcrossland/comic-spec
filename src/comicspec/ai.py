@@ -4,7 +4,7 @@
 people. The mark has no state for a mistake: an AI's blunders look exactly like its answers."""
 import math
 
-from .geometry import INK, E, P, f
+from .geometry import INK, E, P, f, markup
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
@@ -75,7 +75,7 @@ def spinner(colour, r=22, n=8):
     dots = "".join(E("circle", cx=f(r*math.sin(2*math.pi*i/n)), cy=f(-r*math.cos(2*math.pi*i/n)), r=f(3.2 - 1.6*i/n),
                      fill=colour, opacity=f"{1 - .8*i/n:.2f}") for i in range(n))
     turn = '<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="1.2s" repeatCount="3"/>'
-    return f'<g class="spinner">{dots}{turn}</g>'
+    return markup(t'<g class="spinner">{dots}{turn}</g>')
 
 
 def _device(on, lc):
@@ -112,8 +112,8 @@ def ai_figure(**kw):
                         for r, o in ((34, ".35"), (46, ".22"), (58, ".12")))
     spin = spinner(p["mark"]) if p["state"] == "thinking" else ""
     body = (_device(p["device"], p["lc"]) + rings
-            + f'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"], **look(p))}</g>')
-    return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
+            + markup(t'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"], **look(p))}</g>'))
+    return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 
 def ai_voice(p):

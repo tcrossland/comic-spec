@@ -7,7 +7,7 @@ blunders look like its answers here too."""
 from html import escape
 
 from .ai import BEZEL, SCREEN, mark
-from .geometry import INK, E, P, f
+from .geometry import INK, E, P, f, markup
 from .lettering import CHAT, balloon, chat_box, letter
 
 SCREEN_DEVICES = ("phone", "tablet", "laptop")
@@ -134,6 +134,6 @@ def draw_rows(laid, colour, state="idle", lc=INK, **look):
     lines, in the AI's look (`ai.look`)."""
     ai = [b for b, side, _ in laid if side == "left"]
     sent = [b for b, side, _ in laid if side == "right"]
-    avatars = "".join(f'<g transform="translate({f(x)} {f(y)}) scale({f(k)})">{mark(state, colour, lc, **look)}</g>'
+    avatars = "".join(markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(k)})">{mark(state, colour, lc, **look)}</g>')
                       for _, _, a in laid if a for x, y, k in (a,))
     return (letter(*ai, lc=lc) if ai else "") + (letter(*sent, fill=SENT, lc=lc) if sent else "") + avatars

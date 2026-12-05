@@ -2662,3 +2662,39 @@ def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path):
     with pytest.raises(ValueError) as err:
         cli_main(["render", str(good), str(bad), "-o", str(tmp_path / "out")])
     assert err.value.__notes__ == [f"in {bad}"]
+
+
+INJECT = '#fff" onload="alert(1)'
+
+
+def _injected_spec(tmp_path, **top):
+    path = tmp_path / "s.yaml"
+    path.write_text(yaml.safe_dump({"page": {"width": 400, "background": INJECT,
+                                             "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
+                                    "cast": {"ana": {"hair": INJECT, "top": INJECT}},
+                                    "panels": [{"camera": [310, 250, 1], "figures": [{"who": "ana"}],
+                                                "balloons": [{"speaker": "ana", "text": "<b>Fish & chips</b>",
+                                                              "at": [0.5, 0.2]}]}], **top}))
+    return load(path)
+
+
+def test_a_spec_value_cant_add_an_attribute_or_an_element_to_the_svg(tmp_path):
+    import xml.etree.ElementTree as ET
+    svg = to_svg(_injected_spec(tmp_path))
+    root = ET.fromstring(svg)   # still well-formed
+    assert not [e for e in root.iter() if "onload" in e.attrib]
+    assert not [e for e in root.iter() if e.tag.endswith("}b")]
+    assert 'fill="#fff&quot; onload=&quot;alert(1)"' in svg
+
+
+def test_the_html_page_escapes_its_title_subtitle_alt_and_background(tmp_path):
+    page = to_html(_injected_spec(tmp_path, title="<i>T</i> & co", subtitle="<s>", alt='a "quoted" alt', lang='en" x="y'))
+    assert "<title>&lt;i&gt;T&lt;/i&gt; &amp; co</title>" in page and '<p class="sub">&lt;s&gt;</p>' in page
+    assert 'aria-label="a &quot;quoted&quot; alt"' in page and '<html lang="en&quot; x=&quot;y">' in page
+    from html.parser import HTMLParser
+    attrs = []
+    class Attrs(HTMLParser):
+        def handle_starttag(self, tag, a):
+            attrs.extend(name for name, _ in a)
+    Attrs().feed(page)
+    assert "onload" not in attrs   # the background is text in <style>, where quotes are inert

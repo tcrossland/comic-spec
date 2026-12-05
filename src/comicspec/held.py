@@ -7,7 +7,7 @@ drawn between the two hands) or `back`, where `WORN` objects are worn rather tha
 from math import cos, pi, sin
 
 from .ai import _device
-from .geometry import E, P, f, poly
+from .geometry import E, P, f, poly, markup
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
@@ -106,7 +106,7 @@ def keyboard(x, y, d, lc, mark):
 
 def laptop(x, y, d, lc, mark):
     """Open, held by its base: the laptop an AI cast member sits on, at two fifths of its size."""
-    return f'<g transform="translate({f(x+14*d)} {f(y+3)}) scale(.4)">{_device("laptop", lc)}</g>'
+    return markup(t'<g transform="translate({f(x+14*d)} {f(y+3)}) scale(.4)">{_device("laptop", lc)}</g>')
 
 
 def wand(x, y, d, lc, mark):
@@ -286,11 +286,11 @@ def turned(kind, x, y, deg, d, lc, mark):
     if not deg:
         return HELD[kind](x, y, d, lc, mark)
     if kind not in RISES:
-        body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>'
+        body = markup(t'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>')
         return body + spill(kind, x, y, deg, d, lc)
     (dx, dy), rising = RISES[kind]
     dx, a = dx * d, deg * d * pi / 180
-    body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>'
+    body = markup(t'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>')
     rises = "" if kind in DRINKS and abs(deg) >= 90 else rising(x + dx*cos(a) - dy*sin(a), y + dx*sin(a) + dy*cos(a), d)
     return body + rises + spill(kind, x, y, deg, d, lc)
 

@@ -1,5 +1,4 @@
 """Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
-import html as _html
 import json
 from pathlib import Path
 
@@ -15,7 +14,7 @@ from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout, 
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, degrade_id, degrade_defs
+from .geometry import INK, degrade_id, degrade_defs, markup
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -110,7 +109,7 @@ def _voice(poses, who):
 
 def _degraded(svg, d):
     """`degrade` on a background or prop: blur and wash it out through the page's degrade filter."""
-    return f'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>' if d else svg
+    return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
 def _drawn(table, item):
@@ -229,7 +228,7 @@ def fonts_css(spec):
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
-    return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
+    return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 
 OUTLINES = frozendict({None: head_outline, "cephalopod": mantle_outline})   # an AI has no head for a tail to land on
@@ -389,27 +388,26 @@ def render(spec):
 def to_svg(spec):
     inner, w, h = render(spec)
     bg = spec["page"].get("background", "#141418")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
-            f'<style>@import url("{fonts_css(spec)}");</style>'
-            f'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>')
+    return (markup(t'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
+            t'<style>@import url("{fonts_css(spec):text}");</style>'
+            t'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>'))
 
 
 def to_html(spec):
     inner, w, h = render(spec)
     page = spec["page"]
     bg = page.get("background", "#141418")
-    title = _html.escape(spec.get("title", "Comic"))
-    sub = _html.escape(spec.get("subtitle", ""))
-    alt = _html.escape(spec.get("alt", spec.get("title", "")))
-    return f"""<!doctype html>
+    title, sub = spec.get("title", "Comic"), spec.get("subtitle", "")
+    alt = spec.get("alt", spec.get("title", ""))
+    return markup(t"""<!doctype html>
 <html lang="{spec.get('lang', 'en')}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
+<title>{title:text}</title>
 <link rel="stylesheet" href="{fonts_css(spec)}">
 <style>
-body {{ margin: 0; background: {bg}; color: #F4F1EC; font-family: Fraunces, serif; }}
+body {{ margin: 0; background: {bg:text}; color: #F4F1EC; font-family: Fraunces, serif; }}
 main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}
 h1 {{ margin: 0 0 4px; font-weight: 600; font-size: 34px; }}
 p.sub {{ margin: 0 0 18px; font-style: italic; color: #B8AFA2; }}
@@ -418,10 +416,10 @@ svg {{ width: 100%; height: auto; display: block; overflow: visible; }}
 </head>
 <body>
 <main>
-<h1>{title}</h1>
-<p class="sub">{sub}</p>
+<h1>{title:text}</h1>
+<p class="sub">{sub:text}</p>
 <svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{alt}">{inner}</svg>
 </main>
 </body>
 </html>
-"""
+""")

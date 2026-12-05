@@ -9,6 +9,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - comicspec needs Python 3.15 or later (was 3.10).
 - When `comicspec render` or `comicspec sheet` stops on an error in one of several files, the error names the file.
 
+### Fixed
+
+- A colour, font or other value in a spec that holds a quote or an angle bracket is escaped in the SVG and HTML, so it can no longer add an attribute or an element to the page.
+
 ## [0.5.1] - 2026-12-05
 
 ### Changed

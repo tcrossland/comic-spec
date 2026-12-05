@@ -14,7 +14,7 @@ on the page). A third number scales its length. `hold: [object, n]` puts a held 
 import math
 
 from .figure import R, expression_checked, face, wobble
-from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs
+from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
@@ -201,15 +201,15 @@ def cephalopod(**kw):
     fy, k = sp["face"]
     look = ""
     if cs(H) > -.25:
-        look = f'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}</g>'
+        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}</g>')
     if p["sweat"]:
         sx = 34*(-1 if sn(H) > 0 else 1)
         look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)
-    mantle = f'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>'
+    mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>')
     body = far + mantle + near
     if p["line"] == "wobbly":
-        body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
-    return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
+        body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
+    return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 
 # each mantle's half-width and height above the arms' ring, for framing

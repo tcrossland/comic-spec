@@ -13,7 +13,7 @@
 import math
 import re
 import html as _html
-from .geometry import INK, f, E, P, clearance, inside, poly
+from .geometry import INK, f, E, P, clearance, inside, poly, markup
 
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
@@ -56,9 +56,9 @@ def tspans(line, x, y, size, anchor="middle"):
     for part in parts:
         if not part: continue
         if part.startswith("*"):
-            out.append(f'<tspan font-style="italic" font-weight="700">{_html.escape(part[1:-1])}</tspan>')
+            out.append(markup(t'<tspan font-style="italic" font-weight="700">{part[1:-1]:text}</tspan>'))
         else: out.append(_html.escape(part))
-    return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
+    return markup(t'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>')
 
 HEAD_GAP = 4    # the least space a tail leaves between its tip and its speaker's head
 MIN_TAIL = 10   # the shortest tail a balloon keeps, beyond its outline, however near the head it sits
@@ -204,7 +204,7 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
         generic = "sans-serif" if b["kind"] == "chat" else "cursive"
-        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>')
+        out.append(markup(t'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>'))
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
@@ -234,8 +234,8 @@ def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=F
     size, lines, h = caption_layout(text, w, size, height, fit)
     st = ' font-style="italic"' if italic else ""
     t = "".join(tspans(l, x+8, y+8+size+i*size*1.3, size, anchor="start") for i, l in enumerate(lines))
-    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + f'<g font-family="Fraunces, serif" fill="{lc}"{st}>{t}</g>'
+    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + markup(t'<g font-family="Fraunces, serif" fill="{lc}"{st}>{t}</g>')
 
 def sfx(text, x, y, size=30, rot=-8, fill="#E0453A", lc=INK):
-    return (f'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
-            f'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{_html.escape(text)}</text>')
+    return (markup(t'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
+            t'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{text:text}</text>'))

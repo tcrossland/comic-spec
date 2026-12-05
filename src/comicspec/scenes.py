@@ -5,7 +5,7 @@ All functions take keyword arguments straight from the spec."""
 import math
 import html as _html
 from .ai import MONITOR_SCREEN, _device
-from .geometry import INK, sn, cs, f, E, P, poly
+from .geometry import INK, sn, cs, f, E, P, poly, markup
 from .held import keyboard as _held_keyboard
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
@@ -256,7 +256,7 @@ def datacentre(view="inside", vault="none", miasma=0):
                      + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
                                for i in range(3)))   # empty shelves
             door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
-            s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
+            s.append(markup(t'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>'))
     # the racks: each a face on the aisle, its servers in rows and their lights
     for side in (-1, 1):
         for n in range(racks):
@@ -325,8 +325,8 @@ def _miasma(pt, F, half, near, far, amount):
             rise = "".join(P(_blob(*pt(side*(half - .05), .75 - .35*j - .12*(i % 3), z + .35 + .1*j), r*(.32 - .07*j),
                                    r*(.22 - .05*j), i*7 + j), fill=MIASMA[1 + j % 2], stroke="none", sw=0,
                              opacity=_op(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
-            out.append(f'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
-                       f'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>')
+            out.append(markup(t'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
+                       t'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>'))
             z, i = z + .7, i + 1
     x0, y0 = pt(0, 1, near + .9)
     out.insert(0, P(_blob(x0, y0, 150*amount + 60, 26*amount + 12, 0), fill=MIASMA[0], stroke="none", sw=0,
@@ -371,7 +371,7 @@ def _outside(miasma):
     fy, fh = 398, 64
     mesh = "".join(P(f"M{x} {fy - fh} l{fh} {fh} M{x + fh} {fy - fh} l{-fh} {fh}", stroke="#7A828C", sw=.9)
                    for x in range(-400, SW + 400, 18))
-    s.append(f'<g opacity=".55">{mesh}</g>'
+    s.append(markup(t'<g opacity=".55">{mesh}</g>')
              + P(f"M-400 {fy - fh} H{SW + 400}", stroke="#8A929C", sw=2.4)
              + "".join(P(f"M{x} {fy - fh - 10} V{fy}", stroke="#8A929C", sw=3.2) for x in range(-380, SW + 400, 110))
              + P(" ".join(f"M{x} {fy - fh - 6} a5 5 0 1 1 10 0" for x in range(-400, SW + 400, 10)),
@@ -393,12 +393,12 @@ def _outside_miasma(x0, x1, top, base, amount):
     for i, x in enumerate(range(x0 + 59, x1, 148)):
         puffs = "".join(P(_blob(x + 6*j*(-1)**i, top - 34 - 26*j, 30 - 5*j, 16 - 3*j, i*5 + j), fill=MIASMA[2 - j],
                           stroke="none", sw=0, opacity=_op(amount*(.8 - .15*j))) for j in range(3))
-        out.append(f'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
-                   f'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>')
+        out.append(markup(t'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
+                   t'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>'))
     seep = "".join(P(_blob(348 + 40*k, base + 6 + 8*abs(k), 60 - 10*abs(k), 10, 40 + k), fill=MIASMA[abs(k) % 2],
                      stroke="none", sw=0, opacity=_op(amount*.7)) for k in (-2, -1, 0, 1, 2))
-    return "".join(out), (f'<g>{seep}<animateTransform attributeName="transform" type="translate" '
-                          f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
+    return "".join(out), (markup(t'<g>{seep}<animateTransform attributeName="transform" type="translate" '
+                          t'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>'))
 
 
 BACKGROUNDS = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
@@ -446,8 +446,8 @@ def motion(d, color=INK, width=2.4):
 
 
 def text(x, y, lines, size=10, color="#6B4A2E", font="Bangers"):
-    return "".join(f'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
-                   f'font-size="{size}" fill="{color}" letter-spacing="1">{_html.escape(t)}</text>'
+    return "".join(markup(t'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
+                   t'font-size="{size}" fill="{color}" letter-spacing="1">{t:text}</text>')
                    for i, t in enumerate(lines))
 
 
@@ -480,7 +480,7 @@ def page(x=310, y=300, w=60, h=80, rot=0, figure=None, pencil=False, paper="#FBF
         fig["s"] = fig.get("s", 1) * .8 * h / 235
         fig["ground"] = bottom - h * .05
         s.append(_figure(**fig))
-    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">' + "".join(s) + "</g>"
+    return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">') + "".join(s) + "</g>"
 
 
 def duvet(x=310, w=280, top=318, color="#E8B4C8", hem="#F4F1EC"):
@@ -500,7 +500,7 @@ def phone(x=310, y=330, glow=False, rot=0):
     if glow:
         s = (E("ellipse", cx=f(x), cy=f(y - 8), rx=22, ry=10, fill="#9FD3F0", opacity=".35") + s
              + "".join(P(f"M{f(x + d*18)} {f(y - 10)} q{d*4} -4 0 -9", sw=1.6) for d in (-1, 1)))
-    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">{s}</g>'
+    return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">{s}</g>')
 
 
 def suitcase(x=310, color="#3C6FB0", handle=True):
@@ -640,16 +640,16 @@ def padlock(x=310, y=300, s=1, broken=False, color=GOLD):
         shackle = (P("M-14 -34 V-50 A14 14 0 0 1 -4 -63", stroke="#9AA3AE", sw=6)
                    + P("M8 -68 A14 14 0 0 1 22 -54 V-44", stroke="#9AA3AE", sw=6)
                    + P("M-2 -72 l3 6 l-4 3 l3 6 M18 -40 l6 4 M20 -34 l8 -1", sw=1.6))
-        body = f'<g transform="rotate(8 0 0)">{body}</g>'
+        body = markup(t'<g transform="rotate(8 0 0)">{body}</g>')
     else:
         shackle = P("M-14 -34 V-48 A14 14 0 0 1 14 -48 V-34", stroke="#9AA3AE", sw=6)
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{shackle}{body}</g>'
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{shackle}{body}</g>')
 
 
 def keyboard(x=310, y=318, s=2):
     """A keyboard lying on a desk with its back edge at `y`: the keyboard figures hold, so a cephalopod's free arm
     can type on one it isn't holding."""
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>'
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>')
 
 
 TRENDS = ("up", "down")
@@ -667,8 +667,8 @@ def screen(x=310, y=318, s=1, show="code", trend=None):
         raise ValueError(f"screen: trend must be up or down, not {trend!r}")
     x0, y0, w, h = MONITOR_SCREEN
     inner = _SHOWS[show](x0, y0, w, h, trend)
-    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
-            f'{inner}</g>')
+    return (markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
+            t'{inner}</g>'))
 
 
 def _code(x0, y0, w, h, trend):

@@ -1,6 +1,6 @@
 # Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
 
-**Status:** in progress — Stage 4 of 6
+**Status:** in progress — Stage 5 of 6
 
 Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
 
@@ -33,12 +33,12 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - [x] A spec that fails to load or render gets an exception note (`add_note`, 3.11) naming its file, so a batch render says which spec broke
 - [x] Drop the explicit `encoding="utf-8"` arguments: 3.15 reads and writes UTF-8 by default (PEP 686)
 
-## Stage 4 — Markup with template strings   [in progress]
-- [ ] One renderer in `geometry.py` turns a `string.templatelib.Template` into markup, escaping each interpolation; `E` and the raw markup fragments use it, and the `html.escape` calls it makes redundant go
-- [ ] Test first: a colour holding `"` and a line holding `<b>&` come out escaped and the SVG parses
-- [ ] CHANGELOG Unreleased, Fixed: spec values with quotes or angle brackets are escaped
+## Stage 4 — Markup with template strings   [done]
+- [x] One renderer in `geometry.py` turns a `string.templatelib.Template` into markup, escaping each interpolation; `E` and the raw markup fragments use it, and the `html.escape` calls it makes redundant go
+- [x] Test first: a colour holding `"` and a line holding `<b>&` come out escaped and the SVG parses
+- [x] CHANGELOG Unreleased, Fixed: spec values with quotes or angle brackets are escaped
 
-## Stage 5 — Type hints   [todo]
+## Stage 5 — Type hints   [in progress]
 - [ ] Every function in `src/comicspec` and `scripts/` annotated, with `type` aliases for the recurring shapes
 - [ ] mypy in the `dev` extra and CI, after reading its licence from its own metadata and checking it parses 3.15's syntax; if it can't, the hints land without the CI step and the deviation is recorded
 
@@ -51,6 +51,7 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 ## Deviations
 - Stage 3: a cephalopod's arms keep their `isinstance` check: "a number but not a bool" needs a guard that repeats the old test, so a pattern adds nothing. `spec._background` keeps its `if`: any empty value means no background, which a pattern would have to spell out case by case.
 - Stage 3: `layout.anchor` now refuses an `at` that is neither a corner nor a point with a named `ValueError`; it used to fail with an `IndexError` or `KeyError`.
+- Stage 4: `E` escapes its attribute values with `html.escape` rather than through a template: its attributes are built one by one, outside any tag, so the renderer has no tag to see them in. `fonts_css` now returns the plain URL, which the SVG's `<style>` escapes as text and the HTML's `href` as an attribute; it used to return it escaped. The output stayed byte-identical: the HTML pages already escaped the URL's `&`.
 
 ## Decisions
 - Wholesale scope (the user, in planning).

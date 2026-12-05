@@ -13,7 +13,7 @@ Conventions
 import math
 import random
 import re
-from .geometry import INK, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id
+from .geometry import INK, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 
 R = 24  # head radius
@@ -70,7 +70,7 @@ def _brow(p, k, q, ex, halo=False):
     tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[p["brows"]]   # angry: inner ends down
     d = f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}"
     svg = (P(d, stroke=p["skin"], sw=3.4) if halo else "") + P(d, stroke=p["lc"], sw=1.8)
-    return svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+    return svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
 
 def _eyes_at(H):
@@ -86,7 +86,7 @@ def _lens(p, q, ex):
     o = 1 - ramp(p.get("degrade", 0), .2, .6)
     svg = E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff",
             fill_opacity=".15", stroke=p["lc"], stroke_width=1.6)
-    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+    return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
 
 def _frame(p, H):
@@ -98,7 +98,7 @@ def _frame(p, H):
     svg = (P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
            + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
     o = 1 - ramp(p.get("degrade", 0), .2, .6)
-    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+    return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
 
 def over_fringe(p, H):
@@ -118,7 +118,7 @@ def face(p, H, nose=True, fringe=False):
     lc, d = p["lc"], p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)
     def fade(svg, o):
-        return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+        return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     feat = []
     for k, q, ex in _eyes_at(H):
         ey = .12*R
@@ -177,7 +177,7 @@ def head(p):
     d = p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)   # how much of a feature is left: gone between degrade a and b
     def fade(svg, o):
-        return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+        return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     face_vis = cs(H) > -0.25
     # face silhouette = hull(circle, chin, nose, jaw)
     pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
@@ -466,15 +466,15 @@ def figure(**kw):
         case "edge":   # paper-thin profile
             q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
-            return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
-                    f'<g transform="scale(.07 1)">{inner}</g>'
+            return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+                    t'<g transform="scale(.07 1)">{inner}</g>')
                     + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
                                  blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
-            return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+            return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
                     + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
                     + inner
                     + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
@@ -500,7 +500,7 @@ def figure(**kw):
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False))
     hx, hy = chest*.5 + hdx, -104
     sc = f" scale({hs:.2f})" if hs != 1 else ""
-    hd_g = f'<g transform="rotate({f(p["tilt"] + htilt) if htilt else p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy}){sc}">'
+    hd_g = markup(t'<g transform="rotate({f(p["tilt"] + htilt) if htilt else p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy}){sc}">')
     la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
     leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
@@ -534,15 +534,15 @@ def figure(**kw):
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
     seat = (P(d[0], fill=p["bottom"], stroke="none") + P(d[1], stroke=lc, sw=2)) if (d := seat_d(p)) else ""
-    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
+    upper = (markup(t'<g transform="rotate({p["lean"]} 0 0)">') + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
              + near_arms + hold + "</g>")
-    back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
-    body = back + farL + upper + nearL + (f'<g transform="rotate({p["lean"]} 0 0)">{low}</g>' if low else "")
+    back = markup(t'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>')
+    body = back + farL + upper + nearL + (markup(t'<g transform="rotate({p["lean"]} 0 0)">{low}</g>') if low else "")
     if p["line"] == "wobbly":
-        body = f'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>'
+        body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
     if dg:
-        body = f'<g filter="url(#{degrade_id("fig", dg)})">{flatten(body, dg)}</g>'
-    return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">' + body + "</g>"
+        body = markup(t'<g filter="url(#{degrade_id("fig", dg)})">{flatten(body, dg)}</g>')
+    return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">') + body + "</g>"
 
 
 def held(p):

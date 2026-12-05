@@ -1,6 +1,6 @@
 """Page layout: tiers of panels, gutters, slanted gutters, sloped tier edges, borderless panels,
 and a camera per panel that frames a wider scene (so close-ups and wide shots share one drawing)."""
-from .geometry import f, P, poly
+from .geometry import f, P, poly, markup
 
 
 def layout(tiers, width=1216, gx=14, gy=18):
@@ -66,8 +66,8 @@ def compose(panels, shots, border="#F4F1EC", border_width=3):
     clips, art, ink = [], [], []
     for i, (pn, sh) in enumerate(zip(panels, shots)):
         mp, tf = camera(pn, sh["cam"])
-        clips.append(f'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>')
-        art.append(f'<g clip-path="url(#cp{i})"><g transform="{tf}">{sh["scene"]}</g></g>')
+        clips.append(markup(t'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>'))
+        art.append(markup(t'<g clip-path="url(#cp{i})"><g transform="{tf}">{sh["scene"]}</g></g>'))
         if pn["border"]:
             art.append(P(poly(pn["poly"]), stroke=border, sw=border_width))
         ink.append(sh["ink"](mp, pn))
