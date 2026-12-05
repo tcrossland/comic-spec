@@ -5,7 +5,8 @@ Conventions
 - yaw / hyaw: degrees. 0 faces the reader, +90 faces right (+x), -90 faces left, 180 shows the back.
   Head and torso are projected in pseudo-3D (orthographic), so features slide round the head.
 - Limb angles are screen-space degrees: 0 points straight down, +90 points right, 180 points up.
-  armA/armB/legA/legB = (upper angle, bend relative to the upper segment).
+  armA/armB/legA/legB = (upper angle, bend relative to the upper segment). A leg may instead be a mapping posed in
+  the body ({forward, knee, out, turn}, see `leg_vectors`), projected by yaw and seen from ELEV above.
 - cutout: None | "edge" (paper-thin profile) | "back" (flat cardboard with a stand).
 - degrade: 0..1, a copy of a copy. Proportions drift, features fade (brows first, mouth last), hair loses its
   spikes, line weights even out and the silhouette is smoothed into a blob. 0 draws the figure unchanged.

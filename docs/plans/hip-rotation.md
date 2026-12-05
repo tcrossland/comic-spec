@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 4 in progress
+**Status:** Stage 4 in progress: docs done; review pending, then ask about existing strips
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -63,7 +63,7 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
   and seats on their lines within 2 px; `pose:` arms still apply over `legs:`
 
 ## Stage 4 — docs and close   [in progress]
-- [ ] `docs/spec-format.md`, CHANGELOG Unreleased, backlog item deleted
+- [x] `docs/spec-format.md`, CHANGELOG Unreleased, backlog item deleted
 - [ ] Ask before updating any existing strip
 
 ## Decisions

@@ -54,7 +54,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 
 ## Conventions (read before editing poses or specs)
 
-- **Angles.** `yaw`/`hyaw`: 0 faces the reader, +90 faces right, -90 left, 180 back. Limb angles are screen degrees: 0 down, +90 right, 180 up; `armA: [upper, bend]`.
+- **Angles.** `yaw`/`hyaw`: 0 faces the reader, +90 faces right, -90 left, 180 back. Limb angles are screen degrees: 0 down, +90 right, 180 up; `armA: [upper, bend]`. A leg may instead be a mapping posed in the body (`{forward, knee, out, turn}`), which turns with `yaw`; `legs: sit` and the like set both.
 - **Near vs far arm.** Facing right (yaw > 0), arm A is the near arm; facing left, arm B is. A raised near arm crosses the face. To raise a hand above the head, raise the far arm. `pose:` (`wave`, `point`, `facepalm`, ...) applies this rule for you.
 - **Scene space** is about 620 × 460 with the ground at y = 425 and hips at y ≈ 330. Panels never draw scene coordinates directly; they frame the scene with `camera: [cx, cy, zoom]`.
 - **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way and short of the speaker's head, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Chat balloons (`kind: chat`, screen text) keep sentence case. Do not "fix" these into prose punctuation.

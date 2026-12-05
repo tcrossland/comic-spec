@@ -23,7 +23,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A person as a screen close-up's `who`: their head beside their lines, and an AI's lines on the asking side.
 - `pitch` on a person: look down or up, the face's features and hairline moving with it; a mood may set it.
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
-- A `chair` prop: an office chair seen side on, its backrest showing above a desk.
+- A `chair` prop: an office chair seen side on or, with `facing: front`, from the front, its seat at a seated figure's height.
+- A leg posed in the body, `legA: {forward: 90, knee: 90}`, which turns with `yaw`, so a figure sits, crouches or sits cross-legged facing the reader.
+- Leg poses: `legs: sit`, `floor`, `crouch`, `cross-legged` or `lotus` poses both legs, apart from `pose`.
 - Autorretrato con gafas, a twelfth example strip.
 - Al revés / Role Reversal, a thirteenth example strip.
 
