@@ -13,16 +13,12 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/al-reves.md`: Al revés, with the usage meter, scrolled chat, a person on a screen, head pitch and a chair
 
 ## Next
 
 ### 0.8.0
-- [ ] Hip rotation: thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged and in lotus — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, El portafolio hides its interviewers' legs, and Maravillas sits Valeria on the floor with `seat: 0`; a wheelchair, a piano and meditation wait on it, and Al revés seats Tom at his desk.
-- [ ] Head pitch: looking up or down, by shifting feature latitudes and the cap line — feat — value: M, effort: M — why now: up and down glances are common beats the figures can't play; Al revés's third panel slumps Tom over his laptop.
-- [ ] Usage meter and limit banner: on a `screen:`, a meter in the window's corner showing a percentage, and a banner across the top with the strip's own text in a warning colour (blocks Al revés) — feat — value: M, effort: L — why now: a caption can stand in for the banner, but nothing draws a meter on a screen.
-- [ ] Scrolled chat: `scroll: true` on a `screen:` lays the chat out from the bottom up, and the earlier lines run off under the title bar (blocks Al revés) — feat — value: M, effort: L — why now: eight one-line chat rows on a laptop screen 0.6 of the page wide need a tier about 520 px high at size 13, and Al revés's second panel shows a chat that has gone on for a while.
-- [ ] Role swap on a screen: `screen: {who: <person>}` puts a person on the answering side, their head drawn small beside their lines in place of a mark, and an AI's lines on the asking side (blocks Al revés) — feat — value: M, effort: M — why now: a screen's `who` must be `kind: ai`, so Al revés's last panel can't turn the chat round.
+- [ ] Hip rotation: thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged and in lotus — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, El portafolio hides its interviewers' legs, and Maravillas sits Valeria on the floor with `seat: 0`; a wheelchair, a piano and meditation wait on it, and Al revés hides Tom's legs behind his desk.
 
 ### 0.9.0
 - [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
@@ -46,7 +42,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Mobility and sensory aids: `aid:` for a wheelchair (after hip rotation), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
 
 #### Cast beyond people
-- [ ] Robots: `kind: robot` on the person's skeleton, so it poses and holds as a person does: metal shell, panel lines, a visor for a face; no known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn.
+- [ ] Robots and drones after any cast member: `robot: true` redraws a person or a cephalopod in metal on its own skeleton and shape, so a robot Ren or a robot octopus poses and holds as the original does (shell and panel lines, a visor or lit eyes, rivets at the joints); `drone: true` lifts one off the ground on rotors. No known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn, nor a machine copy of a character the strips already have.
 - [ ] AI or octopus: a cephalopod behind a device answering in chat balloons, and an AI's mark with `mark_shape: octopus` or `ghost` (a trailing wisp, no known game's ghost) — feat — value: M, effort: M — why now: an AI is only a mark and a cephalopod only a body, so neither can pass for the other.
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
@@ -63,6 +59,8 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Animation
 - [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (emanations' drift, cephalopod skin, `dissolve`, the traced reveal, maths transforms) — debt — value: M, effort: L — why now: five items each plan the same rule.
 - [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the helper above — feat — value: L, effort: M — why now: no figure changes colour within a panel.
+- [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the helper above — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
+- [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: S — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
 
 #### Lettering and text
 - [ ] Thought balloons: `kind: thought`, a cloud with a trail of bubbles — feat — value: M, effort: L — why now: nothing shows what a character thinks.

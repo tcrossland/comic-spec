@@ -19,6 +19,7 @@ lazy from typing import Any
 from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
+from .thinking import ring, thinking_checked
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how
@@ -30,7 +31,8 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
                       eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
-                      arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None)
+                      arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
+                      thinking=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
 PATTERNS = ("rorschach",)
@@ -49,6 +51,7 @@ def ceph_checked(p: Params) -> dict[str, Any]:
     if p["species"] not in SPECIES:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
     expression_checked(p)
+    thinking_checked(p.get("thinking"))
     if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):
         raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}, or left out, not {p['pattern']!r}")
     o = p["pattern_opacity"]
@@ -294,6 +297,11 @@ def cephalopod(**kw: Any) -> Markup:
     if p["sweat"]:
         sx = 34*(-1 if sn(H) > 0 else 1)
         look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)
+    if (th := thinking_checked(p["thinking"])) is not None:   # round the mantle's middle, as wide as the mantle
+        (cx, cy), pts = _shape(p["species"], H)
+        back, over = ring(th, max(abs(x - cx) for x, _ in pts), H)
+        behind = markup(t'<g transform="translate({f(cx)} {f(cy)})">{back}</g>') + behind
+        look += markup(t'<g transform="translate({f(cx)} {f(cy)})">{over}</g>')
     mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>')
     body = far + mantle + near
     if p["line"] == "wobbly":

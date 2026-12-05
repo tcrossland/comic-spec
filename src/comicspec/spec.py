@@ -9,9 +9,9 @@ lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
-from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
+from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look, mark
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
-from .figure import degraded_lc, figure, head_outline, held, mouth
+from .figure import PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
 from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
@@ -20,7 +20,7 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
+from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
@@ -562,12 +562,14 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
 def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = None,
                    where: str = "panel") -> str | None:
     """The lint's message for a line in a language its speaker doesn't speak, or None. Not checked: a line with
-    no speaker, a speaker with no `speaks`, a chat line a person types, and a line too short or mixed to guess."""
+    no speaker, a speaker with no `speaks`, a chat line a person types (unless they answer on the panel's screen),
+    and a line too short or mixed to guess."""
     if "speaker" not in b:
         return None
     name = _cast_name(cast, ps, b["speaker"], shared, where)
     entry = cast.get(name) or {}
-    if "speaks" not in entry or (b.get("kind") == "chat" and entry.get("kind") != "ai"):
+    answers = isinstance(ps.get("screen"), dict) and ps["screen"].get("who") == name
+    if "speaks" not in entry or (b.get("kind") == "chat" and entry.get("kind") != "ai" and not answers):
         return None
     lang = b.get("lang") or guess(b["text"])
     speaks = languages(entry["speaks"], "speaks")
@@ -587,6 +589,13 @@ def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> It
         yield from _types(ps["inset"], where=f"{where} inset")
 
 
+def _screen_lettered(s: object) -> bool:
+    """Whether a panel's `screen:` letters anything in the chat font beyond its chat lines: a title bar, a banner or
+    a meter or a battery (one of 0 included)."""
+    return isinstance(s, dict) and bool(s.get("window") or s.get("banner") or s.get("meter") is not None
+                                        or s.get("battery") is not None)
+
+
 def fonts_css(spec: Params) -> str:
     """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them,
     and the watch's lettering if a prop is lettered in it."""
@@ -595,7 +604,7 @@ def fonts_css(spec: Params) -> str:
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
-           or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
+           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) else "")
     count = len(spec["panels"])
     types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, _shared(page, n, count), f"panel {n}")]
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
@@ -614,12 +623,12 @@ def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | No
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-SCREEN_KEYS = ("device", "state", "who", "window")
+SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter", "battery", "scroll")
 
 
 def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
-    """A panel's `screen:` checked, with what draws it: the device, and the AI whose lines sit by its mark. None
-    for a panel that shows a scene."""
+    """A panel's `screen:` checked, with what draws it: the device, and who answers on it, an AI whose lines sit by
+    its mark or a person whose lines sit by their head. None for a panel that shows a scene."""
     s = ps.get("screen")
     if s is None:
         return None
@@ -638,16 +647,36 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     if who not in cast:
         raise ValueError(f"screen: no cast member {who!r}")
     ai = cast[who]
-    if ai.get("kind") != "ai":
-        raise ValueError(f"screen: {who} is not an AI (kind: ai), so has no mark to show")
-    if any(k in ai for k in MOOD_CAST_KEYS):
-        raise ValueError(f"{who}: an AI shows a state, not a mood: set state")
-    state = s.get("state", ai.get("state", AI_DEF["state"]))
-    if state not in STATES:
-        raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
-    q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
-    return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q),
-                window=window_checked(s.get("window"), s["device"]))
+    if ai.get("kind") not in ("ai", None):
+        raise ValueError(f"screen: {who} is a {ai.get('kind')}; a screen's who is an AI or a person")
+    if ai.get("kind") is None:   # a person answering, their head beside their lines
+        if "state" in s:
+            raise ValueError(f"screen: state sets an AI's mark, and {who} is a person")
+        pose = _pose(cast, {"who": who})
+        face, face_w, lc, state = portrait(**pose), PORTRAIT_W, pose.get("lc", INK), None
+    else:
+        if any(k in ai for k in MOOD_CAST_KEYS):
+            raise ValueError(f"{who}: an AI shows a state, not a mood: set state")
+        state = s.get("state", ai.get("state", AI_DEF["state"]))
+        if state not in STATES:
+            raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
+        q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
+        face, face_w, lc = mark(state, q["mark"], q["lc"], **look(q)), 30, q["lc"]
+    meter, battery, banner = s.get("meter"), s.get("battery"), s.get("banner")
+    for key, v in (("meter", meter), ("battery", battery)):
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 100):
+            raise ValueError(f"screen: {key} must be a number from 0 to 100, a percentage, not {v!r}")
+    if meter is not None and battery is not None:
+        raise ValueError("screen: a meter and a battery take the same place; give one")
+    if isinstance(banner, bool):
+        raise ValueError(f"screen: banner must be text, not {banner!r}")
+    scroll = s.get("scroll", False)
+    if scroll is not None and not isinstance(scroll, bool):
+        raise ValueError(f"screen: scroll must be true or false, not {scroll!r}")
+    return dict(device=s["device"], who=who, state=state, face=face, face_w=face_w, lc=lc,
+                window=window_checked(s.get("window"), s["device"]),
+                banner=None if banner is None else str(banner), meter=meter if battery is None else battery,
+                battery=battery is not None, scroll=bool(scroll))
 
 
 def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
@@ -674,7 +703,17 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
-    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"])
+    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"], scr["scroll"])
+
+
+def _scrolled_off(ps: Params, pn: Params, scr: Params | None) -> set[int]:
+    """The indices, among a screen panel's balloons, of the chat lines a scrolled chat has pushed wholly or partly
+    above the top of the chat, where its clip hides them."""
+    if not scr or not scr["scroll"]:
+        return set()
+    _, top, _, _ = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
+    chat = [i for i, b in enumerate(ps.get("balloons", [])) if b.get("kind") == "chat"]
+    return {i for i, (b, _, _) in zip(chat, _rows(ps, pn, scr)) if min(y for _, y in b["outline"]) < top - .5}
 
 
 def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: Callable[[Point], Point], pn: Params,
@@ -729,7 +768,8 @@ def lint(spec: Params) -> list[str]:
                  if (h := _head(pose, _moved(mp, shift))) is not None]
         bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         border = page.get("border_width", 3) if pn["border"] else 0
-        found = problems(bs, heads, pn["poly"], border)
+        hidden = _scrolled_off(ps, pn, scr)   # under the title bar by design, so not the lettering's fault
+        found = [(i, msg) for i, msg in problems(bs, heads, pn["poly"], border) if i not in hidden]
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
                   if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:
@@ -809,7 +849,12 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             runs[start:] = [_treated("".join(runs[start:]), treat, clip_id, shift)]
     runs.append(even("".join(flat)))
     if scr:
-        scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
+        art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"], scr["battery"])
+        if scr["scroll"]:   # the chat's clip, in page coordinates as the rows are
+            cx, cy, cw, ch = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
+            clips.append(markup(t'<clipPath id="cs{i}"><rect x="{f(cx)}" y="{f(cy)}" width="{f(cw)}" '
+                                t'height="{f(ch)}"></rect></clipPath>'))
+        scene = _saturated(art, STYLES[style]["saturate"])
     else:
         scene = "".join(runs)
     for b in ps.get("balloons", []):
@@ -821,7 +866,9 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
         bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         if scr:
             spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
-            rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
+            rows = draw_rows(_rows(ps, pn, scr), scr["face"], scr["face_w"], scr["lc"])
+            if scr["scroll"]:
+                rows = markup(t'<g clip-path="url(#cs{i})">{rows}</g>')
             lettered = rows + (letter(*spoken) if spoken else "")
         else:
             lettered = letter(*bs)

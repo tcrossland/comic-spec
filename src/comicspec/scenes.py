@@ -10,7 +10,7 @@ lazy from typing import Any
 from .ai import MONITOR_SCREEN, _device
 from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup
 from .held import keyboard as _held_keyboard
-from .collage import collage, framed
+from .collage import _hex, _number, collage, framed
 from .foundry import foundry, molten
 from .market import MARKET_PROPS, market
 from .watch import watch
@@ -483,6 +483,33 @@ def desk(x1: float = 140, x2: float = 480, top: float = 318, color: str = "#8C6A
             + P(f"M{f(x1 + 12)} {f(top + 24)} H{f(x2 - 12)}", stroke="#6B4E34", sw=1.4))
 
 
+def chair(x: float = 310, seat: float = 345, back: float = 240, facing: str = "right", color: str = "#3A3F47") -> Markup:
+    """An office chair seen side on, standing on the floor: a seat whose top is at `seat` on a gas column, a
+    five-star base on castors, and a backrest at the back whose top is at `back`. `facing` is the way the seat
+    faces, so a figure sitting on it faces the same way, its back to the backrest."""
+    x = _number("chair", "x", x, -10000, 10000)
+    seat, back = _number("chair", "seat", seat, -10000, GROUND - 40), _number("chair", "back", back, -10000, 10000)
+    if back > seat - 30:
+        raise ValueError(f"chair: back must be at least 30 above the seat (seat {seat:g}), not {back:g}")
+    if facing not in ("right", "left"):
+        raise ValueError(f"chair: facing must be right or left, not {facing!r}")
+    color = _hex("chair", "color", color)
+    d = -1 if facing == "right" else 1   # towards the backrest
+    rear = x + d*30
+    out = (E("rect", x=f(x - 4), y=f(seat + 10), width=8, height=f(GROUND - 18 - seat), fill="#8A8F98", stroke=INK,
+             stroke_width=1.6)   # the gas column
+           + P(f"M{f(x - 34)} {f(GROUND - 12)} L{f(x)} {f(GROUND - 18)} L{f(x + 34)} {f(GROUND - 12)}", stroke=INK, sw=6)
+           + P(f"M{f(x - 34)} {f(GROUND - 12)} L{f(x)} {f(GROUND - 18)} L{f(x + 34)} {f(GROUND - 12)}", stroke=color, sw=3.4)
+           + "".join(E("circle", cx=f(cx), cy=f(GROUND - 5), r=5, fill=INK) for cx in (x - 34, x, x + 34))   # castors
+           + P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke=INK, sw=5)
+           + P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke="#8A8F98",
+               sw=2.6)   # the backrest's post
+           + E("rect", x=f(rear - 7), y=f(back), width=14, height=f(seat - 18 - back), rx=7, fill=color, stroke=INK,
+               stroke_width=2)   # the backrest
+           + E("rect", x=f(x - 32), y=f(seat), width=64, height=12, rx=6, fill=color, stroke=INK, stroke_width=2))
+    return markup(t'<g>{out}</g>')
+
+
 def page(x: float = 310, y: float = 300, w: float = 60, h: float = 80, rot: float = 0, figure: Params | None = None,
          pencil: bool = False, paper: str = "#FBF8F0") -> Markup:
     """A sheet of paper centred on (x, y), turned by `rot` degrees, with a small figure drawn on it from the
@@ -766,6 +793,6 @@ SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
 PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
-                   motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
+                   motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, **MARKET_PROPS)

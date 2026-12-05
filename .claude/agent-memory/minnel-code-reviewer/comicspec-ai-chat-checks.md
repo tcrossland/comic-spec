@@ -20,3 +20,5 @@ Checks for the AI-cast, chat-balloon and sheet code (first noted 2026-12-04, bra
 **Originality of AI marks.** Judge the mark's shape against real assistants' logos (spark/starburst, knot, four-point star, ring); a plain colour or rounded square is generic. The user chose Claudia's colour knowingly (orange, then a near-black blood red, then hot pink `#FF69B4` in 454a6b1 on 2026-12-05); don't re-flag the colour, only a shape that reproduces a logo. When it changes, `git grep -i` the old colour's words ("dark red", "blood", the hex): the README alt text and `specs/presento.yaml`'s header comment both name it, and 454a6b1 left both saying red.
 
 Related: [[comicspec-review-checks]]
+
+- SMIL nesting (2026-12-05, thinking.py stars): an animateTransform on a child of a static `<g transform>` multiplies with it, so the first frame differs from the still. Print the markup and check each animated attribute against its wrapper.

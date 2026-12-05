@@ -64,6 +64,7 @@ cast:
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |
 | `tilt`, `lean` | degrees | head roll; upper-body lean about the hips |
+| `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
@@ -83,6 +84,7 @@ cast:
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
+| `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
 
 ### Moods
 
@@ -99,7 +101,7 @@ figures:
   - {who: nuria, hyaw: -40, mood: unimpressed}   # mood: on a figure, or on a cast entry
 ```
 
-A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn or lean, so its moods can't set `hyaw` or `lean`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `pitch`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn, lean or nod, so its moods can't set `hyaw`, `lean` or `pitch`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
 
 ### Poses
 
@@ -123,6 +125,29 @@ figures:
 ```
 
 A pose goes over its cast entry's `armA`, `armB`, `handA`, `handB` and `pocket`, and those keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA` or `pocket`, while a cast entry's `pose:` keeps the cast entry's own. A pose leaves a hand's shape alone where `hands` is set anywhere (`hands: round` stays round), where the hand is in a pocket, and where it holds something, which keeps the `hold` shape: `pose: point` with a phone in the near hand holds the phone out. An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
+
+### Thinking
+
+`thinking: true` rings a person's head with dots, a loading spinner seen in the round. The ring lies in a near-horizontal plane across the head at the forehead, seen a little from above, and turns and tips with the head: yaw sets where each dot sits, a nod tips the ring's front down. Dots behind the head are drawn behind it, dots in front over the fringe. A cephalopod takes it too, the ring round the middle of its mantle.
+
+```yaml
+- {who: tom, thinking: true}
+- {who: tom, thinking: {style: orbit, colour: "#D97757", period: 1, turns: 4}}
+```
+
+| Key | Values | Default |
+|---|---|---|
+| `style` | `fade`: still dots with a fade running round them, as a web page's spinner; `orbit`: dots chasing each other round the ring, bunching as they slow and spreading as they speed up; `stars`: small asterisks swelling in turn, as a terminal's spinner | `fade` |
+| `colour` | a hex colour | `#2E9E5B` |
+| `size` | the dots' radius in px, 0.5 to 20 | 4.5 |
+| `period` | seconds for one turn, 0.2 to 5 | 1.2 |
+| `turns` | how many turns a browser runs, a whole number from 1 to 25 | 3 |
+| `dots` | a whole number from 3 to 24 | 8 for `fade`, 5 for `orbit`, 6 for `stars` |
+| `radius` | the ring's radius in head radii, 1.1 to 4 (for a cephalopod, half its mantle's width) | 1.7 |
+| `slope` | degrees we see the ring from above, -60 (from below) to 60 | 18 |
+| `height` | the ring's height above the head's centre, in head radii, -1 to 1.5 | 1 (the forehead) |
+
+A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
 
 ### How a cast member speaks
 
@@ -186,7 +211,7 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
+| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `thinking`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
 | `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
@@ -363,7 +388,9 @@ An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's b
 
 ### Screen close-ups
 
-`screen: {device, who, state, window}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names the AI in the chat, a `kind: ai` cast member; `state` sets the face of its mark beside each of its lines (default: the cast entry's own, else `idle`). On a `laptop`, `window` puts the chat in a desktop app's window: a title bar across the top of the screen with three round buttons at the left, an optional `title` in the middle and two generic icons at the right. `window: true` draws the bar with no title; `window: {title: Claudia, theme: dark}` gives it a title and a dark bar and body (`theme` is `light` by default). The title must fit between the buttons and the icons: a laptop panel 240 px wide has room for about ten characters of sentence-case text.
+`screen: {device, who, state, window, banner, meter, battery, scroll}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names who answers in the chat: a `kind: ai` cast member, or a person, drawn as a small head beside their lines in their cast entry's look, mood and head turn (`yaw`, `hyaw`), never degraded, which turns the chat round; `state` sets the face of an AI's mark beside each of its lines (default: the cast entry's own, else `idle`), and is an error with a person. On a `laptop`, `window` puts the chat in a desktop app's window: a title bar across the top of the screen with three round buttons at the left, an optional `title` in the middle and two generic icons at the right. `window: true` draws the bar with no title; `window: {title: Claudia, theme: dark}` gives it a title and a dark bar and body (`theme` is `light` by default). The title must fit between the buttons and the icons: a laptop panel 240 px wide has room for about ten characters of sentence-case text.
+
+`meter` shows how much of a usage limit is spent: a percentage from 0 to 100, drawn as a small bar with the figure after it, green, amber past 70 and red past 90. With a `window` it sits in the title bar just left of the icons, which leaves the title less room; without one it takes a strip at the top right of the screen. `battery` shows a charge left instead, in the same place: a percentage from 0 to 100 drawn as a battery, green, amber at 40 or less and red at 20 or less; a screen takes a `meter` or a `battery`, not both. `banner` runs a line of text in white on red across the top of the screen, under any title bar, such as `banner: "429: usage limit reached. Resets at 03:00."`; it must fit across the screen in one line. Quote a banner that is only a time or a ratio: YAML reads `3:45` unquoted as a number. `null` leaves either out.
 
 ```yaml
 - screen: {device: phone, who: claudia}
@@ -372,9 +399,9 @@ An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's b
     - {text: "Of course. Read it to me and I'll remember it.", kind: chat, speaker: claudia}
 ```
 
-The `kind: chat` balloons stack from the top of the screen in the order they're written. The AI's lines (`speaker` set to `who`) sit on the left in white bubbles, its mark beside each; everyone else's sit on the right, tinted. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line that doesn't fit on the screen is an error naming it. Other balloons and captions are placed as in any panel, over the screen.
+The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
 
-A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these four, an unknown device, a `who` that isn't an AI in the cast, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
+A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these eight, an unknown device, a `meter` or `battery` that isn't a number from 0 to 100, both a `meter` and a `battery`, a `banner` of `true` or `false`, a `scroll` other than `true`, `false` or `null` (the same as `false`), a `who` that isn't in the cast or is a cephalopod, a `state` with a person, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
@@ -403,6 +430,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `text`: `x`, `y`, `lines`, `size`, `color`, `font`
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
+- `chair`: `x`, `seat`, `back`, `facing`, `color` (an office chair seen side on, standing on the floor: the top of its seat at `seat`, at most 385, and the top of its backrest at `back`, at least 30 above the seat. `facing: right` (the default) or `left` is the way the seat faces, the backrest behind it. Put it in `under` and the sitter's legs behind a desk in `over`, so the backrest shows above the desk)
 - `page`: `x`, `y`, `w`, `h`, `rot`, `figure`, `pencil`, `paper`. A sheet centred on (`x`, `y`), turned by `rot`. `figure` is a dict of figure keys drawn on the sheet, scaled to fit and standing on its bottom margin; `pencil: true` leaves light construction lines visible
 - `duvet`: `x`, `w`, `top`, `color`, `hem` (a mound from `top` down past the floor; in `over`, it tucks in a figure in the bed)
 - `molten`: `x`, `w`, `top`, `glow` (the surface of a pool of molten metal, a low wave at `top` from `x - w/2` to `x + w/2`, the metal running down past the panel. In `over` it hides everything of a figure below `top` (in a very wide shot the pool shows as a deep cutaway, a tall column of metal), so a figure's `y` sets how far it has sunk: a hip `y` about 125 below `top` leaves only a hand raised over the head showing, with a little `lean` away from that arm. The metal ripples and the heat over it pulses twice, both settling within 4 s; `glow: false` drops the heat)

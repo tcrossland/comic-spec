@@ -3253,7 +3253,7 @@ def test_each_device_frames_the_screen_inside_the_panel(device):
 
 @pytest.mark.parametrize("screen, balloons, message", [
     ("{device: monitor, who: claudia}", ROWS, "device must be one of phone, tablet, laptop"),
-    ("{device: phone, who: ana}", ROWS, "ana is not an AI"),
+    ("{device: phone, who: ana, state: thinking}", ROWS, "state sets an AI's mark, and ana is a person"),
     ("{device: phone, who: nobody}", ROWS, "no cast member 'nobody'"),
     ("{device: phone, who: claudia, colour: red}", ROWS, "screen has no colour"),
     ("laptop", ROWS, "screen must be a mapping with device and who"),
@@ -3374,6 +3374,597 @@ def test_a_window_title_too_wide_for_its_bar_is_refused(title):
 def test_a_window_refuses_what_it_cannot_draw(screen, message):
     with pytest.raises(ValueError, match=message):
         _screen_svg(screen)
+
+
+
+# --- a usage meter and a limit banner on a screen ---
+
+def _contrast(a, b):
+    def lum(h):
+        c = [int(h[i:i + 2], 16)/255 for i in (1, 3, 5)]
+        r, g, b = [v/12.92 if v <= .03928 else ((v + .055)/1.055)**2.4 for v in c]
+        return .2126*r + .7152*g + .0722*b
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + .05)/(lo + .05)
+
+
+def test_a_meter_sits_in_the_title_bar_left_of_the_icons():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {title: Claudia}, meter: 41}")
+    assert ">41%</text>" in svg and 'fill="#2E9E5B"' in svg
+    x1 = scr.screen_rect((0, 0, 600, 400), "laptop")[2]
+    track = re.search(r'<rect x="([\d.]+)" y="[\d.]+" width="38" height="8" rx="4" fill="none"', svg)
+    assert track and float(track[1]) + scr.METER_W <= x1 - 52   # clear of the sidebar icon
+    assert float(track[1]) > 300   # in the right half of the bar
+    assert '<rect x="0" y="0" width="600" height="400"' not in svg
+
+
+@pytest.mark.parametrize("pct, fill", [(41, "#2E9E5B"), (70, "#2E9E5B"), (71, "#F2B544"), (90, "#F2B544"),
+                                       (91, "#D6453A"), (100, "#D6453A")])
+def test_a_meter_fills_green_then_amber_past_70_and_red_past_90(pct, fill):
+    svg = scr._meter(0, 0, pct, "#888", "#000", "#000")
+    assert f'fill="{fill}"' in svg and f">{pct}%</text>" in svg
+
+
+def test_an_empty_meter_draws_only_its_track():
+    svg = scr._meter(0, 0, 0, "#888", "#000", "#000")
+    assert svg.count("<rect") == 1 and ">0%</text>" in svg
+
+
+def test_without_a_title_bar_the_meter_takes_a_strip_and_the_rows_start_below_it():
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    plain = min(y for _, y in scr.chat_rows(row, box, "phone")[0][0]["outline"])
+    for pct in (50, 0):   # an empty meter takes its strip too
+        metered = min(y for _, y in scr.chat_rows(row, box, "phone", meter=pct)[0][0]["outline"])
+        assert metered - plain == pytest.approx(scr.METER_H)
+    assert ">50%</text>" in _screen_svg("{device: phone, who: claudia, meter: 50}")
+
+
+def test_a_banner_runs_across_the_screen_and_the_rows_start_below_it():
+    svg = _screen_svg("{device: laptop, who: claudia, window: true, banner: '429: usage limit reached.'}")
+    assert ">429: usage limit reached.</text>" in svg and f'fill="{scr.BANNER_RED}"' in svg
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    barred = min(y for _, y in scr.chat_rows(row, box, "laptop", {"title": None, "theme": "light"})[0][0]["outline"])
+    bannered = min(y for _, y in scr.chat_rows(row, box, "laptop", {"title": None, "theme": "light"},
+                                               "429")[0][0]["outline"])
+    assert bannered - barred == pytest.approx(scr.BANNER)
+
+
+def test_a_banners_white_text_meets_the_contrast_wcag_asks():
+    assert _contrast(scr.BANNER_RED, "#FFFFFF") >= 4.5
+
+
+def test_a_banner_and_a_meter_stack_under_each_other_without_a_title_bar():
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    plain = min(y for _, y in scr.chat_rows(row, box, "tablet")[0][0]["outline"])
+    both = min(y for _, y in scr.chat_rows(row, box, "tablet", None, "Stop.", 99)[0][0]["outline"])
+    assert both - plain == pytest.approx(scr.BANNER + scr.METER_H)
+
+
+def test_a_dark_window_letters_its_meter_in_its_own_ink():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {theme: dark}, meter: 5}")
+    assert 'fill="#E8EAED">5%</text>' in svg
+
+
+def test_a_title_that_fits_beside_the_icons_may_not_fit_beside_a_meter():
+    title = "Claudia and the billing module refactor and part two"   # 53 characters: room for 63, not 42
+    _screen_svg("{device: laptop, who: claudia, window: {title: %s}}" % title)
+    with pytest.raises(ValueError, match="doesn't fit between"):
+        _screen_svg("{device: laptop, who: claudia, window: {title: %s}, meter: 50}" % title)
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "-.inf", "true", "'41'", "-1", "101", "1" + "0" * 400])
+def test_a_meter_takes_only_a_percentage(value):
+    with pytest.raises(ValueError, match="meter must be a number from 0 to 100"):
+        _screen_svg("{device: phone, who: claudia, meter: %s}" % value)
+
+
+def test_a_null_meter_or_banner_draws_none():
+    assert _screen_svg("{device: phone, who: claudia, meter: null, banner: null}") == _screen_svg()
+    assert _screen_svg("{device: phone, who: claudia, banner: ''}") == _screen_svg()
+
+
+def test_a_banner_takes_text_and_reads_a_number_as_text():
+    assert ">429</text>" in _screen_svg("{device: phone, who: claudia, banner: 429}")
+    with pytest.raises(ValueError, match="banner must be text"):
+        _screen_svg("{device: phone, who: claudia, banner: true}")
+
+
+def test_a_banner_too_long_for_the_screen_is_refused():
+    with pytest.raises(ValueError, match="doesn't fit across the screen"):
+        _screen_svg("{device: phone, who: claudia, banner: '%s'}" % ("limit " * 20))
+
+
+@pytest.mark.parametrize("screen", ["{device: phone, who: claudia, meter: 0}",
+                                    "{device: phone, who: claudia, banner: Stop.}"])
+def test_a_meter_or_banner_loads_the_chat_font(screen):
+    from comicspec.spec import CHAT_CSS, fonts_css
+    spec = yaml.safe_load(SCREEN_SPEC % (screen, '[{text: "Hi.", at: [.5, .5]}]'))
+    plain = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", '[{text: "Hi.", at: [.5, .5]}]'))
+    assert CHAT_CSS in fonts_css(spec) and CHAT_CSS not in fonts_css(plain)
+
+
+
+# --- a battery on a screen ---
+
+@pytest.mark.parametrize("pct, fill", [(100, "#2E9E5B"), (41, "#2E9E5B"), (40, "#F2B544"), (21, "#F2B544"),
+                                       (20, "#D6453A"), (4, "#D6453A")])
+def test_a_battery_fills_green_then_amber_at_40_and_red_at_20(pct, fill):
+    svg = scr._meter(0, 0, pct, "#888", "#000", "#000", battery=True)
+    assert f'fill="{fill}"' in svg and f">{pct}%</text>" in svg
+
+
+def test_a_battery_is_a_squarer_track_with_a_nub_and_fills_to_its_charge():
+    svg = scr._meter(0, 0, 4, "#888", "#000", "#000", battery=True)
+    rects = [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("rect")]
+    track, nub, charge = rects
+    assert track.get("rx") == "1.5" and float(nub.get("x")) >= float(track.get("width"))
+    assert float(charge.get("width")) == 3   # a low charge shows at least 3 px
+    assert float(list(ET.fromstring(f"<svg>{scr._meter(0, 0, 50, '#888', '#000', '#000', battery=True)}</svg>")
+                      .iter("rect"))[2].get("width")) == scr.METER_TRACK/2
+    assert len(list(ET.fromstring(f"<svg>{scr._meter(0, 0, 4, '#888', '#000', '#000')}</svg>").iter("rect"))) == 2
+
+
+def test_a_battery_takes_the_meters_place_on_a_screen():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {title: Tom}, battery: 4}")
+    assert ">4%</text>" in svg and 'fill="#D6453A"' in svg
+    metered = _screen_svg("{device: laptop, who: claudia, window: {title: Tom}, meter: 4}")
+    assert 'fill="#D6453A"' not in metered   # the same charge as a meter reads green
+    assert ">7%</text>" in _screen_svg("{device: phone, who: claudia, battery: 7}")   # in its strip without a bar
+
+
+def test_a_screen_takes_a_meter_or_a_battery_not_both():
+    with pytest.raises(ValueError, match="a meter and a battery take the same place"):
+        _screen_svg("{device: phone, who: claudia, meter: 50, battery: 50}")
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "-.inf", "true", "'41'", "-1", "101", "1" + "0" * 400])
+def test_a_battery_takes_only_a_percentage(value):
+    with pytest.raises(ValueError, match="battery must be a number from 0 to 100"):
+        _screen_svg("{device: phone, who: claudia, battery: %s}" % value)
+
+
+def test_a_null_battery_draws_none_and_a_battery_loads_the_chat_font():
+    from comicspec.spec import CHAT_CSS, fonts_css
+    assert _screen_svg("{device: phone, who: claudia, battery: null}") == _screen_svg()
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia, battery: 0}", '[{text: "Hi.", at: [.5, .5]}]'))
+    assert CHAT_CSS in fonts_css(spec)
+
+
+# --- a scrolled chat ---
+
+MANY = "[" + ", ".join('{text: "Question %d?", kind: chat, speaker: claudia}, {text: "Yes.", kind: chat}' % n
+                       for n in range(8)) + "]"
+
+
+def _tops(laid):
+    return [min(y for _, y in b["outline"]) for b, _, _ in laid]
+
+
+def test_a_scrolled_chat_stacks_up_from_the_bottom_of_the_screen():
+    box = (0, 0, 600, 400)
+    rows = [("Tabs or spaces?", True, None, 14), ("Spaces.", False, None, 14), ("Sure?", True, None, 14)]
+    laid = scr.chat_rows(rows, box, "phone", scroll=True)
+    _, _, _, y1 = scr.screen_rect(box, "phone")
+    assert max(y for _, y in laid[-1][0]["outline"]) == pytest.approx(y1 - scr.PAD, abs=.6)
+    assert _tops(laid) == sorted(_tops(laid))   # still in order, top to bottom
+    spoken = scr.chat_rows([("One.", False, None, 14), ("Two.", False, None, 14)], box, "phone", scroll=True)
+    gap = _tops(spoken)[1] - max(y for _, y in spoken[0][0]["outline"])
+    assert gap == pytest.approx(scr.GAP, abs=.6)   # spaced as an unscrolled chat is
+    assert [side for _, side, _ in laid] == ["left", "right", "left"]
+
+
+def test_a_scrolled_chat_too_long_for_the_screen_runs_off_the_top_of_the_chat():
+    box = (0, 0, 600, 300)
+    rows = [(f"Question {n}?", n % 2 == 0, None, 14) for n in range(12)]
+    with pytest.raises(ValueError, match="or scroll it"):
+        scr.chat_rows(rows, box, "laptop", {"title": None, "theme": "light"})
+    laid = scr.chat_rows(rows, box, "laptop", {"title": None, "theme": "light"}, scroll=True)
+    _, top, _, _ = scr.chat_clip(box, "laptop", {"title": None, "theme": "light"})
+    assert _tops(laid)[0] < top < _tops(laid)[-1]
+
+
+def test_a_line_too_wide_is_refused_scrolled_or_not():
+    with pytest.raises(ValueError, match="shorten it"):
+        scr.chat_rows([("x" * 80, False, None, 14)], (0, 0, 600, 400), "phone", scroll=True)   # one word
+
+
+def test_the_chat_clip_starts_under_the_title_bar_banner_and_meter():
+    box = (0, 0, 600, 400)
+    x0, y0, x1, y1 = scr.screen_rect(box, "phone")
+    assert scr.chat_clip(box, "phone") == (x0, y0, x1 - x0, y1 - y0)
+    _, top, _, h = scr.chat_clip(box, "phone", None, "Stop.", 50)
+    assert top == y0 + scr.BANNER + scr.METER_H and top + h == y1
+
+
+def test_a_scrolled_screen_clips_its_rows_and_only_its_rows():
+    svg = _screen_svg("{device: phone, who: claudia, scroll: true}",
+                      MANY[:-1] + ', {text: "Spoken.", at: [.5, .9], width: 120}]')
+    assert svg.count('<clipPath id="cs0">') == 1 and svg.count('clip-path="url(#cs0)"') == 1
+    root = ET.fromstring(svg)
+    group = next(g for g in root.iter("{http://www.w3.org/2000/svg}g") if g.get("clip-path") == "url(#cs0)")
+    text = "".join(group.itertext())
+    assert "Question 0?" in text and "Question 7?" in text and "SPOKEN." not in text
+    assert "cs0" not in _screen_svg()
+
+
+def test_the_lint_lets_a_scrolled_chat_run_under_the_title_bar():
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: laptop, who: claudia, window: true, scroll: true}", MANY))
+    assert [m for m in spec_lint(spec) if "Question" in m] == []
+    rows = scr.chat_rows([(f"Question {n}?", True, None, 14) for n in range(8)] * 2, (0, 0, 600, 400), "laptop",
+                         {"title": None, "theme": "light"}, scroll=True)
+    assert min(_tops(rows)) < 0   # the earliest are above the panel, where the lint would flag them
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "1", "'yes'", "[]"])
+def test_scroll_takes_only_true_or_false(value):
+    with pytest.raises(ValueError, match="scroll must be true or false"):
+        _screen_svg("{device: phone, who: claudia, scroll: %s}" % value)
+
+
+def test_scroll_null_or_false_is_no_scroll():
+    assert _screen_svg("{device: phone, who: claudia, scroll: null}") == _screen_svg()
+    assert _screen_svg("{device: phone, who: claudia, scroll: false}") == _screen_svg()
+
+
+
+# --- a person answering on a screen ---
+
+from comicspec.figure import PORTRAIT_W, portrait  # noqa: E402
+
+SWAP = ('[{text: "One more question.", speaker: claudia, kind: chat}, '
+        '{text: "Is there anything else I can help you with?", speaker: ana, kind: chat}]')
+
+
+def test_a_portrait_is_a_head_alone_centred_on_the_origin():
+    svg = portrait(skin="#C68642", hair="#3B2A1A")
+    assert 'fill="#C68642"' in svg and 'fill="#3B2A1A"' in svg
+    assert "translate(" not in svg and "rotate(" not in svg   # no body, no placing on the page
+    xs = [float(x) for x in re.findall(r'[ML](-?[\d.]+) -?[\d.]+', svg)]
+    assert -PORTRAIT_W/2 - 6 < min(xs) and max(xs) < PORTRAIT_W/2 + 6
+
+
+def test_a_portrait_is_drawn_plainly_whatever_the_cast_entry_degrades():
+    assert portrait(degrade=.8) == portrait()
+    assert portrait(yaw=55, hyaw=45) != portrait()   # it keeps the head's turn
+
+
+def test_a_person_answers_on_a_screen_by_their_head_and_the_ai_asks_from_the_other_side():
+    svg = _screen_svg("{device: phone, who: ana}", SWAP)
+    laid = scr.chat_rows([("One more question.", False, None, 14), ("Is there anything else?", True, None, 14)],
+                         (0, 0, 600, 400), "phone")
+    assert [side for _, side, _ in laid] == ["right", "left"]
+    assert f'fill="{scr.SENT}"' in svg   # the AI's line, tinted as a sender's
+    assert 'width="30" height="30" rx="9" fill="#4F7FD9"' not in svg   # no mark
+    head = portrait(**{"x": 300, "y": 330})
+    assert head[:200] in svg   # ana's head beside her line
+
+
+def test_an_avatar_is_scaled_from_its_own_width():
+    from comicspec.geometry import f as fmt
+    row = scr.chat_rows([("Hi.", True, None, 20)], (0, 0, 600, 400), "phone")
+    k = row[0][2][2]   # the avatar's scale for a 30-wide mark
+    face = '<circle r="5"></circle>'
+    assert f"scale({fmt(k)})" in scr.draw_rows(row, face)
+    assert f"scale({fmt(k*scr.MARK_W/120)})" in scr.draw_rows(row, face, 120)   # a face 4 times as wide, a quarter
+
+
+def test_a_screen_takes_no_cephalopod():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: olga}", ROWS)).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330}\n  olga: {kind: cephalopod, species: octopus}"))
+    with pytest.raises(ValueError, match="olga is a cephalopod; a screen's who is an AI or a person"):
+        to_svg(spec)
+
+
+def test_the_language_lint_reads_a_person_answering_on_a_screen():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: ana}",
+                                          '[{text: "Is there anything else I can help you with today?", '
+                                          'speaker: ana, kind: chat}]')).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330, speaks: [es]}"))
+    assert any("speaks es" in m for m in spec_lint(spec))
+    asking = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}",
+                                            '[{text: "Is there anything else I can help you with today?", '
+                                            'speaker: ana, kind: chat}]')).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330, speaks: [es]}"))
+    assert spec_lint(asking) == []   # a person typing to an AI isn't checked
+
+
+
+# --- head pitch ---
+
+from comicspec.figure import nod  # noqa: E402
+
+
+def _eye_ys(svg):
+    return [float(y) for y in re.findall(r'<ellipse cx="-?[\d.]+" cy="(-?[\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="#2A1E18"', svg)]
+
+
+def test_pitch_at_rest_draws_as_before():
+    assert figure(pitch=0) == figure()
+    assert figure(yaw=90, hyaw=90, pitch=0) == figure(yaw=90, hyaw=90)
+    assert mouth({"pitch": 0, "yaw": 40}) == mouth({"yaw": 40})
+
+
+def test_a_face_looking_down_moves_its_features_down_and_up_when_looking_up():
+    level, down, up = (_eye_ys(figure(pitch=v)) for v in (0, 30, -30))
+    assert min(down) > max(level) and max(up) < min(level)
+    assert mouth({"pitch": 30})[1] > mouth({})[1] > mouth({"pitch": -30})[1]
+
+
+def test_nodding_lowers_the_hairline_and_shows_more_crown():
+    def cap_bottom(svg):   # the lowest point of the hair cap, the polygon filled and stroked in the hair colour
+        cap = re.search(r'<path d="M([^"]+)Z" fill="#3A2A20" stroke="#3A2A20" stroke-width="1"', svg)
+        return max(float(y) for y in re.findall(r"-?[\d.]+ (-?[\d.]+)", cap[1]))
+    assert cap_bottom(figure(pitch=30)) > cap_bottom(figure()) > cap_bottom(figure(pitch=-30))
+
+
+def test_a_profile_nods_by_turning_about_the_neck():
+    assert 'rotate(30.0 ' in figure(yaw=90, hyaw=90, pitch=30)   # facing right, the nose dips: clockwise
+    assert 'rotate(30.0 ' in figure(yaw=-90, hyaw=-90, pitch=-30)   # facing left, the nose lifts: clockwise too
+    assert 'rotate(-30.0 ' in figure(yaw=-90, hyaw=-90, pitch=30)
+    assert 'rotate(0 ' in figure(pitch=30)   # a face to the reader doesn't turn
+    x0, y0 = mouth({"yaw": 90, "hyaw": 90})
+    x1, y1 = mouth({"yaw": 90, "hyaw": 90, "pitch": 30})
+    assert y1 > y0 and x1 < x0   # the mouth swings down and back round the neck
+    assert head_outline({"yaw": 90, "hyaw": 90, "pitch": 30}) != head_outline({"yaw": 90, "hyaw": 90})
+
+
+def test_nod_moves_a_feature_by_its_depth():
+    assert nod(10, .85, 0) == (10, 1)
+    deep, shallow = nod(0, 1, 30)[0], nod(0, .5, 30)[0]
+    assert deep == pytest.approx(24*.5) and shallow == pytest.approx(12*.5)
+    assert nod(10, .85, 30)[1] < 1 < nod(10, .85, -30)[1]   # tipping away narrows, towards widens
+
+
+def test_a_nodding_face_is_kept_inside_its_head():
+    assert '<clipPath id="hd' in figure(yaw=40, hyaw=40, pitch=-30)
+    assert "clipPath" not in figure() and "clipPath" not in figure(yaw=90, hyaw=90, pitch=30)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", None, 41, -41, 10**400])
+def test_pitch_takes_only_degrees_from_minus_40_to_40(value):
+    with pytest.raises(ValueError, match="pitch must be a number of degrees from -40"):
+        figure(pitch=value)
+
+
+def test_a_mood_may_set_pitch():
+    assert "pitch" in MOOD_KEYS
+    plain = _pose({"ana": {"x": 0}}, {"who": "ana"})
+    down = _pose({"ana": {"x": 0, "moods": {"glum": {"pitch": 20}}}}, {"who": "ana", "mood": "glum"})
+    assert down["pitch"] == 20 and "pitch" not in plain
+
+
+def test_a_cephalopod_takes_no_pitch():
+    spec = yaml.safe_load(CEPH_SPEC % "[{who: olga, pitch: 10}]")
+    with pytest.raises(ValueError, match="pitch"):
+        to_svg(spec)
+
+
+# --- the chair ---
+
+
+def _chair_rects(svg):   # the backrest and the seat, in the order drawn
+    return [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("rect") if e.get("rx")]
+
+
+def test_a_chair_is_a_prop_with_its_seat_and_backrest_where_asked():
+    from comicspec.scenes import PROPS, chair
+    assert PROPS["chair"] is chair
+    back, seat = _chair_rects(chair(x=200, seat=340, back=230, color="#B0453A"))
+    assert float(seat.get("y")) == 340 and float(seat.get("x")) + float(seat.get("width"))/2 == 200
+    assert float(back.get("y")) == 230 and float(back.get("y")) + float(back.get("height")) == 340 - 18
+    assert seat.get("fill") == back.get("fill") == "#B0453A"
+
+
+def test_a_chair_keeps_its_backrest_behind_the_way_it_faces():
+    from comicspec.scenes import chair
+    right, left = (float(_chair_rects(chair(x=200, facing=w))[0].get("x")) + 7 for w in ("right", "left"))
+    assert right == 170 and left == 230
+
+
+def test_a_chair_draws_in_a_spec():
+    spec = {"page": {"tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 300, 1], "background": "plain", "under": [{"type": "chair", "x": 300}]}]}
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("key", ["x", "seat", "back"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, None, "300", 10**400])
+def test_a_chair_takes_only_finite_numbers(key, value):
+    from comicspec.scenes import chair
+    with pytest.raises(ValueError, match=f"chair: {key} must be a number from"):
+        chair(**{key: value})
+
+
+def test_a_chair_stands_on_the_floor_with_its_back_above_its_seat():
+    from comicspec.scenes import chair
+    chair(seat=385, back=355)
+    with pytest.raises(ValueError, match="chair: seat must be a number from -10000 to 385"):
+        chair(seat=386)
+    with pytest.raises(ValueError, match=r"chair: back must be at least 30 above the seat \(seat 345\), not 316"):
+        chair(seat=345, back=316)
+
+
+@pytest.mark.parametrize("kw, msg", [({"facing": "up"}, "facing must be right or left, not 'up'"),
+                                     ({"facing": None}, "facing must be right or left, not None"),
+                                     ({"color": "grey"}, "color must be a hex colour"),
+                                     ({"color": None}, "color must be a hex colour"),
+                                     ({"color": True}, "color must be a hex colour")])
+def test_a_chair_refuses_a_facing_or_colour_it_cannot_draw(kw, msg):
+    from comicspec.scenes import chair
+    with pytest.raises(ValueError, match=f"chair: {msg}"):
+        chair(**kw)
+
+
+# --- the thinking ring ---
+
+from comicspec import thinking as thk  # noqa: E402
+
+
+def test_thinking_true_takes_each_styles_defaults_and_false_or_null_none():
+    t = thk.thinking_checked(True)
+    assert t == {**thk.DEFAULTS, "dots": 8}
+    assert thk.thinking_checked({"style": "orbit"})["dots"] == 5
+    assert thk.thinking_checked({"style": "stars"})["dots"] == 6
+    assert thk.thinking_checked({"style": "orbit", "dots": 3})["dots"] == 3
+    assert thk.thinking_checked({"size": None}) == t   # a null key keeps its default
+    assert thk.thinking_checked(False) is None and thk.thinking_checked(None) is None
+
+
+@pytest.mark.parametrize("key", ["size", "period", "radius", "slope", "height"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf"), True, "3", 10**400, -100])
+def test_thinking_takes_only_finite_numbers_in_range(key, value):
+    with pytest.raises(ValueError, match=f"thinking: {key} must be a number from"):
+        thk.thinking_checked({key: value})
+
+
+@pytest.mark.parametrize("key", ["dots", "turns"])
+@pytest.mark.parametrize("value", [2.0, True, "4", float("nan"), 0, 100])
+def test_thinking_counts_are_whole_numbers(key, value):
+    with pytest.raises(ValueError, match=f"thinking: {key} must be a whole number"):
+        thk.thinking_checked({key: value, "period": .2})
+
+
+@pytest.mark.parametrize("v, msg", [({"style": "beachball"}, "style must be one of fade, orbit, stars"),
+                                    ({"colour": "green"}, "colour must be a hex colour"),
+                                    ({"colour": 7}, "colour must be a hex colour"),
+                                    ({"speed": 2}, "thinking has no speed"), ("yes", "thinking must be true, false or a mapping"),
+                                    (3, "thinking must be true, false or a mapping"),
+                                    ({"period": 2, "turns": 3}, "3 turns of 2 s run past 5 s")])
+def test_thinking_refuses_what_it_cannot_draw(v, msg):
+    with pytest.raises(ValueError, match=msg):
+        thk.thinking_checked(v)
+
+
+def test_the_ring_sits_on_an_ellipse_above_the_heads_centre_its_front_lower():
+    t = thk.thinking_checked({"slope": 30, "height": 1})
+    rr, flat = 1.7*24, math.sin(math.radians(30))
+    for fr in thk.frames(t, 24, 20):
+        x, y, depth, *_ = fr[0]
+        assert (x/rr)**2 + ((y + 24)/(rr*flat))**2 == pytest.approx(1, abs=1e-6)
+        assert (y > -24) == (depth > 0)   # seen from above, the near half of the ring hangs below its centre
+    back, front = thk.ring(t, 24, 20)
+    assert front.count("<circle") + back.count("<circle") == 8 and front.count("<circle") >= 3
+
+
+def test_the_ring_turns_and_tips_with_the_head():
+    t = thk.thinking_checked(True)
+    assert thk.ring(t, 24, 0) != thk.ring(t, 24, 40)
+    level = [y for (_, y, d, _, _), *_ in thk.frames(t, 24, 0) if d > .9]
+    nodding = [y for (_, y, d, _, _), *_ in thk.frames(t, 24, 0, nod=30) if d > .9]
+    assert nodding[0] > level[0]   # looking down tips the ring's front down
+    assert thk.ring(thk.thinking_checked({"slope": -30}), 24, 0) != thk.ring(t, 24, 0)
+
+
+def test_a_fade_runs_round_still_dots_and_stops_within_five_seconds():
+    t = thk.thinking_checked({"period": 1.5, "turns": 3})
+    back, front = thk.ring(t, 24, 0)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    for c in root.iter("circle"):
+        anims = c.findall("animate")
+        assert [a.get("attributeName") for a in anims] == ["opacity"]   # the dots stay put
+        a = anims[0]
+        values = a.get("values").split(";")
+        assert len(values) == 8 and a.get("calcMode") == "discrete" and c.get("opacity") == values[0]
+        assert float(a.get("dur").rstrip("s"))*int(a.get("repeatCount")) <= 5
+    leads = [c.get("opacity") for c in root.iter("circle")].count("1.00")
+    assert leads == 1
+
+
+def test_an_orbits_dots_travel_round_and_pass_behind_the_head():
+    t = thk.thinking_checked({"style": "orbit"})
+    back, front = thk.ring(t, 24, 0)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    moves = [a for a in root.iter("animate") if a.get("attributeName") == "cx"]
+    assert moves and all(len(a.get("values").split(";")) == thk.ORBIT_FRAMES + 1 for a in moves)
+    assert all(a.get("values").split(";")[0] == a.get("values").split(";")[-1] for a in moves)   # each turn joins the next
+    assert back.count("<circle") == front.count("<circle") == 5   # each dot drawn on both sides
+    for fr in thk.frames(t, 24, 0):   # each frame shows a dot on one side only
+        seen_front = [o if d > 0 else 0 for *_, d, o, _ in fr]
+        seen_back = [o if d <= 0 else 0 for *_, d, o, _ in fr]
+        assert all((a > 0) != (b > 0) for a, b in zip(seen_front, seen_back))
+    xs = [fr[0][0] for fr in thk.frames(t, 24, 0)]
+    assert max(xs) - min(xs) > 24   # the still shows them spread out, not bunched
+
+
+def test_stars_swell_in_turn():
+    t = thk.thinking_checked({"style": "stars", "colour": "#D97757"})
+    back, front = thk.ring(t, 24, 0)
+    swells = re.findall(r'<animateTransform attributeName="transform" type="scale" values="([^"]+)"', back + front)
+    assert len(swells) == 6 and 'stroke="#D97757"' in front
+    assert all(max(map(float, v.split(";"))) == 1.35 for v in swells)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    for path in root.iter("path"):   # the swell replaces the star's own scale, its first value; nothing scales it twice
+        swell = path.find("animateTransform")
+        assert path.get("transform") == f"scale({swell.get('values').split(';')[0]})"
+    assert not any(g.get("transform", "").startswith("scale(") for g in root.iter("g"))
+
+
+def test_a_person_thinks_in_a_ring_behind_and_over_the_head():
+    from comicspec.figure import head
+    p = {**DEF, "thinking": True}
+    back, front = head(p)
+    plain_back, plain_front = head(DEF)
+    assert back.startswith("<circle") and back.endswith(plain_back)   # behind the back hair
+    assert front.startswith(plain_front) and "<circle" in front[len(plain_front):]   # over the face and hair
+    assert figure() == figure(thinking=None) == figure(thinking=False)
+    with pytest.raises(ValueError, match="thinking: size"):
+        figure(thinking={"size": float("nan")})
+
+
+def test_a_portrait_on_a_screen_draws_no_ring():
+    assert portrait(thinking=True) == portrait()
+
+
+def test_a_cephalopod_thinks_round_its_mantle():
+    from comicspec.cephalopod import _shape
+    svg = cephalopod(species="squid", x=0, y=0, yaw=40, thinking=True)
+    (cx, cy), _ = _shape("squid", 40)
+    rings = [g for g in ET.fromstring(f"<svg>{svg}</svg>").iter("g") if g.find("circle/animate") is not None]
+    assert len(rings) == 2   # behind the mantle and over it
+    for g in rings:
+        ox, oy = (float(v) for v in re.fullmatch(r"translate\((\S+) (\S+)\)", g.get("transform")).groups())
+        assert (ox, oy) == pytest.approx((cx, cy), abs=.1)   # centred on the mantle, not the face
+    assert "<animate" not in cephalopod(species="squid", x=0, y=0, yaw=40)
+    with pytest.raises(ValueError, match="thinking: style"):
+        cephalopod(thinking={"style": "spin"})
+
+
+def _ring_dots(svg):
+    return [(float(x), float(y)) for x, y in re.findall(r'<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="[\d.]+" fill="#2E9E5B"', svg)]
+
+
+def test_a_fades_lead_steps_on_to_the_next_dot_round():
+    for s, step in enumerate(zip(*thk.frames(thk.thinking_checked(True), 24, 0))):
+        assert [o for *_, o, _ in step].index(1) == s
+
+
+def test_an_orbiting_dot_slows_at_its_rest_on_the_rings_right():
+    fr = thk.frames(thk.thinking_checked({"style": "orbit", "slope": 0}), 24, 0)[0]
+    th = [math.atan2(x, d) for x, _, d, _, _ in fr]
+    steps = [(b - a) % (2*math.pi) for a, b in zip(th, th[1:] + th[:1])]
+    slowest = steps.index(min(steps))
+    assert fr[slowest][0] > .9*1.7*24 and max(steps) > 3*min(steps)
+
+
+def test_a_nodding_head_tips_its_ring():
+    from comicspec.figure import head
+    level = _ring_dots("".join(head({**DEF, "thinking": True})))
+    nodding = _ring_dots("".join(head({**DEF, "thinking": True, "pitch": 30})))
+    assert max(y for _, y in nodding) > max(y for _, y in level) + 3
+
+
+def test_a_cephalopods_ring_is_wider_than_its_mantle():
+    from comicspec.cephalopod import _shape
+    (cx, _), pts = _shape("octopus", 0)
+    half = max(abs(x - cx) for x, _ in pts)
+    svg = cephalopod(species="octopus", x=0, y=0, thinking=True)
+    assert max(abs(x) for x, _ in _ring_dots(svg)) > 1.5*half
+
+
+def test_a_mood_may_set_thinking():
+    assert "thinking" in MOOD_KEYS
+    posed = _pose({"ana": {"x": 0, "moods": {"pensive": {"thinking": True}}}}, {"who": "ana", "mood": "pensive"})
+    assert posed["thinking"] is True
 
 
 # --- voice defaults and the language lint ---
@@ -4805,7 +5396,7 @@ def test_the_framed_sitter_stays_inside_the_print(glasses):
     ("w", 0, "w must be a number from 1 to 10000"), ("h", -5, "h must be a number from 1 to 10000"),
     ("w", float("nan"), "w must be a number from 1 to 10000"), ("w", 1e-200, "w must be a number from 1 to 10000"),
     ("h", 1e300, "h must be a number from 1 to 10000"), ("x", 1e300, "x must be a number from -10000 to 10000"),
-    ("y", -1e6, "y must be a number from -10000 to 10000"),
+    ("y", -1e6, "y must be a number from -10000 to 10000"), ("w", 10**400, "w must be a number from 1 to 10000"),
     ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
     ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
     ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),
