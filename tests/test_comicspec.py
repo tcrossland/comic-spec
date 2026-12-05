@@ -2255,6 +2255,8 @@ def _voice(speaks="es", figures="[{who: ana}]", balloons="[]"):
     ("RSA. BROKEN. *BEFORE* MY TEA.", "en"),
     ("Avui no tinc temps per a això, però demà sí.", "ca"),
     ("Els servidors són molt calents i l'aire no es mou.", "ca"),
+    ("Hi ha molt de soroll avui.", "ca"),            # `hi ha` counts for neither side; molt and avui settle it
+    ("Hi ha un gat al jardí.", "ca"),                # but once the line reads as Romance, `hi` tells Catalan
     ("यह डेटा कहाँ से आया?", "hi"),
 ])
 def test_the_language_guess_reads_a_clear_line(text, lang):
@@ -2275,6 +2277,7 @@ def test_the_language_guess_declines_a_short_or_mixed_line(text):
     "I need a hand", "I want a coffee", "I saw a ghost",                    # once read as Catalan
     "Give me a minute", "Tell me a story", "Send me a photo", "Make me a sandwich",   # once read as Spanish
     "Claudia, I need a hand", "Make me a sandwich, a big one",   # the last reads as Spanish without `a` in English
+    "Hi! Hi, Claudia!", "Hi, hi. No, I'm on a call", "Ha! Ha, ha!",   # Catalan `hi` and `ha` once outweighed them
 ])
 def test_english_lines_with_words_romance_shares_never_read_as_romance(text):
     assert language.guess(text) in ("en", None)

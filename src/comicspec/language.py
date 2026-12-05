@@ -29,7 +29,10 @@ STOP = {
 }
 
 ROMANCE = STOP["es"] | STOP["ca"]
-SHARED = STOP["en"] & ROMANCE      # a, he, i, me, no, on, us: words both sides use, which tell them apart in neither
+# Words English and the Romance pair both use, which round one counts for neither side: a, he, i, me, no, on, us
+# from the lists, and Catalan's `hi` and `ha` (as in `hi ha`), which English writes as a greeting and a laugh.
+# Round two still counts `hi` for Catalan against Spanish.
+SHARED = (STOP["en"] & ROMANCE) | {"hi", "ha"}
 ONLY_ES, ONLY_CA = STOP["es"] - STOP["ca"], STOP["ca"] - STOP["es"]
 WORD = re.compile(r"[^\W\d_]+(?:['’·][^\W\d_]+)*")
 ELIDED = re.compile(r"^([ldsmtn])['’](.+)$")   # Catalan l'aire, d'art: the article counts as a word of its own
