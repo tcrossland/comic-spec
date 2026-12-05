@@ -320,12 +320,32 @@ def _patched(at: str, items: list[Any], patch: object) -> list[Any]:
     return [item for item in out if item is not None]
 
 
+def _page_layers(shared: Shared | None, where: str) -> dict[str, tuple[float, list[Any], dict[str, Any]]]:
+    """The page's layers as the panel `where` sees them, checked, before its patches: each name's z, items and
+    treatment, with `visible: false` where its `panels` leave the panel out. Errors name the page layer."""
+    named = {}
+    for name, layer in _named(f"{where}, page layers", shared and shared.layers).items():
+        at = f"{where}, page layer {name}"
+        layer = _layer_checked(at, layer)
+        items = _items(at, layer.get("items"))
+        for it in items:
+            _item_kind(at, it)
+            if isinstance(it, dict):
+                _item_id(at, it)
+        treat = {k: layer[k] for k in (*TREATMENT, "visible") if k in layer}
+        if "panels" in layer and shared and shared.n not in _panels(at, layer["panels"], shared.count):
+            treat["visible"] = False
+        named[name] = (_layer_z(at, layer["z"]), items, treat)
+    return named
+
+
 def _layers(ps: Params, shared: Shared | None = None, where: str = "panel") -> list[Layer]:
     """A panel's (or an inset's) layers in drawing order: its own `background`, `under`, `figures` and `over` at
     z 0, 10, 20 and 30, then the page's layers (`shared`) with the panel's patches, then the panel's own named
     layers, all sorted by z; a tie keeps that order. A layer hidden in this panel (`visible: false`, or a page
     layer whose `panels` leave it out) isn't drawn. A screen close-up draws none: its scene is the screen."""
     if ps.get("screen") is not None:
+        _page_layers(shared, where)   # checked here too, so a page of screen close-ups can't hide a bad one
         return []
     bg = ps.get("background")
     layers: list[Layer] = [("background", 0, [("background", bg)] if bg else [], {}),
@@ -334,18 +354,11 @@ def _layers(ps: Params, shared: Shared | None = None, where: str = "panel") -> l
                            ("over", 30, [("prop", it) for it in ps.get("over") or []], {})]
     if (shared is None or shared.layers is None) and ps.get("layers") is None:
         return layers
-    named: dict[str, tuple[float, list[Any], dict[str, Any]]] = {}
-    for name, layer in _named(f"{where}, page layers", shared and shared.layers).items():
-        at = f"{where}, page layer {name}"
-        layer = _layer_checked(at, layer)
-        treat = {k: layer[k] for k in (*TREATMENT, "visible") if k in layer}
-        if "panels" in layer and shared and shared.n not in _panels(at, layer["panels"], shared.count):
-            treat["visible"] = False
-        named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")), treat)
+    named = _page_layers(shared, where)
     for name, layer in _named(f"{where}, layers", ps.get("layers")).items():
         at = f"{where}, layer {name}"
         if "panels" in (layer if isinstance(layer, dict) else {}):
-            raise ValueError(f"{at}: panels is set on a page layer, to name the panels it draws in")
+            raise ValueError(f"{at}: panels is only taken on a page layer; a panel shows or hides it with visible")
         if name in named:
             layer = _layer_checked(at, layer, patch=True)
             z, items, treat = named[name]
@@ -663,7 +676,8 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
     at = f"{where}, "
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
-        treated = any(k in treat for k in ("saturate", "degrade", "opacity"))
+        treated = bool(items) and (treat.get("saturate", 1) < 1 or treat.get("degrade", 0) > 0
+                                   or treat.get("opacity", 1) < 1)
         if name == "figures" or treated:
             runs.append(even("".join(flat)))
             flat = []

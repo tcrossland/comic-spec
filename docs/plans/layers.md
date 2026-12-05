@@ -164,6 +164,9 @@ place to change.
 - 2026-12-05, Stage 3 — A patch's treatment keys are added to the page layer's, not put in place of them.
 - 2026-12-05, Stage 3 — A figure's cast entry's `style` wins over its layer's, as it wins over a panel's.
 - 2026-12-05, Stage 3 — A hidden layer's figures can't be a balloon's speaker, and the lint doesn't see them.
+- 2026-12-05, Stage 3 — From the code review of 3a3298a: a screen close-up checks the page's layers too, so a
+  page of screen close-ups can't hide a bad one; an error in a page layer's item names the page layer; and a
+  treatment that changes nothing (`opacity: 1`), or a treated layer with no items, draws no group.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and

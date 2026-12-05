@@ -4968,11 +4968,14 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
     (None, [{"z": 5}], "panel 1, layers: layers must be a mapping"),
     ({"figures": {"z": 5, "items": []}}, {}, "panel 1, page layers: figures is a panel's own layer"),
     ({"set": {"items": [TABLE]}}, {}, "panel 1, page layer set: a layer needs a z"),
-    ({"set": {"z": 5, "items": [{"type": "nope"}]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": ["beach"]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": [None]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": [{**TABLE, "id": 3}]}}, {}, "panel 1, layer set: id must be a name"),
-    ({"set": {"z": 5, "items": [{**TABLE, "id": None}]}}, {}, "panel 1, layer set: id must be a name"),
+    ({"set": {"z": 5, "items": [{"type": "nope"}]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": ["beach"]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": [None]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": [{**TABLE, "id": 3}]}}, {}, "panel 1, page layer set: id must be a name"),
+    ({"set": {"z": 5, "items": [{**TABLE, "id": None}]}}, {}, "panel 1, page layer set: id must be a name"),
+    (None, {"mine": {"z": 5, "items": [{"type": "nope"}]}}, "panel 1, layer mine: an item is a figure"),
+    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"items": [{"type": "nope"}]}},
+     "panel 1, layer set: an item is a figure"),
     ({"cast": {"z": 25, "items": [{"who": "a"}, {**TABLE, "id": "a"}]}}, {}, "panel 1: two items in layer cast share id 'a'"),
 ])
 def test_layers_refuse_what_they_cannot_use_and_name_the_panel_and_layer(page, panel, says):
@@ -5073,7 +5076,7 @@ def test_panels_is_a_list_of_the_pages_panel_numbers(panels, says):
 
 @pytest.mark.parametrize("layers", [{"set": {"panels": [1]}}, {"mine": {"z": 5, "panels": [1], "items": []}}])
 def test_panels_is_set_on_a_page_layer_only(layers):
-    with pytest.raises(ValueError, match="panel 1, layer (set|mine): panels is set on a page layer"):
+    with pytest.raises(ValueError, match="panel 1, layer (set|mine): panels is only taken on a page layer"):
         to_svg(_layered({"set": {"z": 5, "items": [TABLE]}}, {"layers": layers}))
 
 
@@ -5150,3 +5153,27 @@ def test_a_patch_adds_to_a_page_layers_treatment_and_keeps_the_rest():
     assert to_svg(_layered(page, {"layers": {"ghost": {"saturate": .3, "visible": True}}})) == \
         to_svg(_layered(both, {}))
     assert to_svg(_layered(page, {"layers": {"ghost": {"saturate": .3}}})) == to_svg(_layered(None, {}))
+
+
+@pytest.mark.parametrize("layer", [{"z": 5, "panels": [9], "items": []}, {"z": 5, "saturate": 2, "items": []},
+                                   {"z": "5", "items": []}, {"z": 5, "items": [{"type": "nope"}]}])
+def test_a_page_of_screen_close_ups_still_refuses_a_bad_page_layer(layer):
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))
+    spec["page"]["layers"] = {"set": layer}
+    with pytest.raises(ValueError, match="^panel 1, page layer set: "):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("item, says", [({"type": "nope"}, "an item is a figure"), ({**TABLE, "id": ""}, "id")])
+def test_a_page_layers_bad_item_is_named_as_the_pages(item, says):
+    with pytest.raises(ValueError, match=rf"^panel 1, page layer set: .*{says}"):
+        to_svg(_layered({"set": {"z": 5, "items": [item]}}, {}))
+
+
+def test_a_treatment_that_changes_nothing_or_has_nothing_to_change_draws_no_group():
+    plain = to_svg(_layered(None, {"under": [STALL], "over": [TABLE]}))
+    for key, v in (("saturate", 1), ("degrade", 0), ("opacity", 1)):   # between the background and `under`, as one
+        assert to_svg(_layered({"s": {"z": 5, key: v, "items": [TABLE]}}, {"under": [STALL]})) == \
+            to_svg(_layered(None, {"under": [TABLE, STALL]}))
+    assert to_svg(_layered({"s": {"z": 25, "opacity": .4, "saturate": .3, "items": []}},
+                           {"under": [STALL], "over": [TABLE]})) == plain

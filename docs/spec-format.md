@@ -296,7 +296,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
 | `style` | `colour` or `grey` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
-| `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background. |
+| `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
 
 A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys.
