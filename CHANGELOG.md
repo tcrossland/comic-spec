@@ -19,6 +19,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `blend` and `parallax` on a layer: mix it with the panel beneath (`multiply`, `screen` and others), and pan a backdrop slower or faster than the camera.
 - `meter` and `banner` on a screen close-up: a usage meter, filling green to red, and a line of warning across the top of the screen.
 - A person as a screen close-up's `who`: their head beside their lines, and an AI's lines on the asking side.
+- `pitch` on a person: look down or up, the face's features and hairline moving with it; a mood may set it.
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
 - Autorretrato con gafas, a twelfth example strip.
 

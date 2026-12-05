@@ -14,7 +14,7 @@ MOODS: frozendict[str, frozendict[str, Any]] = frozendict({   # drawn on a chara
     "worried": frozendict(mouth="flat", brows="worried", sweat=True),
     "embarrassed": frozendict(eyes="closed", mouth="flat", brows="worried", blush=True),
 })
-MOOD_KEYS = ("eyes", "brows", "mouth", "gaze", "blush", "sweat", "marks", "tilt", "lean", "hyaw")
+MOOD_KEYS = ("eyes", "brows", "mouth", "gaze", "blush", "sweat", "marks", "tilt", "pitch", "lean", "hyaw")
 CAST_KEYS = ("mood", "moods")   # what a cast entry or a figure says about moods; no drawer sees them
 
 

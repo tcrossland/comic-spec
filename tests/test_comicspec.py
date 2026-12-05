@@ -3617,6 +3617,77 @@ def test_the_language_lint_reads_a_person_answering_on_a_screen():
     assert spec_lint(asking) == []   # a person typing to an AI isn't checked
 
 
+
+# --- head pitch ---
+
+from comicspec.figure import nod  # noqa: E402
+
+
+def _eye_ys(svg):
+    return [float(y) for y in re.findall(r'<ellipse cx="-?[\d.]+" cy="(-?[\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="#2A1E18"', svg)]
+
+
+def test_pitch_at_rest_draws_as_before():
+    assert figure(pitch=0) == figure()
+    assert figure(yaw=90, hyaw=90, pitch=0) == figure(yaw=90, hyaw=90)
+    assert mouth({"pitch": 0, "yaw": 40}) == mouth({"yaw": 40})
+
+
+def test_a_face_looking_down_moves_its_features_down_and_up_when_looking_up():
+    level, down, up = (_eye_ys(figure(pitch=v)) for v in (0, 30, -30))
+    assert min(down) > max(level) and max(up) < min(level)
+    assert mouth({"pitch": 30})[1] > mouth({})[1] > mouth({"pitch": -30})[1]
+
+
+def test_nodding_lowers_the_hairline_and_shows_more_crown():
+    def cap_bottom(svg):   # the lowest point of the hair cap, the polygon filled and stroked in the hair colour
+        cap = re.search(r'<path d="M([^"]+)Z" fill="#3A2A20" stroke="#3A2A20" stroke-width="1"', svg)
+        return max(float(y) for y in re.findall(r"-?[\d.]+ (-?[\d.]+)", cap[1]))
+    assert cap_bottom(figure(pitch=30)) > cap_bottom(figure()) > cap_bottom(figure(pitch=-30))
+
+
+def test_a_profile_nods_by_turning_about_the_neck():
+    assert 'rotate(30.0 ' in figure(yaw=90, hyaw=90, pitch=30)   # facing right, the nose dips: clockwise
+    assert 'rotate(30.0 ' in figure(yaw=-90, hyaw=-90, pitch=-30)   # facing left, the nose lifts: clockwise too
+    assert 'rotate(-30.0 ' in figure(yaw=-90, hyaw=-90, pitch=30)
+    assert 'rotate(0 ' in figure(pitch=30)   # a face to the reader doesn't turn
+    x0, y0 = mouth({"yaw": 90, "hyaw": 90})
+    x1, y1 = mouth({"yaw": 90, "hyaw": 90, "pitch": 30})
+    assert y1 > y0 and x1 < x0   # the mouth swings down and back round the neck
+    assert head_outline({"yaw": 90, "hyaw": 90, "pitch": 30}) != head_outline({"yaw": 90, "hyaw": 90})
+
+
+def test_nod_moves_a_feature_by_its_depth():
+    assert nod(10, .85, 0) == (10, 1)
+    deep, shallow = nod(0, 1, 30)[0], nod(0, .5, 30)[0]
+    assert deep == pytest.approx(24*.5) and shallow == pytest.approx(12*.5)
+    assert nod(10, .85, 30)[1] < 1 < nod(10, .85, -30)[1]   # tipping away narrows, towards widens
+
+
+def test_a_nodding_face_is_kept_inside_its_head():
+    assert '<clipPath id="hd' in figure(yaw=40, hyaw=40, pitch=-30)
+    assert "clipPath" not in figure() and "clipPath" not in figure(yaw=90, hyaw=90, pitch=30)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", None, 41, -41, 10**400])
+def test_pitch_takes_only_degrees_from_minus_40_to_40(value):
+    with pytest.raises(ValueError, match="pitch must be a number of degrees from -40"):
+        figure(pitch=value)
+
+
+def test_a_mood_may_set_pitch():
+    assert "pitch" in MOOD_KEYS
+    plain = _pose({"ana": {"x": 0}}, {"who": "ana"})
+    down = _pose({"ana": {"x": 0, "moods": {"glum": {"pitch": 20}}}}, {"who": "ana", "mood": "glum"})
+    assert down["pitch"] == 20 and "pitch" not in plain
+
+
+def test_a_cephalopod_takes_no_pitch():
+    spec = yaml.safe_load(CEPH_SPEC % "[{who: olga, pitch: 10}]")
+    with pytest.raises(ValueError, match="pitch"):
+        to_svg(spec)
+
+
 # --- voice defaults and the language lint ---
 
 from comicspec import language  # noqa: E402

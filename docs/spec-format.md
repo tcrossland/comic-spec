@@ -64,6 +64,7 @@ cast:
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |
 | `tilt`, `lean` | degrees | head roll; upper-body lean about the hips |
+| `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
@@ -99,7 +100,7 @@ figures:
   - {who: nuria, hyaw: -40, mood: unimpressed}   # mood: on a figure, or on a cast entry
 ```
 
-A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn or lean, so its moods can't set `hyaw` or `lean`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `pitch`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn, lean or nod, so its moods can't set `hyaw`, `lean` or `pitch`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
 
 ### Poses
 

@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 4 of 6
+**Status:** in progress — Stage 5 of 6
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
@@ -43,12 +43,12 @@ answering side, head pitch, and a `chair` prop.
 - [x] `wrong_language` checks the person's chat lines
 - Acceptance: Tom's head beside his lines, Claudia's on the right, rendered and looked at.
 
-## Stage 4 — head pitch   [current]
-- [ ] `pitch:` on a person, -40 to 40 degrees, positive looks down; feature latitudes, the cap line, fringe and
+## Stage 4 — head pitch   [done]
+- [x] `pitch:` on a person, -40 to 40 degrees, positive looks down; feature latitudes, the cap line, fringe and
   ears move with it; `mouth()` and `head_outline` follow; moods may set it
 - Acceptance: pitch -30, 0 and 30 at four yaws rendered and looked at; tails still reach the mouth.
 
-## Stage 5 — `chair` prop   [not started]
+## Stage 5 — `chair` prop   [current]
 - [ ] An office chair, side or three-quarter, its back showing above a desk
 - Acceptance: rendered behind a desk with a lowered figure and looked at.
 
@@ -66,6 +66,12 @@ answering side, head pitch, and a `chair` prop.
   sits at the bottom of the screen even when it would fit.
 - 2026-12-05, Stage 3 — A cephalopod as a screen's `who` is an error; the portrait is drawn plainly (no
   tilt, drift, wobble or degrade), as an app's avatar would be.
+- 2026-12-05, Stage 4 — Pitch splits by the head's yaw: a face turned to the reader moves each feature by
+  its depth (`nod`: eyes, brows, glasses, blush, nose and mouth each at their own), and a profile turns in the
+  picture plane about the neck, weighted by sin(yaw)·|sin(yaw)| so a three-quarter head nods mostly by its face.
+  The ears move half as far, the hairline and bangs move down with the face, and the cap's outline shortens to
+  a raised hairline. A nodding face's eyes and brows are clipped to the head's outline (`hd<hash>`), since
+  looking up at three-quarters carries the far brow past the narrowing head.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.
