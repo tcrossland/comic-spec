@@ -1,0 +1,62 @@
+# Social preview for the GitHub repository: 1216 × 608, rendered to a 1280 × 640 PNG.
+# The title is lettered in its own borderless tier; below it, panels 1 and 3 of specs/comic.yaml, drawn in
+# the black-and-white manga style of specs/detras.yaml (screentone, a stage spotlight, a sloped tier edge).
+# GitHub's topic pages show the image 725px wide in a box at most 274px high, centred: only rows 74 to 534
+# of the 608 are seen. Everything that matters stays inside that band.
+title: comicspec
+subtitle: Social preview
+lang: es
+alt: The word comicspec lettered above two panels of Más de cómic, in which Lucía asks an AI to make her comic more comic and Tom recoils at Comic Sans.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 175                      # the title sits at the bottom of this tier, below the crop
+      dy: 30                      # the comic tier's top edge drops 30px across the page
+      panels: [{w: 1, border: false}]
+    - h: 323                      # ends at y 520; zero-content borderless panels at each end leave a margin
+      panels: [{w: 0.01, border: false}, {w: 0.49, slant: 24}, {w: 0.49}, {w: 0.01, border: false}]
+    - h: 66                       # empty, and cropped away on topic pages
+      panels: [{w: 1, border: false}]
+
+cast:
+  # Lucía and Tom in black and white, as Ren and Mika are in detras
+  lucia: {from: lucia, skin: "#fff", hair: "#1E1A16", top: "url(#t2)", bottom: "#1E1A16", iris: "#555", blush: false,
+          x: 218, y: 330, yaw: 55, hyaw: 50, armA: [70, 60], armB: [-8, 0], legA: [6, 0], legB: [-6, 0],
+          hold: [phone, A]}
+  tom: {from: tom, skin: "#fff", hair: "#1E1A16", top: "url(#t1)", bottom: "#1E1A16", iris: "#555", blush: false,
+        x: 410, y: 330, yaw: -55, hyaw: -45, armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0],
+        hold: [mug, B]}
+
+panels:
+  - camera: [310, 230, 1]
+    background: none
+    over:
+      - {type: sfx, text: "COMICSPEC", x: 182, y: 272, size: 66, rot: -2, fill: "#fff"}   # x is the left edge
+      - {type: text, x: 310, y: 305, lines: ["Comic strips as data: a YAML spec in, vector art out."], size: 20,
+         color: "#F4F1EC", font: Fraunces}
+
+  - {camera: [0, 0, 1], background: none}
+
+  - camera: [314, 228, 1.2]
+    background: {type: cafe, mono: true, clock: false}
+    figures: [{who: lucia, eyes: happy, mouth: open}, {who: tom}]   # no table: its colours are fixed
+    balloons:
+      - {text: "Le he pedido a la IA que lo haga más de cómic.", at: [0.36, 0.18], width: 220, speaker: lucia, size: 16}
+      - {text: "More comic how?", at: [0.8, 0.2], width: 90, speaker: tom, size: 15}
+
+  - camera: [384, 204, 1.9]     # close-up
+    font: comic
+    background: {type: stage, spot_x: 300}
+    figures:
+      - {who: tom, hyaw: -15, eyes: wide, brows: up, mouth: o, sweat: true, hold: null}
+    balloons:
+      - {text: "*Comic Sans?!*", at: [0.43, 0.2], width: 140, tail_to: [410, 209], kind: burst, size: 19}
+
+  - {camera: [0, 0, 1], background: none}
+
+  - {camera: [0, 0, 1], background: none}
