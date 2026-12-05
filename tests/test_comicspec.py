@@ -4002,6 +4002,49 @@ def test_a_cephalopod_takes_a_mood():
     assert to_svg(spec({"mood": "worried"})) != to_svg(spec({}))
 
 
+def _blots(svg):
+    """The inkblots of a rorschach pattern: each blot's path as a list of (x, y) points."""
+    import re
+    group = re.search(r'<g opacity="[^"]+">(.*?)</g>', svg)
+    return [[(float(a), float(b)) for a, b in re.findall(r'(-?[\d.]+) (-?[\d.]+)', d)]
+            for d in re.findall(r'd="([^"]+)"', group[1])] if group else []
+
+
+@pytest.mark.parametrize("species", ["octopus", "squid", "cuttlefish"])
+@pytest.mark.parametrize("seed", [1, 2, "pulpo"])
+def test_a_rorschach_pattern_mirrors_its_blots_inside_the_mantle(species, seed):
+    import math
+    from comicspec.cephalopod import rorschach, _ellipse_of
+    blots = _blots(rorschach(species, 0, "#D66A4E", seed, .3))
+    cx, cy, rx, ry = _ellipse_of(species, 0)
+    assert 6 <= len(blots) <= 10 and len(blots) % 2 == 0
+    for blot, mirror in zip(blots[::2], blots[1::2]):
+        assert [(round(2*cx - x, 1), round(y, 1)) for x, y in blot] == [(round(x, 1), round(y, 1)) for x, y in mirror]
+    assert all(math.hypot((x - cx)/rx, (y - cy)/ry) <= .89 for b in blots for x, y in b)
+
+
+def test_a_rorschach_pattern_re_forms_with_the_seed_and_is_faint():
+    from comicspec.cephalopod import cephalopod
+    one, two = cephalopod(pattern="rorschach", seed=1), cephalopod(pattern="rorschach", seed=2)
+    assert _blots(one) and _blots(one) != _blots(two) and _blots(one) == _blots(cephalopod(pattern="rorschach", seed=1))
+    assert '<g opacity="0.3">' in one and '<g opacity="0.5">' in cephalopod(pattern="rorschach", pattern_opacity=.5)
+    assert _blots(cephalopod()) == []
+
+
+@pytest.mark.parametrize("bad", ["checks", True, 1, float("nan")])
+def test_a_cephalopod_refuses_a_pattern_it_doesnt_draw(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="pattern must be one of rorschach, or left out"):
+        cephalopod(pattern=bad)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, ".3", 0, 1.5])
+def test_a_cephalopod_refuses_a_pattern_opacity_out_of_range(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="pattern_opacity must be a number above 0 and at most 1"):
+        cephalopod(pattern="rorschach", pattern_opacity=bad)
+
+
 @pytest.mark.parametrize("key, value", [("mood", "happy"), ("moods", {"smug": {"eyes": "half"}})])
 def test_an_ai_refuses_moods(key, value):
     with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):

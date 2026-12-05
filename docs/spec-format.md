@@ -186,7 +186,8 @@ panels:
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
 | `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
-| `line`, `seed` | as for a person | |
+| `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
+| `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 
 A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
 

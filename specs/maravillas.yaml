@@ -2,7 +2,7 @@
 title: Maravillas
 subtitle: Cinco relojes, un turno
 lang: es
-alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de digital a números arábigos y a romanos, mientras el mercado se vacía, y al final saborea su tequeño.
+alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de digital a números arábigos y a romanos, mientras el mercado se vacía; un pulpo colgado en la pescadería la observa e intenta, sin éxito, camuflarse, y al final ella saborea su tequeño.
 
 page:
   style: grey
@@ -20,7 +20,7 @@ page:
       panels: [{w: 1}]
 
 cast:
-  pulpo: {kind: cephalopod, species: octopus, eyes: closed, mouth: flat}   # hung at the pescadería
+  pulpo: {kind: cephalopod, species: octopus, eyes: closed, mouth: flat, pattern: rorschach, pattern_opacity: .35}   # hung at the pescadería; it watches her wait and tries, not very well, to blend in
   valeria: {from: valeria, style: colour, x: 200, y: 330, yaw: 40, hyaw: 35, armA: [8, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
 
 panels:
@@ -38,7 +38,7 @@ panels:
     inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .66], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, time: "4:13", seconds: 0, day: SA, pm: true, style: colour}]}   # the watch ages as she waits: digital, arabic, then roman for the payoff; each reads the turno number as a time
     figures:
-      - {who: pulpo, x: 550, y: 197, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 197, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 1, eyes: half, gaze: left}   # watches the crowd, and Valeria
       - {who: valeria, armA: [62, 40], handA: hold, eyes: wide, mouth: o}
     captions:
       - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 275, size: 15}
@@ -69,7 +69,7 @@ panels:
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, time: "4:29", seconds: 17, day: SA, pm: true, style: colour}]}
     figures:
-      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 2, eyes: half, brows: up, gaze: left}   # sees her cross
       - {who: valeria, x: 270, pose: arms-crossed, brows: angry, eyes: half, mouth: flat}
     captions:
       - {text: "Más tarde.", at: top-left, width: 110, size: 15}
@@ -86,7 +86,7 @@ panels:
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, face: arabic, time: "4:51", seconds: 42, style: colour}]}
     figures:
-      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 3, eyes: closed, mouth: wavy, tilt: 6}   # dozes as she does
       - {who: valeria, x: 282, eyes: closed, mouth: wavy, tilt: 16, lean: 10, marks: [gloom]}
     captions:
       - {text: "Mucho más tarde.", at: top-left, width: 160, size: 15}
@@ -104,7 +104,7 @@ panels:
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, face: arabic, time: "5:08", seconds: 59, style: colour}]}
     figures:
-      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 4, eyes: open, brows: worried, gaze: down}   # she is on the floor
       - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legA: [85, 0], legB: [80, 0],
          armA: [-25, 0], armB: [-35, 0], seat: 0}   # seated on the floor: seat 0, since the seat curve assumes hanging legs
     captions:
@@ -124,7 +124,7 @@ panels:
     inset: {at: bottom-right, w: 160, h: 150, camera: [310, 230, .68], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, face: roman, time: "5:25", seconds: 8, style: colour}]}
     figures:
-      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}}
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 5, eyes: closed, mouth: smile, sweat: true}   # relief: she chose the tequeños, not the pulpo
       - {who: valeria, x: 280, mood: pleased, eyes: closed, blush: true, armA: [40, 50], handA: hold, armB: [-110, -30], handB: hold}
     balloons:
       - {text: "LO BUENO SE HACE ESPERAR.", speaker: valeria, at: [.42, .12], width: 220}
