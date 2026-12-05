@@ -15,7 +15,7 @@ import random
 import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
-from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
+from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 
 R = 24  # head radius
@@ -400,10 +400,8 @@ def reach(sh: Point, target: Point, L1: float = 34, L2: float = 32, out: int = -
     return best[1], best[2]
 
 
-# An outline drawn under a fill along the same path (limbs, skirt legs, the cigarette): the outline's width,
-# the fill's width, and what lies between.
-_PAIR = r'(<path d="([^"]+)"[^>]*?stroke-width=")([\d.]+)("[^>]*></path><path d="\2"[^>]*?stroke-width=")([\d.]+)'
-_WOBBLE = re.compile(_PAIR + r'|stroke-width="([\d.]+)"')
+# Wobble varies an outline and its fill together (`geometry.PAIR`), and any other stroke alone.
+_WOBBLE = re.compile(PAIR + r'|stroke-width="([\d.]+)"')
 
 
 def wobble(svg: Markup, seed: int) -> Markup:
@@ -418,6 +416,11 @@ def wobble(svg: Markup, seed: int) -> Markup:
         out2 = fill2 + (out - fill)*rnd.uniform(.5, 1.6)
         return f"{m.group(1)}{out2:.2f}{m.group(4)}{fill2:.2f}"
     return _WOBBLE.sub(one, svg)
+
+
+def degraded_lc(lc: str, d: float) -> str:
+    """A degraded figure's line colour: a copy of a copy draws in a softer grey-brown."""
+    return mix(lc, "#8A7E74", .6*d)
 
 
 def drift(p: Params) -> tuple[float, float, float]:
@@ -614,7 +617,7 @@ def figure(**kw: Any) -> Markup:
     dg = p["degrade"]
     hs, hdx, htilt = drift(p)
     if dg:   # a copy of a copy: softer line colour, limbs drifting back to rest
-        lc = p["lc"] = mix(lc, "#8A7E74", .6*dg)
+        lc = p["lc"] = degraded_lc(lc, dg)
         p = rested(p)
     sY, cY = sn(Y), cs(Y)
     sw_, ww, hw, k = widths(p)

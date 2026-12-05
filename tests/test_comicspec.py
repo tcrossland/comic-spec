@@ -453,7 +453,7 @@ def test_props_draw_as_on_main_at_degrade_zero():
 
 @pytest.mark.parametrize("seed", range(1, 21))
 def test_wobbly_line_keeps_every_outline_round_its_fill(seed):
-    from comicspec.figure import _PAIR
+    from comicspec.geometry import PAIR as _PAIR
     for pose in (dict(yaw=30), dict(yaw=-40, skirt=True, hold=("cigarette", "A")), dict(pocket="both")):
         pairs = re.findall(_PAIR, figure(line="wobbly", seed=seed, **pose))
         assert pairs and all(float(p[2]) > float(p[4]) for p in pairs)
@@ -2961,7 +2961,7 @@ PAGE = "page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\n"
 @pytest.mark.parametrize("broken, error", [
     (PAGE + "panels: [{camera: [310, 250, 1]}]\ncast: {ana: {speaks: []}}\n", ValueError),   # a bad value
     (PAGE + "panels: [{camera: [310, 250, 1]\n", yaml.YAMLError),                              # malformed YAML
-    (PAGE + "panels: [{figures: []}]\n", KeyError),                                            # a panel with no camera
+    (PAGE + "panels: [{figures: []}]\n", ValueError),                                          # a panel with no camera
 ])
 def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path, broken, error):
     good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
@@ -3060,3 +3060,113 @@ def test_every_template_puts_its_values_in_content_or_quoted_attributes():
         _in_attribute(strings)   # raises for a value inside a tag but outside quotes
         before_tag = strings[0].split("<")[0]
         assert '="' not in before_tag and "='" not in before_tag, f"{where} starts inside a tag"
+
+
+# Even line weights: an ink line keeps its width on the page whatever the camera's zoom
+
+def _zoomed(fig, background="cafe", zoom=2):
+    """The stroked elements of the same scene in two panels, at zoom 1 and at `zoom`, as (tag, stroke, fill, width,
+    d) in drawing order, one list per panel."""
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, k], "background": background, "figures": [fig] if fig else []}
+                       for k in (1, zoom)]}
+    root = ET.fromstring(to_svg(spec))
+    ns = "{http://www.w3.org/2000/svg}"
+    panels = [g for g in root.iter(f"{ns}g") if g.get("clip-path")]
+    assert len(panels) == 2
+    return [[(e.tag.removeprefix(ns), e.get("stroke"), e.get("fill"), float(e.get("stroke-width")), e.get("d"))
+             for e in g.iter() if e.get("stroke-width") is not None] for g in panels]
+
+
+@pytest.mark.parametrize("extra", [{}, {"lc": "#123456"}, {"degrade": .5}])
+def test_an_ink_line_keeps_its_width_on_the_page_when_the_camera_zooms(extra):
+    near, far = _zoomed({"x": 310, "y": 330, "shoes": "#ABCDEF", **extra})
+    shoes = [(a[3], b[3]) for a, b in zip(near, far) if a[0] == "ellipse" and a[2] == "#ABCDEF"]
+    assert len(shoes) == 2
+    assert all(b == pytest.approx(a/2, abs=.01) for a, b in shoes)
+
+
+def test_a_limb_keeps_its_thickness_and_only_its_edge_thins():
+    near, far = _zoomed({"x": 310, "y": 330, "top": "#ABCDEF"})
+    pairs = [(near[i-1][3], near[i][3], far[i-1][3], far[i][3]) for i in range(1, len(near))
+             if near[i][1] == "#ABCDEF" and near[i][4] == near[i-1][4]]   # an arm's fill over its outline
+    assert len(pairs) == 2
+    for out1, fill1, out2, fill2 in pairs:
+        assert fill2 == fill1
+        assert (out2 - fill2)*2 == pytest.approx(out1 - fill1, abs=.02)   # the edge on the page, at zoom 2 and 1
+
+
+@pytest.mark.parametrize("zoom", [2, .8])
+def test_a_coloured_stroke_keeps_its_width_when_the_camera_zooms(zoom):
+    near, far = _zoomed({"x": 310, "y": 330}, zoom=zoom)
+    assert len(near) == len(far)
+    coloured = [(a, b) for a, b in zip(near, far) if a[1] != "#1E1A16"]   # the café's and the figure's own colours
+    assert len(coloured) >= 8 and all(a[3] == b[3] for a, b in coloured)
+
+
+def test_a_stroke_in_its_own_fill_colour_is_part_of_the_shape_not_a_line():
+    # ink-coloured hair: its outline stroke fattens the shape, so it keeps its width
+    near, far = _zoomed({"x": 310, "y": 330, "hair": "#1E1A16", "fringe": True})
+    own = [(a, b) for a, b in zip(near, far) if a[1] == a[2] == "#1E1A16"]
+    assert own and all(a[3] == b[3] for a, b in own)
+
+
+def test_at_zoom_one_nothing_changes():
+    from comicspec.layout import even_lines
+    from comicspec.geometry import INK
+    svg = figure(x=310, y=330, lc="#123456")
+    assert even_lines(svg, 1, {INK, "#123456"}) == svg
+
+
+def test_an_ink_brow_over_a_fringe_thins_with_its_band_of_skin():
+    near, far = _zoomed({"x": 310, "y": 330, "skin": "#ABCDEF", "fringe": True})
+    brows = [(near[i-1][3], near[i][3], far[i-1][3], far[i][3]) for i in range(1, len(near))
+             if near[i-1][1] == "#ABCDEF" and near[i][1] == "#1E1A16" and near[i][4] == near[i-1][4]]
+    assert len(brows) == 2
+    for band1, ink1, band2, ink2 in brows:
+        assert band2 == pytest.approx(band1/2, abs=.01) and ink2 == pytest.approx(ink1/2, abs=.01)
+
+
+def test_a_figures_line_colour_leaves_the_backgrounds_strokes_alone():
+    bare = _zoomed(None, background="office")
+    colour = "#8C9AA2"   # the office's blinds
+    assert any(e[1] == colour for e in bare[1])
+    near, far = _zoomed({"x": 310, "y": 330, "lc": colour}, background="office")
+    assert [e[3] for e in far[:len(bare[1])]] == [e[3] for e in bare[1]]   # the office, drawn first, as without her
+    assert any(e[1] == colour and e[3] < n[3] for e, n in zip(far[len(bare[1]):], near[len(bare[0]):]))   # her lines thin
+
+
+@pytest.mark.parametrize("camera", [[310, 250, 0], [310, 250, -1], [310, 250], [310, 250, "2"], [310, 250, True],
+                                    [310, 250, math.nan], [310, 250, math.inf], [math.nan, 250, 1], [310, -math.inf, 1]])
+def test_a_camera_needs_finite_numbers_and_a_zoom_above_zero(camera):
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, 1], "background": "cafe"}, {"camera": camera, "background": "cafe"}]}
+    with pytest.raises(ValueError, match=r"^panel 2: camera must be \[x, y, zoom\], finite numbers with a zoom above 0"):
+        to_svg(spec)
+
+
+def test_a_cameras_yaml_nan_and_inf_are_refused():
+    spec = yaml.safe_load("page: {width: 1000, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
+                          "panels: [{camera: [310, 250, .nan]}]")
+    with pytest.raises(ValueError, match="panel 1: camera"):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("background", ["cafe", "office"])
+def test_a_backgrounds_ink_lines_keep_their_width_when_the_camera_zooms(background):
+    near, far = _zoomed(None, background=background)
+    ink = [(a[3], b[3]) for a, b in zip(near, far) if a[1] == "#1E1A16" and a[2] != "#1E1A16"]
+    assert ink and all(b == pytest.approx(a/2, abs=.01) for a, b in ink)
+
+
+@pytest.mark.parametrize("layer", ["under", "over"])
+def test_a_props_ink_lines_keep_their_width_when_the_camera_zooms(layer):
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, k], "background": "none", layer: [{"type": "table", "x": 310}]}
+                       for k in (1, 2)]}
+    root = ET.fromstring(to_svg(spec))
+    ns = "{http://www.w3.org/2000/svg}"
+    near, far = [[(e.get("stroke"), e.get("fill"), float(e.get("stroke-width"))) for e in g.iter()
+                  if e.get("stroke-width") is not None] for g in root.iter(f"{ns}g") if g.get("clip-path")]
+    ink = [(a[2], b[2]) for a, b in zip(near, far) if a[0] == "#1E1A16" and a[1] != "#1E1A16"]
+    assert ink and all(b == pytest.approx(a/2, abs=.01) for a, b in ink)

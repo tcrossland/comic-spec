@@ -1,5 +1,6 @@
 """Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
 import json
+import math
 lazy from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 lazy from typing import Any
@@ -8,15 +9,15 @@ lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
-from .figure import figure, head_outline, held, mouth
+from .figure import degraded_lc, figure, head_outline, held, mouth
 from .held import phone_hand
-from .layout import layout, compose, anchor, camera
+from .layout import layout, compose, anchor, camera, even_lines
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import Markup, Params, Point, degrade_id, degrade_defs, markup
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -116,6 +117,13 @@ def _voice(poses: Mapping[str | None, Params], who: str) -> Point:
 def _degraded(svg: Markup, d: float) -> Markup:
     """`degrade` on a background or prop: blur and wash it out through the page's degrade filter."""
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
+
+
+def _inks(pose: Params) -> set[str]:
+    """A figure's ink colours, which `even_lines` keeps even: the ink, its line colour, and the softer one it draws
+    in when degraded. Each figure is evened with its own, so its line colour can't thin a background's strokes."""
+    lc, d = pose.get("lc", INK), pose.get("degrade", 0)
+    return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
 def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
@@ -283,10 +291,16 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
                 window=window_checked(s.get("window"), s["device"]))
 
 
-def _cam(ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
-    """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
+def _cam(n: int, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
+    """Panel n's camera (counted from 1): its own, or for a screen panel one that leaves page coordinates as they
+    are."""
     if scr is None:
-        return tuple(ps["camera"])
+        cam = ps.get("camera")
+        if (not isinstance(cam, (list, tuple)) or len(cam) != 3
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
+                or cam[2] <= 0):
+            raise ValueError(f"panel {n}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
+        return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
 
@@ -337,7 +351,7 @@ def lint(spec: Params) -> list[str]:
     cast, out = spec.get("cast", {}), []
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        mp, _ = camera(pn, _cam(ps, pn, scr))
+        mp, _ = camera(pn, _cam(n, ps, pn, scr))
         named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
@@ -362,18 +376,21 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
-    for pn, ps in zip(panels, spec["panels"]):
+    for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
+        cam = _cam(n, ps, pn, scr)
         poses = {}
         figs = []
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(_draw(pose))
+            figs.append(even_lines(_draw(pose), cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
         if scr:
             scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
         else:
-            scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+            even = lambda svg: even_lines(svg, cam[2], {INK})
+            scene = (even(_background(ps.get("background")) + _props(ps.get("under"))) + "".join(figs)
+                     + even(_props(ps.get("over"))))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
@@ -389,7 +406,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
                 lettered = letter(*bs)
             return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink))
+        shots.append(dict(scene=scene, cam=cam, ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 
