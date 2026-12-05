@@ -254,6 +254,9 @@ def _screen(cast, ps):
     for k in ("camera", "figures", "background", "under", "over"):
         if k in ps:
             raise ValueError(f"a screen panel draws the device's screen itself, so it takes no {k}")
+    if not isinstance(s, dict):
+        raise ValueError(f"screen must be a mapping with device and who, such as {{device: phone, who: claudia}}, "
+                         f"not {s!r}")
     unknown = sorted(set(s) - set(SCREEN_KEYS))
     if unknown:
         raise ValueError(f"screen has no {', '.join(unknown)}: use {', '.join(SCREEN_KEYS)}")

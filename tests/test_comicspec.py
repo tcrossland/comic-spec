@@ -2124,6 +2124,7 @@ def test_each_device_frames_the_screen_inside_the_panel(device):
     ("{device: phone, who: ana}", ROWS, "ana is not an AI"),
     ("{device: phone, who: nobody}", ROWS, "no cast member 'nobody'"),
     ("{device: phone, who: claudia, colour: red}", ROWS, "screen has no colour"),
+    ("laptop", ROWS, "screen must be a mapping with device and who"),
     ("{device: phone, who: claudia}", '[{text: "Hi.", kind: chat, at: [.5, .5]}]', "takes no at"),
     ("{device: phone, who: claudia}", "[" + ", ".join(['{text: "' + "word " * 30 + '", kind: chat}'] * 6) + "]",
      "doesn't fit on the screen"),
