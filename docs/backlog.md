@@ -18,9 +18,13 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.9.0
-- [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
+- [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
+- [ ] Strip styles core: a style is a preset of a palette map (colours swapped for the style's), screentone fills built on the `t1` and `t2` patterns (Ben-Day dots, hatching) and a lettering font; `manga-bw` and `noir` built on it, the other styles under Styles; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag; moving those strips onto `manga-bw` is decided strip by strip.
+- [ ] `label: null` draws "None" on `watch`, and `turno` needs the same check — fix — value: L, effort: L — why now: the spec-inputs rule asks what null means.
+
+### 0.10.0
 - [ ] Emanations: `emit:` on a figure or an AI's mark (`gloom`, `love`, `peace` first; then `anger`, `sparkle`, `sleep`, `music` with `tune: sweet` or `sour`), drawn round it and scaled with it. Makes the glow line that links and spirits reuse — feat — value: H, effort: M — why now: `marks: [gloom]` is the only mood that follows a figure, and Detrás places its `gloom` prop by hand (panel 4); decide whether `emit: gloom` replaces the mark.
-- [ ] Strip styles from palette and screentone: a style is a preset of a palette map (colours swapped for the style's) and a screentone fill (Ben-Day dots, hatching), plus a lettering font. Build those two, then `noir`, `manga-bw`, `pop-art`, `risograph`, `sunday` and `cyberpunk` on them; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag.
+- [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
 
 ### Unscheduled
 
@@ -52,12 +56,13 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Styles
 - [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
+- [ ] More strip styles: `pop-art`, `risograph`, `sunday` and `cyberpunk` on the strip styles core — feat — value: M, effort: M — why now: Nueve wants `cyberpunk`; the others wait on a strip that needs them.
 
 #### Animation
 - [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (emanations' drift, cephalopod skin, `dissolve`, the traced reveal, maths transforms) — debt — value: M, effort: L — why now: five items each plan the same rule.
 - [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the helper above — feat — value: L, effort: M — why now: no figure changes colour within a panel.
 - [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the helper above — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
-- [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: S — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
+- [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: L — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
 - [ ] Birds round a dazed head: a `thinking` style (or a `dazed` one) of small cartoon birds circling the head, the old gag for a knock on it, flapping as they pass behind and in front; a canary of our own design, alluding to the famous one by name or a line only, never its look — feat — value: L, effort: M — why now: the ring already orbits round a head in depth, and a figure can be knocked silly but not shown dazed.
 
 #### Lettering and text
@@ -74,7 +79,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Maths diagrams: a `plot` prop with `vectors`, `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: linear algebra, optimisation and quant trading have nothing to draw them with.
 
 #### Scenes a roadmap strip waits on
-- [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
 - [ ] Fish farm: net pens with a walkway and a feed barge (blocks La granja) — feat — value: M, effort: M — why now: the strip's whole scene.
 - [ ] Crowds: a `crowd` prop of simplified figures packed in depth, for pens, rallies and queues (blocks La granja) — feat — value: M, effort: M — why now: a panel holds only the few figures it poses one by one.
 - [ ] City at night: towers, `neon` signs with the strip's own text, a wet street, and `origami` (unicorn, crane, frog); genre only (blocks Nueve) — feat — value: M, effort: H — why now: no city, neon or origami.
@@ -91,8 +95,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
 - [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
 - [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are each named in two files.
-- [ ] `label: null` draws "None" on `watch`, and `turno` needs the same check — fix — value: L, effort: L — why now: the spec-inputs rule asks what null means.
-- [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — docs — value: M, effort: L — why now: it rests on one source.
+- [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
 
 ## Later / maybe
 - Auto-placement of balloons — feat — in reading order, in the largest empty region above the speaker, checking for tangents.
