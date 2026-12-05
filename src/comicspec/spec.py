@@ -21,7 +21,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup, poly, saturate_defs, saturate_id
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -142,12 +142,48 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
-def _treated(svg: Markup, treat: Params, clip_id: str | None = None) -> Markup:
+def _treated(svg: Markup, treat: Params, clip_id: str | None = None, shift: Point = (0, 0)) -> Markup:
     """A layer's art with its treatment: one degrade filter, one saturate filter and one opacity for the whole
-    group, so overlapping items don't show through each other, all inside the clip path `clip_id`, if any."""
+    group, so overlapping items don't show through each other; moved by its parallax `shift`, inside the clip path
+    `clip_id` (which stays put), and blended last, as one group."""
     svg = _saturated(_degraded(svg, treat.get("degrade", 0)), treat.get("saturate", 1))
     svg = markup(t'<g opacity="{treat["opacity"]}">{svg}</g>') if treat.get("opacity", 1) < 1 else svg
-    return markup(t'<g clip-path="url(#{clip_id})">{svg}</g>') if clip_id else svg
+    if shift != (0, 0):
+        svg = markup(t'<g transform="translate({f(shift[0])} {f(shift[1])})">{svg}</g>')
+    svg = markup(t'<g clip-path="url(#{clip_id})">{svg}</g>') if clip_id else svg
+    blend = treat.get("blend")
+    return markup(t'<g style="mix-blend-mode:{blend}">{svg}</g>') if blend else svg
+
+
+def _parallax_shift(treat: Params, cam: Sequence[float]) -> Point:
+    """How far a layer with `parallax` p moves against the panel's camera centre c, in scene units: it is drawn
+    as if the camera's centre were anchor + p × (c − anchor), so by (1 − p) × (c − anchor). The anchor defaults
+    to c, which moves nothing."""
+    p = treat.get("parallax", 1)
+    ax, ay = treat.get("anchor") or (cam[0], cam[1])
+    return ((1 - p) * (cam[0] - ax), (1 - p) * (cam[1] - ay)) if p != 1 else (0, 0)
+
+
+def _moved(mp: Callable[[Point], Point], shift: Point) -> Callable[[Point], Point]:
+    """`mp` for a figure in a layer moved by `shift`."""
+    return mp if shift == (0, 0) else (lambda pt: mp((pt[0] + shift[0], pt[1] + shift[1])))
+
+
+def _anchors(spec: Params) -> dict[str, Point]:
+    """Each page layer's default `anchor`: the camera centre of the first panel that draws it. Only worked out
+    when some layer takes `parallax`, so a spec without one reads no camera early."""
+    page = spec["page"]
+    named = [page.get("layers")] + [ps.get("layers") for ps in spec["panels"]]
+    if not any(isinstance(ls, dict) and any(isinstance(l, dict) and "parallax" in l for l in ls.values())
+               for ls in named):
+        return {}
+    shared, count, out = page.get("layers") or {}, len(spec["panels"]), {}
+    for n, ps in enumerate(spec["panels"], 1):
+        for name, *_ in _layers(ps, _shared(page, n, count), f"panel {n}"):
+            if name in shared and name not in out:
+                cx, cy, _ = _cam(n, ps, {}, None)
+                out[name] = (cx, cy)
+    return out
 
 
 def _saturated(svg: Markup, s: float) -> Markup:
@@ -209,14 +245,18 @@ class Shared:
     layers: object
     n: int
     count: int
+    anchors: Mapping[str, Point] = frozendict()   # each parallax page layer's default anchor, from `_anchors`
 
 
-def _shared(page: Params, n: int, count: int) -> Shared:
-    return Shared(page.get("layers"), n, count)
+def _shared(page: Params, n: int, count: int, anchors: Mapping[str, Point] = frozendict()) -> Shared:
+    return Shared(page.get("layers"), n, count, anchors)
 
 RESERVED_LAYERS = ("background", "under", "figures", "over")   # built from a panel's own keys, at z 0, 10, 20, 30
-LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity", "clip")
-TREATMENT = ("style", "saturate", "degrade", "opacity", "clip")   # what a layer does to everything in it
+LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity", "clip", "blend",
+              "parallax", "anchor")
+# What a layer does to everything in it, and the `blend` modes librsvg and browsers draw alike (checked 2026-12-05).
+TREATMENT = ("style", "saturate", "degrade", "opacity", "clip", "blend", "parallax", "anchor")
+BLENDS = ("multiply", "screen", "overlay", "darken", "lighten")
 LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -226,10 +266,15 @@ def _layer_z(at: str, v: object) -> float:
     raise ValueError(f"{at}: z must be a number, not {v!r}")
 
 
+def _finite(v: object) -> bool:
+    """A number a spec may give: not a bool, not nan or inf, and not too big for a float (10**400 overflows)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e300
+
+
 def _clip(at: str, v: object) -> list[Point]:
     """A layer's `clip` as the corners of its outline in scene coordinates: a rectangle `[x, y, w, h]`, or a
     polygon of three or more `[x, y]` points."""
-    num = lambda n: isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) < 1e300
+    num = _finite
     if isinstance(v, list) and len(v) == 4 and all(num(n) for n in v):
         x, y, w, h = v
         if w > 0 and h > 0:
@@ -278,6 +323,14 @@ def _layer_checked(at: str, layer: object, patch: bool = False) -> Params:
         _style(at, layer["style"])
     if layer.get("clip") is not None:   # null: no clip, so a panel's patch can lift the page's
         _clip(at, layer["clip"])
+    if layer.get("blend") is not None and (not isinstance(layer["blend"], str) or layer["blend"] not in BLENDS):
+        raise ValueError(f"{at}: blend must be one of {', '.join(BLENDS)}, not {layer['blend']!r}")
+    if "parallax" in layer and not (_finite(layer["parallax"]) and layer["parallax"] >= 0):
+        raise ValueError(f"{at}: parallax must be a number from 0 (fixed to the panel), 1 by default, not "
+                         f"{layer['parallax']!r}")
+    a = layer.get("anchor")
+    if a is not None and not (isinstance(a, list) and len(a) == 2 and all(_finite(v) for v in a)):
+        raise ValueError(f"{at}: anchor must be a scene point [x, y], not {a!r}")
     for key in ("saturate", "degrade", "opacity"):
         v = layer.get(key, 0)
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
@@ -353,6 +406,8 @@ def _page_layers(shared: Shared | None, where: str) -> dict[str, tuple[float, li
         treat = {k: layer[k] for k in (*TREATMENT, "visible") if k in layer}
         if "panels" in layer and shared and shared.n not in _panels(at, layer["panels"], shared.count):
             treat["visible"] = False
+        if shared and name in shared.anchors:
+            treat.setdefault("anchor", list(shared.anchors[name]))
         named[name] = (_layer_z(at, layer["z"]), items, treat)
     return named
 
@@ -609,9 +664,10 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
 
 
 def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: Callable[[Point], Point], pn: Params,
-              scr: Params | None = None) -> list[dict[str, Any]]:
-    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
-    A speaker's tail stops short of the speaker's head. On a screen, chat lines are its rows."""
+              scr: Params | None = None, shifts: Mapping[str | None, Point] = frozendict()) -> list[dict[str, Any]]:
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page, and
+    `shifts` moves a figure in a parallax layer. A speaker's tail stops short of the speaker's head. On a screen,
+    chat lines are its rows."""
     bs = []
     rows = iter(_rows(ps, pn, scr) if scr else [])
     for b in ps.get("balloons", []):
@@ -621,8 +677,12 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
         cx, cy = anchor(pn, b["at"])
         target = off = avoid = None
         if "speaker" in b:
-            target = mp(_voice(poses, b["speaker"]))
-            avoid = _head(poses.get(b["speaker"]), mp)
+            who = b["speaker"]
+            holder = who if who in poses else next(   # an AI shown on a phone speaks from its holder's hand
+                (k for k, p in poses.items() if p.get("screen") == who and phone_hand(p.get("hold"))), None)
+            m = _moved(mp, shifts.get(holder, (0, 0)))
+            target = m(_voice(poses, who))
+            avoid = _head(poses.get(who), m)
         elif "tail_to" in b:
             target = mp(tuple(b["tail_to"]))
         if "offpanel" in b:
@@ -640,14 +700,19 @@ def lint(spec: Params) -> list[str]:
     page = spec["page"]
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
     cast, out = spec.get("cast", {}), []
+    anchors = _anchors(spec)
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        mp, _ = camera(pn, _cam(n, ps, pn, scr))
-        named = [(fg.get("id", fg.get("who")), _pose(cast, fg))
-                 for fg in _figures(ps, _shared(page, n, len(spec["panels"])), f"panel {n}")]
-        poses = dict(named)
-        heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
-        bs = _balloons(page, ps, poses, mp, pn, scr)
+        cam = _cam(n, ps, pn, scr)
+        mp, _ = camera(pn, cam)
+        placed = [(fg.get("id", fg.get("who")), _pose(cast, fg), _parallax_shift(treat, cam))
+                  for _, _, items, treat in _layers(ps, _shared(page, n, len(spec["panels"]), anchors), f"panel {n}")
+                  for kind, fg in items if kind == "figure"]
+        poses = {name: pose for name, pose, _ in placed}
+        shifts = {name: shift for name, _, shift in placed}
+        heads = [(name, h) for name, pose, shift in placed   # unnamed figures too
+                 if (h := _head(pose, _moved(mp, shift))) is not None]
+        bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         border = page.get("border_width", 3) if pn["border"] else 0
         found = problems(bs, heads, pn["poly"], border)
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
@@ -694,10 +759,15 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     even = lambda svg: even_lines(svg, cam[2], {INK})
     at = f"{where}, "
     clips: list[Markup] = []
+    shifts: dict[str | None, Point] = {}   # how far each figure in a parallax layer is moved, for its tails
+    isolate = False   # a blended layer mixes only with its own panel
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
+        shift = _parallax_shift(treat, cam)
         treated = bool(items) and (treat.get("saturate", 1) < 1 or treat.get("degrade", 0) > 0
-                                   or treat.get("opacity", 1) < 1 or treat.get("clip") is not None)
+                                   or treat.get("opacity", 1) < 1 or treat.get("clip") is not None
+                                   or treat.get("blend") is not None or shift != (0, 0))
+        isolate = isolate or (bool(items) and treat.get("blend") is not None)
         if name == "figures" or treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -708,6 +778,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 flat = []
                 pose = _pose(cast, item)
                 poses[item.get("id", item.get("who"))] = pose
+                shifts[item.get("id", item.get("who"))] = shift
                 drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, item, st)]["saturate"])
                 runs.append(even_lines(drawn, cam[2], _inks(pose)))   # each figure evened with its own inks
             else:
@@ -720,7 +791,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 clip_id = f"cp{i}-{name}"
                 outline = poly(_clip(f"{where}, layer {name}", treat["clip"]))
                 clips.append(markup(t'<clipPath id="{clip_id}"><path d="{outline}"></path></clipPath>'))
-            runs[start:] = [_treated("".join(runs[start:]), treat, clip_id)]
+            runs[start:] = [_treated("".join(runs[start:]), treat, clip_id, shift)]
     runs.append(even("".join(flat)))
     if scr:
         scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
@@ -732,7 +803,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
 
     def ink(mp: Callable[[Point], Point], pn: Params, ps: Params = ps, poses: Mapping[str | None, Params] = poses,
             scr: Params | None = scr) -> Markup:
-        bs = _balloons(page, ps, poses, mp, pn, scr)
+        bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         if scr:
             spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
             rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
@@ -741,7 +812,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             lettered = letter(*bs)
         return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-    return dict(scene=scene, cam=cam, ink=ink, clips="".join(clips))
+    return dict(scene=scene, cam=cam, ink=ink, clips="".join(clips), isolate=isolate)
 
 
 def render(spec: Params) -> tuple[Markup, float, float]:
@@ -757,11 +828,13 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     drawn: list[Params] = []
     shots: list[dict[str, Any]] = []
     page_style = _style("page", page.get("style", "colour"))
+    anchors = _anchors(spec)
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         where = f"panel {n}"
         style = _style(where, ps.get("style", page_style))
         drawn.append(pn)
-        shots.append(_shot(where, len(shots), pn, ps, page, cast, style, _shared(page, n, len(spec["panels"]))))
+        shots.append(_shot(where, len(shots), pn, ps, page, cast, style,
+                           _shared(page, n, len(spec["panels"]), anchors)))
         if (ins := _inset(where, pn, ps)) is not None:
             ipn, ips = ins
             drawn.append(ipn)

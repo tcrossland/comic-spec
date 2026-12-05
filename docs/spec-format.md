@@ -299,8 +299,11 @@ A layer can also say where it draws and how its items look. These keys go on a p
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
 | `clip` | `[x, y, w, h]` with `w` and `h` above 0, or a list of three or more `[x, y]` points | Only what falls inside this rectangle or polygon is drawn: a view through a window, a picture on a wall, a phone's screen. In scene coordinates, so it moves and zooms with the camera. `null` in a panel's patch lifts the page layer's clip. |
+| `blend` | `multiply`, `screen`, `overlay`, `darken` or `lighten` | The layer mixes with what is drawn beneath it in its panel: `multiply` for shadow and tint, `screen` for light and glow. It mixes only inside its own panel, never with the page or the gutters. `null` in a panel's patch lifts it. |
+| `parallax` | a number, 0 or more; 1 by default | How far the layer moves with the camera: 1 as the scene does, 0 fixed to the panel, between them a far backdrop that pans more slowly, above 1 a near layer that pans faster. Zoom is the panel's. |
+| `anchor` | a scene point `[x, y]` | Where the layer sits as drawn: in a panel whose camera centre is the anchor, a parallax layer is where its items say. By default, the camera centre of the first panel that draws the layer; a panel's own layer anchors on its own camera. |
 
-A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys. A clip goes round the layer's other treatment, so a faded layer is faded inside its clip.
+A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys. A clip goes round the layer's other treatment, so a faded layer is faded inside its clip, and stays with the panel's scene while a parallax layer moves behind it, as a window does. A figure in a parallax layer is drawn where the layer moves it, and a balloon's tail and the lint find it there.
 
 ```yaml
 page:

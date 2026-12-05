@@ -16,6 +16,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `layers:` on the page and on a panel: named layers of backgrounds, props and figures drawn in `z` order among a panel's own, page layers in every panel, patched per panel by `id`.
 - `visible`, `panels`, `style`, `saturate`, `degrade` and `opacity` on a layer: show it in some panels only, and treat all its items as one group.
 - `clip` on a layer: a rectangle or polygon in scene coordinates that the layer is drawn through, such as a window.
+- `blend` and `parallax` on a layer: mix it with the panel beneath (`multiply`, `screen` and others), and pan a backdrop slower or faster than the camera.
 - Autorretrato con gafas, a twelfth example strip.
 
 ### Changed

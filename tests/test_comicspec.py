@@ -5247,3 +5247,104 @@ def test_a_clip_is_a_rectangle_or_a_polygon_of_finite_points(clip, where):
 def test_a_bad_clip_is_refused_even_where_nothing_is_drawn_through_it(layer):
     with pytest.raises(ValueError, match="^panel 1, page layer view: clip must be"):
         to_svg(_layered({"view": layer}, {}, {}))
+
+
+# ---------------- layers: blend and parallax ----------------
+from comicspec.spec import BLENDS, _anchors  # noqa: E402
+
+
+@pytest.mark.parametrize("mode", ["multiply", "screen", "overlay", "darken", "lighten"])
+def test_a_blended_layer_is_one_group_in_its_mode_and_isolates_its_panel(mode):
+    svg = to_svg(_layered({"tint": {"z": 35, "blend": mode, "items": [TABLE]}}, {}, {"layers": {"tint": {
+        "visible": False}}}))
+    assert svg.count(f'<g style="mix-blend-mode:{mode}">') == 1
+    assert svg.count('style="isolation:isolate"') == 1 and '<g clip-path="url(#cp0)" style="isolation:isolate">' in svg
+    plain = to_svg(_layered({"tint": {"z": 35, "items": [TABLE]}}, {}, {"layers": {"tint": {"visible": False}}}))
+    assert _unwrapped(svg, f'<g style="mix-blend-mode:{mode}">').replace(' style="isolation:isolate"', "") == plain
+
+
+def test_blend_modes_are_the_five_both_renderers_draw_alike():
+    assert BLENDS == ("multiply", "screen", "overlay", "darken", "lighten")
+
+
+def test_null_lifts_a_blend_and_an_empty_blended_layer_isolates_nothing():
+    page = {"tint": {"z": 35, "blend": "multiply", "items": [TABLE]}}
+    assert to_svg(_layered(page, {"layers": {"tint": {"blend": None}}})) == \
+        to_svg(_layered({"tint": {"z": 35, "items": [TABLE]}}, {}))
+    assert to_svg(_layered({"tint": {"z": 35, "blend": "multiply", "items": []}}, {})) == to_svg(_layered(None, {}))
+
+
+def _panning(layer, *xs):
+    """Panels with cameras centred at each x (y 250), and a page layer `back`."""
+    n = len(xs)
+    return {"page": {"width": 300 * n, "tiers": [{"h": 200, "panels": [{"w": 1/n}] * n}], "layers": {"back": layer}},
+            "cast": {"a": {}}, "panels": [{"camera": [x, 250, 1], "background": "beach"} for x in xs]}
+
+
+def _shifts(svg):
+    return re.findall(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\)">', svg)
+
+
+def test_parallax_moves_a_layer_by_one_minus_parallax_times_the_pan_from_its_anchor():
+    svg = to_svg(_panning({"z": 5, "parallax": .5, "items": [TABLE]}, 200, 300, 400))
+    assert _shifts(svg) == [("50.0", "0.0"), ("100.0", "0.0")]   # anchored on panel 1's camera, which moves nothing
+    fixed = to_svg(_panning({"z": 5, "parallax": 0, "items": [TABLE]}, 200, 300, 400))
+    assert _shifts(fixed) == [("100.0", "0.0"), ("200.0", "0.0")]   # 0: fixed to the panel
+    assert to_svg(_panning({"z": 5, "parallax": 1, "items": [TABLE]}, 200, 300, 400)) == \
+        to_svg(_panning({"z": 5, "items": [TABLE]}, 200, 300, 400))
+
+
+def test_an_anchor_given_or_taken_from_the_first_panel_that_draws_the_layer():
+    given = to_svg(_panning({"z": 5, "parallax": .5, "anchor": [100, 250], "items": [TABLE]}, 200, 300))
+    assert _shifts(given) == [("50.0", "0.0"), ("100.0", "0.0")]
+    later = to_svg(_panning({"z": 5, "parallax": .5, "panels": [2, 3], "items": [TABLE]}, 200, 300, 500))
+    assert _shifts(later) == [("100.0", "0.0")]   # anchored on panel 2
+    spec = _panning({"z": 5, "items": [TABLE]}, 200, 300)
+    spec["panels"][1]["layers"] = {"back": {"parallax": 0}}
+    assert _shifts(to_svg(spec)) == [("100.0", "0.0")]   # a patch's parallax still anchors on panel 1
+    assert _anchors(_panning({"z": 5, "items": [TABLE]}, 200, 300)) == {}   # no parallax: no camera read early
+
+
+def test_a_panels_own_parallax_layer_anchors_on_its_own_camera_and_does_not_move():
+    spec = _panning({"z": 5, "items": []}, 200, 300)
+    spec["panels"][1]["layers"] = {"mine": {"z": 6, "parallax": .5, "items": [TABLE]}}
+    assert _shifts(to_svg(spec)) == []
+
+
+def test_a_clip_stays_with_the_panel_while_its_parallax_layer_moves_inside_it():
+    svg = to_svg(_panning({"z": 5, "parallax": .5, "clip": [200, 150, 100, 100], "items": [TABLE]}, 200, 300))
+    assert '<g clip-path="url(#cp1-back)"><g transform="translate(50.0 0.0)">' in svg
+
+
+def test_the_lint_and_tails_find_a_head_in_a_parallax_layer_where_it_is_drawn():
+    line = {"text": "Hola.", "at": [.5, .45], "width": 100, "speaker": "ana"}
+    spec = {"page": {"width": 828, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}],
+                     "layers": {"cast": {"z": 20, "parallax": 0, "items": [{"who": "ana"}]}}},
+            "cast": {"ana": {"x": 310, "y": 330}},
+            "panels": [{"camera": [310, 200, 1], "balloons": [line]}, {"camera": [410, 200, 1], "balloons": [line]}]}
+    assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head', 'panel 2, "Hola.": tail ends on ana\'s head']
+
+
+@pytest.mark.parametrize("key, v", [
+    *[("blend", v) for v in ["add", "Multiply", True, 5, float("nan"), [], {}]],
+    *[("parallax", v) for v in [float("nan"), float("inf"), True, None, "1", 10**400, -.5]],
+    *[("anchor", v) for v in [[float("nan"), 0], [0], [0, 0, 0], "0,0", [True, 0], [10**400, 0], [0, None], 5]],
+])
+@pytest.mark.parametrize("where", ["page", "patch"])
+def test_blend_parallax_and_anchor_refuse_what_they_cannot_use(key, v, where):
+    page = {"back": {"z": 5, "items": [TABLE], **({key: v} if where == "page" else {})}}
+    with pytest.raises(ValueError, match=rf"^panel 1, (page )?layer back: {key} must be"):
+        to_svg(_layered(page, {"layers": {"back": {key: v}}} if where == "patch" else {}))
+
+
+def test_a_tail_aims_at_a_speaker_where_its_parallax_layer_draws_it():
+    line = {"text": "Hola.", "at": [.5, .15], "width": 100, "speaker": "ana"}
+    page = {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]}
+    moved = {"page": {**page, "layers": {"cast": {"z": 20, "parallax": 0, "anchor": [310, 150],
+                                                  "items": [{"who": "ana"}]}}},
+             "cast": {"ana": {"x": 310, "y": 330}}, "panels": [{"camera": [410, 200, 1], "balloons": [line]}]}
+    placed = {"page": page, "cast": {"ana": {"x": 410, "y": 380}},   # where the shift (100, 50) draws her
+              "panels": [{"camera": [410, 200, 1], "figures": [{"who": "ana"}], "balloons": [line]}]}
+    lettering = lambda svg: svg.rsplit('stroke-linecap="round"></path>', 1)[1]   # after the panel's border
+    assert '<g transform="translate(100.0 50.0)">' in to_svg(moved)
+    assert lettering(to_svg(moved)) == lettering(to_svg(placed))
