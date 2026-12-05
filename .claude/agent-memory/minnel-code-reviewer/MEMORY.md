@@ -6,6 +6,6 @@
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
 - [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, second views, prop mutation runs, stage headers, backlog line on ship
-- [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, burst gaps from the SVG, tails on heads and on background lines, props out of frame, fix records vs diff
+- [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth, hanging layer, refusals, wobble, size claims, drinks on arms
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
