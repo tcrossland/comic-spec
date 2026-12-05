@@ -17,7 +17,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.3.0
+### 0.4.0
 - [ ] Refuse unknown expressions: `eyes`, `brows` and `mouth` accept any string and draw nothing for one they don't know, so a typo such as `mouth: grin` leaves a blank face; refuse an unknown value with the list of known ones, as `hold` refuses an unknown object — fix — value: M, effort: L — why now: a blank mouth reached a finished strip and passed both the render tests and a look at the PNG.
 - [ ] Refuse a balloon with both `speaker` and `tail_to`: the tail aims at the speaker and `tail_to` is dropped without a word, so a spec that tries to steer a speaker's tail does nothing — fix — value: M, effort: L — why now: a strip's review record claimed a `tail_to` fix that had no effect.
 - [ ] Brows drawn swapped: `brows: angry` raises the inner ends, as worried brows do, and `worried` lowers them, in `figure.face`'s `tilt` table; swap them, re-render every sheet in `examples/cast/` and every strip that uses either value — fix — value: M, effort: L — why now: every character sheet shows the two moods the wrong way round, and five strips use them.
@@ -26,7 +26,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] CI checks `examples/` are current: re-render the example SVGs and fail on any difference — chore — value: M, effort: L — why now: every renderer fix so far needed a manual `cmp` of the examples.
 - [ ] Lettering lint: warn when a tail ends on a head, a tail crosses another balloon, or a balloon touches its panel border — feat — value: H, effort: M — why now: lettering Bucle took 11 re-renders that only moved balloons.
 
-### 0.4.0
+### 0.5.0
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug`, and character sheets draw a cast file's own moods ahead of their six defaults — feat — value: H, effort: M — why now: 16 of 79 figure entries for people (cast and panel, across the eight specs) set three or more of eyes, brows, mouth, sweat, blush, tilt and lean by hand, and brows + eyes + mouth + sweat recurs 8 times.
 - [ ] Hands: replace the circles with a few shapes (open, point, fist, hold) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read.
 - [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: 17 of 79 figure entries for people set both `armA` and `armB` by hand, and the near-arm rule is what failed in Raccord panel 3.

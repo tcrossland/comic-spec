@@ -4,17 +4,19 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 
-- Los cefalópodos, an eighth example strip: an octopus and a squid break into a datacentre and open its vault.
-- Octavia, an octopus who speaks Spanish, and Décimo, a squid who speaks English, in the shared cast, with their character sheets in `examples/cast/`.
-- Props for computing: `quantum`, a quantum computer's cryostat of gold plates; `qubit`, a sphere with its state as an arrow; `chain`, a blockchain whose blocks carry each other's hashes, with `broken` to snap a link; `padlock`, whole or `broken`; `keyboard`, the held keyboard laid on a desk; and `screen`, a monitor showing `code`, a `chart` that trends `up` or `down`, an `alert`, a `blueprint` or `dials`.
-- A `datacentre` background: rows of racks with status lights down a cold aisle, with `vault: closed` or `open` for a vault door in the end wall, open on an empty vault; `view: outside` for the hall from its car park at night; and `miasma` for a dark smoke seeping from the racks, or from the roof and the loading bay outside.
-- Alba, a guitar teacher in a music shop who speaks Spanish, in the shared cast, with her character sheet in `examples/cast/`.
-- Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.
-- Nuria, a night-shift datacentre engineer who speaks Catalan, Spanish and English, in the shared cast, with her character sheet in `examples/cast/`.
-- Cephalopod cast members: `kind: cephalopod` draws an octopus, a squid or a cuttlefish with a person's eyes, brows and mouth on its mantle, and eight arms (ten for a squid or a cuttlefish) that `arms:` poses one by one and that hold objects at their tips, with tails aimed at the mouth. `comicspec sheet` draws a cephalopod's card, turnaround and expressions.
 - `hold` takes a list of `[object, hand]` pairs, so a figure can hold several things, with `both` for an object between the hands and `back` for a backpack worn on the back. New objects: `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack`, `rollup` (a hand-rolled cigarette), `tea` (a bigger mug of tea with milk), `coffee` (a small cup of black coffee) and `matcha` (a bowl of it).
+- Cephalopod cast members: `kind: cephalopod` draws an octopus, a squid or a cuttlefish with a person's eyes, brows and mouth on its mantle, and eight arms (ten for a squid or a cuttlefish) that `arms:` poses one by one and that hold objects at their tips, with tails aimed at the mouth. `comicspec sheet` draws a cephalopod's card, turnaround and expressions.
+- A `datacentre` background: rows of racks with status lights down a cold aisle, with `vault: closed` or `open` for a vault door in the end wall, open on an empty vault; `view: outside` for the hall from its car park at night; and `miasma` for a dark smoke seeping from the racks, or from the roof and the loading bay outside.
+- Props for computing: `quantum`, a quantum computer's cryostat of gold plates; `qubit`, a sphere with its state as an arrow; `chain`, a blockchain whose blocks carry each other's hashes, with `broken` to snap a link; `padlock`, whole or `broken`; `keyboard`, the held keyboard laid on a desk; and `screen`, a monitor showing `code`, a `chart` that trends `up` or `down`, an `alert`, a `blueprint` or `dials`.
+- Nuria, a night-shift datacentre engineer who speaks Catalan, Spanish and English, in the shared cast, with her character sheet in `examples/cast/`.
+- Priya, a quant researcher who speaks English and Hindi, in the shared cast, with her character sheet in `examples/cast/`.
+- Alba, a guitar teacher in a music shop who speaks Spanish, in the shared cast, with her character sheet in `examples/cast/`.
+- Octavia, an octopus who speaks Spanish, and Décimo, a squid who speaks English, in the shared cast, with their character sheets in `examples/cast/`.
+- Los cefalópodos, an eighth example strip: an octopus and a squid break into a datacentre and open its vault.
 
 ### Changed
 
