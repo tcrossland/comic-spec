@@ -543,6 +543,33 @@ def test_glasses_fade_whole_with_degrade():
     assert strip(figure(glasses=True, degrade=.4)) == strip(figure(glasses=False, degrade=.4))
 
 
+@pytest.mark.parametrize("yaw", [0, 30, -45, 75])
+def test_aviators_are_dark_lenses_over_the_eyes_with_a_brow_bar(yaw):
+    from comicspec.figure import AVIATOR_LENS
+    plain, aviators = figure(yaw=yaw, hyaw=yaw), figure(yaw=yaw, hyaw=yaw, glasses="aviator")
+    lenses = aviators.count(f'fill="{AVIATOR_LENS}"')
+    assert AVIATOR_LENS not in plain and AVIATOR_LENS not in figure(yaw=yaw, hyaw=yaw, glasses=True)
+    assert lenses == (2 if abs(yaw) < 60 else 1)   # far eye's lens goes with the far eye
+    # each lens is drawn after its own eye, so it hides it: the last eye comes before the last lens
+    assert aviators.index("#2A1E18") < aviators.index(AVIATOR_LENS)
+    assert aviators.rindex("#2A1E18") < aviators.rindex(AVIATOR_LENS)
+
+
+def test_a_cephalopod_wears_aviators_too():
+    from comicspec.cephalopod import cephalopod
+    from comicspec.figure import AVIATOR_LENS
+    assert cephalopod(glasses="aviator").count(f'fill="{AVIATOR_LENS}"') == 2
+
+
+@pytest.mark.parametrize("bad", ["sun", None, 1, 0, float("nan"), float("inf"), "true"])
+def test_glasses_refuse_a_style_they_dont_draw(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="glasses: true, false or aviator"):
+        figure(glasses=bad)
+    with pytest.raises(ValueError, match="glasses: true, false or aviator"):
+        cephalopod(glasses=bad)
+
+
 def test_mix_leaves_colours_it_cannot_blend():
     from comicspec.geometry import mix
     assert mix("#11223344", "#FFFFFF", .5) == "#11223344"

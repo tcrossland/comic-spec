@@ -92,6 +92,8 @@ def expression_checked[T: Params](p: T) -> T:
                 raise ValueError(f"{key}: no {v!r}; use one of {', '.join(known)}")
     if (g := p.get("gaze")) is not None and g not in GAZES:
         raise ValueError(f"gaze: no {g!r}; use one of {', '.join(GAZES)}")
+    if not any(p.get("glasses", False) is v if isinstance(v, bool) else p.get("glasses") == v for v in GLASSES):
+        raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
     return p
 
 
@@ -117,12 +119,27 @@ def _eyes_at(H: float) -> Iterator[tuple[int, float, float]]:
             yield k, cs(L), R*.94*sn(L)
 
 
-def _lens(p: Params, q: float, ex: float) -> Markup:
-    """The glasses' rim round the eye at x = ex, foreshortened by q; it fades as `degrade` rises."""
+GLASSES = (True, False, "aviator")
+AVIATOR_LENS = "#1E2328"
+
+
+def _lens(p: Params, q: float, ex: float, k: int = 0) -> Markup:
+    """The glasses' rim round the eye at x = ex, foreshortened by q; it fades as `degrade` rises. Aviators are a
+    dark teardrop that hides the eye, deepest on the outer side (k: -1 the reader's left eye, 1 the right), with
+    a glint across its upper corner."""
     rx, ry, ey = .19*R*q, .27*R, .12*R
     o = 1 - ramp(p.get("degrade", 0), .2, .6)
-    svg = E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff",
-            fill_opacity=".15", stroke=p["lc"], stroke_width=1.6)
+    if p["glasses"] == "aviator":
+        w, top, low, out = rx*1.75 + 1, ey - ry*1.05, ey + ry*1.3, k or 1
+        svg = (P(f"M{f(ex - out*w*.95)} {f(top)} L{f(ex + out*w*.9)} {f(top - .5)} "
+                 f"Q{f(ex + out*w*1.2)} {f(top)} {f(ex + out*w*1.05)} {f(ey + ry*.35)} "
+                 f"Q{f(ex + out*w*.9)} {f(low)} {f(ex)} {f(low)} "
+                 f"Q{f(ex - out*w*.85)} {f(low - ry*.2)} {f(ex - out*w*.95)} {f(ey)}Z",
+                 fill=AVIATOR_LENS, stroke=p["lc"], sw=1.6)
+               + P(f"M{f(ex + out*w*.2)} {f(top + ry*.3)} l{f(out*w*.45)} {f(ry*.55)}", stroke="#fff", sw=1.6, opacity=".55"))
+    else:
+        svg = E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff",
+                fill_opacity=".15", stroke=p["lc"], stroke_width=1.6)
     return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
 
@@ -134,6 +151,8 @@ def _frame(p: Params, H: float) -> Markup:
     Ls = H + side*60
     svg = (P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
            + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
+    if p["glasses"] == "aviator":   # the brow bar above the bridge
+        svg += P(f"M{f(R*.94*sn(H-14))} {f(-.13*R)} L{f(R*.98*sn(H+14))} {f(-.13*R)}", stroke=lc, sw=1.4)
     o = 1 - ramp(p.get("degrade", 0), .2, .6)
     return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
@@ -143,7 +162,7 @@ def over_fringe(p: Params, H: float) -> Markup:
     face (no eyes) gets no brows."""
     out = "" if p["eyes"] == "none" else "".join(_brow(p, k, q, ex, halo=True) for k, q, ex in _eyes_at(H))
     if p["glasses"]:
-        out += "".join(_lens(p, q, ex) for _, q, ex in _eyes_at(H)) + _frame(p, H)
+        out += "".join(_lens(p, q, ex, k) for k, q, ex in _eyes_at(H)) + _frame(p, H)
     return out
 
 
@@ -235,7 +254,7 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
         if tear:
             feat.append(fade(tear, keep(.55, .95)))
         if p["glasses"] and not fringe:
-            feat.append(_lens(p, q, ex))
+            feat.append(_lens(p, q, ex, k))
     if p["glasses"] and not fringe:
         feat.append(_frame(p, H))
     # nose and mouth

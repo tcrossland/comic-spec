@@ -1,0 +1,44 @@
+# Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
+
+**Status:** Stage 2 in progress
+
+## Goal
+A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
+
+**Originality.** The strip nods to the portrait's pose (three-quarter, folded hands, long centre-parted hair, a half-smile), never its face or landscape, and copies nothing of the remix's collage or lettering; collage letters are generated strokes that spell nothing. Tracked files name the genre ("a Renaissance portrait", "a pop-art remix"), not the title.
+
+## Out of scope
+- Insets at arbitrary positions; animating the blots; a cast file for the octopus; re-rendering Maravillas.
+
+---
+
+## Stage 1 — aviators   [done]
+- [x] `glasses: aviator` draws dark teardrop lenses with a glint, a double bridge and thin rims, covering the eyes; on people and cephalopods — files: `src/comicspec/figure.py`
+- [x] `glasses` refused unless true, false or `aviator`, in `expression_checked`
+- Acceptance: a person and an octopus at four yaws looked at; tests for drawing and the refusal.
+
+## Stage 2 — a held `tequeno`   [in progress]
+- [ ] A golden roll with a cheese end, held as a cigarette is, steam rising straight up via `RISES` — files: `src/comicspec/held.py`
+- Acceptance: drawn in each hand and on a cephalopod's arm; tests.
+
+## Stage 3 — `pattern_colours`   [pending]
+- [ ] Each mirrored pair of blots takes a colour from the list, by the seed; refused unless a non-empty list of hex colours — files: `src/comicspec/cephalopod.py`
+- Acceptance: tests; an octopus disguised against a collage looked at.
+
+## Stage 4 — the `collage` background   [pending]
+- [ ] `collage.py`: `_collage(box, rng, palette, scale)` draws torn blocks, drips and pseudo-letters inside a box; `collage(seed, palette, base, letters)` registered in `BACKGROUNDS`
+- Acceptance: two seeds looked at; validation tests; the letters spell nothing.
+
+## Stage 5 — the `framed` print prop   [pending]
+- [ ] `framed(x, y, w, h, seed, frame, mount, sitter)`: a wooden frame, a mount, a small collage and a generic pop-art sitter bust; registered in `PROPS`
+- Acceptance: looked at at two sizes; validation tests.
+
+## Stage 6 — the strip   [pending]
+- [ ] `specs/autorretrato.yaml`, rendered and looked at panel by panel; examples; README line
+- Acceptance: the DoD visual list at 2x for each panel.
+
+## Docs and close
+- [ ] `docs/spec-format.md`, CLAUDE.md layout (`collage.py`), CHANGELOG
+- [ ] DoD commands; `minnel:code-reviewer` (Sonnet) on `feat/maravillas-faces` + `feat/autorretrato`
+
+## Corrections
