@@ -10,7 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A `hook` prop: a rail with one S-hook, to hang a cephalopod or anything else from.
 - `glasses: aviator` draws dark aviator lenses on a person or a cephalopod.
 - `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
-- `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`.
+- `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
 
 ### Changed
 

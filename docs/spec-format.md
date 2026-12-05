@@ -189,6 +189,7 @@ panels:
 | `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
 | `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
+| `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
 
 A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
 

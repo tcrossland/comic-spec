@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 3 in progress
+**Status:** Stage 4 in progress
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -21,11 +21,11 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [x] A golden roll with a cheese end, held as a cigarette is, steam rising straight up via `RISES` — files: `src/comicspec/held.py`
 - Acceptance: drawn in each hand and on a cephalopod's arm; tests.
 
-## Stage 3 — `pattern_colours`   [in progress]
-- [ ] Each mirrored pair of blots takes a colour from the list, by the seed; refused unless a non-empty list of hex colours — files: `src/comicspec/cephalopod.py`
+## Stage 3 — `pattern_colours`   [done]
+- [x] Each mirrored pair of blots takes a colour from the list, by the seed; refused unless a non-empty list of hex colours — files: `src/comicspec/cephalopod.py`
 - Acceptance: tests; an octopus disguised against a collage looked at.
 
-## Stage 4 — the `collage` background   [pending]
+## Stage 4 — the `collage` background   [in progress]
 - [ ] `collage.py`: `_collage(box, rng, palette, scale)` draws torn blocks, drips and pseudo-letters inside a box; `collage(seed, palette, base, letters)` registered in `BACKGROUNDS`
 - Acceptance: two seeds looked at; validation tests; the letters spell nothing.
 
@@ -42,3 +42,4 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [ ] DoD commands; `minnel:code-reviewer` (Sonnet) on `feat/maravillas-faces` + `feat/autorretrato`
 
 ## Corrections
+- Stage 3: picking blot colours from the shapes' random stream moved the blots when colours were added; caught by a test, fixed with a stream of its own.

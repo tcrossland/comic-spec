@@ -4099,6 +4099,29 @@ def test_a_cephalopod_refuses_a_pattern_opacity_out_of_range(bad):
         cephalopod(pattern="rorschach", pattern_opacity=bad)
 
 
+def test_rorschach_blots_take_their_colours_from_the_list_in_mirrored_pairs():
+    import re
+    from comicspec.cephalopod import rorschach
+    from comicspec.geometry import shade
+    palette = ["#E24A32", "#3C6FB0", "#F4D84A"]
+    fills = re.findall(r'fill="(#[0-9A-Fa-f]+)"', rorschach("octopus", 0, "#D66A4E", 7, .9, palette))
+    assert set(fills) <= set(palette) and len(set(fills)) > 1
+    assert fills[::2] == fills[1::2]   # each blot and its mirror image share a colour
+    assert set(re.findall(r'fill="(#[0-9A-Fa-f]+)"', rorschach("octopus", 0, "#D66A4E", 7, .9))) == {shade("#D66A4E", .6)}
+    # the same seed lays out the same blots, whatever their colours
+    assert _blots(rorschach("octopus", 0, "#D66A4E", 7, .9, palette)) == _blots(rorschach("octopus", 0, "#D66A4E", 7, .9))
+
+
+@pytest.mark.parametrize("bad", [[], None, "#E24A32", ["red"], ["#E24A32", 1], [float("nan")], True])
+def test_a_cephalopod_refuses_pattern_colours_that_arent_hex(bad):
+    from comicspec.cephalopod import cephalopod
+    if bad is None:
+        assert cephalopod(pattern="rorschach", pattern_colours=None)   # null leaves the blots a shade of the skin
+        return
+    with pytest.raises(ValueError, match="pattern_colours must be a list of hex colours"):
+        cephalopod(pattern="rorschach", pattern_colours=bad)
+
+
 @pytest.mark.parametrize("key, value", [("mood", "happy"), ("moods", {"smug": {"eyes": "half"}})])
 def test_an_ai_refuses_moods(key, value):
     with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):

@@ -4,10 +4,9 @@ tequeños, the queue-number display, a ticket and a hanging clock. Scene space i
 import html as _html
 import math
 import random
-import re
 lazy from collections.abc import Callable, Mapping, Sequence
 
-from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
+from .geometry import HEX, INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
 from . import segments
 from .segments import WATCH_FONT
@@ -31,7 +30,6 @@ PRODUCE: frozendict[str, tuple[str, str, float, str]] = frozendict({
 STALL_SIGNS = ("FRUTAS", "VERDURAS", "CARNICERÍA", "PESCADERÍA", "PANADERÍA", "CHARCUTERÍA", "ULTRAMARINOS")
 AWNINGS = ("#C0453A", "#3C8A5A", "#3C6FB0", "#E0A23A", "#7A3E8C", "#2E7F8A")
 NAME_FITS = 14             # characters a back-row stall's name board holds
-HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 CROWD = ("#6B5A8E", "#8A5A4A", "#4A6E8A", "#7E8A4A", "#9A6A7E", "#5A7A6E", "#A8784A", "#5E5E6E")
 
 

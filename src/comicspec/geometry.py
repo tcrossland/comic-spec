@@ -8,6 +8,7 @@ from string.templatelib import Template
 lazy from typing import Any
 
 INK = "#1E1A16"
+HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")   # a hex colour, as a spec may give one
 
 # Shapes the modules share. Markup is SVG or HTML text; a figure's, a prop's or a spec entry's keys are Params.
 type Point = tuple[float, float]
