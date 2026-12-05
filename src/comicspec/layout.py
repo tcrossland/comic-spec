@@ -51,13 +51,16 @@ def camera(panel: Params, cam: Sequence[float]) -> tuple[Callable[[Point], Point
     return (lambda pt: (ox + k * pt[0], oy + k * pt[1])), f"translate({f(ox)} {f(oy)}) scale({k})"
 
 
+CORNER_X = frozendict(left=0, center=.5, right=1)
+CORNER_Y = frozendict(top=0, middle=.5, bottom=1)
+
+
 def anchor(panel: Params, at: str | Sequence[float]) -> Point:
     """at: [fx, fy] fractions of the panel bbox, or a corner name."""
     bx, by, bw, bh = panel["bbox"]
     match at:
-        case str():
-            fx = {"left": 0, "center": .5, "right": 1}[at.split("-")[1]]
-            fy = {"top": 0, "middle": .5, "bottom": 1}[at.split("-")[0]]
+        case str() if len(p := at.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X:
+            fy, fx = CORNER_Y[p[0]], CORNER_X[p[1]]
         case [fx, fy, *_]:
             pass
         case _:

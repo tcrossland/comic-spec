@@ -2647,7 +2647,7 @@ def test_lookup_tables_and_defaults_cant_be_changed_in_place(module, name):
     assert isinstance(table, (frozendict, frozenset)) and not inner, (name, inner)
 
 
-@pytest.mark.parametrize("at", [[0.5], {"x": 0.5}, 3])
+@pytest.mark.parametrize("at", [[0.5], {"x": 0.5}, 3, "top", "top-centre", "middle-left-ish", "left-top"])
 def test_a_balloon_at_that_is_neither_a_corner_nor_a_point_is_refused(at):
     from comicspec.layout import anchor
     with pytest.raises(ValueError, match="at takes a corner name"):
