@@ -83,6 +83,11 @@ def P(d: str, fill: str = "none", stroke: str = INK, sw: float = 2.0, **a: objec
              stroke_linejoin="round", stroke_linecap="round", **a)
 
 
+# An outline drawn with a fill stroked over it along the same path, as a limb is: the outline's opening up to its
+# width (1), the path (2), the outline's width (3), what lies between (4) and the fill's width (5).
+PAIR = r'(<path d="([^"]+)"[^>]*?stroke-width=")([\d.]+)("[^>]*></path><path d="\2"[^>]*?stroke-width=")([\d.]+)'
+
+
 def poly(pts: Sequence[Point]) -> str:
     return "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
 

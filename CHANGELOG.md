@@ -10,6 +10,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `awning: false` leaves the café background's awning off.
 - A newline (`\n`) in a balloon's or caption's text forces a line break.
 
+### Changed
+
+- Ink lines keep their width on the page whatever the camera's zoom, so close-ups and wide shots share one line weight.
+
 ### Fixed
 
 - A strip's title or a character's name shows as written in the site's headings, with no Markdown formatting.

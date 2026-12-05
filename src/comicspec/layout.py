@@ -1,9 +1,10 @@
 """Page layout: tiers of panels, gutters, slanted gutters, sloped tier edges, borderless panels,
 and a camera per panel that frames a wider scene (so close-ups and wide shots share one drawing)."""
-lazy from collections.abc import Callable, Sequence
+import re
+lazy from collections.abc import Callable, Collection, Sequence
 lazy from typing import Any
 
-from .geometry import Markup, Params, Point, f, P, poly, markup
+from .geometry import INK, PAIR, Markup, Params, Point, f, P, poly, markup
 
 
 def layout(tiers: Sequence[Params], width: float = 1216, gx: float = 14,
@@ -68,14 +69,42 @@ def anchor(panel: Params, at: str | Sequence[float]) -> Point:
     return bx + fx * bw, by + fy * bh
 
 
+_EVEN = re.compile(PAIR + r'|(<[a-zA-Z]+ [^>]*?stroke-width=")([\d.]+)("[^>]*>)')
+
+
+def _ink(tag: str, inks: Collection[str]) -> bool:
+    """Whether an element's stroke is an ink line: in one of the ink colours, and not its own fill's colour, which
+    makes the stroke part of the shape (hair fattened by a stroke of its own colour)."""
+    stroke, fill = re.search(r'\bstroke="([^"]*)"', tag), re.search(r'\bfill="([^"]*)"', tag)
+    return stroke is not None and stroke[1] in inks and (fill is None or fill[1] != stroke[1])
+
+
+def even_lines(svg: Markup, k: float, inks: Collection[str]) -> Markup:
+    """A scene's ink lines as wide on the page at zoom k as at zoom 1: each ink stroke's width divided by k. An
+    outline with a fill stroked over it (a limb) keeps the fill's width, so the limb keeps its thickness, and only
+    the outline's edge round it narrows. Other strokes and fills are unchanged."""
+    if k == 1:
+        return svg
+    def one(m: re.Match[str]) -> str:
+        if m[1] is None:
+            return f"{m[6]}{float(m[7])/k:.2f}{m[8]}" if _ink(m[0], inks) else m[0]
+        if not _ink(m[0].split("</path>", 1)[0], inks):
+            return m[0]
+        out, fill = float(m[3]), float(m[5])
+        return f"{m[1]}{fill + (out - fill)/k:.2f}{m[4]}{m[5]}"
+    return _EVEN.sub(one, svg)
+
+
 def compose(panels: Sequence[Params], shots: Sequence[Params], border: str = "#F4F1EC",
             border_width: float = 3) -> Markup:
-    """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg}]"""
+    """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg, inks: line colours}]. A scene's
+    ink lines are evened out for the camera's zoom (`even_lines`); `inks` defaults to the ink colour alone."""
     clips, art, ink = [], [], []
     for i, (pn, sh) in enumerate(zip(panels, shots)):
         mp, tf = camera(pn, sh["cam"])
         clips.append(markup(t'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>'))
-        art.append(markup(t'<g clip-path="url(#cp{i})"><g transform="{tf}">{sh["scene"]}</g></g>'))
+        scene = even_lines(sh["scene"], sh["cam"][2], sh.get("inks", (INK,)))
+        art.append(markup(t'<g clip-path="url(#cp{i})"><g transform="{tf}">{scene}</g></g>'))
         if pn["border"]:
             art.append(P(poly(pn["poly"]), stroke=border, sw=border_width))
         ink.append(sh["ink"](mp, pn))

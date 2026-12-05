@@ -197,6 +197,8 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```
 
+The camera's zoom scales the drawing but not its ink: an ink line is as wide on the page in a close-up as in a wide shot. Ink is any stroke in the ink colour or a figure's `lc` (degraded, too). A limb keeps its thickness, and only its outline thins. Strokes in other colours zoom with the drawing, as fills do.
+
 `comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
 
 A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.

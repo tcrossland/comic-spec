@@ -453,7 +453,7 @@ def test_props_draw_as_on_main_at_degrade_zero():
 
 @pytest.mark.parametrize("seed", range(1, 21))
 def test_wobbly_line_keeps_every_outline_round_its_fill(seed):
-    from comicspec.figure import _PAIR
+    from comicspec.geometry import PAIR as _PAIR
     for pose in (dict(yaw=30), dict(yaw=-40, skirt=True, hold=("cigarette", "A")), dict(pocket="both")):
         pairs = re.findall(_PAIR, figure(line="wobbly", seed=seed, **pose))
         assert pairs and all(float(p[2]) > float(p[4]) for p in pairs)
@@ -3060,3 +3060,58 @@ def test_every_template_puts_its_values_in_content_or_quoted_attributes():
         _in_attribute(strings)   # raises for a value inside a tag but outside quotes
         before_tag = strings[0].split("<")[0]
         assert '="' not in before_tag and "='" not in before_tag, f"{where} starts inside a tag"
+
+
+# Even line weights: an ink line keeps its width on the page whatever the camera's zoom
+
+def _zoomed(fig, background="cafe", zoom=2):
+    """The stroked elements of the same scene in two panels, at zoom 1 and at `zoom`, as (tag, stroke, fill, width,
+    d) in drawing order, one list per panel."""
+    spec = {"page": {"width": 1000, "tiers": [{"h": 300, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 250, k], "background": background, "figures": [fig]} for k in (1, zoom)]}
+    root = ET.fromstring(to_svg(spec))
+    ns = "{http://www.w3.org/2000/svg}"
+    panels = [g for g in root.iter(f"{ns}g") if g.get("clip-path")]
+    assert len(panels) == 2
+    return [[(e.tag.removeprefix(ns), e.get("stroke"), e.get("fill"), float(e.get("stroke-width")), e.get("d"))
+             for e in g.iter() if e.get("stroke-width") is not None] for g in panels]
+
+
+@pytest.mark.parametrize("extra", [{}, {"lc": "#123456"}, {"degrade": .5}])
+def test_an_ink_line_keeps_its_width_on_the_page_when_the_camera_zooms(extra):
+    near, far = _zoomed({"x": 310, "y": 330, "shoes": "#ABCDEF", **extra})
+    shoes = [(a[3], b[3]) for a, b in zip(near, far) if a[0] == "ellipse" and a[2] == "#ABCDEF"]
+    assert len(shoes) == 2
+    assert all(b == pytest.approx(a/2, abs=.01) for a, b in shoes)
+
+
+def test_a_limb_keeps_its_thickness_and_only_its_edge_thins():
+    near, far = _zoomed({"x": 310, "y": 330, "top": "#ABCDEF"})
+    pairs = [(near[i-1][3], near[i][3], far[i-1][3], far[i][3]) for i in range(1, len(near))
+             if near[i][1] == "#ABCDEF" and near[i][4] == near[i-1][4]]   # an arm's fill over its outline
+    assert len(pairs) == 2
+    for out1, fill1, out2, fill2 in pairs:
+        assert fill2 == fill1
+        assert (out2 - fill2)*2 == pytest.approx(out1 - fill1, abs=.02)   # the edge on the page, at zoom 2 and 1
+
+
+@pytest.mark.parametrize("zoom", [2, .8])
+def test_a_coloured_stroke_keeps_its_width_when_the_camera_zooms(zoom):
+    near, far = _zoomed({"x": 310, "y": 330}, zoom=zoom)
+    assert len(near) == len(far)
+    coloured = [(a, b) for a, b in zip(near, far) if a[1] != "#1E1A16"]   # the café's and the figure's own colours
+    assert len(coloured) >= 8 and all(a[3] == b[3] for a, b in coloured)
+
+
+def test_a_stroke_in_its_own_fill_colour_is_part_of_the_shape_not_a_line():
+    # ink-coloured hair: its outline stroke fattens the shape, so it keeps its width
+    near, far = _zoomed({"x": 310, "y": 330, "hair": "#1E1A16", "fringe": True})
+    own = [(a, b) for a, b in zip(near, far) if a[1] == a[2] == "#1E1A16"]
+    assert own and all(a[3] == b[3] for a, b in own)
+
+
+def test_at_zoom_one_nothing_changes():
+    from comicspec.layout import even_lines
+    from comicspec.geometry import INK
+    svg = figure(x=310, y=330, lc="#123456")
+    assert even_lines(svg, 1, {INK, "#123456"}) == svg

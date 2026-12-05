@@ -8,7 +8,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
-from .figure import figure, head_outline, held, mouth
+from .figure import degraded_lc, figure, head_outline, held, mouth
 from .held import phone_hand
 from .layout import layout, compose, anchor, camera
 from .language import LANGUAGES, checked as languages, guess
@@ -16,7 +16,7 @@ from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import Markup, Params, Point, degrade_id, degrade_defs, markup
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -116,6 +116,15 @@ def _voice(poses: Mapping[str | None, Params], who: str) -> Point:
 def _degraded(svg: Markup, d: float) -> Markup:
     """`degrade` on a background or prop: blur and wash it out through the page's degrade filter."""
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
+
+
+def _inks(poses: Iterable[Params]) -> set[str]:
+    """A panel's ink colours: the ink, each figure's line colour, and the softer one a degraded figure draws in."""
+    out = {INK}
+    for pose in poses:
+        lc, d = pose.get("lc", INK), pose.get("degrade", 0)
+        out |= {lc, degraded_lc(lc, d)} if d else {lc}
+    return out
 
 
 def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
@@ -389,7 +398,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
                 lettered = letter(*bs)
             return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink))
+        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink, inks=_inks(poses.values())))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 
