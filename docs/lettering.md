@@ -18,6 +18,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - Italics also for thoughts, transmitted voices, whispers and non-words like *uh*.
 - The crossbar I belongs only to the pronoun "I" and acronyms. (Not implemented: needs a lettering font with a contextual alternate.)
 - Avoid hyphenating to fit a balloon.
+- ✓ Break a line where the reading pauses, not where the width runs out: `\n` in a line's text forces a break (`"...Wow.\n¡La hostia!"`).
 
 ## Balloons
 - ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and at least 4 px short of the speaker's head (a cephalopod's mantle), so the tip never touches it. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.

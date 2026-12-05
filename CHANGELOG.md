@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `awning: false` leaves the café background's awning off.
+- A newline (`\n`) in a balloon's or caption's text forces a line break.
 
 ### Fixed
 
