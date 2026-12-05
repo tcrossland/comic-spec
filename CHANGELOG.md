@@ -20,7 +20,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - Claudia's mark has lashes, a bow and rounder corners.
 - Every shared character says which languages they speak, and Claudia's lines are chat by default.
-- Alba, Lucía, Núria, Priya and Valeria are drawn with `shape: feminine`, and Tom with `shape: masculine`.
+- Alba, Nuria, Priya and Valeria are drawn with `shape: feminine`, Lucía with `shape: hourglass`, and Tom with `shape: masculine`.
 
 ## [0.4.0] - 2026-12-05
 
