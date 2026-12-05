@@ -1,10 +1,10 @@
 - [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, libm ulp flips, head() draw order, lint geometry, SVG regex and halo pairs, YAML nan/inf, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
-- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, balloons, BIP-39 claims
+- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, film names, BIP-39 claims
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, new values, byte-identical refactors, README skeleton, lists on the site
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
-- [comicspec face checks](comicspec-face-checks.md) — face keys and moods: blank/cutout-back leaks, profile mouths, gaze overflow, ceph marks, mood paths skipping _pose
+- [comicspec face checks](comicspec-face-checks.md) — face keys and moods: blank/cutout-back leaks, profile mouths, gaze overflow, ceph marks, mood paths, sheet framing by mood
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
 - [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, second views, prop mutation runs, stage headers, backlog line on ship
 - [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
