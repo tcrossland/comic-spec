@@ -16,10 +16,10 @@ import random
 lazy from collections.abc import Sequence
 lazy from typing import Any
 
-from .thinking import ring, thinking_checked
 from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
+from .thinking import ring, thinking_checked
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how

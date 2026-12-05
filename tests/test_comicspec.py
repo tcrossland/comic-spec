@@ -3892,6 +3892,11 @@ def test_stars_swell_in_turn():
     swells = re.findall(r'<animateTransform attributeName="transform" type="scale" values="([^"]+)"', back + front)
     assert len(swells) == 6 and 'stroke="#D97757"' in front
     assert all(max(map(float, v.split(";"))) == 1.35 for v in swells)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    for path in root.iter("path"):   # the swell replaces the star's own scale, its first value; nothing scales it twice
+        swell = path.find("animateTransform")
+        assert path.get("transform") == f"scale({swell.get('values').split(';')[0]})"
+    assert not any(g.get("transform", "").startswith("scale(") for g in root.iter("g"))
 
 
 def test_a_person_thinks_in_a_ring_behind_and_over_the_head():

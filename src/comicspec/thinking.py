@@ -90,11 +90,12 @@ def frames(t: dict[str, Any], r: float, yaw: float, nod: float = 0) -> list[list
     return out
 
 
-def _star(size: float, colour: str, inner: Markup = "") -> Markup:
-    """An eight-armed asterisk `size` across from its centre to each tip, `inner` (its animation) inside it."""
+def _star(size: float, colour: str, scale: float, inner: Markup = "") -> Markup:
+    """An eight-armed asterisk `size` across from its centre to each tip, drawn at `scale`, with `inner` (its swell)
+    inside it: the swell replaces that scale while it runs, rather than multiplying it."""
     d = " ".join(f"M{f(size*math.cos(a))} {f(size*math.sin(a))} L{f(-size*math.cos(a))} {f(-size*math.sin(a))}"
                  for a in (k*math.pi/4 for k in range(4)))
-    return E("path", inner, d=d, fill="none", stroke=colour, stroke_width=f(size*.42), stroke_linecap="round")
+    return E("path", inner, d=d, transform=f"scale({scale:.2f})", fill="none", stroke=colour, stroke_width=f(size*.42), stroke_linecap="round")
 
 
 def ring(t: dict[str, Any], r: float, yaw: float, nod: float = 0) -> tuple[Markup, Markup]:
@@ -122,9 +123,9 @@ def ring(t: dict[str, Any], r: float, yaw: float, nod: float = 0) -> tuple[Marku
                 grow = ";".join(f"{s:.2f}" for *_, s in fr)
                 swell = markup(t'<animateTransform attributeName="transform" type="scale" values="{grow}" dur="{dur}" '
                                t'repeatCount="{turns}" calcMode="discrete"/>')
-                star = _star(t["size"]*(1 + .15*d0), t["colour"], swell)
+                star = _star(t["size"]*(1 + .15*d0), t["colour"], s0, swell)
                 sides[front].append(markup(t'<g transform="translate({f(x0)} {f(y0)})" opacity="{seen[0]:.2f}">'
-                                           t'<g transform="scale({s0:.2f})">{star}</g>{show}</g>'))
+                                           t'{star}{show}</g>'))
                 continue
             go = (anim("cx", [f(x) for x, *_ in fr], "linear") + anim("cy", [f(y) for _, y, *_ in fr], "linear")
                   if moving else "")
