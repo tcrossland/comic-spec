@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.7.0
-- [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: 21 of 88 figure entries for people set both `armA` and `armB` by hand, and the near-arm rule is what failed in Raccord panel 3.
 - [ ] Foundry: a `foundry` background with a pool of molten metal glowing orange, and a `molten` surface prop for a panel's `over:`, so a figure drawn behind it sinks to any depth; no real company's plant or livery — feat — value: M, effort: M — why now: Retirada in `docs/roadmap.md` ends on a hand sinking into molten metal, and no background or prop draws one.
 
 ### 0.8.0

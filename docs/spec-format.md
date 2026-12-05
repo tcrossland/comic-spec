@@ -37,7 +37,7 @@ Panels are numbered left to right, tier by tier, and `panels:` below must list e
 
 ## cast
 
-Named base poses. Each panel's figures start from a cast entry and override any key.
+Base looks. Each panel's figures start from a cast entry and override any key.
 
 A cast entry can pull a character's look from a file with `from:`, so the same character looks the same in every strip. The entry's own keys override the file's:
 
@@ -75,6 +75,7 @@ cast:
 | `hold` | `[object, hand]` or `[object, hand, turn]`, a list of them, or `null` | objects: `mug`, `tea` (a bigger mug, of tea with milk), `coffee` (a small cup of black coffee), `matcha` (a bowl of it), `glass`, `cigarette`, `rollup` (hand-rolled), `phone`, `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack`. Hands: `A`, `B`, `both` (the object drawn between the two hands; pose the arms to meet it) or `back` (a `backpack` worn on the back, its straps showing from the front). `hold: [[keys, B], [phone, A]]` holds two things. Cigarettes, wands and magnifiers point the way the figure faces; keys, handbags and backpacks hang from the hand in front of the legs, whichever hand holds them. A phone is held upright with its screen lit, in hand `A` or `B` only, one phone per figure. A third value turns the object that many degrees about the hand, from -180 to 180: positive tips its top the way the figure faces, so `[mug, A, 38]` tips a mug forward. Steam and smoke still rise straight up, a drink turned 90° or more shows no steam, and `tea`, `coffee` and `matcha` turned 20° or more spill from the lower edge of the rim. A phone takes no turn, and nor do `keys`, a `handbag` or a `backpack`, which hang straight down. Any other object, hand or turn is an error, and so is a hand that is also in a `pocket` |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
+| `pose` | `point`, `wave`, `shrug`, `arms-crossed`, `facepalm`, `hands-on-hips` | sets the arms and hands at once, picking the near or far arm from `yaw`: see [Poses](#poses) |
 | `hands`, `handA`, `handB` | `open`, `point`, `fist`, `hold`, `thumbs-up`, `round` | the shape of both hands, or of one. `handA` or `handB` wins over `hands`. Unset, a hand that holds something takes `hold` and any other `open`. Each shape turns along the forearm with its thumb on the side it should be, pointing the way the figure faces, or in towards the body when the figure faces the reader. A `thumbs-up` points up whatever the forearm's angle, its knuckles the way the figure faces, or, when it faces the reader, outwards on its own shoulder's side. `round` is a plain circle, the hand every figure had before 0.7.0. A hand in a `pocket` draws no shape, so `handA` or `handB` on it is an error; `hands` still sets the other. `degrade` softens a shape back towards the circle |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
@@ -96,6 +97,29 @@ figures:
 ```
 
 A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn or lean, so its moods can't set `hyaw` or `lean`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+
+### Poses
+
+A pose is named arms: `pose: wave` sets `armA`, `armB`, `handA`, `handB` and `pocket` together, choosing the arm by the figure's `yaw` so that a raised hand never crosses the face.
+
+| Pose | What it draws |
+|---|---|
+| `point` | the near arm held straight out the way the figure faces, its hand pointing |
+| `wave` | the far hand raised beside the head |
+| `shrug` | both forearms held out to the sides, palms open |
+| `arms-crossed` | each forearm across the body, hands in fists; side on, both forearms forward |
+| `facepalm` | the near hand over the face |
+| `hands-on-hips` | both hands on the hips (`pocket: both`), so the figure can't hold anything |
+
+The near arm is `A` facing right (yaw above 0) and `B` facing left. Facing the reader, and within a few degrees of it, the near arm is `B`, on the reader's right, so `point` points right and `wave` raises the hand on the reader's left. A cardboard cutout is posed at the yaw it is drawn at: facing the reader for `cutout: back`, side on for `edge`.
+
+```yaml
+figures:
+  - {who: ren, yaw: 40, pose: wave}
+  - {who: lucia, yaw: -50, pose: point, armA: [20, 10]}   # armA, given beside the pose, wins
+```
+
+A pose goes over its cast entry's `armA`, `armB`, `handA`, `handB` and `pocket`, and those keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA` or `pocket`, while a cast entry's `pose:` keeps the cast entry's own. A pose leaves a hand's shape alone where `hands` is set anywhere (`hands: round` stays round), where the hand is in a pocket, and where it holds something, which keeps the `hold` shape: `pose: point` with a phone in the near hand holds the phone out. An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
 
 ### How a cast member speaks
 
