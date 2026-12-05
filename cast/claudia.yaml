@@ -1,6 +1,8 @@
 # Claudia: an AI assistant, very intelligent and competent. Her blunders come in the same calm, confident chat
 # balloon as everything else, so the reader has to catch them: never flag one with sweat, a wobble or a
 # "thinking" pause. Answers in whichever language she is spoken to in.
+speaks: [en, es, ca, hi]   # whichever language she's spoken to in, so never flagged
+balloon: {kind: chat}   # her lines are screen text
 kind: ai
 mark: "#FF69B4"   # hot pink; any colour works here, or per panel with `mark:`. The mark's shape stays her own
 lashes: true      # two lashes at each eye's outer corner

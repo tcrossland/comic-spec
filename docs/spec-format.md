@@ -75,6 +75,22 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### How a cast member speaks
+
+Any cast entry, a person, an AI or a cephalopod, can say which languages it speaks and how its balloons look by default. These keys belong in a cast file, so each character carries them into every strip:
+
+```yaml
+speaks: [ca, es, en]             # or one code: speaks: es
+balloon: {kind: chat, size: 12}  # defaults for every balloon with this speaker
+```
+
+| key | values | notes |
+|---|---|---|
+| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code is an error |
+| `balloon` | `{kind, size}` | the `kind` and `size` a balloon with this `speaker` takes when it doesn't set its own. Any other key is an error |
+
+A balloon whose `speaker` is a figure's `id` takes the defaults of that figure's cast entry.
+
 ### AI cast members
 
 A cast entry with `kind: ai` is an AI assistant, drawn as a small mark on a device's screen or floating in the ether instead of as a body. Its balloons' tails aim at the mark.
@@ -172,6 +188,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
       # font: comic          # this balloon only
+      # lang: en             # the line's language, when the lint's guess is wrong
   captions:
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```

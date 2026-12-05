@@ -9,11 +9,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
 - `window: {title, theme}` on a laptop close-up draws the chat inside a desktop app window with a title bar, light or dark.
 - A `tablet` device for AI cast members.
+- `speaks` on a cast member lists the languages it speaks, and the lint warns about a line in any other; `lang:` on a balloon corrects the lint's guess.
+- `balloon: {kind, size}` on a cast member sets the defaults for its balloons.
 - `lashes`, `bow` and `corner` on an AI cast member change how its mark is drawn.
 
 ### Changed
 
 - Claudia's mark has lashes, a bow and rounder corners.
+- Every shared character says which languages they speak, and Claudia's lines are chat by default.
 
 ## [0.4.0] - 2026-12-05
 

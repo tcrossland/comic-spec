@@ -5,6 +5,7 @@
 from .ai import DEVICES, STATES
 from .cephalopod import bounds, face_at
 from .figure import DEF, grounded
+from .spec import NOT_DRAWN
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
 TURNAROUND = (-90, -45, 0, 45, 90, 180)
@@ -36,7 +37,7 @@ def card_of(look):
 
 def _standing(look, **over):
     """The figure as a cast entry, standing on the ground at the scene's centre."""
-    base = {k: v for k, v in look.items() if k != "card"}
+    base = {k: v for k, v in look.items() if k not in NOT_DRAWN}
     return {**base, "x": X, "ground": base.get("ground", GROUND), **over}
 
 
@@ -80,7 +81,7 @@ def _ai_cam(pose, panel_w, panel_h, fill=.8):
 
 def _ai_sheet(title, look, card):
     """An AI's sheet: a card, then its four states in the ether, then each device it can appear on."""
-    base = {k: v for k, v in look.items() if k != "card"}
+    base = {k: v for k, v in look.items() if k not in NOT_DRAWN}
     hero = {**base, "x": X, "device": "laptop", "state": "answering", **(card.get("pose") or {})}
     hero.setdefault("y", 250 if hero["device"] == "ether" else GROUND)
     states = [{**base, "x": X, "y": 250, "device": "ether", "state": st} for st in STATES]

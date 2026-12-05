@@ -1,4 +1,5 @@
 # Ren: switches between Spanish and English mid-line. Fancies Valeria. Fancies Claudia too, and secretly wishes she were a physical robot, an android. Ren's look; strips set position and pose.
+speaks: [es, en]
 style: spiky
 hair: "#22201E"
 top: "#3E7A6E"

@@ -40,5 +40,6 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle and side-on face. A speaker's tail stops short of their own head by itself, so on the speaker's head this means the balloon sits too near it: move the balloon away. On anyone else's head, aim the tail elsewhere. An off-panel tail ends on the border, and an AI has no head.
 - ✓ A tail that crosses another balloon, which draws over it and hides it.
 - ✓ A balloon that runs over its panel's border, or whose outline comes within 4 px of the border's inner edge (of the panel's edge, for a borderless panel): a tangent.
+- ✓ A line in a language its speaker doesn't speak, by the speaker's `speaks` in the cast. The language is a guess from common short words in English, Spanish and Catalan, and from the script for Hindi. A line of fewer than three words, or one that mixes languages evenly, gets no guess and no warning. When the guess is wrong, set `lang:` on the balloon. Lines with no speaker, speakers with no `speaks`, and chat lines a person types aren't checked.
 
 It doesn't yet check tangents with the art, SFX or captions.

@@ -22,6 +22,7 @@ LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
 CHAT = ("Atkinson Hyperlegible Next", 0.48)
+BALLOON_KINDS = ("normal", "small", "burst", "dashed", "chat")
 
 def wrap(text, maxc):
     words, lines, cur = text.split(), [], ""

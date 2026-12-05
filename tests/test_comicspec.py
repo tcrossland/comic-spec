@@ -2224,3 +2224,135 @@ def test_a_window_title_loads_the_chat_font_without_chat_lines():
 def test_a_window_refuses_what_it_cannot_draw(screen, message):
     with pytest.raises(ValueError, match=message):
         _screen_svg(screen)
+
+
+# --- voice defaults and the language lint ---
+
+from comicspec import language  # noqa: E402
+from comicspec.spec import lint as spec_lint, resolve_voices  # noqa: E402
+
+VOICE_SPEC = """page: {width: 600, tiers: [{h: 400, panels: [{w: 1}]}]}
+cast:
+  ana: {x: 300, y: 330, speaks: %s}
+  claudia: {kind: ai, x: 450, y: 200, speaks: [en, es], balloon: {kind: chat, size: 12}}
+panels:
+  - camera: [310, 230, 1]
+    figures: %s
+    balloons: %s
+"""
+
+
+def _voice(speaks="es", figures="[{who: ana}]", balloons="[]"):
+    return yaml.safe_load(VOICE_SPEC % (speaks, figures, balloons))
+
+
+@pytest.mark.parametrize("text, lang", [
+    ("Le he pedido a la IA que lo haga más de cómic.", "es"),
+    ("Y así hasta el original.", "es"),
+    ("I think we've finally found our style.", "en"),
+    ("RSA. BROKEN. *BEFORE* MY TEA.", "en"),
+    ("Avui no tinc temps per a això, però demà sí.", "ca"),
+    ("Els servidors són molt calents i l'aire no es mou.", "ca"),
+    ("यह डेटा कहाँ से आया?", "hi"),
+])
+def test_the_language_guess_reads_a_clear_line(text, lang):
+    assert language.guess(text) == lang
+
+
+@pytest.mark.parametrize("text", [
+    "Muy thorough.",                                   # too short to call
+    "I think que the update es muy bueno.",            # mixed, no clear majority
+    "Comic *Neue*. Open source, inspirada en Comic Sans.",
+    "404.",
+])
+def test_the_language_guess_declines_a_short_or_mixed_line(text):
+    assert language.guess(text) is None
+
+
+def test_a_speakers_balloon_defaults_fill_what_the_balloon_leaves_out():
+    spec = _voice(figures="[{who: claudia, id: c2}]",
+                  balloons='[{text: "Hola.", at: [.5, .2], speaker: c2}, {text: "Hi.", at: [.5, .5], speaker: c2, size: 16}]')
+    a, b = resolve_voices(spec)["panels"][0]["balloons"]
+    assert (a["kind"], a["size"]) == ("chat", 12) and (b["kind"], b["size"]) == ("chat", 16)
+    assert resolve_voices(resolve_voices(spec)) == resolve_voices(spec)   # idempotent
+
+
+def test_a_speaker_with_defaults_draws_chat_without_saying_so():
+    spec = _voice(figures="[{who: claudia}]", balloons='[{text: "Hello there.", at: [.5, .2], speaker: claudia}]')
+    svg = to_svg(spec)
+    assert "Hello there." in svg and "HELLO" not in svg   # chat keeps sentence case
+    assert "Atkinson" in svg   # the chat font is loaded for a defaulted chat balloon
+
+
+def test_speaks_and_balloon_reach_no_drawer():
+    to_svg(_voice(speaks="[en, es]", figures="[{who: ana}, {who: claudia}]"))   # no "has no speaks" error
+
+
+def test_a_sheet_ignores_speaks_and_balloon():
+    from comicspec.sheet import sheet_spec
+    to_svg(sheet_spec("ana", {"speaks": "es", "balloon": {"size": 13}}))
+    to_svg(sheet_spec("claudia", {"kind": "ai", "speaks": ["en"], "balloon": {"kind": "chat"}}))
+
+
+def test_a_screen_panel_takes_an_ai_with_speaks():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)).replace(
+        '{kind: ai, mark: "#4F7FD9"}', '{kind: ai, mark: "#4F7FD9", speaks: [en], balloon: {kind: chat}}'))
+    assert "Of course." in to_svg(spec)
+
+
+@pytest.mark.parametrize("cast, message", [
+    ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
+    ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
+    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
+    ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
+    ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
+])
+def test_bad_voice_defaults_are_refused(cast, message):
+    spec = yaml.safe_load(VOICE_SPEC.replace("{x: 300, y: 330, speaks: %s}", cast) % ("[{who: ana}]", "[]"))
+    with pytest.raises(ValueError, match=re.escape(message)):
+        to_svg(spec)
+
+
+def test_a_balloons_lang_must_be_a_language_code():
+    spec = _voice(balloons='[{text: "Hola, ¿qué tal estás hoy?", at: [.5, .2], speaker: ana, lang: spanish}]')
+    with pytest.raises(ValueError, match="lang: 'spanish' is not a language code"):
+        to_svg(spec)
+
+
+def _language_lint(spec):
+    return [m for m in spec_lint(spec) if "reads as" in m]
+
+
+def test_the_lint_flags_a_line_in_a_language_the_speaker_doesnt_speak():
+    spec = _voice(balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}]')
+    [msg] = _language_lint(spec)
+    assert msg.startswith('panel 1, "I think we have finally…"') and "English (en)" in msg and "ana speaks es" in msg
+
+
+@pytest.mark.parametrize("speaks, balloon", [
+    ("[es, en]", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}'),
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana, lang: es}'),   # lang overrides
+    ("es", '{text: "Tienes razón, es lo que hay.", at: [.5, .2], speaker: ana}'),
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2]}'),                            # no speaker
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana, kind: chat}'),  # typed
+])
+def test_the_lint_passes_a_line_the_speaker_can_say(speaks, balloon):
+    assert _language_lint(_voice(speaks, balloons=f"[{balloon}]")) == []
+
+
+def test_the_lint_skips_a_speaker_with_no_speaks():
+    spec = _voice(balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}]')
+    del spec["cast"]["ana"]["speaks"]
+    assert _language_lint(spec) == []
+
+
+def test_the_lint_finds_an_ids_cast_entry():
+    spec = _voice(figures="[{who: ana, id: a2}]",
+                  balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: a2}]')
+    assert len(_language_lint(spec)) == 1
+
+
+def test_every_shared_cast_file_says_what_it_speaks():
+    for p in sorted(Path("cast").glob("*.yaml")):
+        speaks = yaml.safe_load(p.read_text())["speaks"]
+        assert set([speaks] if isinstance(speaks, str) else speaks) <= set(language.LANGUAGES), p
