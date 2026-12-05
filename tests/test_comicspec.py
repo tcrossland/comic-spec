@@ -553,6 +553,8 @@ def test_aviators_are_dark_lenses_over_the_eyes_with_a_brow_bar(yaw):
     # each lens is drawn after its own eye, so it hides it: the last eye comes before the last lens
     assert aviators.index("#2A1E18") < aviators.index(AVIATOR_LENS)
     assert aviators.rindex("#2A1E18") < aviators.rindex(AVIATOR_LENS)
+    frame = figure(yaw=yaw, hyaw=yaw, glasses=True).count('stroke-width="1.4"')   # bridge and temple, if in view
+    assert aviators.count('stroke-width="1.4"') == frame + (1 if frame else 0)  # plus the brow bar
 
 
 def test_a_cephalopod_wears_aviators_too():
@@ -676,10 +678,11 @@ def test_a_hook_hangs_from_the_middle_of_its_rail_to_its_drop():
     from comicspec.market import hook
     svg = hook(x1=500, x2=600, y=150, drop=20)
     assert 'M500.0 150.0 H600.0' in svg
-    hook_path = re.findall(r'd="(M550.0 [^"]+)"', svg)
+    hook_path = re.findall(r'd="(M545.0 [^"]+)"', svg)   # the shank is one radius left of the middle...
     assert hook_path and "V165.0" in hook_path[0]   # down to the lower curl, which ends at y + drop - its radius
-    short = re.findall(r'd="(M550.0 [^"]+)"', hook(x1=500, x2=600, y=150, drop=8))[0]
-    assert short.startswith("M550.0 148.0") and "V156.0" in short   # a short drop curls tighter: radius drop/4
+    assert hook_path[0].endswith("a5.0 5.0 0 1 1 10.0 0")   # ...so the lower curl bottoms out at (550, 170)
+    short = re.findall(r'd="(M548.0 [^"]+)"', hook(x1=500, x2=600, y=150, drop=8))[0]
+    assert short.startswith("M548.0 148.0") and "V156.0" in short   # a short drop curls tighter: radius drop/4
 
 
 def test_a_hook_is_a_prop_a_spec_can_name():
@@ -4077,6 +4080,18 @@ def test_a_rorschach_pattern_mirrors_its_blots_inside_the_mantle(species, seed):
     assert all(math.hypot((x - cx)/rx, (y - cy)/ry) <= .89 for b in blots for x, y in b)
 
 
+@pytest.mark.parametrize("species", ["octopus", "squid", "cuttlefish"])
+@pytest.mark.parametrize("yaw", [0, 45, 90, -60, 180])
+def test_a_rorschach_pattern_stays_inside_the_drawn_mantle(species, yaw):
+    import re
+    from comicspec.cephalopod import rorschach, _mantle
+    from comicspec.geometry import inside
+    body = re.search(r'd="(M[^"]+)Z"', _mantle(species, yaw, "#D66A4E", INK)[1])[1]   # the outline as drawn
+    outline = [(float(a), float(b)) for a, b in re.findall(r'(-?[\d.]+) (-?[\d.]+)', body)]
+    for seed in range(1, 9):
+        assert all(inside(pt, outline) for b in _blots(rorschach(species, yaw, "#D66A4E", seed, .3)) for pt in b)
+
+
 def test_a_rorschach_pattern_re_forms_with_the_seed_and_is_faint():
     from comicspec.cephalopod import cephalopod
     one, two = cephalopod(pattern="rorschach", seed=1), cephalopod(pattern="rorschach", seed=2)
@@ -4787,7 +4802,10 @@ def test_the_framed_sitter_stays_inside_the_print(glasses):
 @pytest.mark.parametrize("key, bad, says", [
     ("x", float("nan"), "x must be a number"), ("y", float("inf"), "y must be a number"), ("x", True, "x must be a number"),
     ("y", None, "y must be a number"), ("x", "10", "x must be a number"),
-    ("w", 0, "w must be a number above 0"), ("h", -5, "h must be a number above 0"), ("w", float("nan"), "w must be a number above 0"),
+    ("w", 0, "w must be a number from 1 to 10000"), ("h", -5, "h must be a number from 1 to 10000"),
+    ("w", float("nan"), "w must be a number from 1 to 10000"), ("w", 1e-200, "w must be a number from 1 to 10000"),
+    ("h", 1e300, "h must be a number from 1 to 10000"), ("x", 1e300, "x must be a number from -10000 to 10000"),
+    ("y", -1e6, "y must be a number from -10000 to 10000"),
     ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
     ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
     ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),

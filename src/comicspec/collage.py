@@ -118,9 +118,11 @@ def collage(seed: int = 1, palette: list[str] | None = None, base: str = "#E9DFC
     return _collage((LEFT, TOP, RIGHT, BOTTOM), rng, _palette("collage", palette), _hex("collage", "base", base), letters)
 
 
-def _number(name: str, key: str, v: object, positive: bool = False) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or (positive and v <= 0):
-        raise ValueError(f"{name}: {key} must be a number{' above 0' if positive else ''}, not {v!r}")
+def _number(name: str, key: str, v: object, lo: float, hi: float) -> float:
+    """A number from lo to hi. The range keeps the print's box wide enough to scale its collage by: a huge x
+    loses the box's width to rounding, and a tiny w leaves it none."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
+        raise ValueError(f"{name}: {key} must be a number from {lo:g} to {hi:g}, not {v!r}")
     return float(v)
 
 
@@ -239,8 +241,8 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
            mount: str = "#F7F5F0", sitter: bool = True, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
     """A framed print hung on a wall, centred on (x, y), w by h overall: a wooden frame, a white mount, and a
     small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light."""
-    x, y = _number("framed", "x", x), _number("framed", "y", y)
-    w, h = _number("framed", "w", w, positive=True), _number("framed", "h", h, positive=True)
+    x, y = _number("framed", "x", x, -10000, 10000), _number("framed", "y", y, -10000, 10000)
+    w, h = _number("framed", "w", w, 1, 10000), _number("framed", "h", h, 1, 10000)
     rng = random.Random(_seed("framed", seed))
     frame, mount = _hex("framed", "frame", frame), _hex("framed", "mount", mount)
     if not isinstance(sitter, bool):

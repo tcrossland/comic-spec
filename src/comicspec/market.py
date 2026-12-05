@@ -304,7 +304,7 @@ def hams(x1: float = 330, x2: float = 610, y: float = 80, n: int = 4) -> Markup:
 
 def hook(x1: float = 330, x2: float = 610, y: float = 80, drop: float = 18) -> Markup:
     """A rail at `y` from x1 to x2, as the hams hang from, with one S-hook at its middle reaching `drop` below it:
-    hang a cephalopod or anything else from the hook's tip at ((x1 + x2)/2, y + drop)."""
+    hang a cephalopod or anything else from the bottom of its lower curl, at ((x1 + x2)/2, y + drop)."""
     for key, v in (("x1", x1), ("x2", x2), ("y", y), ("drop", drop)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
             raise ValueError(f"hook: {key} must be a number, not {v!r}")
@@ -314,7 +314,7 @@ def hook(x1: float = 330, x2: float = 610, y: float = 80, drop: float = 18) -> M
         raise ValueError(f"hook: drop must be above 0 and at most 100, not {drop!r}")
     cx, r = (x1 + x2)/2, min(5, drop/4)
     return (P(f"M{f(x1)} {f(y)} H{f(x2)}", stroke="#5A4630", sw=4)
-            + P(f"M{f(cx)} {f(y - r)} a{f(r)} {f(r)} 0 1 1 0 {f(2*r)} V{f(y + drop - r)} a{f(r)} {f(r)} 0 1 1 {f(2*r)} 0",
+            + P(f"M{f(cx - r)} {f(y - r)} a{f(r)} {f(r)} 0 1 1 0 {f(2*r)} V{f(y + drop - r)} a{f(r)} {f(r)} 0 1 1 {f(2*r)} 0",
                 stroke="#6E6E6E", sw=2.2))
 
 
