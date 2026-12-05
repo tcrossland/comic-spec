@@ -11,11 +11,23 @@ from .geometry import E, P, f, poly
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
+TEA, STEAM = "#C69A6B", "#B8B8B8"   # tea with milk
 
 
 def mug(x, y, d, lc, mark):
     return (P(f"M{f(x-7)} {f(y-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6)
             + P(f"M{f(x+7)} {f(y-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6))
+
+
+def tea(x, y, d, lc, mark):
+    """A big mug of tea with milk: half as large again as `mug`, the tea showing at the rim, a wisp of steam
+    rising from it, and no label."""
+    steam = "".join(P(f"M{f(x + dx)} {f(y - 30)} q-4 -6 0 {f(-h/2)} q4 -6 0 {f(-h/2)}", stroke=STEAM, sw=1.4,
+                      opacity=".7") for dx, h in ((-4, 22), (4, 16)))
+    return (P(f"M{f(x-12)} {f(y-24)} h24 l-3 27 h-18Z", fill="#fff", stroke=lc, sw=1.8)
+            + P(f"M{f(x+12)} {f(y-18)} q10 0 8.5 9 q-1.5 5 -10 5", stroke=lc, sw=1.8)
+            + E("ellipse", cx=f(x), cy=f(y-24), rx=12, ry=3.5, fill=TEA, stroke=lc, stroke_width=1.4)
+            + steam)
 
 
 def glass(x, y, d, lc, mark):
@@ -144,7 +156,7 @@ def worn_backpack(chest, sY, cY, sw_, ww, lc):
     return bag, straps
 
 
-HELD = dict(mug=mug, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+HELD = dict(mug=mug, tea=tea, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
             laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
             backpack=backpack)
 WORN = dict(backpack=worn_backpack)
