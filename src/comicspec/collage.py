@@ -5,7 +5,7 @@ import math
 import random
 lazy from collections.abc import Sequence
 
-from .geometry import HEX, INK, Markup, E, P, f, markup, poly
+from .geometry import HEX, INK, Markup, E, P, f, markup, poly, wave, fringe
 
 LEFT, TOP, RIGHT, BOTTOM = -400, -200, 1020, 700   # wide enough for very wide panels
 PALETTE = ("#E24A32", "#3C9AD6", "#F4D84A", "#E0A23A", "#8A8682", "#F2EBDD", "#C23B6A")
@@ -132,10 +132,10 @@ PRINT_PALETTE = ("#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#D8402E", "#5FA8D8
 PRINT_BASE = "#ADA08F"
 
 
-def _sitter(box: Box) -> Markup:
+def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
     """A pop-art sitter filling `box`, after a Renaissance portrait (public domain): a three-quarter bust, long
-    dark hair parted in the middle under a veil, a gathered neckline and folded hands, the skin posterised in
-    three flat tones. The remix's aviators and cigar are drawn our own way."""
+    dark wavy hair parted in the middle, a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in
+    three flat tones. The remix's aviators and cigar are drawn our own way. Without `glasses`, her eyes are a cartoon figure's, with an `iris` of that colour."""
     x0, y0, x1, y1 = box
     bw, bh, cx = x1 - x0, y1 - y0, (x0 + x1)/2
     k = bw/200   # line widths scale with the print
@@ -158,8 +158,19 @@ def _sitter(box: Box) -> Markup:
         return E("ellipse", cx=f(cx + u*bw), cy=f(y0 + v*bh), rx=f(ru*bw), ry=f(rv*bh), fill=fill,
                  stroke=INK if sw else "none", stroke_width=f(sw*k) if sw else 0)
 
-    hair_back = P(d("M -.21 .32 Q -.2 .14 .01 .14 Q .22 .14 .23 .32 L .28 .7 Q .3 .78 .34 .8 L -.34 .84 "
-                    "Q -.29 .78 -.28 .7 Z"), fill=HAIR, stroke=INK, sw=k)
+    def pt(u: float, v: float) -> tuple[float, float]:
+        return cx + u*bw, y0 + v*bh
+
+    def waves(u0: float, v0: float, u1: float, v1: float, n: int, amp: float = .012) -> str:
+        return wave(pt(u0, v0), pt(u1, v1), n, amp*bw)
+
+    # her hair falls in soft waves from the cheeks to the shoulders, under a veil
+    hair_back = P(d("M -.21 .32 Q -.2 .14 .01 .14 Q .22 .14 .23 .32") + " " + waves(.23, .32, .3, .8, 6)
+                  + " " + d("L -.33 .84") + " " + waves(-.33, .84, -.21, .32, 6) + "Z", fill=HAIR, stroke=INK, sw=k)
+    strands = P(" ".join(f"M{f(pt(u0, v0)[0])} {f(pt(u0, v0)[1])} {waves(u0, v0, u1, v1, n, .01)}"
+                         for u0, v0, u1, v1, n in ((-.2, .4, -.27, .8, 5), (-.24, .5, -.31, .82, 4),
+                                                   (.21, .4, .27, .78, 5), (.25, .5, .3, .78, 4))),
+                stroke="#4A3426", sw=round(1.1*k, 2))
     dress = P(d("M -.42 1 Q -.42 .86 -.31 .8 Q -.16 .74 .01 .74 Q .19 .72 .34 .76 Q .46 .8 .5 .9 L .5 1 Z"),
               fill=DRESS, stroke=INK, sw=k)
     chest = (P(d("M -.21 .8 Q -.1 .71 .01 .71 Q .13 .7 .23 .78 Q .02 .9 -.21 .8 Z"), fill=SKIN, stroke=INK, sw=.8*k)
@@ -178,10 +189,12 @@ def _sitter(box: Box) -> Markup:
     face = (ell(-.005, .4, .155, .215, SKIN, 1)
             + P(d("M .06 .2 Q .16 .25 .15 .42 Q .13 .57 .03 .612 Q .11 .5 .11 .4 Q .11 .28 .06 .2 Z"), fill=SKIN_MID,
                 stroke="none", sw=0))
-    hair_front = (P(d("M -.01 .17 Q -.17 .17 -.19 .35 Q -.2 .5 -.22 .68 L -.155 .66 Q -.16 .5 -.155 .4 "
-                      "Q -.16 .2 -.01 .19 Z"), fill=HAIR, stroke=INK, sw=.8*k)
-                  + P(d("M .02 .17 Q .18 .17 .2 .35 Q .21 .5 .23 .68 L .16 .66 Q .165 .5 .155 .4 Q .17 .2 .02 .19 Z"),
-                      fill=HAIR, stroke=INK, sw=.8*k))
+    hair_front = (P(d("M -.01 .17 Q -.17 .17 -.19 .35") + " " + waves(-.19, .35, -.22, .68, 4) + " "
+                    + d("L -.155 .66 Q -.16 .5 -.155 .4 Q -.16 .2 -.01 .19 Z"), fill=HAIR, stroke=INK, sw=.8*k)
+                  + P(d("M .02 .17 Q .18 .17 .2 .35") + " " + waves(.2, .35, .23, .68, 4, -.012) + " "
+                      + d("L .16 .66 Q .165 .5 .155 .4 Q .17 .2 .02 .19 Z"), fill=HAIR, stroke=INK, sw=.8*k))
+    bangs, cuts = fringe(pt(-.158, .27), pt(.005, .165), pt(.163, .27), 9)   # a fringe cut straight across
+    bangs_svg = P(bangs, fill=HAIR, stroke=INK, sw=.8*k) + P(cuts, stroke="#4A3426", sw=round(1.1*k, 2))
     veil = P(d("M -.195 .4 Q -.185 .165 .01 .165 Q .205 .165 .215 .4"), stroke="#6A5646", sw=round(.8*k, 2), opacity=".7")
     parting = P(d("M .005 .14 L .005 .185"), stroke="#6A5040", sw=round(1.2*k, 2))
     nose = (P(d("M -.005 .45 Q .025 .49 .01 .505"), stroke=INK, sw=round(.9*k, 2))
@@ -196,6 +209,16 @@ def _sitter(box: Box) -> Markup:
     shades = (lens(-.07, -1) + lens(.07, 1)
               + P(d("M -.015 .36 L .015 .36 M -.015 .385 Q .0 .375 .015 .385 M -.135 .355 L -.155 .365 "
                     "M .135 .355 L .155 .365"), stroke=RIM, sw=round(1.1*k, 2)))
+    def eye(u: float) -> Markup:
+        """A cartoon figure's open eye, as `figure.face` draws one, on the posterised face: a dark eyeball, a low
+        iris, a catchlight and a lash, sized to her head as a figure's eye is to its own."""
+        ex, ey, rx, ry = cx + u*bw, y0 + .405*bh, .03*bw, .043*bw
+        return (E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
+                + E("ellipse", cx=f(ex), cy=f(ey + ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=iris)
+                + E("circle", cx=f(ex - rx*.35), cy=f(ey - ry*.4), r=f(max(.4, .22*rx)), fill="#fff")
+                + P(f"M{f(ex - rx*1.35)} {f(ey - ry*.55)} Q{f(ex)} {f(ey - ry*1.35)} {f(ex + rx*1.35)} {f(ey - ry*.7)}",
+                    stroke=INK, sw=round(1.3*k, 2)))
+    eyes = shades if glasses else eye(-.07) + eye(.065)
     tip = (-.14, .6)
     cigar = (P(d(f"M -.01 .56 L {tip[0]} {tip[1]}"), stroke=INK, sw=round(.036*bw, 2))
              + P(d(f"M -.01 .56 L {tip[0]} {tip[1]}"), stroke=CIGAR, sw=round(.026*bw, 2))
@@ -208,12 +231,12 @@ def _sitter(box: Box) -> Markup:
              + P(d("M .3 .975 Q .33 .91 .44 .915 Q .49 .93 .49 .96 L .49 .985 Q .4 .99 .3 .975 Z"), fill=SKIN, stroke=INK,
                  sw=.8*k)
              + P(d("M .39 .93 L .47 .935 M .38 .95 L .47 .955 M .37 .97 L .46 .972"), stroke=SKIN_MID, sw=round(.8*k, 2)))
-    return (hair_back + dress + chest + neck + drape + neckline + face + hair_front + veil + parting + nose
-            + mouth + shades + cigar + hands)
+    return (hair_back + strands + dress + chest + neck + drape + neckline + face + hair_front + bangs_svg + veil + parting + nose
+            + mouth + eyes + cigar + hands)
 
 
 def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed: int = 1, frame: str = "#D6B47C",
-           mount: str = "#F7F5F0", sitter: bool = True) -> Markup:
+           mount: str = "#F7F5F0", sitter: bool = True, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
     """A framed print hung on a wall, centred on (x, y), w by h overall: a wooden frame, a white mount, and a
     small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light."""
     x, y = _number("framed", "x", x), _number("framed", "y", y)
@@ -222,6 +245,9 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
     frame, mount = _hex("framed", "frame", frame), _hex("framed", "mount", mount)
     if not isinstance(sitter, bool):
         raise ValueError(f"framed: sitter must be true or false, not {sitter!r}")
+    if not isinstance(glasses, bool):
+        raise ValueError(f"framed: glasses must be true or false, not {glasses!r}")
+    iris = _hex("framed", "iris", iris)
     x0, y0, x1, y1 = x - w/2, y - h/2, x + w/2, y + h/2
     fw = max(2, .025*min(w, h))
     box = (x0 + .13*w, y0 + .17*h, x1 - .14*w, y1 - .25*h)
@@ -229,7 +255,7 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
            + E("rect", x=f(x0 + fw), y=f(y0 + fw), width=f(w - 2*fw), height=f(h - 2*fw), fill=mount, stroke=INK,
                stroke_width=1)
            + _collage(box, rng, PRINT_PALETTE, PRINT_BASE, True, (box[2] - box[0])/400, drip=.85)
-           + (_sitter(box) if sitter else "")
+           + (_sitter(box, glasses, iris) if sitter else "")
            + E("rect", x=f(box[0]), y=f(box[1]), width=f(box[2] - box[0]), height=f(box[3] - box[1]), fill="none",
                stroke=INK, stroke_width=.6)
            + P(poly([(x0 + fw, y0 + fw + .22*h), (x0 + fw + .2*w, y0 + fw), (x0 + fw + .28*w, y0 + fw),

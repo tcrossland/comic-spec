@@ -93,6 +93,33 @@ def poly(pts: Sequence[Point]) -> str:
     return "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
 
 
+def wave(a: Point, b: Point, n: int, amp: float) -> str:
+    """Path commands for a wavy line from a to b, for a path already at a: n half-waves, each a quadratic curve
+    bulging `amp` to one side of the straight line, alternating sides; a negative amp starts on the other side.
+    Hair, a hem, water: any edge that ripples. With amp 0 the line is straight."""
+    (ax, ay), (bx, by) = a, b
+    length = math.hypot(bx - ax, by - ay) or 1
+    nx, ny = (by - ay)/length, -(bx - ax)/length   # a unit normal to the line
+    out = []
+    for i in range(n):
+        t0, t1, side = i/n, (i + 1)/n, -1 if i % 2 == 0 else 1
+        mx, my = ax + (bx - ax)*(t0 + t1)/2, ay + (by - ay)*(t0 + t1)/2
+        out.append(f"Q{f(mx + side*2*amp*nx)} {f(my + side*2*amp*ny)} {f(ax + (bx - ax)*t1)} {f(ay + (by - ay)*t1)}")
+    return " ".join(out)
+
+
+def fringe(left: Point, apex: Point, right: Point, n: int) -> tuple[str, str]:
+    """A fringe cut straight across: the path of its shape, the hairline curving from `left` up to `apex` and
+    down to `right`, closed by the straight cut back to `left` (left and right lie on the cut); and the path of
+    n strand lines rising from the cut, evenly spaced, each 45% of the way from the cut to the apex's height."""
+    (lx, ly), (ax, ay), (rx, ry) = left, apex, right
+    shape = f"M{f(lx)} {f(ly)} Q{f(lx)} {f(ay)} {f(ax)} {f(ay)} Q{f(rx)} {f(ay)} {f(rx)} {f(ry)}Z"
+    strands = " ".join(f"M{f(lx + (rx - lx)*(i + 1)/(n + 1))} {f(ly + (ry - ly)*(i + 1)/(n + 1))} "
+                       f"L{f(lx + (rx - lx)*(i + 1)/(n + 1))} {f(ly + (ry - ly)*(i + 1)/(n + 1) - .45*(ly - ay))}"
+                       for i in range(n))
+    return shape, strands
+
+
 def hull(pts: Sequence[Point]) -> list[Point]:
     """Convex hull (monotone chain)."""
     pts = sorted(set((round(x, 2), round(y, 2)) for x, y in pts))

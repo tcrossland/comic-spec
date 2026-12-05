@@ -4720,10 +4720,65 @@ def test_a_framed_print_holds_a_collage_and_a_sitter_inside_its_frame():
             assert 225 - .05 <= x <= 375 + .05 and 100 - .05 <= y <= 300 + .05
 
 
-def test_the_framed_sitter_stays_inside_the_print():
+def _wave_points(path):
+    """The control and end points of a wave's Q commands, in order."""
+    nums = [float(v) for v in re.findall(r'-?[\d.]+', path)]
+    return list(zip(nums[::2], nums[1::2]))
+
+
+def test_a_wave_runs_from_a_to_b_in_n_half_waves_that_alternate_sides():
+    from comicspec.geometry import wave
+    path = wave((0, 0), (0, 100), 4, 5)
+    assert path.count("Q") == 4
+    pts = _wave_points(path)
+    ends, controls = pts[1::2], pts[0::2]
+    assert ends == [(0, 25), (0, 50), (0, 75), (0, 100)]          # it ends at b, in even steps
+    assert [x for x, _ in controls] == [-10, 10, -10, 10]          # bulging amp (control 2 amp out), side to side
+    assert [y for _, y in controls] == [12.5, 37.5, 62.5, 87.5]
+    assert [x for x, _ in _wave_points(wave((0, 0), (0, 100), 4, -5))[0::2]] == [10, -10, 10, -10]
+
+
+def test_a_flat_wave_is_a_straight_line():
+    from comicspec.geometry import wave
+    pts = _wave_points(wave((10, 20), (110, 70), 3, 0))
+    assert all(abs((y - 20) - (x - 10)/2) < .06 for x, y in pts)   # every point on the line from a to b
+
+
+def test_a_fringe_is_cut_straight_across_with_strands_rising_from_the_cut():
+    from comicspec.geometry import fringe
+    shape, strands = fringe((0, 30), (50, 0), (100, 30), 4)
+    assert shape.startswith("M0.0 30.0") and shape.endswith("100.0 30.0Z")   # closed by the straight cut
+    assert "Q0.0 0.0 50.0 0.0" in shape and "Q100.0 0.0" in shape             # the hairline rises to the apex
+    lines = re.findall(r"M(-?[\d.]+) (-?[\d.]+) L(-?[\d.]+) (-?[\d.]+)", strands)
+    assert [float(x) for x, *_ in lines] == [20, 40, 60, 80]                 # evenly spaced along the cut
+    assert all(float(y0) == 30 and float(x1) == float(x0) and float(y1) == 30 - .45*30 for x0, y0, x1, y1 in lines)
+    assert fringe((0, 30), (50, 0), (100, 30), 0)[1] == ""
+
+
+def test_a_framed_sitter_has_wavy_hair_and_a_straight_fringe():
+    from comicspec.collage import _sitter, HAIR
+    hair = [e.get("d") for tag, e in _marks(_sitter((0, 0, 100, 110))) if e.get("fill") == HAIR]
+    assert len(hair) == 4
+    assert sum(d.count("Q") >= 7 for d in hair) == 3                       # back and both front locks ripple
+    cut = [d for d in hair if d.count("Q") == 2]                            # the fringe: a hairline, then the cut
+    assert len(cut) == 1 and re.match(r"M[\d.]+ ([\d.]+) .* [\d.]+ \1Z$", cut[0])   # level across
+
+
+def test_a_framed_sitter_without_glasses_shows_her_eyes():
+    from comicspec.collage import framed, HAIR, LENS, GLINT
+    bare = framed(x=300, y=200, w=150, h=200, seed=4, glasses=False)
+    assert HAIR in bare and LENS not in bare and GLINT not in bare
+    assert bare.count('fill="#6B4A2E"') == 2                # two irises, a cartoon figure's
+    assert 'fill="#6B4A2E"' not in framed(x=300, y=200, w=150, h=200, seed=4)
+    assert framed(seed=4, glasses=False, iris="#3A2418").count('fill="#3A2418"') == 2
+    assert framed(seed=4, glasses=False, sitter=False) == framed(seed=4, sitter=False)
+
+
+@pytest.mark.parametrize("glasses", [True, False])
+def test_the_framed_sitter_stays_inside_the_print(glasses):
     from comicspec.collage import _sitter
     box = (244.5, 134, 354, 250)                            # the print's box in a 150 by 200 frame at (300, 200)
-    for tag, e in _marks(_sitter(box)):
+    for tag, e in _marks(_sitter(box, glasses)):
         assert not re.search(r"[a-z]", e.get("d") or "")
         for x, y in _mark_points(tag, e):
             assert box[0] - .05 <= x <= box[2] + .05 and box[1] - .05 <= y <= box[3] + .05, (tag, x, y)
@@ -4736,6 +4791,12 @@ def test_the_framed_sitter_stays_inside_the_print():
     ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
     ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
     ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),
+    ("glasses", None, "glasses must be true or false"), ("glasses", "no", "glasses must be true or false"),
+    ("glasses", 1, "glasses must be true or false"), ("glasses", float("nan"), "glasses must be true or false"),
+    ("glasses", float("inf"), "glasses must be true or false"),
+    ("iris", None, "iris must be a hex colour"), ("iris", "brown", "iris must be a hex colour"),
+    ("iris", 3, "iris must be a hex colour"), ("iris", True, "iris must be a hex colour"),
+    ("iris", float("nan"), "iris must be a hex colour"),
 ])
 def test_a_framed_print_refuses_a_value_it_cannot_use(key, bad, says):
     from comicspec.collage import framed
