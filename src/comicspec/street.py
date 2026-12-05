@@ -15,6 +15,7 @@ FACINGS = ("right", "left")
 WINDOWS = ("whole", "broken")
 LOADS = ("none", "bicycle")
 PARTS = ("whole", "inside", "body")
+TAILGATES = ("closed", "open")
 
 # the fronts: Bath stone, then the painted ones the terraces are known for
 FRONTS = ("#E6DABF", "#8FA9D6", "#EFC66B", "#E6DABF", "#A7C79A", "#B9A7D8", "#E79C94", "#F1EDE4")
@@ -322,9 +323,26 @@ def _broken(win: Sequence[tuple[float, float]]) -> Markup:
 
 
 
-def _body(color: str, window: str, lights: bool) -> Markup:
+def _tailgate(color: str) -> Markup:
+    """The tailgate swung open, seen edge on: a slab hinged at the back of the roof, tilted up behind the car on a
+    gas strut, and the dark opening it leaves at the back of the body."""
+    hx, hy, length, rise, thick = -234, -200, 136, math.radians(22), 14
+    ux, uy = -math.cos(rise), -math.sin(rise)
+    nx, ny = uy, -ux   # across the slab, towards its underside
+    ex, ey = hx + length*ux, hy + length*uy
+    slab = [(hx, hy), (ex, ey), (ex + thick*nx, ey + thick*ny), (hx + thick*nx, hy + thick*ny)]
+    glass = [(hx + 18*ux + 3*nx, hy + 18*uy + 3*ny), (hx + 80*ux + 3*nx, hy + 80*uy + 3*ny),
+             (hx + 80*ux + 9*nx, hy + 80*uy + 9*ny), (hx + 18*ux + 9*nx, hy + 18*uy + 9*ny)]
+    opening = P("M-262 -186 L-278 -146 L-282 -108 L-284 -72 L-270 -72 L-268 -108 L-264 -146 L-250 -186Z",
+                fill="#141619", sw=1.4)
+    strut = P(f"M-266 -132 L{f(hx + 70*ux + thick*nx)} {f(hy + 70*uy + thick*ny)}", stroke="#6E737A", sw=2.4)
+    return (opening + strut + P(poly(slab), fill=color, sw=2.2) + P(poly(glass), fill="#3A4048", sw=1.2)
+            + P(f"M{f(ex + 2*nx)} {f(ey + 2*ny)} l{f(10*nx)} {f(10*ny)}", stroke="#8A2A22", sw=4))
+
+
+def _body(color: str, window: str, lights: bool, tailgate: str = "closed") -> Markup:
     """The car's body with its windows cut out of it, glass over them, the cladding, door lines, mirror, lights,
-    roof rails and wheels."""
+    roof rails and wheels, and the tailgate if it is open."""
     wins = (FRONT_WIN, REAR_WIN, BACK_WIN)
     holes = " ".join(poly(w) for w in wins)
     body = P(_silhouette() + " " + holes, fill=color, sw=2.4, fill_rule="evenodd")
@@ -359,30 +377,33 @@ def _body(color: str, window: str, lights: bool) -> Markup:
                      + E("circle", cx=cx, cy=-R_WHEEL, r=6, fill="#6E737A", stroke=INK, stroke_width=1.2)
                      for cx in WHEELS)
     broken = _broken(REAR_WIN) if window == "broken" else ""
+    gate = _tailgate(color) if tailgate == "open" else ""
     return (beam + wheels + body + glass + glint + pillars + sill + arches + bumpers + doors + handles + rails + mirror
-            + head + tail + broken)
+            + head + tail + broken + gate)
 
 
 def car(x: float = 310, y: float = GROUND, facing: str = "right", color: str = "#A7ACB2", window: str = "whole",
         load: str = "none", blanket: bool = False, lights: bool = False, part: str = "whole", s: float = 1,
-        bike: str = "#2F7DBE") -> Markup:
+        bike: str = "#2F7DBE", tailgate: str = "closed") -> Markup:
     """An estate car seen side on, on a raised cross-country stance with roof rails and black cladding over its
     wheel arches, centred on x with its wheels on the ground at `y`, its front the way it faces, `s` its scale.
     `window: broken` smashes the rear door's window, shards on the ground below it. `load: bicycle` puts a bicycle
     (of colour `bike`) in the back, seen through the rear windows; `blanket` covers it, or lies over the folded
-    seats when there's no load. `lights` lights the head and tail lights. `part: inside` draws only what is seen
+    seats when there's no load. `lights` lights the head and tail lights. `tailgate: open` swings the tailgate up
+    behind the roof. `part: inside` draws only what is seen
     through the windows and `part: body` only the body, so a figure put between them, in a panel's `under` and
     `over`, sits in the car."""
     x, y = _number("car", "x", x, -10000, 10000), _number("car", "y", y, -10000, 10000)
     k = _number("car", "s", s, .05, 10)
     d = _facing("car", facing)
     color, bike = _hex("car", "color", color), _hex("car", "bike", bike)
-    for key, v, allowed in (("window", window, WINDOWS), ("load", load, LOADS), ("part", part, PARTS)):
+    for key, v, allowed in (("window", window, WINDOWS), ("load", load, LOADS), ("part", part, PARTS),
+                                ("tailgate", tailgate, TAILGATES)):
         if not isinstance(v, str) or v not in allowed:
             raise ValueError(f"car: {key} must be one of {', '.join(allowed)}, not {v!r}")
     for key, flag in (("blanket", blanket), ("lights", lights)):
         if not isinstance(flag, bool):
             raise ValueError(f"car: {key} must be true or false, not {flag!r}")
     inside = _interior(load, blanket, bike) if part != "body" else ""
-    body = _body(color, window, lights) if part != "inside" else ""
+    body = _body(color, window, lights, tailgate) if part != "inside" else ""
     return _placed(inside + body, x, y, d, k*SIZE)

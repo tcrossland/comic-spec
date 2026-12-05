@@ -6513,6 +6513,15 @@ def test_a_cars_lights_go_on():
     assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
 
 
+def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_out():
+    shut, open_ = car(), car(tailgate="open")
+    assert open_.startswith(shut[:-4]) and len(open_) > len(shut)   # the same car with the tailgate drawn last
+    assert car(tailgate="closed") == shut
+    assert car(part="inside", tailgate="open") == car(part="inside")
+    ys = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", open_[len(shut) - 4:])[1::2]]
+    assert min(ys) < -230   # the slab tilts up above the roof (-198)
+
+
 @pytest.mark.parametrize("kw, msg", [
     *[({key: bad}, f"{key} must be a number from") for key in ("x", "y", "s")
       for bad in (float("nan"), float("inf"), True, None, "1")],
@@ -6526,6 +6535,8 @@ def test_a_cars_lights_go_on():
     ({"load": "dog"}, "load must be one of none, bicycle, not 'dog'"),
     ({"load": None}, "load must be one of none, bicycle, not None"),
     ({"part": "roof"}, "part must be one of whole, inside, body, not 'roof'"),
+    *[({"tailgate": bad}, f"tailgate must be one of closed, open, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, None, "up")],
     ({"blanket": "yes"}, "blanket must be true or false, not 'yes'"),
     ({"lights": None}, "lights must be true or false, not None"),
     ({"lights": float("nan")}, "lights must be true or false, not nan"),
@@ -6588,3 +6599,4 @@ def test_cursing_is_a_mood_any_figure_takes_but_no_sheet_draws():
     assert pose["mouth"] == "grawlix" and pose["marks"] == ["flush"] and pose["brows"] == "angry"
     assert "cursing" in MORE_MOODS and "cursing" not in MOODS and "cursing" not in mood_names("ana")
     assert _pose({"ana": {}}, {"who": "ana", "mood": "cursing", "mouth": "open"})["mouth"] == "open"
+

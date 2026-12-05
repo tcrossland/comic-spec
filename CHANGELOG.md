@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Held tools: `hold: [pencil, A]`, and `brush`, `ruler` and `balloon`, a blank speech balloon the lint doesn't read.
 - `hands: frame`: half a viewfinder, so two hands frame a shot.
 - A `street` background: a terrace of Victorian townhouses, some fronts painted in colour, seen across the road or down it (`view: along`), by day or `night`.
-- A `car` prop, an estate seen side on that can carry a bicycle under a blanket, and a `bicycle` prop; `part: inside` and `body` seat a figure in the car.
+- A `car` prop, an estate seen side on that can carry a bicycle under a blanket and open its tailgate, and a `bicycle` prop; `part: inside` and `body` seat a figure in the car.
 - `mouth: grawlix`, `marks: [flush]` and the `cursing` mood, for a figure swearing.
 
 ### Fixed
