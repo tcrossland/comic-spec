@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Changed
 
 - comicspec needs Python 3.15 or later (was 3.10).
+- When `comicspec render` or `comicspec sheet` stops on an error in one of several files, the error names the file.
 
 ## [0.5.1] - 2026-12-05
 

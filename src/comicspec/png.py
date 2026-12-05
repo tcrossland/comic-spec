@@ -36,7 +36,7 @@ def write_png(svg_text, dest, fonts_conf=None):
         raise PngError(f"PNG output needs rsvg-convert, which isn't on the PATH; {INSTALL}")
     with tempfile.TemporaryDirectory() as tmp:
         svg = Path(tmp) / "page.svg"
-        svg.write_text(svg_text, encoding="utf-8")
+        svg.write_text(svg_text)
         argv, env = rsvg_command(svg, Path(dest).resolve(), fonts_conf, os.environ)
         done = subprocess.run(argv, env=env, capture_output=True, text=True)
     if done.returncode:

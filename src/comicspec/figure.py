@@ -45,12 +45,13 @@ MOUTHS = ("smile", "open", "o", "flat", "frown")
 def expression_checked(p):
     """Refuse an `eyes`, `brows` or `mouth` the face doesn't draw: an unknown one would leave that feature blank.
     `eyes` may be one value or a [left, right] pair."""
-    eyes = p["eyes"]
-    if isinstance(eyes, (list, tuple)):
-        if len(eyes) != 2:
-            raise ValueError(f"eyes takes one value or a [left, right] pair, not {list(eyes)!r}")
-    else:
-        eyes = (eyes,)
+    match p["eyes"]:
+        case [left, right]:
+            eyes = (left, right)
+        case [*other]:
+            raise ValueError(f"eyes takes one value or a [left, right] pair, not {other!r}")
+        case one:
+            eyes = (one,)
     for key, known, values in (("eyes", EYES, eyes), ("brows", BROWS, (p["brows"],)), ("mouth", MOUTHS, (p["mouth"],))):
         for v in values:
             if not isinstance(v, str) or v not in known:
@@ -125,23 +126,24 @@ def face(p, H, nose=True, fringe=False):
         e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
         if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
         eye_at = len(feat)
-        if e == "dot":
-            feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
-        elif e == "open":
-            feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
-                + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
-                + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
-                + P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6))
-        elif e == "wide":
-            feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
-                + E("circle", cx=f(ex), cy=f(ey+1), r=f(max(1.2, 2*q)), fill=lc))
-        elif e == "happy":
-            feat.append(P(f"M{f(ex-rx*1.2)} {f(ey+3)} Q{f(ex)} {f(ey-7)} {f(ex+rx*1.2)} {f(ey+3)}", stroke=lc, sw=2.4))
-        elif e == "closed":
-            feat.append(P(f"M{f(ex-rx*1.2)} {f(ey)} Q{f(ex)} {f(ey+5)} {f(ex+rx*1.2)} {f(ey)}", stroke=lc, sw=2.4))
-        elif e == "narrow":
-            feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
-                + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
+        match e:
+            case "dot":
+                feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
+            case "open":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
+                    + E("ellipse", cx=f(ex), cy=f(ey+ry*.35), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"])
+                    + E("circle", cx=f(ex-rx*.35), cy=f(ey-ry*.4), r=f(max(1.1, 2.2*q)), fill="#fff")
+                    + P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6))
+            case "wide":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
+                    + E("circle", cx=f(ex), cy=f(ey+1), r=f(max(1.2, 2*q)), fill=lc))
+            case "happy":
+                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey+3)} Q{f(ex)} {f(ey-7)} {f(ex+rx*1.2)} {f(ey+3)}", stroke=lc, sw=2.4))
+            case "closed":
+                feat.append(P(f"M{f(ex-rx*1.2)} {f(ey)} Q{f(ex)} {f(ey+5)} {f(ex+rx*1.2)} {f(ey)}", stroke=lc, sw=2.4))
+            case "narrow":
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
+                    + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
         if not fringe:
             feat.append(_brow(p, k, q, ex))
@@ -158,11 +160,12 @@ def face(p, H, nose=True, fringe=False):
     my = .7*R
     m = p["mouth"]
     mouth_at = len(feat)
-    if m == "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
-    elif m == "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
-    elif m == "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
-    elif m == "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
-    elif m == "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
+    match m:
+        case "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
+        case "open": feat.append(P(f"M{f(mx-mw)} {f(my-2)} Q{f(mx)} {f(my+8)} {f(mx+mw)} {f(my-2)}Z", fill="#7A2F2F", stroke=lc, sw=1.5))
+        case "o": feat.append(E("ellipse", cx=f(mx), cy=f(my+1), rx=f(mw*.55), ry=3.6, fill="#7A2F2F", stroke=lc, stroke_width=1.4))
+        case "flat": feat.append(P(f"M{f(mx-mw*.8)} {f(my)} L{f(mx+mw*.8)} {f(my)}", stroke=lc, sw=1.7))
+        case "frown": feat.append(P(f"M{f(mx-mw)} {f(my+2)} Q{f(mx)} {f(my-3)} {f(mx+mw)} {f(my+2)}", stroke=lc, sw=1.7))
     feat[mouth_at:] = [fade("".join(feat[mouth_at:]), keep(.5, .95))]
     return "".join(feat)
 
@@ -222,18 +225,19 @@ def head(p):
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
     # pony / long hair behind or in front
-    if p["style"] == "pony":
-        tx = -R*.95*sn(H)
-        tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
-        (out_back if cs(H) > -.2 else out).append(tail)
-        # the tie sits on the back of the head: in view from near profile round to the back, hidden behind the
-        # head and the side hair when the figure faces the reader (it would otherwise land on the forehead)
-        tie = E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2)
-        (out if cs(H) < .2 else out_back).append(tie)
-    if p["style"] == "long":
-        bx = -.4*R*sn(H)
-        mass = P(f"M{f(bx-1.05*R)} {f(-.2*R)} Q{f(bx-1.25*R)} {f(1.6*R)} {f(bx-.85*R)} {f(2.3*R)} L{f(bx+.85*R)} {f(2.3*R)} Q{f(bx+1.25*R)} {f(1.6*R)} {f(bx+1.05*R)} {f(-.2*R)}Z", fill=hr, stroke=lc, sw=1.8)
-        (out_back if cs(H) > -.2 else out).append(mass)
+    match p["style"]:
+        case "pony":
+            tx = -R*.95*sn(H)
+            tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
+            (out_back if cs(H) > -.2 else out).append(tail)
+            # the tie sits on the back of the head: in view from near profile round to the back, hidden behind the
+            # head and the side hair when the figure faces the reader (it would otherwise land on the forehead)
+            tie = E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2)
+            (out if cs(H) < .2 else out_back).append(tie)
+        case "long":
+            bx = -.4*R*sn(H)
+            mass = P(f"M{f(bx-1.05*R)} {f(-.2*R)} Q{f(bx-1.25*R)} {f(1.6*R)} {f(bx-.85*R)} {f(2.3*R)} L{f(bx+.85*R)} {f(2.3*R)} Q{f(bx+1.25*R)} {f(1.6*R)} {f(bx+1.05*R)} {f(-.2*R)}Z", fill=hr, stroke=lc, sw=1.8)
+            (out_back if cs(H) > -.2 else out).append(mass)
     if p["sweat"]:
         sx = R*1.05*(-1 if sn(H) > 0 else 1)
         out.append(P(f"M{f(sx)} {f(-R*.5)} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4))
@@ -458,22 +462,23 @@ def figure(**kw):
     p = dict(DEF); p.update(shaped(kw))
     p = grounded(checked(p))
     Y, lc = p["yaw"], p["lc"]
-    if p["cutout"] == "edge":   # paper-thin profile
-        q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
-        inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
-        return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
-                f'<g transform="scale(.07 1)">{inner}</g>'
-                + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
-    if p["cutout"] == "back":   # flat cardboard back with a strut
-        card = "#C8A878"
-        q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
-                             blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
-        inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
-        return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
-                + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
-                + inner
-                + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
-                + "</g>")
+    match p["cutout"]:
+        case "edge":   # paper-thin profile
+            q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
+            inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
+            return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+                    f'<g transform="scale(.07 1)">{inner}</g>'
+                    + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
+        case "back":   # flat cardboard back with a strut
+            card = "#C8A878"
+            q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
+                                 blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
+            inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
+            return (f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
+                    + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
+                    + inner
+                    + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
+                    + "</g>")
     dg = p["degrade"]
     hs, hdx, htilt = drift(p)
     if dg:   # a copy of a copy: softer line colour, limbs drifting back to rest
@@ -562,10 +567,11 @@ def mouth(p):
     """approximate screen position of a figure's mouth (for aiming tails)."""
     q = dict(DEF); q.update(shaped(p))
     q = grounded(checked(q))
-    if q["cutout"] == "edge":
-        return (q["x"], q["y"] - 88 * q["s"])
-    if q["cutout"] == "back":
-        return (q["x"], q["y"] - 104 * q["s"])
+    match q["cutout"]:
+        case "edge":
+            return (q["x"], q["y"] - 88 * q["s"])
+        case "back":
+            return (q["x"], q["y"] - 104 * q["s"])
     H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
     s = q["s"]; chest = 3*sn(q["yaw"])
     hs, hdx, _ = drift(q)

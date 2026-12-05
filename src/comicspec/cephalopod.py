@@ -163,22 +163,24 @@ def _mantle(species, yaw, col, lc):
     """The mantle, standing on the arms' ring at (0, 0), with whatever is drawn behind it (fins, frill) first."""
     sY, cY = sn(yaw), cs(yaw)
     side = _face_side(species, yaw)
-    if species == "octopus":
-        ox = -6*sY   # the bulb leans away from where it looks
-        body = P(poly(hull(_ellipse(ox, -66, 40, 52) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
-        shine = E("ellipse", cx=f(ox - 16 + 8*sY), cy=-96, rx=7, ry=11, fill="#FFFFFF", opacity=".25")
-        return "", body + shine
-    if species == "squid":
-        fw = 46*max(.3, abs(cY))
-        fins = P(poly([(0, -178), (fw, -126), (0, -100), (-fw, -126)]), fill=shade(col), stroke=lc, sw=2)
-        body = P(poly(hull(_ellipse(0, -72, 26, 72) + [(-18, -2), (18, -2), (0, -160)] + side)), fill=col, stroke=lc, sw=2)
-        return fins, body
-    rx = 40 + 12*abs(sY)   # cuttlefish: a broad oval, longer side-on, inside a frilled fin
-    frill = [(rx*cs(t)*(1 + (6 + 2.5*sn(12*t))/rx), -46 + 40*sn(t)*(1 + (6 + 2.5*sn(12*t))/40)) for t in range(0, 360, 6)]
-    body = P(poly(hull(_ellipse(0, -46, rx, 40) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
-    stripes = "".join(P(f"M{f(x - 10*sY)} -80 Q{f(x - 10*sY + 3)} -72 {f(x - 10*sY)} -64", stroke=shade(col, .7), sw=2.4)
-                      for x in (-18, -6, 6, 18))
-    return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
+    match species:
+        case "octopus":
+            ox = -6*sY   # the bulb leans away from where it looks
+            body = P(poly(hull(_ellipse(ox, -66, 40, 52) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+            shine = E("ellipse", cx=f(ox - 16 + 8*sY), cy=-96, rx=7, ry=11, fill="#FFFFFF", opacity=".25")
+            return "", body + shine
+        case "squid":
+            fw = 46*max(.3, abs(cY))
+            fins = P(poly([(0, -178), (fw, -126), (0, -100), (-fw, -126)]), fill=shade(col), stroke=lc, sw=2)
+            body = P(poly(hull(_ellipse(0, -72, 26, 72) + [(-18, -2), (18, -2), (0, -160)] + side)), fill=col, stroke=lc, sw=2)
+            return fins, body
+        case _:   # cuttlefish: a broad oval, longer side-on, inside a frilled fin
+            rx = 40 + 12*abs(sY)
+            frill = [(rx*cs(t)*(1 + (6 + 2.5*sn(12*t))/rx), -46 + 40*sn(t)*(1 + (6 + 2.5*sn(12*t))/40)) for t in range(0, 360, 6)]
+            body = P(poly(hull(_ellipse(0, -46, rx, 40) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+            stripes = "".join(P(f"M{f(x - 10*sY)} -80 Q{f(x - 10*sY + 3)} -72 {f(x - 10*sY)} -64", stroke=shade(col, .7), sw=2.4)
+                              for x in (-18, -6, 6, 18))
+            return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
 
 
 def cephalopod(**kw):

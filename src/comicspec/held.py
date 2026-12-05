@@ -199,17 +199,24 @@ def entries(hold, arms=None):
     cephalopod passes its number of `arms`: its hands are then the arms' numbers, 1 to `arms`, each holding one
     thing, and a phone may go in any of them. `turn` is degrees from -180 to 180 (default 0); a phone stays
     upright, and anything hanging from the hand or worn on the back hangs straight down."""
-    if hold is None:
-        return ()
-    if not isinstance(hold, (list, tuple)):
-        raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {hold!r}")
-    one = len(hold) in (2, 3) and isinstance(hold[0], str)
-    items = [hold] if one else list(hold)
+    match hold:
+        case None:
+            return ()
+        case [str(), _] | [str(), _, _]:   # one item
+            items = [hold]
+        case [*items]:
+            pass
+        case _:
+            raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {hold!r}")
     out = []
     for it in items:
-        if not (isinstance(it, (list, tuple)) and len(it) in (2, 3) and isinstance(it[0], str)):
-            raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {it!r}")
-        obj, hand, turn = (*it, 0) if len(it) == 2 else it
+        match it:
+            case [str() as obj, hand]:
+                turn = 0
+            case [str() as obj, hand, turn]:
+                pass
+            case _:
+                raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {it!r}")
         if obj not in HELD:
             raise ValueError(f"hold: no object {obj!r}; use one of {', '.join(sorted(HELD))}")
         if isinstance(turn, bool) or not isinstance(turn, (int, float)) or not -180 <= turn <= 180:

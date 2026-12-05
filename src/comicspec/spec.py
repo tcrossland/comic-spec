@@ -28,7 +28,7 @@ BALLOON_DEFAULTS = ("kind", "size")
 
 
 def _read(p):
-    text = p.read_text(encoding="utf-8")
+    text = p.read_text()
     if p.suffix in (".yaml", ".yml"):
         return yaml.safe_load(text)
     return json.loads(text)

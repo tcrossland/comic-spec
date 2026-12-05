@@ -50,11 +50,15 @@ def camera(panel, cam):
 def anchor(panel, at):
     """at: [fx, fy] fractions of the panel bbox, or a corner name."""
     bx, by, bw, bh = panel["bbox"]
-    if isinstance(at, str):
-        fx = {"left": 0, "center": .5, "right": 1}[at.split("-")[1]]
-        fy = {"top": 0, "middle": .5, "bottom": 1}[at.split("-")[0]]
-        return bx + fx * bw, by + fy * bh
-    return bx + at[0] * bw, by + at[1] * bh
+    match at:
+        case str():
+            fx = {"left": 0, "center": .5, "right": 1}[at.split("-")[1]]
+            fy = {"top": 0, "middle": .5, "bottom": 1}[at.split("-")[0]]
+        case [fx, fy, *_]:
+            pass
+        case _:
+            raise ValueError(f"at takes a corner name such as top-left, or [x, y] fractions of the panel, not {at!r}")
+    return bx + fx * bw, by + fy * bh
 
 
 def compose(panels, shots, border="#F4F1EC", border_width=3):

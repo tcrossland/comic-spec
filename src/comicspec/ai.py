@@ -80,25 +80,27 @@ def spinner(colour, r=22, n=8):
 
 def _device(on, lc):
     """The device, with (0, 0) on the surface it stands on; the ether has none, only rings."""
-    if on == "phone":
-        return (E("rect", x=-17, y=-62, width=34, height=62, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
-                + E("rect", x=-14, y=-56, width=28, height=50, rx=2, fill=SCREEN))
-    if on == "tablet":
-        return (P("M-16 0 L16 0 L12 -6 L-12 -6Z", fill=KEYS, stroke=lc, sw=2)
-                + E("rect", x=-41, y=-110, width=82, height=104, rx=7, fill=BEZEL, stroke=lc, stroke_width=2)
-                + E("rect", x=TABLET_SCREEN[0], y=TABLET_SCREEN[1], width=TABLET_SCREEN[2],
-                    height=TABLET_SCREEN[3], rx=2, fill=SCREEN))
-    if on == "laptop":
-        return (E("rect", x=-60, y=-88, width=120, height=82, rx=5, fill=BEZEL, stroke=lc, stroke_width=2)
-                + E("rect", x=-54, y=-82, width=108, height=72, rx=2, fill=SCREEN)
-                + P("M-70 0 L70 0 L62 -7 L-62 -7Z", fill=KEYS, stroke=lc, sw=2))
-    if on == "monitor":
-        return (P("M-6 -36 L-6 -6 L6 -6 L6 -36Z", fill=KEYS, stroke=lc, sw=2)
-                + E("ellipse", cx=0, cy=-4, rx=30, ry=5, fill=KEYS, stroke=lc, stroke_width=2)
-                + E("rect", x=-76, y=-150, width=152, height=114, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
-                + E("rect", x=MONITOR_SCREEN[0], y=MONITOR_SCREEN[1], width=MONITOR_SCREEN[2],
-                    height=MONITOR_SCREEN[3], rx=2, fill=SCREEN))
-    return ""
+    match on:
+        case "phone":
+            return (E("rect", x=-17, y=-62, width=34, height=62, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
+                    + E("rect", x=-14, y=-56, width=28, height=50, rx=2, fill=SCREEN))
+        case "tablet":
+            return (P("M-16 0 L16 0 L12 -6 L-12 -6Z", fill=KEYS, stroke=lc, sw=2)
+                    + E("rect", x=-41, y=-110, width=82, height=104, rx=7, fill=BEZEL, stroke=lc, stroke_width=2)
+                    + E("rect", x=TABLET_SCREEN[0], y=TABLET_SCREEN[1], width=TABLET_SCREEN[2],
+                        height=TABLET_SCREEN[3], rx=2, fill=SCREEN))
+        case "laptop":
+            return (E("rect", x=-60, y=-88, width=120, height=82, rx=5, fill=BEZEL, stroke=lc, stroke_width=2)
+                    + E("rect", x=-54, y=-82, width=108, height=72, rx=2, fill=SCREEN)
+                    + P("M-70 0 L70 0 L62 -7 L-62 -7Z", fill=KEYS, stroke=lc, sw=2))
+        case "monitor":
+            return (P("M-6 -36 L-6 -6 L6 -6 L6 -36Z", fill=KEYS, stroke=lc, sw=2)
+                    + E("ellipse", cx=0, cy=-4, rx=30, ry=5, fill=KEYS, stroke=lc, stroke_width=2)
+                    + E("rect", x=-76, y=-150, width=152, height=114, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
+                    + E("rect", x=MONITOR_SCREEN[0], y=MONITOR_SCREEN[1], width=MONITOR_SCREEN[2],
+                        height=MONITOR_SCREEN[3], rx=2, fill=SCREEN))
+        case _:
+            return ""
 
 
 def ai_figure(**kw):

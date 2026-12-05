@@ -68,7 +68,7 @@ def test_there_are_examples_to_check():
 def test_example_is_current(example):
     src, command = source(example)
     assert src.is_file(), f"{example.relative_to(ROOT)} has no source: expected {src.relative_to(ROOT)}"
-    new, old = drawn(example), example.read_text(encoding="utf-8")
+    new, old = drawn(example), example.read_text()
     if not same_page(new, old):   # a whole page is too long for pytest's diff: say where it first differs
         at = next((i for i, (a, b) in enumerate(zip(new, old)) if a != b), min(len(new), len(old)))
         pytest.fail(f"{example.relative_to(ROOT)} is stale from character {at} ({old[at:at + 40]!r} is now "

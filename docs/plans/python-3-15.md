@@ -1,6 +1,6 @@
 # Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
 
-**Status:** in progress — Stage 3 of 6
+**Status:** in progress — Stage 4 of 6
 
 Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
 
@@ -27,13 +27,13 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - [x] Unpacking in comprehensions (PEP 798) for the two loops that flatten — files: `language.py`, `scripts/site_pages.py`
 - [x] `frozendict` (PEP 814) and `frozenset` for the module-level lookup tables and defaults, not `sheet.PAPER` (panel data, where `isinstance(..., dict)` applies); a test that each refuses assignment
 
-## Stage 3 — Match statements and encodings   [in progress]
-- [ ] If/elif chains that test one value against literals become `match`; chains testing different conditions stay
-- [ ] Spec values accepted in more than one shape are parsed with structural patterns (`case [str(name), int(hand)]`), one `case _:` for the error: `hold`, a cephalopod's arms, `eyes`, a balloon's `at`, a background, `speaks` (the user asked for pattern matching during stage 2)
-- [ ] A spec that fails to load or render gets an exception note (`add_note`, 3.11) naming its file, so a batch render says which spec broke
-- [ ] Drop the explicit `encoding="utf-8"` arguments: 3.15 reads and writes UTF-8 by default (PEP 686)
+## Stage 3 — Match statements and encodings   [done]
+- [x] If/elif chains that test one value against literals become `match`; chains testing different conditions stay
+- [x] Spec values accepted in more than one shape are parsed with structural patterns (`case [str(name), int(hand)]`), one `case _:` for the error: `hold`, a cephalopod's arms, `eyes`, a balloon's `at`, a background, `speaks` (the user asked for pattern matching during stage 2)
+- [x] A spec that fails to load or render gets an exception note (`add_note`, 3.11) naming its file, so a batch render says which spec broke
+- [x] Drop the explicit `encoding="utf-8"` arguments: 3.15 reads and writes UTF-8 by default (PEP 686)
 
-## Stage 4 — Markup with template strings   [todo]
+## Stage 4 — Markup with template strings   [in progress]
 - [ ] One renderer in `geometry.py` turns a `string.templatelib.Template` into markup, escaping each interpolation; `E` and the raw markup fragments use it, and the `html.escape` calls it makes redundant go
 - [ ] Test first: a colour holding `"` and a line holding `<b>&` come out escaped and the SVG parses
 - [ ] CHANGELOG Unreleased, Fixed: spec values with quotes or angle brackets are escaped
@@ -49,6 +49,8 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - `.venv/bin/pytest -q`; `.venv/bin/comicspec render specs/*.yaml -o out/`; examples re-rendered with CLAUDE.md's command and `git status examples/` clean; the strict site build where `scripts/` changes.
 
 ## Deviations
+- Stage 3: a cephalopod's arms keep their `isinstance` check: "a number but not a bool" needs a guard that repeats the old test, so a pattern adds nothing. `spec._background` keeps its `if`: any empty value means no background, which a pattern would have to spell out case by case.
+- Stage 3: `layout.anchor` now refuses an `at` that is neither a corner nor a point with a named `ValueError`; it used to fail with an `IndexError` or `KeyError`.
 
 ## Decisions
 - Wholesale scope (the user, in planning).

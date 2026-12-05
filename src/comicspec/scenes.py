@@ -246,16 +246,17 @@ def datacentre(view="inside", vault="none", miasma=0):
                stroke=INK, stroke_width=2))
     cx, cy = vx, pt(0, -.15, far)[1]
     r = F*.95/far
-    if vault == "none":
-        s.append("".join(P(f"M{f(cx - 22)} {f(cy - 30 + 8*i)} h44", stroke="#2A2E34", sw=2.4) for i in range(5)))
-    elif vault == "closed":
-        s.append(_vault_door(cx, cy, r))
-    else:
-        s.append(E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#15171B", stroke=INK, stroke_width=2.4)
-                 + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
-                           for i in range(3)))   # empty shelves
-        door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
-        s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
+    match vault:
+        case "none":
+            s.append("".join(P(f"M{f(cx - 22)} {f(cy - 30 + 8*i)} h44", stroke="#2A2E34", sw=2.4) for i in range(5)))
+        case "closed":
+            s.append(_vault_door(cx, cy, r))
+        case _:
+            s.append(E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#15171B", stroke=INK, stroke_width=2.4)
+                     + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
+                               for i in range(3)))   # empty shelves
+            door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
+            s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
     # the racks: each a face on the aisle, its servers in rows and their lights
     for side in (-1, 1):
         for n in range(racks):

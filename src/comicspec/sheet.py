@@ -159,10 +159,11 @@ def sheet_spec(name, look):
         raise ValueError(f"a cast file must be a mapping of keys, not {type(look).__name__}")
     card = card_of(look)
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
-    if look.get("kind") == "ai":
-        return _ai_sheet(title, look, card)
-    if look.get("kind") == "cephalopod":
-        return _ceph_sheet(title, look, card)
+    match look.get("kind"):
+        case "ai":
+            return _ai_sheet(title, look, card)
+        case "cephalopod":
+            return _ceph_sheet(title, look, card)
     hero = _standing(look, **{"yaw": 30, **(card.get("pose") or {})})   # a ¾ view unless the card says otherwise
     rest = _standing(look)
     card_text = _card_text(title, card)

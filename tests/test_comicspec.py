@@ -92,22 +92,22 @@ def test_cigarette_points_the_way_the_figure_faces():
 def _spec_with_cast(folder, cast):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "strip.yaml"
-    path.write_text(yaml.safe_dump({"cast": cast}), encoding="utf-8")
+    path.write_text(yaml.safe_dump({"cast": cast}))
     return path
 
 
 def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n")
     spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "x": 300}}))
     assert spec["cast"]["ana"] == {"style": "long", "hair": "#111", "x": 300}
 
 
 def test_nearest_cast_folder_wins(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("hair: public\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("hair: public\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
-    (tmp_path / "private" / "cast" / "ana.yaml").write_text("hair: private\n", encoding="utf-8")
+    (tmp_path / "private" / "cast" / "ana.yaml").write_text("hair: private\n")
     nested = load(_spec_with_cast(tmp_path / "private" / "specs", {"ana": {"from": "ana"}}))
     outer = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana"}}))
     assert nested["cast"]["ana"]["hair"] == "private"
@@ -116,7 +116,7 @@ def test_nearest_cast_folder_wins(tmp_path):
 
 def test_nested_spec_still_finds_outer_characters(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n", encoding="utf-8")
+    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
     spec = load(_spec_with_cast(tmp_path / "private" / "specs", {"tom": {"from": "tom"}}))
     assert spec["cast"]["tom"] == {"style": "short"}
@@ -275,7 +275,7 @@ def test_office_and_desk_render():
 
 
 # ---------------- degrade ----------------
-GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").read_text(encoding="utf-8"))
+GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").read_text())
 
 
 def _tupled(pose):
@@ -551,7 +551,7 @@ def test_every_font_the_pages_load_is_vendored_with_its_licence():
     for fam, files in vendored.items():
         for name in files:
             assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
-        assert (fonts / fam / "OFL.txt").read_text(encoding="utf-8").startswith("Copyright"), f"no licence for {fam}"
+        assert (fonts / fam / "OFL.txt").read_text().startswith("Copyright"), f"no licence for {fam}"
 
 
 def _comic_spec(page_font=None, panel_font=None, balloon_font=None):
@@ -690,19 +690,19 @@ def test_a_card_block_does_not_change_a_strip_that_uses_the_cast_file(tmp_path):
     spec = ("page: {width: 400, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
             "cast: {ana: {from: ana, x: 310, y: 330}}\n"
             "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
-    (tmp_path / "strip.yaml").write_text(spec, encoding="utf-8")
-    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    (tmp_path / "strip.yaml").write_text(spec)
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK))
     plain = to_svg(load(tmp_path / "strip.yaml"))
-    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}), encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}))
     assert to_svg(load(tmp_path / "strip.yaml")) == plain
 
 
 def test_the_sheet_command_writes_one_page_per_cast_file(tmp_path, capsys):
     for n in ("ana", "bo"):
-        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK))
     cli_main(["sheet", str(tmp_path / "ana.yaml"), str(tmp_path / "bo.yaml"), "-o", str(tmp_path / "out"), "--format", "svg"])
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["ana.svg", "bo.svg"]
-    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text(encoding="utf-8")
+    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text()
 
 
 def test_a_figure_never_receives_its_cast_files_card():
@@ -1753,10 +1753,10 @@ def test_an_unknown_expression_is_refused(kw, msg):
 
 def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n")
     spec = tmp_path / "s.yaml"
     spec.write_text("page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\ncast: {ana: {from: ana}}\n"
-                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n", encoding="utf-8")
+                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
     with pytest.raises(ValueError, match="mouth: no 'grin'"):
         to_svg(load(spec))
 
@@ -1977,8 +1977,7 @@ def test_the_mantle_outline_surrounds_the_mouth(species, yaw):
 
 def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
     spec = tmp_path / "s.yaml"
-    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())),
-                    encoding="utf-8")
+    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())))
     assert cli_main(["render", str(spec), "-o", str(tmp_path / "s.svg")]) == 0
     assert capsys.readouterr().err == f'{spec}: panel 1, "Arriba.": balloon runs over the panel border\n'
 
@@ -2646,3 +2645,20 @@ def test_lookup_tables_and_defaults_cant_be_changed_in_place(module, name):
     table = getattr(importlib.import_module(f"comicspec.{module}"), name)
     inner = [v for v in (table.values() if hasattr(table, "values") else table) if isinstance(v, (dict, set, list))]
     assert isinstance(table, (frozendict, frozenset)) and not inner, (name, inner)
+
+
+@pytest.mark.parametrize("at", [[0.5], {"x": 0.5}, 3])
+def test_a_balloon_at_that_is_neither_a_corner_nor_a_point_is_refused(at):
+    from comicspec.layout import anchor
+    with pytest.raises(ValueError, match="at takes a corner name"):
+        anchor({"bbox": (0, 0, 100, 100)}, at)
+
+
+def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path):
+    good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
+    page = "page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\npanels: [{camera: [310, 250, 1]}]\n"
+    good.write_text(page)
+    bad.write_text(page + "cast: {ana: {speaks: []}}\n")
+    with pytest.raises(ValueError) as err:
+        cli_main(["render", str(good), str(bad), "-o", str(tmp_path / "out")])
+    assert err.value.__notes__ == [f"in {bad}"]
