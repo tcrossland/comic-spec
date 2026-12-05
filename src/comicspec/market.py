@@ -7,8 +7,9 @@ import random
 import re
 lazy from collections.abc import Callable, Mapping, Sequence
 
-from .geometry import INK, Markup, E, P, cs, f, markup, mix, poly, sn
+from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
+from . import segments
 
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
@@ -330,55 +331,17 @@ def _rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:
     return markup(t'<g transform="rotate({f(a)} {f(cx)} {f(cy)})">{svg}</g>') if a else svg
 
 
-# seven-segment characters, as in a digital watch's display: which of the segments each lights, `a` the top bar, then
-# clockwise `b` to `f`, and `g` the middle bar
-SEGMENTS: frozendict[str, str] = frozendict({
-    "0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg", "5": "acdfg", "6": "acdefg", "7": "abc",
-    "8": "abcdefg", "9": "abcdfg", "-": "g", " ": "", "A": "abcefg", "b": "cdefg", "C": "adef", "d": "bcdeg",
-    "E": "adefg", "F": "aefg", "H": "bcefg", "J": "bcde", "L": "def", "P": "abefg", "U": "bcdef"})
-DIGIT_W, DIGIT_H, DIGIT_GAP, SEG_T = 14, 26, 6, 3.6   # a digit's width and height, the space between, a bar's thickness
-SLANT = .14                                           # how far a digit leans right, per unit of height
-
-
-def _segments(cx: float, top: float) -> dict[str, list[tuple[float, float]]]:
-    """The seven bars of a digit whose box is centred on cx from `top` down, leaning right: each a hexagon with
-    pointed ends, a little short of its neighbours."""
-    w, h, t, g = DIGIT_W, DIGIT_H, SEG_T, .7
-    x0, x1, ym = cx - w/2, cx + w/2, top + h/2
-    def bar(a: tuple[float, float], b: tuple[float, float]) -> list[tuple[float, float]]:
-        (ax, ay), (bx, by) = a, b
-        if ay == by:   # across
-            ax, bx = ax + g, bx - g
-            pts = [(ax, ay), (ax + t/2, ay - t/2), (bx - t/2, by - t/2), (bx, by), (bx - t/2, by + t/2), (ax + t/2, ay + t/2)]
-        else:          # down
-            ay, by = ay + g, by - g
-            pts = [(ax, ay), (ax + t/2, ay + t/2), (bx + t/2, by - t/2), (bx, by), (bx - t/2, by - t/2), (ax - t/2, ay + t/2)]
-        return [(px + (ym - py)*SLANT, py) for px, py in pts]
-    tl, tr, ml, mr, bl, br = (x0, top), (x1, top), (x0, ym), (x1, ym), (x0, top + h), (x1, top + h)
-    return {"a": bar(tl, tr), "b": bar(tr, mr), "c": bar(mr, br), "d": bar(bl, br), "e": bar(ml, bl), "f": bar(tl, ml),
-            "g": bar(ml, mr)}
-
-
 def turno(x: float = 420, y: float = 200, number: int | str = 413, label: str = "TURNO", color: str = "#1E1A16",
           digits: str = "#F2A03A") -> Markup:
     """The queue-number display over a counter, centred on (x, y): `label` above `number`, its characters in seven
     lit segments, as a digital watch's display draws them, with the unlit segments faint behind them."""
-    text, label = str(number), str(label)
-    bad = sorted({c for c in text if c not in SEGMENTS})
-    if bad:
-        raise ValueError(f"turno: number can't show {''.join(bad)!r} in seven segments; use digits, spaces, -, "
-                         f"or {' '.join(c for c in SEGMENTS if c.isalpha())}")
-    step = DIGIT_W + DIGIT_GAP
-    w = max(84, 24 + step*len(text) - DIGIT_GAP, 24 + 11*len(label))
-    shown = []
-    for i, c in enumerate(text):
-        bars = _segments(x - (step*len(text) - DIGIT_GAP)/2 + DIGIT_W/2 + i*step, y + 1)
-        shown += [P(poly(pts), fill=digits, stroke="none", sw=0, opacity=".14" if k not in SEGMENTS[c] else "1")
-                  for k, pts in bars.items()]
+    text, label = segments.checked(str(number), "turno: number"), str(label)
+    w = max(84, 24 + segments.width(text), 24 + 11*len(label))
     return (E("rect", x=f(x - w/2), y=f(y - 32), width=f(w), height=64, rx=5, fill=color, stroke=INK, stroke_width=2.4)
             + E("text", _html.escape(label), x=f(x), y=f(y - 10), fill=digits, font_size=17, text_anchor="middle",
                 font_family="Bangers, Kalam, cursive", letter_spacing="1")
-            + "".join(shown))
+            + segments.digits(text, x, y + 1, digits, "turno: number"))
+
 
 
 def ticket(x: float = 250, y: float = 266, number: int | str = 525, rot: float = 0) -> Markup:

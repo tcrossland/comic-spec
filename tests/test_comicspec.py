@@ -746,7 +746,8 @@ def _lit(svg, opacity):
 
 @pytest.mark.parametrize("c", list("0123456789-AbCdEFHJLPU "))
 def test_turno_lights_each_characters_segments_and_shows_the_rest_faint(c):
-    from comicspec.market import SEGMENTS, turno
+    from comicspec.market import turno
+    from comicspec.segments import SEGMENTS
     svg = turno(number=c)
     assert len(_lit(svg, "1")) == len(SEGMENTS[c]) and len(_lit(svg, ".14")) == 7 - len(SEGMENTS[c])
 
@@ -769,6 +770,26 @@ def test_turno_centres_its_digits_on_x():
     from comicspec.market import turno
     xs = [float(v) for d in _lit(turno(x=300, number="888"), "1") for v in re.findall(r"[ML](-?[\d.]+) ", d)]
     assert (min(xs) + max(xs))/2 == pytest.approx(300, abs=.5)
+
+
+def test_an_s_lights_the_bars_a_5_does():
+    from comicspec.segments import digits
+    assert digits("S", 0, 0, "#000", "x") == digits("5", 0, 0, "#000", "x")
+
+
+def test_digits_name_where_they_are_refused():
+    from comicspec.segments import digits
+    with pytest.raises(ValueError, match=r"^watch: time can't show 'X' in seven segments"):
+        digits("1X", 0, 0, "#000", "watch: time")
+
+
+@pytest.mark.parametrize("text, w, gap", [("8", 14, 6), ("88", 14, 6), ("1234", 30, 4)])
+def test_digits_are_laid_out_as_wide_as_width_says(text, w, gap):
+    from comicspec.segments import digits, width
+    svg = digits(text, 200, 0, "#000", "x", w=w, h=50, slant=0, gap=gap)
+    xs = [float(v) for v in re.findall(r"[ML](-?[\d.]+) ", svg)]
+    assert max(xs) - min(xs) == pytest.approx(width(text, w, gap) + 3.6, abs=.2)   # the bars stand out t/2 each side
+    assert (min(xs) + max(xs))/2 == pytest.approx(200, abs=.2)
 
 
 def test_turno_widens_for_a_long_label():
