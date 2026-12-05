@@ -15,7 +15,7 @@ Checks for `src/comicspec/cephalopod.py` and its dispatch (first noted 2026-12-0
 
 **Framing.** `bounds` rolls `MANTLE_BOX`'s corners with `tilt` (SVG rotate convention, x cos - y sin) since 8f3b0ed; it still ignores held objects. The arm outline sits ~1 px below `ground`, which is fine.
 
-**Mutation runs.** The full suite runs in about 0.6 s, so mutate a scratch copy (`git archive HEAD | tar -x`, `PYTHONPATH=<copy>/src`) and run all of it. A `mut.sh name file old new` that counts `old` with Python's `str.count` (not `grep -c`, which counts lines and breaks on multi-line patterns), copies the tree, replaces, runs pytest and prints the tail line works well.
+**Mutation runs.** The full suite runs in about 0.6 s, so mutate a scratch copy (`git archive HEAD | tar -x`, `PYTHONPATH=<copy>/src`) and run all of it. A `mut.sh name file old new` that counts `old` with Python's `str.count` (not `grep -c`, which counts lines and breaks on multi-line patterns), copies the tree, replaces, runs pytest and prints the tail line works well. Don't run that pytest with `python -I`: it ignores `PYTHONPATH`, so the editable install (unmutated) is tested and every mutant "survives" (2026-12-05). Include a no-op mutant as a control.
 
 **Dispatch.** `_kind` refuses a non-string `kind` (a YAML list) with ValueError since 8f3b0ed. `_voice`'s phone search short-circuits on `screen` before `phone_hand`, which keeps numbered cephalopod holds out of the person-only `pairs`.
 
