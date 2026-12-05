@@ -1,6 +1,6 @@
 # Maravillas — a grey strip; a watch in each inset keeps the time; with colour kept on Valeria, the board, the ticket and the tequeños. Saturday shopping at the market: the counter is serving 413, Valeria holds 525.
 title: Maravillas
-subtitle: Cuatro relojes, un turno
+subtitle: Cinco relojes, un turno
 lang: es
 alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de números romanos a arábigos y a digital, mientras el mercado se vacía, y al final saborea su tequeño.
 
@@ -25,9 +25,9 @@ cast:
 panels:
   # wide: the busy hall, and the counter calling a number
   - camera: [330, 236, 1.0]
-    background: {type: market, crowd: 26, seed: 5}
+    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the burst
     under:
-      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: hams, x1: 380, x2: 470, y: 60, n: 2}   # clear of the PESCADERÍA board
       - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 413}   # 413 Content Too Large: the packed hall
     over:
@@ -41,7 +41,7 @@ panels:
     captions:
       - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 270}
     balloons:
-      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 175], at: [.6, .17], width: 150, kind: burst}
+      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.52, .17], width: 150, kind: burst}
 
   # insert: her ticket against the board
   - camera: [445, 205, 3]
@@ -56,7 +56,7 @@ panels:
 
   # the wait: one shot three times; the clock, the board, the crowd, the tray and Valeria change
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 26, seed: 5}
+    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
@@ -72,7 +72,7 @@ panels:
       - {text: "Más tarde.", at: top-left, width: 110}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 14, seed: 5}
+    background: {type: market, crowd: 14, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
@@ -88,7 +88,7 @@ panels:
       - {text: "Mucho más tarde.", at: top-left, width: 150}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 0, seed: 5}
+    background: {type: market, crowd: 0, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: sign, x: 300, y: 215, lines: CERRADO, w: 90, post: false}
