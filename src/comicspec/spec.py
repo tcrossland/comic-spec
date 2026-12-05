@@ -156,6 +156,8 @@ def _figure_style(cast: Params, fig: Params, style: str) -> str:
     """The strip style a panel's figure is drawn in: its own `style`, else its cast entry's, else the panel's."""
     who = fig.get("who")
     entry = cast.get(who, {}) if who else {}
+    if "saturate" in fig or "saturate" in entry:
+        raise ValueError(f"{who or 'a figure'}: a figure takes `style` (colour or grey), not `saturate`")
     return _style(who or "a figure", fig.get("style", entry.get("style", style)))
 
 
@@ -166,11 +168,11 @@ def _inks(pose: Params) -> set[str]:
     return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
-def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour") -> Markup:
+def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour", where: str = "") -> Markup:
     """A background or prop, drawn in its own strip `style`, else the panel's (`style`); its own `saturate` wins
-    over either."""
+    over either. `where` names its panel in a style error."""
     item = dict(item)
-    st = _style(str(item.get("type")), item.pop("style", style))
+    st = _style(f"{where}{item.get('type')}", item.pop("style", style))
     d, s = item.pop("degrade", 0), item.pop("saturate", STYLES[st]["saturate"])
     for key, v in (("degrade", d), ("saturate", s)):
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
@@ -178,16 +180,16 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     return _saturated(_degraded(table[item.pop("type")](**item), d), s)
 
 
-def _props(items: Iterable[Params] | None, style: str = "colour") -> Markup:
-    return "".join(_drawn(PROPS, it, style) for it in items or [])
+def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
+    return "".join(_drawn(PROPS, it, style, where) for it in items or [])
 
 
-def _background(bg: str | Params | None, style: str = "colour") -> Markup:
+def _background(bg: str | Params | None, style: str = "colour", where: str = "") -> Markup:
     if not bg:
         return ""
     if isinstance(bg, str):
         return _saturated(BACKGROUNDS[bg](), STYLES[style]["saturate"])
-    return _drawn(BACKGROUNDS, bg, style)
+    return _drawn(BACKGROUNDS, bg, style, where)
 
 
 def _caption(pn: Params, c: Params) -> Markup:
@@ -438,8 +440,9 @@ def render(spec: Params) -> tuple[Markup, float, float]:
             scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
         else:
             even = lambda svg: even_lines(svg, cam[2], {INK})
-            scene = (even(_background(ps.get("background"), style) + _props(ps.get("under"), style)) + "".join(figs)
-                     + even(_props(ps.get("over"), style)))
+            at = f"panel {n}, "
+            scene = (even(_background(ps.get("background"), style, at) + _props(ps.get("under"), style, at))
+                     + "".join(figs) + even(_props(ps.get("over"), style, at)))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')

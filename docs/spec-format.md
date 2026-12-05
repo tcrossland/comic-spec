@@ -374,6 +374,6 @@ panels:
     under: [{type: stall}, {type: turno, style: colour}]
 ```
 
-A figure's hair is `hairstyle`; `style: long` on a figure is an error that says so.
+A figure's hair is `hairstyle`; `style: long` on a figure is an error that says so. A figure takes `style`, not `saturate`, which is an error on a figure or its cast entry.
 
 To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.

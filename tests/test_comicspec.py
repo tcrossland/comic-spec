@@ -1299,13 +1299,28 @@ def test_a_string_background_takes_the_panels_style():
 
 @pytest.mark.parametrize("kw, msg", [({"page": "noir"}, r"page: no style 'noir'; use colour, grey$"),
                                      ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey$"),
-                                     ({"bg": "grey "}, r"market: no style 'grey '; use colour, grey$"),
-                                     ({"prop": 0}, r"turno: no style 0; use colour, grey$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey$"),
                                      ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey; a hair style is `hairstyle`"),
                                      ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey$")])
 def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_styled(**kw))
+
+
+@pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
+def test_saturate_on_a_figure_is_refused_naming_style(kw):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour or grey\), not `saturate`"):
+        to_svg(_styled(**kw))
+
+
+def test_an_items_style_error_names_its_panel():
+    spec = _styled()
+    spec["page"]["tiers"][0]["panels"].append({"w": .5})
+    spec["page"]["tiers"][0]["panels"][0]["w"] = .5
+    spec["panels"].append({**spec["panels"][0], "over": [{"type": "turno", "style": "sepia"}]})
+    with pytest.raises(ValueError, match=r"^panel 2, turno: no style 'sepia'"):
+        to_svg(spec)
 
 
 def test_a_screen_close_up_takes_its_panels_style():
