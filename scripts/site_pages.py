@@ -35,10 +35,21 @@ def figure(name, alt, size):
             f'<img src="{name}.png" alt="{a}"></object>')
 
 
+def strip_label(name, spec):
+    """A strip's title and description: its spec's `title` and `alt`, else its file name and its title."""
+    title = spec.get("title", name)
+    return title, spec.get("alt", title)
+
+
+def cast_label(name, cast):
+    """A character's name and description: the name on their card, else their file name capitalised, and the alt
+    text `comicspec sheet` gives their sheet."""
+    return (cast.get("card") or {}).get("name", name.capitalize()), sheet_spec(name, cast)["alt"]
+
+
 def strip_page(name, spec, size):
     """A strip's page: its title, the strip, its description and where its spec lives."""
-    title = spec.get("title", name)
-    alt = spec.get("alt", title)
+    title, alt = strip_label(name, spec)
     return "\n\n".join([
         f"# {title}",
         figure(name, alt, size),
@@ -50,10 +61,8 @@ def strip_page(name, spec, size):
 def cast_page(name, cast, size):
     """A character's page: their name, their sheet with the alt text `comicspec sheet` gives it, the blurb from
     their card and their cast file."""
-    card = cast.get("card") or {}
-    title = card.get("name", name.capitalize())
-    blurb = card.get("blurb", "")
-    alt = sheet_spec(name, cast)["alt"]
+    title, alt = cast_label(name, cast)
+    blurb = (cast.get("card") or {}).get("blurb", "")
     return "\n\n".join([p for p in [
         f"# {title}",
         figure(name, alt, size),
@@ -81,7 +90,8 @@ def collect(sources, rendered):
 
 
 def write_section(folder, items, page, title, intro, label):
-    """Replace `folder` with one page and its pictures per item, and an index of them."""
+    """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
+    `label(name, data)`."""
     if folder.exists():
         shutil.rmtree(folder)
     entries = []
@@ -104,12 +114,12 @@ def main():
         docs / "gallery", sorted(strips, key=lambda s: s[1].get("title", s[0])), strip_page, "Gallery",
         "Every example strip, rendered from its spec. The strips are under CC BY 4.0: reuse them freely, with "
         "credit to Tomas Crossland.",
-        lambda name, spec: (spec.get("title", name), spec.get("alt", name)))
+        strip_label)
     m = write_section(
         docs / "cast", cast, cast_page, "Cast",
         "The shared characters, as character sheets rendered by `comicspec sheet`. A strip pulls one in with "
         "`from:`.",
-        lambda name, c: ((c.get("card") or {}).get("name", name.capitalize()), sheet_spec(name, c)["alt"]))
+        cast_label)
     print(f"wrote {n} strip pages to docs/gallery/ and {m} character pages to docs/cast/", file=sys.stderr)
 
 

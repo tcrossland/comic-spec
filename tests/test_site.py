@@ -40,6 +40,22 @@ def test_the_index_links_each_entry_to_its_page_over_its_picture():
     assert "[![Two (friends)](raccord/raccord.png)](raccord/index.md)" in page
 
 
+def test_a_strips_index_entry_takes_its_title_and_alt_or_falls_back_to_its_name():
+    assert site.strip_label("raccord", {"title": "Raccord", "alt": "Two friends."}) == ("Raccord", "Two friends.")
+    assert site.strip_label("raccord", {"title": "Raccord"}) == ("Raccord", "Raccord")
+    assert site.strip_label("raccord", {}) == ("raccord", "raccord")
+
+
+@pytest.mark.parametrize("cast, label", [
+    ({"card": {"name": "Lucía"}}, "Lucía"),
+    ({"card": None}, "Ren"),
+    ({}, "Ren"),
+])
+def test_a_characters_index_entry_takes_the_cards_name_and_the_sheets_alt(cast, label):
+    from comicspec.sheet import sheet_spec
+    assert site.cast_label("ren", cast) == (label, sheet_spec("ren", cast)["alt"])
+
+
 @pytest.mark.parametrize("sources, rendered", [("specs", "examples"), ("cast", "examples/cast")])
 def test_every_rendered_example_gets_a_page(sources, rendered):
     names = [n for n, *_ in site.collect(ROOT / sources, ROOT / rendered)]
