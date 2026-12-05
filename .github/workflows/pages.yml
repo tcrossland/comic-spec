@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
+      - name: Install rsvg-convert, for the index thumbnails
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin
       - run: pip install -e ".[docs]"
       - run: python scripts/site_pages.py
         env:

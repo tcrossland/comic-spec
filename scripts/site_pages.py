@@ -1,8 +1,9 @@
 """Write the documentation site's gallery and cast pages from the rendered examples.
 
 Each strip in specs/ with an SVG in examples/, and each cast file with a sheet in examples/cast/, gets a page of
-its own in docs/gallery/<name>/ or docs/cast/<name>/, beside a copy of its SVG and PNG, and a line on its folder's
-index page. Both folders are generated and git ignores them: run this before `zensical build`.
+its own in docs/gallery/<name>/ or docs/cast/<name>/, beside a copy of its SVG and PNG and a thumbnail of its first
+panel, and a card on its folder's index page. rsvg-convert draws the thumbnails with the bundled fonts. Both
+folders are generated and git ignores them: run this before `zensical build`.
 
     .venv/bin/python scripts/site_pages.py
 """
@@ -10,6 +11,7 @@ import html
 import os
 import re
 import shutil
+import subprocess
 import sys
 lazy from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -18,6 +20,7 @@ lazy from typing import Any
 import yaml
 
 from comicspec.geometry import Params
+from comicspec.png import FONTS_CONF, INSTALL, rsvg_command
 from comicspec.sheet import sheet_spec
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +28,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = f"https://github.com/tcrossland/comic-spec/blob/{os.environ.get('SITE_REF') or 'main'}"
 
 type Item = tuple[str, Any, Path, Path]   # name, the YAML file's data, its SVG and its PNG
+type Box = tuple[float, float, float, float]   # x, y, width, height on the page
+
+THUMB = "thumb.png"   # each page's thumbnail, beside its SVG and PNG
+THUMB_WIDTH = 400     # px; an index card is about this wide on a desktop, and the whole column on a phone
 
 
 def paragraph(text: str) -> str:
@@ -62,6 +69,45 @@ def svg_size(svg: str) -> tuple[str, str]:
     head = svg[:svg.index(">")]
     attr: Callable[[str], str] = lambda name: head.split(f' {name}="', 1)[1].split('"', 1)[0]
     return attr("width"), attr("height")
+
+
+def first_panel(svg: str) -> Box | None:
+    """The box round a page's first panel, read from the clip path `layout.compose` gives it (`cp0`, a polygon of
+    straight lines), or None for a page without one. A slanted panel's box takes in a corner of the gutter, and can
+    take a sliver of the next panel; in a thumbnail that reads as the strip's own border, so it isn't clipped."""
+    m = re.search(r'<clipPath id="cp0"><path d="([^"]*)"', svg)
+    if m is None:
+        return None
+    nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", m[1])]
+    xs, ys = nums[0::2], nums[1::2]
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+def thumb_options(box: Box, width: int = THUMB_WIDTH) -> tuple[list[str], int]:
+    """rsvg-convert's options that draw only `box` of the page, scaled to `width` px wide, and the height that
+    gives the picture."""
+    x, y, w, h = box
+    zoom = width / w
+    height = round(h * zoom)
+    return ["-z", f"{zoom:.6f}", f"--left={-x * zoom:.3f}", f"--top={-y * zoom:.3f}",
+            "--page-width", str(width), "--page-height", str(height)], height
+
+
+def write_thumb(svg: Path, dest: Path) -> tuple[int, int]:
+    """Draw the first panel of the page in `svg` (the whole page if it has no panels) to the PNG `dest`,
+    THUMB_WIDTH px wide, with the bundled fonts. Returns its width and height. A whole strip at this width
+    shrinks its lettering to a few pixels; one panel keeps it legible."""
+    if shutil.which("rsvg-convert") is None:
+        sys.exit(f"the thumbnails need rsvg-convert, which isn't on the PATH; {INSTALL}")
+    text = svg.read_text()
+    w, h = svg_size(text)
+    box = first_panel(text) or (0.0, 0.0, float(w), float(h))
+    options, height = thumb_options(box)
+    argv, env = rsvg_command(svg, dest, FONTS_CONF, os.environ)
+    done = subprocess.run([argv[0], *options, *argv[1:]], env=env, capture_output=True, text=True)
+    if done.returncode:
+        sys.exit(f"rsvg-convert failed on {svg}: {done.stderr.strip()}")
+    return THUMB_WIDTH, height
 
 
 def figure(name: str, alt: str, size: tuple[str, str]) -> str:
@@ -109,11 +155,19 @@ def cast_page(name: str, cast: Params, size: tuple[str, str]) -> str:
     ] if p]) + "\n"
 
 
-def index_page(title: str, intro: str, entries: Iterable[tuple[str, str, str]]) -> str:
-    """An index: a heading, a line on what's here, then each entry's title linked to its page, over its PNG."""
-    def entry(name: str, label: str, alt: str) -> tuple[str, str]:
-        return f"## [{heading_text(label)}]({name}/index.md)", f"[![{alt_text(alt)}]({name}/{name}.png)]({name}/index.md)"
-    return "\n\n".join([f"# {title}", intro, *[*entry(*e) for e in entries]]) + "\n"
+type Entry = tuple[str, str, str, tuple[int, int]]   # name, title, alt text, the thumbnail's width and height
+
+
+def index_page(title: str, intro: str, entries: Iterable[Entry]) -> str:
+    """An index: a heading, a line on what's here, then a grid of cards, each with its entry's title linked to its
+    page over its thumbnail, which loads only as it scrolls into view. The thumbnail shows one panel but links the
+    whole strip or sheet, so its alt text is the whole one's: it names where the link goes."""
+    def card(name: str, label: str, alt: str, size: tuple[int, int]) -> str:
+        page = f"{name}/index.md"
+        return (f"-   [**{heading_text(label)}**]({page})\n\n"
+                f"    [![{alt_text(alt)}]({name}/{THUMB}){{ loading=lazy width={size[0]} height={size[1]} }}]({page})")
+    cards = "\n\n".join(card(*e) for e in entries)
+    return "\n\n".join([f"# {title}", intro, '<div class="grid cards" markdown>', cards, "</div>"]) + "\n"
 
 
 def collect(sources: Path, rendered: Path) -> list[Item]:
@@ -129,7 +183,7 @@ def collect(sources: Path, rendered: Path) -> list[Item]:
 def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any, tuple[str, str]], str], title: str,
                   intro: str, label: Callable[[str, Any], tuple[str, str]]) -> int:
     """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
-    `label(name, data)`."""
+    `label(name, data)` and shown by a thumbnail of its first panel."""
     if folder.exists():
         shutil.rmtree(folder)
     entries = []
@@ -139,7 +193,7 @@ def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any,
         shutil.copyfile(svg, here / svg.name)
         shutil.copyfile(png, here / png.name)
         (here / "index.md").write_text(page(name, data, svg_size(svg.read_text())))
-        entries.append((name, *label(name, data)))
+        entries.append((name, *label(name, data), write_thumb(here / svg.name, here / THUMB)))
     (folder / "index.md").write_text(index_page(title, intro, entries))
     return len(entries)
 

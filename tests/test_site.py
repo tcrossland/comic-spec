@@ -3,6 +3,8 @@ import html
 import importlib.util
 import os
 import re
+import shutil
+import struct
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ _spec = importlib.util.spec_from_file_location("site_pages", ROOT / "scripts" / 
 os.environ.pop("SITE_REF", None)   # links at main, whatever the shell exports
 site = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(site)
+needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert isn't installed")
 
 
 def test_svg_size_reads_the_root_elements_width_and_height():
@@ -67,7 +70,7 @@ def test_a_description_reaches_the_page_as_written_on_one_line(page, text):
 
 @pytest.mark.parametrize("text", TRICKY)
 def test_a_thumbnails_alt_reaches_the_index_as_written_on_one_line(text):
-    out = _zensical().convert(site.index_page("Gallery", "Every strip.", [("x", "X", text)]))
+    out = _zensical().convert(site.index_page("Gallery", "Every strip.", [("x", "X", text, (400, 200))]))
     assert f'alt="{html.escape(" ".join(text.split()))}"' in out
 
 
@@ -76,7 +79,7 @@ def _heading(out, tag):
     left in it, other than the index's link to the page, means the Markdown formatted the text."""
     inner = re.search(rf"<{tag}[^>]*>(.*?)</{tag}>", out, re.S).group(1)
     inner = re.sub(r'<a class="headerlink".*?</a>', "", inner)
-    inner = re.sub(r'^<a href="x/index\.md">(.*)</a>$', r"\1", inner)
+    inner = re.sub(r'^<a href="x/index\.md">(.*)</a>$', r"\1", inner)   # the index's link round a heading
     assert "<" not in inner, inner
     return html.unescape(inner)
 
@@ -85,7 +88,7 @@ def _heading(out, tag):
 @pytest.mark.parametrize("page, tag", [
     (lambda t: site.strip_page("x", {"title": t, "alt": "X"}, ("1", "1")), "h1"),          # a strip's title
     (lambda t: site.cast_page("x", {"card": {"name": t}}, ("1", "1")), "h1"),               # a card's name
-    (lambda t: site.index_page("Gallery", "Every strip.", [("x", t, "X")]), "h2"),          # an index entry
+    (lambda t: site.index_page("Gallery", "Every strip.", [("x", t, "X", (400, 200))]), "strong"),   # a card's title
 ])
 def test_a_heading_reaches_the_page_as_written_on_one_line(page, tag, text):
     assert _heading(_zensical().convert(page(text)), tag) == " ".join(text.split())
@@ -99,10 +102,73 @@ def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
         assert "<p>" not in page and "\n\n\n" not in page, card
 
 
-def test_the_index_links_each_entry_to_its_page_over_its_picture():
-    page = site.index_page("Gallery", "Every strip.", [("raccord", "Raccord", "Two [friends]")])
-    assert "## [Raccord](raccord/index.md)" in page
-    assert "[![Two \\[friends\\]](raccord/raccord.png)](raccord/index.md)" in page
+def test_the_index_is_a_grid_of_cards_each_linking_its_page_over_its_thumbnail():
+    page = site.index_page("Gallery", "Every strip.", [("raccord", "Raccord", "Two [friends]", (400, 163)),
+                                                       ("bucle", "Bucle", "A loop.", (400, 345))])
+    out = _zensical().convert(page)
+    cards = re.search(r'<div class="grid cards">\s*<ul>(.*)</ul>\s*</div>', out, re.S).group(1)
+    items = re.findall(r"<li>(.*?)</li>", cards, re.S)
+    assert len(items) == 2
+    raccord = items[0]
+    assert '<a href="raccord/index.md"><strong>Raccord</strong></a>' in raccord
+    img = re.search(r"<img [^>]*>", raccord).group(0)
+    assert 'src="raccord/thumb.png"' in img and 'alt="Two [friends]"' in img
+    assert 'loading="lazy"' in img and 'width="400"' in img and 'height="163"' in img
+    assert re.search(r'<a href="raccord/index.md"><img ', raccord)   # the thumbnail links the page too
+    assert 'src="bucle/thumb.png"' in items[1] and 'height="345"' in items[1]
+
+
+def test_the_first_panels_box_comes_from_its_clip_path():
+    svg = ('<svg width="1216" height="622"><defs><clipPath id="cp0"><path d="M10.0 0.0 L738.0 0.0 L702.5 300.0 '
+           'L10.0 300.0Z"></path></clipPath><clipPath id="cp1"><path d="M754.0 0.0 L1216.0 0.0 L1216.0 300.0Z">'
+           '</path></clipPath></defs></svg>')
+    assert site.first_panel(svg) == (10.0, 0.0, 728.0, 300.0)
+    assert site.first_panel('<svg width="10" height="10"><rect/></svg>') is None
+
+
+@pytest.mark.parametrize("svg", sorted((ROOT / "examples").glob("*.svg")) + sorted((ROOT / "examples" / "cast").glob("*.svg")),
+                         ids=lambda p: p.stem)
+def test_every_example_has_a_first_panel_to_thumbnail(svg):
+    x, y, w, h = site.first_panel(svg.read_text())   # None would fall back to the whole page, illegible at 400 px
+    assert w > 0 and h > 0
+
+
+def test_a_thumbnail_draws_its_box_at_the_thumbnails_width():
+    options, height = site.thumb_options((100.0, 50.0, 800.0, 300.0), 400)
+    assert height == 150
+    assert options == ["-z", "0.500000", "--left=-50.000", "--top=-25.000", "--page-width", "400", "--page-height", "150"]
+
+
+def _png_size(path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">II", data[16:24])
+
+
+@needs_rsvg
+def test_a_page_without_panels_is_thumbnailed_whole(tmp_path):
+    svg = tmp_path / "x.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200"><rect width="800" height="200" '
+                   'fill="#c33"/></svg>')
+    assert site.write_thumb(svg, tmp_path / "thumb.png") == (400, 100)
+    assert _png_size(tmp_path / "thumb.png") == (400, 100)
+
+
+@needs_rsvg
+def test_a_section_writes_each_pages_thumbnail_and_its_index_uses_it(tmp_path):
+    import yaml
+    item = ("raccord", yaml.safe_load((ROOT / "specs" / "raccord.yaml").read_text()),
+            ROOT / "examples" / "raccord.svg", ROOT / "examples" / "raccord.png")
+    assert site.write_section(tmp_path / "gallery", [item], site.strip_page, "Gallery", "Every strip.",
+                              site.strip_label) == 1
+    x, y, w, h = site.first_panel(item[2].read_text())
+    size = (400, round(h * 400 / w))
+    thumb = tmp_path / "gallery" / "raccord" / "thumb.png"
+    assert _png_size(thumb) == size
+    assert thumb.stat().st_size < (ROOT / "examples" / "raccord.png").stat().st_size / 4
+    title, alt = site.strip_label("raccord", item[1])
+    index = (tmp_path / "gallery" / "index.md").read_text()
+    assert index == site.index_page("Gallery", "Every strip.", [("raccord", title, alt, size)])
 
 
 def test_a_strips_index_entry_takes_its_title_and_alt_or_falls_back_to_its_name():
