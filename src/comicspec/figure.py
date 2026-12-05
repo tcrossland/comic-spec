@@ -23,12 +23,19 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
            blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
-           bust=0, waist=0, hips=0, shoulders=0, shape=None)
+           bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None)
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
-SHAPE_KEYS = ("bust", "waist", "hips", "shoulders")
-SHAPES = {"feminine": {"bust": .6, "waist": .5, "hips": .5}, "masculine": {"shoulders": .6}}
+SHAPE_KEYS = ("bust", "waist", "hips", "shoulders", "seat")
+SHAPES = {"feminine": {"bust": .6, "waist": .5, "hips": .5, "seat": .6},
+          "hourglass": {"bust": .7, "waist": .6, "hips": .6, "seat": .6},
+          "masculine": {"shoulders": .6}}
+# how a preset draws beyond its keys: how far down the bust sits; and for a round seat, how far it stands out
+# against SEAT_DEPTH, how far the back dips in below the waist first, and the y where it folds into the thigh.
+# `hourglass` is on trial: once tuned it may become `feminine`
+DRAWN = {"hourglass": {"bust_drop": 6, "seat_out": 1.5, "lower_back": 3, "crease": 24}}
 BUST_DEPTH, BUST_TURN = 12, .5   # the bust's depth at bust 1 in profile, and how soon it shows as the figure turns
+SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as the bust does
 
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot")
 BROWS = ("neutral", "up", "angry", "worried")
@@ -296,12 +303,13 @@ def flatten(svg, d, to=1.8):
 
 
 def shaped(kw):
-    """A figure's keys with its `shape` preset expanded under the keys it sets itself, and `shape` dropped."""
+    """A figure's keys with its `shape` preset expanded under the keys it sets itself. `shape` stays, for what
+    the preset draws beyond its keys (`DRAWN`)."""
     shape = kw.get("shape")
     if shape is not None and (not isinstance(shape, str) or shape not in SHAPES):
-        raise ValueError(f"shape must be {' or '.join(SHAPES)}, not {shape!r}")
-    rest = {k: v for k, v in kw.items() if k != "shape"}
-    return {**SHAPES[shape], **rest} if shape else rest
+        *rest, last = SHAPES
+        raise ValueError(f"shape must be {', '.join(rest)} or {last}, not {shape!r}")
+    return {**SHAPES[shape], **kw} if shape else dict(kw)
 
 
 def widths(p):
@@ -316,26 +324,94 @@ def widths(p):
 def torso_d(p):
     """The torso's outline as a path: shoulders curving in to the waist, straight down to the hips, and with a
     `bust`, a curve out at the chest on the side the figure faces, as deep as the figure is turned from the
-    reader. Silhouette only."""
+    reader; the `hourglass` preset lowers it to about halfway from shoulder to waist, and with a `seat` and no
+    skirt curves the back edge in below the waist and out to the seat's fullest point at the hem, where
+    `seat_d` carries the curve on. Silhouette only."""
     sY = sn(p["yaw"])
     sw_, ww, hw, _ = widths(p)
     chest = 3*sY
     left = f"Q{f(-sw_-2+chest)} -45 {f(-ww)} -30"     # shoulder down to the waist
     right = f"Q{f(sw_+2+chest)} -45 {f(sw_+chest)} -68"   # waist up to the shoulder
-    bump = BUST_DEPTH*p["bust"]*abs(sY)**BUST_TURN
+    bump = _depth(p, "bust", BUST_DEPTH)
     if bump >= .5:
         s = 1 if sY > 0 else -1
         xs = sw_ + s*chest   # the shoulder's distance from the centre line on the side the figure faces
         pt = lambda x, y: f"{f(s*x)} {f(y)}"
-        # up from the waist to a crease under the bust, round out and back to just under the shoulder, then up
-        c1, u, t = pt(xs + 1.5, -34), pt(xs + 1, -39), pt(xs + 1, -61)
-        c2, c3 = pt(xs + 1 + 1.35*bump, -39), pt(xs + 1 + 1.35*bump, -61)
+        # up from the waist to a crease under the bust, round out to its fullest, then a straight slope up to
+        # just under the shoulder
+        d = DRAWN.get(p["shape"], {}).get("bust_drop", 0)
+        c1, u, t = pt(xs + 1.5, -36 + .6*d), pt(xs + 1, -42 + d), pt(xs + 1, -64)
+        c2, c3, a = pt(xs + 1 + 1.2*bump, -42.5 + d), pt(xs + 1 + 1.1*bump, -52 + d), pt(xs + 1 + .95*bump, -55 + d)
+        c4 = pt(xs + 1 + .55*bump, -60 + .5*d)
         if s > 0:
-            right = f"Q{c1} {u} C{c2} {c3} {t} L{pt(xs, -68)}"
+            right = f"Q{c1} {u} C{c2} {c3} {a} Q{c4} {t} L{pt(xs, -68)}"
         else:
-            left = f"L{t} C{c3} {c2} {u} Q{c1} {f(-ww)} -30"
-    return (f"M{f(-sw_+chest)} -68 {left} L{f(-hw)} 2 H{f(hw)} L{f(ww)} -30 {right} "
+            left = f"L{t} Q{c4} {a} C{c3} {c2} {u} Q{c1} {f(-ww)} -30"
+    down, hem, up = f"L{f(-hw)} 2", f"H{f(hw)}", f"L{f(ww)} -30"
+    if out := _round_seat(p):   # the back edge: in at the lower back, then out to the seat's fullest point
+        dip = DRAWN[p["shape"]]["lower_back"]
+        if sY > 0:
+            down = f"C{f(-ww + dip)} -18 {f(-hw - out)} -12 {f(-hw - out)} 2"
+        else:
+            hem, up = f"H{f(hw + out)}", f"C{f(hw + out)} -12 {f(ww - dip)} -18 {f(ww)} -30"
+    return (f"M{f(-sw_+chest)} -68 {left} {down} {hem} {up} {right} "
             f"Q{f(chest)} -78 {f(-sw_+chest)} -68Z")
+
+
+def _depth(p, key, depth):
+    """How far a curve of the body (`bust`, `seat`) stands out, from 0 facing the reader to its full depth in
+    profile."""
+    return depth*p[key]*abs(sn(p["yaw"]))**BUST_TURN
+
+
+def _round_seat(p):
+    """How far a round seat (`DRAWN`) stands out past the hips at the top's hem: 0 unless the preset draws one,
+    and 0 with a skirt or with too little seat to draw."""
+    bump = _depth(p, "seat", SEAT_DEPTH)*DRAWN.get(p["shape"], {}).get("seat_out", 0)
+    return 0 if p["skirt"] or bump < .5 else bump
+
+
+def _back(p):
+    """-1 if the figure's back is to the left of the screen (it faces right), 1 if to the right."""
+    return -1 if sn(p["yaw"]) > 0 else 1
+
+
+def seat_d(p):
+    """The seat with trousers on: a round curve out at the back, from the torso's edge below the waistband down
+    into the back of the leg on that side, in the trousers' colour; a round seat (`_round_seat`) instead runs
+    from its fullest point at the top's hem, round under, to fold level into the thigh. (fill, outline): a closed path to fill without a
+    stroke, which merges with the leg, and the open curve to stroke. None with a skirt (the skirt
+    curves over it, see `skirt_d`), facing the reader or away, or at `seat` 0."""
+    bump = _depth(p, "seat", SEAT_DEPTH)
+    if p["skirt"] or bump < .5:
+        return None
+    _, ww, hw, _ = widths(p)
+    b = _back(p)
+    xl = 10*abs(cs(p["yaw"])) + (14 + 5*p["degrade"])/2 - .5       # the back of the leg on that side
+    pt = lambda x, y: f"{f(b*x)} {f(y)}"
+    if out := _round_seat(p):
+        x0, c = hw + out, DRAWN[p["shape"]]["crease"]               # its fullest point at the hem; the fold
+        curve = f"M{pt(x0, 2)} C{pt(x0, 2 + .55*(c - 2))} {pt(xl + .45*(x0 - xl), c)} {pt(xl, c)}"
+        inner = max(xl - 9, 0)
+        return f"{curve} L{pt(inner, c)} L{pt(inner, 2)} L{pt(inner, -10)}Z", curve
+    x0 = ww + (hw - ww)*24/32                                      # the torso's back edge at y -6
+    curve = f"M{pt(x0, -6)} C{pt(hw + 1.35*bump, -3)} {pt(hw + 1.2*bump, 24)} {pt(xl, 34)}"
+    return f"{curve} L{pt(max(xl - 9, 0), 34)} L{pt(max(x0 - 9, 0), -6)}Z", curve
+
+
+def skirt_d(p):
+    """A skirt flaring from the hips, its back edge curving out over the `seat` as the figure turns."""
+    _, _, hw, _ = widths(p)
+    left, right = f"L{f(-hw-10)} 34", f"L{f(hw)} -6"
+    bump = _depth(p, "seat", SEAT_DEPTH)
+    if bump >= .5:
+        b = _back(p)
+        c = f"{f(b*(hw + 4 + 2*bump))} 8"
+        if b < 0:
+            left = f"Q{c} {f(-hw-10)} 34"
+        else:
+            right = f"Q{c} {f(hw)} -6"
+    return f"M{f(-hw)} -6 {left} H{f(hw+10)} {right}Z"
 
 
 def checked(p):
@@ -411,7 +487,7 @@ def figure(**kw):
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
     if p["skirt"]:
-        torso += P(f"M{f(-hw)} -6 L{f(-hw-10)} 34 H{f(hw+10)} L{f(hw)} -6Z", fill=p["bottom"], stroke=lc, sw=2)
+        torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
@@ -452,7 +528,8 @@ def figure(**kw):
         if kind in HANGS: low += drawn
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
-    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + torso + before + straps + neck + hd_g + hd + "</g>"
+    seat = (P(d[0], fill=p["bottom"], stroke="none") + P(d[1], stroke=lc, sw=2)) if (d := seat_d(p)) else ""
+    upper = (f'<g transform="rotate({p["lean"]} 0 0)">' + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
              + near_arms + hold + "</g>")
     back = f'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>'
     body = back + farL + upper + nearL + (f'<g transform="rotate({p["lean"]} 0 0)">{low}</g>' if low else "")

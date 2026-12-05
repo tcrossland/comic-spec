@@ -299,7 +299,7 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
     assert same(figure(**pose), case["svg"])
     assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
-    assert same(figure(**pose, bust=0, waist=0, hips=0, shoulders=0, shape=None), case["svg"])
+    assert same(figure(**pose, bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None), case["svg"])
 
 
 DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
@@ -2429,7 +2429,7 @@ def test_the_phone_hand_moves_with_the_shoulders(which, yaw):
 
 
 def test_a_shape_presets_the_keys_and_explicit_keys_win():
-    assert shaped({"shape": "feminine"}) == {**SHAPES["feminine"]}
+    assert shaped({"shape": "feminine"}) == {**SHAPES["feminine"], "shape": "feminine"}
     assert shaped({"shape": "feminine", "waist": 0})["waist"] == 0
     assert shaped({"shape": "masculine"})["shoulders"] > 0
     assert shaped({"bust": .2}) == {"bust": .2}
@@ -2441,7 +2441,7 @@ def test_a_shape_presets_the_keys_and_explicit_keys_win():
     ({"waist": -.1}, "waist must be a number from 0 to 1"),
     ({"hips": "wide"}, "hips must be a number from 0 to 1"),
     ({"shoulders": True}, "shoulders must be a number from 0 to 1"),
-    ({"shape": "curvy"}, "shape must be feminine or masculine"),
+    ({"shape": "curvy"}, "shape must be feminine, hourglass or masculine"),
 ])
 def test_body_shape_refuses_what_it_cannot_draw(kw, message):
     with pytest.raises(ValueError, match=message):
@@ -2461,3 +2461,125 @@ def test_the_feminine_bust_shows_plainly_once_turned(yaw, least):
     plain = max(x for x, _ in _xs(torso_d(_fig(yaw=yaw))))
     curved = max(x for x, y in _xs(torso_d(_fig(yaw=yaw, **SHAPES["feminine"]))) if -62 < y < -38)
     assert curved - plain >= least
+
+
+
+from comicspec.figure import seat_d, skirt_d  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw, back", [(90, -1), (45, -1), (-90, 1), (-45, 1), (135, -1)])
+def test_the_seat_curves_out_at_the_back(yaw, back):
+    p = _fig(yaw=yaw, seat=1)
+    hw = widths(p)[2]
+    pts = _xs(seat_d(p)[0])
+    assert min(back*x for x, _ in pts) >= 0   # all on the back side
+    assert max(back*x for x, y in pts if -8 < y < 26) > hw + 6   # standing clear of the hips
+
+
+@pytest.mark.parametrize("kw", [{"yaw": 0, "seat": 1}, {"yaw": 180, "seat": 1}, {"yaw": 90}, {"yaw": 90, "seat": 1, "skirt": True}])
+def test_no_seat_shape_from_the_front_back_at_zero_or_under_a_skirt(kw):
+    assert seat_d(_fig(**kw)) is None
+
+
+def test_a_skirt_curves_out_over_the_seat_at_the_back_only():
+    plain, curved = _xs(skirt_d(_fig(yaw=90, skirt=True))), _xs(skirt_d(_fig(yaw=90, skirt=True, seat=1)))
+    assert min(x for x, _ in curved) < min(x for x, _ in plain) - 5
+    assert max(x for x, _ in curved) == max(x for x, _ in plain)
+    assert skirt_d(_fig(yaw=0, skirt=True, seat=1)) == skirt_d(_fig(yaw=0, skirt=True))
+
+
+def test_the_seat_is_drawn_in_the_bottoms_colour():
+    svg = figure(yaw=90, seat=1, bottom="#123456")
+    fill, outline = seat_d(_fig(yaw=90, seat=1))
+    assert f'd="{fill}" fill="#123456" stroke="none"' in svg and f'd="{outline}" fill="none"' in svg
+
+
+def test_the_feminine_preset_has_a_seat_and_seat_is_range_checked():
+    assert SHAPES["feminine"]["seat"] > 0
+    with pytest.raises(ValueError, match="seat must be a number from 0 to 1"):
+        figure(seat=2)
+
+
+def _sampled(d, n=24):
+    """Points along a path of M, L, H, Q and C segments, n to a curve, for where an outline actually runs."""
+    toks, i, cmd, cur, out = re.findall(r"[A-Za-z]|-?\d+(?:\.\d+)?", d), 0, None, (0, 0), []
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd, i = toks[i], i + 1
+            continue
+        k = {"M": 2, "L": 2, "H": 1, "Q": 4, "C": 6}.get(cmd)
+        if k is None:
+            i += 1
+            continue
+        v = [float(x) for x in toks[i:i + k]]
+        i += k
+        if cmd == "H":
+            cur = (v[0], cur[1])
+            out.append(cur)
+        elif cmd in "ML":
+            cur = (v[0], v[1])
+            out.append(cur)
+        else:
+            ps = [cur] + [tuple(v[j:j + 2]) for j in range(0, k, 2)]
+            for s in range(1, n + 1):
+                t, q = s/n, ps
+                while len(q) > 1:
+                    q = [((1 - t)*a[0] + t*b[0], (1 - t)*a[1] + t*b[1]) for a, b in zip(q, q[1:])]
+                out.append(q[0])
+            cur = ps[-1]
+    return out
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_bust_is_fullest_about_halfway_from_shoulder_to_waist(yaw):
+    # shoulders at y -68, waist at -30: the hourglass's fullest point sits near the middle; other shapes keep
+    # theirs in the upper third
+    s = 1 if yaw > 0 else -1
+    fullest = lambda **kw: max((s*x, y) for x, y in _sampled(torso_d(_fig(yaw=yaw, bust=1, **kw))) if -66 < y < -30)[1]
+    assert -50 <= fullest(shape="hourglass") <= -42
+    assert fullest() < -50 and fullest(shape="feminine") < -50
+
+
+@pytest.mark.parametrize("yaw, back", [(90, -1), (45, -1), (-90, 1)])
+def test_the_hourglass_top_flares_out_over_the_seat_at_the_back(yaw, back):
+    plain, curved = _sampled(torso_d(_fig(yaw=yaw))), _sampled(torso_d(_fig(yaw=yaw, shape="hourglass", seat=1)))
+    hips = [back*x for x, y in curved if -16 < y < 3]
+    assert max(hips) > max(back*x for x, _ in plain if -16 < _ < 3) + 4
+    # the front stays as it was
+    assert max(-back*x for x, _ in curved) == max(-back*x for x, _ in plain)
+
+
+@pytest.mark.parametrize("kw", [{"yaw": 0, "seat": 1, "shape": "hourglass"},
+                                {"yaw": 90, "seat": 1, "skirt": True, "shape": "hourglass"},
+                                {"yaw": 90, "seat": 1}, {"yaw": 90, "seat": 1, "shape": "feminine"}])
+def test_no_flare_from_the_front_under_a_skirt_or_without_the_hourglass(kw):
+    assert torso_d(_fig(**kw)) == torso_d(_fig(**{**kw, "seat": 0}))
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_seat_carries_on_from_the_tops_hem_and_is_fullest_near_it(yaw):
+    p = _fig(yaw=yaw, shape="hourglass", seat=1)
+    back = _back_sign(yaw)
+    hem = max(back*x for x, y in _sampled(torso_d(p)) if abs(y - 2) < .01)   # the top's hem at the back
+    start, *rest = _sampled(seat_d(p)[1])
+    assert abs(back*start[0] - hem) < .01 and start[1] == 2
+    assert max((back*x, y) for x, y in [start, *rest])[1] < 8   # fullest level with the hand, not down the thigh
+
+
+def _back_sign(yaw):
+    return -1 if yaw > 0 else 1
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_back_dips_in_below_the_waist_before_the_seat(yaw):
+    p = _fig(yaw=yaw, shape="hourglass", seat=1)
+    back, (_, ww, hw, _) = _back_sign(yaw), widths(p)
+    line = lambda y: ww + (hw - ww)*(y + 30)/32   # the plain back edge, waist to hem
+    lower_back = [(back*x, y) for x, y in _sampled(torso_d(p)) if -28 < y < -20 and back*x > 0]
+    assert any(x < line(y) - .3 for x, y in lower_back)
+
+
+@pytest.mark.parametrize("yaw", [90, -90])
+def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
+    *_, (x1, y1), (x2, y2) = _xs(seat_d(_fig(yaw=yaw, shape="hourglass", seat=1))[1])
+    assert y1 == y2 == 24 and abs(x1) > abs(x2)   # its last stretch runs level, in towards the leg
