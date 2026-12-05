@@ -8,7 +8,7 @@ lazy from collections.abc import Callable, Iterable, Sequence
 lazy from typing import Any
 
 from .ai import MONITOR_SCREEN, _device
-from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup
+from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup, shade
 from .held import keyboard as _held_keyboard
 from .collage import _hex, _number, collage, framed
 from .foundry import foundry, molten
@@ -16,7 +16,7 @@ from .market import MARKET_PROPS, market
 from .watch import watch
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
-from .poses import with_pose
+from .poses import with_legs, with_pose
 
 SW = 620
 GROUND = 425
@@ -483,29 +483,36 @@ def desk(x1: float = 140, x2: float = 480, top: float = 318, color: str = "#8C6A
             + P(f"M{f(x1 + 12)} {f(top + 24)} H{f(x2 - 12)}", stroke="#6B4E34", sw=1.4))
 
 
-def chair(x: float = 310, seat: float = 345, back: float = 240, facing: str = "right", color: str = "#3A3F47") -> Markup:
-    """An office chair seen side on, standing on the floor: a seat whose top is at `seat` on a gas column, a
-    five-star base on castors, and a backrest at the back whose top is at `back`. `facing` is the way the seat
-    faces, so a figure sitting on it faces the same way, its back to the backrest."""
+def chair(x: float = 310, seat: float = 384, back: float = 294, facing: str = "right", color: str = "#3A3F47") -> Markup:
+    """An office chair standing on the floor: a seat whose top is at `seat` on a gas column, a five-star base on
+    castors, and a backrest whose top is at `back`. `facing` is the way the seat faces, so a figure sitting on
+    it faces the same way, its back to the backrest: `right` or `left` seen side on, `front` towards the
+    reader, the backrest behind the seat. The default seat takes a figure at s 1 with `legs: sit` on the
+    ground at 425, its hips at x."""
     x = _number("chair", "x", x, -10000, 10000)
     seat, back = _number("chair", "seat", seat, -10000, GROUND - 40), _number("chair", "back", back, -10000, 10000)
     if back > seat - 30:
         raise ValueError(f"chair: back must be at least 30 above the seat (seat {seat:g}), not {back:g}")
-    if facing not in ("right", "left"):
-        raise ValueError(f"chair: facing must be right or left, not {facing!r}")
+    if facing not in ("right", "left", "front"):
+        raise ValueError(f"chair: facing must be right, left or front, not {facing!r}")
     color = _hex("chair", "color", color)
     d = -1 if facing == "right" else 1   # towards the backrest
     rear = x + d*30
+    if facing == "front":   # the backrest behind the seat, as wide; its post hidden behind them
+        rest = E("rect", x=f(x - 28), y=f(back), width=56, height=f(seat + 6 - back), rx=10, fill=shade(color, .85),
+                 stroke=INK, stroke_width=2)
+    else:
+        rest = (P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke=INK, sw=5)
+                + P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke="#8A8F98",
+                    sw=2.6)   # the backrest's post
+                + E("rect", x=f(rear - 7), y=f(back), width=14, height=f(seat - 18 - back), rx=7, fill=color, stroke=INK,
+                    stroke_width=2))   # the backrest
     out = (E("rect", x=f(x - 4), y=f(seat + 10), width=8, height=f(GROUND - 18 - seat), fill="#8A8F98", stroke=INK,
              stroke_width=1.6)   # the gas column
            + P(f"M{f(x - 34)} {f(GROUND - 12)} L{f(x)} {f(GROUND - 18)} L{f(x + 34)} {f(GROUND - 12)}", stroke=INK, sw=6)
            + P(f"M{f(x - 34)} {f(GROUND - 12)} L{f(x)} {f(GROUND - 18)} L{f(x + 34)} {f(GROUND - 12)}", stroke=color, sw=3.4)
            + "".join(E("circle", cx=f(cx), cy=f(GROUND - 5), r=5, fill=INK) for cx in (x - 34, x, x + 34))   # castors
-           + P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke=INK, sw=5)
-           + P(f"M{f(x + d*8)} {f(seat + 8)} L{f(rear)} {f(seat - 6)} L{f(rear)} {f((seat + back)/2)}", stroke="#8A8F98",
-               sw=2.6)   # the backrest's post
-           + E("rect", x=f(rear - 7), y=f(back), width=14, height=f(seat - 18 - back), rx=7, fill=color, stroke=INK,
-               stroke_width=2)   # the backrest
+           + rest
            + E("rect", x=f(x - 32), y=f(seat), width=64, height=12, rx=6, fill=color, stroke=INK, stroke_width=2))
     return markup(t'<g>{out}</g>')
 
@@ -528,7 +535,7 @@ def page(x: float = 310, y: float = 300, w: float = 60, h: float = 80, rot: floa
         fig.setdefault("x", x)
         fig["s"] = fig.get("s", 1) * .8 * h / 235
         fig["ground"] = bottom - h * .05
-        s.append(_figure(**with_pose("page", {}, fig, fig)))
+        s.append(_figure(**with_legs("page", {}, fig, with_pose("page", {}, fig, fig))))
     return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">') + "".join(s) + "</g>"
 
 

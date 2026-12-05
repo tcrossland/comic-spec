@@ -114,8 +114,8 @@ panels:
     layers:
       pulpo: {items: {pulpo: {seed: 4, eyes: open, brows: worried, gaze: down}}}   # she is on the floor
     figures:
-      - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legA: [85, 0], legB: [80, 0],
-         armA: [-25, 0], armB: [-35, 0], seat: 0}   # seated on the floor: seat 0, since the seat curve assumes hanging legs
+      - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legs: floor,
+         armA: [-25, 0], armB: [-35, 0]}   # seated on the floor, legs out in front
     captions:
       - {text: "Una eternidad más tarde.", at: top-left, width: 225, size: 15}
 

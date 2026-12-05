@@ -60,12 +60,12 @@ cast:
 | `x`, `y`, `s` | numbers | hip position in scene space, scale |
 | `bust`, `waist`, `hips`, `seat`, `shoulders` | 0 (default) to 1 | body shape, in silhouette only. `bust` curves the torso out at the chest on the side the figure faces, and `seat` curves the trousers or skirt out at the back below the waist; both grow as the figure turns from the reader, so they show in three-quarter view and profile. `waist` narrows the waist; `hips` widens the hips, and a `skirt` with them; `shoulders` broadens the shoulders, and the arms move out with them |
 | `shape` | `feminine`, `hourglass`, `masculine` | a preset: `feminine` sets `bust` .6, `waist` .5, `hips` .5 and `seat` .6; `hourglass`, provisional while its drawing is tuned, sets `bust` .7, `waist` .6, `hips` .6 and `seat` .6, draws the bust lower, about halfway from shoulder to waist, and with trousers draws a rounder, higher seat: the back dips in below the waist, the seat is fullest at the top's hem and folds level into the thigh; `masculine` sets `shoulders` .6. Any of the five keys set beside it overrides the preset's value; `hourglass` still draws its bust and seat its own way |
-| `ground` | number | place the figure so its lower shoe rests on this scene y, whatever `s` is; overrides `y`. Lets a figure shrink across panels without floating |
+| `ground` | number | place the figure so its lower shoe rests on this scene y, whatever `s` is, or its seat when it sits lower than its feet (on the floor); overrides `y`. Lets a figure shrink across panels without floating |
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |
 | `tilt`, `lean` | degrees | head roll; upper-body lean about the hips |
 | `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
-| `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up |
+| `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
 | `style` | `colour`, `grey` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
@@ -80,6 +80,7 @@ cast:
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
 | `pose` | `point`, `wave`, `shrug`, `arms-crossed`, `facepalm`, `hands-on-hips` | sets the arms and hands at once, picking the near or far arm from `yaw`: see [Poses](#poses) |
+| `legs` | `sit`, `floor`, `crouch`, `cross-legged`, `lotus` | poses both legs at once, apart from `pose`, so a figure can sit and wave: see [Leg poses](#leg-poses) |
 | `hands`, `handA`, `handB` | `open`, `point`, `fist`, `hold`, `thumbs-up`, `round` | the shape of both hands, or of one. `handA` or `handB` wins over `hands`. Unset, a hand that holds something takes `hold` and any other `open`. Each shape turns along the forearm with its thumb on the side it should be, pointing the way the figure faces, or in towards the body when the figure faces the reader. A `thumbs-up` points up whatever the forearm's angle, its knuckles the way the figure faces, or, when it faces the reader, outwards on its own shoulder's side. `round` is a plain circle, the hand every figure had before 0.7.0. A hand in a `pocket` draws no shape, so `handA` or `handB` on it is an error; `hands` still sets the other. `degrade` softens a shape back towards the circle |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
@@ -125,6 +126,39 @@ figures:
 ```
 
 A pose goes over its cast entry's `armA`, `armB`, `handA`, `handB` and `pocket`, and those keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA` or `pocket`, while a cast entry's `pose:` keeps the cast entry's own. A pose leaves a hand's shape alone where `hands` is set anywhere (`hands: round` stays round), where the hand is in a pocket, and where it holds something, which keeps the `hold` shape: `pose: point` with a phone in the near hand holds the phone out. An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
+
+### Leg poses
+
+A leg given as `[upper, bend]` is drawn in screen angles, as an arm is, which can sit a figure side on but can't bring a thigh towards the reader. A leg given as a mapping is posed in the body and turns with `yaw`, so a figure can sit, crouch or sit cross-legged facing the reader:
+
+| Key | Degrees | What it does |
+|---|---|---|
+| `forward` | -45 to 140 | swings the thigh forward, the way the figure faces: 0 hangs straight, 90 is level, as sitting, and below 0 swings it back |
+| `knee` | 0 to 160 | bends the knee, folding the shin back from the thigh's line |
+| `out` | -20 to 80 | swings the thigh out to its own side |
+| `turn` | -45 to 90 | turns the thigh outwards about its own length, so a bent knee brings its shin across the front, as sitting cross-legged |
+
+Each key defaults to 0 and `null` keeps it, so `legA: {}` stands and `legA: {forward: null, knee: 90}` is `{knee: 90}`; a whole leg can't be `null`. Any other key, or a value that isn't a number in its range, is an error naming it; so is a leg that is neither a mapping nor two numbers. A posed leg is seen from a little above, so a thigh coming at the reader shows as a short lap widening to a round knee. Legs whose knees are nearer the reader than the hips are drawn over the torso and under the hands, so hands rest on a lap. Once a thigh comes forward past 45° the figure sits: its seat shows round under the thigh even at `seat` 0, a skirt becomes the lap, and `ground` rests it on its seat when that is lower than its feet. `ground` goes by how high each foot really is, not where it is drawn: a foot set forward towards the reader is drawn lower than the ground line, as anything nearer is, and a straight leg swung forward lifts its foot above the other foot's level. `degrade` leaves a posed leg as it is, so a copy of a sitter still sits.
+
+`legs:` names a pose for both legs:
+
+| `legs` | Each leg |
+|---|---|
+| `sit` | `{forward: 90, knee: 90}`: on a chair, feet on the floor |
+| `floor` | `{forward: 90, knee: 0}`: on the floor, legs out in front |
+| `crouch` | `{forward: 120, knee: 140, out: 15}`: on the feet, knees up |
+| `cross-legged` | `{forward: 80, out: 45, turn: 65, knee: 150}`: shins crossed in front, the lap filled between the thighs |
+| `lotus` | `{forward: 95, out: 55, turn: 90, knee: 160}`: knees wide and level, feet in the lap |
+
+```yaml
+under:
+  - {type: chair, x: 310, facing: front}
+figures:
+  - {who: ren, x: 310, ground: 425, legs: sit, pose: wave}   # on the chair, waving
+  - {who: lucia, yaw: 30, legs: cross-legged, legB: {forward: 80, out: 45, turn: 65, knee: 120}}
+```
+
+As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry or panel figure) wins, as does the panel figure's, and a panel's `legs` replaces a cast entry's legs. An unknown name is an error naming the five, and `legs` on an AI or a cephalopod is an error. Sitting facing the reader with the legs out (`floor`) reads least well, as short legs with round knees; turn the figure. The `chair` prop's default seat takes a `sit` figure at `s` 1 on `ground: 425` with its hips at the chair's `x`.
 
 ### Thinking
 
@@ -430,7 +464,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `text`: `x`, `y`, `lines`, `size`, `color`, `font`
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
-- `chair`: `x`, `seat`, `back`, `facing`, `color` (an office chair seen side on, standing on the floor: the top of its seat at `seat`, at most 385, and the top of its backrest at `back`, at least 30 above the seat. `facing: right` (the default) or `left` is the way the seat faces, the backrest behind it. Put it in `under` and the sitter's legs behind a desk in `over`, so the backrest shows above the desk)
+- `chair`: `x`, `seat`, `back`, `facing`, `color` (an office chair standing on the floor: the top of its seat at `seat`, default 384 and at most 385, and the top of its backrest at `back`, default 294 and at least 30 above the seat. `facing: right` (the default) or `left` is the way the seat faces, seen side on with the backrest behind it; `front` faces the reader, the backrest behind the seat as wide. The default seat takes a figure with `legs: sit` at `s` 1 on `ground: 425`, its hips at `x`. Put it in `under`; with a desk in `over`, the backrest shows above the desk)
 - `page`: `x`, `y`, `w`, `h`, `rot`, `figure`, `pencil`, `paper`. A sheet centred on (`x`, `y`), turned by `rot`. `figure` is a dict of figure keys drawn on the sheet, scaled to fit and standing on its bottom margin; `pencil: true` leaves light construction lines visible
 - `duvet`: `x`, `w`, `top`, `color`, `hem` (a mound from `top` down past the floor; in `over`, it tucks in a figure in the bed)
 - `molten`: `x`, `w`, `top`, `glow` (the surface of a pool of molten metal, a low wave at `top` from `x - w/2` to `x + w/2`, the metal running down past the panel. In `over` it hides everything of a figure below `top` (in a very wide shot the pool shows as a deep cutaway, a tall column of metal), so a figure's `y` sets how far it has sunk: a hip `y` about 125 below `top` leaves only a hand raised over the head showing, with a little `lean` away from that arm. The metal ripples and the heat over it pulses twice, both settling within 4 s; `glow: false` drops the heat)

@@ -13,12 +13,12 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/hip-rotation.md`: hip rotation, with legs posed in 3D, leg poses (`legs:`) and a chair seen from the front
 
 ## Next
 
 ### 0.8.0
-- [ ] Hip rotation: thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged and in lotus — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, El portafolio hides its interviewers' legs, and Maravillas sits Valeria on the floor with `seat: 0`; a wheelchair, a piano and meditation wait on it, and Al revés hides Tom's legs behind his desk.
+- (none open)
 
 ### 0.9.0
 - [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
@@ -39,7 +39,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Hands and held objects
 - [ ] Held objects, in batches as strips need them: pencil, brush, ruler and a held blank balloon kept out of the lint (blocks La cadena); feed pellets (La granja); noose and staff (Katha); a shaft to the floor for crutch, stick and walking pole; `both`-hands: a newborn and a box of desk things; a scythe; violin, guitar, saxophone, trumpet and microphone — feat — value: M, effort: L per batch — why now: each is a function in `held.py` turned by `held.turned`; La cadena waits only on its batch.
 - [ ] Mudras: finger shapes for close-ups (the four thumb-to-fingertip contacts of Sa-Ta-Na-Ma), beyond `hands.py`'s shapes; no deity or sacred image used as a prop in a gag — feat — value: L, effort: M — why now: no gesture made with separate fingers can be drawn.
-- [ ] Mobility and sensory aids: `aid:` for a wheelchair (after hip rotation), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
+- [ ] Mobility and sensory aids: `aid:` for a wheelchair (a figure sits in it with `legs: sit`), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
 
 #### Cast beyond people
 - [ ] Robots and drones after any cast member: `robot: true` redraws a person or a cephalopod in metal on its own skeleton and shape, so a robot Ren or a robot octopus poses and holds as the original does (shell and panel lines, a visor or lit eyes, rivets at the joints); `drone: true` lifts one off the ground on rotors. No known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn, nor a machine copy of a character the strips already have.

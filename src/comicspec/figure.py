@@ -5,7 +5,8 @@ Conventions
 - yaw / hyaw: degrees. 0 faces the reader, +90 faces right (+x), -90 faces left, 180 shows the back.
   Head and torso are projected in pseudo-3D (orthographic), so features slide round the head.
 - Limb angles are screen-space degrees: 0 points straight down, +90 points right, 180 points up.
-  armA/armB/legA/legB = (upper angle, bend relative to the upper segment).
+  armA/armB/legA/legB = (upper angle, bend relative to the upper segment). A leg may instead be a mapping posed in
+  the body ({forward, knee, out, turn}, see `leg_vectors`), projected by yaw and seen from ELEV above.
 - cutout: None | "edge" (paper-thin profile) | "back" (flat cardboard with a stand).
 - degrade: 0..1, a copy of a copy. Proportions drift, features fade (brows first, mouth last), hair loses its
   spikes, line weights even out and the silhouette is smoothed into a blob. 0 draws the figure unchanged.
@@ -476,6 +477,104 @@ def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: st
     s = P(d, stroke=lc, sw=w+3.6) + P(d, stroke=col, sw=w)
     return s, (x2, y2)
 
+# A leg posed in the body (`legA: {forward: 90, knee: 90}`): each key's range in degrees, all defaulting to 0
+LEG_KEYS: frozendict[str, tuple[float, float]] = frozendict(forward=(-45, 140), knee=(0, 160), out=(-20, 80), turn=(-45, 90))
+LEG_SEG = 46     # thigh and shin length
+KNEE_SHOWS = .4  # how far a thigh must be foreshortened before its knee is drawn round over the shin
+SHOE_TURNS = .7  # how much of a foot must show on the page before its shoe turns to point along it
+LAP_OUT = 20     # how far out both thighs swing, folded back, before the lap between them is filled
+SITS = 45        # how far forward a posed thigh comes before the figure sits on its seat
+SEAT_UNDER = 8   # how far below the hips a sitter's seat rests: the thigh's underside, outline included
+SAT = 3          # how far a sitter's seat stands out at the back with no `seat` of its own, in profile
+ELEV = 30        # degrees we look down on a posed leg from, so a thigh coming towards the reader shows as a lap
+
+type Vec = tuple[float, float, float]
+
+
+def leg_checked(key: str, v: object) -> object:
+    """A leg as given, refused unless it is a list of two numbers (screen angles) or a mapping of `LEG_KEYS`."""
+    if isinstance(v, Mapping):
+        unknown = sorted(set(map(str, v)) - set(LEG_KEYS))
+        if unknown:
+            raise ValueError(f"{key} has no {', '.join(unknown)}: use {', '.join(LEG_KEYS)}")
+        for k, (lo, hi) in LEG_KEYS.items():
+            x = v.get(k)
+            if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or not lo <= x <= hi):   # refuses nan and inf too
+                raise ValueError(f"{key}: {k} must be a number of degrees from {lo:g} to {hi:g}, not {x!r}")
+        return v
+    if (not isinstance(v, Sequence) or len(v) != 2
+            or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in v)):
+        raise ValueError(f"{key} must be [upper, bend] in screen degrees or a mapping of {', '.join(LEG_KEYS)}, not {v!r}")
+    return v
+
+
+def leg_vectors(leg: Mapping[str, float | None], side: int) -> tuple[Vec, Vec, Vec]:
+    """A posed leg's thigh, shin and foot as unit vectors in the body: x to the reader's right at yaw 0, y down,
+    z the way the figure faces. `side` is the leg's side in x (-1 for leg A, 1 for B), which `out` swings it
+    towards and `turn` turns its knee towards, so a turned, bent leg brings its shin across the front."""
+    g = lambda k: math.radians(leg.get(k) or 0)
+    fw, kn, u, t = g("forward"), g("knee"), g("out"), side*g("turn")
+    def place(v: Vec) -> Vec:
+        x, y, z = v
+        x, z = x*math.cos(t) + z*math.sin(t), -x*math.sin(t) + z*math.cos(t)    # turned about the thigh
+        x, y = x*math.cos(u) + y*side*math.sin(u), -x*side*math.sin(u) + y*math.cos(u)   # swung out
+        return x, y*math.cos(fw) - z*math.sin(fw), y*math.sin(fw) + z*math.cos(fw)     # swung forward
+    return (place((0, 1, 0)), place((0, math.cos(kn), -math.sin(kn))), place((0, math.sin(kn), math.cos(kn))))
+
+
+def projected(v: Vec, yaw: float) -> tuple[float, float, float]:
+    """A body vector as (screen x, screen y, depth towards the reader) for a figure at `yaw`, seen from ELEV
+    above: nearer is lower on the page."""
+    x, y, z = v
+    depth = z*cs(yaw) - x*sn(yaw)
+    return x*cs(yaw) + z*sn(yaw), y + depth*sn(ELEV), depth
+
+
+def posed_leg(root: Point, root_depth: float, leg: Mapping[str, float | None], side: int, yaw: float) -> tuple[Point, Point, float, Point]:
+    """Where a posed leg's knee and foot fall on the page from its hip `root`, how near the knee is (the hip's
+    depth plus the thigh's), and the way the foot points on the page."""
+    th, sh, ft = (projected(v, yaw) for v in leg_vectors(leg, side))
+    knee = (root[0] + LEG_SEG*th[0], root[1] + LEG_SEG*th[1])
+    return knee, (knee[0] + LEG_SEG*sh[0], knee[1] + LEG_SEG*sh[1]), root_depth + LEG_SEG*th[2], (ft[0], ft[1])
+
+
+def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str, float | None], side: int, w: float,
+                    lc: str) -> tuple[float, Markup, Point]:
+    """A posed leg drawn from its hip `root` (thigh, shin and shoe), how near its knee is, and where. With a
+    skirt the thigh is the skirt's lap, in its colour, and the shin is bare."""
+    knee, ft, depth, (fx, fy) = posed_leg(root, root_depth, leg, side, p["yaw"])
+    thigh, shin = f"M{f(root[0])} {f(root[1])} L{f(knee[0])} {f(knee[1])}", f"M{f(knee[0])} {f(knee[1])} L{f(ft[0])} {f(ft[1])}"
+    fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
+    if p["skirt"]:
+        drawn = (P(shin, stroke=lc, sw=10) + P(shin, stroke=p["skin"], sw=6.5)
+                 + P(thigh, stroke=lc, sw=w + 3.6) + P(thigh, stroke=p["bottom"], sw=w))
+    elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
+        rk = (w/2 + 1.8)*(1 + .3*fore)
+        ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]
+        drawn = (P(shin, stroke=lc, sw=w + 3.6) + P(shin, stroke=p["bottom"], sw=w)
+                 + P(poly(hull(ring(root, w/2 + 1.8) + ring(knee, rk))), fill=p["bottom"], stroke=lc, sw=1.8))
+    else:
+        d = f"{thigh} L{f(ft[0])} {f(ft[1])}"
+        drawn = P(d, stroke=lc, sw=w + 3.6) + P(d, stroke=p["bottom"], sw=w)
+    if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
+        cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
+        shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=9, ry=5, transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
+                 fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    else:
+        shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    return depth, drawn + shoe, knee
+
+
+def lap(p: Params, roots: Sequence[Point], knees: Sequence[Point]) -> Markup:
+    """The lap between two thighs spread out and folded back, as sitting cross-legged: the hips and knees
+    filled in the trousers' or skirt's colour, under the legs, so no ground shows between the thighs. Nothing
+    unless both legs are posed that way."""
+    if not all(isinstance(leg, Mapping) and (leg.get("out") or 0) >= LAP_OUT and (leg.get("knee") or 0) > 90
+               for leg in (p["legA"], p["legB"])):
+        return ""
+    return P(poly(hull([*roots, *knees])), fill=p["bottom"], stroke="none")
+
+
 def reach(sh: Point, target: Point, L1: float = 34, L2: float = 32, out: int = -1) -> tuple[float, float]:
     """Two-bone IK: (upper, bend) screen angles that put the hand of an arm from shoulder `sh` on `target`,
     with the elbow bowing towards x-direction `out` (-1 left, 1 right). Out-of-reach targets get a straight arm."""
@@ -598,9 +697,14 @@ def _depth(p: Params, key: str, depth: float) -> float:
 
 def _round_seat(p: Params) -> float:
     """How far a round seat (`DRAWN`) stands out past the hips at the top's hem: 0 unless the preset draws one,
-    and 0 with a skirt or with too little seat to draw."""
+    and 0 with a skirt, sitting, or with too little seat to draw."""
     bump = _depth(p, "seat", SEAT_DEPTH)*DRAWN.get(p["shape"], {}).get("seat_out", 0)
-    return 0 if p["skirt"] or bump < .5 else bump
+    return 0 if p["skirt"] or sitting(p) or bump < .5 else bump
+
+
+def sitting(p: Params) -> bool:
+    """Whether a posed leg's thigh comes forward far enough (past `SITS`) for the figure to sit on its seat."""
+    return any(isinstance(leg, Mapping) and (leg.get("forward") or 0) > SITS for leg in (p["legA"], p["legB"]))
 
 
 def _back(p: Params) -> int:
@@ -613,7 +717,19 @@ def seat_d(p: Params) -> tuple[str, str] | None:
     into the back of the leg on that side, in the trousers' colour; a round seat (`_round_seat`) instead runs
     from its fullest point at the top's hem, round under, to fold level into the thigh. (fill, outline): a closed path to fill without a
     stroke, which merges with the leg, and the open curve to stroke. None with a skirt (the skirt
-    curves over it, see `skirt_d`), facing the reader or away, or at `seat` 0."""
+    curves over it, see `skirt_d`), facing the reader or away, or at `seat` 0. Sitting, the seat runs round
+    under to the thigh's underside instead, in the skirt's colour or the trousers', and shows a little even at
+    `seat` 0, closing the corner between the torso's back and the thigh."""
+    if sitting(p):
+        bump = _depth(p, "seat", SEAT_DEPTH) + SAT*abs(sn(p["yaw"]))**BUST_TURN
+        if bump < .5:
+            return None
+        _, ww, hw, _ = widths(p)
+        b, under = _back(p), SEAT_UNDER - 1   # the thigh's underside, its outline's middle
+        pt = lambda x, y: f"{f(b*x)} {f(y)}"
+        x0 = ww + (hw - ww)*24/32                                  # the torso's back edge at y -6
+        curve = f"M{pt(x0, -6)} C{pt(hw + 1.1*bump, -4)} {pt(hw + 1.1*bump, under)} {pt(0, under)}"
+        return f"{curve} L{pt(0, -6)}Z", curve
     bump = _depth(p, "seat", SEAT_DEPTH)
     if p["skirt"] or bump < .5:
         return None
@@ -670,6 +786,8 @@ def checked[T: Params](p: T) -> T:
             raise ValueError(f"hand{w}: hand {w} is in a pocket, so it has no shape")
     expression_checked(p)
     thinking_checked(p.get("thinking"))
+    for key in ("legA", "legB"):
+        leg_checked(key, p.get(key, DEF[key]))
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):
             raise ValueError(f"hold: the {obj} is in hand {hand}, but hand {p['pocket']} is in a pocket")
@@ -682,7 +800,8 @@ def rested(p: dict[str, Any]) -> dict[str, Any]:
     if not k:
         return p
     rest = (("armA", (8, 0)), ("armB", (-8, 0)), ("legA", (4, 0)), ("legB", (-4, 0)))
-    return dict(p, **{w: tuple(a + (r - a)*k for a, r in zip(p[w], r0)) for w, r0 in rest})
+    return dict(p, **{w: tuple(a + (r - a)*k for a, r in zip(p[w], r0)) for w, r0 in rest
+                      if not isinstance(p[w], Mapping)})   # a leg posed in the body stays posed: a seated copy sits
 
 
 def grounded(p: dict[str, Any]) -> dict[str, Any]:
@@ -690,11 +809,14 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
     otherwise return p unchanged. Straight legs at s=1 put the hips 95 above the ground (y=330 on y=425)."""
     if p.get("ground") is None:
         return p
-    def foot(leg: Sequence[float]) -> float:
+    def foot(leg: Sequence[float] | Mapping[str, float | None], side: int) -> float:
+        if isinstance(leg, Mapping):   # the foot's true height, not where looking down from ELEV draws it
+            th, sh, _ = leg_vectors(leg, side)
+            return -2 + LEG_SEG*(th[1] + sh[1])
         a, b = leg
         return -2 + 46*cs(a) + 46*cs(a + b)
     legs = rested(p)   # place the feet where they end up after degrade has straightened them
-    low = max(foot(legs["legA"]), foot(legs["legB"])) + 5
+    low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf)
     return dict(p, y=p["ground"] - low*p["s"])
 
 def figure(**kw: Any) -> Markup:
@@ -730,7 +852,7 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
-    if p["skirt"]:
+    if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
@@ -756,14 +878,31 @@ def figure(**kw: Any) -> Markup:
             return s, end
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
                               knuckle_side(sY, a[0])), end
-    lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
-    if p["skirt"]:
-        lA = P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=lc, sw=10) + P(f"M{f(hpA[0])} 30 L{f(fA[0])} {f(fA[1])}", stroke=p["skin"], sw=6.5)
-        lB = P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=lc, sw=10) + P(f"M{f(hpB[0])} 30 L{f(fB[0])} {f(fB[1])}", stroke=p["skin"], sw=6.5)
-    farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
-    if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
+    skirt_leg = lambda hp, ft: (P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
+                                + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
+    posed = isinstance(p["legA"], Mapping) or isinstance(p["legB"], Mapping)
+    if posed:   # legs posed in the body: each goes behind the torso or over it by how near its knee is
+        legs = []
+        for hp, ang, side in ((hpA, p["legA"], -1), (hpB, p["legB"], 1)):
+            near = -side*10*sY   # the hip's own depth
+            if isinstance(ang, Mapping):
+                legs.append(posed_leg_drawn(p, hp, near, ang, side, lw, lc))
+            else:
+                l, ft = leg(hp, ang)
+                legs.append((near, (skirt_leg(hp, ft) if p["skirt"] else l) + shoe(ft), ft))
+        held_lap = lap(p, (hpA, hpB), [k for _, _, k in legs])
+        legs.sort(key=lambda d: d[0])
+        farL = "".join(m for d, m, _ in legs if d <= .5)
+        nearL = "".join(m for d, m, _ in legs if d > .5)
+        nearL, farL = (held_lap + nearL, farL) if nearL else (nearL, held_lap + farL)
+    else:
+        lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
+        if p["skirt"]:
+            lA, lB = skirt_leg(hpA, fA), skirt_leg(hpB, fB)
+        farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
+        if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
     darkA = arm(shA, p["armA"], "A")[0].replace(p["top"], shade(p["top"])) if zA < 0 else aA
     darkB = arm(shB, p["armB"], "B")[0].replace(p["top"], shade(p["top"])) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
@@ -781,8 +920,13 @@ def figure(**kw: Any) -> Markup:
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
     seat = (P(sd[0], fill=p["bottom"], stroke="none") + P(sd[1], stroke=lc, sw=2)) if (sd := seat_d(p)) else ""
-    upper = (markup(t'<g transform="rotate({p["lean"]} 0 0)">') + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
-             + near_arms + hold + "</g>")
+    rot = markup(t'<g transform="rotate({p["lean"]} 0 0)">')
+    trunk = rot + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
+    if posed:   # the legs in front go over the torso and under the near arms, so hands lie on a lap
+        upper = trunk + "</g>" + nearL + rot + near_arms + hold + "</g>"
+        nearL = ""
+    else:
+        upper = trunk + near_arms + hold + "</g>"
     back = markup(t'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>')
     body = back + farL + upper + nearL + (markup(t'<g transform="rotate({p["lean"]} 0 0)">{low}</g>') if low else "")
     if p["line"] == "wobbly":

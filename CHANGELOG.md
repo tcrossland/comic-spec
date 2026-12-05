@@ -23,13 +23,15 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A person as a screen close-up's `who`: their head beside their lines, and an AI's lines on the asking side.
 - `pitch` on a person: look down or up, the face's features and hairline moving with it; a mood may set it.
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
-- A `chair` prop: an office chair seen side on, its backrest showing above a desk.
+- A `chair` prop: an office chair seen side on or, with `facing: front`, from the front, its seat at a seated figure's height.
+- A leg posed in the body, `legA: {forward: 90, knee: 90}`, which turns with `yaw`, so a figure sits, crouches or sits cross-legged facing the reader.
+- Leg poses: `legs: sit`, `floor`, `crouch`, `cross-legged` or `lotus` poses both legs, apart from `pose`.
 - Autorretrato con gafas, a twelfth example strip.
 - Al revés / Role Reversal, a thirteenth example strip.
 
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in.
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in; on the floor she sits with her legs posed.
 - The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 - `glasses` takes only `true`, `false` or `aviator`; any other value, `null` and `0` included, is now an error.
 - The site's gallery and cast index pages are a grid of cards, each showing a thumbnail of the strip's or sheet's first panel that loads as it scrolls into view, rather than every full-size PNG.

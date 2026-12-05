@@ -18,7 +18,7 @@ from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
-from .poses import with_pose
+from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
@@ -91,7 +91,7 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
         d = {**entry, **own}
     else:
         d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
-    d = with_pose(name, entry, own, d)
+    d = with_legs(name, entry, own, with_pose(name, entry, own, d))
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
