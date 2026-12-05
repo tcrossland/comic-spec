@@ -901,18 +901,20 @@ def test_every_new_object_draws_in_either_hand(obj, yaw, hand):
 
 
 def test_tea_is_a_bigger_mug_with_milky_tea_in_it():
-    def height(svg):
-        ys = [float(y) for y in re.findall(r'M-?[\d.]+ (-?[\d.]+) h\d+ l-\d+ (\d+)', svg)[0]]
-        return ys[1]
+    def body(svg):   # the cup's top edge, its width there, and its height
+        top, w, h = re.search(r'M-?[\d.]+ (-?[\d.]+) h([\d.]+) l-[\d.]+ ([\d.]+)', svg).groups()
+        return float(top), float(w), float(h)
     tea, mug = HELD["tea"](0, 0, 1, "#111", None), HELD["mug"](0, 0, 1, "#111", None)
-    assert height(tea) >= 1.5*height(mug)
-    assert f'fill="{TEA}"' in tea and TEA not in mug
+    (top, w, h), (_, mw, mh) = body(tea), body(mug)
+    assert w/mw == pytest.approx(1.7, abs=.05) and h/mh == pytest.approx(1.7, abs=.05)   # two thirds larger each way
+    rim = re.search(rf'<ellipse cx="-?[\d.]+" cy="(-?[\d.]+)" rx="12" ry="3.5" fill="{TEA}"', tea)
+    assert rim and float(rim.group(1)) == top and TEA not in mug   # the tea at the rim
     assert tea.count("q-4 -6") == 2   # two wisps of steam
 
 
 def test_coffee_is_a_small_cup_of_black_coffee():
     def height(svg):
-        return float(re.search(r'M-?[\d.]+ -?[\d.]+ h\d+ l-[\d.]+ ([\d.]+)', svg).group(1))
+        return float(re.search(r'M-?[\d.]+ -?[\d.]+ h[\d.]+ l-[\d.]+ ([\d.]+)', svg).group(1))
     coffee, mug = HELD["coffee"](0, 0, 1, "#111", None), HELD["mug"](0, 0, 1, "#111", None)
     assert height(coffee) < height(mug)
     assert f'fill="{COFFEE}"' in coffee and COFFEE not in mug and TEA not in coffee

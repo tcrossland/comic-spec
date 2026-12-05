@@ -20,8 +20,8 @@ def mug(x, y, d, lc, mark):
 
 
 def tea(x, y, d, lc, mark):
-    """A big mug of tea with milk: half as large again as `mug`, the tea showing at the rim, a wisp of steam
-    rising from it, and no label."""
+    """A big mug of tea with milk: about two thirds larger than `mug` each way, the tea showing at the rim, two
+    wisps of steam rising from it, and no label."""
     steam = "".join(P(f"M{f(x + dx)} {f(y - 30)} q-4 -6 0 {f(-h/2)} q4 -6 0 {f(-h/2)}", stroke=STEAM, sw=1.4,
                       opacity=".7") for dx, h in ((-4, 22), (4, 16)))
     return (P(f"M{f(x-12)} {f(y-24)} h24 l-3 27 h-18Z", fill="#fff", stroke=lc, sw=1.8)
