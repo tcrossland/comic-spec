@@ -21,7 +21,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - Lint: `.venv/bin/ruff check` (pyflakes rules and syntax errors, set in `pyproject.toml`; CI runs it). No `ruff format`: the code keeps its hand layout.
 - Re-render examples (after any change to what a strip or sheet draws; `tests/test_examples.py` fails on a stale SVG or HTML): `for s in specs/*.yaml; do n=$(basename "$s" .yaml); [ -f "examples/$n.svg" ] && for x in svg html png; do .venv/bin/comicspec render "$s" -o "examples/$n.$x"; done; done; for c in cast/*.yaml; do n=$(basename "$c" .yaml); [ -f "examples/cast/$n.svg" ] && for x in svg png; do .venv/bin/comicspec sheet "$c" -o "examples/cast/$n.$x"; done; done` (about 10 s; unchanged files come out byte-identical)
 - Site: `.venv/bin/pip install -e ".[docs]" && .venv/bin/python scripts/site_pages.py && .venv/bin/zensical build --strict` (pages in `docs/gallery/` and `docs/cast/` are generated and gitignored; `zensical serve` to preview)
-- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
+- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. For one panel at 2x, render the SVG and crop it with `FONTCONFIG_FILE=$PWD/fonts/fonts.conf rsvg-convert -z 2 --left=-<2x> --top=-<2y> --page-width <2w> --page-height <2h> /tmp/x.svg -o /tmp/panel.png`, where x, y, w and h are the panel's box on the page. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
 
 ## Layout of the code
 
@@ -38,7 +38,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
-- `src/comicspec/lint.py`: the lettering lint (tails on heads, balloons over borders); `language.py` guesses a line's language for it.
+- `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
