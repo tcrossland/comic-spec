@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 5
+**Status:** in progress — Stage 3 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -53,7 +53,7 @@ place to change.
 - Acceptance: every example byte-identical; the test suite passes unchanged; no change to
   `docs/spec-format.md` or the changelog.
 
-## Stage 2 — page layers, panel layers and patches by `id`   [current]
+## Stage 2 — page layers, panel layers and patches by `id`   [done]
 - [x] `layers:` on the page: a mapping of name to `{z, items}`. Every panel draws them, except a screen
       close-up, whose scene is the screen.
 - [x] `layers:` on a panel: a name the page has patches that layer; a new name adds a layer for that panel
@@ -76,7 +76,7 @@ place to change.
       the reserved layers.
 - [x] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
       keys, so every current spec keeps its meaning.
-- [ ] Rewrite `specs/maravillas.yaml` with two page layers that keep today's order: `set` at `z: 5` (the hook,
+- [x] Rewrite `specs/maravillas.yaml` with two page layers that keep today's order: `set` at `z: 5` (the hook,
       then the stall, below the panel's `under`, which keeps the changing `turno`) and `octopus` at `z: 15`
       (below `figures`, so Valeria still draws over it). Each panel patches only what changes; panel 2, which
       shows neither hook nor octopus, removes the hook with `null` and gives `octopus` an empty list.
@@ -91,7 +91,7 @@ place to change.
   - every other example byte-identical;
   - the lint finds the same problems in Maravillas before and after.
 
-## Stage 3 — range and treatment   [not started]
+## Stage 3 — range and treatment   [current]
 - [ ] `visible: false` in a panel's patch hides a page layer in that panel.
 - [ ] `panels: [3, 4, 5]` on a page layer limits it to those panels, counted from 1 as errors count them. A
       panel number past the page's last panel is refused.
@@ -149,9 +149,10 @@ place to change.
   shared layer without redeclaring its items.
 - 2026-12-05, Stage 2 — `id` is read on items of named layers only. An item in a panel's own `under` or `over`
   takes none, as before; a figure there keeps its `id` for balloons, and the uniqueness check covers it.
-- 2026-12-05, Stage 2 — The Maravillas rewrite was checked on a generated copy outside the tracked tree: 0
-  differing pixels against `examples/maravillas.png`, and the same (empty) lint. The strip itself changes in a
-  commit of its own.
+- 2026-12-05, Stage 2 — The Maravillas rewrite was checked first on a generated copy outside the tracked tree,
+  then made by hand in a commit of its own to keep the spec's comments. Both drew 0 differing pixels against
+  the old `examples/maravillas.png` (its PNG came out byte-identical), with the same (empty) lint; its SVG and
+  HTML differ only in the order of groups.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and
