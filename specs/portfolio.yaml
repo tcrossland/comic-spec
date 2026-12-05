@@ -27,7 +27,7 @@ panels:
   - camera: [330, 262, 1.3]
     background: {type: office}
     figures:
-      - {who: lucia, eyes: happy, mouth: open}
+      - {who: lucia, mood: delighted}
       - {who: suit, id: one, x: 420}
       - {who: suit, id: two, x: 510}
     over:

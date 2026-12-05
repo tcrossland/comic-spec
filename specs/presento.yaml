@@ -31,7 +31,7 @@ panels:
     background: {type: cafe, mono: true, awning: false}
     under: [{type: table, x: 310}]
     figures:
-      - {who: valeria, armA: [60, 40], eyes: happy, mouth: smile}
+      - {who: valeria, armA: [60, 40], mood: pleased}
       - {who: ren}
       - {who: claudia, state: answering}
     balloons:
@@ -63,7 +63,7 @@ panels:
     background: {type: cafe, mono: true, awning: false, clock: false}   # the clock would sit on Ren's head
     under: [{type: table, x: 310}]
     figures:
-      - {who: valeria, x: 170, lean: -4, eyes: happy, mouth: smile}
+      - {who: valeria, x: 170, lean: -4, mood: pleased}
       - {who: ren, x: 522, lean: 4, mouth: smile}
       - {who: claudia, state: confident}
     balloons:

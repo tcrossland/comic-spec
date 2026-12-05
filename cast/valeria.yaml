@@ -7,6 +7,8 @@ skin: "#D9A57A"
 iris: "#3A2418"
 top: "#5A2236"
 bottom: "#24242A"
+moods:
+  pleased: {eyes: happy, mouth: smile}
 card:
   name: Valeria
   blurb: Speaks Spanish. Introduces her friends to whatever she has just discovered.

@@ -33,7 +33,7 @@ panels:
   - camera: [305, 228, 1.3]
     background: {type: cafe, hour: 4, minute: 10}
     figures:
-      - {who: lucia, x: 225, top: "#3C6FB0", hyaw: 25, armA: [80, 10], eyes: happy, mouth: open}
+      - {who: lucia, x: 225, top: "#3C6FB0", hyaw: 25, armA: [80, 10], mood: delighted}
       - {who: tom, x: 410, hold: [glass, B]}
     over: [{type: table, x: 310}]
     balloons:
