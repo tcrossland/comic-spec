@@ -79,6 +79,23 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### Moods
+
+A mood is a named face: `mood: angry` sets the eyes, brows and mouth together. Six come with every character: `neutral` (sets nothing), `happy`, `surprised`, `angry`, `worried` and `embarrassed`. A cast entry or cast file adds its own with `moods:`, or overrides one of the six whole:
+
+```yaml
+# cast/nuria.yaml
+moods:
+  unimpressed: {eyes: narrow, mouth: flat}
+```
+
+```yaml
+figures:
+  - {who: nuria, hyaw: -40, mood: unimpressed}   # mood: on a figure, or on a cast entry
+```
+
+A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+
 ### How a cast member speaks
 
 Any cast entry, a person, an AI or a cephalopod, can say which languages it speaks and how its balloons look by default. These keys belong in a cast file, so each character carries them into every strip:
@@ -141,14 +158,14 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
+| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
 | `line`, `seed` | as for a person | |
 
 A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
 
 ### Character sheets and `card:`
 
-`comicspec sheet` renders a character sheet for each cast file it's given: a card with the character in a typical pose, their name and a line about them; the figure turned through yaw -90, -45, 0, 45, 90 and 180; and six expressions (neutral, happy, surprised, angry, worried, embarrassed).
+`comicspec sheet` renders a character sheet for each cast file it's given: a card with the character in a typical pose, their name and a line about them; the figure turned through yaw -90, -45, 0, 45, 90 and 180; and a face for each of its [moods](#moods), in rows of six: the cast file's own first, then neutral, happy, surprised, angry, worried and embarrassed.
 
 ```bash
 .venv/bin/comicspec sheet cast/*.yaml -o out/sheets/
@@ -157,7 +174,7 @@ A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `de
 
 An AI cast member (`kind: ai`) gets a sheet of its own: the card, its mark in each `state` in the ether, and the mark on each `device`. Its `card.pose` takes `device`, `state`, `x` and `y` (default: a laptop standing on y 425).
 
-A cephalopod (`kind: cephalopod`) gets the same three rows as a person: the card, the cephalopod turned through the six angles, and the six expressions on its mantle. Its `card.pose` takes the cephalopod's keys (default: yaw 30, standing on y 425 or the cast file's own `ground`), and each panel is framed to hold its mantle and every arm.
+A cephalopod (`kind: cephalopod`) gets the same three rows as a person: the card, the cephalopod turned through the six angles, and its moods' faces on its mantle. Its `card.pose` takes the cephalopod's keys (default: yaw 30, standing on y 425 or the cast file's own `ground`), and each panel is framed to hold its mantle and every arm.
 
 A cast file can say how its card looks with an optional `card:` block. Strips that pull the file in with `from:` ignore it.
 

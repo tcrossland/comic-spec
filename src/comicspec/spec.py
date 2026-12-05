@@ -15,6 +15,7 @@ from .layout import layout, compose, anchor, camera, even_lines
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
+from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
@@ -25,7 +26,7 @@ COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages 
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
-NOT_DRAWN = ("card", *VOICE_KEYS)        # and a sheet's card
+NOT_DRAWN = ("card", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, and the moods `_pose` resolves
 BALLOON_DEFAULTS = ("kind", "size")
 
 
@@ -44,7 +45,7 @@ def cast_dirs(path: str | Path) -> list[Path]:
 
 def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
     """Expand each `from: <name>` cast entry with cast/<name>.yaml from the first folder in dirs that has it.
-    The entry's own keys override the file's."""
+    The entry's own keys override the file's, and its `moods` add to the file's."""
     out = {}
     for name, entry in (cast or {}).items():
         entry = dict(entry or {})
@@ -54,7 +55,10 @@ def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
             if found is None:
                 where = ", ".join(str(d) for d in dirs) or "no cast/ folder found"
                 raise ValueError(f"cast entry {name!r}: no {src}.yaml in {where}")
-            entry = {**(_read(found) or {}), **entry}
+            look = _read(found) or {}
+            if isinstance(look.get("moods"), dict) and isinstance(entry.get("moods"), dict):
+                entry["moods"] = {**look["moods"], **entry["moods"]}   # the entry's moods add to the file's
+            entry = {**look, **entry}
         out[name] = entry
     return out
 
@@ -67,8 +71,16 @@ def load(path: str | Path) -> dict[str, Any]:
 
 
 def _pose(cast: Params, fig: Params) -> dict[str, Any]:
+    """A panel's figure entry as the keys its drawer takes: its cast entry's, then its mood's, then its own."""
     who = fig.get("who")
-    d = {**(cast.get(who, {}) if who else {}), **{k: v for k, v in fig.items() if k != "who"}}
+    entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
+    name = who or "a figure"
+    if {**entry, **own}.get("kind") == "ai":
+        if any(k in entry or k in own for k in MOOD_CAST_KEYS):
+            raise ValueError(f"{name}: an AI shows a state, not a mood: set state")
+        d = {**entry, **own}
+    else:
+        d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
