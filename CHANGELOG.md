@@ -4,12 +4,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
 ### Added
 
 - More faces: new eyes (`sparkle`, `tearful`, `half`) and mouths (`grin`, `pout`, …), `gaze`, a pair of `brows`, and `marks` such as `vein` and `gloom`.
 - `awning: false` leaves the café background's awning off.
 - A newline (`\n`) in a balloon's or caption's text forces a line break.
-- Moods: `mood: angry` sets a figure's face at once, and a cast file adds its own with `moods:`, which its character sheet draws first.
+- Moods: `mood: angry` sets a figure's face at once, and a cast file adds its own with `moods:`, which its character sheet draws first; Nuria, Lucía and Valeria each have one.
 - `hands`, `handA` and `handB` set a hand's shape: `open`, `point`, `fist`, `hold`, `thumbs-up` or `round`.
 - Named poses: `pose: point`, `wave`, `shrug`, `arms-crossed`, `facepalm` or `hands-on-hips` sets a figure's arms and hands, picking the near or far arm from its yaw.
 - A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno` (its number in seven-segment digits, lettered like a digital watch), `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger, and `tequenos` takes `sauce: false` to leave its pot off.
@@ -25,7 +27,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A figure's hair style is `hairstyle`, not `style`: `hairstyle: long`. A figure or cast entry with `style:` is an error saying so.
 - Ink lines keep their width on the page whatever the camera's zoom, so close-ups and wide shots share one line weight.
 - Hands are shapes rather than circles: open, or holding when the hand holds something. `hands: round` keeps the circles.
-- A camera's zoom must be a number above 0: a zoom of 0 or less is an error naming the panel.
+- A camera's values must be finite numbers and its zoom above 0: anything else is an error naming the panel.
+- Te presento a Claudia: Ren asks for 13 × 31, so Claudia's 404 is off by one as well as not found.
 
 ### Fixed
 
