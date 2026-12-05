@@ -6,7 +6,7 @@ Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or
 
 - **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Fonts are Google Fonts loaded by URL.
 - **Private stays private** (`private/`, see Layout). Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
-- **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels, tracked comments and docs.
+- **Originality.** Comics quote and parody freely; draw our own version. Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour). A public-domain work (old masters, myths, folk tales) may be named, quoted and redrawn. A work still in copyright, or a trademark, may be named and alluded to (a pose, a situation, one short quoted line) for parody, homage or commentary. It is never reproduced: no copied character designs, logos, signature costumes, trade dress or lifted panels.
 
 ## Commands
 
