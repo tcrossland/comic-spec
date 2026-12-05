@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - La cadena / The Pipeline, a fifteenth example strip.
 - Held tools: `hold: [pencil, A]`, and `brush`, `ruler` and `balloon`, a blank speech balloon the lint doesn't read.
 - `hands: frame`: half a viewfinder, so two hands frame a shot.
+- `mouth: grawlix`, `marks: [flush]` and the `cursing` mood, for a figure swearing.
 
 ### Fixed
 

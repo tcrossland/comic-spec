@@ -4664,7 +4664,7 @@ def test_a_mood_draws_as_its_keys_would():
 
 def test_an_unknown_mood_is_refused_naming_those_available():
     with pytest.raises(ValueError, match=r"ana: no mood 'smug': use sly, neutral, happy, surprised, angry, worried, "
-                                         r"embarrassed$"):
+                                         r"embarrassed, cursing$"):
         _pose({"ana": {"moods": {"sly": {"eyes": "half"}}}}, {"who": "ana", "mood": "smug"})
 
 
@@ -6396,3 +6396,42 @@ def test_two_frame_hands_make_the_corners_of_a_viewfinder():
     assert min(y for _, y in low) < -15 and max(x for x, _ in low) > 11
     high = _points(hand("frame", (0, 0), -90, -1, "#fff", INK))
     assert min(x for x, _ in high) < -15 and max(y for _, y in high) > 11
+
+
+# ---------------- cursing ----------------
+from comicspec.figure import FLUSH  # noqa: E402
+from comicspec.geometry import mix  # noqa: E402
+from comicspec.moods import MORE_MOODS, mood_names  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 80, -60])
+def test_a_grawlix_mouth_is_a_band_of_symbols_as_wide_as_the_mouth(yaw):
+    svg = figure(mouth="grawlix", yaw=yaw, hyaw=yaw)
+    band = re.search(r'<rect x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)" height="7(?:\.0)?" rx="1.6" fill="#1E1A16"', svg)
+    assert band
+    scale = float(re.search(r'scale\(([\d.]+) 1\)"><path d="M1.3 -2', svg).group(1))
+    assert scale*20 == pytest.approx(float(band.group(2)), abs=.1)   # the symbols squeezed to the band
+
+
+def test_a_grawlix_narrows_as_the_head_turns():
+    width = lambda yaw: float(re.search(r'width="([\d.]+)" height="7(?:\.0)?" rx="1.6"', figure(mouth="grawlix", hyaw=yaw)).group(1))   # noqa: E731
+    assert width(0) > width(60) > width(85)
+
+
+def test_a_flushed_face_goes_red_ears_and_all():
+    svg = figure(marks=["flush"], yaw=60, hyaw=60)
+    assert f'fill="{FLUSH}"' in svg and f'fill="{FLUSH}"' not in figure(yaw=60, hyaw=60)
+    ear = mix("#F5D9BC", FLUSH, .6)
+    assert f'fill="{ear}"' in figure(marks=["flush"], yaw=60, hyaw=60, skin="#F5D9BC")
+
+
+def test_a_flushed_cephalopod_goes_red_all_over():
+    from comicspec.cephalopod import cephalopod
+    assert mix("#D66A4E", FLUSH, .55) in cephalopod(marks=["flush"]) and mix("#D66A4E", FLUSH, .55) not in cephalopod()
+
+
+def test_cursing_is_a_mood_any_figure_takes_but_no_sheet_draws():
+    pose = _pose({"ana": {}}, {"who": "ana", "mood": "cursing"})
+    assert pose["mouth"] == "grawlix" and pose["marks"] == ["flush"] and pose["brows"] == "angry"
+    assert "cursing" in MORE_MOODS and "cursing" not in MOODS and "cursing" not in mood_names("ana")
+    assert _pose({"ana": {}}, {"who": "ana", "mood": "cursing", "mouth": "open"})["mouth"] == "open"

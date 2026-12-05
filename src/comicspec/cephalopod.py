@@ -16,7 +16,7 @@ import random
 lazy from collections.abc import Sequence
 lazy from typing import Any
 
-from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
+from .figure import FLUSH, R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .thinking import ring, thinking_checked
@@ -273,6 +273,8 @@ def cephalopod(**kw: Any) -> Markup:
     p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
     col = p["skin"] or sp["skin"]
+    if "flush" in marks_of(p):   # flushed all over, as a cephalopod changes colour
+        col = mix(col, FLUSH, .55)
     holds = {n: (obj, deg) for obj, n, deg in entries(p["hold"], arms=arm_count(p["species"]))}
     # each arm, then what it holds, so a far arm's object stays behind the mantle
     def with_held(a: Params, near: bool) -> Markup:

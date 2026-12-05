@@ -46,9 +46,10 @@ SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as th
 
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half")
 BROWS = ("neutral", "up", "angry", "worried")
-MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout")
+MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix")
 GAZES = ("left", "right", "up", "down")
-MARKS = ("vein", "blush-lines", "shock", "gloom")
+MARKS = ("vein", "blush-lines", "shock", "gloom", "flush")
+FLUSH = "#D8392E"   # the red a face goes with `marks: [flush]`
 # where each gaze moves a pupil, as fractions of the eye's half-width and half-height
 GAZE = frozendict({None: (0, 0), "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)})
 TEAR = "#8CC8EA"
@@ -314,6 +315,16 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
                             stroke=lc, sw=.9))
         case "wavy":   # flustered: a line that wobbles twice
             feat.append(P(f"M{f(mx-mw)} {f(my)} q{f(mw/4)} -2.4 {f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0", stroke=lc, sw=1.7))
+        case "grawlix":   # swearing censored: a black band over the mouth with comics' symbols for curses on it
+            w, h = mw*1.9, 7
+            sym = ("M1.3 -2 v4 M2.7 -2 v4 M.6 -.8 h2.8 M.6 .8 h2.8"                              # a hash
+                   " M6.8 .3 a.8 .8 0 1 0 -.8 .8 h.8 v-1.1 a1.7 1.7 0 1 0 .9 1.5"               # an at sign
+                   " M10 -2.2 v2.8 M10 1.9 v.1"                                                 # a bang
+                   " M12.6 0 h2.8 M13.2 -1.4 l1.6 2.8 M14.8 -1.4 l-1.6 2.8"                     # a star
+                   " M19 -1.2 q-1 -.8 -2 0 t1 1.2 t1 1.2 q-1 .8 -2 0 M18 -2.4 v4.8")             # a dollar
+            # drawn on a band 20 wide, squeezed to the band's width so a turned head keeps them on it
+            feat.append(E("rect", x=f(mx-w), y=f(my-h/2), width=f(2*w), height=f(h), rx=1.6, fill=lc, stroke=lc, stroke_width=1)
+                        + markup(t'<g transform="translate({f(mx-w)} {f(my)}) scale({2*w/20:.3f} 1)">{P(sym, stroke="#fff", sw=.8)}</g>'))
         case "pout":   # small and pushed out: a short pursed top lip over a rounded lower one
             w = mw*.5
             feat.append(P(f"M{f(mx-w)} {f(my+1)} Q{f(mx)} {f(my-2.5)} {f(mx+w)} {f(my+1)}", stroke=lc, sw=1.6)
@@ -395,6 +406,9 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if face_vis: pts.append(proj(0, .36*R, 1.1*R))
     outline = poly(hull(pts))
     out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
+    flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
+    if flush > 0:   # the whole face gone red, its outline kept
+        out.append(P(outline, fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
     if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
         clip = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
         out.append(markup(t'<clipPath id="{clip}"><path d="{outline}"></path></clipPath>'))
@@ -409,7 +423,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     for L in (H-90, H+90):
         if cs(L) > .25:
             ex = R*.95*sn(L)
-            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
+            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(p["skin"], FLUSH, flush), stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
         out.append(inside(face(p, H, fringe=p["fringe"], pf=pf)))
     # top cap + bangs
