@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 5 in progress
+**Status:** Stage 6 in progress
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -29,11 +29,11 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [x] `collage.py`: `_collage(box, rng, palette, scale)` draws torn blocks, drips and pseudo-letters inside a box; `collage(seed, palette, base, letters)` registered in `BACKGROUNDS`
 - Acceptance: two seeds looked at; validation tests; the letters spell nothing.
 
-## Stage 5 — the `framed` print prop   [in progress]
-- [ ] `framed(x, y, w, h, seed, frame, mount, sitter)`: a wooden frame, a mount, a small collage and a generic pop-art sitter bust; registered in `PROPS`
+## Stage 5 — the `framed` print prop   [done]
+- [x] `framed(x, y, w, h, seed, frame, mount, sitter)`: a wooden frame, a mount, a small collage and a generic pop-art sitter bust; registered in `PROPS`
 - Acceptance: looked at at two sizes; validation tests.
 
-## Stage 6 — the strip   [pending]
+## Stage 6 — the strip   [in progress]
 - [ ] `specs/autorretrato.yaml`, rendered and looked at panel by panel; examples; README line
 - Acceptance: the DoD visual list at 2x for each panel.
 

@@ -33,7 +33,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/market.py`: the `market` background and a market stall's props, registered in `scenes.py`.
-- `src/comicspec/collage.py`: the `collage` background, a pop-art street collage generated from a seed, registered in `scenes.py`.
+- `src/comicspec/collage.py`: the `collage` background, a pop-art street collage generated from a seed, and the `framed` print prop, registered in `scenes.py`.
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.

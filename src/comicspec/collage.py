@@ -115,3 +115,66 @@ def collage(seed: int = 1, palette: list[str] | None = None, base: str = "#E9DFC
     if not isinstance(letters, bool):
         raise ValueError(f"collage: letters must be true or false, not {letters!r}")
     return _collage((LEFT, TOP, RIGHT, BOTTOM), rng, _palette("collage", palette), _hex("collage", "base", base), letters)
+
+
+def _number(name: str, key: str, v: object, positive: bool = False) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or (positive and v <= 0):
+        raise ValueError(f"{name}: {key} must be a number{' above 0' if positive else ''}, not {v!r}")
+    return float(v)
+
+
+def _sitter(box: Box) -> Markup:
+    """A generic sitter in flat pop colours, filling the bottom of `box`: long dark hair parted in the middle,
+    a plain oval face behind aviators, a half-smile, a cigarette with smoke, a dark dress and folded hands. A
+    nod to a Renaissance portrait's pose, with no likeness of any face."""
+    x0, y0, x1, y1 = box
+    bw, bh, cx = x1 - x0, y1 - y0, (x0 + x1)/2
+    X = lambda u: cx + u*bw   # noqa: E731
+    Y = lambda v: y0 + v*bh   # noqa: E731
+    skin, hair, dress = "#E8B04A", "#2A1E18", "#4A2A1A"
+    hair_back = P(f"M{f(X(-.27))} {f(y1)} L{f(X(-.25))} {f(Y(.3))} Q{f(X(-.24))} {f(Y(.1))} {f(cx)} {f(Y(.1))} "
+                  f"Q{f(X(.24))} {f(Y(.1))} {f(X(.25))} {f(Y(.3))} L{f(X(.27))} {f(y1)}Z", fill=hair, stroke=INK, sw=1)
+    body = P(f"M{f(X(-.42))} {f(y1)} Q{f(X(-.36))} {f(Y(.66))} {f(X(-.12))} {f(Y(.6))} L{f(X(.12))} {f(Y(.6))} "
+             f"Q{f(X(.36))} {f(Y(.66))} {f(X(.42))} {f(y1)}Z", fill=dress, stroke=INK, sw=1)
+    neck = P(f"M{f(X(-.11))} {f(Y(.6))} Q{f(cx)} {f(Y(.72))} {f(X(.11))} {f(Y(.6))}Z", fill=skin, stroke=INK, sw=.8)
+    face = E("ellipse", cx=f(cx), cy=f(Y(.36)), rx=f(.13*bw), ry=f(.2*bh), fill=skin, stroke=INK, stroke_width=1)
+    parting = P(f"M{f(cx)} {f(Y(.11))} L{f(cx)} {f(Y(.17))}", stroke="#6A5040", sw=1)
+    def lens(u: float, o: int) -> Markup:   # a teardrop, deepest on the outer side o
+        return P(f"M{f(X(u - o*.05))} {f(Y(.32))} L{f(X(u + o*.055))} {f(Y(.32))} "
+                 f"Q{f(X(u + o*.065))} {f(Y(.4))} {f(X(u + o*.01))} {f(Y(.415))} "
+                 f"Q{f(X(u - o*.05))} {f(Y(.41))} {f(X(u - o*.05))} {f(Y(.32))}Z", fill="#1E2328", stroke=INK, sw=.8)
+    shades = lens(-.06, -1) + lens(.06, 1) + P(f"M{f(X(-.005))} {f(Y(.33))} L{f(X(.005))} {f(Y(.33))}", stroke=INK, sw=.8)
+    smile = P(f"M{f(X(-.03))} {f(Y(.47))} Q{f(cx)} {f(Y(.485))} {f(X(.035))} {f(Y(.465))}", stroke=INK, sw=.9)
+    ember = (X(.13), Y(.53))
+    cig = (P(f"M{f(X(.02))} {f(Y(.475))} L{f(ember[0])} {f(ember[1])}", stroke="#F4F1EC", sw=round(.018*bw, 2))
+           + E("circle", cx=f(ember[0]), cy=f(ember[1]), r=f(.01*bw), fill="#E0503A")
+           + P(f"M{f(ember[0] + .01*bw)} {f(ember[1] - .02*bh)} q{f(.04*bw)} {f(-.05*bh)} {f(.01*bw)} {f(-.1*bh)} "
+               f"q{f(-.03*bw)} {f(-.05*bh)} {f(.02*bw)} {f(-.1*bh)}", stroke="#F4F1EC", sw=1, opacity=".8"))
+    hands = "".join(E("ellipse", cx=f(X(u)), cy=f(Y(.93)), rx=f(.07*bw), ry=f(.035*bh), fill=skin, stroke=INK,
+                      stroke_width=.8) for u in (-.02, .06))
+    return hair_back + body + neck + face + parting + shades + smile + cig + hands
+
+
+def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed: int = 1, frame: str = "#C9A46A",
+           mount: str = "#F7F5F0", sitter: bool = True) -> Markup:
+    """A framed print hung on a wall, centred on (x, y), w by h overall: a wooden frame, a white mount, and a
+    small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light."""
+    x, y = _number("framed", "x", x), _number("framed", "y", y)
+    w, h = _number("framed", "w", w, positive=True), _number("framed", "h", h, positive=True)
+    rng = random.Random(_seed("framed", seed))
+    frame, mount = _hex("framed", "frame", frame), _hex("framed", "mount", mount)
+    if not isinstance(sitter, bool):
+        raise ValueError(f"framed: sitter must be true or false, not {sitter!r}")
+    x0, y0, x1, y1 = x - w/2, y - h/2, x + w/2, y + h/2
+    fw = max(3, .05*min(w, h))
+    box = (x0 + .17*w, y0 + .16*h, x1 - .17*w, y1 - .2*h)
+    out = (E("rect", x=f(x0), y=f(y0), width=f(w), height=f(h), fill=frame, stroke=INK, stroke_width=1.6)
+           + E("rect", x=f(x0 + fw), y=f(y0 + fw), width=f(w - 2*fw), height=f(h - 2*fw), fill=mount, stroke=INK,
+               stroke_width=1)
+           + _collage(box, rng, PALETTE, "#E9DFC9", True, (box[2] - box[0])/400)
+           + (_sitter(box) if sitter else "")
+           + E("rect", x=f(box[0]), y=f(box[1]), width=f(box[2] - box[0]), height=f(box[3] - box[1]), fill="none",
+               stroke=INK, stroke_width=.6)
+           + P(poly([(x0 + fw, y0 + fw + .22*h), (x0 + fw + .2*w, y0 + fw), (x0 + fw + .28*w, y0 + fw),
+                     (x0 + fw, y0 + fw + .32*h)]), fill="#FFFFFF", stroke="none", sw=0, opacity=".35"))   # glare in a corner
+    return markup(t'<g>{out}</g>')

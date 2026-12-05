@@ -4693,3 +4693,34 @@ def test_a_collage_refuses_a_value_it_cannot_use(key, bad, says):
     from comicspec.collage import collage
     with pytest.raises(ValueError, match=f"collage: {says}"):
         collage(**{key: bad})
+
+
+def test_a_framed_print_holds_a_collage_and_a_sitter_inside_its_frame():
+    from comicspec.collage import framed
+    from comicspec.scenes import PROPS
+    assert PROPS["framed"] is framed
+    svg = framed(x=300, y=200, w=150, h=200, seed=4)
+    assert "#E8B04A" in svg and "#1E2328" in svg            # the sitter's face and aviators
+    assert "#E8B04A" not in framed(x=300, y=200, w=150, h=200, seed=4, sitter=False)
+    assert framed(seed=4) != framed(seed=5)
+    for tag, e in _marks(svg):                              # nothing hangs outside the frame
+        if tag == "path" and re.search(r"[a-z]", e.get("d")):
+            continue                                        # relative commands (the smoke) hold offsets, not points
+        nums = ([float(e.get(k)) for k in ("cx", "cy")] if tag == "circle" else
+                [float(e.get(k)) for k in ("x", "y")] if tag == "rect" else [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))])
+        for x, y in zip(nums[::2], nums[1::2]):
+            assert 225 - .05 <= x <= 375 + .05 and 100 - .05 <= y <= 300 + .05
+
+
+@pytest.mark.parametrize("key, bad, says", [
+    ("x", float("nan"), "x must be a number"), ("y", float("inf"), "y must be a number"), ("x", True, "x must be a number"),
+    ("y", None, "y must be a number"), ("x", "10", "x must be a number"),
+    ("w", 0, "w must be a number above 0"), ("h", -5, "h must be a number above 0"), ("w", float("nan"), "w must be a number above 0"),
+    ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
+    ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
+    ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),
+])
+def test_a_framed_print_refuses_a_value_it_cannot_use(key, bad, says):
+    from comicspec.collage import framed
+    with pytest.raises(ValueError, match=f"framed: {says}"):
+        framed(**{key: bad})
