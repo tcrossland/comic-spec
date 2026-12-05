@@ -110,7 +110,7 @@ panels:
       - {text: "even_lines", at: top-left, size: 15, italic: false, width: 96}
     balloons:
       - {text: "SAME LINE. ANY ZOOM.", at: [.24, .24], width: 90, speaker: decimo}
-      - {text: "...ANY PRESSURE.", at: [.74, .14], width: 80, speaker: decimo}
+      - {text: "...ANY PRESSURE.", at: [.56, .13], width: 80, speaker: decimo}
 
   # 6. STYLES: Valeria between the same page in colour and in grey
   - camera: [330, 250, 1.25]
@@ -150,4 +150,4 @@ panels:
       - {text: "compose, lint", at: top-left, size: 15, italic: false, width: 150}
     balloons:
       - {text: "WHERE DOES THIS GO?", at: [.903, .115], width: 90, speaker: tom}
-      - {text: "VINYETA 7, «WHERE DOES THIS GO?»: LA BAFARADA TOCA LA VORA (3,5 PX DE MARGE; EN CAL 4).", at: [.28, .27], width: 230, speaker: nuria}
+      - {text: "VINYETA 7, «WHERE DOES THIS GO?»: LA BAFARADA TOCA LA VORA (3,5 PX LLIURES; DEIXA'N 4).", at: [.29, .25], width: 280, speaker: nuria}

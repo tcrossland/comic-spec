@@ -31,7 +31,8 @@ as a comics studio's production line. First give figures what the strip holds an
 - Acceptance: the Definition of Done; the last panel's balloon only looks as if it touches the border, and
   the lint is quiet.
 - Decisions: first built in six panels, then split to seven at the user's request, so Décimo's two beats and
-  Valeria's choice of style each have a panel and the crowd's panel is wider. Each desk's gift and price go into its characters' lines, not extra captions. Tom asks when the
-  letters go on and Claudia answers, so her line is the reply. Tom carries the blank balloon in both hands at
+  Valeria's choice of style each have a panel and the crowd's panel is wider.
+  Each desk's gift and price go into its characters' lines, not extra captions. Tom asks when the letters go
+  on and Claudia answers, so her line is the reply. Tom carries the blank balloon in both hands at
   chest height; raised, it crossed his speech balloon's tail or his face. His speech balloon sits about 4 px
   from the panel's corner, the closest the lint allows.

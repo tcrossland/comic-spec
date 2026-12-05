@@ -6300,8 +6300,9 @@ def test_a_held_balloon_hangs_from_its_tail_above_the_hand(d):
 
 
 def test_the_lint_reads_no_held_balloon():
-    # ana's hand raised straight up puts the held balloon's top above the panel's top edge, scene y 50, and a real
-    # balloon of hers sits over the held one: the lint finds the same as with her hand empty
+    # ana's hand raised straight up puts the held balloon's top above the panel's top edge, scene y 50, where a
+    # balloon the lint read would cross the border; with a real balloon of hers in the panel the lint finds the
+    # same as with her hand empty, and with none it finds nothing
     pose = {"who": "ana", "y": 230, "armB": [180, 0]}
     ell = next(e for e in ET.fromstring(f"<svg>{figure(x=310, y=230, armB=(180, 0), hold=('balloon', 'B'))}</svg>").iter("ellipse")
                if e.get("fill") == BALLOON)
