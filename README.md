@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml)
 
-Comic strips written as text. A YAML file (the **spec**) describes the page layout, a cast of posable figures, a camera for each panel, and the lettering; `comicspec render` turns it into an SVG or HTML page. Every line is vector geometry drawn from the spec, with no image generation, so a strip can be edited, diffed and reviewed like code: by hand, or with an AI assistant such as Claude Code.
+Comic strips written as text. A YAML file (the **spec**) describes the page layout, a cast of posable figures, a camera for each panel, and the lettering; `comicspec render` turns it into an SVG or HTML page, or a PNG. Every line is vector geometry drawn from the spec, with no image generation, so a strip can be edited, diffed and reviewed like code: by hand, or with an AI assistant such as Claude Code.
 
 ![Detrás de cámaras, a four-panel strip in black-and-white manga style with screentone: two characters learn they can rotate, and when one turns side-on it is revealed as a flat cardboard cut-out on a stand.](examples/detras.png)
 
@@ -63,11 +63,10 @@ From the repository root:
 .venv/bin/comicspec render specs/*.yaml -o out/                     # several at once
 ```
 
-The SVG and HTML load their fonts from Google Fonts. For a PNG, render to SVG and convert it with the fonts bundled in `fonts/`:
+The SVG and HTML load their fonts from Google Fonts. A PNG is drawn by `rsvg-convert` with the fonts bundled in `fonts/`, as wide as the page:
 
 ```bash
-.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.svg
-PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 out/raccord.svg -o out/raccord.png
+.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.png
 ```
 
 Each character in `cast/` has a sheet: a card, then a turnaround and six expressions (for an AI, its states and devices). Render one with `comicspec sheet`:
@@ -107,7 +106,7 @@ An illustrator, the only figure drawn in wobbly hand-made line, is told at an in
 
 Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and Ren's glasses wrong in the same calm tone as everything else; nobody notices. [`specs/presento.yaml`](specs/presento.yaml)
 
-![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, colour only in the AI's dark red mark, her laptop and the brown café table: Valeria introduces Ren to Claudia on a laptop, Ren asks what 17 times 23 is, Claudia answers 404 and Ren is impressed, and Claudia's summary says Ren was impressed in his new glasses, though he wears none.](examples/presento.png)
+![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, colour only in the AI's hot pink mark, her laptop and the brown café table: Valeria introduces Ren to Claudia on a laptop, Ren asks what 17 times 23 is, Claudia answers 404 and Ren is impressed, and Claudia's summary says Ren was impressed in his new glasses, though he wears none.](examples/presento.png)
 
 ### Los cefalópodos / The Cephalopods
 

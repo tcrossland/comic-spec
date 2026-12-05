@@ -6,7 +6,22 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- PNG output: `comicspec render` and `comicspec sheet` write a PNG for an `-o` ending in `.png`, or with `--format png`, drawn by `rsvg-convert` with the bundled fonts, as wide as the page. Without `rsvg-convert` they say what to install.
+- The tests check that every SVG and HTML page in `examples/` is what the renderer draws today, and name the command that re-renders a stale one.
+- A lettering lint: `comicspec render` warns on stderr when a balloon's tail ends on a head or crosses another balloon, or a balloon touches or runs over its panel's border, naming the panel and the balloon's opening words.
 - La especificación, a ninth example strip: Tom builds a comic renderer with Claudia through the night, one YAML key at a time.
+
+### Changed
+
+- A speaker's tail stops at least 4 px short of the speaker's head, rather than 55% of the way to the mouth whatever lay between; a tail aimed at a nearby head used to end on the hair or the face. A balloon too near the head for a 10 px tail keeps its usual tail. Seven of the example strips are redrawn.
+- Claudia's mark is hot pink by default, in place of a near-black red; `mark:` still sets another colour. Te presento a Claudia and her character sheet are redrawn.
+
+### Fixed
+
+- `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
+- A balloon with both `speaker` and `tail_to` is an error, since its tail aimed at the speaker and dropped `tail_to` without a word.
+- `brows: angry` lowers the inner ends of the brows and `brows: worried` raises them; the two were drawn the wrong way round. The example strips and character sheets that show them are redrawn.
+- With `fringe: true` the brows are drawn over the bangs, each on a thin band of skin colour, and glasses over the brows, rather than hidden under the bangs; on dark hair the brows used to vanish. Raccord and Alba's character sheet are redrawn.
 
 ## [0.3.0] - 2026-12-05
 

@@ -13,7 +13,7 @@ arm n: `angle` is the screen direction it leaves the mantle in, as for a person'
 on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
 import math
 
-from .figure import R, face, wobble
+from .figure import R, expression_checked, face, wobble
 from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs
 from .held import HELD, pairs
 
@@ -43,6 +43,7 @@ def ceph_checked(p):
         raise ValueError(f"a cephalopod has no {', '.join(unknown)}: use {', '.join(sorted(CEPH_KEYS))}")
     if p["species"] not in SPECIES:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
+    expression_checked(p)
     n = arm_count(p["species"])
     arms = p["arms"] or {}
     if not isinstance(arms, dict):
@@ -237,3 +238,16 @@ def ceph_voice(p):
     a = math.radians(q["tilt"])
     x, y = mx*math.cos(a) - my*math.sin(a), mx*math.sin(a) + my*math.cos(a)
     return (q["x"] + q["s"]*x, q["y"] + q["s"]*y)
+
+
+def mantle_outline(p):
+    """Points round the mantle in scene coordinates, rolled with `tilt`: a cephalopod's head, for the lettering
+    lint. The hull of the ellipse `_mantle` builds each species' body round and the face's bulge side-on, without
+    the arms' ring."""
+    q = _grounded(ceph_checked({**CEPH_DEF, **p}))
+    sY = sn(q["yaw"])
+    cx, cy, rx, ry = {"octopus": (-6*sY, -66, 40, 52), "squid": (0, -72, 26, 72),
+                      "cuttlefish": (0, -46, 40 + 12*abs(sY), 40)}[q["species"]]
+    t, s = math.radians(q["tilt"]), q["s"]
+    return [(q["x"] + s*(x*math.cos(t) - y*math.sin(t)), q["y"] + s*(x*math.sin(t) + y*math.cos(t)))
+            for x, y in hull(_ellipse(cx, cy, rx, ry, 10) + _face_side(q["species"], q["yaw"]))]

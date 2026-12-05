@@ -5,12 +5,15 @@
 - kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
+- balloon() also returns its geometry for the lettering lint: `outline` (points round the balloon, its stroke
+  excluded), the tail's `root` (the middle of its base) and `tip`, or None for both without a tail, and `offpanel` (the tail
+  runs to the border: there is no target, which wins over `offpanel` when both are given).
 - font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
 """
 import math
 import re
 import html as _html
-from .geometry import INK, f, E, P, poly
+from .geometry import INK, f, E, P, clearance, inside, poly
 
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
@@ -56,13 +59,38 @@ def tspans(line, x, y, size, anchor="middle"):
         else: out.append(_html.escape(part))
     return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
 
-def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam"):
+HEAD_GAP = 4    # the least space a tail leaves between its tip and its speaker's head
+MIN_TAIL = 10   # the shortest tail a balloon keeps, beyond its outline, however near the head it sits
+
+
+def _tip(ex, ey, tx, ty, k, avoid):
+    """Where a tail from (ex, ey) on the outline towards (tx, ty) ends: k of the way there, or nearer when that
+    would put the tip on or within HEAD_GAP of the polygon `avoid` (the speaker's head). A tail is never cut
+    shorter than MIN_TAIL: when no tip that long is clear, the balloon sits too near the head for any tail to
+    stop short, and the tip stays k of the way, for the lint to flag. Without `avoid` it is exactly k of the way."""
+    at = lambda t: (ex + (tx-ex)*t, ey + (ty-ey)*t)   # noqa: E731
+    clear = lambda pt: not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP   # noqa: E731
+    length = math.hypot(tx-ex, ty-ey)
+    if avoid is None or not length or clear(at(k)):
+        return at(k)
+    t, low, step = k, MIN_TAIL/length, .5/length
+    while t >= low:
+        if clear(at(t)):
+            return at(t)
+        t -= step
+    return at(k)
+
+
+def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam",
+            avoid=None):
+    """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
+    the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`."""
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
     chat = kind == "chat"
     family, cw = CHAT if chat else LETTERING[font]
     if chat:
-        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw)
+        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid)
     s = size*(.8 if kind == "small" else 1)
     maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
@@ -71,19 +99,19 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
     shape = (f"M{f(cx-rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx+rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx-rx)} {f(cy)}Z")
+    outline = [(cx + rx*math.cos(a*math.pi/36), cy + ry*math.sin(a*math.pi/36)) for a in range(72)]
     if kind == "burst":
         pts = []
         for i in range(28):
             a = i*2*math.pi/28; k = 1.32 if i % 2 else 1.0
             pts.append((cx + rx*1.08*k*math.cos(a), cy + ry*1.12*k*math.sin(a)))
-        shape = poly(pts)
-    tails = []
+        shape, outline = poly(pts), pts
+    tails, root, tip = [], None, None
     if target or offpanel:
         tx, ty = target if target else offpanel
         dx, dy = tx-cx, ty-cy; ang = math.atan2(dy/ry, dx/rx)
         ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
-        k = tail if target else 1.0
-        tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
+        tipx, tipy = _tip(ex, ey, tx, ty, tail if target else 1.0, avoid if target else None)
         # the base runs at right angles to the tail, as wide as the balloon allows in that direction, and is pulled
         # into the balloon until both ends are inside its fill. On a flat balloon a base taken along the outline
         # can lie almost along the tail, and then its edges cross. The direction is the centre's to e, which is the
@@ -92,9 +120,9 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         ux, uy = (ex-cx)/ln, (ey-cy)/ln
         nx, ny = -uy, ux
         hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
-        inside = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
+        in_fill = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
         d = 0.0
-        while d < rx + ry and not (inside(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and inside(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
+        while d < rx + ry and not (in_fill(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and in_fill(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
             d += .5
         mx_, my_ = ex - d*ux, ey - d*uy
         b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
@@ -106,13 +134,15 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
         c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
         tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z")
+        root, tip = (mx_, my_), (tipx, tipy)
         if offpanel:  # squink at the border
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family)
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
+                outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
-def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
+def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=None):
     """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
     for a tail (none without a target: a voice in the ether)."""
     lines = wrap(text, max(6, int(maxw/(size*cw))))
@@ -122,7 +152,7 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
     shape = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{r} {r} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} A{r} {r} 0 0 1 {f(x1-r)} {f(y1)} "
              f"H{f(x0+r)} A{r} {r} 0 0 1 {f(x0)} {f(y1-r)} V{f(y0+r)} A{r} {r} 0 0 1 {f(x0+r)} {f(y0)}Z")
-    tails = []
+    tails, root, tip = [], None, None
     aim = target or offpanel
     if aim and (aim[0] != cx or aim[1] != cy):
         dx, dy = aim[0] - cx, aim[1] - cy
@@ -138,12 +168,13 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
             ex, ey = cx + sx*hx, cy
             w = min(7, max(hy - r - 1, 2))
             base = [(ex - 6*sx, ey - w), (ex - 6*sx, ey + w)]
-        k = tail if target else 1.0
-        tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
+        tipx, tipy = _tip(ex, ey, aim[0], aim[1], tail if target else 1.0, avoid if target else None)
         tails.append(poly([base[0], (tipx, tipy), base[1]]))
+        root, tip = ((base[0][0] + base[1][0])/2, (base[0][1] + base[1][1])/2), (tipx, tipy)
     ytop = cy - th/2 + size*.95
     txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400)
+    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400,
+                outline=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 
 def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):

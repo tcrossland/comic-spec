@@ -4,7 +4,7 @@
 # that his spec still says night, so he types `night: false`, the key that lights the last panel. Claudia's one
 # blunder (a full mug spilling only past 90°) comes in the same calm chat balloon as everything else, and nobody
 # notices. Tom talks to Claudia in English and to himself in Spanish; his typed lines are chat balloons with no
-# tail, and hers have tails to her mark. Her mark is pink in this strip.
+# tail, and hers have tails to her mark.
 title: La especificación / The Spec
 subtitle: Una noche, una clave cada vez
 lang: es
@@ -25,7 +25,7 @@ page:
 
 cast:
   tom: {from: tom, x: 235, y: 330, yaw: 55, hyaw: 45}
-  claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8, mark: "#E0609E"}   # pink in this strip
+  claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8}
 
 panels:
   # 1. 23:14, a dark bedroom: Tom at his desk, Claudia on the laptop

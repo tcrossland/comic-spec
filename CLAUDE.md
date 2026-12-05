@@ -13,10 +13,11 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 
 - Install: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
 - Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
-- Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg`; several specs → `-o out/`)
+- Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg` or `.png`; several specs → `-o out/`, with `--format` for the type)
 - Character sheet: `.venv/bin/comicspec sheet cast/lucia.yaml -o out/` (private cast → `-o private/out/sheets/`)
 - Test: `.venv/bin/pytest -q`
-- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.svg && PANGOCAIRO_BACKEND=fc FONTCONFIG_FILE="$PWD/fonts/fonts.conf" rsvg-convert -w 1216 /tmp/x.svg -o /tmp/x.png`, then read the PNG. The two variables make rsvg draw the bundled fonts in `fonts/` (see `fonts/fonts.conf`); without them it falls back to system fonts.
+- Re-render examples (after any change to what a strip or sheet draws; `tests/test_examples.py` fails on a stale SVG or HTML): `for s in specs/*.yaml; do n=$(basename "$s" .yaml); [ -f "examples/$n.svg" ] && for x in svg html png; do .venv/bin/comicspec render "$s" -o "examples/$n.$x"; done; done; for c in cast/*.yaml; do n=$(basename "$c" .yaml); [ -f "examples/cast/$n.svg" ] && for x in svg png; do .venv/bin/comicspec sheet "$c" -o "examples/cast/$n.$x"; done; done` (about 10 s; unchanged files come out byte-identical)
+- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
 
 ## Layout of the code
 
@@ -40,7 +41,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - **Angles.** `yaw`/`hyaw`: 0 faces the reader, +90 faces right, -90 left, 180 back. Limb angles are screen degrees: 0 down, +90 right, 180 up; `armA: [upper, bend]`.
 - **Near vs far arm.** Facing right (yaw > 0), arm A is the near arm; facing left, arm B is. A raised near arm crosses the face. To raise a hand above the head, raise the far arm.
 - **Scene space** is about 620 × 460 with the ground at y = 425 and hips at y ≈ 330. Panels never draw scene coordinates directly; they frame the scene with `camera: [cx, cy, zoom]`.
-- **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Chat balloons (`kind: chat`, screen text) keep sentence case. Do not "fix" these into prose punctuation.
+- **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way and short of the speaker's head, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Chat balloons (`kind: chat`, screen text) keep sentence case. Do not "fix" these into prose punctuation.
 - **Claudia** (`cast/claudia.yaml`, an AI) never signals a blunder: no sweat, wobble or pause. Her mistakes come in the same calm chat balloon as her answers, and the reader has to catch them.
 - **Language.** Strips mix Spanish and English freely; keep each character's lines in the language they speak. British spelling in English.
 - **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels.

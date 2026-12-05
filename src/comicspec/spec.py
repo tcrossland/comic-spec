@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 
 from .ai import ai_figure, ai_voice
-from .cephalopod import cephalopod, ceph_voice
-from .figure import figure, held, mouth
+from .cephalopod import cephalopod, ceph_voice, mantle_outline
+from .figure import figure, head_outline, held, mouth
 from .held import phone_hand
-from .layout import layout, compose, anchor
+from .layout import layout, compose, anchor, camera
 from .lettering import balloon, letter, caption, caption_layout, wrap
+from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .geometry import degrade_id, degrade_defs
 
@@ -159,6 +160,57 @@ def fonts_css(spec):
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
+OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
+
+
+def _head(pose, mp):
+    """The outline of a figure's head on the page, for a tail to stop short of and for the lint; None for an AI,
+    or for no figure (a speaker who isn't drawn in the panel)."""
+    if pose is None or pose.get("kind") not in OUTLINES:
+        return None
+    return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
+
+
+def _balloons(page, ps, poses, mp, pn):
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
+    A speaker's tail stops short of the speaker's head."""
+    bs = []
+    for b in ps.get("balloons", []):
+        cx, cy = anchor(pn, b["at"])
+        target = off = avoid = None
+        if "speaker" in b:
+            target = mp(_voice(poses, b["speaker"]))
+            avoid = _head(poses.get(b["speaker"]), mp)
+        elif "tail_to" in b:
+            target = mp(tuple(b["tail_to"]))
+        if "offpanel" in b:
+            off = anchor(pn, b["offpanel"])
+        bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
+                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid))
+    return bs
+
+
+def lint(spec):
+    """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
+    words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
+    Rendering doesn't depend on it; `comicspec render` prints what it finds."""
+    page = spec["page"]
+    panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
+    cast, out = spec.get("cast", {}), []
+    for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
+        mp, _ = camera(pn, tuple(ps["camera"]))
+        named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
+        poses = dict(named)
+        heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
+        bs = _balloons(page, ps, poses, mp, pn)
+        border = page.get("border_width", 3) if pn["border"] else 0
+        for i, msg in problems(bs, heads, pn["poly"], border):
+            words = ps["balloons"][i]["text"]
+            words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
+            out.append(f'panel {n}, "{words}": {msg}')
+    return out
+
+
 def render(spec):
     """Return (svg_inner, width, height)."""
     page = spec["page"]
@@ -176,21 +228,12 @@ def render(spec):
             poses[fg.get("id", fg.get("who"))] = pose
             figs.append(_draw(pose))
         scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+        for b in ps.get("balloons", []):
+            if "speaker" in b and "tail_to" in b:
+                raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
         def ink(mp, pn, ps=ps, poses=poses):
-            bs = []
-            for b in ps.get("balloons", []):
-                cx, cy = anchor(pn, b["at"])
-                target = off = None
-                if "speaker" in b:
-                    target = mp(_voice(poses, b["speaker"]))
-                elif "tail_to" in b:
-                    target = mp(tuple(b["tail_to"]))
-                if "offpanel" in b:
-                    off = anchor(pn, b["offpanel"])
-                bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                                  size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
-            return letter(*bs) + "".join(_caption(pn, c) for c in ps.get("captions", []))
+            return letter(*_balloons(page, ps, poses, mp, pn)) + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
         shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))

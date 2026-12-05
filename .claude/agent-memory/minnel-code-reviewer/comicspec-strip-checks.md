@@ -29,6 +29,8 @@ Checks for a new `specs/<strip>.yaml` with its examples (first noted 2026-12-05,
 
 **Running scratch Python.** A `bash -c '… python3 - <<EOF …'` loop tripped Claude Code's rm safety check (no rm in it); write the script to a scratch file and loop in plain zsh with `${xy%,*}`/`${xy#*,}`.
 
+**Tail clearance to the speaker's head, measured** (2026-12-05, 65424d5). Loop the specs as `spec.lint` does, call `spec._balloons` and `spec._head`, and for each speaker tail print the tip's signed clearance (`geometry.clearance`, negative when `geometry.inside`), the minimum over sampled points of both `Q` edges outside the balloon outline, and the balloon outline's own gap to the head. Then flip a constant (`lettering.MIN_TAIL = 0`) and diff the printout to see which tests or examples pin it: on 65424d5 no unit test did (the "too near" test's balloon overlaps the head, so no tip is ever clear); only Portfolio p1 and Prompts p4 in `examples/` did. Bowed edges stayed within 0.1 px of the tip's clearance on every clamped tail.
+
 **Rewritten plan entries.** Check an edited old Deviations entry against the new entry that cites it: on 2026-12-05 the old entry's `tail_to` clause was deleted while the new entry still said "the `tail_to` that record named".
 
 **Reviewing a fixed range while the caller keeps working:** `git worktree add --detach <scratch>/wt <commit>` and render with `PYTHONPATH=<scratch>/wt/src` and the main `.venv`; `git worktree remove` it afterwards.

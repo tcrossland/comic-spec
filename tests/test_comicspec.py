@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
+from comicspec import lettering
 from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
@@ -281,11 +282,23 @@ def _tupled(pose):
     return {k: tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
 
 
+def _as_fixed(pose):
+    """The fixtures were drawn with angry and worried brows the wrong way round; the brows the fixed code draws
+    for one are what the fixtures hold for the other."""
+    swap = {"angry": "worried", "worried": "angry"}
+    return {**pose, "brows": swap[pose["brows"]]} if pose.get("brows") in swap else pose
+
+
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
 def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
-    pose = _tupled(case["pose"])
-    assert figure(**pose) == case["svg"]
-    assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
+    pose = _as_fixed(_tupled(case["pose"]))
+    # with a fringe the brows have moved over the bangs, each on a band of skin: the same elements but those bands,
+    # in another order
+    def elements(svg):
+        return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
+    same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
+    assert same(figure(**pose), case["svg"])
+    assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
 
 
 DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
@@ -293,7 +306,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
 def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
-    assert figure(**_tupled(case["pose"])) == case["svg"]
+    assert figure(**_as_fixed(_tupled(case["pose"]))) == case["svg"]
 
 
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
@@ -1598,3 +1611,330 @@ def test_a_screen_with_a_bad_show_or_trend_is_refused(kw, msg):
 def test_an_unknown_prop_key_is_refused():
     with pytest.raises(TypeError, match="ai"):
         _prop("screen", ai="claudia")
+
+
+# ---------------- expressions ----------------
+@pytest.mark.parametrize("kw, msg", [
+    ({"mouth": "grin"}, r"mouth: no 'grin'; use one of smile, open, o, flat, frown"),
+    ({"brows": "cross"}, r"brows: no 'cross'; use one of neutral, up, angry, worried"),
+    ({"eyes": "sparkle"}, r"eyes: no 'sparkle'; use one of open, wide, happy, closed, narrow, dot"),
+    ({"eyes": ["open", "grni"]}, r"eyes: no 'grni'"),
+    ({"eyes": ["open"]}, r"eyes takes one value or a \[left, right\] pair"),
+    ({"mouth": "none"}, r"mouth: no 'none'"),
+])
+def test_an_unknown_expression_is_refused(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        figure(**kw)
+    with pytest.raises(ValueError, match=msg):
+        cephalopod(**kw)
+
+
+def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n", encoding="utf-8")
+    spec = tmp_path / "s.yaml"
+    spec.write_text("page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\ncast: {ana: {from: ana}}\n"
+                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mouth: no 'grin'"):
+        to_svg(load(spec))
+
+
+def test_a_blank_figure_still_draws_without_a_face():
+    assert "#2A1E18" not in figure(blank=True)
+
+
+# ---------------- balloons ----------------
+def _one_balloon(**b):
+    return {"page": {"width": 400, "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
+            "cast": {"ana": {"x": 300, "y": 330}},
+            "panels": [{"camera": [310, 250, 1], "figures": [{"who": "ana"}],
+                        "balloons": [{"text": "Hola, qué tal.", "at": [.5, .2], **b}]}]}
+
+
+def test_a_balloon_with_both_speaker_and_tail_to_is_refused():
+    with pytest.raises(ValueError, match=r'balloon "Hola, qué tal.": speaker and tail_to both aim the tail; keep one'):
+        to_svg(_one_balloon(speaker="ana", tail_to=[300, 200]))
+
+
+@pytest.mark.parametrize("b", [{"speaker": "ana"}, {"tail_to": [300, 200]}, {}])
+def test_a_balloon_with_one_aim_or_none_renders(b):
+    ET.fromstring(to_svg(_one_balloon(**b)))
+
+
+# ---------------- brows ----------------
+def _brows(svg, yaw):
+    """Each brow as ((x, y) of its inner end, (x, y) of its outer end), inner being the end nearer the nose."""
+    nose, out = 24*math.sin(math.radians(yaw)), []
+    for m in re.finditer(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="1.8"', svg):
+        a, b = (float(m[1]), float(m[2])), (float(m[3]), float(m[4]))
+        out.append((a, b) if abs(a[0] - nose) < abs(b[0] - nose) else (b, a))
+    return out
+
+
+@pytest.mark.parametrize("yaw", [0, 30, -30])
+@pytest.mark.parametrize("brows, inner", [("angry", "lower"), ("worried", "higher")])
+def test_angry_brows_lower_their_inner_ends_and_worried_ones_raise_them(yaw, brows, inner):
+    bs = _brows(face({**DEF, "yaw": yaw, "brows": brows}, yaw), yaw)
+    assert len(bs) == 2
+    for (ix, iy), (ox, oy) in bs:   # screen y grows downwards
+        assert (iy > oy) if inner == "lower" else (iy < oy)
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+@pytest.mark.parametrize("brows", ["neutral", "angry", "worried", "up"])
+def test_brows_are_drawn_over_a_fringe(yaw, brows):
+    svg = head({**DEF, "yaw": yaw, "fringe": True, "brows": brows, "hair": "#123456"})[1]
+    bangs = svg.rindex('fill="#123456" stroke="#123456"')
+    at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(at) == 2 and all(a > bangs for a in at)
+    halos = re.findall(r'<path d="(M[^"]+)" fill="none" stroke="#F6DCC0" stroke-width="3.4"', svg)   # skin under each
+    assert halos == re.findall(r'<path d="(M[^"]+)"[^>]*stroke-width="1.8"', svg[bangs:])
+
+
+def test_brows_stay_under_the_bangs_without_a_fringe():
+    svg = head({**DEF, "brows": "angry", "hair": "#123456"})[1]
+    at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(at) == 2 and all(a < svg.index('fill="#123456" stroke="#123456"') for a in at)
+
+
+# ---------------- PNG output ----------------
+import shutil  # noqa: E402
+import struct  # noqa: E402
+from comicspec import png as _png  # noqa: E402
+from comicspec.cli import main as cli_main  # noqa: E402
+
+ROOT = Path(__file__).parent.parent
+needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert isn't installed")
+
+
+def test_rsvg_runs_with_the_bundled_fonts():
+    env = {"PATH": "/bin"}
+    argv, run_env = _png.rsvg_command("a.svg", "b.png", ROOT / "fonts" / "fonts.conf", env)
+    assert argv == ["rsvg-convert", "a.svg", "-o", "b.png"]
+    assert run_env == {"PATH": "/bin", "PANGOCAIRO_BACKEND": "fc",
+                       "FONTCONFIG_FILE": str((ROOT / "fonts" / "fonts.conf").resolve())}
+    assert Path(run_env["FONTCONFIG_FILE"]).is_absolute() and env == {"PATH": "/bin"}
+
+
+def test_rsvg_runs_with_the_system_fonts_when_the_bundled_ones_are_missing(tmp_path):
+    assert _png.rsvg_command("a.svg", "b.png", tmp_path / "fonts.conf", {"PATH": "/bin"})[1] == {"PATH": "/bin"}
+
+
+def test_png_output_without_rsvg_convert_says_what_to_install(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(_png.shutil, "which", lambda name: None)
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), "-o", str(tmp_path / "x.png")]) == 1
+    assert "librsvg" in capsys.readouterr().err and not (tmp_path / "x.png").exists()
+
+
+def _png_size(path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">II", data[16:24])
+
+
+@needs_rsvg
+@pytest.mark.parametrize("args, name", [(["render", "specs/bucle.yaml"], "bucle"), (["sheet", "cast/tom.yaml"], "tom")])
+def test_render_and_sheet_write_a_png_as_wide_as_the_page(args, name, tmp_path, capsys):
+    out = tmp_path / f"{name}.png"
+    assert cli_main([args[0], str(ROOT / args[1]), "-o", str(out)]) == 0
+    assert _png_size(out)[0] == 1216 and "comicspec:" not in capsys.readouterr().err   # lint lines name the spec
+
+
+@needs_rsvg
+def test_png_format_names_files_in_an_output_folder(tmp_path):
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), str(ROOT / "specs" / "comic.yaml"),
+                     "-o", str(tmp_path), "--format", "png"]) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bucle.png", "comic.png"]
+
+
+@needs_rsvg
+def test_a_png_without_the_bundled_fonts_warns(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(_png, "FONTS_CONF", tmp_path / "nowhere" / "fonts.conf")
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), "-o", str(tmp_path / "x.png")]) == 0
+    assert "uses the system's fonts" in capsys.readouterr().err
+
+
+# ---------------- lettering lint ----------------
+from comicspec.lint import BORDER_GAP, border_gap, tail_crosses, tail_on_head  # noqa: E402
+from comicspec.geometry import clearance, inside  # noqa: E402
+from comicspec.spec import lint  # noqa: E402
+from comicspec.figure import head_outline  # noqa: E402
+from comicspec.cephalopod import mantle_outline  # noqa: E402
+
+
+def _lint_spec(balloons, figures=({"who": "ana"},), cast=None):
+    """A 400 × 300 panel whose camera puts scene (310, 200) at its centre, (200, 150): ana's head (scene centre
+    (310, 226), radius 25.7) lands at about (200, 176)."""
+    return {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": cast or {"ana": {"x": 310, "y": 330}},
+            "panels": [{"camera": [310, 200, 1], "figures": list(figures), "balloons": balloons}]}
+
+
+def test_well_placed_lettering_gives_no_warnings():
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "speaker": "ana"}])) == []
+
+
+def test_a_tail_that_ends_on_a_head_is_flagged():
+    # a speaker's tail stops short of their head, unless the balloon sits too near it for any tail to
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .45], "width": 100, "speaker": "ana"}])) == \
+        ['panel 1, "Hola.": tail ends on ana\'s head']
+
+
+def test_a_tail_on_an_unnamed_figure_or_a_cephalopod_names_what_it_can():
+    figs = [{"x": 310, "y": 330}]
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], figs)) == \
+        ['panel 1, "Hola.": tail ends on a head']
+    cast = {"olga": {"kind": "cephalopod", "x": 310, "y": 330}}
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .3], "width": 100, "tail_to": [310, 280]}], [{"who": "olga"}],
+                           cast)) == ['panel 1, "Hola.": tail ends on olga\'s head']
+
+
+def test_an_off_panel_tail_ends_on_the_border_not_on_a_head():
+    b = {"outline": [(0, 0), (10, 0), (10, 10)], "root": (5, 5), "tip": (50, 50), "offpanel": True}
+    head = ("ana", [(40, 40), (60, 40), (60, 60), (40, 60)])
+    assert tail_on_head(b, [head]) is None and tail_on_head({**b, "offpanel": False}, [head]) == head
+
+
+def test_a_tail_that_crosses_another_balloon_is_flagged():
+    bs = [{"text": "Primero hablo yo, que llegué antes.", "at": [.15, .12], "width": 90, "tail_to": [450, 250]},
+          {"text": "En medio.", "at": [.5, .4], "width": 80}]
+    assert 'panel 1, "Primero hablo yo, que…": tail crosses balloon 2' in lint(_lint_spec(bs, figures=()))
+
+
+def test_a_tail_inside_its_own_balloon_crosses_nothing():
+    own = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    b = {"outline": own, "root": (50, 50), "tip": (90, 50), "offpanel": False}
+    assert tail_crosses(b, [{"outline": [(60, 40), (200, 40), (200, 60), (60, 60)]}]) is None
+
+
+def test_a_balloon_over_or_against_the_border_is_flagged():
+    over = lint(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=()))
+    assert over == ['panel 1, "Arriba.": balloon runs over the panel border']
+    square = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    near = {"outline": [(50, 5), (50, 50)]}   # its stroke reaches to y = 2.5: 2.5 px clear of the top edge
+    assert border_gap(near, square) == pytest.approx(2.5) and border_gap(near, square) < BORDER_GAP
+    assert border_gap(near, square[::-1]) == pytest.approx(2.5)   # either winding
+
+
+def test_the_border_gap_follows_a_slanted_edge():
+    slanted = [(0, 0), (120, 0), (80, 100), (0, 100)]   # the right edge leans in towards the bottom
+    b = {"outline": [(70, 80)]}
+    edge = abs((80 - 120)*(80 - 0) - (100 - 0)*(70 - 120))/math.hypot(-40, 100)
+    assert border_gap(b, slanted) == pytest.approx(min(edge, 20, 70) - 2.5)
+
+
+def test_inside_a_polygon():
+    tri = [(0, 0), (10, 0), (0, 10)]
+    assert inside((2, 2), tri) and not inside((8, 8), tri) and not inside((-1, 1), tri)
+
+
+@pytest.mark.parametrize("pose", [{}, {"tilt": 25, "lean": -10, "s": .7}, {"degrade": .6, "seed": 3}])
+def test_the_head_outline_surrounds_the_mouth(pose):
+    p = {"x": 300, "y": 330, **pose}
+    assert inside(mouth(p), head_outline(p))
+
+
+def test_an_edge_cutout_has_a_thin_head():
+    xs = [x for x, _ in head_outline({"x": 300, "y": 330, "cutout": "edge"})]
+    assert max(xs) - min(xs) < 5
+
+
+@pytest.mark.parametrize("yaw", [0, 90, -90])
+@pytest.mark.parametrize("species", SPECIES)
+def test_the_mantle_outline_surrounds_the_mouth(species, yaw):
+    # side-on, the mouth sits on the mantle's silhouette, as it is drawn: within 3 px of the outline's inside
+    p = {"species": species, "x": 300, "y": 330, "tilt": 15, "yaw": yaw}
+    outline, (mx, my) = mantle_outline(p), ceph_voice(p)
+    cx, cy = sum(x for x, _ in outline)/len(outline), sum(y for _, y in outline)/len(outline)
+    d = math.hypot(cx - mx, cy - my)
+    assert inside((mx + 3*(cx - mx)/d, my + 3*(cy - my)/d), outline)
+    if yaw:   # the face's bulge widens it towards the side it faces
+        upright, front = mantle_outline({**p, "tilt": 0}), mantle_outline({**p, "tilt": 0, "yaw": 0})
+        assert max(x*yaw/90 for x, _ in upright) > max(x*yaw/90 for x, _ in front)
+
+
+def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
+    spec = tmp_path / "s.yaml"
+    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())),
+                    encoding="utf-8")
+    assert cli_main(["render", str(spec), "-o", str(tmp_path / "s.svg")]) == 0
+    assert capsys.readouterr().err == f'{spec}: panel 1, "Arriba.": balloon runs over the panel border\n'
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+def test_glasses_are_drawn_over_a_fringe_and_over_the_brows(yaw):
+    svg = head({**DEF, "yaw": yaw, "fringe": True, "glasses": True, "brows": "angry", "hair": "#123456"})[1]
+    bangs = svg.rindex('fill="#123456" stroke="#123456"')
+    rims = [m.start() for m in re.finditer(r'<rect [^>]*stroke-width="1.6"', svg)]
+    brows = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(rims) == 2 and min(rims) > max(brows) > bangs
+
+
+@pytest.mark.parametrize("pose", [dict(blank=True), dict(cutout="back")])
+def test_a_face_without_eyes_gets_no_brows_over_a_fringe(pose):
+    svg = figure(fringe=True, brows="angry", **pose)
+    assert 'stroke-width="3.4"' not in svg
+    assert not re.search(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)
+
+
+def test_a_tail_with_a_target_and_offpanel_is_checked_against_heads():
+    b = balloon("Hola.", 200, 100, 100, target=(200, 176), offpanel=(200, 300))
+    assert b["offpanel"] is False and balloon("Hola.", 200, 100, 100, offpanel=(200, 300))["offpanel"] is True
+
+
+def test_the_border_gap_is_measured_from_the_drawn_border():
+    square = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    near = {"outline": [(50, 10), (50, 50)]}
+    assert border_gap(near, square) == pytest.approx(7.5) and border_gap(near, square, 3) == pytest.approx(6)
+
+
+# ---------------- tails stop short of the speaker's head ----------------
+def _ring(cx, cy, r, n=36):
+    return [(cx + r*math.cos(2*math.pi*i/n), cy + r*math.sin(2*math.pi*i/n)) for i in range(n)]
+
+
+def _clear(pt, polygon):
+    """How far pt lies outside the polygon's edges (negative inside)."""
+    return -clearance(pt, polygon) if inside(pt, polygon) else clearance(pt, polygon)
+
+
+@pytest.mark.parametrize("kind", ["normal", "burst", "small", "chat"])
+def test_a_tail_stops_short_of_the_head_it_would_reach(kind):
+    head = _ring(200, 176, 25.7)
+    b = balloon("Hola.", 200, 105, 100, target=(200, 193), kind=kind, avoid=head)
+    assert _clear(b["tip"], head) >= 4 - 1e-6
+    assert b["tip"][1] > b["root"][1] + 8   # still a tail, pointing down at the speaker
+
+
+def test_a_tail_that_stops_short_anyway_is_drawn_as_before():
+    head = _ring(200, 176, 25.7)
+    far = dict(text="Hola.", cx=200, cy=45, maxw=100, target=(200, 193))
+    assert balloon(**far, avoid=head) == balloon(**far)
+
+
+def test_a_balloon_too_near_the_head_keeps_its_tail_for_the_lint_to_flag():
+    head = _ring(200, 176, 25.7)
+    near = dict(text="Hola.", cx=200, cy=140, maxw=100, target=(200, 193))
+    assert balloon(**near, avoid=head) == balloon(**near)
+
+
+def test_a_tail_is_never_cut_below_the_minimum_to_clear_the_head(monkeypatch):
+    # the balloon's bottom sits about 10 px above the head: only a tail shorter than MIN_TAIL would clear it
+    head = _ring(200, 176, 25.7)
+    near = dict(text="Hola.", cx=200, cy=122, maxw=100, target=(200, 193))
+    assert balloon(**near, avoid=head) == balloon(**near)
+    monkeypatch.setattr(lettering, "MIN_TAIL", 0)
+    assert balloon(**near, avoid=head) != balloon(**near)
+
+
+def test_a_speakers_tail_stops_short_of_their_head_in_a_spec():
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])
+    assert lint(spec) == []
+    ET.fromstring(to_svg(spec))
+
+
+def test_a_tail_to_a_point_is_not_stopped_short():
+    cast = {"ana": {"x": 310, "y": 330}, "bea": {"x": 160, "y": 330}}
+    near = [{"who": "ana"}, {"who": "bea"}]
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], near, cast)
+    assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']

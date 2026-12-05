@@ -24,19 +24,90 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
            blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0)
 
-def face(p, H, nose=True):
+EYES = ("open", "wide", "happy", "closed", "narrow", "dot")
+BROWS = ("neutral", "up", "angry", "worried")
+MOUTHS = ("smile", "open", "o", "flat", "frown")
+
+
+def expression_checked(p):
+    """Refuse an `eyes`, `brows` or `mouth` the face doesn't draw: an unknown one would leave that feature blank.
+    `eyes` may be one value or a [left, right] pair."""
+    eyes = p["eyes"]
+    if isinstance(eyes, (list, tuple)):
+        if len(eyes) != 2:
+            raise ValueError(f"eyes takes one value or a [left, right] pair, not {list(eyes)!r}")
+    else:
+        eyes = (eyes,)
+    for key, known, values in (("eyes", EYES, eyes), ("brows", BROWS, (p["brows"],)), ("mouth", MOUTHS, (p["mouth"],))):
+        for v in values:
+            if not isinstance(v, str) or v not in known:
+                raise ValueError(f"{key}: no {v!r}; use one of {', '.join(known)}")
+    return p
+
+
+def _brow(p, k, q, ex, halo=False):
+    """The brow over eye k (-1 the reader's left, 1 right), foreshortened by q, at x = ex; it fades first as
+    `degrade` rises. With halo, a band of skin colour under it keeps it readable over dark hair."""
+    o = 1 - ramp(p.get("degrade", 0), .05, .4)
+    if o <= 0:
+        return ""
+    by = -.2*R if p["brows"] != "up" else -.34*R
+    bl = .26*R*q
+    tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[p["brows"]]   # angry: inner ends down
+    d = f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}"
+    svg = (P(d, stroke=p["skin"], sw=3.4) if halo else "") + P(d, stroke=p["lc"], sw=1.8)
+    return svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+
+
+def _eyes_at(H):
+    """(k, q, ex) for each eye in view on a head turned to H: its side, how far it faces the reader, its x."""
+    for k, L in ((-1, H-24), (1, H+24)):
+        if cs(L) >= .15:
+            yield k, cs(L), R*.94*sn(L)
+
+
+def _lens(p, q, ex):
+    """The glasses' rim round the eye at x = ex, foreshortened by q; it fades as `degrade` rises."""
+    rx, ry, ey = .19*R*q, .27*R, .12*R
+    o = 1 - ramp(p.get("degrade", 0), .2, .6)
+    svg = E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff",
+            fill_opacity=".15", stroke=p["lc"], stroke_width=1.6)
+    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+
+
+def _frame(p, H):
+    """The glasses' bridge and temple, which fade with the rims; none once the face has turned well away."""
+    if cs(H) <= .1:
+        return ""
+    lc, side = p["lc"], -1 if sn(H) > 0 else 1
+    Ls = H + side*60
+    svg = (P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
+           + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
+    o = 1 - ramp(p.get("degrade", 0), .2, .6)
+    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+
+
+def over_fringe(p, H):
+    """What a fringe would hide, drawn after it: each brow on a band of skin colour, then the glasses. A blank
+    face (no eyes) gets no brows."""
+    out = "" if p["eyes"] == "none" else "".join(_brow(p, k, q, ex, halo=True) for k, q, ex in _eyes_at(H))
+    if p["glasses"]:
+        out += "".join(_lens(p, q, ex) for _, q, ex in _eyes_at(H)) + _frame(p, H)
+    return out
+
+
+def face(p, H, nose=True, fringe=False):
     """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
-    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose."""
+    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With fringe=True the
+    brows and glasses are left for `over_fringe` to draw over the bangs."""
     lc, d = p["lc"], p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)
     def fade(svg, o):
         return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
     feat = []
-    for k, L in ((-1, H-24), (1, H+24)):
-        q = cs(L)
-        if q < .15: continue
-        ex, ey = R*.94*sn(L), .12*R
+    for k, q, ex in _eyes_at(H):
+        ey = .12*R
         rx, ry = .19*R*q, .27*R
         e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
         if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
@@ -59,20 +130,14 @@ def face(p, H, nose=True):
             feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
                 + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
-        by = -.2*R if p["brows"] != "up" else -.34*R
-        bl = .26*R*q
-        tilt = {"neutral": 0, "up": -1, "angry": 4*k*(1 if sn(H) >= 0 else 1), "worried": -4*k}.get(p["brows"], 0)
-        feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
+        if not fringe:
+            feat.append(_brow(p, k, q, ex))
         if p["blush"]:
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
-        if p["glasses"]:
-            feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
-    if p["glasses"] and cs(H) > .1:   # bridge and temple fade with the lenses
-        side = -1 if sn(H) > 0 else 1
-        Ls = H + side*60
-        feat.append(fade(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
-                         + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4),
-                         keep(.2, .6)))
+        if p["glasses"] and not fringe:
+            feat.append(_lens(p, q, ex))
+    if p["glasses"] and not fringe:
+        feat.append(_frame(p, H))
     # nose and mouth
     nx = R*1.0*sn(H)
     if nose and abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
@@ -117,7 +182,7 @@ def head(p):
             ex = R*.95*sn(L)
             out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
-        out.append(face(p, H))
+        out.append(face(p, H, fringe=p["fringe"]))
     # top cap + bangs
     cut = -.34*R
     a0 = math.degrees(math.asin(-cut/RH))
@@ -132,6 +197,8 @@ def head(p):
         if cs(L) < .05 or bangs <= 0: continue
         x1, x2, xt = RH*sn(L-12)*.97, RH*sn(L+12)*.97, R*.96*sn(L+4)
         out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
+    if face_vis and p["fringe"]:   # a fringe falls over the brows and the glasses' rims: draw them over it
+        out.append(over_fringe(p, H))
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
     if p["style"] == "spiky" and spike > .02:
@@ -229,6 +296,7 @@ def checked(p):
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
+    expression_checked(p)
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):
@@ -374,3 +442,23 @@ def mouth(p):
     a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)
     return (q["x"] + s*x2, q["y"] + s*y2)
 
+
+
+def head_outline(p):
+    """Points round a figure's head (a circle as wide as the hair cap) in scene coordinates, after drift, `tilt`,
+    `lean` and `s`: what a balloon's tail must not end on."""
+    q = grounded(checked({**DEF, **p}))
+    s, n = q["s"], 36
+    if q["cutout"]:   # a cardboard figure's head sits where an upright person's does; edge on, it is 7% as wide
+        w = .07*1.1 if q["cutout"] == "edge" else 1.07   # edge on, the nose is its widest point
+        return [(q["x"] + s*R*w*cs(a), q["y"] + s*(-104 + R*1.07*sn(a))) for a in range(0, 360, 360//n)]
+    hs, hdx, htilt = drift(q)
+    hx = 3*sn(q["yaw"])*.5 + hdx
+    t = math.radians(q["tilt"] + htilt)   # the head turns about the neck, (hx, -82)
+    cx, cy = hx + 22*math.sin(t), -82 - 22*math.cos(t)
+    a = math.radians(q["lean"])
+    out = []
+    for d in range(0, 360, 360//n):
+        x, y = cx + hs*R*1.07*cs(d), cy + hs*R*1.07*sn(d)
+        out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
+    return out
