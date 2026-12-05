@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.9.0
-- [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
 - [ ] Strip styles core: a style is a preset of a palette map (colours swapped for the style's), screentone fills built on the `t1` and `t2` patterns (Ben-Day dots, hatching) and a lettering font; `manga-bw` and `noir` built on it, the other styles under Styles; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag; moving those strips onto `manga-bw` is decided strip by strip.
 
 ### 0.10.0

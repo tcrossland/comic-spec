@@ -8,6 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - Retirada / Retired, a fourteenth example strip.
 - La cadena / The Pipeline, a fifteenth example strip.
+- La bici / The Bike, a sixteenth example strip.
 - Held tools: `hold: [pencil, A]`, and `brush`, `ruler` and `balloon`, a blank speech balloon the lint doesn't read.
 - `hands: frame`: half a viewfinder, so two hands frame a shot.
 - A `street` background: a terrace of Victorian townhouses, some fronts painted in colour, seen across the road or down it (`view: along`), by day or `night`.

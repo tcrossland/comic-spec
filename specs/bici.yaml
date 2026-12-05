@@ -1,0 +1,120 @@
+# La bici / The Bike. The night before Tom drives to Plymouth for the ferry, he leaves his bicycle in the back of
+# his car under a blanket, and leaves the car unlocked. In the morning the tailgate is up and the bicycle gone, no
+# glass broken. He drives down anyway, and waits alone at the port until a worker in high-vis tells him there's no
+# sailing till March.
+# His booking is for the right day in November, a year out: 2027. That night, with nothing left in it, he locks the
+# car.
+# References:
+# - "Out of sight, out of mind": the proverb, which the blanket doesn't make true.
+# - Locking the stable door after the horse has bolted, the proverb the last panel draws.
+# - Plymouth to Santander is a real crossing; it is named as places only, with no ferry line's name or livery.
+# - The `street` background is drawn after Victorian terraces in Montpelier, Bristol; the port's lighthouse can
+#   stand for Smeaton's Tower on Plymouth Hoe.
+# - The cursing face is our own drawing of the idea behind the face-with-symbols emoji: a grawlix over the mouth.
+# - The strip is set on 2026-11-07; the booking is for the same day a year on. The route's winter break, with no
+#   sailing till March, is the strip's own, not a real timetable.
+# Tom and the port worker speak English; the captions are Spanish, and the ferry board is English with Spanish
+# beneath.
+title: La bici / The Bike
+subtitle: Out of sight, out of mind
+lang: es
+alt: "Six panels. At night on a Bristol street of painted terraces, Tom walks away from his silver estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway: he'll hire one in Santander. At the port Tom waits in his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon. The night after, back on the street, he locks the empty car with a raised key fob: bip-bip."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .38}, {w: .62}]
+    - h: 330
+      panels: [{w: .4}, {w: .6}]
+
+cast:
+  tom: {from: tom, x: 90, y: 330, legA: [6, 0], legB: [-6, 0]}
+  worker: {speaks: en, x: 360, y: 330, shape: masculine, hairstyle: short, hair: "#9A9690", skin: "#B07A52", top: "#2E3A4F",
+           bottom: "#2B2F36", hivis: true, legA: [6, 0], legB: [-6, 0]}
+
+panels:
+  # 1. The night before: the bicycle under a blanket in the back, the car left unlocked
+  - camera: [330, 262, .82]
+    background: {type: street, night: true}
+    under:
+      - {type: car, x: 420, load: bicycle, blanket: true}
+    figures:
+      - {who: tom, x: 70, yaw: -55, hyaw: -10, hold: [keys, B], mood: happy}
+    captions:
+      - {text: "BRISTOL. LA NOCHE ANTES.", at: top-left}
+    balloons:
+      - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
+
+  # 2. The morning: the tailgate up, the blanket flat, no bicycle, no glass broken
+  - camera: [200, 282, 1.0]
+    background: {type: street}
+    under:
+      - {type: car, x: 440, blanket: true, tailgate: open}
+    figures:
+      - {who: tom, x: 20, yaw: 55, hyaw: 50, armB: [25, 80], hold: [[coffee, B], [backpack, back]], mood: cursing}
+
+  # 3. He drives down anyway: the A38 through Devon, fields and a road (the beach background, recoloured)
+  - camera: [334, 268, .72]
+    background: {type: beach, horizon: 262, shore: 396, sky: "#BCD7EC", glow: "#DCE9F2", sun: "#F6E7B0", sun_x: -700, sea: "#8FB37A", sand: "#55585E"}
+    under:
+      - {type: motion, d: "M20 250 h44 M10 290 h56 M28 330 h36 M14 370 h50", color: "#F4F8FA", width: 3}
+      - {type: car, x: 362, part: inside}
+    figures:
+      - {who: tom, x: 412, y: 346, s: .8, yaw: 90, hyaw: 80, legA: {forward: 75, knee: 30}, legB: {forward: 75, knee: 30}, armA: [100, -40], armB: [95, -35], brows: angry, mouth: flat}
+    over:
+      - {type: car, x: 362, part: body}
+    captions:
+      - {text: "A38, DIRECCIÓN PLYMOUTH.", at: top-left}
+    balloons:
+      - {text: "I'LL HIRE ONE IN SANTANDER.", at: [.6, .2], width: 110, speaker: tom}
+
+  # 4. The port: Tom alone in the check-in lane wonders where everyone is; a port worker in high-vis tells him
+  - camera: [330, 262, 1.0]
+    background: {type: port}
+    under:
+      - {type: sign, x: 112, y: 150, w: 190, size: 12, color: "#1F3A5F", ink: "#F4F1EC",
+         lines: ["PLYMOUTH – SANTANDER", "NEXT SAILING MARCH 2027", "PRÓXIMA SALIDA MARZO 2027"]}
+      - {type: motion, d: "M-60 366 h34 M0 366 h34 M60 366 h34 M120 366 h34 M180 366 h34 M240 366 h34 M300 366 h34 M360 366 h34 M420 366 h34 M480 366 h34 M540 366 h34 M600 366 h34 M660 366 h34", color: "#F4F1EC", width: 4}   # lane markings on the empty quay
+      - {type: car, x: 280, part: inside}
+    figures:
+      - {who: tom, x: 330, y: 346, s: .8, yaw: 90, hyaw: 80, legA: {forward: 75, knee: 30}, legB: {forward: 75, knee: 30}, armA: [100, -40], armB: [95, -35], brows: worried, mouth: open}
+      - {who: worker, x: 625, yaw: -50, hyaw: -45, armA: [8, 20], armB: [-60, -30], handB: open, mouth: open}
+    over:
+      - {type: car, x: 280, part: body}
+    balloons:
+      - {text: "WHERE IS EVERYONE?", at: [.43, .14], width: 90, speaker: tom}
+      - {text: "SANTANDER? NOT TILL MARCH, MATE. WINTER TIMETABLE.", at: [.74, .2], width: 140, speaker: worker}
+
+  # 5. His own booking says 2027: the second cursing face, shouted
+  - camera: [300, 232, 1.75]
+    background: {type: port}
+    figures:
+      - {who: tom, x: 262, yaw: -30, hyaw: -25, mood: cursing, hold: [phone, A], armA: [-30, -95]}
+    inset:
+      at: bottom-right
+      w: .42
+      h: .5
+      camera: [310, 230, 1.6]
+      background: {type: plain, color: "#1E2228"}
+      over:
+        - {type: sign, x: 310, y: 230, w: 150, post: false, size: 12,
+           lines: ["BOOKING CONFIRMED", "PLYMOUTH – SANTANDER", "07/11/2027", "1 ADULT, 1 CAR, 1 BIKE"]}
+    balloons:
+      - {text: "#@$%&!!", at: [.24, .18], width: 110, speaker: tom, kind: burst}
+
+  # 6. The night after: the boot empty, and now he locks it
+  - camera: [330, 262, .82]
+    background: {type: street, night: true}
+    under:
+      - {type: car, x: 420, blanket: true, lights: true}
+      - {type: sfx, text: "BIP-BIP", x: 330, y: 195, size: 34, rot: -6}
+    figures:
+      - {who: tom, x: 70, yaw: 55, hyaw: 45, armB: [125, 10], hold: [keys, B], brows: angry, mouth: flat}
+    captions:
+      - {text: "LA NOCHE DESPUÉS.", at: top-left}
