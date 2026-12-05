@@ -299,6 +299,7 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
     assert same(figure(**pose), case["svg"])
     assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
+    assert same(figure(**pose, bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None), case["svg"])
 
 
 DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
@@ -747,7 +748,7 @@ def test_an_ai_draws_on_every_device_in_every_state(device, state):
     assert "#123456" in svg
 
 
-@pytest.mark.parametrize("key, value, allowed", [("device", "tablet", "phone, laptop"), ("state", "wrong", "idle, thinking")])
+@pytest.mark.parametrize("key, value, allowed", [("device", "fridge", "phone, tablet, laptop"), ("state", "wrong", "idle, thinking")])
 def test_an_ai_refuses_a_device_or_state_it_cannot_draw(key, value, allowed):
     with pytest.raises(ValueError, match=allowed):
         ai_figure(**{key: value})
@@ -830,9 +831,9 @@ def test_the_chat_font_is_loaded_only_when_a_page_has_a_chat_balloon():
     assert "Atkinson+Hyperlegible+Next" in fonts_css(page)
 
 
-def test_an_ai_sheet_has_a_card_four_states_and_four_devices():
+def test_an_ai_sheet_has_a_card_four_states_and_every_device():
     spec = sheet_spec("claudia", {"kind": "ai", "mark": "#4F7FD9", "card": {"pose": {"device": "phone"}}})
-    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, 4]
+    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, len(DEVICES)]
     figs = [p["figures"][0] for p in spec["panels"][2:]]
     assert [f["state"] for f in figs[:4]] == list(STATES) and {f["device"] for f in figs[:4]} == {"ether"}
     assert [f["device"] for f in figs[4:]] == list(DEVICES)
@@ -2059,3 +2060,556 @@ def test_a_tail_to_a_point_is_not_stopped_short():
     near = [{"who": "ana"}, {"who": "bea"}]
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], near, cast)
     assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']
+
+
+# ---------------- screen close-ups ----------------
+from comicspec import screen as scr  # noqa: E402
+from comicspec.ai import BEZEL  # noqa: E402
+
+SCREEN_SPEC = """page: {width: 600, tiers: [{h: 400, panels: [{w: 1}]}]}
+cast:
+  claudia: {kind: ai, mark: "#4F7FD9"}
+  ana: {x: 300, y: 330}
+panels:
+  - screen: %s
+    balloons: %s
+"""
+ROWS = '[{text: "Can you keep this safe?", kind: chat}, {text: "Of course.", speaker: claudia, kind: chat}]'
+
+
+def _screen_svg(screen="{device: phone, who: claudia}", balloons=ROWS):
+    return to_svg(yaml.safe_load(SCREEN_SPEC % (screen, balloons)))
+
+
+def test_a_tablet_is_a_device_an_ai_can_be_on():
+    assert "tablet" in DEVICES
+    svg = ai_figure(device="tablet", mark="#123456")
+    assert "#123456" in svg and svg != ai_figure(device="phone", mark="#123456")
+    x, y = ai_voice({"device": "tablet", "x": 0, "y": 0})
+    assert x == 0 and -100 < y < -20   # the mark sits on the screen, above the surface
+
+
+def test_chat_rows_stack_in_order_with_the_ai_on_the_left():
+    box = (0, 0, 600, 400)
+    laid = scr.chat_rows([("Can you keep this safe?", False, None, 14), ("Of course.", True, None, 14),
+                          ("Thanks.", False, None, 14)], box, "phone")
+    tops = [min(y for _, y in b["outline"]) for b, _, _ in laid]
+    assert tops == sorted(tops) and len(set(tops)) == 3
+    (user, s1, a1), (ai, s2, a2), _ = laid
+    assert (s1, s2) == ("right", "left") and a1 is None and a2 is not None
+    x0, _, x1, _ = scr.screen_rect(box, "phone")
+    assert max(x for x, _ in user["outline"]) > (x0 + x1)/2 > max(x for x, _ in ai["outline"])
+    assert a2[0] < min(x for x, _ in ai["outline"])   # the avatar sits left of the AI's bubble
+    assert all(user["tip"] is None for user, _, _ in laid)   # rows have no tails
+
+
+def test_a_screen_panel_draws_the_device_the_rows_and_the_avatar():
+    svg = _screen_svg()
+    assert svg.count('width="30" height="30" rx="9" fill="#4F7FD9"') == 1   # one avatar, for one AI line
+    assert f'fill="{scr.SENT}"' in svg   # the person's bubble, tinted
+    assert "Can you keep this safe?" in svg and "Of course." in svg
+    assert "CAN YOU" not in svg   # screen text keeps sentence case
+
+
+@pytest.mark.parametrize("device", scr.SCREEN_DEVICES)
+def test_each_device_frames_the_screen_inside_the_panel(device):
+    x0, y0, x1, y1 = scr.screen_rect((10, 20, 400, 300), device)
+    assert 10 < x0 < x1 < 410 and 20 < y0 < y1 < 320
+    svg = _screen_svg(f"{{device: {device}, who: claudia}}")
+    assert f'fill="{BEZEL}"' in svg
+
+
+@pytest.mark.parametrize("screen, balloons, message", [
+    ("{device: monitor, who: claudia}", ROWS, "device must be one of phone, tablet, laptop"),
+    ("{device: phone, who: ana}", ROWS, "ana is not an AI"),
+    ("{device: phone, who: nobody}", ROWS, "no cast member 'nobody'"),
+    ("{device: phone, who: claudia, colour: red}", ROWS, "screen has no colour"),
+    ("laptop", ROWS, "screen must be a mapping with device and who"),
+    ("{device: phone, who: claudia}", '[{text: "Hi.", kind: chat, at: [.5, .5]}]', "takes no at"),
+    ("{device: phone, who: claudia}", "[" + ", ".join(['{text: "' + "word " * 30 + '", kind: chat}'] * 6) + "]",
+     "doesn't fit on the screen"),
+])
+def test_a_screen_panel_refuses_what_it_cannot_draw(screen, balloons, message):
+    with pytest.raises(ValueError, match=message):
+        _screen_svg(screen, balloons)
+
+
+@pytest.mark.parametrize("key", ["camera: [0, 0, 1]", "figures: [{who: ana}]", "background: plain"])
+def test_a_screen_panel_takes_no_camera_figures_or_background(key):
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS) + "    " + key + "\n")
+    with pytest.raises(ValueError, match="screen panel"):
+        to_svg(spec)
+
+
+def test_a_screen_panel_keeps_ordinary_balloons_where_they_are_put():
+    off = '{text: "Read it back to me.", at: [.5, .9], width: 160, offpanel: bottom-center}'
+    svg = _screen_svg(balloons=ROWS[:-1] + ", " + off + "]")
+    assert "READ IT BACK TO" in svg   # a spoken line, lettered as speech, in capitals
+
+
+def test_the_lint_reads_screen_panels():
+    from comicspec.spec import lint
+    assert lint(yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))) == []
+
+
+def test_an_ai_mark_can_take_lashes_a_bow_and_rounder_corners():
+    from comicspec.ai import mark
+    plain = mark("idle", "#123456")
+    dressed = mark("idle", "#123456", lashes=True, bow=True, corner=13)
+    assert 'rx="9"' in plain and 'rx="13"' in dressed
+    assert dressed.count('stroke="#fff"') == plain.count('stroke="#fff"') + 4   # two lashes at each outer corner
+    assert dressed.count('fill="#fff" stroke="#1E1A16"') == 3   # a bow: two loops and a knot
+    assert mark("idle", "#123456", lashes=False, bow=False, corner=9) == plain
+
+
+@pytest.mark.parametrize("key, value, message", [("lashes", "yes", "lashes must be true or false"),
+                                                  ("bow", 1, "bow must be true or false"),
+                                                  ("corner", 16, "corner must be a number from 0 to 15")])
+def test_an_ai_refuses_a_mark_it_cannot_draw(key, value, message):
+    with pytest.raises(ValueError, match=message):
+        ai_figure(**{key: value})
+
+
+def test_the_screen_avatar_wears_the_ais_look():
+    cast = '{kind: ai, mark: "#4F7FD9", bow: true, corner: 13}'
+    svg = to_svg(yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)).replace('{kind: ai, mark: "#4F7FD9"}', cast)))
+    assert 'width="30" height="30" rx="13" fill="#4F7FD9"' in svg and 'fill="#fff" stroke="#1E1A16"' in svg
+
+
+LAPTOP = "{device: laptop, who: claudia, window: %s}"
+
+
+def test_a_window_draws_a_title_bar_with_three_buttons_and_its_title():
+    svg = _screen_svg(LAPTOP % "{title: Claudia}")
+    for colour in scr.BUTTONS:
+        assert svg.count(f'fill="{colour}"') == 1
+    assert ">Claudia</text>" in svg and f'fill="{scr.WINDOW["light"][0]}"' in svg
+
+
+def test_a_window_with_no_title_draws_the_bar_alone():
+    svg = _screen_svg(LAPTOP % "true")
+    bare = _screen_svg("{device: laptop, who: claudia}")
+    assert all(f'fill="{c}"' in svg for c in scr.BUTTONS) and svg.count("<text") == bare.count("<text")
+
+
+def test_a_dark_window_draws_a_dark_bar_and_body():
+    svg = _screen_svg(LAPTOP % "{title: Chat, theme: dark}")
+    bar, body = scr.WINDOW["dark"][:2]
+    assert f'fill="{bar}"' in svg and f'fill="{body}"' in svg
+
+
+def test_a_windows_title_is_escaped():
+    assert ">Q&amp;A &lt;3</text>" in _screen_svg(LAPTOP % '{title: "Q&A <3"}')
+
+
+def test_chat_rows_start_below_the_title_bar():
+    box, rows = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    top = lambda laid: min(y for _, y in laid[0][0]["outline"])
+    bare = scr.chat_rows(rows, box, "laptop")
+    barred = scr.chat_rows(rows, box, "laptop", window={"title": None, "theme": "light"})
+    assert top(barred) == pytest.approx(top(bare) + scr.BAR)
+
+
+def test_a_window_title_loads_the_chat_font_without_chat_lines():
+    from comicspec.spec import fonts_css
+    spec = yaml.safe_load(SCREEN_SPEC % (LAPTOP % "{title: Claudia}", "[]"))
+    assert "Atkinson" in fonts_css(spec)
+
+
+@pytest.mark.parametrize("screen, message", [
+    ("{device: phone, who: claudia, window: true}", "needs device: laptop"),
+    (LAPTOP % "{colour: red}", "window has no colour"),
+    (LAPTOP % "{theme: blue}", "theme must be light or dark"),
+    (LAPTOP % "{title: 3}", "title must be text"),
+    (LAPTOP % "3", "window must be true or a mapping"),
+])
+def test_a_window_refuses_what_it_cannot_draw(screen, message):
+    with pytest.raises(ValueError, match=message):
+        _screen_svg(screen)
+
+
+# --- voice defaults and the language lint ---
+
+from comicspec import language  # noqa: E402
+from comicspec.spec import lint as spec_lint, resolve_voices  # noqa: E402
+
+VOICE_SPEC = """page: {width: 600, tiers: [{h: 400, panels: [{w: 1}]}]}
+cast:
+  ana: {x: 300, y: 330, speaks: %s}
+  claudia: {kind: ai, x: 450, y: 200, speaks: [en, es], balloon: {kind: chat, size: 12}}
+panels:
+  - camera: [310, 230, 1]
+    figures: %s
+    balloons: %s
+"""
+
+
+def _voice(speaks="es", figures="[{who: ana}]", balloons="[]"):
+    return yaml.safe_load(VOICE_SPEC % (speaks, figures, balloons))
+
+
+@pytest.mark.parametrize("text, lang", [
+    ("Le he pedido a la IA que lo haga más de cómic.", "es"),
+    ("Y así hasta el original.", "es"),
+    ("I think we've finally found our style.", "en"),
+    ("RSA. BROKEN. *BEFORE* MY TEA.", "en"),
+    ("Avui no tinc temps per a això, però demà sí.", "ca"),
+    ("Els servidors són molt calents i l'aire no es mou.", "ca"),
+    ("Hi ha molt de soroll avui.", "ca"),            # `hi ha` counts for neither side; molt and avui settle it
+    ("Hi ha un gat al jardí.", "ca"),                # but once the line reads as Romance, `hi` tells Catalan
+    ("यह डेटा कहाँ से आया?", "hi"),
+])
+def test_the_language_guess_reads_a_clear_line(text, lang):
+    assert language.guess(text) == lang
+
+
+@pytest.mark.parametrize("text", [
+    "Muy thorough.",                                   # too short to call
+    "I think que the update es muy bueno.",            # mixed, no clear majority
+    "Comic *Neue*. Open source, inspirada en Comic Sans.",
+    "404.",
+])
+def test_the_language_guess_declines_a_short_or_mixed_line(text):
+    assert language.guess(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "I need a hand", "I want a coffee", "I saw a ghost",                    # once read as Catalan
+    "Give me a minute", "Tell me a story", "Send me a photo", "Make me a sandwich",   # once read as Spanish
+    "Claudia, I need a hand", "Make me a sandwich, a big one",   # the last reads as Spanish without `a` in English
+    "Hi! Hi, Claudia!", "Hi, hi. No, I'm on a call", "Ha! Ha, ha!",   # Catalan `hi` and `ha` once outweighed them
+])
+def test_english_lines_with_words_romance_shares_never_read_as_romance(text):
+    assert language.guess(text) in ("en", None)
+
+
+@pytest.mark.parametrize("text, lang", [
+    ("of the", None),                  # two words: under the three-word floor, however clear
+    ("of the dog", "en"),              # three words, two English: just clear
+    ("the big dog", None),             # one English word is too few to call
+    ("of the with pero vale", None),   # three English against two Spanish: short of twice as many
+    ("of the with for pero vale", "en"),   # four against two: exactly twice, so clear
+    ("pero de la", "es"),              # one word only Spanish uses settles Spanish against Catalan
+    ("de la que", None),               # with no such word, neither wins
+    ("No, me he ido a la casa de mi madre", "es"),   # shared words (no, me, he, a) count for neither side
+    ("नम", None),                      # two Devanagari letters are too few for Hindi
+    ("नमस", "hi"),                     # three are enough
+    ("नमस्ते", "hi"),
+])
+def test_the_language_guess_thresholds(text, lang):
+    assert language.guess(text) == lang
+
+
+def test_a_speakers_balloon_defaults_fill_what_the_balloon_leaves_out():
+    spec = _voice(figures="[{who: claudia, id: c2}]",
+                  balloons='[{text: "Hola.", at: [.5, .2], speaker: c2}, {text: "Hi.", at: [.5, .5], speaker: c2, size: 16}]')
+    a, b = resolve_voices(spec)["panels"][0]["balloons"]
+    assert (a["kind"], a["size"]) == ("chat", 12) and (b["kind"], b["size"]) == ("chat", 16)
+    assert resolve_voices(resolve_voices(spec)) == resolve_voices(spec)   # idempotent
+
+
+def test_a_speaker_with_defaults_draws_chat_without_saying_so():
+    spec = _voice(figures="[{who: claudia}]", balloons='[{text: "Hello there.", at: [.5, .2], speaker: claudia}]')
+    svg = to_svg(spec)
+    assert "Hello there." in svg and "HELLO" not in svg   # chat keeps sentence case
+    assert "Atkinson" in svg   # the chat font is loaded for a defaulted chat balloon
+
+
+def test_speaks_and_balloon_reach_no_drawer():
+    to_svg(_voice(speaks="[en, es]", figures="[{who: ana}, {who: claudia}]"))   # no "has no speaks" error
+
+
+def test_a_sheet_ignores_speaks_and_balloon():
+    from comicspec.sheet import sheet_spec
+    to_svg(sheet_spec("ana", {"speaks": "es", "balloon": {"size": 13}}))
+    to_svg(sheet_spec("claudia", {"kind": "ai", "speaks": ["en"], "balloon": {"kind": "chat"}}))
+
+
+def test_a_screen_panel_takes_an_ai_with_speaks():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)).replace(
+        '{kind: ai, mark: "#4F7FD9"}', '{kind: ai, mark: "#4F7FD9", speaks: [en], balloon: {kind: chat}}'))
+    assert "Of course." in to_svg(spec)
+
+
+@pytest.mark.parametrize("cast, message", [
+    ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
+    ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
+    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
+    ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
+    ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
+])
+def test_bad_voice_defaults_are_refused(cast, message):
+    spec = yaml.safe_load(VOICE_SPEC.replace("{x: 300, y: 330, speaks: %s}", cast) % ("[{who: ana}]", "[]"))
+    with pytest.raises(ValueError, match=re.escape(message)):
+        to_svg(spec)
+
+
+def test_a_balloons_lang_must_be_a_language_code():
+    spec = _voice(balloons='[{text: "Hola, ¿qué tal estás hoy?", at: [.5, .2], speaker: ana, lang: spanish}]')
+    with pytest.raises(ValueError, match="lang: 'spanish' is not a language code"):
+        to_svg(spec)
+
+
+def _language_lint(spec):
+    return [m for m in spec_lint(spec) if "reads as" in m]
+
+
+def test_the_lint_flags_a_line_in_a_language_the_speaker_doesnt_speak():
+    spec = _voice(balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}]')
+    [msg] = _language_lint(spec)
+    assert msg.startswith('panel 1, "I think we have finally…"') and "English (en)" in msg and "ana speaks es" in msg
+
+
+@pytest.mark.parametrize("speaks, balloon", [
+    ("[es, en]", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}'),
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana, lang: es}'),   # lang overrides
+    ("es", '{text: "Tienes razón, es lo que hay.", at: [.5, .2], speaker: ana}'),
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2]}'),                            # no speaker
+    ("es", '{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana, kind: chat}'),  # typed
+])
+def test_the_lint_passes_a_line_the_speaker_can_say(speaks, balloon):
+    assert _language_lint(_voice(speaks, balloons=f"[{balloon}]")) == []
+
+
+def test_the_lint_skips_a_speaker_with_no_speaks():
+    spec = _voice(balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: ana}]')
+    del spec["cast"]["ana"]["speaks"]
+    assert _language_lint(spec) == []
+
+
+def test_the_lint_finds_an_ids_cast_entry():
+    spec = _voice(figures="[{who: ana, id: a2}]",
+                  balloons='[{text: "I think we have finally found our style.", at: [.5, .2], speaker: a2}]')
+    assert len(_language_lint(spec)) == 1
+
+
+def test_every_shared_cast_file_says_what_it_speaks():
+    for p in sorted(Path("cast").glob("*.yaml")):
+        speaks = yaml.safe_load(p.read_text())["speaks"]
+        assert set([speaks] if isinstance(speaks, str) else speaks) <= set(language.LANGUAGES), p
+
+
+
+# --- body shape ---
+
+from comicspec.figure import SHAPES, shaped, torso_d, widths  # noqa: E402
+
+
+def _xs(d):
+    """Every point in a path's d, control points included, as (x, y); H takes its y from the point before."""
+    out, cmd, nums = [], None, []
+    for tok in re.findall(r"[A-Za-z]|-?\d+(?:\.\d+)?", d) + ["Z"]:
+        if tok.isalpha():
+            if cmd == "H":
+                out += [(float(n), out[-1][1]) for n in nums]
+            elif cmd:
+                out += [(float(x), float(y)) for x, y in zip(nums[::2], nums[1::2])]
+            cmd, nums = tok, []
+        else:
+            nums.append(tok)
+    return out
+
+
+def _fig(**kw):
+    return checked_shape({**DEF, **kw})
+
+
+def checked_shape(p):
+    from comicspec.figure import checked
+    return checked(shaped(p))
+
+
+@pytest.mark.parametrize("yaw", [0, 30, 60, 90, 135, 180, -45])
+def test_waist_narrows_hips_widen_and_shoulders_broaden(yaw):
+    sw0, ww0, hw0, k0 = widths(_fig(yaw=yaw))
+    sw, ww, hw, k = widths(_fig(yaw=yaw, waist=1, hips=1, shoulders=1))
+    assert ww < ww0 and hw > hw0 and sw > sw0 and k > k0 == 1
+
+
+@pytest.mark.parametrize("yaw, facing", [(60, 1), (90, 1), (-60, -1), (-90, -1)])
+def test_the_bust_curves_out_on_the_side_the_figure_faces_only(yaw, facing):
+    plain = _xs(torso_d(_fig(yaw=yaw)))
+    curved = _xs(torso_d(_fig(yaw=yaw, bust=1)))
+    chest = [x for x, y in curved if -62 < y < -40]
+    if facing > 0:
+        assert max(chest) > max(x for x, _ in plain) + 3 and min(x for x, _ in curved) == min(x for x, _ in plain)
+    else:
+        assert min(chest) < min(x for x, _ in plain) - 3 and max(x for x, _ in curved) == max(x for x, _ in plain)
+
+
+def test_the_bust_doesnt_change_the_outline_from_the_front():
+    assert torso_d(_fig(yaw=0, bust=1)) == torso_d(_fig(yaw=0))
+
+
+def test_the_skirt_follows_the_hips():
+    a, b = figure(skirt=True), figure(skirt=True, hips=1)
+    assert a != b
+    from comicspec.geometry import f as fmt
+    hw = widths(_fig(hips=1))[2]
+    assert f"H{fmt(hw + 10)}" in b
+
+
+@pytest.mark.parametrize("which, yaw", [("A", 0), ("B", 0), ("A", 40), ("B", -40)])
+def test_the_phone_hand_moves_with_the_shoulders(which, yaw):
+    pose = dict(yaw=yaw, hold=("phone", which), **{"arm" + which: (150, 30)})
+    x0, _ = held(pose)
+    x1, _ = held({**pose, "shoulders": 1})
+    sx = -1 if which == "A" else 1
+    assert (x1 - x0)*sx > 1   # the hand moves out with its shoulder
+
+
+def test_a_shape_presets_the_keys_and_explicit_keys_win():
+    assert shaped({"shape": "feminine"}) == {**SHAPES["feminine"], "shape": "feminine"}
+    assert shaped({"shape": "feminine", "waist": 0})["waist"] == 0
+    assert shaped({"shape": "masculine"})["shoulders"] > 0
+    assert shaped({"bust": .2}) == {"bust": .2}
+    assert figure(shape="masculine") == figure(**SHAPES["masculine"])
+
+
+@pytest.mark.parametrize("kw, message", [
+    ({"bust": 1.5}, "bust must be a number from 0 to 1"),
+    ({"waist": -.1}, "waist must be a number from 0 to 1"),
+    ({"hips": "wide"}, "hips must be a number from 0 to 1"),
+    ({"shoulders": True}, "shoulders must be a number from 0 to 1"),
+    ({"shape": "curvy"}, "shape must be feminine, hourglass or masculine"),
+])
+def test_body_shape_refuses_what_it_cannot_draw(kw, message):
+    with pytest.raises(ValueError, match=message):
+        figure(**kw)
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180, -90])
+@pytest.mark.parametrize("extra", [{}, {"degrade": .6}, {"line": "wobbly"}, {"skirt": True}])
+def test_a_shaped_figure_draws_at_every_yaw(yaw, extra):
+    ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{figure(yaw=yaw, shape="feminine", **extra)}</svg>')
+    ET.fromstring(f'<svg xmlns="http://www.w3.org/2000/svg">{figure(yaw=yaw, shape="masculine", **extra)}</svg>')
+
+
+@pytest.mark.parametrize("yaw, least", [(90, 6), (45, 5)])
+def test_the_feminine_bust_shows_plainly_once_turned(yaw, least):
+    # the preset's bust stands clear of the plain outline by `least` px or more, well past the 2 px line width
+    plain = max(x for x, _ in _xs(torso_d(_fig(yaw=yaw))))
+    curved = max(x for x, y in _xs(torso_d(_fig(yaw=yaw, **SHAPES["feminine"]))) if -62 < y < -38)
+    assert curved - plain >= least
+
+
+
+from comicspec.figure import seat_d, skirt_d  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw, back", [(90, -1), (45, -1), (-90, 1), (-45, 1), (135, -1)])
+def test_the_seat_curves_out_at_the_back(yaw, back):
+    p = _fig(yaw=yaw, seat=1)
+    hw = widths(p)[2]
+    pts = _xs(seat_d(p)[0])
+    assert min(back*x for x, _ in pts) >= 0   # all on the back side
+    assert max(back*x for x, y in pts if -8 < y < 26) > hw + 6   # standing clear of the hips
+
+
+@pytest.mark.parametrize("kw", [{"yaw": 0, "seat": 1}, {"yaw": 180, "seat": 1}, {"yaw": 90}, {"yaw": 90, "seat": 1, "skirt": True}])
+def test_no_seat_shape_from_the_front_back_at_zero_or_under_a_skirt(kw):
+    assert seat_d(_fig(**kw)) is None
+
+
+def test_a_skirt_curves_out_over_the_seat_at_the_back_only():
+    plain, curved = _xs(skirt_d(_fig(yaw=90, skirt=True))), _xs(skirt_d(_fig(yaw=90, skirt=True, seat=1)))
+    assert min(x for x, _ in curved) < min(x for x, _ in plain) - 5
+    assert max(x for x, _ in curved) == max(x for x, _ in plain)
+    assert skirt_d(_fig(yaw=0, skirt=True, seat=1)) == skirt_d(_fig(yaw=0, skirt=True))
+
+
+def test_the_seat_is_drawn_in_the_bottoms_colour():
+    svg = figure(yaw=90, seat=1, bottom="#123456")
+    fill, outline = seat_d(_fig(yaw=90, seat=1))
+    assert f'd="{fill}" fill="#123456" stroke="none"' in svg and f'd="{outline}" fill="none"' in svg
+
+
+def test_the_feminine_preset_has_a_seat_and_seat_is_range_checked():
+    assert SHAPES["feminine"]["seat"] > 0
+    with pytest.raises(ValueError, match="seat must be a number from 0 to 1"):
+        figure(seat=2)
+
+
+def _sampled(d, n=24):
+    """Points along a path of M, L, H, Q and C segments, n to a curve, for where an outline actually runs."""
+    toks, i, cmd, cur, out = re.findall(r"[A-Za-z]|-?\d+(?:\.\d+)?", d), 0, None, (0, 0), []
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd, i = toks[i], i + 1
+            continue
+        k = {"M": 2, "L": 2, "H": 1, "Q": 4, "C": 6}.get(cmd)
+        if k is None:
+            i += 1
+            continue
+        v = [float(x) for x in toks[i:i + k]]
+        i += k
+        if cmd == "H":
+            cur = (v[0], cur[1])
+            out.append(cur)
+        elif cmd in "ML":
+            cur = (v[0], v[1])
+            out.append(cur)
+        else:
+            ps = [cur] + [tuple(v[j:j + 2]) for j in range(0, k, 2)]
+            for s in range(1, n + 1):
+                t, q = s/n, ps
+                while len(q) > 1:
+                    q = [((1 - t)*a[0] + t*b[0], (1 - t)*a[1] + t*b[1]) for a, b in zip(q, q[1:])]
+                out.append(q[0])
+            cur = ps[-1]
+    return out
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_bust_is_fullest_about_halfway_from_shoulder_to_waist(yaw):
+    # shoulders at y -68, waist at -30: the hourglass's fullest point sits near the middle; other shapes keep
+    # theirs in the upper third
+    s = 1 if yaw > 0 else -1
+    fullest = lambda **kw: max((s*x, y) for x, y in _sampled(torso_d(_fig(yaw=yaw, bust=1, **kw))) if -66 < y < -30)[1]
+    assert -50 <= fullest(shape="hourglass") <= -42
+    assert fullest() < -50 and fullest(shape="feminine") < -50
+
+
+@pytest.mark.parametrize("yaw, back", [(90, -1), (45, -1), (-90, 1)])
+def test_the_hourglass_top_flares_out_over_the_seat_at_the_back(yaw, back):
+    plain, curved = _sampled(torso_d(_fig(yaw=yaw))), _sampled(torso_d(_fig(yaw=yaw, shape="hourglass", seat=1)))
+    hips = [back*x for x, y in curved if -16 < y < 3]
+    assert max(hips) > max(back*x for x, _ in plain if -16 < _ < 3) + 4
+    # the front stays as it was
+    assert max(-back*x for x, _ in curved) == max(-back*x for x, _ in plain)
+
+
+@pytest.mark.parametrize("kw", [{"yaw": 0, "seat": 1, "shape": "hourglass"},
+                                {"yaw": 90, "seat": 1, "skirt": True, "shape": "hourglass"},
+                                {"yaw": 90, "seat": 1}, {"yaw": 90, "seat": 1, "shape": "feminine"}])
+def test_no_flare_from_the_front_under_a_skirt_or_without_the_hourglass(kw):
+    assert torso_d(_fig(**kw)) == torso_d(_fig(**{**kw, "seat": 0}))
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_seat_carries_on_from_the_tops_hem_and_is_fullest_near_it(yaw):
+    p = _fig(yaw=yaw, shape="hourglass", seat=1)
+    back = _back_sign(yaw)
+    hem = max(back*x for x, y in _sampled(torso_d(p)) if abs(y - 2) < .01)   # the top's hem at the back
+    start, *rest = _sampled(seat_d(p)[1])
+    assert abs(back*start[0] - hem) < .01 and start[1] == 2
+    assert max((back*x, y) for x, y in [start, *rest])[1] < 8   # fullest level with the hand, not down the thigh
+
+
+def _back_sign(yaw):
+    return -1 if yaw > 0 else 1
+
+
+@pytest.mark.parametrize("yaw", [90, 45, -90])
+def test_the_hourglass_back_dips_in_below_the_waist_before_the_seat(yaw):
+    p = _fig(yaw=yaw, shape="hourglass", seat=1)
+    back, (_, ww, hw, _) = _back_sign(yaw), widths(p)
+    line = lambda y: ww + (hw - ww)*(y + 30)/32   # the plain back edge, waist to hem
+    lower_back = [(back*x, y) for x, y in _sampled(torso_d(p)) if -28 < y < -20 and back*x > 0]
+    assert any(x < line(y) - .3 for x, y in lower_back)
+
+
+@pytest.mark.parametrize("yaw", [90, -90])
+def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
+    *_, (x1, y1), (x2, y2) = _xs(seat_d(_fig(yaw=yaw, shape="hourglass", seat=1))[1])
+    assert y1 == y2 == 24 and abs(x1) > abs(x2)   # its last stretch runs level, in towards the leg

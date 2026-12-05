@@ -22,6 +22,7 @@ LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
 CHAT = ("Atkinson Hyperlegible Next", 0.48)
+BALLOON_KINDS = ("normal", "small", "burst", "dashed", "chat")
 
 def wrap(text, maxc):
     words, lines, cur = text.split(), [], ""
@@ -142,13 +143,19 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
-def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=None):
-    """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
-    for a tail (none without a target: a voice in the ether)."""
+def chat_box(text, maxw, size, cw=CHAT[1]):
+    """A chat balloon's lines and its half-width and half-height, before it is placed."""
     lines = wrap(text, max(6, int(maxw/(size*cw))))
     tw = max(len(l.replace("*", "")) for l in lines)*size*cw
     th = len(lines)*size*1.25
-    hx, hy, r = tw/2 + 12, th/2 + 8, 10
+    return lines, tw/2 + 12, th/2 + 8
+
+
+def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=None):
+    """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
+    for a tail (none without a target: a voice in the ether)."""
+    lines, hx, hy = chat_box(text, maxw, size, cw)
+    th, r = len(lines)*size*1.25, 10
     x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
     shape = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{r} {r} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} A{r} {r} 0 0 1 {f(x1-r)} {f(y1)} "
              f"H{f(x0+r)} A{r} {r} 0 0 1 {f(x0)} {f(y1-r)} V{f(y0+r)} A{r} {r} 0 0 1 {f(x0+r)} {f(y0)}Z")

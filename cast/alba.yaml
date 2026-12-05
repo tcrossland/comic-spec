@@ -1,6 +1,8 @@
 # Alba: in her twenties; works in a music shop that sells instruments and gives lessons, and teaches guitar
 # there. Musical: hears a wrong note from across the shop. Speaks Spanish. Her look; strips set her position
 # and pose.
+speaks: es
+shape: feminine
 style: long
 fringe: true
 hair: "#C8964A"

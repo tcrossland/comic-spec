@@ -1,6 +1,8 @@
 # Nuria: night-shift engineer at the datacentre. Speaks Catalan, Spanish and English, and turns to
 # Catalan when she's annoyed. Unflappable and dry; reads the logs, and is the first to catch a mistake.
 # Her look; strips set her position and pose.
+speaks: [ca, es, en]
+shape: feminine
 style: pony
 hair: "#2B211C"
 skin: "#E2B48F"

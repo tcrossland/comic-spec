@@ -57,6 +57,8 @@ cast:
 | key | values | notes |
 |---|---|---|
 | `x`, `y`, `s` | numbers | hip position in scene space, scale |
+| `bust`, `waist`, `hips`, `seat`, `shoulders` | 0 (default) to 1 | body shape, in silhouette only. `bust` curves the torso out at the chest on the side the figure faces, and `seat` curves the trousers or skirt out at the back below the waist; both grow as the figure turns from the reader, so they show in three-quarter view and profile. `waist` narrows the waist; `hips` widens the hips, and a `skirt` with them; `shoulders` broadens the shoulders, and the arms move out with them |
+| `shape` | `feminine`, `hourglass`, `masculine` | a preset: `feminine` sets `bust` .6, `waist` .5, `hips` .5 and `seat` .6; `hourglass`, provisional while its drawing is tuned, sets `bust` .7, `waist` .6, `hips` .6 and `seat` .6, draws the bust lower, about halfway from shoulder to waist, and with trousers draws a rounder, higher seat: the back dips in below the waist, the seat is fullest at the top's hem and folds level into the thigh; `masculine` sets `shoulders` .6. Any of the five keys set beside it overrides the preset's value; `hourglass` still draws its bust and seat its own way |
 | `ground` | number | place the figure so its lower shoe rests on this scene y, whatever `s` is; overrides `y`. Lets a figure shrink across panels without floating |
 | `yaw` | degrees | body: 0 reader, 90 right, -90 left, 180 back |
 | `hyaw` | degrees | head; defaults to `yaw` |
@@ -75,6 +77,22 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 
+### How a cast member speaks
+
+Any cast entry, a person, an AI or a cephalopod, can say which languages it speaks and how its balloons look by default. These keys belong in a cast file, so each character carries them into every strip:
+
+```yaml
+speaks: [ca, es, en]             # or one code: speaks: es
+balloon: {kind: chat, size: 12}  # defaults for every balloon with this speaker
+```
+
+| key | values | notes |
+|---|---|---|
+| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code is an error |
+| `balloon` | `{kind, size}` | the `kind` and `size` a balloon with this `speaker` takes when it doesn't set its own. Any other key is an error |
+
+A balloon whose `speaker` is a figure's `id` takes the defaults of that figure's cast entry.
+
 ### AI cast members
 
 A cast entry with `kind: ai` is an AI assistant, drawn as a small mark on a device's screen or floating in the ether instead of as a body. Its balloons' tails aim at the mark.
@@ -90,7 +108,10 @@ panels:
 |---|---|---|
 | `kind` | `ai` | leave it out for a person; `cephalopod` is below; any other value is an error |
 | `mark` | colour | the mark's colour |
-| `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `lashes` | `true`, `false` (default) | two lashes at each eye's outer corner |
+| `bow` | `true`, `false` (default) | a bow at the mark's top right |
+| `corner` | 0 to 15 (default 9) | the corner radius of the mark, 30 px across: 0 is square, 15 round |
+| `device` | `phone`, `tablet`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
 | `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
@@ -169,6 +190,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
       # font: comic          # this balloon only
+      # lang: en             # the line's language, when the lint's guess is wrong
   captions:
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```
@@ -183,6 +205,21 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Screen close-ups
+
+`screen: {device, who, state, window}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names the AI in the chat, a `kind: ai` cast member; `state` sets the face of its mark beside each of its lines (default: the cast entry's own, else `idle`). On a `laptop`, `window` puts the chat in a desktop app's window: a title bar across the top of the screen with three round buttons at the left, an optional `title` in the middle and two generic icons at the right. `window: true` draws the bar with no title; `window: {title: Claudia, theme: dark}` gives it a title and a dark bar and body (`theme` is `light` by default).
+
+```yaml
+- screen: {device: phone, who: claudia}
+  balloons:
+    - {text: "Can you keep my seed phrase safe?", kind: chat}
+    - {text: "Of course. Read it to me and I'll remember it.", kind: chat, speaker: claudia}
+```
+
+The `kind: chat` balloons stack from the top of the screen in the order they're written. The AI's lines (`speaker` set to `who`) sit on the left in white bubbles, its mark beside each; everyone else's sit on the right, tinted. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line that doesn't fit on the screen is an error naming it. Other balloons and captions are placed as in any panel, over the screen.
+
+A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these four, an unknown device, a `who` that isn't an AI in the cast, and a `window` on a phone or tablet or with a key other than `title` and `theme`.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 

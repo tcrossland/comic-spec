@@ -1,6 +1,7 @@
-# Octavia: an octopus, and a genius with it. Speaks Spanish. Proud of her eight arms, three hearts and blue
-# blood, and of breaking anything with a lock on it; when a plan goes wrong she blushes and inks herself.
-# Her look; strips set her position and pose.
+# Octavia: an octopus, and a genius with it. Speaks Spanish, and English when she boasts. Proud of her eight
+# arms, three hearts and blue blood, and of breaking anything with a lock on it; when a plan goes wrong she
+# blushes and inks herself. Her look; strips set her position and pose.
+speaks: [es, en]
 kind: cephalopod
 species: octopus
 glasses: true

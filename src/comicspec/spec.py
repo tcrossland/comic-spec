@@ -3,21 +3,26 @@ import html as _html
 import json
 from pathlib import Path
 
-from .ai import ai_figure, ai_voice
+from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import figure, head_outline, held, mouth
 from .held import phone_hand
 from .layout import layout, compose, anchor, camera
-from .lettering import balloon, letter, caption, caption_layout, wrap
+from .language import LANGUAGES, checked as languages, guess
+from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout, wrap
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .geometry import degrade_id, degrade_defs
+from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art, window_checked
+from .geometry import INK, degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,700"   # added only for pages with chat balloons
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
+VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
+NOT_DRAWN = ("card", *VOICE_KEYS)        # and a sheet's card
+BALLOON_DEFAULTS = ("kind", "size")
 
 
 def _read(p):
@@ -60,8 +65,8 @@ def load(path):
 
 def _pose(cast, fig):
     who = fig.get("who")
-    d = {k: v for k, v in cast.get(who, {}).items() if k != "card"} if who else {}   # a sheet's card, not the figure's
-    d.update({k: v for k, v in fig.items() if k != "who"})
+    d = {**(cast.get(who, {}) if who else {}), **{k: v for k, v in fig.items() if k != "who"}}
+    d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
             d[k] = tuple(d[k])
@@ -151,12 +156,78 @@ def _font(page, panel, balloon):
     return balloon.get("font", panel.get("font", page.get("font", "kalam")))
 
 
+def _voice_checked(name, entry):
+    """A cast entry's `speaks` and `balloon`, checked: known language codes, and balloon defaults of `kind` and
+    `size` only."""
+    if "speaks" in entry:
+        languages(entry["speaks"], f"cast entry {name!r}: speaks")
+    d = entry.get("balloon")
+    if d is None:
+        return
+    if not isinstance(d, dict):
+        raise ValueError(f"cast entry {name!r}: balloon must be a mapping with kind and size, not {d!r}")
+    unknown = sorted(set(d) - set(BALLOON_DEFAULTS))
+    if unknown:
+        raise ValueError(f"cast entry {name!r}: balloon has no {', '.join(unknown)}: use {', '.join(BALLOON_DEFAULTS)}")
+    if "kind" in d and d["kind"] not in BALLOON_KINDS:
+        raise ValueError(f"cast entry {name!r}: balloon: kind must be one of {', '.join(BALLOON_KINDS)}, not {d['kind']!r}")
+    s = d.get("size", 1)
+    if isinstance(s, bool) or not isinstance(s, (int, float)) or s <= 0:
+        raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
+
+
+def _cast_name(cast, ps, speaker):
+    """The cast entry a balloon's `speaker` names: through a figure's `id`, or the cast member itself (an AI on a
+    phone, or a speaker not drawn in the panel)."""
+    whos = {fg.get("id", fg.get("who")): fg.get("who") for fg in ps.get("figures", [])}
+    return whos.get(speaker, speaker)
+
+
+def resolve_voices(spec):
+    """The spec with each balloon's speaker's `balloon:` defaults filled in under the balloon's own keys, after
+    checking every cast entry's `speaks` and `balloon` and every balloon's `lang`. A new spec; the same again if
+    resolved twice."""
+    cast = spec.get("cast") or {}
+    for name, entry in cast.items():
+        _voice_checked(name, entry or {})
+    panels = []
+    for ps in spec["panels"]:
+        bs = []
+        for b in ps.get("balloons", []):
+            if "lang" in b and b["lang"] not in LANGUAGES:
+                raise ValueError(f'balloon "{b["text"]}": lang: {b["lang"]!r} is not a language code; '
+                                 f'use one of {", ".join(LANGUAGES)}')
+            entry = cast.get(_cast_name(cast, ps, b["speaker"])) if "speaker" in b else None
+            bs.append({**((entry or {}).get("balloon") or {}), **b})
+        panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
+    return {**spec, "panels": panels}
+
+
+def wrong_language(cast, ps, b):
+    """The lint's message for a line in a language its speaker doesn't speak, or None. Not checked: a line with
+    no speaker, a speaker with no `speaks`, a chat line a person types, and a line too short or mixed to guess."""
+    if "speaker" not in b:
+        return None
+    name = _cast_name(cast, ps, b["speaker"])
+    entry = cast.get(name) or {}
+    if "speaks" not in entry or (b.get("kind") == "chat" and entry.get("kind") != "ai"):
+        return None
+    lang = b.get("lang") or guess(b["text"])
+    speaks = languages(entry["speaks"], "speaks")
+    if lang is None or lang in speaks:
+        return None
+    return (f"line reads as {LANGUAGES[lang]} ({lang}), but {name} speaks {', '.join(speaks)}; "
+            "set lang: on the balloon if the guess is wrong")
+
+
 def fonts_css(spec):
     """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them."""
+    spec = resolve_voices(spec)
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
-        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs) else "")
+        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
+           or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
@@ -171,11 +242,69 @@ def _head(pose, mp):
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-def _balloons(page, ps, poses, mp, pn):
-    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
-    A speaker's tail stops short of the speaker's head."""
-    bs = []
+SCREEN_KEYS = ("device", "state", "who", "window")
+
+
+def _screen(cast, ps):
+    """A panel's `screen:` checked, with what draws it: the device, and the AI whose lines sit by its mark. None
+    for a panel that shows a scene."""
+    s = ps.get("screen")
+    if s is None:
+        return None
+    for k in ("camera", "figures", "background", "under", "over"):
+        if k in ps:
+            raise ValueError(f"a screen panel draws the device's screen itself, so it takes no {k}")
+    if not isinstance(s, dict):
+        raise ValueError(f"screen must be a mapping with device and who, such as {{device: phone, who: claudia}}, "
+                         f"not {s!r}")
+    unknown = sorted(set(s) - set(SCREEN_KEYS))
+    if unknown:
+        raise ValueError(f"screen has no {', '.join(unknown)}: use {', '.join(SCREEN_KEYS)}")
+    if s.get("device") not in SCREEN_DEVICES:
+        raise ValueError(f"screen: device must be one of {', '.join(SCREEN_DEVICES)}, not {s.get('device')!r}")
+    who = s.get("who")
+    if who not in cast:
+        raise ValueError(f"screen: no cast member {who!r}")
+    ai = cast[who]
+    if ai.get("kind") != "ai":
+        raise ValueError(f"screen: {who} is not an AI (kind: ai), so has no mark to show")
+    state = s.get("state", ai.get("state", AI_DEF["state"]))
+    if state not in STATES:
+        raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
+    q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
+    return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q),
+                window=window_checked(s.get("window"), s["device"]))
+
+
+def _cam(ps, pn, scr):
+    """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
+    if scr is None:
+        return tuple(ps["camera"])
+    bx, by, bw, bh = pn["bbox"]
+    return (bx + bw/2, by + bh/2, 1)
+
+
+def _rows(ps, pn, scr):
+    """A screen panel's chat lines, laid out on its screen in order (see `screen.chat_rows`)."""
+    rows = []
     for b in ps.get("balloons", []):
+        if b.get("kind") != "chat":
+            continue
+        if "at" in b:
+            raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
+        rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
+    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"])
+
+
+def _balloons(page, ps, poses, mp, pn, scr=None):
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
+    A speaker's tail stops short of the speaker's head. On a screen, chat lines are its rows."""
+    bs = []
+    rows = iter(_rows(ps, pn, scr)) if scr else None
+    for b in ps.get("balloons", []):
+        if scr and b.get("kind") == "chat":
+            bs.append(next(rows)[0])
+            continue
         cx, cy = anchor(pn, b["at"])
         target = off = avoid = None
         if "speaker" in b:
@@ -194,17 +323,21 @@ def lint(spec):
     """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
     words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
     Rendering doesn't depend on it; `comicspec render` prints what it finds."""
+    spec = resolve_voices(spec)
     page = spec["page"]
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
     cast, out = spec.get("cast", {}), []
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
-        mp, _ = camera(pn, tuple(ps["camera"]))
+        scr = _screen(cast, ps)
+        mp, _ = camera(pn, _cam(ps, pn, scr))
         named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
-        bs = _balloons(page, ps, poses, mp, pn)
+        bs = _balloons(page, ps, poses, mp, pn, scr)
         border = page.get("border_width", 3) if pn["border"] else 0
-        for i, msg in problems(bs, heads, pn["poly"], border):
+        found = problems(bs, heads, pn["poly"], border)
+        found += [(i, msg) for i, b in enumerate(ps.get("balloons", [])) if (msg := wrong_language(cast, ps, b))]
+        for i, msg in found:
             words = ps["balloons"][i]["text"]
             words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
             out.append(f'panel {n}, "{words}": {msg}')
@@ -213,6 +346,7 @@ def lint(spec):
 
 def render(spec):
     """Return (svg_inner, width, height)."""
+    spec = resolve_voices(spec)
     page = spec["page"]
     width = page.get("width", 1216)
     panels, height = layout(page["tiers"], width, page.get("gutter_x", 14), page.get("gutter_y", 18))
@@ -220,22 +354,33 @@ def render(spec):
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
-    for ps in spec["panels"]:
+    for pn, ps in zip(panels, spec["panels"]):
+        scr = _screen(cast, ps)
         poses = {}
         figs = []
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
             figs.append(_draw(pose))
-        scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+        if scr:
+            scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
+        else:
+            scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
-        def ink(mp, pn, ps=ps, poses=poses):
-            return letter(*_balloons(page, ps, poses, mp, pn)) + "".join(_caption(pn, c) for c in ps.get("captions", []))
+        def ink(mp, pn, ps=ps, poses=poses, scr=scr):
+            bs = _balloons(page, ps, poses, mp, pn, scr)
+            if scr:
+                spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
+                rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
+                lettered = rows + (letter(*spoken) if spoken else "")
+            else:
+                lettered = letter(*bs)
+            return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-        shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
+        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 

@@ -6,14 +6,17 @@ import math
 
 from .geometry import INK, E, P, f
 
-DEVICES = ("phone", "laptop", "monitor", "ether")
+DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
-AI_DEF = dict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK)
+AI_DEF = dict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
+              corner=9)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
 MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
+TABLET_SCREEN = (-35, -104, 70, 92)      # the same for a tablet propped on its stand
 
 # where the mark sits, relative to (x, y), and how big, for each setting: (dx, dy, scale)
-_SEAT = {"phone": (0, -31, .62), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3), "ether": (0, 0, 1.6)}
+_SEAT = {"phone": (0, -31, .62), "tablet": (0, -58, .95), "laptop": (0, -46, 1.1), "monitor": (0, -96, 1.3),
+         "ether": (0, 0, 1.6)}
 
 
 AI_KEYS = set(AI_DEF) | {"kind", "id"}
@@ -29,12 +32,24 @@ def ai_checked(p):
         raise ValueError(f"device must be one of {', '.join(DEVICES)}, not {p['device']!r}")
     if p["state"] not in STATES:
         raise ValueError(f"state must be one of {', '.join(STATES)}, not {p['state']!r}")
+    for k in ("lashes", "bow"):
+        if not isinstance(p[k], bool):
+            raise ValueError(f"{k} must be true or false, not {p[k]!r}")
+    c = p["corner"]
+    if isinstance(c, bool) or not isinstance(c, (int, float)) or not 0 <= c <= 15:
+        raise ValueError(f"corner must be a number from 0 to 15 (the mark's corner radius), not {c!r}")
     return p
 
 
-def mark(state, colour, lc=INK):
-    """The mark centred on (0, 0), 30 across: a rounded square with two eyes and a mouth for its state."""
-    face = E("rect", x=-15, y=-15, width=30, height=30, rx=9, fill=colour, stroke=lc, stroke_width=2)
+def look(p):
+    """The keys that change how an AI's mark is drawn, for `mark`."""
+    return {k: p[k] for k in ("lashes", "bow", "corner")}
+
+
+def mark(state, colour, lc=INK, lashes=False, bow=False, corner=9):
+    """The mark centred on (0, 0), 30 across: a rounded square with two eyes and a mouth for its state, and if
+    asked for, two lashes at each eye's outer corner, a bow at the top right, and rounder corners."""
+    face = E("rect", x=-15, y=-15, width=30, height=30, rx=corner, fill=colour, stroke=lc, stroke_width=2)
     eyes = "".join(E("circle", cx=d, cy=-3, r=2.8, fill="#fff") for d in (-6, 6))
     mouth = {
         "idle": P("M-6 7 H6", stroke="#fff", sw=2.2),
@@ -42,7 +57,15 @@ def mark(state, colour, lc=INK):
         "answering": P("M-6 5 Q0 13 6 5Z", fill="#fff", stroke="#fff", sw=1.2),
         "confident": P("M-7 5 Q0 11 7 5", stroke="#fff", sw=2.2),
     }[state]
-    return face + eyes + mouth
+    extra = ""
+    if lashes:
+        extra += "".join(P(f"M{f(ex + o*a)} {f(-3 + b)} l{f(o*c)} {f(d)}", stroke="#fff", sw=1.4)
+                         for ex, o in ((-6, -1), (6, 1)) for a, b, c, d in ((2.4, -1.4, 1.8, -1), (2.7, -.2, 2.2, -.2)))
+    if bow:
+        extra += (P("M8 -15 L3 -20 L3 -12Z", fill="#fff", stroke=lc, sw=1.4)
+                  + P("M8 -15 L13 -20 L13 -12Z", fill="#fff", stroke=lc, sw=1.4)
+                  + E("circle", cx=8, cy=-15.5, r=2, fill="#fff", stroke=lc, stroke_width=1.4))
+    return face + eyes + mouth + extra
 
 
 def spinner(colour, r=22, n=8):
@@ -60,6 +83,11 @@ def _device(on, lc):
     if on == "phone":
         return (E("rect", x=-17, y=-62, width=34, height=62, rx=6, fill=BEZEL, stroke=lc, stroke_width=2)
                 + E("rect", x=-14, y=-56, width=28, height=50, rx=2, fill=SCREEN))
+    if on == "tablet":
+        return (P("M-16 0 L16 0 L12 -6 L-12 -6Z", fill=KEYS, stroke=lc, sw=2)
+                + E("rect", x=-41, y=-110, width=82, height=104, rx=7, fill=BEZEL, stroke=lc, stroke_width=2)
+                + E("rect", x=TABLET_SCREEN[0], y=TABLET_SCREEN[1], width=TABLET_SCREEN[2],
+                    height=TABLET_SCREEN[3], rx=2, fill=SCREEN))
     if on == "laptop":
         return (E("rect", x=-60, y=-88, width=120, height=82, rx=5, fill=BEZEL, stroke=lc, stroke_width=2)
                 + E("rect", x=-54, y=-82, width=108, height=72, rx=2, fill=SCREEN)
@@ -82,7 +110,7 @@ def ai_figure(**kw):
                         for r, o in ((34, ".35"), (46, ".22"), (58, ".12")))
     spin = spinner(p["mark"]) if p["state"] == "thinking" else ""
     body = (_device(p["device"], p["lc"]) + rings
-            + f'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"])}</g>')
+            + f'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"], **look(p))}</g>')
     return f'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>'
 
 

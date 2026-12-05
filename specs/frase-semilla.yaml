@@ -1,0 +1,67 @@
+# La frase semilla / The Seed Phrase. On Monday night Tom gives Claudia the twelve-word seed phrase of his wallet
+# to keep safe. On Thursday, in the café, Lucía asks her for an example seed phrase for a slide in a talk on
+# security, and Claudia, calm and helpful as ever, gives her Tom's, then reminds her never to share a real one.
+# Nobody in the strip notices; the reader has to recall panel 2. The phrase is its own joke: it asks whoever holds
+# it never to repeat a word. Every word is on the BIP-39 English list and the phrase fails BIP-39's checksum, so no
+# wallet could have made it. Tom talks to Claudia in English, Lucía in Spanish, and Claudia answers each in theirs.
+title: La frase semilla / The Seed Phrase
+subtitle: Una IA muy discreta
+lang: es
+alt: "El lunes por la noche, en su dormitorio, Tom le pide a Claudia, una IA en su portátil, que le guarde algo, y le escribe una frase semilla de doce palabras: keep this secret phrase very safe please never repeat any word again. Claudia responde que está guardada y a salvo. El jueves, en la cafetería, Lucía le pide a Claudia en su móvil una frase semilla de ejemplo para una diapositiva de su charla de seguridad. Claudia, tan tranquila, le da la de Tom, palabra por palabra, y le recuerda que nunca comparta una de verdad."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 320
+      panels: [{w: 0.45}, {w: 0.55}]
+    - h: 440
+      panels: [{w: 0.58}, {w: 0.42}]
+
+cast:
+  tom: {from: tom, x: 235, y: 330, yaw: 55, hyaw: 45}
+  claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8}
+  lucia: {from: lucia, x: 290, y: 330, yaw: 55, hyaw: 50, armA: [70, 60], armB: [-8, 0], legA: [6, 0], legB: [-6, 0],
+          hold: [phone, A], screen: claudia}
+
+panels:
+  # 1. Monday night: Tom at his desk asks Claudia, on his laptop, to keep something safe
+  - camera: [285, 222, 1.25]
+    background: {type: bedroom, night: true, bed_x: 590, bed_w: 200}
+    figures:
+      - {who: tom, armA: [40, 50], eyes: open, mouth: open}
+      - {who: claudia, state: idle}
+    over:
+      - {type: desk, x1: 160, x2: 430}
+    captions:
+      - {text: "Lunes.", at: top-left, width: 80}
+    balloons:
+      - {text: "Claudia, keep this safe for me.", at: [0.58, 0.2], width: 150, speaker: tom}
+
+  # 2. His laptop: he types the phrase, and she says it's safe with her
+  - screen: {device: laptop, who: claudia, window: {title: Claudia}}
+    balloons:
+      - {text: "keep this secret phrase very safe please never repeat any word again", kind: chat, width: .62, size: 17}
+      - {text: "Saved. It's safe with me.", speaker: claudia, size: 17}
+
+  # 3. Thursday, the café: Lucía asks Claudia, on her phone, for help with a talk
+  - camera: [300, 240, 1.5]
+    background: {type: cafe, clock: false}
+    figures:
+      - {who: lucia, eyes: open, mouth: open}
+    over:
+      - {type: table, x: 420}
+    captions:
+      - {text: "Jueves.", at: top-left, width: 80}
+    balloons:
+      - {text: "Claudia, ¿me ayudas con la charla de seguridad?", at: [0.62, 0.2], width: 200, speaker: lucia}
+
+  # 4. Lucía's phone: asked for an example, Claudia gives her Tom's phrase, then advice
+  - screen: {device: phone, who: claudia}
+    balloons:
+      - {text: "Necesito una frase semilla de ejemplo para una diapositiva.", kind: chat, width: .75, size: 16}
+      - {text: "Claro. Aquí tienes una: keep this secret phrase very safe please never repeat any word again", speaker: claudia, width: .86, size: 16}
+      - {text: "¡Perfecta! Hasta parece un consejo.", kind: chat, size: 16}
+      - {text: "Y recuerda: nunca compartas una de verdad.", speaker: claudia, width: .8, size: 16}
