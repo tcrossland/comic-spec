@@ -83,6 +83,9 @@ answering side, head pitch, and a `chair` prop.
   Panel 1 tells the time on an inset of Tom's watch, a Roman face at 23:40, in place of a caption.
 - 2026-12-05, after review — `battery: <0-100>` on a screen draws a charge left in the meter's place, red at
   20 or less; panel 4 shows Tom's at 4% instead of a meter at 100, so his own charge is what has run out.
+- 2026-12-05, after review — `thinking:` on a person or a cephalopod rings the head with an animated spinner of
+  dots in a near-horizontal plane at the forehead, turned and tipped by the head (`thinking.py`); panel 3 rings
+  Tom's slumped head with it, so the swap begins before the last panel.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.

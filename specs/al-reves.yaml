@@ -65,12 +65,12 @@ panels:
     under:
       - {type: chair, x: 226, seat: 352, back: 236}
     figures:
-      - {who: tom, hyaw: 35, pitch: 30, lean: 8, armA: [12, 0], armB: [-4, 0], eyes: half, mouth: flat, brows: worried}
+      - {who: tom, hyaw: 35, pitch: 30, lean: 8, armA: [12, 0], armB: [-4, 0], eyes: half, mouth: flat, brows: worried, thinking: {radius: 1.45}}
       - {who: claudia, state: idle}
     over:
       - {type: desk, x1: 150, x2: 450}
     balloons:
-      - {text: "Great question. Let me ask you a few more.", at: [0.71, 0.23], width: 190, speaker: claudia}
+      - {text: "Great question. Let me ask you a few more.", at: [0.77, 0.21], width: 150, speaker: claudia}
 
   # 4. The roles turned: the window is his, the limit is reached, his battery all but flat, and he answers like an assistant
   - screen: {device: laptop, who: tom, window: {title: Tom}, battery: 4,

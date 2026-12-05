@@ -3795,6 +3795,173 @@ def test_a_chair_refuses_a_facing_or_colour_it_cannot_draw(kw, msg):
         chair(**kw)
 
 
+# --- the thinking ring ---
+
+from comicspec import thinking as thk  # noqa: E402
+
+
+def test_thinking_true_takes_each_styles_defaults_and_false_or_null_none():
+    t = thk.thinking_checked(True)
+    assert t == {**thk.DEFAULTS, "dots": 8}
+    assert thk.thinking_checked({"style": "orbit"})["dots"] == 5
+    assert thk.thinking_checked({"style": "stars"})["dots"] == 6
+    assert thk.thinking_checked({"style": "orbit", "dots": 3})["dots"] == 3
+    assert thk.thinking_checked({"size": None}) == t   # a null key keeps its default
+    assert thk.thinking_checked(False) is None and thk.thinking_checked(None) is None
+
+
+@pytest.mark.parametrize("key", ["size", "period", "radius", "slope", "height"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf"), True, "3", 10**400, -100])
+def test_thinking_takes_only_finite_numbers_in_range(key, value):
+    with pytest.raises(ValueError, match=f"thinking: {key} must be a number from"):
+        thk.thinking_checked({key: value})
+
+
+@pytest.mark.parametrize("key", ["dots", "turns"])
+@pytest.mark.parametrize("value", [2.0, True, "4", float("nan"), 0, 100])
+def test_thinking_counts_are_whole_numbers(key, value):
+    with pytest.raises(ValueError, match=f"thinking: {key} must be a whole number"):
+        thk.thinking_checked({key: value, "period": .2})
+
+
+@pytest.mark.parametrize("v, msg", [({"style": "beachball"}, "style must be one of fade, orbit, stars"),
+                                    ({"colour": "green"}, "colour must be a hex colour"),
+                                    ({"colour": 7}, "colour must be a hex colour"),
+                                    ({"speed": 2}, "thinking has no speed"), ("yes", "thinking must be true, false or a mapping"),
+                                    (3, "thinking must be true, false or a mapping"),
+                                    ({"period": 2, "turns": 3}, "3 turns of 2 s run past 5 s")])
+def test_thinking_refuses_what_it_cannot_draw(v, msg):
+    with pytest.raises(ValueError, match=msg):
+        thk.thinking_checked(v)
+
+
+def test_the_ring_sits_on_an_ellipse_above_the_heads_centre_its_front_lower():
+    t = thk.thinking_checked({"slope": 30, "height": 1})
+    rr, flat = 1.7*24, math.sin(math.radians(30))
+    for fr in thk.frames(t, 24, 20):
+        x, y, depth, *_ = fr[0]
+        assert (x/rr)**2 + ((y + 24)/(rr*flat))**2 == pytest.approx(1, abs=1e-6)
+        assert (y > -24) == (depth > 0)   # seen from above, the near half of the ring hangs below its centre
+    back, front = thk.ring(t, 24, 20)
+    assert front.count("<circle") + back.count("<circle") == 8 and front.count("<circle") >= 3
+
+
+def test_the_ring_turns_and_tips_with_the_head():
+    t = thk.thinking_checked(True)
+    assert thk.ring(t, 24, 0) != thk.ring(t, 24, 40)
+    level = [y for (_, y, d, _, _), *_ in thk.frames(t, 24, 0) if d > .9]
+    nodding = [y for (_, y, d, _, _), *_ in thk.frames(t, 24, 0, nod=30) if d > .9]
+    assert nodding[0] > level[0]   # looking down tips the ring's front down
+    assert thk.ring(thk.thinking_checked({"slope": -30}), 24, 0) != thk.ring(t, 24, 0)
+
+
+def test_a_fade_runs_round_still_dots_and_stops_within_five_seconds():
+    t = thk.thinking_checked({"period": 1.5, "turns": 3})
+    back, front = thk.ring(t, 24, 0)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    for c in root.iter("circle"):
+        anims = c.findall("animate")
+        assert [a.get("attributeName") for a in anims] == ["opacity"]   # the dots stay put
+        a = anims[0]
+        values = a.get("values").split(";")
+        assert len(values) == 8 and a.get("calcMode") == "discrete" and c.get("opacity") == values[0]
+        assert float(a.get("dur").rstrip("s"))*int(a.get("repeatCount")) <= 5
+    leads = [c.get("opacity") for c in root.iter("circle")].count("1.00")
+    assert leads == 1
+
+
+def test_an_orbits_dots_travel_round_and_pass_behind_the_head():
+    t = thk.thinking_checked({"style": "orbit"})
+    back, front = thk.ring(t, 24, 0)
+    root = ET.fromstring(f"<svg>{back}{front}</svg>")
+    moves = [a for a in root.iter("animate") if a.get("attributeName") == "cx"]
+    assert moves and all(len(a.get("values").split(";")) == thk.ORBIT_FRAMES + 1 for a in moves)
+    assert all(a.get("values").split(";")[0] == a.get("values").split(";")[-1] for a in moves)   # each turn joins the next
+    assert back.count("<circle") == front.count("<circle") == 5   # each dot drawn on both sides
+    for fr in thk.frames(t, 24, 0):   # each frame shows a dot on one side only
+        seen_front = [o if d > 0 else 0 for *_, d, o, _ in fr]
+        seen_back = [o if d <= 0 else 0 for *_, d, o, _ in fr]
+        assert all((a > 0) != (b > 0) for a, b in zip(seen_front, seen_back))
+    xs = [fr[0][0] for fr in thk.frames(t, 24, 0)]
+    assert max(xs) - min(xs) > 24   # the still shows them spread out, not bunched
+
+
+def test_stars_swell_in_turn():
+    t = thk.thinking_checked({"style": "stars", "colour": "#D97757"})
+    back, front = thk.ring(t, 24, 0)
+    swells = re.findall(r'<animateTransform attributeName="transform" type="scale" values="([^"]+)"', back + front)
+    assert len(swells) == 6 and 'stroke="#D97757"' in front
+    assert all(max(map(float, v.split(";"))) == 1.35 for v in swells)
+
+
+def test_a_person_thinks_in_a_ring_behind_and_over_the_head():
+    from comicspec.figure import head
+    p = {**DEF, "thinking": True}
+    back, front = head(p)
+    plain_back, plain_front = head(DEF)
+    assert back.startswith("<circle") and back.endswith(plain_back)   # behind the back hair
+    assert front.startswith(plain_front) and "<circle" in front[len(plain_front):]   # over the face and hair
+    assert figure() == figure(thinking=None) == figure(thinking=False)
+    with pytest.raises(ValueError, match="thinking: size"):
+        figure(thinking={"size": float("nan")})
+
+
+def test_a_portrait_on_a_screen_draws_no_ring():
+    assert portrait(thinking=True) == portrait()
+
+
+def test_a_cephalopod_thinks_round_its_mantle():
+    from comicspec.cephalopod import _shape
+    svg = cephalopod(species="squid", x=0, y=0, yaw=40, thinking=True)
+    (cx, cy), _ = _shape("squid", 40)
+    rings = [g for g in ET.fromstring(f"<svg>{svg}</svg>").iter("g") if g.find("circle/animate") is not None]
+    assert len(rings) == 2   # behind the mantle and over it
+    for g in rings:
+        ox, oy = (float(v) for v in re.fullmatch(r"translate\((\S+) (\S+)\)", g.get("transform")).groups())
+        assert (ox, oy) == pytest.approx((cx, cy), abs=.1)   # centred on the mantle, not the face
+    assert "<animate" not in cephalopod(species="squid", x=0, y=0, yaw=40)
+    with pytest.raises(ValueError, match="thinking: style"):
+        cephalopod(thinking={"style": "spin"})
+
+
+def _ring_dots(svg):
+    return [(float(x), float(y)) for x, y in re.findall(r'<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="[\d.]+" fill="#2E9E5B"', svg)]
+
+
+def test_a_fades_lead_steps_on_to_the_next_dot_round():
+    for s, step in enumerate(zip(*thk.frames(thk.thinking_checked(True), 24, 0))):
+        assert [o for *_, o, _ in step].index(1) == s
+
+
+def test_an_orbiting_dot_slows_at_its_rest_on_the_rings_right():
+    fr = thk.frames(thk.thinking_checked({"style": "orbit", "slope": 0}), 24, 0)[0]
+    th = [math.atan2(x, d) for x, _, d, _, _ in fr]
+    steps = [(b - a) % (2*math.pi) for a, b in zip(th, th[1:] + th[:1])]
+    slowest = steps.index(min(steps))
+    assert fr[slowest][0] > .9*1.7*24 and max(steps) > 3*min(steps)
+
+
+def test_a_nodding_head_tips_its_ring():
+    from comicspec.figure import head
+    level = _ring_dots("".join(head({**DEF, "thinking": True})))
+    nodding = _ring_dots("".join(head({**DEF, "thinking": True, "pitch": 30})))
+    assert max(y for _, y in nodding) > max(y for _, y in level) + 3
+
+
+def test_a_cephalopods_ring_is_wider_than_its_mantle():
+    from comicspec.cephalopod import _shape
+    (cx, _), pts = _shape("octopus", 0)
+    half = max(abs(x - cx) for x, _ in pts)
+    svg = cephalopod(species="octopus", x=0, y=0, thinking=True)
+    assert max(abs(x) for x, _ in _ring_dots(svg)) > 1.5*half
+
+
+def test_a_mood_may_set_thinking():
+    assert "thinking" in MOOD_KEYS
+    posed = _pose({"ana": {"x": 0, "moods": {"pensive": {"thinking": True}}}}, {"who": "ana", "mood": "pensive"})
+    assert posed["thinking"] is True
+
+
 # --- voice defaults and the language lint ---
 
 from comicspec import language  # noqa: E402

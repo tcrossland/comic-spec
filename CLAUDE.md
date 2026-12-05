@@ -42,6 +42,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
+- `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
 - `src/comicspec/poses.py`: named poses (`POSES`, `with_pose`), resolved after moods in `spec._pose`.
 - `src/comicspec/moods.py`: moods, named bundles of face keys (`MOODS`, `with_mood`), resolved between a cast entry and a panel.

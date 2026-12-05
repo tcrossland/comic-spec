@@ -84,6 +84,7 @@ cast:
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
+| `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
 
 ### Moods
 
@@ -124,6 +125,29 @@ figures:
 ```
 
 A pose goes over its cast entry's `armA`, `armB`, `handA`, `handB` and `pocket`, and those keys given beside it (in the same cast entry or panel figure) win over the pose, as do the panel figure's. So a panel's `pose:` replaces a cast entry's `armA` or `pocket`, while a cast entry's `pose:` keeps the cast entry's own. A pose leaves a hand's shape alone where `hands` is set anywhere (`hands: round` stays round), where the hand is in a pocket, and where it holds something, which keeps the `hold` shape: `pose: point` with a phone in the near hand holds the phone out. An unknown pose is an error naming the six, and a pose on an AI or a cephalopod is an error. This `pose` is a single name; a sheet's `card: {pose: {...}}` is different, a mapping of the card figure's keys.
+
+### Thinking
+
+`thinking: true` rings a person's head with dots, a loading spinner seen in the round. The ring lies in a near-horizontal plane across the head at the forehead, seen a little from above, and turns and tips with the head: yaw sets where each dot sits, a nod tips the ring's front down. Dots behind the head are drawn behind it, dots in front over the fringe. A cephalopod takes it too, the ring round the middle of its mantle.
+
+```yaml
+- {who: tom, thinking: true}
+- {who: tom, thinking: {style: orbit, colour: "#D97757", period: 1, turns: 4}}
+```
+
+| Key | Values | Default |
+|---|---|---|
+| `style` | `fade`: still dots with a fade running round them, as a web page's spinner; `orbit`: dots chasing each other round the ring, bunching as they slow and spreading as they speed up; `stars`: small asterisks swelling in turn, as a terminal's spinner | `fade` |
+| `colour` | a hex colour | `#2E9E5B` |
+| `size` | the dots' radius in px, 0.5 to 20 | 4.5 |
+| `period` | seconds for one turn, 0.2 to 5 | 1.2 |
+| `turns` | how many turns a browser runs, a whole number from 1 to 25 | 3 |
+| `dots` | a whole number from 3 to 24 | 8 for `fade`, 5 for `orbit`, 6 for `stars` |
+| `radius` | the ring's radius in head radii, 1.1 to 4 (for a cephalopod, half its mantle's width) | 1.7 |
+| `slope` | degrees we see the ring from above, -60 (from below) to 60 | 18 |
+| `height` | the ring's height above the head's centre, in head radii, -1 to 1.5 | 1 (the forehead) |
+
+A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
 
 ### How a cast member speaks
 
@@ -187,7 +211,7 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
+| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `thinking`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
 | `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
