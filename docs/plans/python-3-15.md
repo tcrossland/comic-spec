@@ -55,6 +55,7 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - Stage 5: mypy 2.4.1 (MIT, read from its METADATA) parses 3.15's syntax, so the CI step landed. `types-PyYAML` (Apache-2.0) gives it yaml's stubs. Its own dependencies are MIT, Apache-2.0, PSF-2.0 and MPL-2.0 (`pathspec`), all in the `dev` extra only.
 - Stage 5: the `typing` and `collections.abc` imports are `lazy from`, since nothing uses them at run time; `typing` no longer loads with the CLI. The annotations still cost about 4 ms at import, spread across the modules (larger bytecode): a median of 46.2 ms against Stage 4's 42.4 ms, measured side by side today. Stage 2's 18.7 ms doesn't reproduce: the same commit measures 43 ms now, so its figures hold only against each other.
 - Stage 5: removing lettering's two `# type: ignore`s took small rewrites: `clear` became a nested function after the early return, and the balloon's target is bound with a walrus.
+- Stage 6: the review found three Warnings, fixed on the branch. The CLI's note naming the file now goes on any error, not only a `ValueError`. `anchor` refuses a malformed corner name (`top`, `top-centre`) as well as a malformed point. `markup` escapes single-quoted attributes too and refuses a value inside a tag but outside quotes, which made the caption's optional italic two templates.
 
 ## Decisions
 - Wholesale scope (the user, in planning).

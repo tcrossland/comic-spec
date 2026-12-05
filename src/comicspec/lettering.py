@@ -245,9 +245,10 @@ def caption(text: str, x: float, y: float, w: float, italic: bool = True, fill: 
             lc: str = INK, quote: bool = False, height: float | None = None, fit: bool = False) -> Markup:
     """Caption box with its top-left corner at (x, y). *word* is bold italic, as in balloons."""
     size, lines, h = caption_layout(text, w, size, height, fit)
-    st = ' font-style="italic"' if italic else ""
     t = "".join(tspans(l, x+8, y+8+size+i*size*1.3, size, anchor="start") for i, l in enumerate(lines))
-    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + markup(t'<g font-family="Fraunces, serif" fill="{lc}"{st}>{t}</g>')
+    g = (markup(t'<g font-family="Fraunces, serif" fill="{lc}" font-style="italic">{t}</g>') if italic
+         else markup(t'<g font-family="Fraunces, serif" fill="{lc}">{t}</g>'))
+    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + g
 
 def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A",
         lc: str = INK) -> Markup:

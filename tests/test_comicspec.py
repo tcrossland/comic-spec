@@ -9,6 +9,7 @@ import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec import lettering
+from comicspec.geometry import markup
 from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
@@ -2705,3 +2706,29 @@ def test_the_html_page_escapes_its_title_subtitle_alt_and_background(tmp_path):
             attrs.extend(name for name, _ in a)
     Attrs().feed(page)
     assert "onload" not in attrs   # the background is text in <style>, where quotes are inert
+
+
+V = 'a"b<c>&\'d'
+
+
+@pytest.mark.parametrize("make, expected", [
+    (lambda: markup(t'<rect fill="{V}"/>'), '<rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t"<rect fill='{V}'/>"), "<rect fill='a&quot;b&lt;c&gt;&amp;&#x27;d'/>"),
+    (lambda: markup(t'<rect title="x>y" fill="{V}"/>'), '<rect title="x>y" fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t'<g>say "hi"</g><rect fill="{V}"/>'), '<g>say "hi"</g><rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t'<g>{"<b/>"}</g>'), '<g><b/></g>'),
+    (lambda: markup(t'<title>{V:text}</title>'), '<title>a&quot;b&lt;c&gt;&amp;&#x27;d</title>'),
+    (lambda: markup(t'<rect x="{1.234:.2f}" fill="{V!r}"/>'), '<rect x="1.23" fill="&#x27;a&quot;b&lt;c&gt;&amp;\\&#x27;d&#x27;"/>'),
+    (lambda: markup(t'<rect fill="{V:text}"/>'), '<rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+])
+def test_markup_escapes_values_in_attributes_and_text_but_not_in_content(make, expected):
+    assert make() == expected
+
+
+@pytest.mark.parametrize("make", [
+    lambda: markup(t'<rect fill={V}/>'),
+    lambda: markup(t'<rect {"fill"}="red"/>'),
+])
+def test_markup_refuses_a_value_inside_a_tag_but_outside_quotes(make):
+    with pytest.raises(ValueError, match="quoted attribute"):
+        make()

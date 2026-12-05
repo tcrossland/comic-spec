@@ -30,20 +30,25 @@ def f(v: float) -> str:
 
 
 @cache
-def _in_attribute(strings: tuple[str, ...]) -> list[bool]:
-    """For each gap between a template's static strings, whether it falls inside a quoted attribute value."""
+def _in_attribute(strings: tuple[str, ...]) -> tuple[bool, ...]:
+    """For each gap between a template's static strings, whether it falls inside a quoted attribute value (single
+    or double quotes); False means content. A gap inside a tag but outside quotes is refused: a value there could
+    add an attribute, and there is nothing to escape it against. A template must start outside any tag."""
     inside: list[bool] = []
-    in_tag = quoted = False
-    for part in strings[:-1]:
+    in_tag, quote = False, ""
+    for i, part in enumerate(strings[:-1]):
         for ch in part:
-            if quoted:
-                quoted = ch != '"'
+            if quote:
+                quote = "" if ch == quote else quote
             elif in_tag:
-                quoted, in_tag = ch == '"', ch != ">"
+                quote, in_tag = ch if ch in "\"'" else "", ch != ">"
             else:
                 in_tag = ch == "<"
-        inside.append(quoted)
-    return inside
+        if in_tag and not quote:
+            raise ValueError(f"a template's value {i + 1} sits inside a tag but not in a quoted attribute: "
+                             f"{"{}".join(strings)!r}")
+        inside.append(bool(quote))
+    return tuple(inside)
 
 
 def markup(t: Template) -> Markup:
