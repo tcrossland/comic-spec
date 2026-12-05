@@ -4,11 +4,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
 ### Added
 
 - Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
 - La frase semilla, a tenth example strip.
-- A documentation site at https://tcrossland.github.io/comic-spec/, with a gallery of every example strip and a page for each shared character, built from `main`.
+- A documentation site at https://tcrossland.github.io/comic-spec/, with a gallery of every example strip and a page for each shared character, built from `main`. It follows the reader's light or dark setting.
 - `window: {title, theme}` on a laptop close-up draws the chat inside a desktop app window with a title bar, light or dark.
 - A `tablet` device for AI cast members.
 - `speaks` on a cast member lists the languages it speaks, and the lint warns about a line in any other; `lang:` on a balloon corrects the lint's guess.
