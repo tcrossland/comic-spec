@@ -11,7 +11,7 @@ from .geometry import E, P, f, poly
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
-TEA, COFFEE, STEAM = "#C69A6B", "#24150E", "#B8B8B8"   # tea with milk; black coffee, dark-roasted
+TEA, COFFEE, MATCHA, FOAM, STEAM = "#C69A6B", "#24150E", "#7FAE3E", "#B5D67A", "#B8B8B8"
 
 
 def mug(x, y, d, lc, mark):
@@ -36,6 +36,15 @@ def coffee(x, y, d, lc, mark):
             + P(f"M{f(x+6)} {f(y-9)} q5 0 4 4 q-1 2.5 -4.5 2.5", stroke=lc, sw=1.4)
             + E("ellipse", cx=f(x), cy=f(y-11), rx=6, ry=1.8, fill=COFFEE, stroke=lc, stroke_width=1.2)
             + P(f"M{f(x)} {f(y-15)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7"))
+
+
+def matcha(x, y, d, lc, mark):
+    """A bowl of matcha held from below: wide and handleless, bright green with froth on top."""
+    froth = "".join(E("circle", cx=f(x + dx), cy=f(y - 12 + dy), r=1.1, fill=FOAM) for dx, dy in ((-5, 0), (-1, -1), (4, .5), (1, 1)))
+    return (P(f"M{f(x-11)} {f(y-12)} h22 q-1 12 -8 13 h-6 q-7 -1 -8 -13Z", fill="#E9E1D2", stroke=lc, sw=1.6)
+            + P(f"M{f(x-4)} {f(y+1)} h8 v2 h-8Z", fill="#E9E1D2", stroke=lc, sw=1.2)
+            + E("ellipse", cx=f(x), cy=f(y-12), rx=11, ry=3, fill=MATCHA, stroke=lc, stroke_width=1.3)
+            + froth)
 
 
 def glass(x, y, d, lc, mark):
@@ -164,7 +173,7 @@ def worn_backpack(chest, sY, cY, sw_, ww, lc):
     return bag, straps
 
 
-HELD = dict(mug=mug, tea=tea, coffee=coffee, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+HELD = dict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
             laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
             backpack=backpack)
 WORN = dict(backpack=worn_backpack)
