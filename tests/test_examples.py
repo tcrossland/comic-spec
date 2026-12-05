@@ -36,22 +36,28 @@ def drawn(example):
 
 
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
+COORD = re.compile(r"-?\d+\.\d")   # a coordinate, printed by geometry.f to one decimal place
 
 
 def same_page(new, old):
-    """Equal, or equal but for numbers that differ by no more than their last printed digit (0.1)."""
+    """Equal, or equal but for one-decimal numbers that differ by one in that decimal. Any other number (an
+    integer, or an opacity or a width printed to two places) must match exactly."""
     if new == old:
         return True
     if NUMBER.split(new) != NUMBER.split(old):
         return False
     a, b = NUMBER.findall(new), NUMBER.findall(old)
-    return len(a) == len(b) and all(x == y or abs(float(x) - float(y)) <= .1 + 1e-9 for x, y in zip(a, b))
+    return len(a) == len(b) and all(
+        x == y or (COORD.fullmatch(x) and COORD.fullmatch(y) and abs(float(x) - float(y)) <= .1 + 1e-9)
+        for x, y in zip(a, b))
 
 
 def test_a_last_digit_rounding_flip_still_counts_as_current():
     assert same_page('<path d="M0.8 -3"/>', '<path d="M0.7 -3"/>')
     assert not same_page('<path d="M0.9 -3"/>', '<path d="M0.7 -3"/>')
     assert not same_page('<path d="M0.7 -3" fill="red"/>', '<path d="M0.7 -3"/>')
+    assert not same_page('<g opacity="0.55">', '<g opacity="0.60">')   # two places: exact
+    assert not same_page('scale(1.15)', 'scale(1.25)') and not same_page('width="3"', 'width="2"')
 
 
 def test_there_are_examples_to_check():
