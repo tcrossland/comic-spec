@@ -88,7 +88,7 @@ balloon: {kind: chat, size: 12}  # defaults for every balloon with this speaker
 
 | key | values | notes |
 |---|---|---|
-| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code is an error |
+| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code, or an empty list, is an error |
 | `balloon` | `{kind, size}` | the `kind` and `size` a balloon with this `speaker` takes when it doesn't set its own. Any other key is an error |
 
 A balloon whose `speaker` is a figure's `id` takes the defaults of that figure's cast entry.

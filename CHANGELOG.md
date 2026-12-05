@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Fixed
+
+- `speaks: []` on a cast member is an error, rather than a lint that says the speaker "speaks ;".
+
 ## [0.5.0] - 2026-12-05
 
 ### Added

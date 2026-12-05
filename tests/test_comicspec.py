@@ -2334,6 +2334,7 @@ def test_a_screen_panel_takes_an_ai_with_speaks():
 @pytest.mark.parametrize("cast, message", [
     ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
     ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
+    ('{x: 300, speaks: []}', "speaks: give at least one language code, such as es or [en, es]"),
     ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
     ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
     ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
