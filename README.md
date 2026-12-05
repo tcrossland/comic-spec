@@ -81,6 +81,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [La especificación / The Spec](https://tcrossland.github.io/comic-spec/gallery/especificacion/): Tom builds a comic renderer through the night, one YAML key at a time.
 - [La frase semilla / The Seed Phrase](https://tcrossland.github.io/comic-spec/gallery/frase-semilla/): Claudia keeps Tom's seed phrase safe, until Lucía asks her for an example.
 - [Bucle / Feedback Loop](https://tcrossland.github.io/comic-spec/gallery/bucle/): Lucía and Tom talk about AI trained on its own output while they and the café blur into blobs.
+- [Maravillas](https://tcrossland.github.io/comic-spec/gallery/maravillas/): Valeria waits her turn at a market counter while the board crawls from 413 to 525 and her watch ages from Roman numerals to digital.
 
 ## Make a strip
 

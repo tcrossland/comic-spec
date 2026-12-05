@@ -1,0 +1,124 @@
+# Maravillas — a grey strip; a watch in each inset keeps the time; with colour kept on Valeria, the board, the ticket and the tequeños. Saturday shopping at the market: the counter is serving 413, Valeria holds 525.
+title: Maravillas
+subtitle: Cuatro relojes, un turno
+lang: es
+alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de números romanos a arábigos y a digital, mientras el mercado se vacía, y al final saborea su tequeño.
+
+page:
+  style: grey
+  width: 1216
+  gutter_x: 16
+  gutter_y: 22
+  background: "#141418"
+  border: "#F4F1EC"
+  tiers:
+    - h: 330
+      panels: [{w: 0.66}, {w: 0.34}]
+    - h: 300
+      panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3334}]
+    - h: 360
+      panels: [{w: 1}]
+
+cast:
+  valeria: {from: valeria, style: colour, x: 200, y: 330, yaw: 40, hyaw: 35, armA: [8, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
+
+panels:
+  # wide: the busy hall, and the counter calling a number
+  - camera: [330, 236, 1.0]
+    background: {type: market, crowd: 26, seed: 5}
+    under:
+      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 413}   # 413 Content Too Large: the packed hall
+    over:
+      - {type: meat, x: 455, y: 300, w: 120}
+      - {type: tequenos, style: colour, x: 555, y: 300, n: 7}
+      - {type: ticket, style: colour, x: 250, y: 266, number: 525, rot: -6}
+    inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .78], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: roman, time: "4:13", seconds: 0, style: colour}]}   # the watch ages as she waits: roman, arabic, then digital for the payoff; each reads the turno number as a time
+    figures:
+      - {who: valeria, armA: [62, 40], handA: hold, eyes: wide, mouth: o}
+    captions:
+      - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 270}
+    balloons:
+      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 175], at: [.6, .17], width: 150, kind: burst}
+
+  # insert: her ticket against the board
+  - camera: [445, 205, 3]
+    background: {type: market, crowd: 26, seed: 5, signs: []}
+    under:
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 413}
+    over:
+      - {type: ticket, style: colour, x: 398, y: 212, number: 525, rot: -8}
+    balloons:
+      - {text: "Y YO CON EL 525...", offpanel: [0, 0.9], at: [.55, .86], width: 150, kind: small}
+
+  # the wait: one shot three times; the clock, the board, the crowd, the tray and Valeria change
+  - camera: [415, 285, 1.0]
+    background: {type: market, crowd: 26, seed: 5}
+    under:
+      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 429}   # 429 Too Many Requests
+    over:
+      - {type: meat, x: 455, y: 300, w: 120}
+      - {type: tequenos, style: colour, x: 555, y: 300, n: 4}
+    inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: roman, time: "4:29", seconds: 17, style: colour}]}
+    figures:
+      - {who: valeria, x: 270, pose: arms-crossed, brows: angry, eyes: half, mouth: flat}
+    captions:
+      - {text: "Más tarde.", at: top-left, width: 110}
+
+  - camera: [415, 285, 1.0]
+    background: {type: market, crowd: 14, seed: 5}
+    under:
+      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 451}   # 451 Unavailable For Legal Reasons, named for a dystopian novel about burning books
+    over:
+      - {type: meat, x: 455, y: 300, w: 120}
+      - {type: tequenos, style: colour, x: 555, y: 300, n: 2}
+    inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: arabic, time: "4:51", seconds: 42, style: colour}]}
+    figures:
+      - {who: valeria, x: 282, eyes: closed, mouth: wavy, tilt: 16, lean: 10, marks: [gloom]}
+    captions:
+      - {text: "Mucho más tarde.", at: top-left, width: 150}
+
+  - camera: [415, 285, 1.0]
+    background: {type: market, crowd: 0, seed: 5}
+    under:
+      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: sign, x: 300, y: 215, lines: CERRADO, w: 90, post: false}
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 508}   # 508 Loop Detected: una eternidad, going round and round
+    over:
+      - {type: meat, x: 455, y: 300, w: 120}
+      - {type: tequenos, style: colour, x: 555, y: 300, n: 1}
+    inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: arabic, time: "5:08", seconds: 59, style: colour}]}
+    figures:
+      - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legA: [85, 0], legB: [80, 0],
+         armA: [-25, 0], armB: [-35, 0], seat: 0}   # seated on the floor: seat 0, since the seat curve assumes hanging legs
+    captions:
+      - {text: "Una eternidad más tarde.", at: top-left, width: 200}
+
+  # the payoff: her number comes up, and the last tequeño is worth it
+  - camera: [400, 250, 1.9]
+    background: {type: market, crowd: 0, seed: 5, signs: []}
+    under:
+      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: turno, style: colour, x: 450, y: 200, number: 525}   # 525 SSL Handshake Failed, and her plate handed over
+    over:
+      - {type: meat, x: 455, y: 300, w: 120}
+      - {type: tequenos, style: colour, x: 322, y: 290, n: 1, s: 1.5, sauce: false}
+      - {type: ticket, style: colour, x: 243, y: 221, number: 525, rot: 8}
+    inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .78], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, time: "5:25", seconds: 8, day: SA, pm: true, style: colour}]}
+    figures:
+      - {who: valeria, x: 280, mood: pleased, eyes: closed, blush: true, armA: [40, 50], handA: hold, armB: [-110, -30], handB: hold}
+    balloons:
+      - {text: "LO BUENO SE HACE ESPERAR.", speaker: valeria, at: [.42, .12], width: 220}
