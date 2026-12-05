@@ -10,12 +10,13 @@ everything in it at once. Today's `background`, `under`, `figures` and `over` ke
 spec renders as it does now.
 
 ## Why
-- **Repetition.** `specs/maravillas.yaml` repeats the stall, the hook and the octopus's position and arms in
-  five panels (lines 31 to 127); only the octopus's face, its seed and the crowd change. Each tweak to the hook
-  was a five-place edit, and a missed one is a continuity error. YAML anchors and merge keys
-  (`{<<: *pulpo, seed: 2}`) load today and remove most of that, since specs are read with `yaml.safe_load`.
-  They can't patch one item inside a shared list, and they leave the drawing order fixed, so repetition alone
-  doesn't justify layers; order and treatment do.
+- **Repetition.** `specs/maravillas.yaml` repeats the stall in all six panels, and the hook and the octopus's
+  position and arms in five (lines 31 to 127), with panel 1's hook and octopus 10 units higher. Otherwise only
+  the octopus's face, its seed and the crowd change. Each tweak to the hook was a five-place edit, and a
+  missed one is a continuity error. YAML anchors and merge keys (`{<<: *pulpo, seed: 2}`) load today and
+  remove most of that, since specs are read with `yaml.safe_load`. They can't patch one item inside a shared
+  list, and they leave the drawing order fixed, so repetition alone doesn't justify layers; order and
+  treatment do.
 - **Order.** The stack is fixed: background, `under`, figures, `over`. A prop can't sit between two figures,
   and a figure can't go behind an `under` prop. An octopus peering out of a shopping bag needs the octopus
   behind the bag and in front of the hall.
@@ -44,9 +45,11 @@ No new keys. The four fixed groups become an internal, ordered list of layers, s
 place to change.
 - [ ] `_layers(where, ps)` in `spec.py` returns the panel's layers as `(name, z, items)`: `background` at 0,
       `under` at 10, `figures` at 20, `over` at 30, from the panel's keys — files: `src/comicspec/spec.py`
-- [ ] `_shot` draws the scene from that list. Ink lines are evened per layer, as they are per group today.
-- [ ] `_types` (which fonts a page loads) and `lint` read figures and props through the same list, so neither
-      can drift from what is drawn — files: `src/comicspec/spec.py`
+- [ ] `_shot` draws the scene from that list, keeping today's `even_lines` calls: one over `background` and
+      `under` together, one per figure with that figure's inks, and one over `over`.
+- [ ] `_types` (which fonts a page loads) reads background and prop types from the list, and `lint` reads
+      figures from it, in place of the panel's keys, so neither can drift from what is drawn. `_types` still
+      walks an inset's own keys — files: `src/comicspec/spec.py`
 - Acceptance: every example byte-identical; the test suite passes unchanged; no change to
   `docs/spec-format.md` or the changelog.
 
@@ -67,19 +70,22 @@ place to change.
   - a patch may not change an item's `type` or `who`.
 - [ ] Errors name the panel, the layer and the `id`: an unknown `id`, a repeated `id`, a changed `type` or
       `who`, an item that is neither figure, background nor prop.
+- [ ] Layer names match `[A-Za-z0-9_-]+`, since Stage 4 puts them in clip ids; any other name is refused.
 - [ ] `z` read as the spec-input rule says: a finite number, refused if a bool, `nan`, `inf`, a string or
       `null`. Layers draw in `z` order; on a tie, in the order the page then the panel declare them, after
       the reserved layers.
 - [ ] `background`, `under`, `figures` and `over` are reserved layer names, built only from the panel's own
       keys, so every current spec keeps its meaning.
 - [ ] Rewrite `specs/maravillas.yaml` with a page layer for the stall, the hook and the octopus; each panel
-      patches only what changes.
+      patches only what changes, and panel 2, which shows neither hook nor octopus, gives that layer an empty
+      list of items.
 - [ ] `docs/spec-format.md` (a Layers section with an example), CHANGELOG Added.
 - Acceptance:
   - tests for each merge rule and each error, and `z` probed with `.nan`, `.inf`, `true`, `null` and a
     string;
-  - the rewritten Maravillas draws the same PNG as before, compared pixel for pixel (its SVG may differ in
-    the order of groups);
+  - the rewritten Maravillas draws the same PNG as before: `magick compare -metric AE old.png new.png
+    null:` reports 0 differing pixels (its SVG may differ in the order of groups). If it doesn't, the group
+    order changed what overlaps, and the stage isn't done;
   - every other example byte-identical;
   - the lint finds the same problems in Maravillas before and after.
 
@@ -123,9 +129,9 @@ place to change.
       find its head.
 - [ ] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
 - Acceptance: tests for each blend value's markup and for the parallax camera; a scratch spec with a
-  `multiply` layer over a panel on a dark page, its PNG showing the page background and gutters unchanged; a lint test with a speaker in a
-  parallax layer; a scratch spec of three panels panning across a far backdrop at `parallax: .5`, rendered to
-  PNG and looked at; every example byte-identical.
+  `multiply` layer over a panel on a dark page, its PNG showing the page background and gutters unchanged;
+  a lint test with a speaker in a parallax layer; a scratch spec of three panels panning across a far
+  backdrop at `parallax: .5`, rendered to PNG and looked at; every example byte-identical.
 
 ---
 
