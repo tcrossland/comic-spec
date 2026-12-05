@@ -288,6 +288,33 @@ panels:
 - **Names.** Letters, digits, `_` and `-`; `background`, `under`, `figures` and `over` are the panel's own and can't name another layer. `z` is a number, not `.nan`, `.inf`, a bool or text.
 - Page layers draw in panels, not in their insets or in screen close-ups, and a screen close-up takes no `layers`.
 
+A layer can also say where it draws and how its items look. These keys go on a page layer, on a panel's own layer, or in a panel's patch of a page layer, except `panels`, which only a page layer takes.
+
+| Key | Value | What it does |
+|---|---|---|
+| `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
+| `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
+| `style` | `colour` or `grey` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
+| `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
+| `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background. |
+| `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
+
+A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys.
+
+```yaml
+page:
+  layers:
+    dream: {z: 25, panels: [3, 4], opacity: .4, items: [{who: ana, x: 300}, {who: leo, x: 345}]}
+panels:
+  # ... panels 1 and 2 don't draw it
+  - camera: [320, 280, 1]
+    layers:
+      dream: {saturate: 0}        # panel 3: the ghosts in grey
+  - camera: [320, 280, 1.4]
+    layers:
+      dream: {visible: false}     # panel 4: gone after all
+```
+
 ### Repeating items across panels
 
 A YAML spec can name an item where it first appears and reuse it in later panels: `&name` names it, `*name` repeats it, and a merge key, `<<: *name`, repeats a mapping with some keys changed. Specs are read with PyYAML's `safe_load`, which handles all three; JSON has no equivalent.

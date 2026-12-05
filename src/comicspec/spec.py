@@ -2,6 +2,7 @@
 import json
 import math
 import re
+from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 lazy from typing import Any
@@ -141,6 +142,13 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
+def _treated(svg: Markup, treat: Params) -> Markup:
+    """A layer's art with its treatment: one degrade filter, one saturate filter and one opacity for the whole
+    group, so overlapping items don't show through each other."""
+    svg = _saturated(_degraded(svg, treat.get("degrade", 0)), treat.get("saturate", 1))
+    return markup(t'<g opacity="{treat["opacity"]}">{svg}</g>') if treat.get("opacity", 1) < 1 else svg
+
+
 def _saturated(svg: Markup, s: float) -> Markup:
     """`saturate` on a background or prop, or a strip style's: its colours kept to the fraction `s`, 0 grey and 1
     as drawn."""
@@ -187,13 +195,27 @@ def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "
     return "".join(_drawn(PROPS, it, style, where) for it in items or [])
 
 
-# A panel's layers, drawn in z order: a name, a z and the layer's items in drawing order, each item with its kind
-# ("background", "prop" or "figure"). A background given by name stays a string.
+# A panel's layers, drawn in z order: a name, a z, the layer's items in drawing order, each item with its kind
+# ("background", "prop" or "figure"), and its treatment. A background given by name stays a string.
 type Item = tuple[str, Any]
-type Layer = tuple[str, float, list[Item]]
+type Layer = tuple[str, float, list[Item], Params]   # treatment: style, saturate, degrade, opacity
+
+
+@dataclass(frozen=True)
+class Shared:
+    """The page's layers as one panel sees them: the page's `layers:`, the panel's number (from 1) and how many
+    panels the page has."""
+    layers: object
+    n: int
+    count: int
+
+
+def _shared(page: Params, n: int, count: int) -> Shared:
+    return Shared(page.get("layers"), n, count)
 
 RESERVED_LAYERS = ("background", "under", "figures", "over")   # built from a panel's own keys, at z 0, 10, 20, 30
-LAYER_KEYS = ("z", "items")
+LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity")
+TREATMENT = ("style", "saturate", "degrade", "opacity")   # what a layer does to everything in it
 LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -234,7 +256,24 @@ def _layer_checked(at: str, layer: object, patch: bool = False) -> Params:
         raise ValueError(f"{at}: a layer takes {', '.join(LAYER_KEYS)}, not {', '.join(map(str, unknown))}")
     if not patch and "z" not in layer:
         raise ValueError(f"{at}: a layer needs a z, such as 15 to draw between under (10) and figures (20)")
+    if "visible" in layer and not isinstance(layer["visible"], bool):
+        raise ValueError(f"{at}: visible must be true or false, not {layer['visible']!r}")
+    if "style" in layer:
+        _style(at, layer["style"])
+    for key in ("saturate", "degrade", "opacity"):
+        v = layer.get(key, 0)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
+            raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
     return layer
+
+
+def _panels(at: str, v: object, count: int) -> list[int]:
+    """A page layer's `panels:`, the panels it draws in, counted from 1."""
+    if not isinstance(v, list) or not v or any(isinstance(k, bool) or not isinstance(k, int) for k in v):
+        raise ValueError(f"{at}: panels must be a list of panel numbers, counted from 1, not {v!r}")
+    if bad := [k for k in v if not 1 <= k <= count]:
+        raise ValueError(f"{at}: panels: the page has panels 1 to {count}, not {', '.join(map(str, bad))}")
+    return v
 
 
 def _named(at: str, layers: object) -> dict[str, Params]:
@@ -281,38 +320,47 @@ def _patched(at: str, items: list[Any], patch: object) -> list[Any]:
     return [item for item in out if item is not None]
 
 
-def _layers(ps: Params, shared: object = None, where: str = "panel") -> list[Layer]:
+def _layers(ps: Params, shared: Shared | None = None, where: str = "panel") -> list[Layer]:
     """A panel's (or an inset's) layers in drawing order: its own `background`, `under`, `figures` and `over` at
     z 0, 10, 20 and 30, then the page's layers (`shared`) with the panel's patches, then the panel's own named
-    layers, all sorted by z; a tie keeps that order. A screen close-up draws none: its scene is the screen."""
+    layers, all sorted by z; a tie keeps that order. A layer hidden in this panel (`visible: false`, or a page
+    layer whose `panels` leave it out) isn't drawn. A screen close-up draws none: its scene is the screen."""
     if ps.get("screen") is not None:
         return []
     bg = ps.get("background")
-    layers: list[Layer] = [("background", 0, [("background", bg)] if bg else []),
-                           ("under", 10, [("prop", it) for it in ps.get("under") or []]),
-                           ("figures", 20, [("figure", fg) for fg in ps.get("figures", [])]),
-                           ("over", 30, [("prop", it) for it in ps.get("over") or []])]
-    if shared is None and ps.get("layers") is None:
+    layers: list[Layer] = [("background", 0, [("background", bg)] if bg else [], {}),
+                           ("under", 10, [("prop", it) for it in ps.get("under") or []], {}),
+                           ("figures", 20, [("figure", fg) for fg in ps.get("figures", [])], {}),
+                           ("over", 30, [("prop", it) for it in ps.get("over") or []], {})]
+    if (shared is None or shared.layers is None) and ps.get("layers") is None:
         return layers
-    named: dict[str, tuple[float, list[Any]]] = {}
-    for name, layer in _named(f"{where}, page layers", shared).items():
+    named: dict[str, tuple[float, list[Any], dict[str, Any]]] = {}
+    for name, layer in _named(f"{where}, page layers", shared and shared.layers).items():
         at = f"{where}, page layer {name}"
         layer = _layer_checked(at, layer)
-        named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")))
+        treat = {k: layer[k] for k in (*TREATMENT, "visible") if k in layer}
+        if "panels" in layer and shared and shared.n not in _panels(at, layer["panels"], shared.count):
+            treat["visible"] = False
+        named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")), treat)
     for name, layer in _named(f"{where}, layers", ps.get("layers")).items():
         at = f"{where}, layer {name}"
+        if "panels" in (layer if isinstance(layer, dict) else {}):
+            raise ValueError(f"{at}: panels is set on a page layer, to name the panels it draws in")
         if name in named:
             layer = _layer_checked(at, layer, patch=True)
-            z, items = named[name]
+            z, items, treat = named[name]
             named[name] = (_layer_z(at, layer["z"]) if "z" in layer else z,
-                           _patched(at, items, layer["items"]) if "items" in layer else items)
+                           _patched(at, items, layer["items"]) if "items" in layer else items,
+                           {**treat, **{k: layer[k] for k in (*TREATMENT, "visible") if k in layer}})
         else:
             layer = _layer_checked(at, layer)
-            named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")))
-    layers += [(name, z, [(_item_kind(f"{where}, layer {name}", it), it) for it in items])
-               for name, (z, items) in named.items()]
+            named[name] = (_layer_z(at, layer["z"]), _items(at, layer.get("items")),
+                           {k: layer[k] for k in (*TREATMENT, "visible") if k in layer})
+    layers += [(name, z, [(_item_kind(f"{where}, layer {name}", it), it) for it in items],
+                {k: v for k, v in treat.items() if k != "visible"})
+               for name, (z, items, treat) in named.items() if treat.get("visible", True)]
     seen: dict[str, str] = {}
-    for name, _, items in layers:
+    for name, _, items, _ in layers:
         for kind, item in items:
             if isinstance(item, dict) and (i := _item_id(f"{where}, layer {name}", item)) is not None:
                 if i in seen and not (name == seen[i] == "figures"):   # a panel's own figures may share one, as before
@@ -321,13 +369,13 @@ def _layers(ps: Params, shared: object = None, where: str = "panel") -> list[Lay
                                      "; give one of them an id of its own")
                 seen[i] = name
     named_items = [(name, z, [(kind, item if kind == "figure" else {k: v for k, v in item.items() if k != "id"})
-                              for kind, item in items]) for name, z, items in layers[len(RESERVED_LAYERS):]]
+                              for kind, item in items], treat) for name, z, items, treat in layers[len(RESERVED_LAYERS):]]
     return sorted(layers[:len(RESERVED_LAYERS)] + named_items, key=lambda layer: layer[1])   # ids drawn by none
 
 
-def _figures(ps: Params, shared: object = None, where: str = "panel") -> list[Params]:
+def _figures(ps: Params, shared: Shared | None = None, where: str = "panel") -> list[Params]:
     """The figures a panel draws, from its layers, in drawing order."""
-    return [item for _, _, items in _layers(ps, shared, where) for kind, item in items if kind == "figure"]
+    return [item for _, _, items, _ in _layers(ps, shared, where) for kind, item in items if kind == "figure"]
 
 
 def _background(bg: str | Params | None, style: str = "colour", where: str = "") -> Markup:
@@ -382,7 +430,7 @@ def _voice_checked(name: str, entry: Params) -> None:
         raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
 
 
-def _cast_name(cast: Params, ps: Params, speaker: str, shared: object = None, where: str = "panel") -> str:
+def _cast_name(cast: Params, ps: Params, speaker: str, shared: Shared | None = None, where: str = "panel") -> str:
     """The cast entry a balloon's `speaker` names: through a figure's `id`, the page's layers' figures (`shared`)
     included, or the cast member itself (an AI on a phone, or a speaker not drawn in the panel)."""
     whos: dict[Any, Any] = {fg.get("id", fg.get("who")): fg.get("who") for fg in _figures(ps, shared, where)}
@@ -394,7 +442,7 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
     checking every cast entry's `speaks` and `balloon` and every balloon's `lang`. A new spec; the same again if
     resolved twice."""
     cast = spec.get("cast") or {}
-    shared = (spec.get("page") or {}).get("layers")
+    page = spec.get("page") or {}
     for name, entry in cast.items():
         _voice_checked(name, entry or {})
     panels = []
@@ -404,13 +452,15 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
             if "lang" in b and b["lang"] not in LANGUAGES:
                 raise ValueError(f'balloon "{b["text"]}": lang: {b["lang"]!r} is not a language code; '
                                  f'use one of {", ".join(LANGUAGES)}')
-            entry = cast.get(_cast_name(cast, ps, b["speaker"], shared, f"panel {n}")) if "speaker" in b else None
+            entry = (cast.get(_cast_name(cast, ps, b["speaker"], _shared(page, n, len(spec["panels"])), f"panel {n}"))
+                     if "speaker" in b else None)
             bs.append({**((entry or {}).get("balloon") or {}), **b})
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
 
 
-def wrong_language(cast: Params, ps: Params, b: Params, shared: object = None, where: str = "panel") -> str | None:
+def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = None,
+                   where: str = "panel") -> str | None:
     """The lint's message for a line in a language its speaker doesn't speak, or None. Not checked: a line with
     no speaker, a speaker with no `speaks`, a chat line a person types, and a line too short or mixed to guess."""
     if "speaker" not in b:
@@ -427,10 +477,10 @@ def wrong_language(cast: Params, ps: Params, b: Params, shared: object = None, w
             "set lang: on the balloon if the guess is wrong")
 
 
-def _types(ps: Params, shared: object = None, where: str = "panel") -> Iterator[str]:
+def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> Iterator[str]:
     """The type of each background and prop a panel draws, the page's layers' (`shared`) and its inset's
     included."""
-    for _, _, items in _layers(ps, shared, where):
+    for _, _, items, _ in _layers(ps, shared, where):
         yield from (item if isinstance(item, str) else str(item.get("type")) for kind, item in items
                     if kind != "figure")
     if isinstance(ps.get("inset"), dict):
@@ -446,7 +496,8 @@ def fonts_css(spec: Params) -> str:
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
-    types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, page.get("layers"), f"panel {n}")]
+    count = len(spec["panels"])
+    types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, _shared(page, n, count), f"panel {n}")]
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
@@ -562,14 +613,14 @@ def lint(spec: Params) -> list[str]:
         scr = _screen(cast, ps)
         mp, _ = camera(pn, _cam(n, ps, pn, scr))
         named = [(fg.get("id", fg.get("who")), _pose(cast, fg))
-                 for fg in _figures(ps, page.get("layers"), f"panel {n}")]
+                 for fg in _figures(ps, _shared(page, n, len(spec["panels"])), f"panel {n}")]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
         bs = _balloons(page, ps, poses, mp, pn, scr)
         border = page.get("border_width", 3) if pn["border"] else 0
         found = problems(bs, heads, pn["poly"], border)
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
-                  if (msg := wrong_language(cast, ps, b, page.get("layers"), f"panel {n}"))]
+                  if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:
             words = ps["balloons"][i]["text"]
             words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
@@ -600,7 +651,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
 
 
 def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style: str,
-          shared: object = None) -> dict[str, Any]:
+          shared: Shared | None = None) -> dict[str, Any]:
     """What compose needs to draw one panel or inset (`where` names it in an error): its scene in `style`, with
     the page's layers (`shared`) for a panel, its camera, and its lettering."""
     scr = _screen(cast, ps)
@@ -610,20 +661,27 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
     flat: list[Markup] = []   # background and prop art since the last figure, evened as one
     even = lambda svg: even_lines(svg, cam[2], {INK})
     at = f"{where}, "
-    for name, _, items in _layers(ps, shared, where):
-        if name == "figures":
+    for name, _, items, treat in _layers(ps, shared, where):
+        st = treat.get("style", style)
+        treated = any(k in treat for k in ("saturate", "degrade", "opacity"))
+        if name == "figures" or treated:
             runs.append(even("".join(flat)))
             flat = []
+        start = len(runs)
         for kind, item in items:
             if kind == "figure":
                 runs.append(even("".join(flat)))
                 flat = []
                 pose = _pose(cast, item)
                 poses[item.get("id", item.get("who"))] = pose
-                drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, item, style)]["saturate"])
+                drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, item, st)]["saturate"])
                 runs.append(even_lines(drawn, cam[2], _inks(pose)))   # each figure evened with its own inks
             else:
-                flat.append(_background(item, style, at) if kind == "background" else _drawn(PROPS, item, style, at))
+                flat.append(_background(item, st, at) if kind == "background" else _drawn(PROPS, item, st, at))
+        if treated:
+            runs.append(even("".join(flat)))
+            flat = []
+            runs[start:] = [_treated("".join(runs[start:]), treat)]
     runs.append(even("".join(flat)))
     if scr:
         scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
@@ -662,7 +720,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
         where = f"panel {n}"
         style = _style(where, ps.get("style", page_style))
         drawn.append(pn)
-        shots.append(_shot(where, pn, ps, page, cast, style, page.get("layers")))
+        shots.append(_shot(where, pn, ps, page, cast, style, _shared(page, n, len(spec["panels"]))))
         if (ins := _inset(where, pn, ps)) is not None:
             ipn, ips = ins
             drawn.append(ipn)
