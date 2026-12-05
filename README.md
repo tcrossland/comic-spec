@@ -47,12 +47,12 @@ panels:
 
 ## Install and render
 
-You need Python 3.10 or later. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
+You need Python 3.15 or later. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
 
 ```bash
 git clone https://github.com/tcrossland/comic-spec.git
 cd comic-spec
-python3 -m venv .venv
+python3.15 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 ```
 

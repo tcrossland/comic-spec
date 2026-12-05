@@ -11,13 +11,13 @@ Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or
 
 Commands run from the venv in `.venv/` (gitignored), so they work without activating it.
 
-- Install: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
+- Install: `python3.15 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
 - Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
 - Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg` or `.png`; several specs → `-o out/`, with `--format` for the type)
 - Character sheet: `.venv/bin/comicspec sheet cast/lucia.yaml -o out/` (private cast → `-o private/out/sheets/`)
 - Test: `.venv/bin/pytest -q`
 - Re-render examples (after any change to what a strip or sheet draws; `tests/test_examples.py` fails on a stale SVG or HTML): `for s in specs/*.yaml; do n=$(basename "$s" .yaml); [ -f "examples/$n.svg" ] && for x in svg html png; do .venv/bin/comicspec render "$s" -o "examples/$n.$x"; done; done; for c in cast/*.yaml; do n=$(basename "$c" .yaml); [ -f "examples/cast/$n.svg" ] && for x in svg png; do .venv/bin/comicspec sheet "$c" -o "examples/cast/$n.$x"; done; done` (about 10 s; unchanged files come out byte-identical)
-- Site (needs Python 3.11+): `.venv/bin/pip install -e ".[docs]" && .venv/bin/python scripts/site_pages.py && .venv/bin/zensical build --strict` (pages in `docs/gallery/` and `docs/cast/` are generated and gitignored; `zensical serve` to preview)
+- Site: `.venv/bin/pip install -e ".[docs]" && .venv/bin/python scripts/site_pages.py && .venv/bin/zensical build --strict` (pages in `docs/gallery/` and `docs/cast/` are generated and gitignored; `zensical serve` to preview)
 - Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
 
 ## Layout of the code

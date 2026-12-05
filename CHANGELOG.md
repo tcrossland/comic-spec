@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- comicspec needs Python 3.15 or later (was 3.10).
+
 ## [0.5.1] - 2026-12-05
 
 ### Changed

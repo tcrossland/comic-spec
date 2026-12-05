@@ -1,0 +1,52 @@
+# Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
+
+**Status:** in progress — Stage 2 of 6
+
+Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
+
+## Goal
+Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code up to what Python 3.11 to 3.15 offer.
+
+## Out of scope
+- Converting path data (`d=f"M{f(x)} …"`) to template strings: it interpolates numbers only, so a template adds nothing there.
+- Type hints in the tests.
+- Rewriting code into dataclasses or other structures: the modernisation keeps each function's shape.
+- Cutting a release (the user cuts releases).
+
+---
+
+## Stage 1 — The floor, CI and docs   [done]
+- [x] `requires-python = ">=3.15"`; drop the "Zensical needs Python 3.11" clause — files: `pyproject.toml`
+- [x] CI's test job on 3.15 alone, the site job and Pages on 3.15 — files: `.github/workflows/ci.yml`, `.github/workflows/pages.yml`
+- [x] "Python 3.15 or later" and `python3.15 -m venv .venv` in the install steps; the Site command drops "(needs Python 3.11+)" — files: `README.md`, `CLAUDE.md`
+- [x] CHANGELOG Unreleased, Changed: the new floor
+
+## Stage 2 — 3.15's features   [in progress]
+- [ ] Lazy imports (PEP 810): `lazy import yaml` at the top of `spec.py`; `shutil`, `subprocess`, `tempfile` lazy in `png.py`; startup measured before and after
+- [ ] `re.prefixmatch` for the soft-deprecated `match` — files: `language.py`, `tests/test_comicspec.py`
+- [ ] Unpacking in comprehensions (PEP 798) for the two loops that flatten — files: `language.py`, `scripts/site_pages.py`
+- [ ] `frozendict` (PEP 814) and `frozenset` for the module-level lookup tables and defaults, not `sheet.PAPER` (panel data, where `isinstance(..., dict)` applies); a test that each refuses assignment
+
+## Stage 3 — Match statements and encodings   [todo]
+- [ ] If/elif chains that test one value against literals become `match`; chains testing different conditions stay
+- [ ] Drop the explicit `encoding="utf-8"` arguments: 3.15 reads and writes UTF-8 by default (PEP 686)
+
+## Stage 4 — Markup with template strings   [todo]
+- [ ] One renderer in `geometry.py` turns a `string.templatelib.Template` into markup, escaping each interpolation; `E` and the raw markup fragments use it, and the `html.escape` calls it makes redundant go
+- [ ] Test first: a colour holding `"` and a line holding `<b>&` come out escaped and the SVG parses
+- [ ] CHANGELOG Unreleased, Fixed: spec values with quotes or angle brackets are escaped
+
+## Stage 5 — Type hints   [todo]
+- [ ] Every function in `src/comicspec` and `scripts/` annotated, with `type` aliases for the recurring shapes
+- [ ] mypy in the `dev` extra and CI, after reading its licence from its own metadata and checking it parses 3.15's syntax; if it can't, the hints land without the CI step and the deviation is recorded
+
+## Stage 6 — Close   [todo]
+- [ ] `minnel:code-reviewer` on `main..build/python-3.15`; merge, push and CI on 3.15 on the user's say-so; archive this plan and clear Now
+
+## Verification (each stage)
+- `.venv/bin/pytest -q`; `.venv/bin/comicspec render specs/*.yaml -o out/`; examples re-rendered with CLAUDE.md's command and `git status examples/` clean; the strict site build where `scripts/` changes.
+
+## Deviations
+
+## Decisions
+- Wholesale scope (the user, in planning).
