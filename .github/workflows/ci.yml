@@ -43,8 +43,8 @@ jobs:
       - name: Install rsvg-convert, for the index thumbnails
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin
       - run: pip install -e ".[docs,dev]"
-      - name: Check the site tests' Markdown imports, which they skip without
-        run: python -c "import markdown; from zensical.config import DEFAULT_MARKDOWN_EXTENSIONS"
+      - name: Check the site tests' Markdown imports and rsvg-convert, which they skip without
+        run: python -c "import markdown; from zensical.config import DEFAULT_MARKDOWN_EXTENSIONS" && rsvg-convert --version
       - name: Test the page generator, with the Markdown the site builds with
         run: pytest -q tests/test_site.py
       - name: Write the gallery and cast pages

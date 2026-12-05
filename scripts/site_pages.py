@@ -73,7 +73,8 @@ def svg_size(svg: str) -> tuple[str, str]:
 
 def first_panel(svg: str) -> Box | None:
     """The box round a page's first panel, read from the clip path `layout.compose` gives it (`cp0`, a polygon of
-    straight lines), or None for a page without one."""
+    straight lines), or None for a page without one. A slanted panel's box takes in a corner of the gutter, and can
+    take a sliver of the next panel; in a thumbnail that reads as the strip's own border, so it isn't clipped."""
     m = re.search(r'<clipPath id="cp0"><path d="([^"]*)"', svg)
     if m is None:
         return None
@@ -96,13 +97,13 @@ def write_thumb(svg: Path, dest: Path) -> tuple[int, int]:
     """Draw the first panel of the page in `svg` (the whole page if it has no panels) to the PNG `dest`,
     THUMB_WIDTH px wide, with the bundled fonts. Returns its width and height. A whole strip at this width
     shrinks its lettering to a few pixels; one panel keeps it legible."""
+    if shutil.which("rsvg-convert") is None:
+        sys.exit(f"the thumbnails need rsvg-convert, which isn't on the PATH; {INSTALL}")
     text = svg.read_text()
     w, h = svg_size(text)
     box = first_panel(text) or (0.0, 0.0, float(w), float(h))
     options, height = thumb_options(box)
     argv, env = rsvg_command(svg, dest, FONTS_CONF, os.environ)
-    if shutil.which(argv[0]) is None:
-        sys.exit(f"the thumbnails need rsvg-convert, which isn't on the PATH; {INSTALL}")
     done = subprocess.run([argv[0], *options, *argv[1:]], env=env, capture_output=True, text=True)
     if done.returncode:
         sys.exit(f"rsvg-convert failed on {svg}: {done.stderr.strip()}")
@@ -159,7 +160,8 @@ type Entry = tuple[str, str, str, tuple[int, int]]   # name, title, alt text, th
 
 def index_page(title: str, intro: str, entries: Iterable[Entry]) -> str:
     """An index: a heading, a line on what's here, then a grid of cards, each with its entry's title linked to its
-    page over its thumbnail, which loads only as it scrolls into view."""
+    page over its thumbnail, which loads only as it scrolls into view. The thumbnail shows one panel but links the
+    whole strip or sheet, so its alt text is the whole one's: it names where the link goes."""
     def card(name: str, label: str, alt: str, size: tuple[int, int]) -> str:
         page = f"{name}/index.md"
         return (f"-   [**{heading_text(label)}**]({page})\n\n"

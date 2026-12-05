@@ -126,6 +126,13 @@ def test_the_first_panels_box_comes_from_its_clip_path():
     assert site.first_panel('<svg width="10" height="10"><rect/></svg>') is None
 
 
+@pytest.mark.parametrize("svg", sorted((ROOT / "examples").glob("*.svg")) + sorted((ROOT / "examples" / "cast").glob("*.svg")),
+                         ids=lambda p: p.stem)
+def test_every_example_has_a_first_panel_to_thumbnail(svg):
+    x, y, w, h = site.first_panel(svg.read_text())   # None would fall back to the whole page, illegible at 400 px
+    assert w > 0 and h > 0
+
+
 def test_a_thumbnail_draws_its_box_at_the_thumbnails_width():
     options, height = site.thumb_options((100.0, 50.0, 800.0, 300.0), 400)
     assert height == 150
