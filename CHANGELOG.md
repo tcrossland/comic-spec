@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `awning: false` leaves the café background's awning off.
+
 ### Fixed
 
 - A strip's title or a character's name shows as written in the site's headings, with no Markdown formatting.

@@ -32,19 +32,23 @@ PATTERNS = (
 
 # ---------------- backgrounds ----------------
 def cafe(stripes: int = 12, hour: float | None = None, minute: float | None = None, plant: str | None = None,
-         wall: str | None = None, awning: str | None = None, mono: bool = False, clock: bool = True) -> Markup:
+         wall: str | None = None, awning: str | bool | None = None, mono: bool = False,
+         clock: bool = True) -> Markup:
     """A café wall with a striped awning, a window, a clock and a potted plant. mono: black and white with
-    screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it.
-    clock: false leaves the clock off the wall, for a panel where it would sit on someone's head; hour and minute
-    are refused alongside it."""
+    screentone, for manga strips; it sets every colour, so plant, wall and an awning colour are refused alongside it.
+    awning: false leaves the awning off, for a panel whose balloons need the top of the wall. clock: false leaves
+    the clock off the wall, for a panel where it would sit on someone's head; hour and minute are refused alongside
+    it."""
     if not clock and (hour is not None or minute is not None):
         raise ValueError("a café without a clock takes no hour or minute")
+    if awning is True:
+        raise ValueError("a café's awning takes a colour, or false to leave it off")
     hour, minute = 4 if hour is None else hour, 0 if minute is None else minute
-    given = [k for k, v in (("plant", plant), ("wall", wall), ("awning", awning)) if v is not None]
+    given = [k for k, v in (("plant", plant), ("wall", wall), ("awning", awning)) if isinstance(v, str)]
     if mono and given:
         raise ValueError(f"a mono café sets its own colours: drop {', '.join(given)}")
     if mono:
-        plant, wall, awning = INK, "#fff", "url(#t2)"
+        plant, wall, awning = INK, "#fff", "url(#t2)" if awning is None else awning
         glass, floor, pot, leaves, stripe = "url(#t1)", "#fff", "url(#t2)", "#fff", "#fff"
     else:
         plant = "#E0453A" if plant is None else plant
@@ -52,11 +56,12 @@ def cafe(stripes: int = 12, hour: float | None = None, minute: float | None = No
         awning = "#C0453A" if awning is None else awning
         glass, floor, pot, leaves, stripe = "#CFE6F2", "#C9B08A", "#B9653A", "#7E9A5C", "#FBF6EC"
     s = [E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=wall)]
-    w = (SW + 200) / stripes
-    s += [E("rect", x=f(-100 + i * w), y=-100, width=f(w), height=226, fill=awning if i % 2 else stripe)
-          for i in range(stripes)]
-    s.append(P("M-100 126 " + " ".join(f"Q{f(-100 + i * w + w / 2)} 140 {f(-100 + (i + 1) * w)} 126"
-                                        for i in range(stripes)), sw=2))
+    if awning is not False:
+        w = (SW + 200) / stripes
+        s += [E("rect", x=f(-100 + i * w), y=-100, width=f(w), height=226, fill=awning if i % 2 else stripe)
+              for i in range(stripes)]
+        s.append(P("M-100 126 " + " ".join(f"Q{f(-100 + i * w + w / 2)} 140 {f(-100 + (i + 1) * w)} 126"
+                                            for i in range(stripes)), sw=2))
     s.append(E("rect", x=40, y=170, width=130, height=150, fill=glass, stroke=INK, stroke_width=2.2)
              + P("M105 170 V320 M40 245 H170", sw=1.8))
     if clock:

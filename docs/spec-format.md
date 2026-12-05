@@ -223,7 +223,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
-- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours; `clock: false` leaves the clock off the wall
+- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours; `awning: false` leaves the awning off, giving balloons the top of the wall; `clock: false` leaves the clock off the wall
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)

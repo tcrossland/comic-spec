@@ -387,6 +387,20 @@ def test_cafe_clock_can_be_left_off():
     assert 'cx="520" cy="190"' not in cafe(clock=False) and "M520 190" not in cafe(clock=False)
 
 
+@pytest.mark.parametrize("mono", [False, True])
+def test_cafe_awning_can_be_left_off(mono):
+    from comicspec.scenes import cafe
+    awning = 'height="226"', "M-100 126"
+    assert all(a in cafe(mono=mono) for a in awning)
+    assert not any(a in cafe(mono=mono, awning=False) for a in awning)
+
+
+def test_cafe_awning_takes_a_colour_or_false():
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match="a colour, or false"):
+        cafe(awning=True)
+
+
 @pytest.mark.parametrize("key", ["plant", "wall", "awning"])
 def test_cafe_draws_an_empty_colour_as_given(key):
     from comicspec.scenes import cafe
