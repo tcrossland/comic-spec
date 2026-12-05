@@ -13,7 +13,7 @@
 import math
 import re
 import html as _html
-from .geometry import INK, f, E, P, poly
+from .geometry import INK, f, E, P, clearance, inside, poly
 
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
@@ -59,13 +59,38 @@ def tspans(line, x, y, size, anchor="middle"):
         else: out.append(_html.escape(part))
     return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
 
-def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam"):
+HEAD_GAP = 4    # the least space a tail leaves between its tip and its speaker's head
+MIN_TAIL = 10   # the shortest tail a balloon keeps, beyond its outline, however near the head it sits
+
+
+def _tip(ex, ey, tx, ty, k, avoid):
+    """Where a tail from (ex, ey) on the outline towards (tx, ty) ends: k of the way there, or nearer when that
+    would put the tip on or within HEAD_GAP of the polygon `avoid` (the speaker's head). A tail is never cut
+    shorter than MIN_TAIL: when no tip that long is clear, the balloon sits too near the head for any tail to
+    stop short, and the tip stays k of the way, for the lint to flag. Without `avoid` it is exactly k of the way."""
+    at = lambda t: (ex + (tx-ex)*t, ey + (ty-ey)*t)   # noqa: E731
+    clear = lambda pt: not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP   # noqa: E731
+    length = math.hypot(tx-ex, ty-ey)
+    if avoid is None or not length or clear(at(k)):
+        return at(k)
+    t, low, step = k, MIN_TAIL/length, .5/length
+    while t >= low:
+        if clear(at(t)):
+            return at(t)
+        t -= step
+    return at(k)
+
+
+def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam",
+            avoid=None):
+    """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
+    the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`."""
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
     chat = kind == "chat"
     family, cw = CHAT if chat else LETTERING[font]
     if chat:
-        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw)
+        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid)
     s = size*(.8 if kind == "small" else 1)
     maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
@@ -86,8 +111,7 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         tx, ty = target if target else offpanel
         dx, dy = tx-cx, ty-cy; ang = math.atan2(dy/ry, dx/rx)
         ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
-        k = tail if target else 1.0
-        tipx, tipy = ex + (tx-ex)*k, ey + (ty-ey)*k
+        tipx, tipy = _tip(ex, ey, tx, ty, tail if target else 1.0, avoid if target else None)
         # the base runs at right angles to the tail, as wide as the balloon allows in that direction, and is pulled
         # into the balloon until both ends are inside its fill. On a flat balloon a base taken along the outline
         # can lie almost along the tail, and then its edges cross. The direction is the centre's to e, which is the
@@ -118,7 +142,7 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
-def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
+def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=None):
     """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
     for a tail (none without a target: a voice in the ether)."""
     lines = wrap(text, max(6, int(maxw/(size*cw))))
@@ -144,8 +168,7 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
             ex, ey = cx + sx*hx, cy
             w = min(7, max(hy - r - 1, 2))
             base = [(ex - 6*sx, ey - w), (ex - 6*sx, ey + w)]
-        k = tail if target else 1.0
-        tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
+        tipx, tipy = _tip(ex, ey, aim[0], aim[1], tail if target else 1.0, avoid if target else None)
         tails.append(poly([base[0], (tipx, tipy), base[1]]))
         root, tip = ((base[0][0] + base[1][0])/2, (base[0][1] + base[1][1])/2), (tipx, tipy)
     ytop = cy - th/2 + size*.95

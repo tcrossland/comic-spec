@@ -12,6 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- A speaker's tail stops at least 4 px short of the speaker's head, rather than 55% of the way to the mouth whatever lay between; a tail aimed at a nearby head used to end on the hair or the face. A balloon too near the head for a 10 px tail keeps its usual tail. Seven of the example strips are redrawn.
 - Claudia's mark is hot pink by default, in place of a near-black red; `mark:` still sets another colour. Te presento a Claudia and her character sheet are redrawn.
 
 ### Fixed

@@ -160,24 +160,35 @@ def fonts_css(spec):
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
+OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
+
+
+def _head(poses, who, mp):
+    """The outline of `who`'s head on the page, for a tail to stop short of; None for an AI or a speaker who
+    isn't drawn in the panel."""
+    pose = poses.get(who)
+    if pose is None or pose.get("kind") not in OUTLINES:
+        return None
+    return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
+
+
 def _balloons(page, ps, poses, mp, pn):
-    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page."""
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
+    A speaker's tail stops short of the speaker's head."""
     bs = []
     for b in ps.get("balloons", []):
         cx, cy = anchor(pn, b["at"])
-        target = off = None
+        target = off = avoid = None
         if "speaker" in b:
             target = mp(_voice(poses, b["speaker"]))
+            avoid = _head(poses, b["speaker"], mp)
         elif "tail_to" in b:
             target = mp(tuple(b["tail_to"]))
         if "offpanel" in b:
             off = anchor(pn, b["offpanel"])
         bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
+                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid))
     return bs
-
-
-OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
 
 
 def lint(spec):

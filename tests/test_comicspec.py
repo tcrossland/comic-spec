@@ -1773,7 +1773,8 @@ def test_well_placed_lettering_gives_no_warnings():
 
 
 def test_a_tail_that_ends_on_a_head_is_flagged():
-    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])) == \
+    # a speaker's tail stops short of their head, unless the balloon sits too near it for any tail to
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .45], "width": 100, "speaker": "ana"}])) == \
         ['panel 1, "Hola.": tail ends on ana\'s head']
 
 
@@ -1782,7 +1783,7 @@ def test_a_tail_on_an_unnamed_figure_or_a_cephalopod_names_what_it_can():
     assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], figs)) == \
         ['panel 1, "Hola.": tail ends on a head']
     cast = {"olga": {"kind": "cephalopod", "x": 310, "y": 330}}
-    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .3], "width": 100, "speaker": "olga"}], [{"who": "olga"}],
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .3], "width": 100, "tail_to": [310, 280]}], [{"who": "olga"}],
                            cast)) == ['panel 1, "Hola.": tail ends on olga\'s head']
 
 
@@ -1883,3 +1884,47 @@ def test_the_border_gap_is_measured_from_the_drawn_border():
     square = [(0, 0), (100, 0), (100, 100), (0, 100)]
     near = {"outline": [(50, 10), (50, 50)]}
     assert border_gap(near, square) == pytest.approx(7.5) and border_gap(near, square, 3) == pytest.approx(6)
+
+
+# ---------------- tails stop short of the speaker's head ----------------
+def _ring(cx, cy, r, n=36):
+    return [(cx + r*math.cos(2*math.pi*i/n), cy + r*math.sin(2*math.pi*i/n)) for i in range(n)]
+
+
+def _clear(pt, polygon):
+    """How far pt lies outside the polygon's edges (negative inside)."""
+    from comicspec.geometry import clearance
+    return -clearance(pt, polygon) if inside(pt, polygon) else clearance(pt, polygon)
+
+
+@pytest.mark.parametrize("kind", ["normal", "burst", "small", "chat"])
+def test_a_tail_stops_short_of_the_head_it_would_reach(kind):
+    head = _ring(200, 176, 25.7)
+    b = balloon("Hola.", 200, 105, 100, target=(200, 193), kind=kind, avoid=head)
+    assert _clear(b["tip"], head) >= 4 - 1e-6
+    assert b["tip"][1] > b["root"][1] + 8   # still a tail, pointing down at the speaker
+
+
+def test_a_tail_that_stops_short_anyway_is_drawn_as_before():
+    head = _ring(200, 176, 25.7)
+    far = dict(text="Hola.", cx=200, cy=45, maxw=100, target=(200, 193))
+    assert balloon(**far, avoid=head) == balloon(**far)
+
+
+def test_a_balloon_too_near_the_head_keeps_its_tail_for_the_lint_to_flag():
+    head = _ring(200, 176, 25.7)
+    near = dict(text="Hola.", cx=200, cy=140, maxw=100, target=(200, 193))
+    assert balloon(**near, avoid=head) == balloon(**near)
+
+
+def test_a_speakers_tail_stops_short_of_their_head_in_a_spec():
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])
+    assert lint(spec) == []
+    ET.fromstring(to_svg(spec))
+
+
+def test_a_tail_aimed_at_someone_else_is_not_stopped_short():
+    cast = {"ana": {"x": 310, "y": 330}, "bea": {"x": 160, "y": 330}}
+    near = [{"who": "ana"}, {"who": "bea"}]
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], near, cast)
+    assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']

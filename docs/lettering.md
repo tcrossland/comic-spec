@@ -20,7 +20,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - Avoid hyphenating to fit a balloon.
 
 ## Balloons
-- ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head.
+- ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and at least 4 px short of the speaker's head (a cephalopod's mantle), so the tip never touches it. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.
 - ✓ Burst balloon for shouting; `small` (small text, roomy balloon) for muttering or sheepishness; `dashed` for whispers.
 - ✓ Off-panel speech: tail runs to the border and ends in a squink.
 - Thought balloons: at least three shrinking circles pointing at the head.
@@ -37,7 +37,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 ## Lint
 `comicspec render` checks each panel's balloons and prints a warning on stderr for each problem it finds, naming the spec, the panel (counted from 1) and the balloon's opening words. The render still succeeds. It flags:
 
-- ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle, the speaker's included, and a cephalopod's side-on face. Move the balloon further from the head. An off-panel tail ends on the border, and an AI has no head.
+- ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle and side-on face. A speaker's tail stops short of their own head by itself, so on the speaker's head this means the balloon sits too near it: move the balloon away. On anyone else's head, aim the tail elsewhere. An off-panel tail ends on the border, and an AI has no head.
 - ✓ A tail that crosses another balloon, which draws over it and hides it.
 - ✓ A balloon that runs over its panel's border, or whose outline comes within 4 px of the border's inner edge (of the panel's edge, for a borderless panel): a tangent.
 

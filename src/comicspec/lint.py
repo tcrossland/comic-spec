@@ -7,18 +7,10 @@
 Each check is a pure function of points and polygons. A balloon is the dict `lettering.balloon` returns."""
 import math
 
+from .geometry import inside
+
 STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
 BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
-
-
-def inside(pt, polygon):
-    """Is pt inside the polygon (a list of points, either winding)? Ray casting."""
-    x, y = pt
-    hit = False
-    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
-        if (y1 > y) != (y2 > y) and x < x1 + (y - y1)*(x2 - x1)/(y2 - y1):
-            hit = not hit
-    return hit
 
 
 def tail_on_head(b, heads):

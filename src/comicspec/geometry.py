@@ -52,6 +52,27 @@ def hull(pts):
     return lo[:-1] + up[:-1]
 
 
+def inside(pt, polygon):
+    """Is pt inside the polygon (a list of points, either winding)? Ray casting."""
+    x, y = pt
+    hit = False
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1)*(x2 - x1)/(y2 - y1):
+            hit = not hit
+    return hit
+
+
+def clearance(pt, polygon):
+    """The distance from pt to the nearest point on the polygon's edges."""
+    x, y = pt
+    best = math.inf
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0, min(1, ((x - x1)*dx + (y - y1)*dy)/(dx*dx + dy*dy))) if dx or dy else 0
+        best = min(best, math.hypot(x - x1 - t*dx, y - y1 - t*dy))
+    return best
+
+
 def shade(c, k=0.78):
     """Darken a hex colour; non-hex fills (pattern urls) pass through."""
     if not c.startswith("#"):
