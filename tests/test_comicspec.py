@@ -5177,3 +5177,73 @@ def test_a_treatment_that_changes_nothing_or_has_nothing_to_change_draws_no_grou
             to_svg(_layered(None, {"under": [TABLE, STALL]}))
     assert to_svg(_layered({"s": {"z": 25, "opacity": .4, "saturate": .3, "items": []}},
                            {"under": [STALL], "over": [TABLE]})) == plain
+
+
+# ---------------- layers: clip ----------------
+WINDOW = [250, 200, 120, 90]
+
+
+def test_a_layer_clips_to_a_rectangle_in_scene_coordinates():
+    svg = to_svg(_layered({"view": {"z": 5, "clip": WINDOW, "items": [TABLE]}}, {}))
+    assert '<clipPath id="cp0-view"><path d="M250.0 200.0 L370.0 200.0 L370.0 290.0 L250.0 290.0Z"></path></clipPath>' in svg
+    assert svg.count('<g clip-path="url(#cp0-view)">') == 1
+    inner = to_svg(_layered({"view": {"z": 5, "items": [TABLE]}}, {}))
+    assert _unwrapped(svg, '<g clip-path="url(#cp0-view)">').replace(
+        '<clipPath id="cp0-view"><path d="M250.0 200.0 L370.0 200.0 L370.0 290.0 L250.0 290.0Z"></path></clipPath>', "") == inner
+
+
+def test_a_rectangle_clips_as_the_polygon_of_its_corners():
+    rect = to_svg(_layered({"view": {"z": 5, "clip": WINDOW, "items": [TABLE]}}, {}))
+    corners = [[250, 200], [370, 200], [370, 290], [250, 290]]
+    assert to_svg(_layered({"view": {"z": 5, "clip": corners, "items": [TABLE]}}, {})) == rect
+
+
+def test_two_panels_clipping_a_layer_of_the_same_name_get_ids_of_their_own():
+    svg = to_svg(_layered({"view": {"z": 5, "clip": WINDOW, "items": [TABLE]}}, {}, {"layers": {"view": {
+        "clip": [[250, 200], [370, 200], [310, 290]]}}}))
+    assert '<clipPath id="cp0-view"><path d="M250.0 200.0 L370.0 200.0 L370.0 290.0 L250.0 290.0Z">' in svg
+    assert '<clipPath id="cp1-view"><path d="M250.0 200.0 L370.0 200.0 L310.0 290.0Z">' in svg
+    assert svg.count('clip-path="url(#cp0-view)"') == svg.count('clip-path="url(#cp1-view)"') == 1
+
+
+def test_a_panels_inset_counts_as_a_shot_so_the_next_panels_clip_ids_move_on():
+    inset = {"inset": {"camera": [310, 250, 1], "background": "beach"}}
+    svg = to_svg(_layered({"view": {"z": 5, "clip": WINDOW, "items": [TABLE]}}, inset, {}))
+    assert 'id="cp0-view"' in svg and 'id="cp2-view"' in svg and 'id="cp1-view"' not in svg   # cp1 is the inset
+
+
+def test_a_clip_wraps_the_layers_other_treatment_and_null_in_a_patch_lifts_it():
+    page = {"view": {"z": 5, "clip": WINDOW, "opacity": .5, "items": [TABLE]}}
+    assert '<g clip-path="url(#cp0-view)"><g opacity="0.5">' in to_svg(_layered(page, {}))
+    assert to_svg(_layered(page, {"layers": {"view": {"clip": None}}})) == \
+        to_svg(_layered({"view": {"z": 5, "opacity": .5, "items": [TABLE]}}, {}))
+
+
+def test_a_clipped_layer_with_nothing_in_it_writes_no_clip_path():
+    assert to_svg(_layered({"view": {"z": 5, "clip": WINDOW, "items": []}}, {})) == to_svg(_layered(None, {}))
+
+
+BIG = 10**400
+
+
+@pytest.mark.parametrize("clip", [
+    [250, 200, 0, 90], [250, 200, 120, 0], [250, 200, 120, -1], [250, 200, 120], [250, 200, 120, 90, 5], [float("nan"), 200, 120, 90],
+    [250, float("inf"), 120, 90], [True, 200, 120, 90], [BIG, 200, 120, 90], ["250", 200, 120, 90],
+    [[0, 0], [10, 0]], [[0, 0], [10, 0], [5]], [[0, 0], [10, 0], [5, float("nan")]], [[0, 0], [10, 0], [5, True]],
+    [[0, 0], [10, 0], [5, BIG]], [[0, 0], [10, 0], "5,5"], [[0, 0], [10, 0], [5, None]],
+    "250 200 120 90", 5, True, float("nan"), {"x": 250},
+])
+@pytest.mark.parametrize("where", ["page", "patch", "panel"])
+def test_a_clip_is_a_rectangle_or_a_polygon_of_finite_points(clip, where):
+    page = {"view": {"z": 5, "items": [TABLE], **({"clip": clip} if where == "page" else {})}}
+    panel = {"layers": {"view": {"clip": clip}}} if where == "patch" else \
+        {"layers": {"mine": {"z": 5, "clip": clip, "items": [TABLE]}}} if where == "panel" else {}
+    with pytest.raises(ValueError, match=r"^panel 1, (page )?layer (view|mine): clip must be a rectangle"):
+        to_svg(_layered(page, panel))
+
+
+@pytest.mark.parametrize("layer", [{"z": 5, "clip": [0, 0, 0, 0], "items": []},
+                                   {"z": 5, "clip": [0, 0, 0, 0], "panels": [2], "items": [TABLE]}])
+def test_a_bad_clip_is_refused_even_where_nothing_is_drawn_through_it(layer):
+    with pytest.raises(ValueError, match="^panel 1, page layer view: clip must be"):
+        to_svg(_layered({"view": layer}, {}, {}))

@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 4 of 5
+**Status:** in progress — Stage 5 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -105,16 +105,16 @@ place to change.
 - Acceptance: tests for each key's drawing and refusals; one scratch spec rendered to PNG and looked at, with
   a ghost layer at `opacity: .4` over two overlapping figures; every example byte-identical.
 
-## Stage 4 — clip   [current]
-- [ ] `clip` on a layer: a rectangle `[x, y, w, h]` or a polygon of points, in scene coordinates. A window, a
+## Stage 4 — clip   [done]
+- [x] `clip` on a layer: a rectangle `[x, y, w, h]` or a polygon of points, in scene coordinates. A window, a
       phone screen, a picture on a wall.
-- [ ] Clip ids scoped by shot and layer (`cp{i}-{name}`): `compose` names a panel's clip `cp{i}` today, and
+- [x] Clip ids scoped by shot and layer (`cp{i}-{name}`): `compose` names a panel's clip `cp{i}` today, and
       insets are shots of their own, so `i` is unique already.
-- [ ] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
+- [x] Refusals as Stage 2; `docs/spec-format.md`; CHANGELOG.
 - Acceptance: a test that two panels clipping a layer of the same name get distinct ids; a scratch spec with a
   layer clipped to a window, rendered to PNG and looked at; every example byte-identical.
 
-## Stage 5 — blend and parallax   [not started]
+## Stage 5 — blend and parallax   [current]
 - [ ] `blend` on a layer: `multiply`, `screen`, `overlay`, `darken` or `lighten`, written as
       `mix-blend-mode` on the layer's group. librsvg 2.63.4 draws `multiply` in the PNG (a yellow over a cyan
       square gave pure green, checked 2026-12-05); check the other four the same way, and in a browser.
@@ -167,6 +167,10 @@ place to change.
 - 2026-12-05, Stage 3 — From the code review of 3a3298a: a screen close-up checks the page's layers too, so a
   page of screen close-ups can't hide a bad one; an error in a page layer's item names the page layer; and a
   treatment that changes nothing (`opacity: 1`), or a treated layer with no items, draws no group.
+- 2026-12-05, Stage 4 — `clip` is part of a layer's treatment: a panel's patch can change it or lift it with
+  `null`, and it goes round the layer's other treatment. A layer with nothing in it writes no clip path.
+- 2026-12-05, Stage 4 — `_shot` takes its shot number from `render` (`len(shots)`), and its clip paths go to
+  `compose`'s `<defs>` beside the panel's own `cp{i}`.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and

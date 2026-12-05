@@ -121,11 +121,13 @@ def even_lines(svg: Markup, k: float, inks: Collection[str]) -> Markup:
 
 def compose(panels: Sequence[Params], shots: Sequence[Params], border: str = "#F4F1EC",
             border_width: float = 3) -> Markup:
-    """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg}]"""
+    """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg, clips: the clip paths its scene
+    uses, in scene coordinates (optional)}]"""
     clips, art, ink = [], [], []
     for i, (pn, sh) in enumerate(zip(panels, shots)):
         mp, tf = camera(pn, sh["cam"])
         clips.append(markup(t'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>'))
+        clips.append(sh.get("clips", ""))   # its layers' clip paths, named cp{i}-<layer>
         art.append(markup(t'<g clip-path="url(#cp{i})"><g transform="{tf}">{sh["scene"]}</g></g>'))
         if pn["border"]:
             art.append(P(poly(pn["poly"]), stroke=border, sw=border_width))

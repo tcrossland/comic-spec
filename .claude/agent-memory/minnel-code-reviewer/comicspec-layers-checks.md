@@ -16,3 +16,7 @@ Reviewed feat/layers-stage-3 on 2026-12-05 (visible, panels, style, treatment, `
 - All new keys refuse nan/inf/bool/null/str/10**400 (loop in a scratch script with `width`, `tiers: [{h, panels}]`; item prop type `table`, background `none`). `panels` is checked even on a `visible: false` layer.
 - Fixed in 18f0e5c (re-reviewed 2026-12-05, no findings): screen panels now call `_page_layers`; item errors say "page layer"; `treated` uses effective values and needs items. Splitting an even_lines run is markup-neutral because `even_lines` is a per-path regex sub (checked).
 - Speaker in a hidden layer errors as "not in this panel" (by design, documented).
+
+Reviewed feat/layers-stage-4 on 2026-12-05 (`clip`, `_clip`, `cp{i}-<layer>`): no Critical or Warning.
+- Verified by librsvg render (zoom 2 camera, beach item clipped to a rect): clipPath in compose's top-level defs resolves in the referencing group's scene space. Insets take no `layers`, so only panel shots emit clips; reserved layers are refused by `_named`, so `figures` can't clip.
+- Probe (use tests' `_layered` helper, not a hand-built spec): tuples refused (JSON never gives them); finite 1e299 coordinates pass and write 300-digit paths (cap is `abs < 1e300`); 1e-9 sizes give an empty clip silently. Ids `cp{i}-name` can't collide: i has no hyphen.
