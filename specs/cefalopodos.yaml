@@ -33,7 +33,7 @@ panels:
   - camera: [305, 335, .86]
     background: {type: datacentre, view: outside}
     figures:
-      - {who: nuria, x: 118, ground: 372, s: .17, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
+      - {who: nuria, x: 118, ground: 372, s: .16, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
       - {who: decimo, x: 462, ground: 412, s: .2, yaw: 20}
       - {who: octavia, x: 505, ground: 338, s: .26, yaw: -20, arms: {1: [-75, 45], 2: [-55, 35], 3: [-30, 25], 4: [-10, 15], 5: [10, -15], 6: [30, -25], 7: [55, -35], 8: [75, -45]}}
     captions:
@@ -50,7 +50,7 @@ panels:
     over:
       - {type: desk, x1: 240, x2: 560}
       - {type: keyboard, x: 370, y: 318, s: 1.6}
-      - {type: padlock, x: 240, y: 318, s: .62, broken: true}
+      - {type: padlock, x: 252, y: 318, s: .62, broken: true}
     balloons:
       - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.45, 0.14], width: 150, speaker: decimo}
 
@@ -77,7 +77,7 @@ panels:
     figures:
       - {who: octavia, x: 372, ground: 340, s: .42, yaw: -30, eyes: closed, brows: up, mouth: smile}
     balloons:
-      - {text: "EIGHT ARM THREE HEART BLUE BLOOD GENIUS BRAIN CAN OPEN ANY JAR.", at: [0.42, 0.17], width: 220, speaker: octavia}
+      - {text: "EIGHT ARM THREE HEART BLUE BLOOD GENIUS BRAIN CAN OPEN ANY JAR.", at: [0.43, 0.17], width: 220, speaker: octavia}
 
   # 5. the vault swings open on bare shelves but for one sheet of paper, the focus lines on it; Nuria says what it is
   - camera: [320, 255, 1.25]
