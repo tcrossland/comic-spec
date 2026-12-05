@@ -1,0 +1,146 @@
+# Retirada / Retired. The round hands every figure had before 0.7.0 are retired. Four beats in grey with round
+# hands (pointing, a thumbs-up, a handshake, a wave) leave Lucía guessing; the same four in colour with shaped hands
+# land. At a foundry the old, round-handed Tom is retired into molten metal, and the hand that could never give
+# a thumbs-up gives its first one as it goes.
+# References:
+# - The thumbs-up sinking into molten metal alludes to a well-known action film's ending; nothing of its designs
+#   is drawn (no dark glasses, no leather jacket, no metal skeleton).
+# - "Sayonara, baby" is that film's line in its dub for Spain, which swapped in Japanese because the original
+#   catchphrase was already Spanish. The strip keeps a language shift: Tom says it in English among Lucía's
+#   Spanish.
+# - 0.6.0 and 0.7.0 are comicspec's own releases before and after shaped hands; `hands: round` still draws the
+#   old circle.
+# Tom speaks English and Lucía Spanish.
+title: Retirada / Retired
+subtitle: Hands, before and after 0.7.0
+lang: es
+alt: "In four grey panels marked 0.6.0, Tom's hands are plain circles: he points at one of two plans on the wall and Lucía asks which; he gives her a thumbs-up and she asks if that is a yes; he holds out his hand and she asks how she is meant to shake that; he waves and she asks whether he is waving or threatening her. In four colour panels marked 0.7.0 the same moments work: his finger points at plan B, the thumb is clear, she shakes his hand, pleased to meet him, and waves goodbye. At a foundry the old grey Tom with round hands stands at the edge of a pool of molten metal while the new Tom puts a hand on his shoulder. In the last panel only a hand shows above the metal, giving a thumbs-up at last, as he says: sayonara, baby. Off panel, Lucía says: at last, a thumb."
+
+page:
+  width: 1216
+  gutter_x: 14
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 290
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 290
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 360
+      panels: [{w: .64}, {w: .36}]
+
+cast:
+  tom: {from: tom, x: 230, y: 330, yaw: 55, hyaw: 50, legA: [6, 0], legB: [-6, 0]}
+  lucia: {from: lucia, x: 420, y: 330, yaw: -55, hyaw: -50, legA: [6, 0], legB: [-6, 0]}
+  old: {from: tom, style: grey, hands: round, x: 400, y: 330, yaw: 60, hyaw: 55, legA: [6, 0], legB: [-6, 0]}   # Tom before 0.7.0
+
+panels:
+  # 0.6.0: round hands. 1. He points at a plan; a circle points at nothing
+  - camera: [325, 250, 1.05]
+    style: grey
+    background: {type: office}
+    under:
+      - {type: sign, x: 330, y: 196, lines: PLAN A, w: 80, post: false}
+      - {type: sign, x: 330, y: 262, lines: PLAN B, w: 80, post: false}
+    figures:
+      - {who: tom, pose: point, hands: round}
+      - {who: lucia}
+    captions:
+      - {text: "0.6.0", at: bottom-left, size: 15}
+    balloons:
+      - {text: "THIS ONE.", at: [.2, .14], width: 70, speaker: tom}
+      - {text: "¿CUÁL?", at: [.8, .16], width: 60, speaker: lucia}
+
+  # 2. A thumbs-up that is a ball
+  - camera: [325, 250, 1.05]
+    style: grey
+    background: {type: office}
+    figures:
+      - {who: tom, armA: [40, 80], handA: round, mouth: grin}
+      - {who: lucia, brows: [up, neutral]}
+    balloons:
+      - {text: "¿ESO ES UN SÍ?", at: [.72, .16], width: 90, speaker: lucia}
+
+  # 3. A hand held out to shake: a ball
+  - camera: [325, 250, 1.05]
+    style: grey
+    background: {type: office}
+    figures:
+      - {who: tom, x: 260, armA: [60, 30], hands: round}
+      - {who: lucia, x: 390, eyes: narrow}
+    balloons:
+      - {text: "¿Y ESO CÓMO SE ESTRECHA?", at: [.46, .15], width: 120, speaker: lucia}
+
+  # 4. A wave that reads as a raised fist
+  - camera: [325, 250, 1.05]
+    style: grey
+    background: {type: office}
+    figures:
+      - {who: tom, pose: wave, hands: round}
+      - {who: lucia, brows: worried, mouth: wavy}
+    balloons:
+      - {text: "¿ME SALUDAS O ME AMENAZAS?", at: [.66, .17], width: 112, speaker: lucia}
+
+  # 0.7.0: the same four beats with shaped hands. 5. The finger points at plan B
+  - camera: [325, 250, 1.05]
+    background: {type: office}
+    under:
+      - {type: sign, x: 330, y: 196, lines: PLAN A, w: 80, post: false}
+      - {type: sign, x: 330, y: 262, lines: PLAN B, w: 80, post: false}
+    figures:
+      - {who: tom, pose: point}
+      - {who: lucia, mood: delighted}
+    captions:
+      - {text: "0.7.0", at: bottom-left, size: 15}
+    balloons:
+      - {text: "THIS ONE.", at: [.2, .14], width: 70, speaker: tom}
+      - {text: "¡AH, EL B!", at: [.7, .16], width: 96, speaker: lucia}
+
+  # 6. The thumb reads
+  - camera: [325, 250, 1.05]
+    background: {type: office}
+    figures:
+      - {who: tom, armA: [40, 80], handA: thumbs-up, mouth: grin}
+      - {who: lucia, mouth: smile}
+    balloons:
+      - {text: "¡VALE, SÍ!", at: [.75, .16], width: 70, speaker: lucia}
+
+  # 7. A handshake, as if meeting the new version
+  - camera: [325, 250, 1.05]
+    background: {type: office}
+    figures:
+      - {who: tom, x: 260, armA: [60, 30], handA: open}
+      - {who: lucia, x: 390, armB: [-60, -30], handB: open, mood: delighted}
+    balloons:
+      - {text: "ENCANTADA.", at: [.72, .16], width: 80, speaker: lucia}
+
+  # 8. A wave is a wave
+  - camera: [325, 250, 1.05]
+    background: {type: office}
+    figures:
+      - {who: tom, pose: wave}
+      - {who: lucia, pose: wave, mood: delighted}
+    balloons:
+      - {text: "¡ADIÓS, TOM!", at: [.72, .16], width: 80, speaker: lucia}
+
+  # 9. The foundry: the old Tom at the pool's edge, the new one's hand on his shoulder
+  - camera: [330, 260, 1.0]
+    background: {type: foundry, pool_x: 590, pool_w: 300}
+    figures:
+      - {who: lucia, x: 120, yaw: 40, hyaw: 35, brows: worried, mouth: flat, eyes: half}
+      - {who: tom, x: 300, yaw: 60, hyaw: 55, armA: [80, 20], brows: worried, mouth: flat}
+      - {who: old, x: 360, hyaw: 20, eyes: closed, mouth: smile}
+    balloons:
+      - {text: "IT'S TIME.", at: [.4, .14], width: 80, speaker: tom}
+      - {text: "I KNOW.", at: [.62, .2], width: 70, speaker: old}
+
+  # 10. Only a hand above the metal: its first thumbs-up
+  - camera: [312, 340, 3.3]
+    background: {type: foundry}
+    figures:
+      - {who: old, x: 310, y: 512, yaw: 60, hyaw: 40, armB: [175, 0], handB: thumbs-up, lean: -8}
+    over:
+      - {type: molten, x: 310, w: 360, top: 380}
+    balloons:
+      - {text: "SAYONARA, BABY.", at: [.62, .16], width: 110, tail_to: [322, 350]}   # the speaker is under the metal: aim at the hand
+      - {text: "POR FIN UN PULGAR.", offpanel: [0, .42], at: [.22, .34], width: 90, kind: small}
