@@ -792,11 +792,26 @@ def test_digits_are_laid_out_as_wide_as_width_says(text, w, gap):
     assert (min(xs) + max(xs))/2 == pytest.approx(200, abs=.2)
 
 
+def test_turno_is_lettered_as_a_digital_watch():
+    from comicspec.market import turno
+    assert "font-family=\"&#x27;Encode Sans Expanded&#x27;, Bangers, cursive\"" in turno()
+
+
+@pytest.mark.parametrize("where, wanted", [
+    ({"over": [{"type": "turno"}]}, True), ({"under": [{"type": "turno"}]}, True),
+    ({"over": [{"type": "watch"}]}, True), ({"inset": {"over": [{"type": "watch"}]}}, True),
+    ({"background": "market", "over": [{"type": "ticket"}]}, False), ({}, False)])
+def test_a_page_loads_the_watch_lettering_only_when_a_prop_uses_it(where, wanted):
+    from comicspec.spec import fonts_css
+    spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "panels": [{"camera": [310, 230, 1], **where}]}
+    assert ("Encode+Sans+Expanded" in fonts_css(spec)) == wanted
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
     width = lambda svg: float(re.search(r'<rect x="[^"]+" y="[^"]+" width="([\d.]+)"', svg)[1])
-    assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 11*15
+    assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 12*15
     assert width(turno(number="0123456789")) >= 24 + 20*10 - 6
 
 
@@ -896,14 +911,15 @@ def test_a_phone_is_held_in_the_named_hand(which):
 
 
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
-    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS
+    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS, WATCH_CSS
     fonts = Path(__file__).parent.parent / "fonts"
     vendored = {"bangers": ["Bangers-Regular.ttf"],
                 "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
                 "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"],
                 "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"],
-                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"]}
-    css = FONTS_CSS + COMIC_CSS + CHAT_CSS
+                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"],
+                "encodesansexpanded": ["EncodeSansExpanded-Regular.ttf", "EncodeSansExpanded-Bold.ttf"]}
+    css = FONTS_CSS + COMIC_CSS + CHAT_CSS + WATCH_CSS
     families = re.findall(r"family=([A-Za-z+]+)", css)
     assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), css
     for fam, files in vendored.items():

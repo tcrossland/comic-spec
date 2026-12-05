@@ -1,6 +1,6 @@
 # Plan: inset panels, a digital watch prop, and watch-style lettering for `turno`   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 4
+**Status:** in progress — Stage 3 of 4
 
 ## Goal
 A panel can hold an inset: a small bordered panel in one corner with its own camera and scene. A `watch` prop draws a 1980s-style digital watch face for one, and `turno` shares the watch's lettering (Encode Sans Expanded, OFL 1.1) and its seven-segment digits.
@@ -18,13 +18,13 @@ A panel can hold an inset: a small bordered panel in one corner with its own cam
 - [x] Add `S` (drawn as 5)
 - Acceptance: examples byte-identical; existing turno tests pass unchanged.
 
-## Stage 2 — Encode Sans Expanded   [current]
-- [ ] `fonts/encodesansexpanded/`: Regular and Bold TTFs and `OFL.txt`, from github.com/impallari/Encode-Sans
-- [ ] `WATCH_CSS` in `spec.py`, added by `fonts_css` only when a page draws a `turno` or a `watch`, insets included
-- [ ] `turno`'s label in Encode Sans Expanded Bold
+## Stage 2 — Encode Sans Expanded   [done]
+- [x] `fonts/encodesansexpanded/`: Regular and Bold TTFs and `OFL.txt`, from github.com/impallari/Encode-Sans
+- [x] `WATCH_CSS` in `spec.py`, added by `fonts_css` only when a page draws a `turno` or a `watch`, insets included
+- [x] `turno`'s label in Encode Sans Expanded Bold
 - Acceptance: tests for the font condition; a PNG render shows the font.
 
-## Stage 3 — the `watch` prop   [not started]
+## Stage 3 — the `watch` prop   [current]
 - [ ] `watch.py`, registered in `scenes.py`: case, strap stubs, buttons, bezel, LCD with `time`, `seconds`, `day`, `date`, `pm`, `label`, `legends`
 - [ ] Refuse a bad `time` or `seconds`
 - [ ] `docs/spec-format.md` and CHANGELOG

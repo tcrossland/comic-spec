@@ -1,7 +1,7 @@
 """Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
 import json
 import math
-lazy from collections.abc import Callable, Iterable, Mapping, Sequence
+lazy from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 lazy from typing import Any
 
@@ -25,6 +25,8 @@ FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
+WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
+WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
 NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, and the moods
@@ -280,14 +282,25 @@ def wrong_language(cast: Params, ps: Params, b: Params) -> str | None:
             "set lang: on the balloon if the guess is wrong")
 
 
+def _types(ps: Params) -> Iterator[str]:
+    """The type of each background and prop a panel draws, its inset's included."""
+    bg = ps.get("background")
+    for item in ([bg] if bg else []) + list(ps.get("under") or []) + list(ps.get("over") or []):
+        yield item if isinstance(item, str) else str(item.get("type"))
+    if isinstance(ps.get("inset"), dict):
+        yield from _types(ps["inset"])
+
+
 def fonts_css(spec: Params) -> str:
-    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them."""
+    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them,
+    and the watch's lettering if a prop is lettered in it."""
     spec = resolve_voices(spec)
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
+    extra += WATCH_CSS if any(t in WATCH_TYPES for ps in spec["panels"] for t in _types(ps)) else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 

@@ -11,6 +11,8 @@ from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
 from . import segments
 
+WATCH_FONT = "'Encode Sans Expanded', Bangers, cursive"   # a digital watch's lettering, as `watch` uses
+
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
 BACK = 340                 # where the floor meets the back row of stalls
@@ -336,10 +338,10 @@ def turno(x: float = 420, y: float = 200, number: int | str = 413, label: str = 
     """The queue-number display over a counter, centred on (x, y): `label` above `number`, its characters in seven
     lit segments, as a digital watch's display draws them, with the unlit segments faint behind them."""
     text, label = segments.checked(str(number), "turno: number"), str(label)
-    w = max(84, 24 + segments.width(text), 24 + 11*len(label))
+    w = max(84, 24 + segments.width(text), 24 + 12*len(label))
     return (E("rect", x=f(x - w/2), y=f(y - 32), width=f(w), height=64, rx=5, fill=color, stroke=INK, stroke_width=2.4)
-            + E("text", _html.escape(label), x=f(x), y=f(y - 10), fill=digits, font_size=17, text_anchor="middle",
-                font_family="Bangers, Kalam, cursive", letter_spacing="1")
+            + E("text", _html.escape(label), x=f(x), y=f(y - 11), fill=digits, font_size=13, font_weight=700,
+                text_anchor="middle", font_family=WATCH_FONT, letter_spacing=".06em")
             + segments.digits(text, x, y + 1, digits, "turno: number"))
 
 
