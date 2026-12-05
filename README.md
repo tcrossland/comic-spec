@@ -140,6 +140,8 @@ With [Claude Code](https://claude.com/claude-code), run `/new-strip <idea>` in t
 
 ## Docs
 
+The documentation site, at [tcrossland.github.io/comic-spec](https://tcrossland.github.io/comic-spec/), holds the reference pages below and a gallery of every strip and character sheet.
+
 - [`docs/spec-format.md`](docs/spec-format.md): every key in a spec.
 - [`docs/lettering.md`](docs/lettering.md): the lettering rules, and which ones the renderer enforces.
 - [`docs/roadmap.md`](docs/roadmap.md): strips still to make.

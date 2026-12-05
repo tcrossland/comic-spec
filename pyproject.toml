@@ -14,6 +14,8 @@ dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# the documentation site (MIT); Zensical needs Python 3.11 or later, and is pinned while it is pre-1.0
+docs = ["zensical~=0.1.5"]
 
 [project.scripts]
 comicspec = "comicspec.cli:main"

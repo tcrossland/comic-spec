@@ -1,0 +1,46 @@
+"""The documentation site's page generator, scripts/site_pages.py."""
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+_spec = importlib.util.spec_from_file_location("site_pages", ROOT / "scripts" / "site_pages.py")
+site = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(site)
+
+
+def test_svg_size_reads_the_root_elements_width_and_height():
+    assert site.svg_size('<svg xmlns="x" viewBox="0 0 1216 622" width="1216" height="622"><g/></svg>') == ("1216", "622")
+
+
+def test_a_strip_page_has_its_title_strip_description_and_spec_link():
+    page = site.strip_page("raccord", {"title": "Raccord / Continuity", "alt": "Two friends at a café."}, ("1216", "622"))
+    assert page.startswith("# Raccord / Continuity\n")
+    assert '<object data="raccord.svg"' in page and 'aspect-ratio: 1216 / 622' in page
+    assert '<img src="raccord.png" alt="Two friends at a café.">' in page
+    assert "\n\nTwo friends at a café.\n\n" in page
+    assert "(https://github.com/tcrossland/comic-spec/blob/main/specs/raccord.yaml)" in page
+
+
+def test_alt_text_is_escaped_in_attributes():
+    page = site.strip_page("x", {"title": "X", "alt": 'She says "more comic" & <laughs>'}, ("1", "1"))
+    assert 'aria-label="She says &quot;more comic&quot; &amp; &lt;laughs&gt;"' in page
+
+
+def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
+    page = site.cast_page("lucia", {"card": {"name": "Lucía", "blurb": "Speaks Spanish."}}, ("10", "20"))
+    assert page.startswith("# Lucía\n") and "Speaks Spanish." in page and "/cast/lucia.yaml)" in page
+    assert "\n\n\n" not in site.cast_page("ren", {}, ("10", "20"))
+
+
+def test_the_index_links_each_entry_to_its_page_over_its_picture():
+    page = site.index_page("Gallery", "Every strip.", [("raccord", "Raccord", "Two [friends]")])
+    assert "## [Raccord](raccord/index.md)" in page
+    assert "[![Two (friends)](raccord/raccord.png)](raccord/index.md)" in page
+
+
+@pytest.mark.parametrize("sources, rendered", [("specs", "examples"), ("cast", "examples/cast")])
+def test_every_rendered_example_gets_a_page(sources, rendered):
+    names = [n for n, *_ in site.collect(ROOT / sources, ROOT / rendered)]
+    assert names == sorted(p.stem for p in (ROOT / rendered).glob("*.svg"))
