@@ -10,6 +10,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - The tests check that every SVG and HTML page in `examples/` is what the renderer draws today, and name the command that re-renders a stale one.
 - A lettering lint: `comicspec render` warns on stderr when a balloon's tail ends on a head or crosses another balloon, or a balloon touches or runs over its panel's border, naming the panel and the balloon's opening words.
 
+### Changed
+
+- Claudia's mark is hot pink by default, in place of a near-black red; `mark:` still sets another colour. Te presento a Claudia and her character sheet are redrawn.
+
 ### Fixed
 
 - `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
