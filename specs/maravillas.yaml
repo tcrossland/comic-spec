@@ -1,8 +1,8 @@
-# Maravillas — a grey strip; a watch in each inset keeps the time; with colour kept on Valeria, the board, the ticket and the tequeños. Saturday shopping at the market: the counter is serving 413, Valeria holds 525.
+# Maravillas — a grey strip; a watch in each inset keeps the time and ages as she waits, digital to Arabic to Roman numerals; with colour kept on Valeria, the board, the ticket and the tequeños. Saturday shopping at the market: the counter is serving 413, Valeria holds 525.
 title: Maravillas
 subtitle: Cinco relojes, un turno
 lang: es
-alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de números romanos a arábigos y a digital, mientras el mercado se vacía, y al final saborea su tequeño.
+alt: Valeria espera su turno en el mercado; el turno avanza del 413 al 525 y su reloj envejece, de digital a números arábigos y a romanos, mientras el mercado se vacía; un pulpo colgado en la pescadería la observa e intenta, sin éxito, camuflarse, y al final ella saborea su tequeño.
 
 page:
   style: grey
@@ -20,34 +20,36 @@ page:
       panels: [{w: 1}]
 
 cast:
+  pulpo: {kind: cephalopod, species: octopus, eyes: closed, mouth: flat, pattern: rorschach, pattern_opacity: .35}   # hung at the pescadería; it watches her wait and tries, not very well, to blend in
   valeria: {from: valeria, style: colour, x: 200, y: 330, yaw: 40, hyaw: 35, armA: [8, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
 
 panels:
   # wide: the busy hall, and the counter calling a number
   - camera: [330, 236, 1.0]
-    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the burst
+    background: {type: market, lamps: false, awnings: false, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the burst or the octopus
     under:
-      - {type: hams, x1: 380, x2: 470, y: 60, n: 2}   # clear of the PESCADERÍA board
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: hook, x1: 510, x2: 590, y: 140, drop: 16}   # the octopus hangs from its tip
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 413}   # 413 Content Too Large: the packed hall
     over:
       - {type: meat, x: 455, y: 300, w: 120}
       - {type: tequenos, style: colour, x: 555, y: 300, n: 7}
       - {type: ticket, style: colour, x: 250, y: 266, number: 525, rot: -6}
-    inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .78], background: {type: plain, color: "#2A2A2E"},
-            over: [{type: watch, face: roman, time: "4:13", seconds: 0, style: colour}]}   # the watch ages as she waits: roman, arabic, then digital for the payoff; each reads the turno number as a time
+    inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .66], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, time: "4:13", seconds: 0, day: SA, pm: true, style: colour}]}   # the watch ages as she waits: digital, arabic, then roman for the payoff; each reads the turno number as a time
     figures:
+      - {who: pulpo, x: 550, y: 197, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 1, eyes: half, gaze: left}   # watches the crowd, and Valeria
       - {who: valeria, armA: [62, 40], handA: hold, eyes: wide, mouth: o}
     captions:
-      - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 270}
+      - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 275, size: 15}
     balloons:
-      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.52, .17], width: 150, kind: burst}
+      - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.54, .17], width: 150, kind: burst}
 
   # insert: her ticket against the board
   - camera: [445, 205, 3]
-    background: {type: market, crowd: 26, seed: 5, signs: []}
+    background: {type: market, lamps: false, awnings: false, crowd: 26, seed: 5, signs: []}
     under:
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 413}
     over:
       - {type: ticket, style: colour, x: 398, y: 212, number: 525, rot: -8}
@@ -56,26 +58,27 @@ panels:
 
   # the wait: one shot three times; the clock, the board, the crowd, the tray and Valeria change
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, lamps: false, awnings: false, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption or the octopus
     under:
-      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: hook, x1: 510, x2: 590, y: 150, drop: 16}   # the octopus hangs from its tip
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 429}   # 429 Too Many Requests
     over:
       - {type: meat, x: 455, y: 300, w: 120}
       - {type: tequenos, style: colour, x: 555, y: 300, n: 4}
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
-            over: [{type: watch, face: roman, time: "4:29", seconds: 17, style: colour}]}
+            over: [{type: watch, time: "4:29", seconds: 17, day: SA, pm: true, style: colour}]}
     figures:
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 2, eyes: half, brows: up, gaze: left}   # sees her cross
       - {who: valeria, x: 270, pose: arms-crossed, brows: angry, eyes: half, mouth: flat}
     captions:
-      - {text: "Más tarde.", at: top-left, width: 110}
+      - {text: "Más tarde.", at: top-left, width: 110, size: 15}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 14, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, lamps: false, awnings: false, crowd: 14, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption or the octopus
     under:
-      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: hook, x1: 510, x2: 590, y: 150, drop: 16}   # the octopus hangs from its tip
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 451}   # 451 Unavailable For Legal Reasons, named for a dystopian novel about burning books
     over:
       - {type: meat, x: 455, y: 300, w: 120}
@@ -83,16 +86,17 @@ panels:
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, face: arabic, time: "4:51", seconds: 42, style: colour}]}
     figures:
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 3, eyes: closed, mouth: wavy, tilt: 6}   # dozes as she does
       - {who: valeria, x: 282, eyes: closed, mouth: wavy, tilt: 16, lean: 10, marks: [gloom]}
     captions:
-      - {text: "Mucho más tarde.", at: top-left, width: 150}
+      - {text: "Mucho más tarde.", at: top-left, width: 160, size: 15}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 0, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, lamps: false, awnings: false, crowd: 0, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption or the octopus
     under:
-      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
+      - {type: hook, x1: 510, x2: 590, y: 150, drop: 16}   # the octopus hangs from its tip
       - {type: sign, x: 300, y: 215, lines: CERRADO, w: 90, post: false}
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 508}   # 508 Loop Detected: una eternidad, going round and round
     over:
       - {type: meat, x: 455, y: 300, w: 120}
@@ -100,25 +104,27 @@ panels:
     inset: {at: bottom-right, w: 120, h: 115, margin: 6, camera: [310, 230, .52], background: {type: plain, color: "#2A2A2E"},
             over: [{type: watch, face: arabic, time: "5:08", seconds: 59, style: colour}]}
     figures:
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 4, eyes: open, brows: worried, gaze: down}   # she is on the floor
       - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legA: [85, 0], legB: [80, 0],
          armA: [-25, 0], armB: [-35, 0], seat: 0}   # seated on the floor: seat 0, since the seat curve assumes hanging legs
     captions:
-      - {text: "Una eternidad más tarde.", at: top-left, width: 200}
+      - {text: "Una eternidad más tarde.", at: top-left, width: 225, size: 15}
 
   # the payoff: her number comes up, and the last tequeño is worth it
   - camera: [400, 250, 1.9]
-    background: {type: market, crowd: 0, seed: 5, signs: []}
+    background: {type: market, lamps: false, awnings: false, crowd: 0, seed: 5, signs: []}
     under:
-      - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
-      - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
+      - {type: hook, x1: 510, x2: 590, y: 150, drop: 16}   # the octopus hangs from its tip
+      - {type: stall, awning: false, x1: 370, x2: 660, top: 300, roof: 60}
       - {type: turno, style: colour, x: 450, y: 200, number: 525}   # 525 SSL Handshake Failed, and her plate handed over
     over:
       - {type: meat, x: 455, y: 300, w: 120}
       - {type: tequenos, style: colour, x: 322, y: 290, n: 1, s: 1.5, sauce: false}
       - {type: ticket, style: colour, x: 243, y: 221, number: 525, rot: 8}
-    inset: {at: bottom-right, w: 200, h: 120, camera: [310, 230, .78], background: {type: plain, color: "#2A2A2E"},
-            over: [{type: watch, time: "5:25", seconds: 8, day: SA, pm: true, style: colour}]}
+    inset: {at: bottom-right, w: 160, h: 150, camera: [310, 230, .68], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: roman, time: "5:25", seconds: 8, style: colour}]}
     figures:
+      - {who: pulpo, x: 550, y: 207, s: .38, arms: {1: [-28, 50, 1.1], 2: [-18, -40, 1.2], 3: [-9, 45, 1.3], 4: [-3, -30, 1.3], 5: [3, 30, 1.3], 6: [9, -45, 1.3], 7: [18, 40, 1.2], 8: [28, -50, 1.1]}, seed: 5, eyes: closed, mouth: smile, sweat: true}   # relief: she chose the tequeños, not the pulpo
       - {who: valeria, x: 280, mood: pleased, eyes: closed, blush: true, armA: [40, 50], handA: hold, armB: [-110, -30], handB: hold}
     balloons:
       - {text: "LO BUENO SE HACE ESPERAR.", speaker: valeria, at: [.42, .12], width: 220}

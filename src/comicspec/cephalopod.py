@@ -12,10 +12,12 @@ arm n: `angle` is the screen direction it leaves the mantle in, as for a person'
 180 up), and `curl` how far it turns by its tip (positive turns it from down towards right, counter-clockwise
 on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
 import math
+import random
+lazy from collections.abc import Sequence
 lazy from typing import Any
 
 from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
-from .geometry import INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
+from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
@@ -28,9 +30,10 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
                       eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
-                      arms=None, hold=None, ground=None, line="clean", seed=1)
+                      arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
+PATTERNS = ("rorschach",)
 
 
 def arm_count(species: str) -> int:
@@ -46,6 +49,15 @@ def ceph_checked(p: Params) -> dict[str, Any]:
     if p["species"] not in SPECIES:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
     expression_checked(p)
+    if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):
+        raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}, or left out, not {p['pattern']!r}")
+    o = p["pattern_opacity"]
+    if isinstance(o, bool) or not isinstance(o, (int, float)) or not 0 < o <= 1:   # refuses nan and inf too
+        raise ValueError(f"pattern_opacity must be a number above 0 and at most 1, not {o!r}")
+    cols = p["pattern_colours"]
+    if cols is not None and not (isinstance(cols, list) and cols
+                                 and all(isinstance(c, str) and HEX.fullmatch(c) for c in cols)):
+        raise ValueError(f"pattern_colours must be a list of hex colours such as #E24A32, or left out, not {cols!r}")
     n = arm_count(p["species"])
     arms = p["arms"] or {}
     if not isinstance(arms, dict):
@@ -185,6 +197,40 @@ def _mantle(species: str, yaw: float, col: str, lc: str) -> tuple[Markup, Markup
             return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
 
 
+def _ellipse_of(species: str, yaw: float) -> tuple[float, float, float, float]:
+    """The ellipse (cx, cy, rx, ry) inside each mantle's outline, fins and frill left out."""
+    sY = sn(yaw)
+    match species:
+        case "octopus":
+            return -6*sY, -66, 40, 52
+        case "squid":
+            return 0, -72, 26, 72
+        case _:
+            return 0, -46, 40 + 12*abs(sY), 40
+
+
+def rorschach(species: str, yaw: float, col: str, seed: object, opacity: float,
+              colours: Sequence[str] | None = None) -> Markup:
+    """Faint inkblots on the mantle, mirrored about its middle as a Rorschach plate's are, and generated from
+    `seed` rather than copied from any plate: a new seed re-forms them. Each blot stays inside the mantle's
+    ellipse, so no mask is needed; blots near the middle merge with their mirror image. Each mirrored pair takes
+    a colour from `colours`, picked by the seed, or else a darker shade of the skin."""
+    cx, cy, rx, ry = _ellipse_of(species, yaw)
+    rng, inks = random.Random(str(seed)), random.Random(f"{seed} inks")   # colours apart, so they don't move the blots
+    def inside(x: float, y: float) -> Point:
+        d = math.hypot((x - cx)/rx, (y - cy)/ry)
+        k = .88/d if d > .88 else 1
+        return cx + (x - cx)*k, cy + (y - cy)*k
+    blots = []
+    for _ in range(rng.randint(3, 5)):
+        u, v, r = rng.uniform(.02, .6), rng.uniform(-.8, .45), rng.uniform(.15, .32)
+        pts = [inside(cx + rx*u + rx*r*rng.uniform(.6, 1.25)*cs(t), cy + ry*v + ry*r*rng.uniform(.6, 1.25)*sn(t))
+               for t in range(0, 360, 40)]
+        ink = inks.choice(colours) if colours else shade(col, .6)
+        blots += [(pts, ink), ([(2*cx - x, y) for x, y in pts], ink)]
+    return markup(t'<g opacity="{opacity}">{"".join(P(_smooth(b), fill=ink, stroke="none") for b, ink in blots)}</g>')
+
+
 def _shape(species: str, yaw: float) -> tuple[Point, list[Point]]:
     """The centre of a species' mantle and points round all of it, fins and frill included, for marks drawn round it."""
     sY, cY = sn(yaw), cs(yaw)
@@ -236,6 +282,8 @@ def cephalopod(**kw: Any) -> Markup:
     far = "".join(with_held(a, False) for a in arms if a["z"] < 0)
     near = "".join(with_held(a, True) for a in arms if a["z"] >= 0)
     behind, body = _mantle(p["species"], H, col, lc)
+    if p["pattern"] == "rorschach":
+        body += rorschach(p["species"], H, col, p["seed"], p["pattern_opacity"], p["pattern_colours"])
     fy, k = sp["face"]
     look = ""
     if cs(H) > -.25:

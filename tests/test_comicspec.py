@@ -543,6 +543,35 @@ def test_glasses_fade_whole_with_degrade():
     assert strip(figure(glasses=True, degrade=.4)) == strip(figure(glasses=False, degrade=.4))
 
 
+@pytest.mark.parametrize("yaw", [0, 30, -45, 75])
+def test_aviators_are_dark_lenses_over_the_eyes_with_a_brow_bar(yaw):
+    from comicspec.figure import AVIATOR_LENS
+    plain, aviators = figure(yaw=yaw, hyaw=yaw), figure(yaw=yaw, hyaw=yaw, glasses="aviator")
+    lenses = aviators.count(f'fill="{AVIATOR_LENS}"')
+    assert AVIATOR_LENS not in plain and AVIATOR_LENS not in figure(yaw=yaw, hyaw=yaw, glasses=True)
+    assert lenses == (2 if abs(yaw) < 60 else 1)   # far eye's lens goes with the far eye
+    # each lens is drawn after its own eye, so it hides it: the last eye comes before the last lens
+    assert aviators.index("#2A1E18") < aviators.index(AVIATOR_LENS)
+    assert aviators.rindex("#2A1E18") < aviators.rindex(AVIATOR_LENS)
+    frame = figure(yaw=yaw, hyaw=yaw, glasses=True).count('stroke-width="1.4"')   # bridge and temple, if in view
+    assert aviators.count('stroke-width="1.4"') == frame + (1 if frame else 0)  # plus the brow bar
+
+
+def test_a_cephalopod_wears_aviators_too():
+    from comicspec.cephalopod import cephalopod
+    from comicspec.figure import AVIATOR_LENS
+    assert cephalopod(glasses="aviator").count(f'fill="{AVIATOR_LENS}"') == 2
+
+
+@pytest.mark.parametrize("bad", ["sun", None, 1, 0, float("nan"), float("inf"), "true"])
+def test_glasses_refuse_a_style_they_dont_draw(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="glasses: true, false or aviator"):
+        figure(glasses=bad)
+    with pytest.raises(ValueError, match="glasses: true, false or aviator"):
+        cephalopod(glasses=bad)
+
+
 def test_mix_leaves_colours_it_cannot_blend():
     from comicspec.geometry import mix
     assert mix("#11223344", "#FFFFFF", .5) == "#11223344"
@@ -600,7 +629,7 @@ def _shopper_heads(svg, wall="#EFE4CC"):
 
 def _board_names(svg):
     import re
-    return re.findall(r'<text [^>]*font-size="13"[^>]*>([^<]*)</text>', svg)
+    return re.findall(r'<text [^>]*font-family="Fraunces, serif"[^>]*>([^<]*)</text>', svg)
 
 
 @pytest.mark.parametrize("crowd, seed", [(0, 1), (7, 1), (40, 1), (7, 9), (40, 9)])
@@ -630,6 +659,70 @@ def test_the_market_lamps_can_be_left_off():
     assert "#FFE7A8" in market() and "#FFE7A8" not in market(lamps=False)
 
 
+def test_the_market_awnings_can_be_left_off():
+    from comicspec.market import market
+    on, off = market(crowd=0, seed=0), market(crowd=0, seed=0, awnings=False)
+    awning = 'y="168" width="162" height="12"'   # each stall's awning
+    assert on.count(awning) == 8 and awning not in off and "FRUTAS" in off
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "no", 1])
+def test_the_market_refuses_awnings_that_arent_true_or_false(bad):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="market: awnings must be true or false"):
+        market(awnings=bad)
+
+
+def test_a_hook_hangs_from_the_middle_of_its_rail_to_its_drop():
+    import re
+    from comicspec.market import hook
+    svg = hook(x1=500, x2=600, y=150, drop=20)
+    assert 'M500.0 150.0 H600.0' in svg
+    hook_path = re.findall(r'd="(M545.0 [^"]+)"', svg)   # the shank is one radius left of the middle...
+    assert hook_path and "V165.0" in hook_path[0]   # down to the lower curl, which ends at y + drop - its radius
+    assert hook_path[0].endswith("a5.0 5.0 0 1 1 10.0 0")   # ...so the lower curl bottoms out at (550, 170)
+    short = re.findall(r'd="(M548.0 [^"]+)"', hook(x1=500, x2=600, y=150, drop=8))[0]
+    assert short.startswith("M548.0 148.0") and "V156.0" in short   # a short drop curls tighter: radius drop/4
+
+
+def test_a_hook_is_a_prop_a_spec_can_name():
+    from comicspec.scenes import PROPS
+    from comicspec.market import hook
+    assert PROPS["hook"] is hook
+
+
+@pytest.mark.parametrize("key", ["x1", "x2", "y", "drop"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "10"])
+def test_a_hook_refuses_a_value_that_isnt_a_finite_number(key, bad):
+    from comicspec.market import hook
+    with pytest.raises(ValueError, match=f"hook: {key} must be a number"):
+        hook(**{key: bad})
+
+
+def test_a_hook_refuses_a_backwards_rail_and_a_drop_out_of_range():
+    from comicspec.market import hook
+    with pytest.raises(ValueError, match="hook: x2 must be right of x1"):
+        hook(x1=600, x2=500)
+    for drop in (0, -5, 101):
+        with pytest.raises(ValueError, match="hook: drop must be above 0 and at most 100"):
+            hook(drop=drop)
+
+
+def test_a_stall_without_an_awning_drops_its_posts_too():
+    from comicspec.market import stall
+    on, off = stall(), stall(awning=False, sign="PAN")
+    assert "#3C8A5A" in on and "#5A4630" in on
+    assert "#3C8A5A" not in off and "#5A4630" not in off and "PAN" in off
+    assert "#123456" in stall(awning="#123456")
+
+
+@pytest.mark.parametrize("bad", [True, None, float("nan"), float("inf"), 1])
+def test_a_stall_refuses_an_awning_that_isnt_a_colour_or_false(bad):
+    from comicspec.market import stall
+    with pytest.raises(ValueError, match="stall: awning must be a colour or false"):
+        stall(awning=bad)
+
+
 def test_the_market_boards_take_signs_in_turn_from_the_seed():
     from comicspec.market import STALL_SIGNS, market
     for seed in (0, 3):
@@ -639,6 +732,17 @@ def test_the_market_boards_take_signs_in_turn_from_the_seed():
     assert set(_board_names(market(signs=[7]))) == {"7"}
     assert set(_board_names(market(signs=7))) == {"7"}
     assert _board_names(market(signs=[])) == []
+
+
+def test_the_market_boards_letter_quietly():
+    """A board's name is a small upright serif in a softer ink than the outlines, so it sits behind the lettering."""
+    import re
+    from comicspec.market import market, BOARD_INK
+    from comicspec.geometry import INK
+    svg = market(signs=["FRUTAS"], crowd=0)
+    board = re.search(r'<text [^>]*>FRUTAS</text>', svg)[0]
+    assert 'font-family="Fraunces, serif"' in board and 'font-size="11"' in board and "Bangers" not in board
+    assert f'fill="{BOARD_INK}"' in board and BOARD_INK != INK
 
 
 def test_the_market_board_fits_its_name():
@@ -1747,6 +1851,33 @@ def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, deg, d):
     sx, sy, turned_curls = smoke.search(svg).groups()
     assert float(sx) == pytest.approx(ux*math.cos(a) - uy*math.sin(a), abs=.06)   # that ember, turned about the hand
     assert float(sy) + 4 == pytest.approx(ux*math.sin(a) + uy*math.cos(a), abs=.06) and turned_curls == curls
+
+
+@pytest.mark.parametrize("deg, d", [(0, 1), (40, 1), (-70, -1), (150, -1)])
+def test_a_tequenos_steam_rises_straight_up_from_its_cheese_end(deg, d):
+    from comicspec.held import turned, TEQUENO_TIP, STEAM
+    svg = turned("tequeno", 0, 0, deg, d, "#111", None)
+    assert svg.count(f'stroke="{STEAM}"') == 2 and "#E3A84A" in svg and "#FBF6E8" in svg   # pastry, cheese, steam
+    if deg:
+        assert STEAM not in svg[:svg.index("</g>")]   # the steam is drawn outside the turn, so it rises upright
+    a = math.radians(deg * d)
+    tx, ty = TEQUENO_TIP[0]*d, TEQUENO_TIP[1]
+    wisp = re.search(rf'd="M(-?[\d.]+) (-?[\d.]+) q[^"]*" fill="none" stroke="{STEAM}"', svg)
+    assert float(wisp[1]) + 2 == pytest.approx(tx*math.cos(a) - ty*math.sin(a), abs=.06)   # the first wisp sits 2 left
+    assert float(wisp[2]) + 5 == pytest.approx(tx*math.sin(a) + ty*math.cos(a), abs=.06)   # and 5 above the tip
+
+
+@pytest.mark.parametrize("yaw, hand", [(40, "A"), (-40, "B")])
+def test_a_tequeno_points_the_way_the_figure_faces(yaw, hand):
+    root = ET.fromstring(f"<svg>{figure(yaw=yaw, hold=['tequeno', hand])}</svg>")
+    d = next(e.get("d") for e in root.iter("path") if e.get("stroke") == "#E3A84A")
+    x0, x1 = (float(t.split()[0]) for t in d[1:].split(" L"))
+    assert (x1 - x0 > 0) == (yaw > 0)
+
+
+def test_a_cephalopod_holds_a_tequeno():
+    from comicspec.cephalopod import cephalopod
+    assert "#E3A84A" in cephalopod(arms={5: [110, -40]}, hold=["tequeno", 5])
 
 
 def test_everything_worn_on_the_back_hangs_and_takes_no_turn():
@@ -3928,6 +4059,84 @@ def test_a_cephalopod_takes_a_mood():
     assert to_svg(spec({"mood": "worried"})) != to_svg(spec({}))
 
 
+def _blots(svg):
+    """The inkblots of a rorschach pattern: each blot's path as a list of (x, y) points."""
+    import re
+    group = re.search(r'<g opacity="[^"]+">(.*?)</g>', svg)
+    return [[(float(a), float(b)) for a, b in re.findall(r'(-?[\d.]+) (-?[\d.]+)', d)]
+            for d in re.findall(r'd="([^"]+)"', group[1])] if group else []
+
+
+@pytest.mark.parametrize("species", ["octopus", "squid", "cuttlefish"])
+@pytest.mark.parametrize("seed", [1, 2, "pulpo"])
+def test_a_rorschach_pattern_mirrors_its_blots_inside_the_mantle(species, seed):
+    import math
+    from comicspec.cephalopod import rorschach, _ellipse_of
+    blots = _blots(rorschach(species, 0, "#D66A4E", seed, .3))
+    cx, cy, rx, ry = _ellipse_of(species, 0)
+    assert 6 <= len(blots) <= 10 and len(blots) % 2 == 0
+    for blot, mirror in zip(blots[::2], blots[1::2]):
+        assert [(round(2*cx - x, 1), round(y, 1)) for x, y in blot] == [(round(x, 1), round(y, 1)) for x, y in mirror]
+    assert all(math.hypot((x - cx)/rx, (y - cy)/ry) <= .89 for b in blots for x, y in b)
+
+
+@pytest.mark.parametrize("species", ["octopus", "squid", "cuttlefish"])
+@pytest.mark.parametrize("yaw", [0, 45, 90, -60, 180])
+def test_a_rorschach_pattern_stays_inside_the_drawn_mantle(species, yaw):
+    import re
+    from comicspec.cephalopod import rorschach, _mantle
+    from comicspec.geometry import inside
+    body = re.search(r'd="(M[^"]+)Z"', _mantle(species, yaw, "#D66A4E", INK)[1])[1]   # the outline as drawn
+    outline = [(float(a), float(b)) for a, b in re.findall(r'(-?[\d.]+) (-?[\d.]+)', body)]
+    for seed in range(1, 9):
+        assert all(inside(pt, outline) for b in _blots(rorschach(species, yaw, "#D66A4E", seed, .3)) for pt in b)
+
+
+def test_a_rorschach_pattern_re_forms_with_the_seed_and_is_faint():
+    from comicspec.cephalopod import cephalopod
+    one, two = cephalopod(pattern="rorschach", seed=1), cephalopod(pattern="rorschach", seed=2)
+    assert _blots(one) and _blots(one) != _blots(two) and _blots(one) == _blots(cephalopod(pattern="rorschach", seed=1))
+    assert '<g opacity="0.3">' in one and '<g opacity="0.5">' in cephalopod(pattern="rorschach", pattern_opacity=.5)
+    assert _blots(cephalopod()) == []
+
+
+@pytest.mark.parametrize("bad", ["checks", True, 1, float("nan")])
+def test_a_cephalopod_refuses_a_pattern_it_doesnt_draw(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="pattern must be one of rorschach, or left out"):
+        cephalopod(pattern=bad)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, ".3", 0, 1.5])
+def test_a_cephalopod_refuses_a_pattern_opacity_out_of_range(bad):
+    from comicspec.cephalopod import cephalopod
+    with pytest.raises(ValueError, match="pattern_opacity must be a number above 0 and at most 1"):
+        cephalopod(pattern="rorschach", pattern_opacity=bad)
+
+
+def test_rorschach_blots_take_their_colours_from_the_list_in_mirrored_pairs():
+    import re
+    from comicspec.cephalopod import rorschach
+    from comicspec.geometry import shade
+    palette = ["#E24A32", "#3C6FB0", "#F4D84A"]
+    fills = re.findall(r'fill="(#[0-9A-Fa-f]+)"', rorschach("octopus", 0, "#D66A4E", 7, .9, palette))
+    assert set(fills) <= set(palette) and len(set(fills)) > 1
+    assert fills[::2] == fills[1::2]   # each blot and its mirror image share a colour
+    assert set(re.findall(r'fill="(#[0-9A-Fa-f]+)"', rorschach("octopus", 0, "#D66A4E", 7, .9))) == {shade("#D66A4E", .6)}
+    # the same seed lays out the same blots, whatever their colours
+    assert _blots(rorschach("octopus", 0, "#D66A4E", 7, .9, palette)) == _blots(rorschach("octopus", 0, "#D66A4E", 7, .9))
+
+
+@pytest.mark.parametrize("bad", [[], None, "#E24A32", ["red"], ["#E24A32", 1], [float("nan")], True])
+def test_a_cephalopod_refuses_pattern_colours_that_arent_hex(bad):
+    from comicspec.cephalopod import cephalopod
+    if bad is None:
+        assert cephalopod(pattern="rorschach", pattern_colours=None)   # null leaves the blots a shade of the skin
+        return
+    with pytest.raises(ValueError, match="pattern_colours must be a list of hex colours"):
+        cephalopod(pattern="rorschach", pattern_colours=bad)
+
+
 @pytest.mark.parametrize("key, value", [("mood", "happy"), ("moods", {"smug": {"eyes": "half"}})])
 def test_an_ai_refuses_moods(key, value):
     with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):
@@ -4439,3 +4648,175 @@ def test_an_inset_must_be_a_mapping():
     spec["panels"][0]["inset"] = "top-right"
     with pytest.raises(ValueError, match="^panel 1: inset must be a mapping"):
         to_svg(spec)
+
+
+# The collage: a pop-art street collage generated from a seed.
+
+def _marks(svg):
+    """Every drawn mark of an SVG fragment as (kind, element)."""
+    root = ET.fromstring(f"<svg>{svg}</svg>")
+    return [(e.tag, e) for e in root.iter() if e.tag in ("path", "circle", "ellipse", "rect")]
+
+
+@pytest.mark.parametrize("seed", [1, 2, 9])
+@pytest.mark.parametrize("s", [1, .3])
+def test_a_collage_keeps_every_mark_inside_its_box(seed, s):
+    import random
+    from comicspec.collage import _collage, PALETTE
+    box = (100, 50, 260, 250)
+    for tag, e in _marks(_collage(box, random.Random(seed), PALETTE, "#E9DFC9", True, s)):
+        if tag == "circle":
+            cx, cy, r = (float(e.get(k)) for k in ("cx", "cy", "r"))
+            assert box[0] - .05 <= cx - r and cx + r <= box[2] + .05 and box[1] - .05 <= cy - r and cy + r <= box[3] + .05
+        elif tag == "rect":
+            assert (float(e.get("x")), float(e.get("y"))) == box[:2]
+        else:
+            pad = float(e.get("stroke-width", 0))/2 if e.get("stroke") != "none" else 0
+            nums = [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))]
+            for x, y in zip(nums[::2], nums[1::2]):
+                assert box[0] - .05 <= x - pad and x + pad <= box[2] + .05 and box[1] - .05 <= y - pad and y + pad <= box[3] + .05
+
+
+def test_a_collage_is_laid_out_by_its_seed_in_its_palette():
+    from comicspec.collage import collage
+    assert collage(seed=1) == collage(seed=1) != collage(seed=2)
+    palette = ["#112233", "#445566"]
+    fills = set(re.findall(r'fill="(#[0-9A-Fa-f]{6})"', collage(seed=3, palette=palette, base="#FFFFFF")))
+    assert fills == {"#112233", "#445566", "#FFFFFF"}   # the letters are strokes in ink, never a fill
+    assert "#1E1A16" in collage(seed=3) and "#1E1A16" not in collage(seed=3, letters=False)
+
+
+def test_a_collage_is_a_background_a_spec_can_name():
+    from comicspec.scenes import BACKGROUNDS
+    from comicspec.collage import collage
+    assert BACKGROUNDS["collage"] is collage
+
+
+@pytest.mark.parametrize("key, bad, says", [
+    ("seed", float("nan"), "seed must be a whole number"), ("seed", float("inf"), "seed must be a whole number"),
+    ("seed", True, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
+    ("seed", "1", "seed must be a whole number"), ("seed", 1.5, "seed must be a whole number"),
+    ("palette", [], "palette must be a list of hex colours"), ("palette", "#E24A32", "palette must be a list of hex colours"),
+    ("palette", ["red"], "palette must be a list of hex colours"), ("palette", [float("nan")], "palette must be a list of hex colours"),
+    ("palette", True, "palette must be a list of hex colours"),
+    ("base", None, "base must be a hex colour"), ("base", "beige", "base must be a hex colour"),
+    ("base", float("inf"), "base must be a hex colour"), ("base", True, "base must be a hex colour"),
+    ("letters", None, "letters must be true or false"), ("letters", 1, "letters must be true or false"),
+    ("letters", "yes", "letters must be true or false"), ("letters", float("nan"), "letters must be true or false"),
+])
+def test_a_collage_refuses_a_value_it_cannot_use(key, bad, says):
+    from comicspec.collage import collage
+    with pytest.raises(ValueError, match=f"collage: {says}"):
+        collage(**{key: bad})
+
+
+def _mark_points(tag, e):
+    """The (x, y) points a mark puts down: an ellipse's extremes, a circle's centre, a rect's corner, a path's
+    numbers."""
+    if tag == "ellipse":
+        cx, cy, rx, ry = (float(e.get(k)) for k in ("cx", "cy", "rx", "ry"))
+        return [(cx - rx, cy - ry), (cx + rx, cy + ry)]
+    nums = ([float(e.get(k)) for k in ("cx", "cy")] if tag == "circle" else
+            [float(e.get(k)) for k in ("x", "y")] if tag == "rect" else [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))])
+    return list(zip(nums[::2], nums[1::2]))
+
+
+def test_a_framed_print_holds_a_collage_and_a_sitter_inside_its_frame():
+    from comicspec.collage import framed, HAIR, RIM, LENS
+    from comicspec.scenes import PROPS
+    assert PROPS["framed"] is framed
+    svg = framed(x=300, y=200, w=150, h=200, seed=4)
+    assert all(c in svg for c in (HAIR, RIM, LENS))         # the sitter's hair and gold-rimmed aviators
+    assert not any(c in framed(x=300, y=200, w=150, h=200, seed=4, sitter=False) for c in (HAIR, RIM, LENS))
+    assert framed(seed=4) != framed(seed=5)
+    for tag, e in _marks(svg):                              # nothing hangs outside the frame
+        assert not re.search(r"[a-z]", e.get("d") or ""), "relative path commands hold offsets, not points"
+        for x, y in _mark_points(tag, e):
+            assert 225 - .05 <= x <= 375 + .05 and 100 - .05 <= y <= 300 + .05
+
+
+def _wave_points(path):
+    """The control and end points of a wave's Q commands, in order."""
+    nums = [float(v) for v in re.findall(r'-?[\d.]+', path)]
+    return list(zip(nums[::2], nums[1::2]))
+
+
+def test_a_wave_runs_from_a_to_b_in_n_half_waves_that_alternate_sides():
+    from comicspec.geometry import wave
+    path = wave((0, 0), (0, 100), 4, 5)
+    assert path.count("Q") == 4
+    pts = _wave_points(path)
+    ends, controls = pts[1::2], pts[0::2]
+    assert ends == [(0, 25), (0, 50), (0, 75), (0, 100)]          # it ends at b, in even steps
+    assert [x for x, _ in controls] == [-10, 10, -10, 10]          # bulging amp (control 2 amp out), side to side
+    assert [y for _, y in controls] == [12.5, 37.5, 62.5, 87.5]
+    assert [x for x, _ in _wave_points(wave((0, 0), (0, 100), 4, -5))[0::2]] == [10, -10, 10, -10]
+
+
+def test_a_flat_wave_is_a_straight_line():
+    from comicspec.geometry import wave
+    pts = _wave_points(wave((10, 20), (110, 70), 3, 0))
+    assert all(abs((y - 20) - (x - 10)/2) < .06 for x, y in pts)   # every point on the line from a to b
+
+
+def test_a_fringe_is_cut_straight_across_with_strands_rising_from_the_cut():
+    from comicspec.geometry import fringe
+    shape, strands = fringe((0, 30), (50, 0), (100, 30), 4)
+    assert shape.startswith("M0.0 30.0") and shape.endswith("100.0 30.0Z")   # closed by the straight cut
+    assert "Q0.0 0.0 50.0 0.0" in shape and "Q100.0 0.0" in shape             # the hairline rises to the apex
+    lines = re.findall(r"M(-?[\d.]+) (-?[\d.]+) L(-?[\d.]+) (-?[\d.]+)", strands)
+    assert [float(x) for x, *_ in lines] == [20, 40, 60, 80]                 # evenly spaced along the cut
+    assert all(float(y0) == 30 and float(x1) == float(x0) and float(y1) == 30 - .45*30 for x0, y0, x1, y1 in lines)
+    assert fringe((0, 30), (50, 0), (100, 30), 0)[1] == ""
+
+
+def test_a_framed_sitter_has_wavy_hair_and_a_straight_fringe():
+    from comicspec.collage import _sitter, HAIR
+    hair = [e.get("d") for tag, e in _marks(_sitter((0, 0, 100, 110))) if e.get("fill") == HAIR]
+    assert len(hair) == 4
+    assert sum(d.count("Q") >= 7 for d in hair) == 3                       # back and both front locks ripple
+    cut = [d for d in hair if d.count("Q") == 2]                            # the fringe: a hairline, then the cut
+    assert len(cut) == 1 and re.match(r"M[\d.]+ ([\d.]+) .* [\d.]+ \1Z$", cut[0])   # level across
+
+
+def test_a_framed_sitter_without_glasses_shows_her_eyes():
+    from comicspec.collage import framed, HAIR, LENS, GLINT
+    bare = framed(x=300, y=200, w=150, h=200, seed=4, glasses=False)
+    assert HAIR in bare and LENS not in bare and GLINT not in bare
+    assert bare.count('fill="#6B4A2E"') == 2                # two irises, a cartoon figure's
+    assert 'fill="#6B4A2E"' not in framed(x=300, y=200, w=150, h=200, seed=4)
+    assert framed(seed=4, glasses=False, iris="#3A2418").count('fill="#3A2418"') == 2
+    assert framed(seed=4, glasses=False, sitter=False) == framed(seed=4, sitter=False)
+
+
+@pytest.mark.parametrize("glasses", [True, False])
+def test_the_framed_sitter_stays_inside_the_print(glasses):
+    from comicspec.collage import _sitter
+    box = (244.5, 134, 354, 250)                            # the print's box in a 150 by 200 frame at (300, 200)
+    for tag, e in _marks(_sitter(box, glasses)):
+        assert not re.search(r"[a-z]", e.get("d") or "")
+        for x, y in _mark_points(tag, e):
+            assert box[0] - .05 <= x <= box[2] + .05 and box[1] - .05 <= y <= box[3] + .05, (tag, x, y)
+
+
+@pytest.mark.parametrize("key, bad, says", [
+    ("x", float("nan"), "x must be a number"), ("y", float("inf"), "y must be a number"), ("x", True, "x must be a number"),
+    ("y", None, "y must be a number"), ("x", "10", "x must be a number"),
+    ("w", 0, "w must be a number from 1 to 10000"), ("h", -5, "h must be a number from 1 to 10000"),
+    ("w", float("nan"), "w must be a number from 1 to 10000"), ("w", 1e-200, "w must be a number from 1 to 10000"),
+    ("h", 1e300, "h must be a number from 1 to 10000"), ("x", 1e300, "x must be a number from -10000 to 10000"),
+    ("y", -1e6, "y must be a number from -10000 to 10000"),
+    ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
+    ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
+    ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),
+    ("glasses", None, "glasses must be true or false"), ("glasses", "no", "glasses must be true or false"),
+    ("glasses", 1, "glasses must be true or false"), ("glasses", float("nan"), "glasses must be true or false"),
+    ("glasses", float("inf"), "glasses must be true or false"),
+    ("iris", None, "iris must be a hex colour"), ("iris", "brown", "iris must be a hex colour"),
+    ("iris", 3, "iris must be a hex colour"), ("iris", True, "iris must be a hex colour"),
+    ("iris", float("nan"), "iris must be a hex colour"),
+])
+def test_a_framed_print_refuses_a_value_it_cannot_use(key, bad, says):
+    from comicspec.collage import framed
+    with pytest.raises(ValueError, match=f"framed: {says}"):
+        framed(**{key: bad})

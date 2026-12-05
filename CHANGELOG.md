@@ -4,6 +4,23 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `awnings: false` on the `market` background and `awning: false` on a `stall` leave the awnings off.
+- A `hook` prop: a rail with one S-hook, to hang a cephalopod or anything else from.
+- `glasses: aviator` draws dark aviator lenses on a person or a cephalopod.
+- A `collage` background: a pop-art street collage of torn colour blocks, drips and scrawled letters, laid out by `seed`.
+- A `framed` prop: a framed pop-art remix of a Renaissance portrait for a wall, its sitter in aviators with a cigar over a collage, or with `glasses: false` looking out with a figure's eyes.
+- `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
+- `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
+- Autorretrato con gafas, a twelfth example strip.
+
+### Changed
+
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in.
+- The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
+- `glasses` takes only `true`, `false` or `aviator`; any other value, `null` and `0` included, is now an error.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added

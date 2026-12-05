@@ -4,13 +4,15 @@ tequeños, the queue-number display, a ticket and a hanging clock. Scene space i
 import html as _html
 import math
 import random
-import re
 lazy from collections.abc import Callable, Mapping, Sequence
 
-from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
+from .geometry import HEX, INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
 from . import segments
 from .segments import WATCH_FONT
+
+# a stall board's name: painted in a quiet serif and a softer ink, so the boards sit back behind the lettering
+BOARD_INK = mix(INK, "#F4F1EC", .3)
 
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
@@ -28,7 +30,6 @@ PRODUCE: frozendict[str, tuple[str, str, float, str]] = frozendict({
 STALL_SIGNS = ("FRUTAS", "VERDURAS", "CARNICERÍA", "PESCADERÍA", "PANADERÍA", "CHARCUTERÍA", "ULTRAMARINOS")
 AWNINGS = ("#C0453A", "#3C8A5A", "#3C6FB0", "#E0A23A", "#7A3E8C", "#2E7F8A")
 NAME_FITS = 14             # characters a back-row stall's name board holds
-HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 CROWD = ("#6B5A8E", "#8A5A4A", "#4A6E8A", "#7E8A4A", "#9A6A7E", "#5A7A6E", "#A8784A", "#5E5E6E")
 
 
@@ -113,16 +114,18 @@ def _floor_line(x: float, far: float) -> str:
 
 
 def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "#B9AE98", lamps: bool = True,
-           signs: str | float | Sequence[str] = STALL_SIGNS) -> Markup:
+           signs: str | float | Sequence[str] = STALL_SIGNS, awnings: bool = True) -> Markup:
     """A covered food market, busy: an iron-and-glass roof, a row of stalls at the back under striped awnings,
     their name boards from `signs` in turn, and `crowd` shoppers between them and the reader, placed by `seed`.
-    `crowd: 0` empties the hall; `signs: []` leaves the boards off. `wall` and `floor` are hex colours, since the
-    shoppers are faded towards the wall's."""
+    `crowd: 0` empties the hall; `signs: []` leaves the boards off; `awnings: false` the stalls' awnings. `wall`
+    and `floor` are hex colours, since the shoppers are faded towards the wall's."""
     if not isinstance(crowd, int) or isinstance(crowd, bool) or not 0 <= crowd <= 40:
         raise ValueError(f"market: crowd must be a whole number from 0 to 40, not {crowd!r}")
     for key, colour in (("wall", wall), ("floor", floor)):
         if not isinstance(colour, str) or not HEX.fullmatch(colour):
             raise ValueError(f"market: {key} must be a hex colour such as #EFE4CC, not {colour!r}")
+    if not isinstance(awnings, bool):
+        raise ValueError(f"market: awnings must be true or false, not {awnings!r}")
     if signs is None or isinstance(signs, Mapping):
         raise ValueError(f"market: signs must be a name or a list of names, not {signs!r}")
     names = [str(n) for n in ([signs] if isinstance(signs, (str, int, float)) else signs)]
@@ -156,15 +159,15 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
                  + "".join(E("circle", cx=f(x + 8 + 9*k), cy=281, r=4.2,
                              fill=rng.choice(("#E24A32", "#F29A2E", "#8CC152", "#F4D84A")), stroke=INK,
                              stroke_width=.8) for k in range(16))
-                 + E("rect", x=x - 6, y=168, width=162, height=12, fill=awn, stroke=INK, stroke_width=1.6)
-                 + _scallops(x - 6, x + 156, 196, (awn, "#F4F1EC"), 9, 8))
+                 + (E("rect", x=x - 6, y=168, width=162, height=12, fill=awn, stroke=INK, stroke_width=1.6)
+                    + _scallops(x - 6, x + 156, 196, (awn, "#F4F1EC"), 9, 8) if awnings else ""))
         if name:
             bw = max(80, 24 + 8.5*len(name))   # 14 characters fill the stall's width
             s.append(E("rect", x=f(x + 75 - bw/2), y=138, width=f(bw), height=24, rx=3, fill="#F4F1EC", stroke=INK,
                        stroke_width=1.6)
                      + P(f"M{f(x + 75 - bw/2 + 20)} 138 V128 M{f(x + 75 + bw/2 - 20)} 138 V128", sw=1.2)
-                     + E("text", _html.escape(name), x=x + 75, y=156, fill=INK, font_size=13, text_anchor="middle",
-                         font_family="Bangers, Kalam, cursive", letter_spacing="1"))
+                     + E("text", _html.escape(name), x=x + 75, y=155, fill=BOARD_INK, font_size=11, font_weight=600,
+                         text_anchor="middle", font_family="Fraunces, serif", letter_spacing=".08em"))
     # the floor, tiled towards the reader
     s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=GROUND + 300 - BACK, fill=floor)
              + "".join(P(_floor_line(x, GROUND + 120), stroke=mix(floor, INK, .18), sw=1)
@@ -181,21 +184,26 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
 
 
 # ---------------- props ----------------
-def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str = "#3C8A5A", sign: str | None = None,
+def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str | bool = "#3C8A5A", sign: str | None = None,
           color: str = "#9A7A52", roof: float = 60) -> Markup:
     """A market stall seen from the front: a counter at `top` with a striped awning above at `roof` and, if given,
-    its name on a board over the awning. Put produce or meat on the counter with props drawn after it."""
+    its name on a board over the awning. `awning: false` leaves the awning and its posts off. Put produce or meat on
+    the counter with props drawn after it."""
+    if awning is not False and not isinstance(awning, str):
+        raise ValueError(f"stall: awning must be a colour or false, not {awning!r}")
     front = (E("rect", x=f(x1), y=f(top + 10), width=f(x2 - x1), height=f(GROUND - top - 10), fill=color, stroke=INK,
                stroke_width=2.2)
              + E("rect", x=f(x1 - 8), y=f(top), width=f(x2 - x1 + 16), height=10, fill=mix(color, "#fff", .25),
                  stroke=INK, stroke_width=2.2)
              + "".join(P(f"M{f(x)} {f(top + 12)} V{GROUND - 2}", stroke=mix(color, INK, .25), sw=1.2)
                        for x in range(int(x1) + 30, int(x2), 30)))
-    posts = P(f"M{f(x1 + 4)} {f(top)} V{f(roof)} M{f(x2 - 4)} {f(top)} V{f(roof)}", stroke="#5A4630", sw=4)
-    n = max(3, round((x2 - x1 + 24)/34))
-    shade = (E("rect", x=f(x1 - 12), y=f(roof - 14), width=f(x2 - x1 + 24), height=14, fill=awning, stroke=INK,
-               stroke_width=2)
-             + _scallops(x1 - 12, x2 + 12, roof + 14, (awning, "#F4F1EC"), n, 10))
+    posts = shade = ""
+    if awning is not False:
+        posts = P(f"M{f(x1 + 4)} {f(top)} V{f(roof)} M{f(x2 - 4)} {f(top)} V{f(roof)}", stroke="#5A4630", sw=4)
+        n = max(3, round((x2 - x1 + 24)/34))
+        shade = (E("rect", x=f(x1 - 12), y=f(roof - 14), width=f(x2 - x1 + 24), height=14, fill=awning, stroke=INK,
+                   stroke_width=2)
+                 + _scallops(x1 - 12, x2 + 12, roof + 14, (awning, "#F4F1EC"), n, 10))
     board = ""
     if sign is not None and str(sign):
         sign = str(sign)
@@ -294,6 +302,22 @@ def hams(x1: float = 330, x2: float = 610, y: float = 80, n: int = 4) -> Markup:
     return "".join(out)
 
 
+def hook(x1: float = 330, x2: float = 610, y: float = 80, drop: float = 18) -> Markup:
+    """A rail at `y` from x1 to x2, as the hams hang from, with one S-hook at its middle reaching `drop` below it:
+    hang a cephalopod or anything else from the bottom of its lower curl, at ((x1 + x2)/2, y + drop)."""
+    for key, v in (("x1", x1), ("x2", x2), ("y", y), ("drop", drop)):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise ValueError(f"hook: {key} must be a number, not {v!r}")
+    if not x1 < x2:
+        raise ValueError(f"hook: x2 must be right of x1, not {x2!r} against {x1!r}")
+    if not 0 < drop <= 100:
+        raise ValueError(f"hook: drop must be above 0 and at most 100, not {drop!r}")
+    cx, r = (x1 + x2)/2, min(5, drop/4)
+    return (P(f"M{f(x1)} {f(y)} H{f(x2)}", stroke="#5A4630", sw=4)
+            + P(f"M{f(cx - r)} {f(y - r)} a{f(r)} {f(r)} 0 1 1 0 {f(2*r)} V{f(y + drop - r)} a{f(r)} {f(r)} 0 1 1 {f(2*r)} 0",
+                stroke="#6E6E6E", sw=2.2))
+
+
 def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1, sauce: bool = True) -> Markup:
     """A plate of tequeños standing on `y` (a counter's top), centred on `x`: `n` golden sticks of pastry wound round
     white cheese, piled in rows with the cheese showing at their ends, and a pot of sauce beside them, drawn `s`
@@ -370,5 +394,5 @@ def clock(x: float = 160, y: float = 120, hour: float = 4, minute: float = 0, r:
             + E("circle", cx=f(x), cy=f(y), r=1.8, fill=INK))
 
 
-MARKET_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(stall=stall, produce=produce, meat=meat, hams=hams, tequenos=tequenos, turno=turno,
+MARKET_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(stall=stall, produce=produce, meat=meat, hams=hams, hook=hook, tequenos=tequenos, turno=turno,
                           ticket=ticket, clock=clock)

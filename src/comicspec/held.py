@@ -89,6 +89,29 @@ def rollup(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = T
             + (_smoke(tx, ty, d) if rise else ""))
 
 
+TEQUENO_TIP = (24, -8)   # the cheese end, from the hand facing right
+
+
+def _tequeno_steam(tx: float, ty: float, d: int) -> Markup:
+    """Two wisps of steam off a hot tequeño's cheese end, as a cigarette's smoke rises off its ember."""
+    return "".join(P(f"M{f(tx + dx)} {f(ty - 5)} q{f(-3*d)} -5 0 {f(-h/2)} q{f(3*d)} -5 0 {f(-h/2)}", stroke=STEAM,
+                     sw=1.3, opacity=".75") for dx, h in ((-2, 18), (3, 13)))
+
+
+def tequeno(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = True) -> Markup:
+    """A tequeño held as a cigar is: a golden stick of pastry wound round cheese, pointing the way the figure
+    faces, tilted up a little, the cheese showing at its end and steam rising off it."""
+    x1, y1, x2, y2 = x + 1*d, y, x + 22*d, y - 7
+    stick = f"M{f(x1)} {f(y1)} L{f(x2)} {f(y2)}"
+    wraps = "".join(P(f"M{f(x1 + (x2 - x1)*t - 2*d)} {f(y1 + (y2 - y1)*t - 3.6)} l{f(3*d)} 7", stroke="#B0702A", sw=1)
+                    for t in (.25, .45, .65, .85))
+    tx, ty = x + TEQUENO_TIP[0]*d, y + TEQUENO_TIP[1]
+    return (P(stick, stroke=lc, sw=9.4) + P(stick, stroke="#E3A84A", sw=7) + wraps
+            + E("ellipse", cx=f(tx - 1.2*d), cy=f(ty + .4), rx=1.8, ry=3.4, fill="#FBF6E8", stroke=lc, stroke_width=.8,
+                transform=f"rotate({f(-18*d)} {f(tx - 1.2*d)} {f(ty + .4)})")
+            + (_tequeno_steam(tx, ty, d) if rise else ""))
+
+
 def phone(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Upright in the hand, screen lit; `mark` shows an AI's mark on it."""
     out = (E("rect", x=f(x-5), y=f(y-19), width=10, height=17, rx=2, fill="#22262C", stroke=lc, stroke_width=1.4)
@@ -187,7 +210,7 @@ def worn_backpack(chest: float, sY: float, cY: float, sw_: float, ww: float, lc:
     return bag, straps
 
 
-HELD: frozendict[str, Callable[..., Markup]] = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+HELD: frozendict[str, Callable[..., Markup]] = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, tequeno=tequeno, phone=phone, keyboard=keyboard,
                                                      laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
                                                      backpack=backpack)
 WORN = frozendict(backpack=worn_backpack)
@@ -259,7 +282,8 @@ SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from i
 RISES = frozendict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
                    coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
                    cigarette=(CIGARETTE_TIP, _smoke),
-                   rollup=(ROLLUP_TIP, _smoke))
+                   rollup=(ROLLUP_TIP, _smoke),
+                   tequeno=(TEQUENO_TIP, _tequeno_steam))
 
 
 def spill(kind: str, x: float, y: float, deg: float, d: int, lc: str) -> Markup:
