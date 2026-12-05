@@ -121,7 +121,7 @@ def collage(seed: int = 1, palette: list[str] | None = None, base: str = "#E9DFC
 def _number(name: str, key: str, v: object, lo: float, hi: float) -> float:
     """A number from lo to hi. The range keeps the print's box wide enough to scale its collage by: a huge x
     loses the box's width to rounding, and a tiny w leaves it none."""
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not lo <= v <= hi:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:   # refuses nan and inf too
         raise ValueError(f"{name}: {key} must be a number from {lo:g} to {hi:g}, not {v!r}")
     return float(v)
 

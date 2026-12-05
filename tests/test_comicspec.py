@@ -3688,6 +3688,62 @@ def test_a_cephalopod_takes_no_pitch():
         to_svg(spec)
 
 
+# --- the chair ---
+
+
+def _chair_rects(svg):   # the backrest and the seat, in the order drawn
+    return [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("rect") if e.get("rx")]
+
+
+def test_a_chair_is_a_prop_with_its_seat_and_backrest_where_asked():
+    from comicspec.scenes import PROPS, chair
+    assert PROPS["chair"] is chair
+    back, seat = _chair_rects(chair(x=200, seat=340, back=230, color="#B0453A"))
+    assert float(seat.get("y")) == 340 and float(seat.get("x")) + float(seat.get("width"))/2 == 200
+    assert float(back.get("y")) == 230 and float(back.get("y")) + float(back.get("height")) == 340 - 18
+    assert seat.get("fill") == back.get("fill") == "#B0453A"
+
+
+def test_a_chair_keeps_its_backrest_behind_the_way_it_faces():
+    from comicspec.scenes import chair
+    right, left = (float(_chair_rects(chair(x=200, facing=w))[0].get("x")) + 7 for w in ("right", "left"))
+    assert right == 170 and left == 230
+
+
+def test_a_chair_draws_in_a_spec():
+    spec = {"page": {"tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 300, 1], "background": "plain", "under": [{"type": "chair", "x": 300}]}]}
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("key", ["x", "seat", "back"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, None, "300", 10**400])
+def test_a_chair_takes_only_finite_numbers(key, value):
+    from comicspec.scenes import chair
+    with pytest.raises(ValueError, match=f"chair: {key} must be a number from"):
+        chair(**{key: value})
+
+
+def test_a_chair_stands_on_the_floor_with_its_back_above_its_seat():
+    from comicspec.scenes import chair
+    chair(seat=385, back=355)
+    with pytest.raises(ValueError, match="chair: seat must be a number from -10000 to 385"):
+        chair(seat=386)
+    with pytest.raises(ValueError, match=r"chair: back must be at least 30 above the seat \(seat 345\), not 316"):
+        chair(seat=345, back=316)
+
+
+@pytest.mark.parametrize("kw, msg", [({"facing": "up"}, "facing must be right or left, not 'up'"),
+                                     ({"facing": None}, "facing must be right or left, not None"),
+                                     ({"color": "grey"}, "color must be a hex colour"),
+                                     ({"color": None}, "color must be a hex colour"),
+                                     ({"color": True}, "color must be a hex colour")])
+def test_a_chair_refuses_a_facing_or_colour_it_cannot_draw(kw, msg):
+    from comicspec.scenes import chair
+    with pytest.raises(ValueError, match=f"chair: {msg}"):
+        chair(**kw)
+
+
 # --- voice defaults and the language lint ---
 
 from comicspec import language  # noqa: E402
@@ -5117,7 +5173,7 @@ def test_the_framed_sitter_stays_inside_the_print(glasses):
     ("w", 0, "w must be a number from 1 to 10000"), ("h", -5, "h must be a number from 1 to 10000"),
     ("w", float("nan"), "w must be a number from 1 to 10000"), ("w", 1e-200, "w must be a number from 1 to 10000"),
     ("h", 1e300, "h must be a number from 1 to 10000"), ("x", 1e300, "x must be a number from -10000 to 10000"),
-    ("y", -1e6, "y must be a number from -10000 to 10000"),
+    ("y", -1e6, "y must be a number from -10000 to 10000"), ("w", 10**400, "w must be a number from 1 to 10000"),
     ("seed", 1.5, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
     ("frame", "oak", "frame must be a hex colour"), ("mount", None, "mount must be a hex colour"),
     ("sitter", None, "sitter must be true or false"), ("sitter", "yes", "sitter must be true or false"),

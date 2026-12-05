@@ -21,6 +21,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A person as a screen close-up's `who`: their head beside their lines, and an AI's lines on the asking side.
 - `pitch` on a person: look down or up, the face's features and hairline moving with it; a mood may set it.
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
+- A `chair` prop: an office chair seen side on, its backrest showing above a desk.
 - Autorretrato con gafas, a twelfth example strip.
 
 ### Changed

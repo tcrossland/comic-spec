@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 5 of 6
+**Status:** in progress — Stage 6 of 6
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
@@ -48,11 +48,11 @@ answering side, head pitch, and a `chair` prop.
   ears move with it; `mouth()` and `head_outline` follow; moods may set it
 - Acceptance: pitch -30, 0 and 30 at four yaws rendered and looked at; tails still reach the mouth.
 
-## Stage 5 — `chair` prop   [current]
-- [ ] An office chair, side or three-quarter, its back showing above a desk
+## Stage 5 — `chair` prop   [done]
+- [x] An office chair, side or three-quarter, its back showing above a desk
 - Acceptance: rendered behind a desk with a lowered figure and looked at.
 
-## Stage 6 — the strip   [not started]
+## Stage 6 — the strip   [current]
 - [ ] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 41`, panel 3 Tom pitched
   down, panel 4 `who: tom` with the 429 banner at `meter: 100`
 - [ ] Title, subtitle, alt, reference comments; examples; README; roadmap item removed; backlog items deleted
@@ -72,6 +72,10 @@ answering side, head pitch, and a `chair` prop.
   The ears move half as far, the hairline and bangs move down with the face, and the cap's outline shortens to
   a raised hairline. A nodding face's eyes and brows are clipped to the head's outline (`hd<hash>`), since
   looking up at three-quarters carries the far brow past the narrowing head.
+- 2026-12-05, Stage 5 — The chair is drawn side on only, with `x`, `seat`, `back`, `facing` and `color` in place of
+  the planned `y`, `h` and `yaw`: it stands on the floor, and a three-quarter view would need the hip rotation
+  this plan leaves out. A 10**400 probe found `collage._number` overflowing in `math.isfinite`; it now checks the
+  range alone, which refuses nan and inf too.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.
