@@ -293,7 +293,7 @@ For a market stall (with the `market` background, or any other):
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
 
-`s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about the point it stands on, with its ink lines kept at their usual width, so the goods read in a medium shot without a close-up.
+`s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml
 background: {type: market, crowd: 24}

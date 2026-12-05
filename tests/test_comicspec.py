@@ -592,6 +592,7 @@ def test_the_market_boards_take_signs_in_turn_from_the_seed():
         assert names == [STALL_SIGNS[(i + seed) % len(STALL_SIGNS)] for i in range(len(names))]
     assert set(_board_names(market(signs="FRUTAS"))) == {"FRUTAS"}
     assert set(_board_names(market(signs=[7]))) == {"7"}
+    assert set(_board_names(market(signs=7))) == {"7"}
     assert _board_names(market(signs=[])) == []
 
 
@@ -607,6 +608,16 @@ def test_the_market_refuses_a_name_too_long_for_its_board():
     from comicspec.market import market
     with pytest.raises(ValueError, match="a stall's name fits 14 characters, and 'PESCADERÍA Y MARISQUERÍA' has 24"):
         market(signs=["FRUTAS", "PESCADERÍA Y MARISQUERÍA"])
+    with pytest.raises(ValueError, match="fits 14 characters, and 'CHARCUTERÍA YAA' has 15"):
+        market(signs=["CHARCUTERÍA YAA"])
+    market(signs=["CHARCUTERÍA YA"])
+
+
+@pytest.mark.parametrize("signs", [None, {"a": 1}])
+def test_the_market_refuses_signs_that_name_nothing(signs):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="market: signs must be a name or a list of names"):
+        market(signs=signs)
 
 
 @pytest.mark.parametrize("key, colour", [("wall", "white"), ("floor", "#12345"), ("wall", "url(#tn)"), ("floor", 7)])
@@ -721,7 +732,10 @@ def test_a_scaled_stall_prop_grows_about_its_anchor_with_even_lines(name):
     from comicspec.scenes import PROPS
     plain, big = PROPS[name](), PROPS[name](s=2)
     assert PROPS[name](s=1) == plain
-    assert big.startswith('<g transform="translate(') and "scale(2.0)" in big
+    x, y = {"produce": (400, 300), "meat": (470, 300), "tequenos": (520, 300)}[name]   # where each stands
+    assert big.startswith(f'<g transform="translate({x}.0 {y}.0) scale(2) translate(-{x}.0 -{y}.0)">')
+    assert PROPS[name](s=1.25).startswith(f'<g transform="translate({x}.0 {y}.0) scale(1.25) ')
+    assert PROPS[name](s=.01).startswith(f'<g transform="translate({x}.0 {y}.0) scale(0.01) ')
     widths = lambda svg: [float(w) for w in re.findall(r'stroke="#1E1A16"[^>]*?stroke-width="([\d.]+)"', svg)]
     assert widths(big) and widths(big) == pytest.approx([w/2 for w in widths(plain)], abs=.01)
 

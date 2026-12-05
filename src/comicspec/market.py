@@ -5,7 +5,7 @@ import html as _html
 import math
 import random
 import re
-lazy from collections.abc import Callable, Sequence
+lazy from collections.abc import Callable, Mapping, Sequence
 
 from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
@@ -111,7 +111,7 @@ def _floor_line(x: float, far: float) -> str:
 
 
 def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "#B9AE98", lamps: bool = True,
-           signs: str | Sequence[str] = STALL_SIGNS) -> Markup:
+           signs: str | float | Sequence[str] = STALL_SIGNS) -> Markup:
     """A covered food market, busy: an iron-and-glass roof, a row of stalls at the back under striped awnings,
     their name boards from `signs` in turn, and `crowd` shoppers between them and the reader, placed by `seed`.
     `crowd: 0` empties the hall; `signs: []` leaves the boards off. `wall` and `floor` are hex colours, since the
@@ -121,7 +121,9 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
     for key, colour in (("wall", wall), ("floor", floor)):
         if not isinstance(colour, str) or not HEX.fullmatch(colour):
             raise ValueError(f"market: {key} must be a hex colour such as #EFE4CC, not {colour!r}")
-    names = [str(n) for n in ([signs] if isinstance(signs, str) else signs)]
+    if signs is None or isinstance(signs, Mapping):
+        raise ValueError(f"market: signs must be a name or a list of names, not {signs!r}")
+    names = [str(n) for n in ([signs] if isinstance(signs, (str, int, float)) else signs)]
     for name in names:
         if len(name) > NAME_FITS:
             raise ValueError(f"market: a stall's name fits {NAME_FITS} characters, and {name!r} has {len(name)}")
@@ -209,7 +211,7 @@ def _scaled(svg: Markup, s: float, x: float, y: float, name: str) -> Markup:
         raise ValueError(f"{name}: s must be a number above 0 and at most 4, not {s!r}")
     if s == 1:
         return svg
-    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)}) translate({f(-x)} {f(-y)})">'
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({s:g}) translate({f(-x)} {f(-y)})">'
                   t'{even_lines(svg, s, {INK})}</g>')
 
 

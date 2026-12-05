@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A newline (`\n`) in a balloon's or caption's text forces a line break.
 - Moods: `mood: angry` sets a figure's face at once, and a cast file adds its own with `moods:`, which its character sheet draws first.
 - `hands`, `handA` and `handB` set a hand's shape: `open`, `point`, `fist`, `hold`, `thumbs-up` or `round`.
-- A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno`, `ticket` and `clock`.
+- A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno`, `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger.
 
 ### Changed
 
