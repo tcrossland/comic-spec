@@ -8,7 +8,7 @@
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
 - [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, second views, prop mutation runs, stage headers, backlog line on ship
 - [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
-- [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth, hanging layer, refusals, wobble, size claims, drinks on arms, turns keyed by hand
+- [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py and hands.py: worn-bag depth, hanging layer, refusals, wobble, size claims, turns by hand, hand-shape masked compare
 - [comicspec language, screen and site checks](comicspec-language-site-checks.md) — Python floor (3.15), ruff, guess false positives, threshold mutants, screen probes, title widths, site build, Pages tags and permissions
 - [comicspec markup and Python checks](comicspec-markup-python-checks.md) — t-string markup escaping and AST template check, whole-repo byte compare, match vs str, frozendict, lazy imports, CLI notes
 - [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers

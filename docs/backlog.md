@@ -13,13 +13,13 @@ active plan's file, and reads "(none — no active plan)" when no plan is live.
 Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work.
 
 ## Now (this plan)
-- [0.7.0: faces, moods, hands and poses](plans/0-7-0.md)
+- [0.7.0: faces, moods, hands, poses and a foundry](plans/0-7-0.md)
 
 ## Next
 
 ### 0.7.0
-- [ ] Hands: replace the circles with a few shapes (open, point, fist, hold, thumbs-up) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read, and Retirada in `docs/roadmap.md` ends on a thumbs-up.
 - [ ] Named poses: a global library (`pose: point`, `shrug`, `arms-crossed`, `facepalm`, `wave`, `hands-on-hips`) that picks the near or far arm from `yaw` — feat — value: H, effort: M — why now: 21 of 88 figure entries for people set both `armA` and `armB` by hand, and the near-arm rule is what failed in Raccord panel 3.
+- [ ] Foundry: a `foundry` background with a pool of molten metal glowing orange, and a `molten` surface prop for a panel's `over:`, so a figure drawn behind it sinks to any depth; no real company's plant or livery — feat — value: M, effort: M — why now: Retirada in `docs/roadmap.md` ends on a hand sinking into molten metal, and no background or prop draws one.
 
 ### 0.8.0
 - [ ] Emanations: an `emit:` key on any figure or AI cast member (`gloom`, `love`, `peace`, then `anger`, `sparkle`, `sleep`, `music`, which takes `tune: sweet` or `sour`) that draws a mood around it: dark wisps rising, floating hearts, soft rays, steam puffs, sparkles, a trail of Zs, notes in clean arcs or crooked and jagged. It follows the figure and scales with it, and may drift under the 5 s animation limit — feat — value: H, effort: M — why now: the only mood drawn around a figure is the `gloom` prop's vertical lines, placed by hand at fixed x positions (Detrás panel 4).
@@ -27,7 +27,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Strip style: a page-level `style:` (`colour`, `manga-bw`, later the `line` styles in per-style renderers below) that sets the palette, screentone, line and lettering font for every background, prop and figure, with a panel or figure able to override it — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush each on Valeria and Ren, and Detrás the same on Ren and Mika, and the strip needed a `mono` flag that only the café has, to match Detrás's black and white.
 
 ### Unscheduled
-- [ ] Foundry: a `foundry` background with a pool of molten metal glowing orange, and a `molten` surface prop for a panel's `over:`, so a figure drawn behind it sinks to any depth; no real company's plant or livery — feat — value: M, effort: M — why now: Retirada in `docs/roadmap.md` ends on a hand sinking into molten metal, and no background or prop draws one.
 - [ ] Lettering fonts in one table: give each lettering font (`lettering.LETTERING` and `lettering.CHAT`) its Google Fonts fragment, so `spec.fonts_css` adds whichever extra fonts a page uses — debt — value: M, effort: L — why now: Comic Neue and Atkinson Hyperlegible Next are each named in both `lettering.py` and `spec.py`.
 - [ ] Car, bicycle and street: a generic car seen side-on, with a side window that shows what's inside (a bicycle under a blanket, or the blanket alone) and can be drawn broken, a bicycle, and a `street` background with `night:` as `bedroom` has it; no maker's badge and no real model's profile — feat — value: M, effort: M — why now: La bici in `docs/roadmap.md` needs a car whose window is broken in the morning and whose blanket covers nothing, and no vehicle can be drawn; the only wheels are the `suitcase` prop's.
 - [ ] Marine conservation props: first, for fish farms, a ring of net pens with a walkway and feed barge, which La granja in `docs/roadmap.md` waits on; then, for overfishing, a trawler hauling a net full of fish with bycatch in it; for ocean warming, a sea thermometer, with the shimmer of heat as a `heat` value for weather below; all generic, with no company's livery, and usable over `port`, `beach` and the reef — feat — value: M, effort: M — why now: the marine background below covers only bleaching and litter, so a strip about overfishing, fish farms or warming seas has nothing to show them with.

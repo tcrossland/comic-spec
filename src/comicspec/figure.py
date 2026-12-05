@@ -17,6 +17,7 @@ lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
+from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
 R = 24  # head radius
 
@@ -25,7 +26,8 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
                                        blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
-                                       bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None)
+                                       bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None,
+                                       hands=None, handA=None, handB=None)
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
 SHAPE_KEYS = ("bust", "waist", "hips", "shoulders", "seat")
@@ -373,14 +375,13 @@ def head(p: Params) -> tuple[Markup, Markup]:
         out.append(P(f"M{f(sx)} {f(-R*.5)} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4))
     return "".join(out_back), "".join(out)
 
-def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str, end: str | None = None,
-         endcol: str | None = None) -> tuple[Markup, Point]:
+def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str) -> tuple[Markup, Point]:
+    """A two-bone limb from `a`, an outline with a fill over it, and where it ends: the hand or the foot."""
     x0, y0 = a
     x1, y1 = x0 + L1*sn(A1), y0 + L1*cs(A1)
     x2, y2 = x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2)
     d = f"M{f(x0)} {f(y0)} L{f(x1)} {f(y1)} L{f(x2)} {f(y2)}"
     s = P(d, stroke=lc, sw=w+3.6) + P(d, stroke=col, sw=w)
-    if end == "hand": s += E("circle", cx=f(x2), cy=f(y2), r=5.5, fill=endcol, stroke=lc, stroke_width=1.6)
     return s, (x2, y2)
 
 def reach(sh: Point, target: Point, L1: float = 34, L2: float = 32, out: int = -1) -> tuple[float, float]:
@@ -564,8 +565,14 @@ def checked[T: Params](p: T) -> T:
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
-    expression_checked(p)
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
+    for key in HAND_KEYS:
+        if (v := p.get(key)) is not None and (not isinstance(v, str) or v not in HAND_SHAPES):
+            raise ValueError(f"{key}: no {v!r}; use one of {', '.join(HAND_SHAPES)}")
+    for w in ("A", "B"):   # `hands` may still set the hand that isn't in a pocket
+        if p.get("hand" + w) is not None and w in pocketed:
+            raise ValueError(f"hand{w}: hand {w} is in a pocket, so it has no shape")
+    expression_checked(p)
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):
             raise ValueError(f"hold: the {obj} is in hand {hand}, but hand {p['pocket']} is in a pocket")
@@ -643,7 +650,13 @@ def figure(**kw: Any) -> Markup:
         if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
             side = 1 if sh[0] >= 0 else -1
             p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
-    arm = lambda a, ang, w="": limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, None if w in pockets else "hand", p["skin"])
+    shapes = hand_shapes(p)
+    def arm(a: Point, ang: Sequence[float], w: str) -> tuple[Markup, Point]:
+        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc)
+        if w in pockets:
+            return s, end
+        return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
+                              knuckle_side(sY, a[0])), end
     lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
@@ -678,6 +691,13 @@ def figure(**kw: Any) -> Markup:
     if dg:
         body = markup(t'<g filter="url(#{degrade_id("fig", dg)})">{flatten(body, dg)}</g>')
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">') + body + "</g>"
+
+
+def hand_shapes(p: Params) -> dict[str, str]:
+    """Each hand's shape: its own `handA` or `handB`, else `hands`, else `hold` for a hand holding something and
+    `open` for one that isn't."""
+    holding = {h for _, which, _ in entries(p.get("hold")) for h in (("A", "B") if which == "both" else (which,))}
+    return {w: p.get("hand" + w) or p.get("hands") or ("hold" if w in holding else "open") for w in ("A", "B")}
 
 
 def held(p: Params) -> Point:
