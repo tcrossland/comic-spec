@@ -145,8 +145,8 @@ place to change.
 - 2026-12-05 — A page layer can't be called `background`, `under`, `figures` or `over` — because letting a
   page layer of that name merge with a panel's list needs a rule for whether a panel's `under:` replaces the
   page's items or adds to them, and either answer surprises someone.
-- 2026-12-05 — YAML anchors and merge keys are documented in `docs/spec-format.md` as a separate change,
-  ahead of Stage 2 — because it costs a paragraph and helps every strip before page layers land.
+- 2026-12-05 — YAML anchors and merge keys are to be documented in `docs/spec-format.md` as a separate
+  change, before Stage 2 — because it costs a paragraph and helps every strip before page layers land.
 - 2026-12-05 — The plan may close after Stage 2, with Stages 3 to 5 moved to the backlog until a strip needs
   them — because Stages 1 and 2 remove the repetition and fix the order on their own.
 
