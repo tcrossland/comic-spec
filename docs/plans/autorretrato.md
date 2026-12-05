@@ -9,6 +9,8 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 
 **Deviation (Stage 6, 2026-12-05).** Asked for a closer likeness to the remix, the `framed` sitter now follows the public-domain portrait more closely: a bust filling the print, veil, gathered neckline, folded hands, and the remix's posterised yellow-orange skin, gold rims, cigar and darker, drippier collage. The remix's own lettering and collage layout stay out, and the collage letters still spell nothing.
 
+**Deviation (Stage 6, 2026-12-05).** The story changed: the octopus hides in the print's collage from panel 1, takes the sitter's aviators (`framed` gains `glasses` and `iris`, so in panel 3 she looks out with Valeria's eyes), and in panel 4, a close-up of the print, it is back in the collage wearing them. The handbag peek and the collage photo are gone.
+
 ## Out of scope
 - Insets at arbitrary positions; animating the blots; a cast file for the octopus; re-rendering Maravillas.
 
