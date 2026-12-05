@@ -4,8 +4,9 @@ Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or
 
 ## Invariants
 
-<The hard constraints that must hold on every change. Keep them specific and short.>
-- <invariant>
+- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Fonts are Google Fonts loaded by URL.
+- **Private stays private** (`private/`, see Layout). Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
+- **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels, tracked comments and docs.
 
 ## Commands
 
@@ -20,7 +21,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - Lint: `.venv/bin/ruff check` (pyflakes rules and syntax errors, set in `pyproject.toml`; CI runs it). No `ruff format`: the code keeps its hand layout.
 - Re-render examples (after any change to what a strip or sheet draws; `tests/test_examples.py` fails on a stale SVG or HTML): `for s in specs/*.yaml; do n=$(basename "$s" .yaml); [ -f "examples/$n.svg" ] && for x in svg html png; do .venv/bin/comicspec render "$s" -o "examples/$n.$x"; done; done; for c in cast/*.yaml; do n=$(basename "$c" .yaml); [ -f "examples/cast/$n.svg" ] && for x in svg png; do .venv/bin/comicspec sheet "$c" -o "examples/cast/$n.$x"; done; done` (about 10 s; unchanged files come out byte-identical)
 - Site: `.venv/bin/pip install -e ".[docs]" && .venv/bin/python scripts/site_pages.py && .venv/bin/zensical build --strict` (pages in `docs/gallery/` and `docs/cast/` are generated and gitignored; `zensical serve` to preview)
-- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
+- Look at a render (agent): `.venv/bin/comicspec render specs/X.yaml -o /tmp/x.png`, then read the PNG. For one panel at 2x, render the SVG and crop it with `FONTCONFIG_FILE=$PWD/fonts/fonts.conf rsvg-convert -z 2 --left=-<2x> --top=-<2y> --page-width <2w> --page-height <2h> /tmp/x.svg -o /tmp/panel.png`, where x, y, w and h are the panel's box on the page. It is drawn by `rsvg-convert` with the bundled fonts in `fonts/` (see `fonts/fonts.conf`), and warns if `fonts/fonts.conf` is missing, when it falls back to the system's fonts.
 
 ## Layout of the code
 
@@ -32,9 +33,13 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/market.py`: the `market` background and a market stall's props, registered in `scenes.py`.
+- `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
+- `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
+- `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
+- `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
 - `src/comicspec/poses.py`: named poses (`POSES`, `with_pose`), resolved after moods in `spec._pose`.
@@ -43,7 +48,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
 - `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
-- `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
+- `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. See Invariants.
 
 ## Conventions (read before editing poses or specs)
 
@@ -53,8 +58,6 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - **Lettering** follows traditional comic-book grammar (`docs/lettering.md`): caps, `--` for interruptions, exactly three periods, no spaces around them, `*word*` for bold-italic emphasis, tails aimed at the mouth stopping ~55% of the way and short of the speaker's head, burst for shouting, `small` for sheepish, `offpanel` for off-panel speech. Chat balloons (`kind: chat`, screen text) keep sentence case. Do not "fix" these into prose punctuation.
 - **Claudia** (`cast/claudia.yaml`, an AI) never signals a blunder: no sweat, wobble or pause. Her mistakes come in the same calm chat balloon as her answers, and the reader has to catch them.
 - **Language.** Strips mix Spanish and English freely; keep each character's lines in the language they speak. British spelling in English.
-- **Originality.** Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour) but never reproduce a known character, logo or signature design. Name genres, not titles, in labels.
-- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Fonts are Google Fonts loaded by URL.
 - **Prose** (docs, comments, CLI messages): British English, direct and terse. Dates as ISO `YYYY-MM-DD`.
 - **Commit style:** Conventional Commits, imperative mood, one concern per commit.
 - **Changelog:** Keep a Changelog with SemVer, `CHANGELOG.md` at the root. Add each user-facing change under `## [Unreleased]` in the same commit.
@@ -85,9 +88,6 @@ other, so keep them consistent.
   new work after the last re-run against the Definition of Done. There is no second
   reviewer; this is it. Commit the reviewer's memory notes (`.claude/agent-memory/`) on
   the branch: in a worktree, uncommitted notes are lost when the worktree is removed.
-- **Verify, don't assume.** Run the commands in `CLAUDE.md` to confirm a change works,
-  and check it against the Definition of Done (`.claude/rules/definition-of-done.md`)
-  before reporting it done.
 
 ## Workflow for a new strip
 

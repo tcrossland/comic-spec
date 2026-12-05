@@ -52,3 +52,11 @@ A panel can hold an inset: a small bordered panel in one corner with its own cam
 - 2026-12-05 — Stage 5 added after Stage 4 on request, so a strip can show a watch moving on through the ages as a wait drags on; on this branch so one review covers it.
 - 2026-12-05 — A general inset (own camera, background, props, figures) rather than a watch-only overlay — because close-up inserts are a common comics device and the scene machinery already exists.
 - 2026-12-05 — Bundle Encode Sans Expanded for PNG renders, as the other fonts are — because PNGs are drawn with the fonts in `fonts/`.
+
+## Corrections
+- 2026-12-05 — Maravillas's panel 5 seated pose read as a broken hip (caught by the user): the seat curve in `figure.seat_d` assumes hanging legs, so the strip sets `seat: 0`.
+- 2026-12-05 — In Maravillas, captions hid stall boards and the panel 1 burst nearly touched the turno board, after the PNG had been reported as looked at (caught by the review).
+- 2026-12-05 — Maravillas's subtitle ("Cuatro relojes") and alt text no longer matched the strip when it was published (caught by the review).
+- 2026-12-05 — `watch` let `w: .inf` through and crashed on a `label` that isn't text: the same gap as `_cam`'s nan and inf, fixed earlier the same day.
+- 2026-12-05 — `segments.py` and `watch.py` were not added to CLAUDE.md's "Layout of the code" (caught by the review).
+- 2026-12-05 — A commit hash was quoted that no tool output had given (1d1f0b7; the commit was a8eded1).
