@@ -20,7 +20,7 @@ def test_a_strip_page_has_its_title_strip_description_and_spec_link():
     assert page.startswith("# Raccord / Continuity\n")
     assert '<object data="raccord.svg"' in page and 'aspect-ratio: 1216 / 622' in page
     assert '<img src="raccord.png" alt="Two friends at a café.">' in page
-    assert "\n\nTwo friends at a café.\n\n" in page
+    assert "\n\n<p>Two friends at a café.</p>\n\n" in page
     assert "(https://github.com/tcrossland/comic-spec/blob/main/specs/raccord.yaml)" in page
 
 
@@ -29,23 +29,34 @@ def test_alt_text_is_escaped_in_attributes():
     assert 'aria-label="She says &quot;more comic&quot; &amp; &lt;laughs&gt;"' in page
 
 
-TRICKY = "# A *bold* claim_with_underscores, <b>tags</b> & [a link](x) `code` \\ done"
+def _zensical():
+    """Markdown as the site builds it: Zensical's default extensions, which zensical.toml leaves in place."""
+    import markdown
+    defaults = pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS
+    return markdown.Markdown(extensions=list(defaults), extension_configs={k: v for k, v in defaults.items() if v})
 
 
-@pytest.mark.parametrize("page, shown", [
-    (lambda: site.strip_page("x", {"title": "X", "alt": TRICKY}, ("1", "1")), "<p>{}</p>"),   # the description
-    (lambda: site.index_page("Gallery", "Every strip.", [("x", "X", TRICKY)]), 'alt="{}"'),   # the thumbnail
+# each would format, or start a block, if it reached the page as Markdown
+TRICKY = ["# A *bold* claim_with_underscores, <b>tags</b> & [a link](x) `code` \\ done",
+          "[x]", "H~2~O and x^2^", "~~gone~~ ==marked==", ":smile:", "++ctrl+c++", "(c) 1/2 +/- (tm)", "$x$",
+          "!!! note", "??? note", "- a list", "+ a list", "> a quote", "12. a list", "    indented",
+          "Line one\n===", "Term\n: definition", "Two  \nlines", "One\n\nTwo"]
+
+
+@pytest.mark.parametrize("text", TRICKY)
+@pytest.mark.parametrize("page", [
+    lambda t: site.strip_page("x", {"title": "X", "alt": t}, ("1", "1")),             # the description
+    lambda t: site.cast_page("x", {"card": {"name": "X", "blurb": t}}, ("1", "1")),   # the blurb
 ])
-def test_alt_text_reaches_the_page_as_written(page, shown):
-    markdown = pytest.importorskip("markdown")
-    assert shown.format(html.escape(TRICKY, quote=False)) in markdown.markdown(page())
+def test_a_description_reaches_the_page_as_written_on_one_line(page, text):
+    shown = html.escape(" ".join(text.split()), quote=False)
+    assert f"<p>{shown}</p>" in _zensical().convert(page(text))
 
 
-def test_a_description_that_starts_like_a_list_stays_a_paragraph():
-    markdown = pytest.importorskip("markdown")
-    for start in ("- ", "+ ", "> ", "1. ", "12. "):
-        out = markdown.markdown(site.strip_page("x", {"title": "X", "alt": start + "Two friends."}, ("1", "1")))
-        assert f"<p>{start.strip()} Two friends.</p>" in out.replace("&gt;", ">"), start
+@pytest.mark.parametrize("text", TRICKY)
+def test_a_thumbnails_alt_reaches_the_index_as_written_on_one_line(text):
+    out = _zensical().convert(site.index_page("Gallery", "Every strip.", [("x", "X", text)]))
+    assert f'alt="{html.escape(" ".join(text.split()))}"' in out
 
 
 def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
