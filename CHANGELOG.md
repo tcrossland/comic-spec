@@ -16,7 +16,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `saturate` on any background or prop, from 0 (grey) to 1, keeps that share of its colour.
 - Strip styles: `style: grey` on the page, a panel, a background, a prop or a figure draws it in grey, and `style: colour` keeps colour where it matters.
 - Insets: `inset:` puts a small panel, with its own camera and scene, in a corner of a panel.
-- A `watch` prop: a 1980s-style digital watch whose LCD shows a `time`, and optionally `seconds`, a `day` and a `date`, in seven-segment digits.
+- A `watch` prop showing a `time`, and optionally `seconds`: a 1980s-style digital watch by default, or an analogue one with `face: roman` or `face: arabic`.
 - A `foundry` background with a pool of molten metal, and a `molten` prop for `over:` that sinks a figure in it to any depth.
 
 ### Changed

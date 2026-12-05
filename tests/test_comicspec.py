@@ -849,6 +849,60 @@ def test_a_watch_refuses_what_it_cant_show(kw, msg):
         watch(**kw)
 
 
+def _numerals(svg):
+    return re.findall(r'text-anchor="middle"[^>]*>([^<]+)</text>', svg)
+
+
+@pytest.mark.parametrize("face, names, font", [
+    ("roman", ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"], "Fraunces"),
+    ("arabic", ["12"] + [str(n) for n in range(1, 12)], "Encode Sans Expanded")])
+def test_an_analogue_watch_numbers_its_dial_by_its_face(face, names, font):
+    from comicspec.watch import watch
+    svg = watch(face=face)
+    assert _numerals(svg) == names and font in svg and "#123456" not in svg
+    ET.fromstring(f"<svg>{svg}</svg>")
+
+
+def _hand_tips(svg, x=310, y=230):
+    """Where each sword hand points, as screen degrees clockwise from twelve, read from its tip (the third point)."""
+    tips = re.findall(r'<path d="M[^ ]+ [^ ]+ L[^ ]+ [^ ]+ L([-\d.]+) ([-\d.]+) L[^"]+Z" fill="#', svg)
+    return [math.degrees(math.atan2(float(tx) - x, y - float(ty))) % 360 for tx, ty in tips]
+
+
+@pytest.mark.parametrize("time, seconds, hour, minute", [
+    ("3:00", None, 90, 0), ("12:30", None, 15, 180), ("21:45", None, 292.5, 270), ("6:00", 30, 180.25, 3)])
+def test_an_analogue_watch_points_its_hands_at_the_time(time, seconds, hour, minute):
+    from comicspec.watch import watch
+    assert _hand_tips(watch(face="arabic", time=time, seconds=seconds)) == pytest.approx([hour, minute], abs=.5)
+
+
+def test_an_analogue_watch_draws_a_seconds_hand_only_when_given_seconds():
+    from comicspec.watch import watch, SECONDS_HAND
+    assert f'stroke="{SECONDS_HAND}"' not in watch(face="roman")
+    assert all(f'stroke="{SECONDS_HAND}"' in watch(face="roman", seconds=s) for s in (0, 15))
+
+
+def test_an_analogue_watch_takes_its_own_colours_and_letters_its_label():
+    from comicspec.watch import watch
+    svg = watch(face="roman", case="#111111", strap="#222222", dial="#333333", label="A<B")
+    assert all(f'fill="{c}"' in svg for c in ("#111111", "#222222", "#333333")) and ">A&lt;B<" in svg
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"face": "sundial"}, "face must be digital, roman or arabic"),
+    ({"face": "roman", "day": "SA"}, "day is for a digital face only, not a roman one"),
+    ({"face": "arabic", "pm": False}, "pm is for a digital face only"),
+    ({"face": "arabic", "legends": True}, "legends is for a digital face only"),
+    ({"face": "roman", "lcd": "#fff"}, "lcd is for a digital face only"),
+    ({"face": "roman", "seconds": 60}, "seconds must be a whole number from 0 to 59"),
+    ({"face": "roman", "time": "25:00"}, "time must be H:MM"),
+    ({"dial": "#fff"}, "dial is for a roman or arabic face only")])
+def test_a_watch_keeps_each_faces_keys_to_it(kw, msg):
+    from comicspec.watch import watch
+    with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
+        watch(**kw)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
