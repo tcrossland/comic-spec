@@ -1,9 +1,9 @@
 # La bici / The Bike. The night before Tom drives to Plymouth for the ferry, he leaves his bicycle in the back of
 # his car under a blanket, and leaves the car unlocked. In the morning the tailgate is up and the bicycle gone, no
-# glass broken. He drives down anyway, and waits alone at the port until a worker in high-vis tells him there's no
-# sailing till March.
-# His booking is for the right day in November, a year out: 2027. That night, with nothing left in it, he locks the
-# car.
+# glass broken. He drives two and a half hours down anyway, and stands alone at the port until a worker in
+# high-vis tells him there's no sailing till March.
+# His booking is for the right day in November, a year out: 2027. That night, two and a half hours back home, with
+# nothing left in it, he locks the car.
 # References:
 # - "Out of sight, out of mind": the proverb, which the blanket doesn't make true.
 # - Locking the stable door after the horse has bolted, the proverb the last panel draws.
@@ -18,7 +18,7 @@
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
-alt: "Six panels. At night on a Bristol street of painted terraces, Tom walks away from his silver estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway: he'll hire one in Santander. At the port Tom waits in his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon. The night after, back on the street, he locks the empty car with a raised key fob: bip-bip."
+alt: "Six panels. At night on a Bristol street of painted terraces, Tom walks away from his silver estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours: he'll hire one in Santander. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon. The night after, two and a half hours' drive home, back on the street, he locks the empty car with a raised key fob: bip-bip."
 
 page:
   width: 1216
@@ -70,25 +70,24 @@ panels:
     over:
       - {type: car, x: 362, part: body}
     captions:
-      - {text: "A38, DIRECCIÓN PLYMOUTH.", at: top-left}
+      - {text: "A38, DIRECCIÓN PLYMOUTH: DOS HORAS Y MEDIA.", at: top-left}
     balloons:
       - {text: "I'LL HIRE ONE IN SANTANDER.", at: [.6, .2], width: 110, speaker: tom}
 
-  # 4. The port: Tom alone in the check-in lane wonders where everyone is; a port worker in high-vis tells him
+  # 4. The port: Tom, out of his car alone in the check-in lane, wonders where everyone is; a port worker in
+  # high-vis tells him
   - camera: [330, 262, 1.0]
     background: {type: port}
     under:
       - {type: sign, x: 112, y: 150, w: 190, size: 12, color: "#1F3A5F", ink: "#F4F1EC",
          lines: ["PLYMOUTH – SANTANDER", "NEXT SAILING MARCH 2027", "PRÓXIMA SALIDA MARZO 2027"]}
       - {type: motion, d: "M-60 366 h34 M0 366 h34 M60 366 h34 M120 366 h34 M180 366 h34 M240 366 h34 M300 366 h34 M360 366 h34 M420 366 h34 M480 366 h34 M540 366 h34 M600 366 h34 M660 366 h34", color: "#F4F1EC", width: 4}   # lane markings on the empty quay
-      - {type: car, x: 280, part: inside}
+      - {type: car, x: 150}
     figures:
-      - {who: tom, x: 330, y: 346, s: .8, yaw: 90, hyaw: 80, legA: {forward: 75, knee: 30}, legB: {forward: 75, knee: 30}, armA: [100, -40], armB: [95, -35], brows: worried, mouth: open}
+      - {who: tom, x: 430, yaw: 30, hyaw: -35, armA: [40, 30], armB: [-40, -30], hands: open, brows: up, mouth: o}
       - {who: worker, x: 625, yaw: -50, hyaw: -45, armA: [8, 20], armB: [-60, -30], handB: open, mouth: open}
-    over:
-      - {type: car, x: 280, part: body}
     balloons:
-      - {text: "WHERE IS EVERYONE?", at: [.43, .14], width: 90, speaker: tom}
+      - {text: "WHERE IS EVERYONE?", at: [.5, .14], width: 90, speaker: tom}
       - {text: "SANTANDER? NOT TILL MARCH, MATE. WINTER TIMETABLE.", at: [.74, .2], width: 140, speaker: worker}
 
   # 5. His own booking says 2027: the second cursing face, shouted
@@ -117,4 +116,4 @@ panels:
     figures:
       - {who: tom, x: 70, yaw: 55, hyaw: 45, armB: [125, 10], hold: [keys, B], brows: angry, mouth: flat}
     captions:
-      - {text: "LA NOCHE DESPUÉS.", at: top-left}
+      - {text: "LA NOCHE DESPUÉS, TRAS DOS HORAS Y MEDIA DE VUELTA.", at: top-left}
