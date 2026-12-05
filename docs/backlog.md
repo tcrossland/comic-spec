@@ -13,7 +13,7 @@ active plan's file, and reads "(none — no active plan)" when no plan is live.
 Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work.
 
 ## Now (this plan)
-- (none — no active plan)
+- [0.4.0 fixes and tooling](plans/0-4-0.md)
 
 ## Next
 
