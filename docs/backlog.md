@@ -17,12 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.5.1
-- [ ] Window title bars: load the title's 600 weight with the chat font (the browser draws another weight than the PNG), and refuse or trim a title too wide for the bar — fix — value: L, effort: L — why now: a long title in a narrow laptop panel runs over the buttons and icons.
-- [ ] Site pages: escape the alt text a strip's page puts into Markdown, so a `*` or `<` in an `alt:` can't format or open a tag — fix — value: L, effort: L — why now: today's alts are clean, but nothing stops the next one.
-- [ ] Empty `speaks`: refuse `speaks: []`, which is accepted today and gives a lint message that says the speaker "speaks ;" — fix — value: L, effort: L — why now: a cast entry with no languages is a mistake the spec should name, not a silent pass.
-- [ ] Check the filters in a browser: `line: wobbly` and `degrade` have only been looked at in rsvg — chore — value: H, effort: L — why now: the documentation site shows every strip's SVG in a browser, so readers see the browser's drawing of `feDisplacementMap` and blur first, and it may differ from the PNG.
-
 ### 0.6.0
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug`, and character sheets draw a cast file's own moods ahead of their six defaults — feat — value: H, effort: M — why now: 16 of 88 figure entries for people (cast and panel, across the ten specs) set three or more of eyes, brows, mouth, sweat, blush, tilt and lean by hand, and brows + eyes + mouth + sweat recurs 8 times.
 - [ ] Expressivity: more faces for close-ups — eyes (sparkling, tearful, half-lidded, looking aside), one brow raised, mouths (grin, gritted teeth, wavy, pout) and marks (anger vein, blush lines, shock lines, gloom on the face); line weights that stay even when the camera zooms in on a face — feat — value: H, effort: M — why now: close-ups on a face are a camera zoom away, but the face has six eyes and five mouths, and strokes thicken with the zoom.
