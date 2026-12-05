@@ -1414,6 +1414,11 @@ def test_the_cryostat_hangs_as_many_plates_as_asked(plates):
     assert len(re.findall(f'<ellipse [^>]*fill="{GOLD}"', _prop("quantum", plates=plates))) == plates
 
 
+def test_a_qubits_arrow_drops_its_stem_only_when_too_short_for_one():
+    stem = lambda **kw: re.search(r'L[-\d.]+ [-\d.]+" fill="none" stroke="#4F7FD9"', _prop("qubit", **kw))
+    assert stem(r=40, theta=0) and not stem(r=20, theta=90, phi=90)
+
+
 def test_the_cryostat_narrows_downwards_and_has_all_its_parts():
     from comicspec.scenes import COPPER, GOLD, GOLD_DARK
     svg = _prop("quantum")
@@ -1490,7 +1495,7 @@ def test_each_block_carries_the_hash_of_the_one_before(blocks):
 
 
 def test_a_broken_chain_snaps_only_the_link_named():
-    whole, broken = _prop("chain", blocks=4), _prop("chain", blocks=4, broken=2)
+    whole, broken = _prop("chain", blocks=4, w=64), _prop("chain", blocks=4, w=64, broken=2)
     link = re.compile(r'<ellipse cx="([-\d.]+)" [^>]*fill="none" stroke="#8A929C"')
     assert len(link.findall(whole)) == 3
     assert link.findall(broken) == [link.findall(whole)[0], link.findall(whole)[2]]   # links 1 and 3 stay whole
