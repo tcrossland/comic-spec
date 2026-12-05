@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Fixed
 
 - `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
+- A balloon with both `speaker` and `tail_to` is an error, since its tail aimed at the speaker and dropped `tail_to` without a word.
 
 ## [0.3.0] - 2026-12-05
 

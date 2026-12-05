@@ -164,7 +164,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       at: [0.34, 0.17]       # balloon centre as fractions of the panel's bounding box
       width: 170             # wrap width in px
       speaker: lucia         # tail aims at this figure's mouth
-      # tail_to: [x, y]      # or aim at a scene point
+      # tail_to: [x, y]      # or aim at a scene point; a balloon with both speaker and tail_to is an error
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
       kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14

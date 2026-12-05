@@ -176,6 +176,9 @@ def render(spec):
             poses[fg.get("id", fg.get("who"))] = pose
             figs.append(_draw(pose))
         scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+        for b in ps.get("balloons", []):
+            if "speaker" in b and "tail_to" in b:
+                raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
         def ink(mp, pn, ps=ps, poses=poses):
             bs = []

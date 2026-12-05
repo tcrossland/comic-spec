@@ -1628,3 +1628,21 @@ def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
 
 def test_a_blank_figure_still_draws_without_a_face():
     assert "#2A1E18" not in figure(blank=True)
+
+
+# ---------------- balloons ----------------
+def _one_balloon(**b):
+    return {"page": {"width": 400, "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
+            "cast": {"ana": {"x": 300, "y": 330}},
+            "panels": [{"camera": [310, 250, 1], "figures": [{"who": "ana"}],
+                        "balloons": [{"text": "Hola, qué tal.", "at": [.5, .2], **b}]}]}
+
+
+def test_a_balloon_with_both_speaker_and_tail_to_is_refused():
+    with pytest.raises(ValueError, match=r'balloon "Hola, qué tal.": speaker and tail_to both aim the tail; keep one'):
+        to_svg(_one_balloon(speaker="ana", tail_to=[300, 200]))
+
+
+@pytest.mark.parametrize("b", [{"speaker": "ana"}, {"tail_to": [300, 200]}, {}])
+def test_a_balloon_with_one_aim_or_none_renders(b):
+    ET.fromstring(to_svg(_one_balloon(**b)))
