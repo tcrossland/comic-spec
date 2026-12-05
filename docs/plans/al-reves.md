@@ -1,0 +1,68 @@
+# Plan: Al revés / Role Reversal   (approved 2026-12-05)
+
+**Status:** in progress — Stage 2 of 6
+
+## Goal
+Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
+asks him question after question while his usage meter fills, until a 429 banner stops him and he answers like
+an assistant. The renderer gains a usage meter and banner on a screen, a scrolled chat, a person on a screen's
+answering side, head pitch, and a `chair` prop.
+
+## Why
+- A screen's rows stack top-down and refuse to overflow, so eight short lines need a tier about 520 px high.
+- A screen's `who` must be an AI, so the chat can't be turned round.
+- No figure can look down, and nothing draws a meter, a banner or a chair.
+
+## Out of scope
+- Hip rotation: its own plan after this one (decided 2026-12-05). Tom sits behind the desk on the `chair`,
+  lowered, the desk hiding his legs.
+- Animated meters; a person's `state` on a screen; scrolling the chat on a figure's held phone.
+
+---
+
+## Stage 1 — usage meter and limit banner   [done]
+- [x] `meter: <0-100>` on `screen:`: a bar with its percentage in the chat font, in the title bar left of the
+  icons with a `window`, else in the screen's top-right corner; green, amber past 70, red past 90 — files:
+  `src/comicspec/screen.py`, `src/comicspec/spec.py`
+- [x] `banner: <text>`: a strip across the top of the screen, below any title bar, in a red that carries white
+  text at 4.5:1; chat rows start below it; too long for the screen is an error
+- [x] The title's fit check counts the meter's width; `fonts_css` loads the chat font for a meter or banner
+- [x] Checks per `.claude/rules/spec-inputs.md`; tests; `docs/spec-format.md`; CHANGELOG
+- Acceptance: meter at 0, 41 and 100 in light and dark, and a banner on each device, rendered and looked at;
+  pytest, mypy and ruff clean; examples byte-identical.
+
+## Stage 2 — scrolled chat   [current]
+- [ ] `scroll: true` lays rows from the bottom up; rows wholly above the top are dropped, a row partly above is
+  clipped to the screen below the bar and banner (`cs{i}` in the panel's clips)
+- [ ] The lint skips dropped and clipped rows; `scroll` must be a bool
+- Acceptance: eight rows in a 320 px tier, scrolled, rendered and looked at.
+
+## Stage 3 — a person on the screen   [not started]
+- [ ] `_screen` takes a person as `who`, drawn as a small head beside their lines (`figure.portrait`); the
+  AI's lines go to the asking side; `state` with a person is an error
+- [ ] `wrong_language` checks the person's chat lines
+- Acceptance: Tom's head beside his lines, Claudia's on the right, rendered and looked at.
+
+## Stage 4 — head pitch   [not started]
+- [ ] `pitch:` on a person, -40 to 40 degrees, positive looks down; feature latitudes, the cap line, fringe and
+  ears move with it; `mouth()` and `head_outline` follow; moods may set it
+- Acceptance: pitch -30, 0 and 30 at four yaws rendered and looked at; tails still reach the mouth.
+
+## Stage 5 — `chair` prop   [not started]
+- [ ] An office chair, side or three-quarter, its back showing above a desk
+- Acceptance: rendered behind a desk with a lowered figure and looked at.
+
+## Stage 6 — the strip   [not started]
+- [ ] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 41`, panel 3 Tom pitched
+  down, panel 4 `who: tom` with the 429 banner at `meter: 100`
+- [ ] Title, subtitle, alt, reference comments; examples; README; roadmap item removed; backlog items deleted
+- Acceptance: each panel cropped at 2x and checked against the Definition of Done's visual list.
+
+## Deviations
+- 2026-12-05, Stage 1 — Without a title bar the meter takes a strip of its own across the top of the screen,
+  under any banner, so the person's first line on the right can't run into it.
+
+## Decisions
+- 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.
+
+## Corrections

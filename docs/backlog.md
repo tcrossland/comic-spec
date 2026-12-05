@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/al-reves.md`: Al revés, with the usage meter, scrolled chat, a person on a screen, head pitch and a chair
 
 ## Next
 

@@ -28,6 +28,12 @@ WINDOW_KEYS = ("title", "theme")
 # bind), and the title keeps 8 px clear of them. Its width is estimated at TITLE_CW per character at 13 px, the
 # widest that sentence-case titles measured in the 600 weight (0.44 to 0.52); capitals run to about 0.6
 TITLE_SIZE, TITLE_CW, TITLE_INSET = 13, .52, 58 + 8
+# a usage meter: a track and its percentage, METER_W wide in all; in a title bar it sits just left of the icons,
+# otherwise in a strip METER_H high across the top of the screen. Its fill goes amber past 70 and red past 90
+METER_W, METER_H, METER_TRACK = 72, 22, 38
+METER_FILLS = ((90, "#D6453A"), (70, "#F2B544"), (-1, "#2E9E5B"))
+# a limit banner: a strip across the top of the screen, red dark enough for white text at 5.4:1 (WCAG asks 4.5)
+BANNER, BANNER_RED, BANNER_SIZE = 26, "#C0392B", 12
 
 type Box = tuple[float, float, float, float]   # a panel's bounding box: x, y, width, height
 type ChatRow = tuple[str, bool, float | None, float]   # text, from the AI, width, size
@@ -55,6 +61,38 @@ def window_checked(w: Any, device: str) -> dict[str, Any] | None:
     return {"title": title, "theme": theme}
 
 
+def top_of_chat(y0: float, window: Params | None = None, banner: str | None = None,
+                meter: float | None = None) -> float:
+    """Where the chat starts below the screen's top edge y0: under the title bar, the banner, and the meter's
+    strip when there is no title bar to hold it."""
+    return y0 + (BAR if window else 0) + (BANNER if banner else 0) + (METER_H if meter is not None and not window else 0)
+
+
+def _meter(x: float, cy: float, pct: float, track: str, ink: str, lc: str) -> Markup:
+    """A usage meter METER_W wide from x, centred on cy: a rounded track filled to pct, and pct written after it."""
+    fill = next(c for limit, c in METER_FILLS if pct > limit)
+    w = METER_TRACK*pct/100
+    out = E("rect", x=f(x), y=f(cy - 4), width=METER_TRACK, height=8, rx=4, fill="none", stroke=track, stroke_width=1.2)
+    if w > 0:
+        out += E("rect", x=f(x), y=f(cy - 4), width=f(w), height=8, rx=f(min(4, w/2)), fill=fill, stroke=lc,
+                 stroke_width=.8)
+    return out + E("text", f"{pct:.0f}%", x=f(x + METER_W), y=f(cy + 4), text_anchor="end",
+                   font_family=f"{CHAT[0]}, sans-serif", font_size=11, font_weight=600, fill=ink)
+
+
+def _banner(x0: float, y: float, x1: float, text: str, rx: float = 0) -> Markup:
+    """A limit banner BANNER high across the screen from y, its text centred in white; rx rounds its top corners
+    to the screen's when it sits at the screen's top edge."""
+    if len(text)*BANNER_SIZE*TITLE_CW > x1 - x0 - 2*PAD:
+        raise ValueError(f'banner "{text[:30]}": it doesn\'t fit across the screen; shorten it or give the panel more '
+                         'room')
+    y1 = y + BANNER
+    return (P(f"M{f(x0)} {f(y1)} L{f(x0)} {f(y + rx)} Q{f(x0)} {f(y)} {f(x0 + rx)} {f(y)} L{f(x1 - rx)} {f(y)} "
+              f"Q{f(x1)} {f(y)} {f(x1)} {f(y + rx)} L{f(x1)} {f(y1)}Z", fill=BANNER_RED, stroke="none")
+            + E("text", escape(text), x=f((x0 + x1)/2), y=f(y + BANNER/2 + 4), text_anchor="middle",
+                font_family=f"{CHAT[0]}, sans-serif", font_size=BANNER_SIZE, font_weight=600, fill="#FFFFFF"))
+
+
 def screen_rect(bbox: Box, device: str) -> tuple[float, float, float, float]:
     """(x0, y0, x1, y1) of the screen inside a panel's bounding box (x, y, width, height)."""
     (l, t, r, b), _ = BEZELS[device]
@@ -62,9 +100,9 @@ def screen_rect(bbox: Box, device: str) -> tuple[float, float, float, float]:
     return bx + l, by + t, bx + bw - r, by + bh - b
 
 
-def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: str) -> Markup:
+def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: str, meter: float | None = None) -> Markup:
     """A desktop window's title bar across the top of the screen: three buttons at the left, the title in the
-    middle, and two generic icons at the right (a sidebar and a plus)."""
+    middle, and two generic icons at the right (a sidebar and a plus), with a usage meter just left of them."""
     bar, _, ink, icon = WINDOW[window["theme"]]
     y1 = y0 + BAR
     out = P(f"M{f(x0)} {f(y1)} L{f(x0)} {f(y0 + rx)} Q{f(x0)} {f(y0)} {f(x0 + rx)} {f(y0)} L{f(x1 - rx)} {f(y0)} "
@@ -74,7 +112,8 @@ def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: s
     out += "".join(E("circle", cx=f(x0 + 16 + 18*i), cy=f(cy), r=6, fill=c, stroke=lc, stroke_width=.8)
                    for i, c in enumerate(BUTTONS))
     if window["title"]:
-        if len(window["title"])*TITLE_SIZE*TITLE_CW/2 > (x1 - x0)/2 - TITLE_INSET:
+        inset = TITLE_INSET if meter is None else max(TITLE_INSET, 60 + METER_W + 8)   # the meter ends 60 px in
+        if len(window["title"])*TITLE_SIZE*TITLE_CW/2 > (x1 - x0)/2 - inset:
             raise ValueError(f'window title "{window["title"]}": it doesn\'t fit between the title bar\'s buttons and '
                              'icons; shorten it or give the panel more room')
         out += E("text", escape(window["title"]), x=f((x0 + x1)/2), y=f(cy + 4.5), text_anchor="middle",
@@ -83,12 +122,17 @@ def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: s
     out += (E("rect", x=f(sx), y=f(cy - 6), width=16, height=12, rx=2, fill="none", stroke=icon, stroke_width=1.5)
             + P(f"M{f(sx + 5)} {f(cy - 6)} L{f(sx + 5)} {f(cy + 6)}", stroke=icon, sw=1.5)
             + P(f"M{f(x1 - 20)} {f(cy)} l12 0 M{f(x1 - 14)} {f(cy - 6)} l0 12", stroke=icon, sw=1.5))
+    if meter is not None:
+        out += _meter(x1 - 60 - METER_W, cy, meter, icon, ink, lc)
     return out
 
 
-def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = None) -> Markup:
+def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = None, banner: str | None = None,
+               meter: float | None = None) -> Markup:
     """The device head-on: a bezel past the panel's edges, the lit screen, and the device's camera; with a
-    `window` (see `window_checked`), a desktop app's title bar across the top of the screen."""
+    `window` (see `window_checked`), a desktop app's title bar across the top of the screen. A `banner` runs
+    across the screen under the title bar, and a `meter` (a percentage) sits in the title bar, or without one in
+    a strip at the top right of the screen, under any banner."""
     bx, by, bw, bh = bbox
     x0, y0, x1, y1 = screen_rect(bbox, device)
     rx = BEZELS[device][1]
@@ -97,7 +141,13 @@ def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = No
            + E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill=body, stroke=lc,
                stroke_width=1.5))
     if window:
-        out += _title_bar(x0, y0, x1, rx, window, lc)
+        out += _title_bar(x0, y0, x1, rx, window, lc, meter)
+    if banner:
+        out += _banner(x0, y0 + BAR, x1, banner) if window else _banner(x0, y0, x1, banner, rx)
+    if meter is not None and not window:
+        cy = y0 + (BANNER if banner else 0) + METER_H/2 + 3
+        out += _meter(x1 - PAD - METER_W, cy, meter, WINDOW["light"][3], INK, lc)
+    if window or banner:
         out += E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill="none", stroke=lc,
                  stroke_width=1.5)
     cx = (x0 + x1)/2
@@ -109,13 +159,14 @@ def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = No
     return out
 
 
-def chat_rows(rows: Iterable[ChatRow], bbox: Box, device: str, window: Params | None = None) -> list[LaidRow]:
+def chat_rows(rows: Iterable[ChatRow], bbox: Box, device: str, window: Params | None = None, banner: str | None = None,
+              meter: float | None = None) -> list[LaidRow]:
     """Lay chat lines out on the screen: rows of (text, from_ai, width, size), with width in px, a fraction of
     the screen's width when 1 or less, or None for 62% of it. Returns [(balloon, side, avatar)], where avatar is
     (x, y, scale) for the mark beside an AI's line and None for anyone else's. A line too long for the screen,
-    or too many to fit, is an error naming it. With a `window`, the rows start below its title bar."""
+    or too many to fit, is an error naming it. The rows start below any title bar, banner and meter strip."""
     x0, y0, x1, y1 = screen_rect(bbox, device)
-    y0 += BAR if window else 0
+    y0 = top_of_chat(y0, window, banner, meter)
     sw = x1 - x0
     y, out = y0 + PAD, []
     for text, ai, width, size in rows:

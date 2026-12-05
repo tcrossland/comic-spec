@@ -587,6 +587,12 @@ def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> It
         yield from _types(ps["inset"], where=f"{where} inset")
 
 
+def _screen_lettered(s: object) -> bool:
+    """Whether a panel's `screen:` letters anything in the chat font beyond its chat lines: a title bar, a banner or
+    a meter (a meter of 0 included)."""
+    return isinstance(s, dict) and bool(s.get("window") or s.get("banner") or s.get("meter") is not None)
+
+
 def fonts_css(spec: Params) -> str:
     """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them,
     and the watch's lettering if a prop is lettered in it."""
@@ -595,7 +601,7 @@ def fonts_css(spec: Params) -> str:
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
-           or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
+           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) else "")
     count = len(spec["panels"])
     types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, _shared(page, n, count), f"panel {n}")]
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
@@ -614,7 +620,7 @@ def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | No
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-SCREEN_KEYS = ("device", "state", "who", "window")
+SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter")
 
 
 def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
@@ -646,8 +652,14 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     if state not in STATES:
         raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
     q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
+    meter, banner = s.get("meter"), s.get("banner")
+    if meter is not None and (isinstance(meter, bool) or not isinstance(meter, (int, float)) or not 0 <= meter <= 100):
+        raise ValueError(f"screen: meter must be a number from 0 to 100, a percentage, not {meter!r}")
+    if isinstance(banner, bool):
+        raise ValueError(f"screen: banner must be text, not {banner!r}")
     return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q),
-                window=window_checked(s.get("window"), s["device"]))
+                window=window_checked(s.get("window"), s["device"]),
+                banner=None if banner is None else str(banner), meter=meter)
 
 
 def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
@@ -674,7 +686,7 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
-    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"])
+    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
 
 
 def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: Callable[[Point], Point], pn: Params,
@@ -809,7 +821,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             runs[start:] = [_treated("".join(runs[start:]), treat, clip_id, shift)]
     runs.append(even("".join(flat)))
     if scr:
-        scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
+        art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"])
+        scene = _saturated(art, STYLES[style]["saturate"])
     else:
         scene = "".join(runs)
     for b in ps.get("balloons", []):

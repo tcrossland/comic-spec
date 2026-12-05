@@ -17,6 +17,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `visible`, `panels`, `style`, `saturate`, `degrade` and `opacity` on a layer: show it in some panels only, and treat all its items as one group.
 - `clip` on a layer: a rectangle or polygon in scene coordinates that the layer is drawn through, such as a window.
 - `blend` and `parallax` on a layer: mix it with the panel beneath (`multiply`, `screen` and others), and pan a backdrop slower or faster than the camera.
+- `meter` and `banner` on a screen close-up: a usage meter, filling green to red, and a line of warning across the top of the screen.
 - Autorretrato con gafas, a twelfth example strip.
 
 ### Changed

@@ -3376,6 +3376,113 @@ def test_a_window_refuses_what_it_cannot_draw(screen, message):
         _screen_svg(screen)
 
 
+
+# --- a usage meter and a limit banner on a screen ---
+
+def _contrast(a, b):
+    def lum(h):
+        c = [int(h[i:i + 2], 16)/255 for i in (1, 3, 5)]
+        r, g, b = [v/12.92 if v <= .03928 else ((v + .055)/1.055)**2.4 for v in c]
+        return .2126*r + .7152*g + .0722*b
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + .05)/(lo + .05)
+
+
+def test_a_meter_sits_in_the_title_bar_left_of_the_icons():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {title: Claudia}, meter: 41}")
+    assert ">41%</text>" in svg and 'fill="#2E9E5B"' in svg
+    x1 = scr.screen_rect((0, 0, 600, 400), "laptop")[2]
+    track = re.search(r'<rect x="([\d.]+)" y="[\d.]+" width="38" height="8" rx="4" fill="none"', svg)
+    assert track and float(track[1]) + scr.METER_W <= x1 - 52   # clear of the sidebar icon
+    assert float(track[1]) > 300   # in the right half of the bar
+    assert '<rect x="0" y="0" width="600" height="400"' not in svg
+
+
+@pytest.mark.parametrize("pct, fill", [(41, "#2E9E5B"), (70, "#2E9E5B"), (71, "#F2B544"), (90, "#F2B544"),
+                                       (91, "#D6453A"), (100, "#D6453A")])
+def test_a_meter_fills_green_then_amber_past_70_and_red_past_90(pct, fill):
+    svg = scr._meter(0, 0, pct, "#888", "#000", "#000")
+    assert f'fill="{fill}"' in svg and f">{pct}%</text>" in svg
+
+
+def test_an_empty_meter_draws_only_its_track():
+    svg = scr._meter(0, 0, 0, "#888", "#000", "#000")
+    assert svg.count("<rect") == 1 and ">0%</text>" in svg
+
+
+def test_without_a_title_bar_the_meter_takes_a_strip_and_the_rows_start_below_it():
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    plain = min(y for _, y in scr.chat_rows(row, box, "phone")[0][0]["outline"])
+    for pct in (50, 0):   # an empty meter takes its strip too
+        metered = min(y for _, y in scr.chat_rows(row, box, "phone", meter=pct)[0][0]["outline"])
+        assert metered - plain == pytest.approx(scr.METER_H)
+    assert ">50%</text>" in _screen_svg("{device: phone, who: claudia, meter: 50}")
+
+
+def test_a_banner_runs_across_the_screen_and_the_rows_start_below_it():
+    svg = _screen_svg("{device: laptop, who: claudia, window: true, banner: '429: usage limit reached.'}")
+    assert ">429: usage limit reached.</text>" in svg and f'fill="{scr.BANNER_RED}"' in svg
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    barred = min(y for _, y in scr.chat_rows(row, box, "laptop", {"title": None, "theme": "light"})[0][0]["outline"])
+    bannered = min(y for _, y in scr.chat_rows(row, box, "laptop", {"title": None, "theme": "light"},
+                                               "429")[0][0]["outline"])
+    assert bannered - barred == pytest.approx(scr.BANNER)
+
+
+def test_a_banners_white_text_meets_the_contrast_wcag_asks():
+    assert _contrast(scr.BANNER_RED, "#FFFFFF") >= 4.5
+
+
+def test_a_banner_and_a_meter_stack_under_each_other_without_a_title_bar():
+    box, row = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    plain = min(y for _, y in scr.chat_rows(row, box, "tablet")[0][0]["outline"])
+    both = min(y for _, y in scr.chat_rows(row, box, "tablet", None, "Stop.", 99)[0][0]["outline"])
+    assert both - plain == pytest.approx(scr.BANNER + scr.METER_H)
+
+
+def test_a_dark_window_letters_its_meter_in_its_own_ink():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {theme: dark}, meter: 5}")
+    assert 'fill="#E8EAED">5%</text>' in svg
+
+
+def test_a_title_that_fits_beside_the_icons_may_not_fit_beside_a_meter():
+    title = "Claudia and the billing module refactor and part two"   # 53 characters: room for 63, not 42
+    _screen_svg("{device: laptop, who: claudia, window: {title: %s}}" % title)
+    with pytest.raises(ValueError, match="doesn't fit between"):
+        _screen_svg("{device: laptop, who: claudia, window: {title: %s}, meter: 50}" % title)
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "-.inf", "true", "'41'", "-1", "101", "1" + "0" * 400])
+def test_a_meter_takes_only_a_percentage(value):
+    with pytest.raises(ValueError, match="meter must be a number from 0 to 100"):
+        _screen_svg("{device: phone, who: claudia, meter: %s}" % value)
+
+
+def test_a_null_meter_or_banner_draws_none():
+    assert _screen_svg("{device: phone, who: claudia, meter: null, banner: null}") == _screen_svg()
+    assert _screen_svg("{device: phone, who: claudia, banner: ''}") == _screen_svg()
+
+
+def test_a_banner_takes_text_and_reads_a_number_as_text():
+    assert ">429</text>" in _screen_svg("{device: phone, who: claudia, banner: 429}")
+    with pytest.raises(ValueError, match="banner must be text"):
+        _screen_svg("{device: phone, who: claudia, banner: true}")
+
+
+def test_a_banner_too_long_for_the_screen_is_refused():
+    with pytest.raises(ValueError, match="doesn't fit across the screen"):
+        _screen_svg("{device: phone, who: claudia, banner: '%s'}" % ("limit " * 20))
+
+
+@pytest.mark.parametrize("screen", ["{device: phone, who: claudia, meter: 0}",
+                                    "{device: phone, who: claudia, banner: Stop.}"])
+def test_a_meter_or_banner_loads_the_chat_font(screen):
+    from comicspec.spec import CHAT_CSS, fonts_css
+    spec = yaml.safe_load(SCREEN_SPEC % (screen, '[{text: "Hi.", at: [.5, .5]}]'))
+    plain = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", '[{text: "Hi.", at: [.5, .5]}]'))
+    assert CHAT_CSS in fonts_css(spec) and CHAT_CSS not in fonts_css(plain)
+
+
 # --- voice defaults and the language lint ---
 
 from comicspec import language  # noqa: E402
