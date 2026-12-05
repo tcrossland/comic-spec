@@ -261,6 +261,33 @@ captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
 
+### Layers
+
+A panel draws four layers of its own, from its keys: `background` at z 0, `under` at 10, `figures` at 20 and `over` at 30. `layers:` adds named layers, each with a `z` and a list of `items`, drawn in z order among them. Layers declared on the page draw in every panel; a panel can patch one of them or add a layer of its own.
+
+```yaml
+page:
+  layers:
+    set:  {z: 5,  items: [{type: hook, id: hook, x1: 510, x2: 590, y: 150}, {type: stall, x1: 370, x2: 660}]}
+    pulpo: {z: 15, items: [{who: pulpo, x: 550, y: 207, s: .38, eyes: half}]}
+panels:
+  - camera: [415, 285, 1]
+    figures: [{who: valeria}]               # z 20, so Valeria draws over the octopus
+    layers:
+      pulpo: {items: {pulpo: {eyes: closed, mouth: wavy}}}   # patch the octopus by its id
+  - camera: [445, 205, 3]
+    layers:
+      set:   {items: {hook: null}}          # no hook in this panel
+      pulpo: {items: []}                     # nor the octopus
+      sign:  {z: 35, items: [{type: sign, x: 445, y: 215, lines: [CERRADO]}]}   # this panel only
+```
+
+- **Items.** A figure (it has `who`), a background or a prop (its `type` names one). An item takes an `id` for a panel to patch it by; a figure's `id` defaults to its `who`. An `id` is used once in a panel, across its own figures and every layer.
+- **Patches.** A panel's `layers.<name>` for a page layer can change its `z`, and its `items`: a list replaces them; a mapping of ids changes those items one level deep (a nested mapping such as a cephalopod's `arms` is replaced whole), or removes one given `null`. A patch can't change an item's `type` or `who`.
+- **Order.** Layers draw in z order; on a tie, a panel's own four first, then the page's layers, then the panel's, each in the order written. Items draw in list order.
+- **Names.** Letters, digits, `_` and `-`; `background`, `under`, `figures` and `over` are the panel's own and can't name another layer. `z` is a number, not `.nan`, `.inf`, a bool or text.
+- Page layers draw in panels, not in their insets or in screen close-ups, and a screen close-up takes no `layers`.
+
 ### Repeating items across panels
 
 A YAML spec can name an item where it first appears and reuse it in later panels: `&name` names it, `*name` repeats it, and a merge key, `<<: *name`, repeats a mapping with some keys changed. Specs are read with PyYAML's `safe_load`, which handles all three; JSON has no equivalent.
