@@ -84,6 +84,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [Maravillas](https://tcrossland.github.io/comic-spec/gallery/maravillas/): Valeria waits her turn at a market counter while the board crawls from 413 to 525 and her watch ages from digital to Roman numerals.
 - [Autorretrato con gafas / Self-Portrait in Shades](https://tcrossland.github.io/comic-spec/gallery/autorretrato/): Maravillas's octopus hides in the pop-art portrait on Valeria's wall and makes off with its aviators, leaving the sitter with Valeria's eyes.
 - [Al revés / Role Reversal](https://tcrossland.github.io/comic-spec/gallery/al-reves/): Tom asks Claudia to refactor a billing module, and she asks the questions until his usage limit runs out.
+- [Retirada / Retired](https://tcrossland.github.io/comic-spec/gallery/retirada/): the same four gestures drawn with round hands and then shaped ones, and the old round-handed Tom retired into molten metal.
 
 ## Make a strip
 

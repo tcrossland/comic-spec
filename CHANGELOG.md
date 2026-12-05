@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Retirada / Retired, a fourteenth example strip.
+
 ## [0.8.0] - 2026-12-05
 
 ### Added
