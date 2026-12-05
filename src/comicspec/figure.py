@@ -14,7 +14,7 @@ import math
 import random
 import re
 from .geometry import INK, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id
-from .held import HANGS, HELD, WORN, pairs, phone_hand, turned, turns
+from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 
 R = 24  # head radius
 
@@ -389,14 +389,13 @@ def figure(**kw):
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
     if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
     hold, low, bag, straps = "", "", "", ""
-    turn = turns(p["hold"])
-    for kind, which in pairs(p["hold"]):
+    for kind, which, deg in entries(p["hold"]):
         if which == "back":
             bag, straps = WORN[kind](chest, sY, cY, sw_, ww, lc)
             continue
         hx2, hy2 = ((hA[0] + hB[0])/2, (hA[1] + hB[1])/2) if which == "both" else hA if which == "A" else hB
         d = 1 if sY >= 0 else -1
-        drawn = turned(kind, hx2, hy2, turn.get(which, 0), d, lc, p.get("screen_mark"))
+        drawn = turned(kind, hx2, hy2, deg, d, lc, p.get("screen_mark"))
         if kind in HANGS: low += drawn
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader

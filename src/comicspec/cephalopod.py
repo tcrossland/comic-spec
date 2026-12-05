@@ -15,7 +15,7 @@ import math
 
 from .figure import R, expression_checked, face, wobble
 from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs
-from .held import HELD, pairs, turned, turns
+from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, and the face's centre and scale on the mantle
@@ -185,12 +185,12 @@ def cephalopod(**kw):
     p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
     col = p["skin"] or sp["skin"]
-    holds = dict((n, obj) for obj, n in pairs(p["hold"], arms=arm_count(p["species"])))
-    turn = turns(p["hold"], arms=arm_count(p["species"]))
+    holds = {n: (obj, deg) for obj, n, deg in entries(p["hold"], arms=arm_count(p["species"]))}
     def with_held(a, near):   # each arm, then what it holds, so a far arm's object stays behind the mantle
         x, y = a["pts"][-2]
         d = 1 if x >= 0 else -1
-        obj = turned(holds[a["k"]], x, y, turn.get(a["k"], 0), d, lc, None) if a["k"] in holds else ""
+        kind, deg = holds.get(a["k"], (None, 0))
+        obj = turned(kind, x, y, deg, d, lc, None) if kind else ""
         return _draw_arm(a, col if near else shade(col), lc, near) + obj
     arms = sorted(_arms(p), key=lambda a: a["z"])
     far = "".join(with_held(a, False) for a in arms if a["z"] < 0)

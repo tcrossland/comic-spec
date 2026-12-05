@@ -1055,7 +1055,7 @@ def test_held_refuses_a_figure_without_a_phone():
 
 
 # ---------------- turned held objects ----------------
-from comicspec.held import SPILLS_AT, pairs, spill, turns  # noqa: E402
+from comicspec.held import SPILLS_AT, entries, pairs, spill  # noqa: E402
 
 ROTATE = re.compile(r'<g transform="rotate\((-?(?:[1-9][\d.]*|0\.\d*[1-9][\d.]*)) (-?[\d.]+) (-?[\d.]+)\)">')   # turned, not the body's rotate(0 ...)
 
@@ -1075,7 +1075,7 @@ def test_a_positive_turn_tips_the_top_the_way_the_figure_faces(yaw, hand, sign):
 
 
 def test_a_turn_goes_to_its_own_hand_in_a_list():
-    assert turns([["mug", "A", 38], ["glass", "B"]]) == {"A": 38}
+    assert entries([["mug", "A", 38], ["glass", "B"]]) == (("mug", "A", 38), ("glass", "B", 0))
     assert pairs([["mug", "A", 38], ["glass", "B"]]) == (("mug", "A"), ("glass", "B"))
     assert len(ROTATE.findall(figure(yaw=40, hold=[["mug", "A", 38], ["glass", "B"]]))) == 1
 
@@ -1086,11 +1086,19 @@ def test_a_turn_goes_to_its_own_hand_in_a_list():
     (("mug", "A", True), "turn is degrees from -180 to 180"),
     (("phone", "A", 10), "a phone stays upright"),
     (("backpack", "back", 10), "takes no turn"),
+    (("keys", "A", 10), "hangs straight down"),
+    (("handbag", "B", -30), "hangs straight down"),
     (("mug", "A", 38, 1), "hold takes"),
 ])
 def test_hold_refuses_a_turn_it_cannot_draw(hold, message):
     with pytest.raises(ValueError, match=message):
         figure(hold=hold)
+
+
+def test_two_things_in_one_hand_each_keep_their_own_turn():
+    angles = lambda hold: sorted(float(m[0]) for m in ROTATE.findall(figure(yaw=40, hold=hold)))
+    assert angles([["mug", "A", 38], ["glass", "A"]]) == [38]
+    assert angles([["mug", "A", 38], ["glass", "A", -20]]) == [-20, 38]
 
 
 def test_a_cephalopod_turns_what_an_arm_holds():
@@ -1109,7 +1117,7 @@ def test_a_drink_spills_in_its_own_colour_once_turned_far_enough(drink):
 
 
 @pytest.mark.parametrize("drink, rim", [("tea", 24), ("coffee", 11)])
-@pytest.mark.parametrize("deg", [38, -60, 120])
+@pytest.mark.parametrize("deg", [38, -60, 80])
 def test_steam_rises_straight_up_from_wherever_the_rim_goes(drink, rim, deg):
     from comicspec.held import STEAM, turned
     svg = turned(drink, 0, 0, deg, 1, "#111", None)
@@ -1136,6 +1144,13 @@ def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, tip, deg, 
     assert _smoke(ex, ey, d) in svg
 
 
+@pytest.mark.parametrize("drink", ["tea", "coffee"])
+@pytest.mark.parametrize("deg, steams", [(89, True), (90, False), (-120, False), (180, False)])
+def test_a_drink_turned_rim_down_has_no_steam(drink, deg, steams):
+    from comicspec.held import STEAM, turned
+    assert (STEAM in turned(drink, 0, 0, deg, 1, "#111", None)) == steams
+
+
 @pytest.mark.parametrize("obj", ["mug", "glass", "keys"])
 def test_what_shows_no_drink_never_spills(obj):
     assert spill(obj, 0, 0, 90, 1, "#111") == ""
@@ -1145,9 +1160,8 @@ def test_what_shows_no_drink_never_spills(obj):
 def test_a_spill_falls_from_the_lower_rim_on_the_side_it_tips_to(deg, d, side):
     svg = spill("tea", 0, 0, deg, d, "#111")
     sx, sy = map(float, re.search(r'd="M(-?[\d.]+) (-?[\d.]+) q', svg).groups())
-    up, w, _ = 24, 12, TEA
+    up = 24
     assert sx * side > 0   # on the side the top tips towards
-    other = -sx   # the rim's other edge, mirrored about the hand
     assert sy > -up * math.cos(math.radians(deg)) - 1e-6   # below the rim's middle: the lower edge
     drops = [(float(x), float(y)) for x, y in re.findall(r'<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)"', svg)]
     assert all(y > sy for _, y in drops) and all((x - sx) * side > 0 for x, _ in drops)   # falling, just outside

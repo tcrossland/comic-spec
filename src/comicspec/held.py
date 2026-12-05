@@ -189,13 +189,13 @@ WORN = dict(backpack=worn_backpack)
 HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
 
 
-def _held(hold, arms=None):
+def entries(hold, arms=None):
     """The (object, hand, turn) triples of a `hold` value: None, one entry, or a list of them, each
     `[object, hand]` or `[object, hand, turn]`. Refuses an unknown object or hand, a phone anywhere but hand A or
     B (an AI's mark and tails find it there), anything worn on the back but a backpack, and a second phone. A
     cephalopod passes its number of `arms`: its hands are then the arms' numbers, 1 to `arms`, each holding one
-    thing, and a phone may go in any of them. `turn` is degrees from -180 to 180 (default 0); a phone and
-    anything worn on the back stay upright."""
+    thing, and a phone may go in any of them. `turn` is degrees from -180 to 180 (default 0); a phone stays
+    upright, and anything hanging from the hand or worn on the back hangs straight down."""
     if hold is None:
         return ()
     if not isinstance(hold, (list, tuple)):
@@ -213,6 +213,8 @@ def _held(hold, arms=None):
             raise ValueError(f"hold: the {obj}'s turn is degrees from -180 to 180, not {turn!r}")
         if turn and obj == "phone":
             raise ValueError("hold: a phone stays upright (an AI's mark and tails find it there)")
+        if turn and obj in HANGS:
+            raise ValueError(f"hold: the {obj} hangs straight down, so it takes no turn")
         if arms is not None:
             if isinstance(hand, bool) or not isinstance(hand, int) or not 1 <= hand <= arms:
                 raise ValueError(f"hold: a cephalopod holds in an arm numbered 1 to {arms}, not {hand!r}")
@@ -224,8 +226,6 @@ def _held(hold, arms=None):
             raise ValueError(f"hold: hand must be A, B, both or back, not {hand!r}")
         if hand == "back" and obj not in WORN:
             raise ValueError(f"hold: only a backpack is worn on the back, not {obj!r}")
-        if hand == "back" and turn:
-            raise ValueError(f"hold: the {obj} on the back stays upright, so it takes no turn")
         if obj == "phone" and hand not in ("A", "B"):
             raise ValueError(f"hold: a phone is held in hand A or B, not {hand!r}")
         out.append((obj, hand, turn))
@@ -235,13 +235,8 @@ def _held(hold, arms=None):
 
 
 def pairs(hold, arms=None):
-    """The (object, hand) pairs of a `hold` value, checked as `_held` checks them."""
-    return tuple((obj, hand) for obj, hand, _ in _held(hold, arms))
-
-
-def turns(hold, arms=None):
-    """Each hand's turn in degrees, for the hands whose object is turned."""
-    return {hand: turn for _, hand, turn in _held(hold, arms) if turn}
+    """The (object, hand) pairs of a `hold` value, checked as `entries` checks them."""
+    return tuple((obj, hand) for obj, hand, _ in entries(hold, arms))
 
 
 # Drinks that show their drink at the rim: (rim's height above the hand, rim's half width, drink's colour).
@@ -258,7 +253,8 @@ RISES = dict(tea=((0, -24), lambda x, y, d: _tea_steam(x, y)),
 def spill(kind, x, y, deg, d, lc):
     """What pours from a drink held at (x, y) and turned `deg` degrees, as `turned` turns it: nothing below
     SPILLS_AT, or for an object that shows no drink; else a stream from the rim's lower edge and three drops
-    falling straight down from it, in the drink's colour."""
+    falling straight down from it, in the drink's colour. Facing right at a small turn, a tea's stream runs
+    down past its handle."""
     if kind not in DRINKS or abs(deg) < SPILLS_AT:
         return ""
     up, w, colour = DRINKS[kind]
@@ -275,7 +271,8 @@ def spill(kind, x, y, deg, d, lc):
 def turned(kind, x, y, deg, d, lc, mark):
     """The held object `kind` drawn at the hand (x, y) and turned `deg` degrees about it, with whatever it
     spills: a positive turn tips its top forward, the way `d` (1 facing right, -1 facing left) points. Steam
-    and smoke turn with nothing: they rise straight up from wherever the rim or the ember has gone."""
+    and smoke turn with nothing: they rise straight up from wherever the rim or the ember has gone, and a
+    drink turned 90° or more, its rim facing down, has no steam."""
     if not deg:
         return HELD[kind](x, y, d, lc, mark)
     if kind not in RISES:
@@ -284,7 +281,8 @@ def turned(kind, x, y, deg, d, lc, mark):
     (dx, dy), rising = RISES[kind]
     dx, a = dx * d, deg * d * pi / 180
     body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>'
-    return body + rising(x + dx*cos(a) - dy*sin(a), y + dx*sin(a) + dy*cos(a), d) + spill(kind, x, y, deg, d, lc)
+    rises = "" if kind in DRINKS and abs(deg) >= 90 else rising(x + dx*cos(a) - dy*sin(a), y + dx*sin(a) + dy*cos(a), d)
+    return body + rises + spill(kind, x, y, deg, d, lc)
 
 
 def phone_hand(hold):
