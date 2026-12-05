@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- More faces: new eyes (`sparkle`, `tearful`, `half`) and mouths (`grin`, `pout`, …), `gaze`, a pair of `brows`, and `marks` such as `vein` and `gloom`.
 - `awning: false` leaves the café background's awning off.
 - A newline (`\n`) in a balloon's or caption's text forces a line break.
 

@@ -14,19 +14,20 @@ on the page). A third number scales its length. `hold: [object, n]` puts a held 
 import math
 lazy from typing import Any
 
-from .figure import R, expression_checked, face, wobble
+from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
 from .geometry import INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
-# leave from, the tentacles (length, width) if any, the skin, and the face's centre and scale on the mantle
+# leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how
+# wide its marks spread against a person's (a squid's mantle is narrower than its face's head would be)
 SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
-    "octopus": frozendict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8)),
-    "squid": frozendict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5)),
-    "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
+    "octopus": frozendict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8), marks=.8),
+    "squid": frozendict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5), marks=.62),
+    "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6), marks=.9),
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
-                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False,
+                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
                       arms=None, hold=None, ground=None, line="clean", seed=1)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
@@ -184,6 +185,41 @@ def _mantle(species: str, yaw: float, col: str, lc: str) -> tuple[Markup, Markup
             return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
 
 
+def _shape(species: str, yaw: float) -> tuple[Point, list[Point]]:
+    """The centre of a species' mantle and points round all of it, fins and frill included, for marks drawn round it."""
+    sY, cY = sn(yaw), cs(yaw)
+    side = _face_side(species, yaw)   # the face's bulge side-on, as the mantle's own outline takes it in
+    match species:
+        case "octopus":
+            return (-6*sY, -66), _ellipse(-6*sY, -66, 40, 52) + side
+        case "squid":
+            fw = 46*max(.3, abs(cY))
+            return (0, -72), _ellipse(0, -72, 26, 72) + [(0, -178), (fw, -126), (-fw, -126)] + side
+        case _:
+            return (0, -46), _ellipse(0, -46, 48 + 12*abs(sY), 48) + side
+
+
+def _shock(species: str, yaw: float, lc: str) -> Markup:
+    """Shock lines radiating round the whole mantle, a little clear of its outline, rather than round the face."""
+    (cx, cy), pts = _shape(species, yaw)
+    edge = hull(pts)
+    out = []
+    for a in SHOCK:
+        ux, uy = cs(a), -sn(a)
+        reach = 0.0   # how far the ray from the centre runs before it leaves the outline
+        for (x1, y1), (x2, y2) in zip(edge, edge[1:] + edge[:1]):
+            ex, ey = x2 - x1, y2 - y1
+            den = ux*ey - uy*ex
+            if abs(den) < 1e-9:
+                continue
+            t, u = ((x1 - cx)*ey - (y1 - cy)*ex)/den, ((x1 - cx)*uy - (y1 - cy)*ux)/den
+            if t > 0 and 0 <= u <= 1:
+                reach = max(reach, t)
+        out.append(P(f"M{f(cx + ux*(reach + 8))} {f(cy + uy*(reach + 8))} L{f(cx + ux*(reach + 20))} {f(cy + uy*(reach + 20))}",
+                     stroke=lc, sw=2))
+    return "".join(out)
+
+
 def cephalopod(**kw: Any) -> Markup:
     p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
@@ -203,7 +239,10 @@ def cephalopod(**kw: Any) -> Markup:
     fy, k = sp["face"]
     look = ""
     if cs(H) > -.25:
-        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}</g>')
+        marks = face_marks(p, H, wide=sp["marks"], shock=False)
+        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{marks}</g>')
+        if "shock" in marks_of(p):
+            look += _shock(p["species"], H, lc)
     if p["sweat"]:
         sx = 34*(-1 if sn(H) > 0 else 1)
         look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)
