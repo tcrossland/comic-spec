@@ -1113,7 +1113,7 @@ def test_a_cephalopod_turns_what_an_arm_holds():
 @pytest.mark.parametrize("drink", ["tea", "coffee", "matcha"])
 def test_a_drink_spills_in_its_own_colour_once_turned_far_enough(drink):
     colour = dict(tea=TEA, coffee=COFFEE, matcha=MATCHA)[drink]
-    drops = lambda turn: figure(yaw=40, hold=(drink, "A", turn)).count(f'<circle cx="')
+    drops = lambda turn: figure(yaw=40, hold=(drink, "A", turn)).count('<circle cx="')
     assert drops(SPILLS_AT - 1) == drops(0) and drops(SPILLS_AT) == drops(0) + 3 and drops(-SPILLS_AT) == drops(0) + 3
     assert f'stroke="{colour}"' in spill(drink, 0, 0, 40, 1, "#111")
 
@@ -1179,7 +1179,6 @@ def test_a_spill_falls_from_the_lower_rim_on_the_side_it_tips_to(deg, d, side):
 
 # ---------------- cephalopods ----------------
 from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, _roots, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
-from comicspec.held import HELD  # noqa: E402
 from comicspec.figure import DEF, face, head  # noqa: E402
 from comicspec.geometry import shade  # noqa: E402
 
@@ -1824,7 +1823,6 @@ def test_brows_stay_under_the_bangs_without_a_fringe():
 import shutil  # noqa: E402
 import struct  # noqa: E402
 from comicspec import png as _png  # noqa: E402
-from comicspec.cli import main as cli_main  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert isn't installed")

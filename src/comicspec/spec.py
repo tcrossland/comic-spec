@@ -12,11 +12,11 @@ from .figure import figure, head_outline, held, mouth
 from .held import phone_hand
 from .layout import layout, compose, anchor, camera
 from .language import LANGUAGES, checked as languages, guess
-from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout, wrap
+from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
+from .geometry import Markup, Params, Point, degrade_id, degrade_defs, markup
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")

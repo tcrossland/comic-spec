@@ -55,7 +55,7 @@ def emphasis_open(line: str) -> bool:
     return open_
 
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle") -> Markup:
-    out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
+    out, parts = [], re.split(r"(\*[^*]+\*)", line)
     for part in parts:
         if not part: continue
         if part.startswith("*"):

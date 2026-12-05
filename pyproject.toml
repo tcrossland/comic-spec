@@ -13,8 +13,9 @@ requires-python = ">=3.15"
 dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
-# mypy (MIT) checks the type hints; types-PyYAML (Apache-2.0) gives it PyYAML's types
-dev = ["pytest>=8", "mypy>=2.4", "types-PyYAML"]
+# mypy (MIT) checks the type hints; types-PyYAML (Apache-2.0) gives it PyYAML's types;
+# ruff (MIT) lints, pinned while it is pre-1.0 since its default rules change between releases
+dev = ["pytest>=8", "mypy>=2.4", "types-PyYAML", "ruff~=0.17.6"]
 # the documentation site (MIT); Zensical is pinned while it is pre-1.0
 docs = ["zensical~=0.1.5"]
 
@@ -30,6 +31,15 @@ files = ["src/comicspec", "scripts"]
 disallow_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
+
+[tool.ruff]
+# stated, not left to .gitignore, which ruff reads only inside a git repository
+extend-exclude = ["private", "out"]
+
+[tool.ruff.lint]
+# pyflakes (unused imports and names, undefined names) and syntax errors; listed rather than ruff's defaults,
+# which change between releases and bring in style rules this code doesn't follow
+select = ["F", "E9"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
