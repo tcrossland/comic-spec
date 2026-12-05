@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 4 in progress: reviewed; waiting on the user's answer about existing strips
+**Status:** Stage 4 done; ready to merge
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -62,10 +62,11 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 - Accept: each pose at yaw 0, 45, 90, 180 on `ground`, `sit` on a front and a side chair, cropped at 2x; feet
   and seats on their lines within 2 px; `pose:` arms still apply over `legs:`
 
-## Stage 4 — docs and close   [in progress]
+## Stage 4 — docs and close   [done]
 - [x] `docs/spec-format.md`, CHANGELOG Unreleased, backlog item deleted
 - [x] `minnel:code-reviewer` (Sonnet) on the branch: no Critical
-- [ ] Ask before updating any existing strip (asked 2026-12-05; none changed by this plan)
+- [x] Ask before updating any existing strip: the user chose Maravillas, where Valeria now sits on the floor
+  with `legs: floor` and her own seat (no more `seat: 0`); the others stay as they are
 
 ## Decisions
 - 2026-12-05: legs as a mapping beside the list form, so no existing figure moves; leg poses on `legs:`, apart
@@ -99,4 +100,6 @@ No Critical. Three Warnings, three Suggestions:
   left for a change across all of them.
 - S1, a `null` example in the leg mapping's docs: added. S2, a Changed line for the chair's defaults: not
   needed, as the chair is unreleased. S3, `.claude/launch.json` stays untracked.
+- Re-review of 61fd152: no Critical or Warning; its one Suggestion (a swung leg lifts its foot above the
+  other foot's level, not off the ground) taken verbatim.
 

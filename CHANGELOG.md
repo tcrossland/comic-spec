@@ -31,7 +31,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in.
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and an octopus hangs where the hams were, reacting to her wait and failing to blend in; on the floor she sits with her legs posed.
 - The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 - `glasses` takes only `true`, `false` or `aviator`; any other value, `null` and `0` included, is now an error.
 
