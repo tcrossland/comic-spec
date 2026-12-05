@@ -32,7 +32,7 @@ SHAPES = {"feminine": {"bust": .6, "waist": .5, "hips": .5, "seat": .6},
           "masculine": {"shoulders": .6}}
 # how a preset draws beyond its keys: how far down the bust sits; and for a round seat, how far it stands out
 # against SEAT_DEPTH, how far the back dips in below the waist first, and the y where it folds into the thigh.
-# `hourglass` is on trial: once tuned it may become `feminine`
+# `hourglass` is provisional (docs/spec-format.md says so): its drawing may change while it is tuned
 DRAWN = {"hourglass": {"bust_drop": 6, "seat_out": 1.5, "lower_back": 3, "crease": 24}}
 BUST_DEPTH, BUST_TURN = 12, .5   # the bust's depth at bust 1 in profile, and how soon it shows as the figure turns
 SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as the bust does
