@@ -13,7 +13,7 @@ LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
 VIEWS = ("across", "along")
 FACINGS = ("right", "left")
 WINDOWS = ("whole", "broken")
-LOADS = ("none", "bicycle")
+LOADS = ("none", "bicycle", "clutter")
 PARTS = ("whole", "inside", "body")
 TAILGATES = ("closed", "open")
 
@@ -283,6 +283,27 @@ def _silhouette() -> str:
             f"L{f(front_arch - a)} {SILL} A{R_ARCH} {R_ARCH} 0 1 1 {f(front_arch + a)} {SILL} Z")
 
 
+def _clutter() -> Markup:
+    """A car packed full: two open cardboard boxes of books in the boot, and a digital keyboard leaning across the
+    back seat over its folded X-stand."""
+    card, ink2 = "#C49A6C", shade("#C49A6C", .7)
+    spines = ("#B5473A", "#3E6A8A", "#E2C15A", "#4F7A4A", "#6B4A7A")
+    s = ""
+    for x0, x1, top in ((-240, -180, -170), (-174, -114, -164)):   # each box, books standing up out of it
+        books = "".join(E("rect", x=f(x0 + 5 + 11*i), y=top - 14 + 3*(i % 2), width=9, height=18,
+                          fill=spines[(i + x0) % len(spines)], stroke=INK, stroke_width=1.2)
+                        for i in range(int((x1 - x0 - 8)//11)))
+        s += (books + P(f"M{x0} {top} H{x1} V-60 H{x0}Z", fill=card, sw=1.6)
+              + P(f"M{x0} {top} l-10 -10 M{x1} {top} l10 -10", stroke=ink2, sw=3)
+              + P(f"M{(x0 + x1)/2} {top + 4} V-60", stroke=ink2, sw=1.2))
+    stand = P("M-50 -138 L-20 -186 M-20 -138 L-50 -186", stroke="#8A8F96", sw=4)
+    body = [(-114, -146), (-6, -188), (-2, -177), (-110, -135)]
+    keys = [(-108, -144), (-12, -181), (-10, -177), (-106, -140)]
+    ticks = " ".join(f"M{f(-104 + 9.6*i*.94)} {f(-142 - 9.6*i*.36)} l-2 -4" for i in range(10))
+    return (s + stand + P(poly(body), fill="#26272B", sw=1.6) + P(poly(keys), fill="#F2F0EA", sw=0, stroke="none")
+            + P(ticks, stroke="#26272B", sw=2))
+
+
 def _interior(load: str, blanket: bool, bike_color: str) -> Markup:
     """What is seen through the windows: a dark cabin, the front seat's headrest, the rear seats folded, and the
     load in the back, under a blanket if there is one."""
@@ -304,6 +325,8 @@ def _interior(load: str, blanket: bool, bike_color: str) -> Markup:
             s += (P("M-246 -146 Q-200 -156 -150 -150 Q-110 -158 -60 -146Z", fill=plaid, sw=1.8)
                   + P("M-210 -152 L-206 -146 M-160 -151 L-156 -146 M-110 -154 L-106 -146", stroke=shade(plaid, .75),
                       sw=1.2))
+    if load == "clutter":
+        s += _clutter()
     return s
 
 
@@ -388,8 +411,8 @@ def car(x: float = 310, y: float = GROUND, facing: str = "right", color: str = "
     """An estate car seen side on, on a raised cross-country stance with roof rails and black cladding over its
     wheel arches, centred on x with its wheels on the ground at `y`, its front the way it faces, `s` its scale.
     `window: broken` smashes the rear door's window, shards on the ground below it. `load: bicycle` puts a bicycle
-    (of colour `bike`) in the back, seen through the rear windows; `blanket` covers it, or lies over the folded
-    seats when there's no load. `lights` lights the head and tail lights. `tailgate: open` swings the tailgate up
+    (of colour `bike`) in the back, seen through the rear windows, and `load: clutter` boxes of books and a
+    keyboard; `blanket` covers a bicycle, or lies over the folded seats otherwise. `lights` lights the head and tail lights. `tailgate: open` swings the tailgate up
     behind the roof. `part: inside` draws only what is seen
     through the windows and `part: body` only the body, so a figure put between them, in a panel's `under` and
     `over`, sits in the car."""

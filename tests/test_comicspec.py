@@ -6509,6 +6509,15 @@ def test_a_car_carries_a_bicycle_under_a_blanket_or_leaves_the_blanket_flat():
     assert "#123456" in car(load="bicycle", bike="#123456")
 
 
+def test_a_car_packed_with_clutter_shows_boxes_of_books_and_a_keyboard():
+    packed, empty = car(load="clutter"), car()
+    assert "#C49A6C" in packed and "#F2F0EA" in packed   # the boxes' card and the keyboard's keys
+    assert "#C49A6C" not in empty and "#2F7DBE" not in packed   # no bicycle in it
+    assert car(part="body", load="clutter") == car(part="body")   # only the windows show it
+    flat = car(load="clutter", blanket=True)
+    assert flat.index("#7A4A6A") < flat.index("#C49A6C")   # a blanket lies under the boxes
+
+
 def test_a_cars_lights_go_on():
     assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
 
@@ -6532,8 +6541,8 @@ def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_ou
     ({"color": None}, "color must be a hex colour"),
     ({"bike": True}, "bike must be a hex colour"),
     ({"window": "open"}, "window must be one of whole, broken, not 'open'"),
-    ({"load": "dog"}, "load must be one of none, bicycle, not 'dog'"),
-    ({"load": None}, "load must be one of none, bicycle, not None"),
+    *[({"load": bad}, f"load must be one of none, bicycle, clutter, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, None, "dog")],
     ({"part": "roof"}, "part must be one of whole, inside, body, not 'roof'"),
     *[({"tailgate": bad}, f"tailgate must be one of closed, open, not {bad!r}")
       for bad in (float("nan"), float("inf"), True, None, "up")],
