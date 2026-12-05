@@ -10,6 +10,7 @@ lazy from typing import Any
 from .ai import MONITOR_SCREEN, _device
 from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup
 from .held import keyboard as _held_keyboard
+from .collage import collage
 from .foundry import foundry, molten
 from .market import MARKET_PROPS, market
 from .watch import watch
@@ -420,7 +421,8 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
 
 
 BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
-                         bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, none=lambda: "")
+                         bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, collage=collage,
+                         none=lambda: "")
 
 
 # ---------------- props ----------------

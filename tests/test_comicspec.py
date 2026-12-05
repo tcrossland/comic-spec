@@ -4633,3 +4633,63 @@ def test_an_inset_must_be_a_mapping():
     spec["panels"][0]["inset"] = "top-right"
     with pytest.raises(ValueError, match="^panel 1: inset must be a mapping"):
         to_svg(spec)
+
+
+# The collage: a pop-art street collage generated from a seed.
+
+def _marks(svg):
+    """Every drawn mark of an SVG fragment as (kind, element)."""
+    root = ET.fromstring(f"<svg>{svg}</svg>")
+    return [(e.tag, e) for e in root.iter() if e.tag in ("path", "circle", "rect")]
+
+
+@pytest.mark.parametrize("seed", [1, 2, 9])
+@pytest.mark.parametrize("s", [1, .3])
+def test_a_collage_keeps_every_mark_inside_its_box(seed, s):
+    import random
+    from comicspec.collage import _collage, PALETTE
+    box = (100, 50, 260, 250)
+    for tag, e in _marks(_collage(box, random.Random(seed), PALETTE, "#E9DFC9", True, s)):
+        if tag == "circle":
+            cx, cy, r = (float(e.get(k)) for k in ("cx", "cy", "r"))
+            assert box[0] - .05 <= cx - r and cx + r <= box[2] + .05 and box[1] - .05 <= cy - r and cy + r <= box[3] + .05
+        elif tag == "rect":
+            assert (float(e.get("x")), float(e.get("y"))) == box[:2]
+        else:
+            pad = float(e.get("stroke-width", 0))/2 if e.get("stroke") != "none" else 0
+            nums = [float(v) for v in re.findall(r'-?[\d.]+', e.get("d"))]
+            for x, y in zip(nums[::2], nums[1::2]):
+                assert box[0] - .05 <= x - pad and x + pad <= box[2] + .05 and box[1] - .05 <= y - pad and y + pad <= box[3] + .05
+
+
+def test_a_collage_is_laid_out_by_its_seed_in_its_palette():
+    from comicspec.collage import collage
+    assert collage(seed=1) == collage(seed=1) != collage(seed=2)
+    palette = ["#112233", "#445566"]
+    fills = set(re.findall(r'fill="(#[0-9A-Fa-f]{6})"', collage(seed=3, palette=palette, base="#FFFFFF")))
+    assert fills == {"#112233", "#445566", "#FFFFFF"}   # the letters are strokes in ink, never a fill
+    assert "#1E1A16" in collage(seed=3) and "#1E1A16" not in collage(seed=3, letters=False)
+
+
+def test_a_collage_is_a_background_a_spec_can_name():
+    from comicspec.scenes import BACKGROUNDS
+    from comicspec.collage import collage
+    assert BACKGROUNDS["collage"] is collage
+
+
+@pytest.mark.parametrize("key, bad, says", [
+    ("seed", float("nan"), "seed must be a whole number"), ("seed", float("inf"), "seed must be a whole number"),
+    ("seed", True, "seed must be a whole number"), ("seed", None, "seed must be a whole number"),
+    ("seed", "1", "seed must be a whole number"), ("seed", 1.5, "seed must be a whole number"),
+    ("palette", [], "palette must be a list of hex colours"), ("palette", "#E24A32", "palette must be a list of hex colours"),
+    ("palette", ["red"], "palette must be a list of hex colours"), ("palette", [float("nan")], "palette must be a list of hex colours"),
+    ("palette", True, "palette must be a list of hex colours"),
+    ("base", None, "base must be a hex colour"), ("base", "beige", "base must be a hex colour"),
+    ("base", float("inf"), "base must be a hex colour"), ("base", True, "base must be a hex colour"),
+    ("letters", None, "letters must be true or false"), ("letters", 1, "letters must be true or false"),
+    ("letters", "yes", "letters must be true or false"), ("letters", float("nan"), "letters must be true or false"),
+])
+def test_a_collage_refuses_a_value_it_cannot_use(key, bad, says):
+    from comicspec.collage import collage
+    with pytest.raises(ValueError, match=f"collage: {says}"):
+        collage(**{key: bad})

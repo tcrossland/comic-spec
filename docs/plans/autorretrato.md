@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 4 in progress
+**Status:** Stage 5 in progress
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -25,11 +25,11 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [x] Each mirrored pair of blots takes a colour from the list, by the seed; refused unless a non-empty list of hex colours — files: `src/comicspec/cephalopod.py`
 - Acceptance: tests; an octopus disguised against a collage looked at.
 
-## Stage 4 — the `collage` background   [in progress]
-- [ ] `collage.py`: `_collage(box, rng, palette, scale)` draws torn blocks, drips and pseudo-letters inside a box; `collage(seed, palette, base, letters)` registered in `BACKGROUNDS`
+## Stage 4 — the `collage` background   [done]
+- [x] `collage.py`: `_collage(box, rng, palette, scale)` draws torn blocks, drips and pseudo-letters inside a box; `collage(seed, palette, base, letters)` registered in `BACKGROUNDS`
 - Acceptance: two seeds looked at; validation tests; the letters spell nothing.
 
-## Stage 5 — the `framed` print prop   [pending]
+## Stage 5 — the `framed` print prop   [in progress]
 - [ ] `framed(x, y, w, h, seed, frame, mount, sitter)`: a wooden frame, a mount, a small collage and a generic pop-art sitter bust; registered in `PROPS`
 - Acceptance: looked at at two sizes; validation tests.
 
