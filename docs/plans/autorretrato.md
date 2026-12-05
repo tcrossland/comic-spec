@@ -7,7 +7,7 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 
 **Originality.** The strip nods to the portrait's pose (three-quarter, folded hands, long centre-parted hair, a half-smile), never its face or landscape, and copies nothing of the remix's collage or lettering; collage letters are generated strokes that spell nothing. Tracked files name the genre ("a Renaissance portrait", "a pop-art remix"), not the title.
 
-**Deviation (Stage 6, 2026-12-05).** Asked for a closer likeness to the remix, the `framed` sitter now follows the public-domain portrait more closely: a bust filling the print, veil, gathered neckline, folded hands, and the remix's posterised yellow-orange skin, gold rims, cigar and darker, drippier collage. The remix's own lettering and collage layout stay out, and the collage letters still spell nothing.
+**Deviation (Stage 6, 2026-12-05).** Asked for a closer likeness to the remix, the `framed` sitter now follows the public-domain portrait more closely: a bust filling the print, veil, gathered neckline, folded hands, and the remix's posterised yellow-orange skin, gold rims, cigar and darker, drippier collage. The remix's own lettering and collage layout stay out, and the collage letters still spell nothing. Under the loosened Originality rule (f37cb00) the public-domain portrait may be redrawn; the remix, still in copyright, is alluded to (aviators, a cigar, a posterised palette over a street collage), each drawn our own way, and nothing of it is reproduced. The review's Warning on likeness, made against the old rule, is settled by that.
 
 **Deviation (Stage 6, 2026-12-05).** The story changed: the octopus hides in the print's collage from panel 1, takes the sitter's aviators (`framed` gains `glasses` and `iris`, so in panel 3 she looks out with Valeria's eyes), and in panel 4, a close-up of the print, it is back in the collage wearing them. The handbag peek and the collage photo are gone.
 
@@ -17,7 +17,7 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 ---
 
 ## Stage 1 — aviators   [done]
-- [x] `glasses: aviator` draws dark teardrop lenses with a glint, a double bridge and thin rims, covering the eyes; on people and cephalopods — files: `src/comicspec/figure.py`
+- [x] `glasses: aviator` draws dark teardrop lenses with a glint and a brow bar above the bridge, covering the eyes; on people and cephalopods — files: `src/comicspec/figure.py`
 - [x] `glasses` refused unless true, false or `aviator`, in `expression_checked`
 - Acceptance: a person and an octopus at four yaws looked at; tests for drawing and the refusal.
 
