@@ -1,12 +1,13 @@
 # Los cefalópodos / The Cephalopods. Octavia, an octopus, and Décimo, a squid, break into a datacentre at
-# night, watched from the doorway by Nuria, on the night shift: Décimo breaks the encryption beside a quantum computer, Octavia breaks the blockchain with one arm on each
-# keyboard, and she opens the vault with the seed phrase she recovered. The vault holds one sheet of paper: Nuria
-# says it was the seed phrase, which Octavia has just read out, and Octavia inks herself.
+# night, watched from the doorway by Nuria, on the night shift. Décimo breaks the encryption beside a quantum
+# computer, Octavia breaks the blockchain with one arm on each keyboard, and she opens the vault with the seed
+# phrase she recovered. The vault holds one sheet of paper: Nuria says it was the seed phrase, which Octavia has
+# just read out, and Octavia inks herself.
 # The seed phrase is twelve words from the BIP-39 English list that fail its checksum, so no wallet made it.
 title: Los cefalópodos / The Cephalopods
 subtitle: Un pulpo, un calamar y una cámara acorazada
 lang: es
-alt: De noche, un pulpo con gafas, Octavia, y un calamar, Décimo, saltan la valla de un centro de datos mientras Nuria, la ingeniera del turno de noche, los mira desde la puerta. Décimo rompe el cifrado RSA junto a un ordenador cuántico; Octavia rompe la blockchain con un brazo en cada teclado y abre la cámara acorazada recitando la frase semilla. La cámara está vacía salvo por una hoja de papel; Nuria les dice que allí solo guardaban la frase semilla. Décimo señala que Octavia acaba de leerla en voz alta, y Octavia, avergonzada, suelta su tinta.
+alt: De noche, un pulpo con gafas, Octavia, salta la alambrada de un centro de datos mientras un calamar, Décimo, espera junto a la valla y Nuria, la ingeniera del turno de noche, los mira desde la puerta. Décimo rompe el cifrado RSA junto a un ordenador cuántico; Octavia rompe la blockchain con un brazo en cada teclado y abre la cámara acorazada recitando la frase semilla. La cámara está vacía salvo por una hoja de papel; Nuria les dice que allí solo guardaban la frase semilla. Décimo señala que Octavia acaba de leerla en voz alta, y Octavia, avergonzada, suelta su tinta.
 
 page:
   width: 1216
@@ -32,7 +33,7 @@ panels:
   - camera: [305, 335, .86]
     background: {type: datacentre, view: outside}
     figures:
-      - {who: nuria, x: 118, ground: 372, s: .2, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
+      - {who: nuria, x: 118, ground: 372, s: .17, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
       - {who: decimo, x: 462, ground: 412, s: .2, yaw: 20}
       - {who: octavia, x: 505, ground: 338, s: .26, yaw: -20, arms: {1: [-75, 45], 2: [-55, 35], 3: [-30, 25], 4: [-10, 15], 5: [10, -15], 6: [30, -25], 7: [55, -35], 8: [75, -45]}}
     captions:
@@ -45,11 +46,11 @@ panels:
       - {type: quantum, x: 175, y: 60, plates: 4}
       - {type: screen, x: 420, y: 318, show: code}
     figures:
-      - {who: decimo, x: 305, y: 300, s: .75, yaw: 35, arms: {4: [55, 0, .9], 5: [70, 0, 1], 10: [133, -30, .7]}, hold: [tea, 10], eyes: narrow, mouth: smile}
+      - {who: decimo, x: 305, y: 300, s: .75, yaw: 35, arms: {4: [55, 0, .9], 5: [70, 0, 1], 10: [133, -30, .82]}, hold: [tea, 10], eyes: narrow, mouth: smile}
     over:
       - {type: desk, x1: 240, x2: 560}
       - {type: keyboard, x: 370, y: 318, s: 1.6}
-      - {type: padlock, x: 500, y: 318, s: .8, broken: true}
+      - {type: padlock, x: 240, y: 318, s: .62, broken: true}
     balloons:
       - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.45, 0.14], width: 150, speaker: decimo}
 
@@ -89,7 +90,7 @@ panels:
       - {who: decimo, x: 360, ground: 425, s: .7, yaw: -165}
       - {who: nuria, x: 455, yaw: -45, hyaw: -40, eyes: narrow, mouth: flat}
     balloons:
-      - {text: "AQUÍ SOLO GUARDÁBAMOS LA FRASE SEMILLA.", at: [0.55, 0.16], width: 170, speaker: nuria}
+      - {text: "AQUÍ SOLO GUARDÁBAMOS LA FRASE SEMILLA.", at: [0.58, 0.16], width: 170, speaker: nuria}
 
   # 6. Décimo points out that she has just read the vault's only contents aloud, and Octavia inks herself
   - camera: [320, 255, 1.25]
