@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.4.0
-- [ ] Held-object rotation: a third value in a `hold` pair, as in `[mug, A, 38]`, turns the object that many degrees about the hand, so a mug can tip, a phone tilt or a glass be raised; a cephalopod's numbered arms take it too — feat — value: M, effort: L — why now: in La especificación Tom sets his mug's angle to 38° while the mug he holds stays upright, since a held object is always drawn standing.
-
 ### 0.5.0
 - [ ] Per-character moods: a cast entry carries `moods:` (`surprised`, `smug`, `embarrassed`, …), each bundling eyes, brows, mouth, tilt, lean and blush; a panel says `mood: smug`, and character sheets draw a cast file's own moods ahead of their six defaults — feat — value: H, effort: M — why now: 16 of 84 figure entries for people (cast and panel, across the nine specs) set three or more of eyes, brows, mouth, sweat, blush, tilt and lean by hand, and brows + eyes + mouth + sweat recurs 8 times.
 - [ ] Hands: replace the circles with a few shapes (open, point, fist, hold) as small symbols oriented along the forearm — feat — value: M, effort: M — why now: named poses like `point` need a pointing hand to read.

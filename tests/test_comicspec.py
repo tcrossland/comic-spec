@@ -1054,6 +1054,93 @@ def test_held_refuses_a_figure_without_a_phone():
         held({"hold": ("mug", "A")})
 
 
+# ---------------- turned held objects ----------------
+from comicspec.held import SPILLS_AT, pairs, spill, turns  # noqa: E402
+
+ROTATE = re.compile(r'<g transform="rotate\((-?(?:[1-9][\d.]*|0\.\d*[1-9][\d.]*)) (-?[\d.]+) (-?[\d.]+)\)">')   # turned, not the body's rotate(0 ...)
+
+
+def test_a_third_value_turns_the_object_about_the_hand():
+    upright, tipped = figure(yaw=40, hold=("mug", "A")), figure(yaw=40, hold=("mug", "A", 38))
+    assert not ROTATE.search(upright)
+    deg, x, y = map(float, ROTATE.search(tipped).groups())
+    mug = HELD["mug"](x, y, 1, DEF["lc"], None)
+    assert deg == 38 and mug in upright and f'{ROTATE.search(tipped).group(0)}{mug}</g>' in tipped   # the same mug, turned
+
+
+@pytest.mark.parametrize("yaw, hand, sign", [(40, "A", 1), (-40, "B", -1)])
+def test_a_positive_turn_tips_the_top_the_way_the_figure_faces(yaw, hand, sign):
+    deg = float(ROTATE.search(figure(yaw=yaw, hold=("glass", hand, 30))).group(1))
+    assert deg == 30 * sign
+
+
+def test_a_turn_goes_to_its_own_hand_in_a_list():
+    assert turns([["mug", "A", 38], ["glass", "B"]]) == {"A": 38}
+    assert pairs([["mug", "A", 38], ["glass", "B"]]) == (("mug", "A"), ("glass", "B"))
+    assert len(ROTATE.findall(figure(yaw=40, hold=[["mug", "A", 38], ["glass", "B"]]))) == 1
+
+
+@pytest.mark.parametrize("hold, message", [
+    (("mug", "A", 181), "turn is degrees from -180 to 180"),
+    (("mug", "A", "38"), "turn is degrees from -180 to 180"),
+    (("mug", "A", True), "turn is degrees from -180 to 180"),
+    (("phone", "A", 10), "a phone stays upright"),
+    (("backpack", "back", 10), "takes no turn"),
+    (("mug", "A", 38, 1), "hold takes"),
+])
+def test_hold_refuses_a_turn_it_cannot_draw(hold, message):
+    with pytest.raises(ValueError, match=message):
+        figure(hold=hold)
+
+
+def test_a_cephalopod_turns_what_an_arm_holds():
+    svg = cephalopod(hold=[["mug", 5, 45], ["glass", 2]])
+    assert len(ROTATE.findall(svg)) == 1
+    with pytest.raises(ValueError, match="a phone stays upright"):
+        cephalopod(hold=["phone", 5, 10])
+
+
+@pytest.mark.parametrize("drink", ["tea", "coffee", "matcha"])
+def test_a_drink_spills_in_its_own_colour_once_turned_far_enough(drink):
+    colour = dict(tea=TEA, coffee=COFFEE, matcha=MATCHA)[drink]
+    drops = lambda turn: figure(yaw=40, hold=(drink, "A", turn)).count(f'<circle cx="')
+    assert drops(SPILLS_AT - 1) == drops(0) and drops(SPILLS_AT) == drops(0) + 3 and drops(-SPILLS_AT) == drops(0) + 3
+    assert f'stroke="{colour}"' in spill(drink, 0, 0, 40, 1, "#111")
+
+
+@pytest.mark.parametrize("drink, rim", [("tea", 24), ("coffee", 11)])
+@pytest.mark.parametrize("deg", [38, -60, 120])
+def test_steam_rises_straight_up_from_wherever_the_rim_goes(drink, rim, deg):
+    from comicspec.held import STEAM, turned
+    svg = turned(drink, 0, 0, deg, 1, "#111", None)
+    group = svg[:svg.index("</g>")]
+    assert STEAM not in group   # steam is not turned with the cup
+    upright = HELD[drink](0, 0, 1, "#111", None)
+    a = math.radians(deg)
+    first = lambda d: [float(v) for v in re.search(rf'd="M(-?[\d.]+) (-?[\d.]+) (q[^"]*)" fill="none" stroke="{STEAM}"', d).groups()[:2]]
+    (ux, uy), (sx, sy) = first(upright), first(svg)
+    assert sx == pytest.approx(ux + rim*math.sin(a), abs=.06) and sy == pytest.approx(uy + rim - rim*math.cos(a), abs=.06)
+    curls = lambda d: re.findall(rf'd="M-?[\d.]+ -?[\d.]+ (q[^"]*)" fill="none" stroke="{STEAM}"', d)
+    assert curls(svg) == curls(upright)   # the same wisps, unturned
+
+
+@pytest.mark.parametrize("obj", ["mug", "glass", "keys"])
+def test_what_shows_no_drink_never_spills(obj):
+    assert spill(obj, 0, 0, 90, 1, "#111") == ""
+
+
+@pytest.mark.parametrize("deg, d, side", [(40, 1, 1), (-40, 1, -1), (40, -1, -1), (-40, -1, 1)])
+def test_a_spill_falls_from_the_lower_rim_on_the_side_it_tips_to(deg, d, side):
+    svg = spill("tea", 0, 0, deg, d, "#111")
+    sx, sy = map(float, re.search(r'd="M(-?[\d.]+) (-?[\d.]+) q', svg).groups())
+    up, w, _ = 24, 12, TEA
+    assert sx * side > 0   # on the side the top tips towards
+    other = -sx   # the rim's other edge, mirrored about the hand
+    assert sy > -up * math.cos(math.radians(deg)) - 1e-6   # below the rim's middle: the lower edge
+    drops = [(float(x), float(y)) for x, y in re.findall(r'<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)"', svg)]
+    assert all(y > sy for _, y in drops) and all((x - sx) * side > 0 for x, _ in drops)   # falling, just outside
+
+
 # ---------------- cephalopods ----------------
 from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, _roots, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
 from comicspec.held import HELD  # noqa: E402

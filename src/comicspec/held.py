@@ -19,23 +19,32 @@ def mug(x, y, d, lc, mark):
             + P(f"M{f(x+7)} {f(y-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6))
 
 
-def tea(x, y, d, lc, mark):
+def _tea_steam(x, y):
+    """Two wisps of steam rising from a rim centred on (x, y)."""
+    return "".join(P(f"M{f(x + dx)} {f(y - 6)} q-4 -6 0 {f(-h/2)} q4 -6 0 {f(-h/2)}", stroke=STEAM, sw=1.4,
+                     opacity=".7") for dx, h in ((-4, 22), (4, 16)))
+
+
+def _coffee_steam(x, y):
+    """One wisp of steam rising from a rim centred on (x, y)."""
+    return P(f"M{f(x)} {f(y-4)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7")
+
+
+def tea(x, y, d, lc, mark, steam=True):
     """A big mug of tea with milk: about two thirds larger than `mug` each way, the tea showing at the rim, two
     wisps of steam rising from it, and no label."""
-    steam = "".join(P(f"M{f(x + dx)} {f(y - 30)} q-4 -6 0 {f(-h/2)} q4 -6 0 {f(-h/2)}", stroke=STEAM, sw=1.4,
-                      opacity=".7") for dx, h in ((-4, 22), (4, 16)))
     return (P(f"M{f(x-12)} {f(y-24)} h24 l-3 27 h-18Z", fill="#fff", stroke=lc, sw=1.8)
             + P(f"M{f(x+12)} {f(y-18)} q10 0 8.5 9 q-1.5 5 -10 5", stroke=lc, sw=1.8)
             + E("ellipse", cx=f(x), cy=f(y-24), rx=12, ry=3.5, fill=TEA, stroke=lc, stroke_width=1.4)
-            + steam)
+            + (_tea_steam(x, y - 24) if steam else ""))
 
 
-def coffee(x, y, d, lc, mark):
+def coffee(x, y, d, lc, mark, steam=True):
     """A small cup of black coffee, smaller than `mug`, near-black at the rim, with one wisp of steam."""
     return (P(f"M{f(x-6)} {f(y-11)} h12 l-1.5 10 q-4.5 2.5 -9 0Z", fill="#fff", stroke=lc, sw=1.5)
             + P(f"M{f(x+6)} {f(y-9)} q5 0 4 4 q-1 2.5 -4.5 2.5", stroke=lc, sw=1.4)
             + E("ellipse", cx=f(x), cy=f(y-11), rx=6, ry=1.8, fill=COFFEE, stroke=lc, stroke_width=1.2)
-            + P(f"M{f(x)} {f(y-15)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7"))
+            + (_coffee_steam(x, y - 11) if steam else ""))
 
 
 def matcha(x, y, d, lc, mark):
@@ -180,40 +189,97 @@ WORN = dict(backpack=worn_backpack)
 HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
 
 
-def pairs(hold, arms=None):
-    """The (object, hand) pairs of a `hold` value: None, one pair, or a list of pairs. Refuses an unknown object
-    or hand, a phone anywhere but hand A or B (an AI's mark and tails find it there), and anything worn on the
-    back but a backpack, and a second phone. A cephalopod passes its number of `arms`: its hands are then the
-    arms' numbers, 1 to `arms`, each holding one thing, and a phone may go in any of them."""
+def _held(hold, arms=None):
+    """The (object, hand, turn) triples of a `hold` value: None, one entry, or a list of them, each
+    `[object, hand]` or `[object, hand, turn]`. Refuses an unknown object or hand, a phone anywhere but hand A or
+    B (an AI's mark and tails find it there), anything worn on the back but a backpack, and a second phone. A
+    cephalopod passes its number of `arms`: its hands are then the arms' numbers, 1 to `arms`, each holding one
+    thing, and a phone may go in any of them. `turn` is degrees from -180 to 180 (default 0); a phone and
+    anything worn on the back stay upright."""
     if hold is None:
         return ()
     if not isinstance(hold, (list, tuple)):
-        raise ValueError(f"hold takes [object, hand] or a list of them, not {hold!r}")
-    items = [hold] if len(hold) == 2 and isinstance(hold[0], str) else list(hold)
+        raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {hold!r}")
+    one = len(hold) in (2, 3) and isinstance(hold[0], str)
+    items = [hold] if one else list(hold)
     out = []
     for it in items:
-        if not (isinstance(it, (list, tuple)) and len(it) == 2 and isinstance(it[0], str)):
-            raise ValueError(f"hold takes [object, hand] or a list of them, not {it!r}")
-        obj, hand = it
+        if not (isinstance(it, (list, tuple)) and len(it) in (2, 3) and isinstance(it[0], str)):
+            raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {it!r}")
+        obj, hand, turn = (*it, 0) if len(it) == 2 else it
         if obj not in HELD:
             raise ValueError(f"hold: no object {obj!r}; use one of {', '.join(sorted(HELD))}")
+        if isinstance(turn, bool) or not isinstance(turn, (int, float)) or not -180 <= turn <= 180:
+            raise ValueError(f"hold: the {obj}'s turn is degrees from -180 to 180, not {turn!r}")
+        if turn and obj == "phone":
+            raise ValueError("hold: a phone stays upright (an AI's mark and tails find it there)")
         if arms is not None:
             if isinstance(hand, bool) or not isinstance(hand, int) or not 1 <= hand <= arms:
                 raise ValueError(f"hold: a cephalopod holds in an arm numbered 1 to {arms}, not {hand!r}")
-            if hand in [h for _, h in out]:
-                raise ValueError(f"hold: arm {hand} already holds the {next(o for o, h in out if h == hand)}")
-            out.append((obj, hand))
+            if hand in [h for _, h, _ in out]:
+                raise ValueError(f"hold: arm {hand} already holds the {next(o for o, h, _ in out if h == hand)}")
+            out.append((obj, hand, turn))
             continue
         if hand not in HANDS:
             raise ValueError(f"hold: hand must be A, B, both or back, not {hand!r}")
         if hand == "back" and obj not in WORN:
             raise ValueError(f"hold: only a backpack is worn on the back, not {obj!r}")
+        if hand == "back" and turn:
+            raise ValueError(f"hold: the {obj} on the back stays upright, so it takes no turn")
         if obj == "phone" and hand not in ("A", "B"):
             raise ValueError(f"hold: a phone is held in hand A or B, not {hand!r}")
-        out.append((obj, hand))
-    if [obj for obj, _ in out].count("phone") > 1:
+        out.append((obj, hand, turn))
+    if [obj for obj, _, _ in out].count("phone") > 1:
         raise ValueError("hold: one phone at a time (an AI's mark and tails go to a single phone)")
     return tuple(out)
+
+
+def pairs(hold, arms=None):
+    """The (object, hand) pairs of a `hold` value, checked as `_held` checks them."""
+    return tuple((obj, hand) for obj, hand, _ in _held(hold, arms))
+
+
+def turns(hold, arms=None):
+    """Each hand's turn in degrees, for the hands whose object is turned."""
+    return {hand: turn for _, hand, turn in _held(hold, arms) if turn}
+
+
+# Drinks that show their drink at the rim: (rim's height above the hand, rim's half width, drink's colour).
+DRINKS = dict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
+SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from its lower rim
+STEAMS = dict(tea=_tea_steam, coffee=_coffee_steam)   # drinks whose steam rises from the rim, however it's turned
+
+
+def spill(kind, x, y, deg, d, lc):
+    """What pours from a drink held at (x, y) and turned `deg` degrees, as `turned` turns it: nothing below
+    SPILLS_AT, or for an object that shows no drink; else a stream from the rim's lower edge and three drops
+    falling straight down from it, in the drink's colour."""
+    if kind not in DRINKS or abs(deg) < SPILLS_AT:
+        return ""
+    up, w, colour = DRINKS[kind]
+    a = deg * d * pi / 180
+    edges = [(x + dx*cos(a) + up*sin(a), y + dx*sin(a) - up*cos(a)) for dx in (-w, w)]
+    ex, ey = max(edges, key=lambda e: e[1])
+    o = 1 if ex >= x else -1
+    stream = P(f"M{f(ex)} {f(ey)} q{f(5*o)} 1 {f(4*o)} 11", stroke=colour, sw=3)
+    drops = "".join(E("circle", cx=f(ex + dx*o), cy=f(ey + dy), r=r, fill=colour, stroke=lc, stroke_width=.6)
+                    for dx, dy, r in ((4.5, 17, 2), (5, 25, 1.6), (5.3, 32, 1.2)))
+    return stream + drops
+
+
+def turned(kind, x, y, deg, d, lc, mark):
+    """The held object `kind` drawn at the hand (x, y) and turned `deg` degrees about it, with whatever it
+    spills: a positive turn tips its top forward, the way `d` (1 facing right, -1 facing left) points. Steam
+    turns with nothing: it rises straight up from wherever the rim has gone."""
+    if not deg:
+        return HELD[kind](x, y, d, lc, mark)
+    if kind not in STEAMS:
+        body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>'
+        return body + spill(kind, x, y, deg, d, lc)
+    up = DRINKS[kind][0]
+    a = deg * d * pi / 180
+    body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, steam=False)}</g>'
+    return body + STEAMS[kind](x + up*sin(a), y - up*cos(a)) + spill(kind, x, y, deg, d, lc)
 
 
 def phone_hand(hold):
