@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 4 in progress: docs done; review pending, then ask about existing strips
+**Status:** Stage 4 in progress: reviewed; waiting on the user's answer about existing strips
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -64,7 +64,8 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 
 ## Stage 4 — docs and close   [in progress]
 - [x] `docs/spec-format.md`, CHANGELOG Unreleased, backlog item deleted
-- [ ] Ask before updating any existing strip
+- [x] `minnel:code-reviewer` (Sonnet) on the branch: no Critical
+- [ ] Ask before updating any existing strip (asked 2026-12-05; none changed by this plan)
 
 ## Decisions
 - 2026-12-05: legs as a mapping beside the list form, so no existing figure moves; leg poses on `legs:`, apart
@@ -87,3 +88,15 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
   reader read as short legs with round knees; a strip should turn the figure.
 
 ## Corrections
+
+## Review (2026-12-05, on 43f1338)
+No Critical. Three Warnings, three Suggestions:
+- W1, the plan's open steps: review ticked; the ask about existing strips is with the user.
+- W2, `ground` takes a posed foot's true height while the shoe is drawn with the `ELEV` shift, so a foot
+  set forward sinks below the line at yaw 0 and a straight leg swung forward floats at yaw 90: kept as
+  meant (nearer is lower; a swung straight leg is lifted), and said so in `docs/spec-format.md`.
+- W3, leg errors don't name the figure: as every other error `checked()` raises (`pitch`, `degrade`);
+  left for a change across all of them.
+- S1, a `null` example in the leg mapping's docs: added. S2, a Changed line for the chair's defaults: not
+  needed, as the chair is unreleased. S3, `.claude/launch.json` stays untracked.
+
