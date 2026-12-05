@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 6 of 6, review before merge
+**Status:** done (2026-12-05) — Stages 1 to 6, reviewed and merged, with a battery and the thinking ring added after review
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
