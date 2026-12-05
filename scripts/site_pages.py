@@ -7,6 +7,7 @@ index page. Both folders are generated and git ignores them: run this before `ze
     .venv/bin/python scripts/site_pages.py
 """
 import html
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -17,6 +18,13 @@ from comicspec.sheet import sheet_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "https://github.com/tcrossland/comic-spec/blob/main"
+
+
+def md_text(text):
+    """Text as Markdown that shows it as written: `<`, `>` and `&` as entities, a backslash before each character that
+    would format it, and before a mark that would start a heading, list or quote at its start."""
+    text = re.sub(r"([\\`*_\[\]])", r"\\\1", html.escape(text, quote=False))
+    return re.sub(r"^([#+-])", r"\\\1", re.sub(r"^(\d+)\.", r"\1\\.", text))
 
 
 def svg_size(svg):
@@ -53,7 +61,7 @@ def strip_page(name, spec, size):
     return "\n\n".join([
         f"# {title}",
         figure(name, alt, size),
-        alt,
+        md_text(alt),
         f"[Spec]({SOURCE}/specs/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
     ]) + "\n"
 
@@ -66,7 +74,7 @@ def cast_page(name, cast, size):
     return "\n\n".join([p for p in [
         f"# {title}",
         figure(name, alt, size),
-        blurb,
+        md_text(blurb),
         f"[Cast file]({SOURCE}/cast/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
     ] if p]) + "\n"
 
@@ -75,7 +83,7 @@ def index_page(title, intro, entries):
     """An index: a heading, a line on what's here, then each entry's title linked to its page, over its PNG."""
     parts = [f"# {title}", intro]
     for name, label, alt in entries:
-        parts += [f"## [{label}]({name}/index.md)", f'[![{alt.replace("]", ")").replace("[", "(")}]({name}/{name}.png)]({name}/index.md)']
+        parts += [f"## [{label}]({name}/index.md)", f"[![{md_text(alt)}]({name}/{name}.png)]({name}/index.md)"]
     return "\n\n".join(parts) + "\n"
 
 

@@ -1,4 +1,5 @@
 """The documentation site's page generator, scripts/site_pages.py."""
+import html
 import importlib.util
 from pathlib import Path
 
@@ -28,6 +29,25 @@ def test_alt_text_is_escaped_in_attributes():
     assert 'aria-label="She says &quot;more comic&quot; &amp; &lt;laughs&gt;"' in page
 
 
+TRICKY = "# A *bold* claim_with_underscores, <b>tags</b> & [a link](x) `code` \\ done"
+
+
+@pytest.mark.parametrize("page, shown", [
+    (lambda: site.strip_page("x", {"title": "X", "alt": TRICKY}, ("1", "1")), "<p>{}</p>"),   # the description
+    (lambda: site.index_page("Gallery", "Every strip.", [("x", "X", TRICKY)]), 'alt="{}"'),   # the thumbnail
+])
+def test_alt_text_reaches_the_page_as_written(page, shown):
+    markdown = pytest.importorskip("markdown")
+    assert shown.format(html.escape(TRICKY, quote=False)) in markdown.markdown(page())
+
+
+def test_a_description_that_starts_like_a_list_stays_a_paragraph():
+    markdown = pytest.importorskip("markdown")
+    for start in ("- ", "+ ", "> ", "1. ", "12. "):
+        out = markdown.markdown(site.strip_page("x", {"title": "X", "alt": start + "Two friends."}, ("1", "1")))
+        assert f"<p>{start.strip()} Two friends.</p>" in out.replace("&gt;", ">"), start
+
+
 def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
     page = site.cast_page("lucia", {"card": {"name": "Lucía", "blurb": "Speaks Spanish."}}, ("10", "20"))
     assert page.startswith("# Lucía\n") and "Speaks Spanish." in page and "/cast/lucia.yaml)" in page
@@ -37,7 +57,7 @@ def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
 def test_the_index_links_each_entry_to_its_page_over_its_picture():
     page = site.index_page("Gallery", "Every strip.", [("raccord", "Raccord", "Two [friends]")])
     assert "## [Raccord](raccord/index.md)" in page
-    assert "[![Two (friends)](raccord/raccord.png)](raccord/index.md)" in page
+    assert "[![Two \\[friends\\]](raccord/raccord.png)](raccord/index.md)" in page
 
 
 def test_a_strips_index_entry_takes_its_title_and_alt_or_falls_back_to_its_name():
