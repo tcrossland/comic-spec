@@ -1,12 +1,13 @@
 """A covered food market: the `market` background (the hall, a row of stalls at the back and a crowd of shoppers)
-and the props for a stall in front of it: the counter and awning, produce in crates, meat, hanging hams, a tray of
-tequeños, the queue-number display and a ticket. Scene space is ~620 x 460, ground at y=425."""
+and the props for a stall in front of it: the counter and awning, produce in crates, meat, hanging hams, a plate of
+tequeños, the queue-number display, a ticket and a hanging clock. Scene space is ~620 x 460, ground at y=425."""
 import html as _html
 import math
 import random
+import re
 lazy from collections.abc import Callable, Sequence
 
-from .geometry import INK, Markup, E, P, cs, f, mix, sn
+from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
 
 SW, GROUND = 620, 425
@@ -24,6 +25,8 @@ PRODUCE: frozendict[str, tuple[str, str, float, str]] = frozendict({
 })
 STALL_SIGNS = ("FRUTAS", "VERDURAS", "CARNICERÍA", "PESCADERÍA", "PANADERÍA", "CHARCUTERÍA", "ULTRAMARINOS")
 AWNINGS = ("#C0453A", "#3C8A5A", "#3C6FB0", "#E0A23A", "#7A3E8C", "#2E7F8A")
+NAME_FITS = 14             # characters a back-row stall's name board holds
+HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 CROWD = ("#6B5A8E", "#8A5A4A", "#4A6E8A", "#7E8A4A", "#9A6A7E", "#5A7A6E", "#A8784A", "#5E5E6E")
 
 
@@ -37,7 +40,7 @@ def _scallops(x1: float, x2: float, y: float, colours: Sequence[str], n: int, de
 def _heap(x: float, y: float, w: float, kind: str, rng: random.Random, scale: float = 1) -> Markup:
     """Produce heaped in a row about w wide, resting on y."""
     if kind not in PRODUCE:
-        raise ValueError(f"produce: no {kind!r}; use one of {', '.join(PRODUCE)}")
+        raise ValueError(f"produce: kinds must be one of {', '.join(PRODUCE)}, not {kind!r}")
     fill, line, r, shape = PRODUCE[kind]
     r *= scale
     out = []
@@ -96,13 +99,32 @@ def _shopper(x: float, feet: float, s: float, colour: str, wall: str, rng: rando
     return body + head + bag
 
 
+def _floor_line(x: float, far: float) -> str:
+    """A tile line running from (x, BACK) towards the reader, splayed from the middle, cut where it leaves the hall."""
+    ex = x + (x - 310)*1.4
+    t = 1.0
+    if ex > RIGHT:
+        t = (RIGHT - x)/(ex - x)
+    elif ex < LEFT:
+        t = (LEFT - x)/(ex - x)
+    return f"M{f(x)} {BACK} L{f(x + (ex - x)*t)} {f(BACK + (far - BACK)*t)}"
+
+
 def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "#B9AE98", lamps: bool = True,
-           signs: Sequence[str] = STALL_SIGNS) -> Markup:
+           signs: str | Sequence[str] = STALL_SIGNS) -> Markup:
     """A covered food market, busy: an iron-and-glass roof, a row of stalls at the back under striped awnings,
-    their name boards from `signs`, and `crowd` shoppers between them and the reader, placed by `seed`. `crowd: 0`
-    empties the hall."""
+    their name boards from `signs` in turn, and `crowd` shoppers between them and the reader, placed by `seed`.
+    `crowd: 0` empties the hall; `signs: []` leaves the boards off. `wall` and `floor` are hex colours, since the
+    shoppers are faded towards the wall's."""
     if not isinstance(crowd, int) or isinstance(crowd, bool) or not 0 <= crowd <= 40:
         raise ValueError(f"market: crowd must be a whole number from 0 to 40, not {crowd!r}")
+    for key, colour in (("wall", wall), ("floor", floor)):
+        if not isinstance(colour, str) or not HEX.fullmatch(colour):
+            raise ValueError(f"market: {key} must be a hex colour such as #EFE4CC, not {colour!r}")
+    names = [str(n) for n in ([signs] if isinstance(signs, str) else signs)]
+    for name in names:
+        if len(name) > NAME_FITS:
+            raise ValueError(f"market: a stall's name fits {NAME_FITS} characters, and {name!r} has {len(name)}")
     rng = random.Random(seed)
     s = [E("rect", x=LEFT, y=-200, width=RIGHT - LEFT, height=BACK + 200, fill=wall)]
     # the roof: a skylight between iron trusses
@@ -117,9 +139,9 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
                      + P(f"M{x - 16} 108 Q{x - 14} 94 {x} 94 Q{x + 14} 94 {x + 16} 108Z", fill="#3E5A50", sw=1.4)
                      + E("ellipse", cx=x, cy=109, rx=9, ry=3, fill="#FFE7A8", stroke=INK, stroke_width=1))
     # the back row of stalls
-    for i, x in enumerate(range(LEFT + 10, RIGHT, 170)):
+    for i, x in enumerate(range(LEFT + 10, RIGHT - 159, 170)):   # each stall's awning stays inside the hall
         awn = AWNINGS[(i + seed) % len(AWNINGS)]
-        name = signs[(i + seed) % len(signs)] if signs else ""
+        name = names[(i + seed) % len(names)] if names else ""
         shelves = "".join(E("rect", x=f(x + 14 + 22*k), y=f(212 + 22*row), width=18, height=14, rx=2,
                             fill=rng.choice(("#E24A32", "#F29A2E", "#8CC152", "#F4D84A", "#C9A26A", "#7A3E8C",
                                              "#F4F1EC")), stroke=INK, stroke_width=.8)
@@ -133,13 +155,15 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
                  + E("rect", x=x - 6, y=168, width=162, height=12, fill=awn, stroke=INK, stroke_width=1.6)
                  + _scallops(x - 6, x + 156, 196, (awn, "#F4F1EC"), 9, 8))
         if name:
-            s.append(E("rect", x=x + 20, y=138, width=110, height=24, rx=3, fill="#F4F1EC", stroke=INK, stroke_width=1.6)
-                     + P(f"M{x + 40} 138 V128 M{x + 110} 138 V128", sw=1.2)
+            bw = max(80, 24 + 8.5*len(name))   # 14 characters fill the stall's width
+            s.append(E("rect", x=f(x + 75 - bw/2), y=138, width=f(bw), height=24, rx=3, fill="#F4F1EC", stroke=INK,
+                       stroke_width=1.6)
+                     + P(f"M{f(x + 75 - bw/2 + 20)} 138 V128 M{f(x + 75 + bw/2 - 20)} 138 V128", sw=1.2)
                      + E("text", _html.escape(name), x=x + 75, y=156, fill=INK, font_size=13, text_anchor="middle",
                          font_family="Bangers, Kalam, cursive", letter_spacing="1"))
     # the floor, tiled towards the reader
     s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=GROUND + 300 - BACK, fill=floor)
-             + "".join(P(f"M{x} {BACK} L{f(x + (x - 310)*1.4)} {GROUND + 120}", stroke=mix(floor, INK, .18), sw=1)
+             + "".join(P(_floor_line(x, GROUND + 120), stroke=mix(floor, INK, .18), sw=1)
                        for x in range(LEFT, RIGHT + 1, 50))
              + "".join(P(f"M{LEFT} {y} H{RIGHT}", stroke=mix(floor, INK, .18), sw=1) for y in (356, 378, 408, 448))
              + P(f"M{LEFT} {BACK} H{RIGHT}", sw=1.8))
@@ -169,7 +193,8 @@ def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str = "#3C
                stroke_width=2)
              + _scallops(x1 - 12, x2 + 12, roof + 14, (awning, "#F4F1EC"), n, 10))
     board = ""
-    if sign:
+    if sign is not None and str(sign):
+        sign = str(sign)
         w = max(90, 24 + 11*len(sign))
         board = (E("rect", x=f((x1 + x2)/2 - w/2), y=f(roof - 44), width=f(w), height=26, rx=3, fill="#F4F1EC",
                    stroke=INK, stroke_width=1.8)
@@ -178,14 +203,14 @@ def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str = "#3C
     return posts + shade + board + front
 
 
-def scaled(svg: Markup, s: float, x: float, y: float, name: str) -> Markup:
+def _scaled(svg: Markup, s: float, x: float, y: float, name: str) -> Markup:
     """`svg` drawn `s` times its size about (x, y), its ink lines kept at their width as a camera's zoom keeps them."""
     if isinstance(s, bool) or not isinstance(s, (int, float)) or not 0 < s <= 4:
         raise ValueError(f"{name}: s must be a number above 0 and at most 4, not {s!r}")
     if s == 1:
         return svg
-    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)}) translate({f(-x)} {f(-y)})">'
-            f'{even_lines(svg, s, {INK})}</g>')
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)}) translate({f(-x)} {f(-y)})">'
+                  t'{even_lines(svg, s, {INK})}</g>')
 
 
 def produce(x: float = 400, y: float = 300, kinds: Sequence[str] = ("oranges", "lettuce", "tomatoes"),
@@ -203,7 +228,7 @@ def produce(x: float = 400, y: float = 300, kinds: Sequence[str] = ("oranges", "
                  stroke_width=1.6)
                + P(f"M{f(cx - crate/2 + 2)} {f(y - 9)} H{f(cx + crate/2 - 2)}", stroke="#8A6A3E", sw=1.1))
         out.append(heap + box)
-    return scaled("".join(out), s, x, y, "produce")
+    return _scaled("".join(out), s, x, y, "produce")
 
 
 def meat(x: float = 470, y: float = 300, w: float = 150, s: float = 1) -> Markup:
@@ -238,11 +263,13 @@ def meat(x: float = 470, y: float = 300, w: float = 150, s: float = 1) -> Markup
                                      for dx in (-tw/4 + 2, tw/4 - 6)))
         trays.append(E("circle", cx=f(tx + tw - 8), cy=f(y - 15), r=2.6, fill="#4E9A3A"))
     glint = P(f"M{f(x0 + 10)} {f(y - h + 6)} l14 30 M{f(x0 + 22)} {f(y - h + 6)} l8 18", stroke="#fff", sw=2, opacity=".8")
-    return scaled(case + "".join(trays) + glint, s, x, y, "meat")
+    return _scaled(case + "".join(trays) + glint, s, x, y, "meat")
 
 
 def hams(x1: float = 330, x2: float = 610, y: float = 80, n: int = 4) -> Markup:
-    """Cured hams hanging by their hooves from a rail at `y`, with strings of chorizo between them."""
+    """`n` cured hams hanging by their hooves from a rail at `y`, with strings of chorizo between them."""
+    if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 12:
+        raise ValueError(f"hams: n must be a whole number from 1 to 12, not {n!r}")
     out = [P(f"M{f(x1)} {f(y)} H{f(x2)}", stroke="#5A4630", sw=4)]
     step = (x2 - x1)/n
     for i in range(n):
@@ -286,25 +313,25 @@ def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1) -> Markup
                             for j in range(4))
                   + E("ellipse", cx=f(sx + L - 1.6), cy=f(sy + H/2), rx=1.8, ry=f(H/2 - 1), fill="#FBF6E8",
                       stroke=INK, stroke_width=.8))
-            sticks.append(markup_rotate(st, -8 + 4*((i + r) % 3), sx + L/2, sy + H/2))
+            sticks.append(_rotate(st, -8 + 4*((i + r) % 3), sx + L/2, sy + H/2))
         left, r = left - k, r + 1
     px = x + w/2 + 22
     pot = (E("rect", x=f(px - 10), y=f(y - 16), width=20, height=14, rx=3, fill="#F4F1EC", stroke=INK,
              stroke_width=1.4)
            + E("ellipse", cx=f(px), cy=f(y - 16), rx=10, ry=3, fill="#F2B8A0", stroke=INK, stroke_width=1.1))
-    return scaled(plate + "".join(sticks) + pot, s, x, y, "tequenos")
+    return _scaled(plate + "".join(sticks) + pot, s, x, y, "tequenos")
 
 
-def markup_rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:
+def _rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:
     """`svg` turned `a` degrees about (cx, cy)."""
-    return f'<g transform="rotate({f(a)} {f(cx)} {f(cy)})">{svg}</g>' if a else svg
+    return markup(t'<g transform="rotate({f(a)} {f(cx)} {f(cy)})">{svg}</g>') if a else svg
 
 
 def turno(x: float = 420, y: float = 200, number: int | str = 413, label: str = "TURNO", color: str = "#1E1A16",
           digits: str = "#F2A03A") -> Markup:
     """The queue-number display over a counter, centred on (x, y): `label` above `number` in lit digits."""
-    text = str(number)
-    w = max(84, 24 + 14*len(text))
+    text, label = str(number), str(label)
+    w = max(84, 24 + 14*len(text), 24 + 11*len(label))
     return (E("rect", x=f(x - w/2), y=f(y - 32), width=f(w), height=64, rx=5, fill=color, stroke=INK, stroke_width=2.4)
             + E("text", _html.escape(label), x=f(x), y=f(y - 10), fill=digits, font_size=17, text_anchor="middle",
                 font_family="Bangers, Kalam, cursive", letter_spacing="1")
@@ -321,11 +348,12 @@ def ticket(x: float = 250, y: float = 266, number: int | str = 525, rot: float =
             + P(f"M{f(x - w/2 + 3)} {f(y - 6)} H{f(x + w/2 - 3)}", stroke="#B8B0A0", sw=.8)
             + E("text", _html.escape(text), x=f(x), y=f(y + 6.5), fill=INK, font_size=11, text_anchor="middle",
                 font_family="Bangers, Kalam, cursive", letter_spacing="1"))
-    return markup_rotate(card, rot, x, y)
+    return _rotate(card, rot, x, y)
 
 
 def clock(x: float = 160, y: float = 120, hour: float = 4, minute: float = 0, r: float = 24, drop: float = 60) -> Markup:
-    """A round clock hanging on a rod from the roof, `drop` above its centre at (x, y), showing hour:minute."""
+    """A round clock of radius `r` centred on (x, y), hanging from the roof on a rod `drop` long, showing
+    hour:minute."""
     ha, ma = (hour % 12)*30 + minute*.5, minute*6
     ticks = "".join(P(f"M{f(x + (r - 3)*sn(a))} {f(y - (r - 3)*cs(a))} L{f(x + (r - 7)*sn(a))} {f(y - (r - 7)*cs(a))}",
                       sw=1.4) for a in range(0, 360, 30))
