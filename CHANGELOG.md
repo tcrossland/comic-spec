@@ -7,36 +7,36 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Changed
 
 - comicspec needs Python 3.15 or later (was 3.10).
-- When `comicspec render` or `comicspec sheet` stops on an error in one of several files, the error names the file.
+- An error in a batch render or sheet run names the file it stopped on.
 
 ### Fixed
 
-- A colour, font or other value in a spec that holds a quote or an angle bracket is escaped in the SVG and HTML, so it can no longer add an attribute or an element to the page.
-- A balloon's or caption's `at`, or a balloon's `offpanel`, that is neither a corner name such as `top-left` nor an `[x, y]` point stops with an error saying what `at` takes, rather than a bare `KeyError` or `IndexError`.
+- Spec values holding a quote or an angle bracket are escaped, so they can't add an attribute or an element to the SVG or HTML.
+- A malformed `at` or `offpanel` stops with an error saying what it takes, not a bare `KeyError` or `IndexError`.
 
 ## [0.5.1] - 2026-12-05
 
 ### Changed
 
-- The documentation site is published from each release, so it shows the latest release rather than every change to `main`, and its Spec and Cast file links open the files at that release.
+- The documentation site is published from each release, and its file links open the files at that release.
 
 ### Fixed
 
-- A laptop close-up's window title is drawn in the same weight in a browser as in the PNG: the SVG and HTML now load it. A title too wide for the title bar is an error, rather than running over the buttons and icons.
+- A laptop close-up's window title has the same weight in a browser as in the PNG, and a title too wide for its bar is an error.
 - `speaks: []` on a cast member is an error, rather than a lint that says the speaker "speaks ;".
 
 ## [0.5.0] - 2026-12-05
 
 ### Added
 
-- Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
+- Screen close-ups: `screen: {device, who}` fills a panel with a phone, tablet or laptop screen showing the chat.
 - La frase semilla, a tenth example strip.
-- A documentation site at https://tcrossland.github.io/comic-spec/, with a gallery of every example strip and a page for each shared character, built from `main`. It follows the reader's light or dark setting.
-- `window: {title, theme}` on a laptop close-up draws the chat inside a desktop app window with a title bar, light or dark.
+- A documentation site at https://tcrossland.github.io/comic-spec/, with a gallery of the example strips and a page for each shared character.
+- `window: {title, theme}` frames a laptop close-up's chat in a light or dark app window.
 - A `tablet` device for AI cast members.
-- `speaks` on a cast member lists the languages it speaks, and the lint warns about a line in any other; `lang:` on a balloon corrects the lint's guess.
+- `speaks` on a cast member lists its languages, and the lint warns about a line in any other; `lang:` on a balloon overrides the guess.
 - `balloon: {kind, size}` on a cast member sets the defaults for its balloons.
-- Body shape: `bust`, `waist`, `hips`, `seat` and `shoulders` from 0 to 1, and `shape: feminine`, `hourglass` (provisional) or `masculine` as presets, change a figure's silhouette.
+- Body shape: `bust`, `waist`, `hips`, `seat` and `shoulders` (0 to 1), or a `shape:` preset: `feminine`, `hourglass` (provisional) or `masculine`.
 - `lashes`, `bow` and `corner` on an AI cast member change how its mark is drawn.
 
 ### Changed
@@ -51,7 +51,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - PNG output: `-o x.png` or `--format png`, drawn by `rsvg-convert` with the bundled fonts.
 - A lettering lint on stderr: tails ending on a head or crossing a balloon, and balloons touching their panel's border.
-- A third value in `hold` turns the object about the hand, as in `[mug, A, 38]`. Steam and smoke rise straight up, tea, coffee and matcha spill past 20°, and a phone or anything hanging takes no turn.
+- A third value in `hold` turns the object about the hand, as in `[mug, A, 38]`; drinks spill past 20°.
 - Tests that fail when an SVG or HTML page in `examples/` is stale.
 - La especificación, a ninth example strip.
 
@@ -72,8 +72,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- `hold` takes a list of `[object, hand]` pairs, with `both` for an object between the hands and `back` for a worn backpack, and new objects: `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack`, `rollup`, `tea`, `coffee` and `matcha`.
-- Cephalopod cast members (`kind: cephalopod`): an octopus, squid or cuttlefish with a face on its mantle and arms that pose and hold things, with character sheets.
+- `hold` takes a list of `[object, hand]` pairs, with `both` and `back` as hands, and twelve new objects such as `laptop`, `backpack` and `tea`.
+- Cephalopod cast members (`kind: cephalopod`): an octopus, squid or cuttlefish with a face on its mantle and arms that pose and hold things.
 - A `datacentre` background, with a vault door, a view from outside and a seeping `miasma`.
 - Computing props: `quantum`, `qubit`, `chain`, `padlock`, `keyboard` and `screen`.
 - Nuria, Priya, Alba, Octavia and Décimo in the shared cast, with character sheets.
@@ -88,7 +88,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `comicspec sheet`: a character sheet with a card, a turnaround and six expressions for each cast file.
-- AI cast members (`kind: ai`): a mark on a phone, laptop or monitor, or in the ether, with tails aimed at it; `screen:` shows one on a held phone.
+- AI cast members (`kind: ai`): a mark on a phone, laptop or monitor, or in the ether; `screen:` shows one on a held phone.
 - `kind: chat` balloons for screen text, in Atkinson Hyperlegible Next.
 - `font: comic` letters balloons in Comic Neue.
 - `mono: true` draws the café in black, white and screentone, and `clock: false` leaves out its clock.
@@ -111,7 +111,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- `comicspec render`: a YAML strip spec to a standalone SVG or HTML page, with panel layouts, cameras, posable figures and comic-book lettering.
+- `comicspec render`: a YAML strip spec to a standalone SVG or HTML page.
 - Five example strips: Raccord, Detrás de cámaras, Prompt Engineering, El portafolio and Bucle.
 - Shared characters in `cast/`, and private ones in a gitignored `private/`.
 - Figures that hold a cigarette, stand on a ground line, wobble, pocket a hand, have mismatched eyes and degrade into blobs.
