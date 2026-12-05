@@ -1,6 +1,6 @@
 # Plan: Autorretrato con gafas, a parody of a pop-art parody   (approved 2026-12-05)
 
-**Status:** Stage 2 in progress
+**Status:** Stage 3 in progress
 
 ## Goal
 A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria has taken home Maravillas's octopus, which copies the remix's pose in aviators with a tequeño held like a cigar, and in the last panel finally blends into a collage, leaving only the aviators and the steaming tequeño. The renderer gains aviators, a held tequeño, coloured rorschach blots, a `collage` background and a `framed` print prop.
@@ -17,11 +17,11 @@ A four-panel strip parodying a pop-art remix of a Renaissance portrait: Valeria 
 - [x] `glasses` refused unless true, false or `aviator`, in `expression_checked`
 - Acceptance: a person and an octopus at four yaws looked at; tests for drawing and the refusal.
 
-## Stage 2 — a held `tequeno`   [in progress]
-- [ ] A golden roll with a cheese end, held as a cigarette is, steam rising straight up via `RISES` — files: `src/comicspec/held.py`
+## Stage 2 — a held `tequeno`   [done]
+- [x] A golden roll with a cheese end, held as a cigarette is, steam rising straight up via `RISES` — files: `src/comicspec/held.py`
 - Acceptance: drawn in each hand and on a cephalopod's arm; tests.
 
-## Stage 3 — `pattern_colours`   [pending]
+## Stage 3 — `pattern_colours`   [in progress]
 - [ ] Each mirrored pair of blots takes a colour from the list, by the seed; refused unless a non-empty list of hex colours — files: `src/comicspec/cephalopod.py`
 - Acceptance: tests; an octopus disguised against a collage looked at.
 

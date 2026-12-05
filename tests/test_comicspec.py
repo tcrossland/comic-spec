@@ -1850,6 +1850,33 @@ def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, deg, d):
     assert float(sy) + 4 == pytest.approx(ux*math.sin(a) + uy*math.cos(a), abs=.06) and turned_curls == curls
 
 
+@pytest.mark.parametrize("deg, d", [(0, 1), (40, 1), (-70, -1), (150, -1)])
+def test_a_tequenos_steam_rises_straight_up_from_its_cheese_end(deg, d):
+    from comicspec.held import turned, TEQUENO_TIP, STEAM
+    svg = turned("tequeno", 0, 0, deg, d, "#111", None)
+    assert svg.count(f'stroke="{STEAM}"') == 2 and "#E3A84A" in svg and "#FBF6E8" in svg   # pastry, cheese, steam
+    if deg:
+        assert STEAM not in svg[:svg.index("</g>")]   # the steam is drawn outside the turn, so it rises upright
+    a = math.radians(deg * d)
+    tx, ty = TEQUENO_TIP[0]*d, TEQUENO_TIP[1]
+    wisp = re.search(rf'd="M(-?[\d.]+) (-?[\d.]+) q[^"]*" fill="none" stroke="{STEAM}"', svg)
+    assert float(wisp[1]) + 2 == pytest.approx(tx*math.cos(a) - ty*math.sin(a), abs=.06)   # the first wisp sits 2 left
+    assert float(wisp[2]) + 5 == pytest.approx(tx*math.sin(a) + ty*math.cos(a), abs=.06)   # and 5 above the tip
+
+
+@pytest.mark.parametrize("yaw, hand", [(40, "A"), (-40, "B")])
+def test_a_tequeno_points_the_way_the_figure_faces(yaw, hand):
+    root = ET.fromstring(f"<svg>{figure(yaw=yaw, hold=['tequeno', hand])}</svg>")
+    d = next(e.get("d") for e in root.iter("path") if e.get("stroke") == "#E3A84A")
+    x0, x1 = (float(t.split()[0]) for t in d[1:].split(" L"))
+    assert (x1 - x0 > 0) == (yaw > 0)
+
+
+def test_a_cephalopod_holds_a_tequeno():
+    from comicspec.cephalopod import cephalopod
+    assert "#E3A84A" in cephalopod(arms={5: [110, -40]}, hold=["tequeno", 5])
+
+
 def test_everything_worn_on_the_back_hangs_and_takes_no_turn():
     from comicspec.held import HANGS, WORN
     assert set(WORN) <= HANGS
