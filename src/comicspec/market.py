@@ -10,8 +10,7 @@ lazy from collections.abc import Callable, Mapping, Sequence
 from .geometry import INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
 from . import segments
-
-WATCH_FONT = "'Encode Sans Expanded', Bangers, cursive"   # a digital watch's lettering, as `watch` uses
+from .segments import WATCH_FONT
 
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels

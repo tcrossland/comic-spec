@@ -807,6 +807,48 @@ def test_a_page_loads_the_watch_lettering_only_when_a_prop_uses_it(where, wanted
     assert ("Encode+Sans+Expanded" in fonts_css(spec)) == wanted
 
 
+def _watch_bars(svg, opacity=None):
+    """The seven-segment bars a watch draws in its digits' colour, #123456, at `opacity` or any."""
+    op = re.escape(opacity) if opacity else '[^"]+'
+    return re.findall(rf'<path d="[^"]+" fill="#123456" stroke="none"[^>]* opacity="{op}"', svg)
+
+
+@pytest.mark.parametrize("time, lit", [("10:58", 2 + 6 + 5 + 7), ("3:45", 5 + 4 + 5), ("0:00", 6*3), ("23:59", 5 + 5 + 5 + 6)])
+def test_a_watch_shows_its_time_in_seven_segments(time, lit):
+    from comicspec.watch import watch
+    svg = watch(time=time, digits="#123456")
+    assert len(_watch_bars(svg, "1")) == lit and len(_watch_bars(svg)) == 4*7   # an hour under 10 shows a blank
+    ET.fromstring(f"<svg>{svg}</svg>")
+
+
+@pytest.mark.parametrize("kw, extra", [({"seconds": 50}, 2), ({"day": "SA"}, 2), ({"date": 30}, 2),
+                                       ({"seconds": 0, "day": "SU", "date": 1}, 6)])
+def test_a_watch_shows_seconds_day_and_date_only_when_given(kw, extra):
+    from comicspec.watch import watch
+    assert len(_watch_bars(watch(digits="#123456", **kw))) == (4 + extra)*7
+
+
+def test_a_watch_marks_pm_and_letters_its_label_and_legends_on_request():
+    from comicspec.watch import watch
+    plain = watch(legends=False)
+    assert ">PM<" not in plain and ">LIGHT<" not in plain and "<text" not in plain
+    svg = watch(pm=True, label="A<B")
+    assert ">PM<" in svg and ">LIGHT<" in svg and ">MODE<" in svg and ">A&lt;B<" in svg
+    assert "Encode Sans Expanded" in svg
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"time": "24:00"}, "time must be H:MM"), ({"time": "3:7"}, "time must be H:MM"), ({"time": "noon"}, "time must be H:MM"),
+    ({"seconds": 60}, "seconds must be a whole number from 0 to 59"), ({"seconds": True}, "seconds must be"),
+    ({"seconds": 1.5}, "seconds must be"), ({"date": 0}, "date must be a whole number from 1 to 31"),
+    ({"date": 32}, "date must be"), ({"day": "SAT"}, "day must be at most two characters"),
+    ({"day": "Mo"}, "day can't show 'Mo' in seven segments"), ({"w": 0}, "w must be above 0")])
+def test_a_watch_refuses_what_it_cant_show(kw, msg):
+    from comicspec.watch import watch
+    with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
+        watch(**kw)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno

@@ -2,6 +2,8 @@
 and a string of them laid out with the unlit bars faint behind the lit ones."""
 from .geometry import Markup, P, poly
 
+WATCH_FONT = "'Encode Sans Expanded', Bangers, cursive"   # the lettering beside a digital display
+
 # which of the seven bars each character lights: `a` the top bar, then clockwise `b` to `f`, and `g` the middle bar
 SEGMENTS: frozendict[str, str] = frozendict({
     "0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg", "5": "acdfg", "6": "acdefg", "7": "abc",

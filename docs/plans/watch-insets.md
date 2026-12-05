@@ -1,6 +1,6 @@
 # Plan: inset panels, a digital watch prop, and watch-style lettering for `turno`   (approved 2026-12-05)
 
-**Status:** in progress — Stage 3 of 4
+**Status:** in progress — Stage 4 of 4
 
 ## Goal
 A panel can hold an inset: a small bordered panel in one corner with its own camera and scene. A `watch` prop draws a 1980s-style digital watch face for one, and `turno` shares the watch's lettering (Encode Sans Expanded, OFL 1.1) and its seven-segment digits.
@@ -24,13 +24,13 @@ A panel can hold an inset: a small bordered panel in one corner with its own cam
 - [x] `turno`'s label in Encode Sans Expanded Bold
 - Acceptance: tests for the font condition; a PNG render shows the font.
 
-## Stage 3 — the `watch` prop   [current]
-- [ ] `watch.py`, registered in `scenes.py`: case, strap stubs, buttons, bezel, LCD with `time`, `seconds`, `day`, `date`, `pm`, `label`, `legends`
-- [ ] Refuse a bad `time` or `seconds`
-- [ ] `docs/spec-format.md` and CHANGELOG
+## Stage 3 — the `watch` prop   [done]
+- [x] `watch.py`, registered in `scenes.py`: case, strap stubs, buttons, bezel, LCD with `time`, `seconds`, `day`, `date`, `pm`, `label`, `legends`
+- [x] Refuse a bad `time` or `seconds`
+- [x] `docs/spec-format.md` and CHANGELOG
 - Acceptance: tests for the digits shown and each option; a render looked at.
 
-## Stage 4 — inset panels   [not started]
+## Stage 4 — inset panels   [current]
 - [ ] `layout.inset_panel` places a rectangular panel in a corner of its parent's bounding box
 - [ ] `render`'s panel body becomes `_shot`, used for panels and insets; an inset is composed right after its parent
 - [ ] Refusals: unknown key, balloons or captions, nested inset, bad corner, size out of range
@@ -40,6 +40,7 @@ A panel can hold an inset: a small bordered panel in one corner with its own cam
 ---
 
 ## Deviations
+- 2026-12-05, Stage 3 — three side buttons (two left, one right), as the genre's watches have, not four; the label gets its own row above the legends and shrinks to fit the face.
 
 ## Decisions
 - 2026-12-05 — A general inset (own camera, background, props, figures) rather than a watch-only overlay — because close-up inserts are a common comics device and the scene machinery already exists.

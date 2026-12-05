@@ -12,6 +12,7 @@ from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup
 from .held import keyboard as _held_keyboard
 from .foundry import foundry, molten
 from .market import MARKET_PROPS, market
+from .watch import watch
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
 from .poses import with_pose
@@ -765,4 +766,4 @@ SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
                    motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
-                   keyboard=keyboard, screen=screen, molten=molten, **MARKET_PROPS)
+                   keyboard=keyboard, screen=screen, molten=molten, watch=watch, **MARKET_PROPS)
