@@ -3312,7 +3312,7 @@ def test_a_panels_moods_add_to_its_cast_entrys():
 # Hands: a shape at the end of each arm, turned along the forearm
 
 from comicspec.figure import hand_shapes, held as phone_at, mouth as mouth_at  # noqa: E402
-from comicspec.hands import HAND_SHAPES, R_HAND, hand, thumb_side  # noqa: E402
+from comicspec.hands import HAND_SHAPES, R_HAND, hand, knuckle_side, thumb_side  # noqa: E402
 from comicspec.geometry import INK  # noqa: E402
 
 
@@ -3322,11 +3322,22 @@ def _points(svg):
     return list(zip(nums[::2], nums[1::2]))
 
 
-@pytest.mark.parametrize("shape", HAND_SHAPES)
-def test_each_hand_shape_draws_and_differs_from_the_others(shape):
-    svgs = {s: figure(hands=s, armA=(60, 40), armB=(-60, -40)) for s in HAND_SHAPES}
-    assert svgs[shape] not in [v for s, v in svgs.items() if s not in (shape, "hold", "fist")]
-    ET.fromstring(f"<svg>{svgs[shape]}</svg>")
+def test_each_hand_shape_draws_and_differs_from_the_others():
+    svgs = [figure(hands=s, armA=(60, 40), armB=(-60, -40)) for s in HAND_SHAPES]
+    assert len(set(svgs)) == len(HAND_SHAPES)
+    for svg in svgs:
+        ET.fromstring(f"<svg>{svg}</svg>")
+
+
+@pytest.mark.parametrize("pose, key", [({"pocket": "A", "handA": "point"}, "handA"),
+                                       ({"pocket": "both", "handB": "fist"}, "handB")])
+def test_a_shape_for_a_pocketed_hand_is_refused(pose, key):
+    with pytest.raises(ValueError, match=rf"{key}: hand {key[-1]} is in a pocket, so it has no shape"):
+        figure(**pose)
+
+
+def test_hands_still_shapes_the_hand_out_of_the_pocket():
+    assert figure(pocket="A", hands="point") != figure(pocket="A", hands="fist")
 
 
 @pytest.mark.parametrize("key", ["hands", "handA", "handB"])
@@ -3371,6 +3382,20 @@ def test_thumbs_point_the_way_the_figure_faces_or_in_towards_the_body(yaw, shoul
     assert thumb_side(math.sin(math.radians(yaw)), shoulder_x) == side
 
 
+@pytest.mark.parametrize("yaw, shoulder_x, side", [(60, -10, 1), (-60, 10, -1), (0, -21, -1), (0, 21, 1)])
+def test_a_thumbs_ups_knuckles_face_forward_or_outward(yaw, shoulder_x, side):
+    assert knuckle_side(math.sin(math.radians(yaw)), shoulder_x) == side
+
+
+def test_two_thumbs_up_facing_the_reader_mirror_each_other():
+    svg = figure(hands="thumbs-up", armA=(30, 120), armB=(-30, -120))
+    a, b = [p for p in ET.fromstring(f"<svg>{svg}</svg>").iter("path")
+            if p.get("fill") == DEF["skin"] and p.get("stroke-width") == "1.6" and "Q" in p.get("d")]
+    ax = [x for x, _ in _points(f'<path d="{a.get("d")}"/>')]
+    bx = [x for x, _ in _points(f'<path d="{b.get("d")}"/>')]
+    assert sum(ax)/len(ax) + sum(bx)/len(bx) == pytest.approx(0, abs=.5)   # each about its shoulder's mirror
+
+
 @pytest.mark.parametrize("fore", [0, 45, 90, 180, -90])
 def test_a_thumbs_up_points_up_whatever_the_forearm(fore):
     pts = _points(hand("thumbs-up", (0, 0), fore, 1, "#fff", INK))
@@ -3384,13 +3409,18 @@ def test_degrade_pulls_a_hand_back_to_the_round_one():
         centre = (0, 2) if shape == "thumbs-up" else (0, 0)   # a thumbs-up sits a little beyond the wrist
         assert all(math.hypot(x - centre[0], y - centre[1]) == pytest.approx(R_HAND, abs=.06) for x, y in pts)
         assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.6).count("<path") == 1   # the creases go first
+    for shape in ("fist", "hold", "point", "thumbs-up"):
+        assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.4).count("<path") > 1      # and not before .5
 
 
 @pytest.mark.parametrize("hands", HAND_SHAPES)
 def test_a_hand_shape_moves_no_held_object_and_no_tail(hands):
     pose = dict(yaw=30, armA=(60, 60), hold=[["phone", "A"], ["mug", "B"]], x=310, y=330)
-    screen = lambda svg: [(r.get("x"), r.get("y")) for r in ET.fromstring(f"<svg>{svg}</svg>").iter("rect")]
-    assert screen(figure(**pose, hands=hands)) == screen(figure(**pose, hands="round"))
+    def not_hands(svg):   # every element but the hands: skin outlined at 1.6 (the neck too) and creases at 1.2
+        return [(e.tag, sorted(e.attrib.items())) for e in ET.fromstring(f"<svg>{svg}</svg>").iter()
+                if not (e.get("fill") == DEF["skin"] and e.get("stroke-width") == "1.6")
+                and e.get("stroke-width") != "1.2"]
+    assert not_hands(figure(**pose, hands=hands)) == not_hands(figure(**pose, hands="round"))
     assert phone_at({**pose, "hands": hands}) == phone_at(pose)
     assert mouth_at({**pose, "hands": hands}) == mouth_at(pose)
 

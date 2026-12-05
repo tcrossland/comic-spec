@@ -17,7 +17,7 @@ lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
-from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, thumb_side
+from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
 R = 24  # head radius
 
@@ -565,11 +565,14 @@ def checked[T: Params](p: T) -> T:
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
+    pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
     for key in HAND_KEYS:
         if (v := p.get(key)) is not None and (not isinstance(v, str) or v not in HAND_SHAPES):
             raise ValueError(f"{key}: no {v!r}; use one of {', '.join(HAND_SHAPES)}")
+    for w in ("A", "B"):   # `hands` may still set the hand that isn't in a pocket
+        if p.get("hand" + w) is not None and w in pocketed:
+            raise ValueError(f"hand{w}: hand {w} is in a pocket, so it has no shape")
     expression_checked(p)
-    pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):
             raise ValueError(f"hold: the {obj} is in hand {hand}, but hand {p['pocket']} is in a pocket")
@@ -653,7 +656,7 @@ def figure(**kw: Any) -> Markup:
         if w in pockets:
             return s, end
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
-                        1 if sY >= 0 else -1), end
+                              knuckle_side(sY, a[0])), end
     lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
