@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Retirada / Retired, a fourteenth example strip.
+- La cadena / The Pipeline, a fifteenth example strip.
 - Held tools: `hold: [pencil, A]`, and `brush`, `ruler` and `balloon`, a blank speech balloon the lint doesn't read.
 - `hands: frame`: half a viewfinder, so two hands frame a shot.
 

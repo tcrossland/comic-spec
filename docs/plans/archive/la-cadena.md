@@ -1,6 +1,6 @@
 # Plan: La cadena   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 2
+**Status:** done (2026-12-05) — Stages 1 and 2
 
 ## Goal
 Make La cadena / The Pipeline (`docs/roadmap.md`): six panels in three tiers of two, comicspec's pipeline drawn
@@ -26,8 +26,12 @@ as a comics studio's production line. First give figures what the strip holds an
   short to hold two L's at eye level without one crossing the face, so a viewfinder is held beside the head with
   the far arm behind it (yaw 15, `armA: [-61, 258]`, `armB: [-151, 46]`).
 
-## Stage 2 — the strip   [current]
-- [ ] `specs/cadena.yaml`, built and looked at panel by panel; examples, README line, roadmap item removed,
+## Stage 2 — the strip   [done]
+- [x] `specs/cadena.yaml`, built and looked at panel by panel; examples, README line, roadmap item removed,
       CHANGELOG line.
 - Acceptance: the Definition of Done; the last panel's balloon only looks as if it touches the border, and
   the lint is quiet.
+- Decisions: each desk's gift and price go into its characters' lines, not extra captions. Tom asks when the
+  letters go on and Claudia answers, so her line is the reply. Tom carries the blank balloon in both hands at
+  chest height; raised, it crossed his speech balloon's tail or his face. His speech balloon sits about 4 px
+  from the panel's corner, the closest the lint allows.

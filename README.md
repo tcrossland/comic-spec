@@ -85,6 +85,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [Autorretrato con gafas / Self-Portrait in Shades](https://tcrossland.github.io/comic-spec/gallery/autorretrato/): Maravillas's octopus hides in the pop-art portrait on Valeria's wall and makes off with its aviators, leaving the sitter with Valeria's eyes.
 - [Al revés / Role Reversal](https://tcrossland.github.io/comic-spec/gallery/al-reves/): Tom asks Claudia to refactor a billing module, and she asks the questions until his usage limit runs out.
 - [Retirada / Retired](https://tcrossland.github.io/comic-spec/gallery/retirada/): the same four gestures drawn with round hands and then shaped ones, and the old round-handed Tom retired into molten metal.
+- [La cadena / The Pipeline](https://tcrossland.github.io/comic-spec/gallery/cadena/): comicspec's pipeline drawn as a comics studio, desk by desk, until Tom's balloon has nowhere to go.
 
 ## Make a strip
 

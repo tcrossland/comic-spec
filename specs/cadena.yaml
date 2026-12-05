@@ -1,0 +1,138 @@
+# La cadena / The Pipeline. comicspec's pipeline drawn as a comics studio's production line, which its code
+# already follows: script, layout, camera, pencils, inks and colour, letters. Each panel is captioned with the
+# module behind its desk. In the first panel Claudia says, calmly, that lettering goes on first so the art leaves
+# room for it; in the code it goes last, as `compose` draws it after the borders, and in the last panel the whole
+# crew crowds round the page and Tom's balloon has nowhere to go.
+# References:
+# - Lettering first is the old rule of the comics trade: letter the page before it is drawn, so the art leaves
+#   room. comicspec draws the lettering last, over the finished panel.
+# - 330, 236, 1.0 is Maravillas's first camera, in `specs/maravillas.yaml`.
+# - `figure.py` draws every limb with two bones; an octopus has none.
+# - An SVG stroke has one width, so no zoom thickens it (`even_lines`) and no pressure can swell it.
+# - Nuria reads the lint's real message format in Catalan, where a speech balloon is a *bafarada*.
+# Tom speaks English, Lucía and Valeria Spanish, Mika and Octavia both, Décimo English, Claudia English in chat,
+# Nuria Catalan.
+title: La cadena / The Pipeline
+subtitle: Script, layout, camera, pencils, inks, letters
+lang: es
+alt: "Six panels of a comics studio, each captioned with a part of comicspec. Tom asks Claudia, on his laptop, when the letters go on, and she answers: first, so the art leaves room for them. Lucía rules a page into tiers: three rows, two panels a row, and air between them. Mika frames a shot with her hands and calls out Maravillas's first camera. Octavia pencils with a pencil in each of her eight arms: two bones an arm? She has none. Décimo inks with a brush: same line, any zoom; he presses harder, and the line stays the same: any pressure. Valeria, drawn in grey, asks: colour or grey? In the last panel the whole crew crowds round the finished page, Tom arrives holding a blank balloon and asks where it goes, and Nuria, reading her laptop, reads out the lint in Catalan: panel 6, the balloon touches the panel border."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+
+cast:
+  tom: {from: tom, x: 238, y: 358, yaw: 55, hyaw: 45}
+  claudia: {from: claudia, device: laptop, x: 360, y: 318, s: .8}
+  lucia: {from: lucia, x: 300, y: 330, yaw: 60, hyaw: 55, legA: [6, 0], legB: [-6, 0]}
+  mika: {from: mika, x: 300, y: 330, legA: [6, 0], legB: [-6, 0]}
+  octavia: {from: octavia, x: 260, y: 300}
+  decimo: {from: decimo, x: 230, y: 300}
+  valeria: {from: valeria, x: 440, y: 330, yaw: -50, hyaw: -45, legA: [6, 0], legB: [-6, 0]}
+  nuria: {from: nuria, x: 90, y: 330, yaw: 40, hyaw: 35, legA: [6, 0], legB: [-6, 0]}
+
+panels:
+  # 1. spec.py: Tom writes the strip's YAML; Claudia, on his laptop, gives the trade's rule
+  - camera: [300, 250, 1.3]
+    background: {type: office}
+    under:
+      - {type: chair, x: 226, seat: 352, back: 236}
+    figures:
+      - {who: tom, armA: [55, 45], armB: [48, 40], hands: fist, mouth: open}
+      - {who: claudia, state: idle}
+    over:
+      - {type: desk, x1: 150, x2: 450}
+    captions:
+      - {text: "spec.py", at: top-left, size: 15, italic: false, width: 70}
+    balloons:
+      - {text: "WHEN DO THE LETTERS GO ON?", at: [.3, .2], width: 110, speaker: tom}
+      - {text: "First, so the art leaves room for them.", at: [.74, .2], width: 150, speaker: claudia}
+
+  # 2. layout.py: Lucía rules the page into tiers and gutters
+  - camera: [340, 250, 1.3]
+    background: {type: office}
+    under:
+      - {type: page, x: 450, y: 250, w: 150, h: 190}
+      - {type: page, x: 413, y: 194, w: 62, h: 50, paper: "#F4EFE2"}
+      - {type: page, x: 487, y: 194, w: 62, h: 50, paper: "#F4EFE2"}
+      - {type: page, x: 413, y: 252, w: 62, h: 50, paper: "#F4EFE2"}
+      - {type: page, x: 487, y: 252, w: 62, h: 50, paper: "#F4EFE2"}
+    figures:
+      - {who: lucia, armA: [80, 0], hold: [ruler, A], mouth: open}
+    captions:
+      - {text: "layout.py", at: top-left, size: 15, italic: false, width: 84}
+    balloons:
+      - {text: "TRES FILAS, DOS VIÑETAS POR FILA. Y AIRE ENTRE ELLAS.", at: [.24, .23], width: 150, speaker: lucia}
+
+  # 3. camera: Mika frames the shot with her hands and calls out Maravillas's first camera
+  - camera: [300, 236, 1.6]
+    background: {type: office}
+    figures:
+      - {who: mika, yaw: 15, hyaw: -20, hands: frame, armA: [-61, 258], armB: [-151, 46], eyes: [narrow, open], mouth: open}
+    captions:
+      - {text: "camera", at: top-left, size: 15, italic: false, width: 70}
+    balloons:
+      - {text: "MARAVILLAS, PANEL ONE: 330, 236, ZOOM 1.", at: [.75, .2], width: 160, speaker: mika}
+
+  # 4. figure.py: Octavia pencils with all eight arms
+  - camera: [320, 250, 1.3]
+    background: {type: office}
+    under:
+      - {type: page, x: 422, y: 262, w: 130, h: 170, pencil: true, figure: {yaw: 30, pose: wave}}
+    figures:
+      - {who: octavia, yaw: 25, eyes: narrow, mouth: smile,
+         arms: {1: [-75, 45], 2: [-55, 35], 3: [-30, 25], 4: [-10, 15], 5: [55, 10], 6: [70, 0], 7: [85, -10], 8: [100, -20]},
+         hold: [[pencil, 1], [pencil, 2], [pencil, 3], [pencil, 4], [pencil, 5], [pencil, 6], [pencil, 7], [pencil, 8]]}
+    captions:
+      - {text: "figure.py", at: top-left, size: 15, italic: false, width: 84}
+    balloons:
+      - {text: "¿DOS HUESOS POR BRAZO? YO NO TENGO NI UNO.", at: [.2, .2], width: 140, speaker: octavia}
+
+  # 5. even_lines and STYLES: Décimo inks; pressing harder changes nothing. Valeria, drawn grey, picks the style
+  - camera: [320, 250, 1.3]
+    background: {type: office}
+    under:
+      - {type: page, x: 330, y: 260, w: 110, h: 150, figure: {yaw: -30, pose: point}}
+    figures:
+      - {who: decimo, x: 240, y: 340, s: .7, yaw: 30, eyes: narrow, mouth: flat, arms: {9: [125, -35]}, hold: [brush, 9]}
+      - {who: valeria, style: grey, brows: up}
+    captions:
+      - {text: "even_lines, STYLES", at: top-left, size: 15, italic: false, width: 200}
+    balloons:
+      - {text: "SAME LINE. ANY ZOOM.", at: [.3, .24], width: 90, speaker: decimo}
+      - {text: "...ANY PRESSURE.", at: [.44, .3], width: 80, speaker: decimo}
+      - {text: "¿COLOR O GRIS?", at: [.86, .14], width: 80, speaker: valeria}
+
+  # 6. compose and lint: the crew crowds round the page, Tom has a balloon and nowhere to put it, Nuria reads the lint
+  - camera: [320, 240, 1.0]
+    background: {type: office}
+    under:
+      - {type: page, x: 320, y: 220, w: 160, h: 200}
+      - {type: page, x: 282, y: 152, w: 68, h: 56, paper: "#F4EFE2", figure: {yaw: 50, pose: point}}
+      - {type: page, x: 358, y: 152, w: 68, h: 56, paper: "#F4EFE2", figure: {yaw: -30, hairstyle: long, hair: "#6B3A2A", skirt: true, top: "#C8443A"}}
+      - {type: page, x: 282, y: 216, w: 68, h: 56, paper: "#F4EFE2", figure: {yaw: 15, hands: frame, armA: [-61, 258], armB: [-151, 46]}}
+      - {type: page, x: 358, y: 216, w: 68, h: 56, paper: "#F4EFE2"}
+      - {type: page, x: 282, y: 280, w: 68, h: 56, paper: "#F4EFE2", pencil: true, figure: {pose: wave}}
+      - {type: page, x: 358, y: 280, w: 68, h: 56, paper: "#F4EFE2", figure: {yaw: -40, style: grey}}
+    figures:
+      - {who: nuria, hold: [laptop, A], armA: [30, 60], eyes: half, mouth: flat}
+      - {who: lucia, x: 180, yaw: 45, hyaw: 40, mood: happy}
+      - {who: mika, x: 240, yaw: 50, hyaw: 45, mood: happy}
+      - {who: octavia, x: 395, y: 330, s: .6, yaw: -20, mood: happy}
+      - {who: decimo, x: 447, y: 330, s: .6, yaw: -20, eyes: half, mouth: smile}
+      - {who: valeria, x: 492, mood: happy}
+      - {who: tom, x: 602, y: 330, yaw: -60, hyaw: -50, armA: [-25, -50], armB: [-35, -45], hold: [balloon, both], brows: worried, mouth: open}
+    captions:
+      - {text: "compose, lint", at: top-left, size: 15, italic: false, width: 150}
+    balloons:
+      - {text: "WHERE DOES THIS GO?", at: [.877, .115], width: 90, speaker: tom}
+      - {text: "VINYETA 6, «WHERE DOES THIS GO?»: LA BAFARADA TOCA LA VORA (3,5 PX DE MARGE; EN CAL 4).", at: [.3, .23], width: 210, speaker: nuria}
