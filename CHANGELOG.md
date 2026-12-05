@@ -4,9 +4,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `awnings: false` on the `market` background and `awning: false` on a `stall` leave the awnings off.
+
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, and the captions are larger.
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, the captions are larger, and the hams hang in view.
 - The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 
 ## [0.7.0] - 2026-12-05

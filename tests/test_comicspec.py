@@ -630,6 +630,35 @@ def test_the_market_lamps_can_be_left_off():
     assert "#FFE7A8" in market() and "#FFE7A8" not in market(lamps=False)
 
 
+def test_the_market_awnings_can_be_left_off():
+    from comicspec.market import market
+    on, off = market(crowd=0, seed=0), market(crowd=0, seed=0, awnings=False)
+    awning = 'y="168" width="162" height="12"'   # each stall's awning
+    assert on.count(awning) == 8 and awning not in off and "FRUTAS" in off
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "no", 1])
+def test_the_market_refuses_awnings_that_arent_true_or_false(bad):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="market: awnings must be true or false"):
+        market(awnings=bad)
+
+
+def test_a_stall_without_an_awning_drops_its_posts_too():
+    from comicspec.market import stall
+    on, off = stall(), stall(awning=False, sign="PAN")
+    assert "#3C8A5A" in on and "#5A4630" in on
+    assert "#3C8A5A" not in off and "#5A4630" not in off and "PAN" in off
+    assert "#123456" in stall(awning="#123456")
+
+
+@pytest.mark.parametrize("bad", [True, None, float("nan"), float("inf"), 1])
+def test_a_stall_refuses_an_awning_that_isnt_a_colour_or_false(bad):
+    from comicspec.market import stall
+    with pytest.raises(ValueError, match="stall: awning must be a colour or false"):
+        stall(awning=bad)
+
+
 def test_the_market_boards_take_signs_in_turn_from_the_seed():
     from comicspec.market import STALL_SIGNS, market
     for seed in (0, 3):

@@ -116,16 +116,18 @@ def _floor_line(x: float, far: float) -> str:
 
 
 def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "#B9AE98", lamps: bool = True,
-           signs: str | float | Sequence[str] = STALL_SIGNS) -> Markup:
+           signs: str | float | Sequence[str] = STALL_SIGNS, awnings: bool = True) -> Markup:
     """A covered food market, busy: an iron-and-glass roof, a row of stalls at the back under striped awnings,
     their name boards from `signs` in turn, and `crowd` shoppers between them and the reader, placed by `seed`.
-    `crowd: 0` empties the hall; `signs: []` leaves the boards off. `wall` and `floor` are hex colours, since the
-    shoppers are faded towards the wall's."""
+    `crowd: 0` empties the hall; `signs: []` leaves the boards off; `awnings: false` the stalls' awnings. `wall`
+    and `floor` are hex colours, since the shoppers are faded towards the wall's."""
     if not isinstance(crowd, int) or isinstance(crowd, bool) or not 0 <= crowd <= 40:
         raise ValueError(f"market: crowd must be a whole number from 0 to 40, not {crowd!r}")
     for key, colour in (("wall", wall), ("floor", floor)):
         if not isinstance(colour, str) or not HEX.fullmatch(colour):
             raise ValueError(f"market: {key} must be a hex colour such as #EFE4CC, not {colour!r}")
+    if not isinstance(awnings, bool):
+        raise ValueError(f"market: awnings must be true or false, not {awnings!r}")
     if signs is None or isinstance(signs, Mapping):
         raise ValueError(f"market: signs must be a name or a list of names, not {signs!r}")
     names = [str(n) for n in ([signs] if isinstance(signs, (str, int, float)) else signs)]
@@ -159,8 +161,8 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
                  + "".join(E("circle", cx=f(x + 8 + 9*k), cy=281, r=4.2,
                              fill=rng.choice(("#E24A32", "#F29A2E", "#8CC152", "#F4D84A")), stroke=INK,
                              stroke_width=.8) for k in range(16))
-                 + E("rect", x=x - 6, y=168, width=162, height=12, fill=awn, stroke=INK, stroke_width=1.6)
-                 + _scallops(x - 6, x + 156, 196, (awn, "#F4F1EC"), 9, 8))
+                 + (E("rect", x=x - 6, y=168, width=162, height=12, fill=awn, stroke=INK, stroke_width=1.6)
+                    + _scallops(x - 6, x + 156, 196, (awn, "#F4F1EC"), 9, 8) if awnings else ""))
         if name:
             bw = max(80, 24 + 8.5*len(name))   # 14 characters fill the stall's width
             s.append(E("rect", x=f(x + 75 - bw/2), y=138, width=f(bw), height=24, rx=3, fill="#F4F1EC", stroke=INK,
@@ -184,21 +186,26 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
 
 
 # ---------------- props ----------------
-def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str = "#3C8A5A", sign: str | None = None,
+def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str | bool = "#3C8A5A", sign: str | None = None,
           color: str = "#9A7A52", roof: float = 60) -> Markup:
     """A market stall seen from the front: a counter at `top` with a striped awning above at `roof` and, if given,
-    its name on a board over the awning. Put produce or meat on the counter with props drawn after it."""
+    its name on a board over the awning. `awning: false` leaves the awning and its posts off. Put produce or meat on
+    the counter with props drawn after it."""
+    if awning is not False and not isinstance(awning, str):
+        raise ValueError(f"stall: awning must be a colour or false, not {awning!r}")
     front = (E("rect", x=f(x1), y=f(top + 10), width=f(x2 - x1), height=f(GROUND - top - 10), fill=color, stroke=INK,
                stroke_width=2.2)
              + E("rect", x=f(x1 - 8), y=f(top), width=f(x2 - x1 + 16), height=10, fill=mix(color, "#fff", .25),
                  stroke=INK, stroke_width=2.2)
              + "".join(P(f"M{f(x)} {f(top + 12)} V{GROUND - 2}", stroke=mix(color, INK, .25), sw=1.2)
                        for x in range(int(x1) + 30, int(x2), 30)))
-    posts = P(f"M{f(x1 + 4)} {f(top)} V{f(roof)} M{f(x2 - 4)} {f(top)} V{f(roof)}", stroke="#5A4630", sw=4)
-    n = max(3, round((x2 - x1 + 24)/34))
-    shade = (E("rect", x=f(x1 - 12), y=f(roof - 14), width=f(x2 - x1 + 24), height=14, fill=awning, stroke=INK,
-               stroke_width=2)
-             + _scallops(x1 - 12, x2 + 12, roof + 14, (awning, "#F4F1EC"), n, 10))
+    posts = shade = ""
+    if awning is not False:
+        posts = P(f"M{f(x1 + 4)} {f(top)} V{f(roof)} M{f(x2 - 4)} {f(top)} V{f(roof)}", stroke="#5A4630", sw=4)
+        n = max(3, round((x2 - x1 + 24)/34))
+        shade = (E("rect", x=f(x1 - 12), y=f(roof - 14), width=f(x2 - x1 + 24), height=14, fill=awning, stroke=INK,
+                   stroke_width=2)
+                 + _scallops(x1 - 12, x2 + 12, roof + 14, (awning, "#F4F1EC"), n, 10))
     board = ""
     if sign is not None and str(sign):
         sign = str(sign)
