@@ -4828,9 +4828,9 @@ from comicspec.spec import _figures, _layers  # noqa: E402
 def test_a_panel_draws_its_four_layers_in_z_order():
     ps = {"background": {"type": "plain"}, "under": [{"type": "stall"}], "figures": [{"who": "a"}],
           "over": [{"type": "table"}]}
-    assert [(name, z) for name, z, _ in _layers(ps)] == [("background", 0), ("under", 10), ("figures", 20),
+    assert [(name, z) for name, z, _, _ in _layers(ps)] == [("background", 0), ("under", 10), ("figures", 20),
                                                          ("over", 30)]
-    assert [items for _, _, items in _layers(ps)] == [[("background", {"type": "plain"})],
+    assert [items for _, _, items, _ in _layers(ps)] == [[("background", {"type": "plain"})],
                                                       [("prop", {"type": "stall"})], [("figure", {"who": "a"})],
                                                       [("prop", {"type": "table"})]]
     assert _figures(ps) == [{"who": "a"}]
@@ -4838,7 +4838,7 @@ def test_a_panel_draws_its_four_layers_in_z_order():
 
 @pytest.mark.parametrize("bg", [None, "", "beach"])
 def test_a_layer_with_nothing_in_it_is_empty_and_a_named_background_stays_a_name(bg):
-    layers = dict((name, items) for name, _, items in _layers({"background": bg, "under": None}))
+    layers = dict((name, items) for name, _, items, _ in _layers({"background": bg, "under": None}))
     assert layers == {"background": [("background", bg)] if bg else [], "under": [], "figures": [], "over": []}
 
 
@@ -4959,7 +4959,7 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
      "panel 1, layer set, t: a patch is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": None}, "panel 1, layer set: a layer is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"items": "table"}}, "panel 1, layer set: items must be a list"),
-    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"opacity": .5}}, "panel 1, layer set: a layer takes z, items"),
+    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"colour": "red"}}, "panel 1, layer set: a layer takes z, items"),
     (None, {"mine": {"items": [TABLE]}}, "panel 1, layer mine: a layer needs a z"),
     (None, {"mine": {"z": 5, "items": {"t": {}}}}, "panel 1, layer mine: items must be a list"),
     (None, {"under": {"z": 5, "items": []}}, "panel 1, layers: under is a panel's own layer"),
@@ -4968,11 +4968,14 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
     (None, [{"z": 5}], "panel 1, layers: layers must be a mapping"),
     ({"figures": {"z": 5, "items": []}}, {}, "panel 1, page layers: figures is a panel's own layer"),
     ({"set": {"items": [TABLE]}}, {}, "panel 1, page layer set: a layer needs a z"),
-    ({"set": {"z": 5, "items": [{"type": "nope"}]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": ["beach"]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": [None]}}, {}, "panel 1, layer set: an item is a figure"),
-    ({"set": {"z": 5, "items": [{**TABLE, "id": 3}]}}, {}, "panel 1, layer set: id must be a name"),
-    ({"set": {"z": 5, "items": [{**TABLE, "id": None}]}}, {}, "panel 1, layer set: id must be a name"),
+    ({"set": {"z": 5, "items": [{"type": "nope"}]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": ["beach"]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": [None]}}, {}, "panel 1, page layer set: an item is a figure"),
+    ({"set": {"z": 5, "items": [{**TABLE, "id": 3}]}}, {}, "panel 1, page layer set: id must be a name"),
+    ({"set": {"z": 5, "items": [{**TABLE, "id": None}]}}, {}, "panel 1, page layer set: id must be a name"),
+    (None, {"mine": {"z": 5, "items": [{"type": "nope"}]}}, "panel 1, layer mine: an item is a figure"),
+    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"items": [{"type": "nope"}]}},
+     "panel 1, layer set: an item is a figure"),
     ({"cast": {"z": 25, "items": [{"who": "a"}, {**TABLE, "id": "a"}]}}, {}, "panel 1: two items in layer cast share id 'a'"),
 ])
 def test_layers_refuse_what_they_cannot_use_and_name_the_panel_and_layer(page, panel, says):
@@ -5025,3 +5028,152 @@ def test_a_screen_close_up_takes_no_layers():
     spec["panels"][0]["layers"] = {"mine": {"z": 5, "items": [TABLE]}}
     with pytest.raises(ValueError, match="takes no layers"):
         to_svg(spec)
+
+
+# ---------------- layers: range and treatment ----------------
+TWO = [{"who": "a", "x": 280}, {"who": "b", "x": 330}]   # two figures that overlap
+
+
+def test_visible_false_in_a_panels_patch_hides_a_page_layer_there_only():
+    page = {"set": {"z": 5, "items": [TABLE]}}
+    assert to_svg(_layered(page, {}, {"layers": {"set": {"visible": False}}})) == \
+        to_svg(_layered(None, {"under": [TABLE]}, {}))
+
+
+def test_a_page_layer_hidden_by_default_shows_where_a_panel_says_visible():
+    page = {"set": {"z": 5, "visible": False, "items": [TABLE]}}
+    assert to_svg(_layered(page, {}, {"layers": {"set": {"visible": True}}})) == \
+        to_svg(_layered(None, {}, {"under": [TABLE]}))
+
+
+def test_a_hidden_layers_figure_neither_speaks_nor_is_linted():
+    spec = _layered({"cast": {"z": 20, "items": [{"who": "a", "id": "ana"}], "panels": [2]}},
+                    {"balloons": [{"text": "Hola.", "at": [.5, .2], "speaker": "ana"}]}, {})
+    with pytest.raises(ValueError, match="'ana' is not in this panel"):
+        to_svg(spec)
+
+
+def test_panels_limits_a_page_layer_to_the_panels_it_names_counted_from_1():
+    page = {"set": {"z": 5, "panels": [1, 3], "items": [TABLE]}}
+    assert to_svg(_layered(page, {}, {}, {})) == to_svg(_layered(None, {"under": [TABLE]}, {}, {"under": [TABLE]}))
+
+
+@pytest.mark.parametrize("panels, says", [
+    ([1, 4], "panels: the page has panels 1 to 3, not 4"),
+    ([0], "panels: the page has panels 1 to 3, not 0"),
+    ([], "panels must be a list of panel numbers"),
+    (2, "panels must be a list of panel numbers"),
+    ([True], "panels must be a list of panel numbers"),
+    ([1.0], "panels must be a list of panel numbers"),
+    ([float("nan")], "panels must be a list of panel numbers"),
+    (["2"], "panels must be a list of panel numbers"),
+    (None, "panels must be a list of panel numbers"),
+])
+def test_panels_is_a_list_of_the_pages_panel_numbers(panels, says):
+    with pytest.raises(ValueError, match=r"^panel 1, page layer set: " + re.escape(says)):
+        to_svg(_layered({"set": {"z": 5, "panels": panels, "items": [TABLE]}}, {}, {}, {}))
+
+
+@pytest.mark.parametrize("layers", [{"set": {"panels": [1]}}, {"mine": {"z": 5, "panels": [1], "items": []}}])
+def test_panels_is_set_on_a_page_layer_only(layers):
+    with pytest.raises(ValueError, match="panel 1, layer (set|mine): panels is only taken on a page layer"):
+        to_svg(_layered({"set": {"z": 5, "items": [TABLE]}}, {"layers": layers}))
+
+
+def test_a_layers_style_is_its_items_default_and_their_own_style_wins():
+    grey = {"style": "grey"}
+    assert to_svg(_layered({"set": {"z": 15, "style": "grey", "items": [TABLE, {"who": "a"}]}}, {})) == \
+        to_svg(_layered(None, {"under": [{**TABLE, **grey}], "figures": [{"who": "a", **grey}]}))
+    assert to_svg(_layered({"set": {"z": 15, "style": "grey", "items": [{**TABLE, "style": "colour"}]}}, {})) == \
+        to_svg(_layered(None, {"under": [TABLE]}))
+    assert to_svg(_layered({"set": {"z": 15, "items": [TABLE]}}, {"layers": {"set": {"style": "grey"}}})) == \
+        to_svg(_layered(None, {"under": [{**TABLE, **grey}]}))   # a patch can set it
+
+
+def _unwrapped(svg, opening):
+    """`svg` without the group that `opening` starts (its contents kept) and without filter definitions."""
+    i, depth = svg.index(opening), 0
+    for m in re.finditer(r"<g\b|</g>", svg[i:]):
+        depth += 1 if m.group() == "<g" else -1
+        if depth == 0:
+            end = i + m.start()
+            svg = svg[:i] + svg[i + len(opening):end] + svg[end + len("</g>"):]
+            return re.sub(r'<filter id="(saturate|degrade)-.*?</filter>', "", svg)
+    raise AssertionError("unclosed group")
+
+
+@pytest.mark.parametrize("key, value, opening", [
+    ("opacity", .4, '<g opacity="0.4">'),
+    ("saturate", .3, '<g filter="url(#saturate-300)">'),
+    ("degrade", .5, '<g filter="url(#degrade-bg-500)">'),
+])
+def test_a_layers_treatment_wraps_all_its_items_in_one_group(key, value, opening):
+    svg = to_svg(_layered({"ghost": {"z": 25, key: value, "items": TWO}}, {}))
+    assert svg.count(opening) == 1
+    untreated = to_svg(_layered({"ghost": {"z": 25, "items": TWO}}, {}))
+    assert _unwrapped(svg, opening) == re.sub(r'<filter id="(saturate|degrade)-.*?</filter>', "", untreated)
+
+
+def test_a_layers_filters_are_defined_once_and_opacity_wraps_them():
+    svg = to_svg(_layered({"ghost": {"z": 25, "opacity": .4, "saturate": .3, "degrade": .5, "items": TWO}}, {}, {}))
+    assert svg.count('id="saturate-300"') == 1 and svg.count('id="degrade-bg-500"') == 1
+    assert svg.count('<g opacity="0.4"><g filter="url(#saturate-300)"><g filter="url(#degrade-bg-500)">') == 2
+
+
+def test_an_untreated_layer_or_a_full_one_draws_as_the_panels_own_keys():
+    plain = to_svg(_layered(None, {"over": [TABLE]}))
+    assert to_svg(_layered({"s": {"z": 30, "items": [TABLE]}}, {})) == plain
+    assert to_svg(_layered({"s": {"z": 30, "opacity": 1, "saturate": 1, "degrade": 0, "items": [TABLE]}}, {})) == plain
+
+
+@pytest.mark.parametrize("key", ["saturate", "degrade", "opacity"])
+@pytest.mark.parametrize("v", [float("nan"), float("inf"), True, None, ".5", 10**400, -.1, 1.5])
+@pytest.mark.parametrize("where", ["page", "patch"])
+def test_a_layers_treatment_is_a_number_from_0_to_1(key, v, where):
+    page = {"set": {"z": 5, "items": [TABLE], **({key: v} if where == "page" else {})}}
+    with pytest.raises(ValueError, match=rf"layer set: {key} must be a number from 0 to 1"):
+        to_svg(_layered(page, {"layers": {"set": {key: v}}} if where == "patch" else {}))
+
+
+@pytest.mark.parametrize("v", ["false", 0, None, float("nan")])
+def test_visible_is_true_or_false(v):
+    with pytest.raises(ValueError, match="panel 1, layer set: visible must be true or false"):
+        to_svg(_layered({"set": {"z": 5, "items": [TABLE]}}, {"layers": {"set": {"visible": v}}}))
+
+
+@pytest.mark.parametrize("v", ["sepia", True, None, float("nan"), 1])
+def test_a_layers_style_is_a_strip_style(v):
+    with pytest.raises(ValueError, match="page layer set: no style"):
+        to_svg(_layered({"set": {"z": 5, "style": v, "items": [TABLE]}}, {}))
+
+
+def test_a_patch_adds_to_a_page_layers_treatment_and_keeps_the_rest():
+    page = {"ghost": {"z": 25, "opacity": .4, "visible": False, "items": TWO}}
+    both = {"ghost": {"z": 25, "opacity": .4, "saturate": .3, "items": TWO}}
+    assert to_svg(_layered(page, {"layers": {"ghost": {"saturate": .3, "visible": True}}})) == \
+        to_svg(_layered(both, {}))
+    assert to_svg(_layered(page, {"layers": {"ghost": {"saturate": .3}}})) == to_svg(_layered(None, {}))
+
+
+@pytest.mark.parametrize("layer", [{"z": 5, "panels": [9], "items": []}, {"z": 5, "saturate": 2, "items": []},
+                                   {"z": "5", "items": []}, {"z": 5, "items": [{"type": "nope"}]}])
+def test_a_page_of_screen_close_ups_still_refuses_a_bad_page_layer(layer):
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))
+    spec["page"]["layers"] = {"set": layer}
+    with pytest.raises(ValueError, match="^panel 1, page layer set: "):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("item, says", [({"type": "nope"}, "an item is a figure"), ({**TABLE, "id": ""}, "id")])
+def test_a_page_layers_bad_item_is_named_as_the_pages(item, says):
+    with pytest.raises(ValueError, match=rf"^panel 1, page layer set: .*{says}"):
+        to_svg(_layered({"set": {"z": 5, "items": [item]}}, {}))
+
+
+def test_a_treatment_that_changes_nothing_or_has_nothing_to_change_draws_no_group():
+    plain = to_svg(_layered(None, {"under": [STALL], "over": [TABLE]}))
+    for key, v in (("saturate", 1), ("degrade", 0), ("opacity", 1)):   # between the background and `under`, as one
+        assert to_svg(_layered({"s": {"z": 5, key: v, "items": [TABLE]}}, {"under": [STALL]})) == \
+            to_svg(_layered(None, {"under": [TABLE, STALL]}))
+    assert to_svg(_layered({"s": {"z": 25, "opacity": .4, "saturate": .3, "items": []}},
+                           {"under": [STALL], "over": [TABLE]})) == plain

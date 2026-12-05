@@ -1,6 +1,6 @@
 # Plan: named layers   (approved 2026-12-05)
 
-**Status:** in progress — Stage 3 of 5
+**Status:** in progress — Stage 4 of 5
 
 ## Goal
 A strip is drawn from named layers: ordered lists of backgrounds, props and figures, each layer with a `z`. A
@@ -91,21 +91,21 @@ place to change.
   - every other example byte-identical;
   - the lint finds the same problems in Maravillas before and after.
 
-## Stage 3 — range and treatment   [current]
-- [ ] `visible: false` in a panel's patch hides a page layer in that panel.
-- [ ] `panels: [3, 4, 5]` on a page layer limits it to those panels, counted from 1 as errors count them. A
+## Stage 3 — range and treatment   [done]
+- [x] `visible: false` in a panel's patch hides a page layer in that panel.
+- [x] `panels: [3, 4, 5]` on a page layer limits it to those panels, counted from 1 as errors count them. A
       panel number past the page's last panel is refused.
-- [ ] `style` on a layer: the default style for its items, as a panel's `style` is today. An item's or
+- [x] `style` on a layer: the default style for its items, as a panel's `style` is today. An item's or
       figure's own `style` still wins.
-- [ ] `saturate` and `degrade` on a layer: one filter on the layer's group, written once by `saturate_defs` and
+- [x] `saturate` and `degrade` on a layer: one filter on the layer's group, written once by `saturate_defs` and
       `degrade_defs`.
-- [ ] `opacity` on a layer, 0 to 1: the group composited as one, so overlapping items don't show through each
+- [x] `opacity` on a layer, 0 to 1: the group composited as one, so overlapping items don't show through each
       other. librsvg 2.63.4 does this in the PNG (checked 2026-12-05).
-- [ ] Each new key probed as in Stage 2; `docs/spec-format.md`; CHANGELOG.
+- [x] Each new key probed as in Stage 2; `docs/spec-format.md`; CHANGELOG.
 - Acceptance: tests for each key's drawing and refusals; one scratch spec rendered to PNG and looked at, with
   a ghost layer at `opacity: .4` over two overlapping figures; every example byte-identical.
 
-## Stage 4 — clip   [not started]
+## Stage 4 — clip   [current]
 - [ ] `clip` on a layer: a rectangle `[x, y, w, h]` or a polygon of points, in scene coordinates. A window, a
       phone screen, a picture on a wall.
 - [ ] Clip ids scoped by shot and layer (`cp{i}-{name}`): `compose` names a panel's clip `cp{i}` today, and
@@ -155,6 +155,18 @@ place to change.
   then made by hand in a commit of its own to keep the spec's comments. Both drew 0 differing pixels against
   the old `examples/maravillas.png` (its PNG came out byte-identical), with the same (empty) lint; its SVG and
   HTML differ only in the order of groups.
+- 2026-12-05, Stage 3 — Each panel's layers are read with a frozen `Shared` (the page's layers, the panel's
+  number and the page's panel count), passed where Stage 2 passed the page's layers, so `panels` can be
+  checked against the page.
+- 2026-12-05, Stage 3 — `visible` is taken on a page layer too, so a layer can be hidden until a panel shows it;
+  `panels` sets where a page layer is visible by default, and a panel's `visible: true` overrides it. `panels`
+  is refused in a panel's patch and on a panel's own layer.
+- 2026-12-05, Stage 3 — A patch's treatment keys are added to the page layer's, not put in place of them.
+- 2026-12-05, Stage 3 — A figure's cast entry's `style` wins over its layer's, as it wins over a panel's.
+- 2026-12-05, Stage 3 — A hidden layer's figures can't be a balloon's speaker, and the lint doesn't see them.
+- 2026-12-05, Stage 3 — From the code review of 3a3298a: a screen close-up checks the page's layers too, so a
+  page of screen close-ups can't hide a bad one; an error in a page layer's item names the page layer; and a
+  treatment that changes nothing (`opacity: 1`), or a treated layer with no items, draws no group.
 
 ## Decisions
 - 2026-12-05 — The keys are `layers` and `id`, not `stack` and `as` — because figures already take `id`, and

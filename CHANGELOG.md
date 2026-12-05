@@ -14,6 +14,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `hold: [tequeno, A]`: a steaming tequeño, held as a cigar, by a person or a cephalopod.
 - `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
 - `layers:` on the page and on a panel: named layers of backgrounds, props and figures drawn in `z` order among a panel's own, page layers in every panel, patched per panel by `id`.
+- `visible`, `panels`, `style`, `saturate`, `degrade` and `opacity` on a layer: show it in some panels only, and treat all its items as one group.
 - Autorretrato con gafas, a twelfth example strip.
 
 ### Changed
