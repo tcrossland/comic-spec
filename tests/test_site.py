@@ -1,12 +1,14 @@
 """The documentation site's page generator, scripts/site_pages.py."""
 import html
 import importlib.util
+import os
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("site_pages", ROOT / "scripts" / "site_pages.py")
+os.environ.pop("SITE_REF", None)   # links at main, whatever the shell exports
 site = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(site)
 
