@@ -1,11 +1,11 @@
 """A guess at the language of a balloon's line, for the lint that checks it against what its speaker `speaks`.
 
 The guess counts common short words (articles, pronouns, prepositions, auxiliaries) in a line of Latin script,
-in two rounds. English against Spanish and Catalan together, on the words only one side uses: the side with the most wins if it has at least two
-and twice the other's. Then, for a Romance line, Spanish against Catalan on the words only one of them uses: the
-one with more wins if it has at least twice the other's. A line of Devanagari reads as Hindi. Short lines, and
-lines that mix languages evenly, get no guess: the lint stays quiet rather than guess wrong. A balloon's `lang:`
-overrides the guess."""
+in two rounds. First English against Spanish and Catalan together, on the words only one side uses: the side
+with the most wins if it has at least two and twice the other's. Then, for a Romance line, Spanish against
+Catalan on the words only one of them uses: the one with more wins if it has at least twice the other's. A line
+of Devanagari reads as Hindi. Short lines, and lines that mix languages evenly, get no guess: the lint stays
+quiet rather than guess wrong. A balloon's `lang:` overrides the guess."""
 import re
 
 LANGUAGES = {"en": "English", "es": "Spanish", "ca": "Catalan", "hi": "Hindi", "fr": "French", "de": "German",

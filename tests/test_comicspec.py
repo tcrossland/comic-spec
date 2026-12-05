@@ -2274,7 +2274,7 @@ def test_the_language_guess_declines_a_short_or_mixed_line(text):
 @pytest.mark.parametrize("text", [
     "I need a hand", "I want a coffee", "I saw a ghost",                    # once read as Catalan
     "Give me a minute", "Tell me a story", "Send me a photo", "Make me a sandwich",   # once read as Spanish
-    "Claudia, I need a hand",
+    "Claudia, I need a hand", "Make me a sandwich, a big one",   # the last reads as Spanish without `a` in English
 ])
 def test_english_lines_with_words_romance_shares_never_read_as_romance(text):
     assert language.guess(text) in ("en", None)
@@ -2287,7 +2287,10 @@ def test_english_lines_with_words_romance_shares_never_read_as_romance(text):
     ("of the with pero vale", None),   # three English against two Spanish: short of twice as many
     ("of the with for pero vale", "en"),   # four against two: exactly twice, so clear
     ("pero de la", "es"),              # one word only Spanish uses settles Spanish against Catalan
+    ("de la que", None),               # with no such word, neither wins
+    ("No, me he ido a la casa de mi madre", "es"),   # shared words (no, me, he, a) count for neither side
     ("नम", None),                      # two Devanagari letters are too few for Hindi
+    ("नमस", "hi"),                     # three are enough
     ("नमस्ते", "hi"),
 ])
 def test_the_language_guess_thresholds(text, lang):
