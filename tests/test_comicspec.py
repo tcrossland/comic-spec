@@ -11,6 +11,7 @@ from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
+CAST = sorted(Path(__file__).parent.parent.joinpath("cast").glob("*.yaml"))
 
 
 @pytest.mark.parametrize("path", SPECS, ids=lambda p: p.stem)
@@ -1228,6 +1229,14 @@ def test_a_cephalopod_sheet_has_a_card_a_turnaround_and_six_moods(species):
     svg = to_svg(spec)
     ET.fromstring(svg)
     assert "#F6DCC0" not in svg and SPECIES[species]["skin"] in svg   # no person's skin; the species' own
+
+
+@pytest.mark.parametrize("path", CAST, ids=lambda p: p.stem)
+def test_every_cast_file_renders_as_a_sheet(path):
+    from comicspec.spec import _read
+    svg = to_svg(sheet_spec(path.stem, _read(path) or {}))
+    ET.fromstring(svg)
+    assert "NaN" not in svg
 
 
 def test_a_cephalopods_moods_are_framed_for_its_scale():
