@@ -4,8 +4,11 @@ Add a background or prop by writing a function and registering it in BACKGROUNDS
 All functions take keyword arguments straight from the spec."""
 import math
 import html as _html
+lazy from collections.abc import Callable, Iterable, Sequence
+lazy from typing import Any
+
 from .ai import MONITOR_SCREEN, _device
-from .geometry import INK, sn, cs, f, E, P, poly
+from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup
 from .held import keyboard as _held_keyboard
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
@@ -28,7 +31,8 @@ PATTERNS = (
 
 
 # ---------------- backgrounds ----------------
-def cafe(stripes=12, hour=None, minute=None, plant=None, wall=None, awning=None, mono=False, clock=True):
+def cafe(stripes: int = 12, hour: float | None = None, minute: float | None = None, plant: str | None = None,
+         wall: str | None = None, awning: str | None = None, mono: bool = False, clock: bool = True) -> Markup:
     """A café wall with a striped awning, a window, a clock and a potted plant. mono: black and white with
     screentone, for manga strips; it sets every colour, so plant, wall and awning are refused alongside it.
     clock: false leaves the clock off the wall, for a panel where it would sit on someone's head; hour and minute
@@ -69,7 +73,7 @@ def cafe(stripes=12, hour=None, minute=None, plant=None, wall=None, awning=None,
     return "".join(s)
 
 
-def stage(spot_x=310, wall=True):
+def stage(spot_x: float = 310, wall: bool = True) -> Markup:
     """Manga backstage: screentone wall, spotlight cone, sandbags, floorboards. wall=False: spotlight only."""
     s = []
     if wall:
@@ -85,12 +89,12 @@ def stage(spot_x=310, wall=True):
     return "".join(s)
 
 
-def plain(color="#fff"):
+def plain(color: str = "#fff") -> Markup:
     return E("rect", x=-200, y=-100, width=SW + 400, height=700, fill=color)
 
 
-def beach(sun_x=430, horizon=290, shore=365, sky="#F7CF92", glow="#F29A6A", sun="#FCE7A8",
-          sea="#3F7FA6", sand="#E9CB91"):
+def beach(sun_x: float = 430, horizon: float = 290, shore: float = 365, sky: str = "#F7CF92", glow: str = "#F29A6A",
+          sun: str = "#FCE7A8", sea: str = "#3F7FA6", sand: str = "#E9CB91") -> Markup:
     """Sunset beach: banded sky, a low sun half-set on the horizon, sea with a glitter path, sand from the
     shoreline down. Drawn from x=-800 to 1400 so very wide panels stay covered."""
     x0, w = -800, 2200
@@ -111,7 +115,8 @@ def beach(sun_x=430, horizon=290, shore=365, sky="#F7CF92", glow="#F29A6A", sun=
     return "".join(s)
 
 
-def office(wall="#E6E2D8", floor="#B9B3A6", print_colors=("#3C6FB0", "#E0453A", "#E8C04A")):
+def office(wall: str = "#E6E2D8", floor: str = "#B9B3A6",
+           print_colors: Sequence[str] = ("#3C6FB0", "#E0453A", "#E8C04A")) -> Markup:
     """Interview room: plain wall, a window with blinds, a framed abstract print, skirting and floor."""
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
     s.append(E("rect", x=40, y=110, width=150, height=170, fill="#D6E7F0", stroke=INK, stroke_width=2.2)
@@ -127,7 +132,8 @@ def office(wall="#E6E2D8", floor="#B9B3A6", print_colors=("#3C6FB0", "#E0453A", 
     return "".join(s)
 
 
-def airport(wall="#DDE3E8", floor="#B8BEC4", sky="#BFDDF0", title="SALIDAS · DEPARTURES"):
+def airport(wall: str = "#DDE3E8", floor: str = "#B8BEC4", sky: str = "#BFDDF0",
+            title: str = "SALIDAS · DEPARTURES") -> Markup:
     """Departures hall: a long window onto the apron with a plane passing, a departures board, a tiled floor."""
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
     s.append(E("rect", x=-400, y=70, width=SW + 800, height=220, fill=sky, stroke=INK, stroke_width=2.2)
@@ -147,7 +153,8 @@ def airport(wall="#DDE3E8", floor="#B8BEC4", sky="#BFDDF0", title="SALIDAS · DE
     return "".join(s)
 
 
-def bedroom(night=True, wall=None, bed_x=310, bed_w=260, pillow_y=300):
+def bedroom(night: bool = True, wall: str | None = None, bed_x: float = 310, bed_w: float = 260,
+            pillow_y: float = 300) -> Markup:
     """Bedroom with the bed seen from its foot: a window, a headboard and pillow centred on bed_x, a bedside
     table with a lamp. Put a `duvet` prop in `over` to tuck a figure in; a figure with its hips about 100 below
     pillow_y and a strong `tilt` lays its head on the pillow. night: a dark room and a moon in the window."""
@@ -170,7 +177,8 @@ def bedroom(night=True, wall=None, bed_x=310, bed_w=260, pillow_y=300):
     return "".join(s)
 
 
-def port(horizon=250, quay_y=345, sky="#9CC8E4", sea="#3F7FA6", quay="#A39B92"):
+def port(horizon: float = 250, quay_y: float = 345, sky: str = "#9CC8E4", sea: str = "#3F7FA6",
+         quay: str = "#A39B92") -> Markup:
     """Harbour seen from the quay: sky, a far headland with a lighthouse, sea, and the quay's stone edge with
     bollards in the foreground (figures stand on it at the usual ground)."""
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=horizon + 200, fill=sky)]
@@ -194,7 +202,7 @@ VAULTS = ("none", "closed", "open")
 LIGHTS = ("#5BE37D", "#5BE37D", "#5BE37D", "#5AA8F0", "#5BE37D", "#F2B544", "#5BE37D", "#5AA8F0")
 
 
-def datacentre(view="inside", vault="none", miasma=0):
+def datacentre(view: str = "inside", vault: str = "none", miasma: float = 0) -> Markup:
     """A datacentre. `view: inside` (default) looks down its cold aisle: rows of racks facing each other, each unit
     with a status light, perforated blue floor tiles, cable trays and a light strip overhead. At the aisle's end,
     `vault: closed` draws a round vault door in the wall and `vault: open` swings it open on an empty vault; `none`
@@ -215,10 +223,10 @@ def datacentre(view="inside", vault="none", miasma=0):
     half, top, ceil, near, depth, racks = 1.2, -1.15, -1.6, 1.2, .95, 6   # aisle half-width, rack top, ceiling
     far = near + racks*depth   # the end wall, just behind the last rack
 
-    def pt(X, Y, Z):   # aisle space (X across, Y down, Z away; the floor at Y = 1) to scene space
+    def pt(X: float, Y: float, Z: float) -> Point:   # aisle space (X across, Y down, Z away; the floor at Y = 1) to scene space
         return vx + F*X/Z, vy + F*Y/Z
 
-    def quad(*pts, **k):
+    def quad(*pts: Point, **k: Any) -> Markup:
         return P("M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z", **k)
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=800, fill="#1E2228")]
     # the floor: perforated tiles in the cold aisle, running out under the racks
@@ -246,16 +254,17 @@ def datacentre(view="inside", vault="none", miasma=0):
                stroke=INK, stroke_width=2))
     cx, cy = vx, pt(0, -.15, far)[1]
     r = F*.95/far
-    if vault == "none":
-        s.append("".join(P(f"M{f(cx - 22)} {f(cy - 30 + 8*i)} h44", stroke="#2A2E34", sw=2.4) for i in range(5)))
-    elif vault == "closed":
-        s.append(_vault_door(cx, cy, r))
-    else:
-        s.append(E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#15171B", stroke=INK, stroke_width=2.4)
-                 + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
-                           for i in range(3)))   # empty shelves
-        door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
-        s.append(f'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>')
+    match vault:
+        case "none":
+            s.append("".join(P(f"M{f(cx - 22)} {f(cy - 30 + 8*i)} h44", stroke="#2A2E34", sw=2.4) for i in range(5)))
+        case "closed":
+            s.append(_vault_door(cx, cy, r))
+        case _:
+            s.append(E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#15171B", stroke=INK, stroke_width=2.4)
+                     + "".join(P(f"M{f(cx - r*.75)} {f(cy - r*.35 + r*.38*i)} H{f(cx + r*.75)}", stroke="#4A515C", sw=2)
+                               for i in range(3)))   # empty shelves
+            door = _vault_door(0, 0, r)   # swung open on its hinge, seen nearly edge-on
+            s.append(markup(t'<g transform="translate({f(cx + r*1.08)} {f(cy)}) scale(.3 1)">{door}</g>'))
     # the racks: each a face on the aisle, its servers in rows and their lights
     for side in (-1, 1):
         for n in range(racks):
@@ -275,7 +284,7 @@ def datacentre(view="inside", vault="none", miasma=0):
     return "".join(s)
 
 
-def _vault_door(cx, cy, r):
+def _vault_door(cx: float, cy: float, r: float) -> Markup:
     """A round steel vault door: a rim of bolts, a wheel of spokes at its centre."""
     bolts = "".join(E("circle", cx=f(cx + r*.86*cs(a)), cy=f(cy + r*.86*sn(a)), r=f(r*.05), fill="#5A6270")
                     for a in range(0, 360, 30))
@@ -290,12 +299,12 @@ def _vault_door(cx, cy, r):
 MIASMA = ("#2A1633", "#4A2659", "#6E3A80")   # deep to light: the smoke's body, its folds, its glowing edge
 
 
-def _op(v):
+def _op(v: float) -> str:
     """An opacity to two places and never below .01, so even the faintest miasma draws every layer."""
     return f"{max(v, .01):.2f}"
 
 
-def _blob(cx, cy, rx, ry, seed):
+def _blob(cx: float, cy: float, rx: float, ry: float, seed: float) -> str:
     """A lumpy closed cloud round (cx, cy): an ellipse whose radius swells and dips with seed."""
     n, pts = 10, []
     for i in range(n):
@@ -309,7 +318,8 @@ def _blob(cx, cy, rx, ry, seed):
     return d + "Z"
 
 
-def _miasma(pt, F, half, near, far, amount):
+def _miasma(pt: Callable[[float, float, float], Point], F: float, half: float, near: float, far: float,
+            amount: float) -> Markup:
     """Smoke from under both rows of racks, pooled in the aisle, with puffs rising and thinning up the rack faces.
     Each puff drifts a few pixels and back over 4 s, then holds (SMIL, frozen: WCAG 2.2.2)."""
     out, i = [], 0
@@ -324,8 +334,8 @@ def _miasma(pt, F, half, near, far, amount):
             rise = "".join(P(_blob(*pt(side*(half - .05), .75 - .35*j - .12*(i % 3), z + .35 + .1*j), r*(.32 - .07*j),
                                    r*(.22 - .05*j), i*7 + j), fill=MIASMA[1 + j % 2], stroke="none", sw=0,
                              opacity=_op(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
-            out.append(f'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
-                       f'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>')
+            out.append(markup(t'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
+                              t'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>'))
             z, i = z + .7, i + 1
     x0, y0 = pt(0, 1, near + .9)
     out.insert(0, P(_blob(x0, y0, 150*amount + 60, 26*amount + 12, 0), fill=MIASMA[0], stroke="none", sw=0,
@@ -333,7 +343,7 @@ def _miasma(pt, F, half, near, far, amount):
     return "".join(out)
 
 
-def _outside(miasma):
+def _outside(miasma: float) -> Markup:
     """The datacentre from its car park at night: a long hall with a few lit windows running out of frame to the
     right, chillers on the roof, a lit entrance and a loading bay, behind a security fence under floodlights."""
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill="#151C27")]
@@ -370,7 +380,7 @@ def _outside(miasma):
     fy, fh = 398, 64
     mesh = "".join(P(f"M{x} {fy - fh} l{fh} {fh} M{x + fh} {fy - fh} l{-fh} {fh}", stroke="#7A828C", sw=.9)
                    for x in range(-400, SW + 400, 18))
-    s.append(f'<g opacity=".55">{mesh}</g>'
+    s.append(markup(t'<g opacity=".55">{mesh}</g>')
              + P(f"M-400 {fy - fh} H{SW + 400}", stroke="#8A929C", sw=2.4)
              + "".join(P(f"M{x} {fy - fh - 10} V{fy}", stroke="#8A929C", sw=3.2) for x in range(-380, SW + 400, 110))
              + P(" ".join(f"M{x} {fy - fh - 6} a5 5 0 1 1 10 0" for x in range(-400, SW + 400, 10)),
@@ -385,33 +395,33 @@ def _outside(miasma):
     return "".join(s)
 
 
-def _outside_miasma(x0, x1, top, base, amount):
+def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) -> tuple[Markup, Markup]:
     """Smoke rising from the chillers, and smoke seeping out under the loading bay door into the car park:
     returned apart, since the fence stands between them."""
     out = []
     for i, x in enumerate(range(x0 + 59, x1, 148)):
         puffs = "".join(P(_blob(x + 6*j*(-1)**i, top - 34 - 26*j, 30 - 5*j, 16 - 3*j, i*5 + j), fill=MIASMA[2 - j],
                           stroke="none", sw=0, opacity=_op(amount*(.8 - .15*j))) for j in range(3))
-        out.append(f'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
-                   f'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>')
+        out.append(markup(t'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
+                          t'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>'))
     seep = "".join(P(_blob(348 + 40*k, base + 6 + 8*abs(k), 60 - 10*abs(k), 10, 40 + k), fill=MIASMA[abs(k) % 2],
                      stroke="none", sw=0, opacity=_op(amount*.7)) for k in (-2, -1, 0, 1, 2))
-    return "".join(out), (f'<g>{seep}<animateTransform attributeName="transform" type="translate" '
-                          f'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>')
+    return "".join(out), (markup(t'<g>{seep}<animateTransform attributeName="transform" type="translate" '
+                                 t'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>'))
 
 
-BACKGROUNDS = dict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
-                   bedroom=bedroom, port=port, datacentre=datacentre, none=lambda: "")
+BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
+                         bedroom=bedroom, port=port, datacentre=datacentre, none=lambda: "")
 
 
 # ---------------- props ----------------
-def table(x=310, top=331):
+def table(x: float = 310, top: float = 331) -> Markup:
     return (E("rect", x=x - 4, y=top + 1, width=8, height=GROUND - top - 3, fill="#6B4A2E", stroke=INK, stroke_width=1.8)
             + E("ellipse", cx=x, cy=GROUND - 2, rx=24, ry=5, fill="#6B4A2E", stroke=INK, stroke_width=1.8)
             + E("ellipse", cx=x, cy=top, rx=46, ry=9, fill="#8A6A4A", stroke=INK, stroke_width=2.2))
 
 
-def focus(cx=310, cy=230, color=INK, opacity=.2):
+def focus(cx: float = 310, cy: float = 230, color: str = INK, opacity: float = .2) -> Markup:
     """Manga focus (speed) lines radiating from a point."""
     d = []
     for i in range(90):
@@ -423,52 +433,54 @@ def focus(cx=310, cy=230, color=INK, opacity=.2):
     return E("path", d="".join(d), fill=color, opacity=opacity)
 
 
-def floor_glow(x=310, rx=200, color="#F4F1EC", opacity=.15):
+def floor_glow(x: float = 310, rx: float = 200, color: str = "#F4F1EC", opacity: float = .15) -> Markup:
     return E("ellipse", cx=x, cy=GROUND + 3, rx=rx, ry=10, fill=color, opacity=opacity)
 
 
-def strut(x1, y1, x2, y2=GROUND - 1):
+def strut(x1: float, y1: float, x2: float, y2: float = GROUND - 1) -> Markup:
     """The wooden stand behind a cardboard character."""
     d = f"M{x1} {y1} L{x2} {y2}"
     return P(d, stroke="#8A6A4A", sw=7) + P(d, stroke="#4A3220", sw=1.5, opacity=".6")
 
 
-def gloom(xs, y=60, length=90, color=INK):
+def gloom(xs: Iterable[float], y: float = 60, length: float = 90, color: str = INK) -> Markup:
     """Vertical 'gloom' lines above a shocked character."""
     return P(" ".join(f"M{x} {y + (i % 3) * 6} V{y + length - (i % 2) * 10}" for i, x in enumerate(xs)),
              stroke=color, sw=1.6, opacity=".7")
 
 
-def motion(d, color=INK, width=2.4):
+def motion(d: str, color: str = INK, width: float = 2.4) -> Markup:
     """Free-form motion/emanata strokes as an SVG path string."""
     return P(d, stroke=color, sw=width)
 
 
-def text(x, y, lines, size=10, color="#6B4A2E", font="Bangers"):
-    return "".join(f'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
-                   f'font-size="{size}" fill="{color}" letter-spacing="1">{_html.escape(t)}</text>'
+def text(x: float, y: float, lines: Iterable[str], size: float = 10, color: str = "#6B4A2E",
+         font: str = "Bangers") -> Markup:
+    return "".join(markup(t'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
+                          t'font-size="{size}" fill="{color}" letter-spacing="1">{t:text}</text>')
                    for i, t in enumerate(lines))
 
 
-def sfx(text, x, y, size=30, rot=-8, fill="#E0453A"):
+def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A") -> Markup:
     return _sfx(text, x, y, size, rot, fill)
 
 
-def desk(x1=140, x2=480, top=318, color="#8C6A4A"):
+def desk(x1: float = 140, x2: float = 480, top: float = 318, color: str = "#8C6A4A") -> Markup:
     """A long desk seen from the front: a top slab at `top` and a front panel down to the floor."""
     return (E("rect", x=f(x1), y=f(top + 10), width=f(x2 - x1), height=f(GROUND - top - 10), fill=color, stroke=INK, stroke_width=2.2)
             + E("rect", x=f(x1 - 8), y=f(top), width=f(x2 - x1 + 16), height=10, fill="#B08A62", stroke=INK, stroke_width=2.2)
             + P(f"M{f(x1 + 12)} {f(top + 24)} H{f(x2 - 12)}", stroke="#6B4E34", sw=1.4))
 
 
-def page(x=310, y=300, w=60, h=80, rot=0, figure=None, pencil=False, paper="#FBF8F0"):
+def page(x: float = 310, y: float = 300, w: float = 60, h: float = 80, rot: float = 0, figure: Params | None = None,
+         pencil: bool = False, paper: str = "#FBF8F0") -> Markup:
     """A sheet of paper centred on (x, y), turned by `rot` degrees, with a small figure drawn on it from the
     `figure` dict (any figure keys; it is scaled to fit and stood on the bottom margin). pencil: light
     construction lines (centre line, head oval, shoulder line) left visible, as in a rough."""
     top, bottom = y - h / 2, y + h / 2
     s = [E("rect", x=f(x - w / 2), y=f(top), width=f(w), height=f(h), fill=paper, stroke=INK, stroke_width=1.4)]
     if pencil:
-        g = dict(stroke="#8E8E9A", sw=.8, opacity=".8")
+        g: dict[str, Any] = dict(stroke="#8E8E9A", sw=.8, opacity=".8")
         s.append(P(f"M{f(x)} {f(top + 4)} V{f(bottom - 4)}", **g)
                  + E("ellipse", cx=f(x), cy=f(top + h * .2), rx=f(w * .16), ry=f(h * .12), fill="none",
                      stroke="#8E8E9A", stroke_width=.8, opacity=".8")
@@ -479,10 +491,10 @@ def page(x=310, y=300, w=60, h=80, rot=0, figure=None, pencil=False, paper="#FBF
         fig["s"] = fig.get("s", 1) * .8 * h / 235
         fig["ground"] = bottom - h * .05
         s.append(_figure(**fig))
-    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">' + "".join(s) + "</g>"
+    return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">') + "".join(s) + "</g>"
 
 
-def duvet(x=310, w=280, top=318, color="#E8B4C8", hem="#F4F1EC"):
+def duvet(x: float = 310, w: float = 280, top: float = 318, color: str = "#E8B4C8", hem: str = "#F4F1EC") -> Markup:
     """A duvet over a bed seen from its foot: a soft mound from `top` down past the floor, with a turned-down hem.
     In `over`, it tucks in a figure drawn in the bed."""
     x1, x2 = x - w/2, x + w/2
@@ -493,16 +505,16 @@ def duvet(x=310, w=280, top=318, color="#E8B4C8", hem="#F4F1EC"):
             + P(f"M{f(x - w*.2)} {f(top + 50)} q20 30 0 70 M{f(x + w*.25)} {f(top + 40)} q-16 40 4 80", sw=1.4, opacity=".5"))
 
 
-def phone(x=310, y=330, glow=False, rot=0):
+def phone(x: float = 310, y: float = 330, glow: bool = False, rot: float = 0) -> Markup:
     """A phone lying on a surface, seen side-on; glow: the screen is lit and it buzzes."""
     s = E("rect", x=f(x - 12), y=f(y - 4), width=24, height=5, rx=2, fill="#22262C", stroke=INK, stroke_width=1.4)
     if glow:
         s = (E("ellipse", cx=f(x), cy=f(y - 8), rx=22, ry=10, fill="#9FD3F0", opacity=".35") + s
              + "".join(P(f"M{f(x + d*18)} {f(y - 10)} q{d*4} -4 0 -9", sw=1.6) for d in (-1, 1)))
-    return f'<g transform="rotate({f(rot)} {f(x)} {f(y)})">{s}</g>'
+    return markup(t'<g transform="rotate({f(rot)} {f(x)} {f(y)})">{s}</g>')
 
 
-def suitcase(x=310, color="#3C6FB0", handle=True):
+def suitcase(x: float = 310, color: str = "#3C6FB0", handle: bool = True) -> Markup:
     """A wheeled suitcase standing on the ground at x, its handle pulled up when `handle` is true."""
     top = GROUND - 56
     s = (E("rect", x=f(x - 18), y=top, width=36, height=50, rx=5, fill=color, stroke=INK, stroke_width=2.2)
@@ -513,7 +525,8 @@ def suitcase(x=310, color="#3C6FB0", handle=True):
     return s
 
 
-def sign(x=310, y=250, lines=("SIGN",), w=130, h=None, post=True, color="#F4F1EC", ink=INK, size=13):
+def sign(x: float = 310, y: float = 250, lines: str | Sequence[str] = ("SIGN",), w: float = 130, h: float | None = None,
+         post: bool = True, color: str = "#F4F1EC", ink: str = INK, size: float = 13) -> Markup:
     """A sign board centred on (x, y) with one or more lines of text, on a post down to the ground. The board
     widens past `w` to fit its longest line."""
     lines = [lines] if isinstance(lines, str) else list(lines)
@@ -531,7 +544,7 @@ def sign(x=310, y=250, lines=("SIGN",), w=130, h=None, post=True, color="#F4F1EC
 GOLD, GOLD_LIT, GOLD_DARK, COPPER = "#D4A23A", "#F2CF6A", "#A87A22", "#C7803A"
 
 
-def quantum(x=310, y=60, plates=5, glow=True):
+def quantum(x: float = 310, y: float = 60, plates: int = 5, glow: bool = True) -> Markup:
     """A quantum computer's cryostat with its can off: stacked gold plates hung from a frame at `y`, narrowing
     downwards, joined by rods and coiled cables, with the chip at the bottom; `glow` lights it with the cold."""
     if not isinstance(plates, int) or isinstance(plates, bool) or not 2 <= plates <= 7:
@@ -565,7 +578,8 @@ def quantum(x=310, y=60, plates=5, glow=True):
     return "".join(s) + out
 
 
-def qubit(x=310, y=200, r=30, theta=45, phi=30, color="#4F7FD9"):
+def qubit(x: float = 310, y: float = 200, r: float = 30, theta: float = 45, phi: float = 30,
+          color: str = "#4F7FD9") -> Markup:
     """A qubit drawn as a sphere with its state as an arrow: `theta` degrees down from the top (0 is one pole,
     180 the other), `phi` degrees round the equator."""
     ex, ey = r*sn(theta)*cs(phi), -r*cs(theta) + .3*r*sn(theta)*sn(phi)
@@ -587,7 +601,7 @@ def qubit(x=310, y=200, r=30, theta=45, phi=30, color="#4F7FD9"):
 HASHES = ("#E0453A", "#F2B544", "#5BE37D", "#5AA8F0", "#B57AE0", "#F28FB0", "#5ECFC4")
 
 
-def chain(x=310, y=200, blocks=4, w=64, broken=0):
+def chain(x: float = 310, y: float = 200, blocks: int = 4, w: float = 64, broken: int = 0) -> Markup:
     """A blockchain: `blocks` blocks in a row centred on x, each carrying the hash of the block before it (a
     coloured tab matching its neighbour's) and joined by a chain link; `broken: n` snaps the link after block n."""
     for k, v in (("blocks", blocks), ("broken", broken)):
@@ -630,7 +644,7 @@ def chain(x=310, y=200, blocks=4, w=64, broken=0):
     return "".join(s)
 
 
-def padlock(x=310, y=300, s=1, broken=False, color=GOLD):
+def padlock(x: float = 310, y: float = 300, s: float = 1, broken: bool = False, color: str = GOLD) -> Markup:
     """A padlock standing with its base at (x, y); `broken` snaps the shackle and springs one side free."""
     body = (E("rect", x=-22, y=-34, width=44, height=34, rx=5, fill=color, stroke=INK, stroke_width=2.4)
             + E("circle", cx=0, cy=-20, r=4.5, fill=INK) + P("M0 -18 V-9", stroke=INK, sw=4)
@@ -639,22 +653,22 @@ def padlock(x=310, y=300, s=1, broken=False, color=GOLD):
         shackle = (P("M-14 -34 V-50 A14 14 0 0 1 -4 -63", stroke="#9AA3AE", sw=6)
                    + P("M8 -68 A14 14 0 0 1 22 -54 V-44", stroke="#9AA3AE", sw=6)
                    + P("M-2 -72 l3 6 l-4 3 l3 6 M18 -40 l6 4 M20 -34 l8 -1", sw=1.6))
-        body = f'<g transform="rotate(8 0 0)">{body}</g>'
+        body = markup(t'<g transform="rotate(8 0 0)">{body}</g>')
     else:
         shackle = P("M-14 -34 V-48 A14 14 0 0 1 14 -48 V-34", stroke="#9AA3AE", sw=6)
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{shackle}{body}</g>'
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{shackle}{body}</g>')
 
 
-def keyboard(x=310, y=318, s=2):
+def keyboard(x: float = 310, y: float = 318, s: float = 2) -> Markup:
     """A keyboard lying on a desk with its back edge at `y`: the keyboard figures hold, so a cephalopod's free arm
     can type on one it isn't holding."""
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>'
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_held_keyboard(-17, 6, 1, INK, None)}</g>')
 
 
 TRENDS = ("up", "down")
 
 
-def screen(x=310, y=318, s=1, show="code", trend=None):
+def screen(x: float = 310, y: float = 318, s: float = 1, show: str = "code", trend: str | None = None) -> Markup:
     """A monitor standing on a surface at (x, y), showing `code`, a `chart` (`trend: up` or `down`), an `alert`,
     a `blueprint` or `dials`. Not the figure key `screen:`, which puts an AI on a held phone."""
     if not isinstance(show, str) or show not in SHOWS:
@@ -666,11 +680,11 @@ def screen(x=310, y=318, s=1, show="code", trend=None):
         raise ValueError(f"screen: trend must be up or down, not {trend!r}")
     x0, y0, w, h = MONITOR_SCREEN
     inner = _SHOWS[show](x0, y0, w, h, trend)
-    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
-            f'{inner}</g>')
+    return (markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{_device("monitor", INK)}'
+                   t'{inner}</g>'))
 
 
-def _code(x0, y0, w, h, trend):
+def _code(x0: float, y0: float, w: int, h: int, trend: str) -> Markup:
     colours = ("#8AB4F8", "#F2B544", "#7FD1B9", "#E06C75", "#C9D1D9")
     rows = ((0, .5), (1, .35), (1, .6), (2, .45), (2, .3), (1, .55), (0, .25), (0, .6), (1, .4), (1, .5))
     out = E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#1E2430")
@@ -681,7 +695,7 @@ def _code(x0, y0, w, h, trend):
     return out
 
 
-def _chart(x0, y0, w, h, trend):
+def _chart(x0: float, y0: float, w: int, h: int, trend: str) -> Markup:
     up = trend == "up"
     colour = "#2E9E5B" if up else "#D6453A"
     ys = (.75, .7, .78, .6, .64, .48, .52, .34, .38, .2) if up else (.2, .28, .22, .4, .36, .52, .46, .66, .62, .8)
@@ -695,7 +709,7 @@ def _chart(x0, y0, w, h, trend):
                 fill=colour, stroke=colour, sw=1.4))
 
 
-def _alert(x0, y0, w, h, trend):
+def _alert(x0: float, y0: float, w: int, h: int, trend: str) -> Markup:
     cx, cy = x0 + w/2, y0 + h/2 - 4
     return (E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#F7D9D5")
             + E("rect", x=x0, y=y0, width=w, height=14, fill="#D6453A")
@@ -705,11 +719,11 @@ def _alert(x0, y0, w, h, trend):
             + P(f"M{f(x0 + 30)} {f(y0 + h - 10)} h{f(w - 60)}", stroke="#D6453A", sw=3))
 
 
-def _blueprint(x0, y0, w, h, trend):
+def _blueprint(x0: float, y0: float, w: int, h: int, trend: str) -> Markup:
     grid = "".join(P(f"M{f(x0 + gx)} {y0} V{y0 + h}", stroke="#3B6CB0", sw=.8) for gx in range(10, w, 10))
     grid += "".join(P(f"M{x0} {f(y0 + gy)} H{x0 + w}", stroke="#3B6CB0", sw=.8) for gy in range(10, h, 10))
     cx, cy = x0 + w*.42, y0 + h*.5
-    line = dict(stroke="#EAF4FB", sw=1.8)
+    line: dict[str, Any] = dict(stroke="#EAF4FB", sw=1.8)
     return (E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#1F4E8C") + grid
             + E("circle", cx=f(cx), cy=f(cy), r=22, fill="none", stroke="#EAF4FB", stroke_width=1.8)
             + E("circle", cx=f(cx), cy=f(cy), r=8, fill="none", stroke="#EAF4FB", stroke_width=1.8)
@@ -720,7 +734,7 @@ def _blueprint(x0, y0, w, h, trend):
                 stroke="#EAF4FB", sw=1.2))
 
 
-def _dials(x0, y0, w, h, trend):
+def _dials(x0: float, y0: float, w: int, h: int, trend: str) -> Markup:
     out = E("rect", x=x0, y=y0, width=w, height=h, rx=2, fill="#22303C")
     for i, needle in enumerate((-50, 20, 65)):
         cx, cy = x0 + 26 + 44*i, y0 + 40
@@ -736,11 +750,11 @@ def _dials(x0, y0, w, h, trend):
     return out
 
 
-_SHOWS = dict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
+_SHOWS: frozendict[str, Callable[[float, float, int, int, str], Markup]] = frozendict(code=_code, chart=_chart, alert=_alert, blueprint=_blueprint, dials=_dials)
 SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
-PROPS = dict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
-             motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
-             suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
-             keyboard=keyboard, screen=screen)
+PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
+                   motion=motion, text=text, sfx=sfx, desk=desk, page=page, duvet=duvet, phone=phone,
+                   suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
+                   keyboard=keyboard, screen=screen)

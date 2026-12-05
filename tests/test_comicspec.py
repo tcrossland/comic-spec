@@ -9,6 +9,7 @@ import yaml
 
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec import lettering
+from comicspec.geometry import markup
 from comicspec.lettering import letter, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
@@ -92,22 +93,22 @@ def test_cigarette_points_the_way_the_figure_faces():
 def _spec_with_cast(folder, cast):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "strip.yaml"
-    path.write_text(yaml.safe_dump({"cast": cast}), encoding="utf-8")
+    path.write_text(yaml.safe_dump({"cast": cast}))
     return path
 
 
 def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n")
     spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "x": 300}}))
     assert spec["cast"]["ana"] == {"style": "long", "hair": "#111", "x": 300}
 
 
 def test_nearest_cast_folder_wins(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("hair: public\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("hair: public\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
-    (tmp_path / "private" / "cast" / "ana.yaml").write_text("hair: private\n", encoding="utf-8")
+    (tmp_path / "private" / "cast" / "ana.yaml").write_text("hair: private\n")
     nested = load(_spec_with_cast(tmp_path / "private" / "specs", {"ana": {"from": "ana"}}))
     outer = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana"}}))
     assert nested["cast"]["ana"]["hair"] == "private"
@@ -116,7 +117,7 @@ def test_nearest_cast_folder_wins(tmp_path):
 
 def test_nested_spec_still_finds_outer_characters(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n", encoding="utf-8")
+    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
     spec = load(_spec_with_cast(tmp_path / "private" / "specs", {"tom": {"from": "tom"}}))
     assert spec["cast"]["tom"] == {"style": "short"}
@@ -275,7 +276,7 @@ def test_office_and_desk_render():
 
 
 # ---------------- degrade ----------------
-GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").read_text(encoding="utf-8"))
+GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").read_text())
 
 
 def _tupled(pose):
@@ -551,7 +552,7 @@ def test_every_font_the_pages_load_is_vendored_with_its_licence():
     for fam, files in vendored.items():
         for name in files:
             assert (fonts / fam / name).is_file(), f"{fam}: no {name}"
-        assert (fonts / fam / "OFL.txt").read_text(encoding="utf-8").startswith("Copyright"), f"no licence for {fam}"
+        assert (fonts / fam / "OFL.txt").read_text().startswith("Copyright"), f"no licence for {fam}"
 
 
 def _comic_spec(page_font=None, panel_font=None, balloon_font=None):
@@ -690,19 +691,19 @@ def test_a_card_block_does_not_change_a_strip_that_uses_the_cast_file(tmp_path):
     spec = ("page: {width: 400, tiers: [{h: 300, panels: [{w: 1}]}]}\n"
             "cast: {ana: {from: ana, x: 310, y: 330}}\n"
             "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
-    (tmp_path / "strip.yaml").write_text(spec, encoding="utf-8")
-    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+    (tmp_path / "strip.yaml").write_text(spec)
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump(LOOK))
     plain = to_svg(load(tmp_path / "strip.yaml"))
-    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}), encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text(yaml.safe_dump({**LOOK, "card": {"pose": {"yaw": 90, "s": 2}}}))
     assert to_svg(load(tmp_path / "strip.yaml")) == plain
 
 
 def test_the_sheet_command_writes_one_page_per_cast_file(tmp_path, capsys):
     for n in ("ana", "bo"):
-        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK), encoding="utf-8")
+        (tmp_path / f"{n}.yaml").write_text(yaml.safe_dump(LOOK))
     cli_main(["sheet", str(tmp_path / "ana.yaml"), str(tmp_path / "bo.yaml"), "-o", str(tmp_path / "out"), "--format", "svg"])
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["ana.svg", "bo.svg"]
-    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text(encoding="utf-8")
+    assert "Ana" in (tmp_path / "out" / "ana.svg").read_text()
 
 
 def test_a_figure_never_receives_its_cast_files_card():
@@ -1320,7 +1321,7 @@ def test_a_tail_for_a_cephalopod_aims_at_its_mouth(pose):
 def _drawn_mouth(**pose):
     """The centre of the smile drawn on the mantle, in scene coordinates, read from the SVG and its transforms."""
     svg = cephalopod(**{**pose, "mouth": "smile"})   # the smile is the mouth this reads
-    x, y, s = map(float, re.match(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
+    x, y, s = map(float, re.prefixmatch(r'<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     tilt = float(re.search(r'<g transform="rotate\((-?[\d.]+) 0 0\)">', svg).group(1))
     fy, k = map(float, re.search(r'<g transform="translate\(0 (-?[\d.]+)\) scale\(([\d.]+)\)">', svg).groups())
     mx, my = map(float, re.search(r'Q(-?[\d.]+) (-?[\d.]+) -?[\d.]+ -?[\d.]+" fill="none" stroke="#1E1A16" stroke-width="1.7"', svg).groups())
@@ -1753,10 +1754,10 @@ def test_an_unknown_expression_is_refused(kw, msg):
 
 def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n", encoding="utf-8")
+    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n")
     spec = tmp_path / "s.yaml"
     spec.write_text("page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\ncast: {ana: {from: ana}}\n"
-                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n", encoding="utf-8")
+                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
     with pytest.raises(ValueError, match="mouth: no 'grin'"):
         to_svg(load(spec))
 
@@ -1977,8 +1978,7 @@ def test_the_mantle_outline_surrounds_the_mouth(species, yaw):
 
 def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
     spec = tmp_path / "s.yaml"
-    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())),
-                    encoding="utf-8")
+    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())))
     assert cli_main(["render", str(spec), "-o", str(tmp_path / "s.svg")]) == 0
     assert capsys.readouterr().err == f'{spec}: panel 1, "Arriba.": balloon runs over the panel border\n'
 
@@ -2630,3 +2630,134 @@ def test_the_hourglass_back_dips_in_below_the_waist_before_the_seat(yaw):
 def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
     *_, (x1, y1), (x2, y2) = _xs(seat_d(_fig(yaw=yaw, shape="hourglass", seat=1))[1])
     assert y1 == y2 == 24 and abs(x1) > abs(x2)   # its last stretch runs level, in towards the leg
+
+
+FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephalopod", "CEPH_DEF"),
+          ("cephalopod", "MANTLE_BOX"), ("figure", "DEF"), ("figure", "SHAPES"), ("figure", "DRAWN"),
+          ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
+          ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
+          ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
+          ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES"), ("layout", "CORNER_X"),
+          ("layout", "CORNER_Y")]
+
+
+@pytest.mark.parametrize("module, name", FROZEN)
+def test_lookup_tables_and_defaults_cant_be_changed_in_place(module, name):
+    import importlib
+    table = getattr(importlib.import_module(f"comicspec.{module}"), name)
+    inner = [v for v in (table.values() if hasattr(table, "values") else table) if isinstance(v, (dict, set, list))]
+    assert isinstance(table, (frozendict, frozenset)) and not inner, (name, inner)
+
+
+@pytest.mark.parametrize("at", [[0.5], {"x": 0.5}, 3, "top", "top-centre", "middle-left-ish", "left-top"])
+def test_a_balloon_at_that_is_neither_a_corner_nor_a_point_is_refused(at):
+    from comicspec.layout import anchor
+    with pytest.raises(ValueError, match="at takes a corner name"):
+        anchor({"bbox": (0, 0, 100, 100)}, at)
+
+
+PAGE = "page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\n"
+
+
+@pytest.mark.parametrize("broken, error", [
+    (PAGE + "panels: [{camera: [310, 250, 1]}]\ncast: {ana: {speaks: []}}\n", ValueError),   # a bad value
+    (PAGE + "panels: [{camera: [310, 250, 1]\n", yaml.YAMLError),                              # malformed YAML
+    (PAGE + "panels: [{figures: []}]\n", KeyError),                                            # a panel with no camera
+])
+def test_an_error_in_one_of_several_specs_names_that_spec(tmp_path, broken, error):
+    good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
+    good.write_text(PAGE + "panels: [{camera: [310, 250, 1]}]\n")
+    bad.write_text(broken)
+    with pytest.raises(error) as err:
+        cli_main(["render", str(good), str(bad), "-o", str(tmp_path / "out")])
+    assert err.value.__notes__ == [f"in {bad}"]
+
+
+INJECT = '#fff" onload="alert(1)'
+
+
+def _injected_spec(tmp_path, **top):
+    path = tmp_path / "s.yaml"
+    path.write_text(yaml.safe_dump({"page": {"width": 400, "background": INJECT,
+                                             "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
+                                    "cast": {"ana": {"hair": INJECT, "top": INJECT}},
+                                    "panels": [{"camera": [310, 250, 1], "figures": [{"who": "ana"}],
+                                                "balloons": [{"speaker": "ana", "text": "<b>Fish & chips</b>",
+                                                              "at": [0.5, 0.2]}]}], **top}))
+    return load(path)
+
+
+def test_a_spec_value_cant_add_an_attribute_or_an_element_to_the_svg(tmp_path):
+    import xml.etree.ElementTree as ET
+    svg = to_svg(_injected_spec(tmp_path))
+    root = ET.fromstring(svg)   # still well-formed
+    assert not [e for e in root.iter() if "onload" in e.attrib]
+    assert not [e for e in root.iter() if e.tag.endswith("}b")]
+    assert 'fill="#fff&quot; onload=&quot;alert(1)"' in svg
+
+
+def test_the_html_page_escapes_its_title_subtitle_alt_and_background(tmp_path):
+    page = to_html(_injected_spec(tmp_path, title="<i>T</i> & co", subtitle="<s>", alt='a "quoted" alt', lang='en" x="y'))
+    assert "<title>&lt;i&gt;T&lt;/i&gt; &amp; co</title>" in page and '<p class="sub">&lt;s&gt;</p>' in page
+    assert 'aria-label="a &quot;quoted&quot; alt"' in page and '<html lang="en&quot; x=&quot;y">' in page
+    from html.parser import HTMLParser
+    attrs = []
+    class Attrs(HTMLParser):
+        def handle_starttag(self, tag, a):
+            attrs.extend(name for name, _ in a)
+    Attrs().feed(page)
+    assert "onload" not in attrs   # the background is text in <style>, where quotes are inert
+
+
+V = 'a"b<c>&\'d'
+
+
+@pytest.mark.parametrize("make, expected", [
+    (lambda: markup(t'<rect fill="{V}"/>'), '<rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t"<rect fill='{V}'/>"), "<rect fill='a&quot;b&lt;c&gt;&amp;&#x27;d'/>"),
+    (lambda: markup(t'<rect title="x>y" fill="{V}"/>'), '<rect title="x>y" fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t'<g>say "hi"</g><rect fill="{V}"/>'), '<g>say "hi"</g><rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+    (lambda: markup(t'<g>{"<b/>"}</g>'), '<g><b/></g>'),
+    (lambda: markup(t'<title>{V:text}</title>'), '<title>a&quot;b&lt;c&gt;&amp;&#x27;d</title>'),
+    (lambda: markup(t'<rect x="{1.234:.2f}" fill="{V!r}"/>'), '<rect x="1.23" fill="&#x27;a&quot;b&lt;c&gt;&amp;\\&#x27;d&#x27;"/>'),
+    (lambda: markup(t'<rect fill="{V:text}"/>'), '<rect fill="a&quot;b&lt;c&gt;&amp;&#x27;d"/>'),
+])
+def test_markup_escapes_values_in_attributes_and_text_but_not_in_content(make, expected):
+    assert make() == expected
+
+
+@pytest.mark.parametrize("make", [
+    lambda: markup(t'<rect fill={V}/>'),
+    lambda: markup(t'<rect {"fill"}="red"/>'),
+])
+def test_markup_refuses_a_value_inside_a_tag_but_outside_quotes(make):
+    with pytest.raises(ValueError, match="quoted attribute"):
+        make()
+
+
+def _templates():
+    """Every template string in the package, as (where, static strings), the way `markup` will see it."""
+    import ast
+    from pathlib import Path
+    import comicspec
+    for path in sorted(Path(comicspec.__file__).parent.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.TemplateStr):
+                strings = [""]
+                for part in node.values:
+                    if isinstance(part, ast.Constant):
+                        strings[-1] += part.value
+                    else:
+                        strings.append("")
+                yield f"{path.name}:{node.lineno}", tuple(strings)
+
+
+def test_every_template_puts_its_values_in_content_or_quoted_attributes():
+    """`markup` refuses a badly placed value only when the template runs; this checks them all, on every path."""
+    from comicspec.geometry import _in_attribute
+    found = list(_templates())
+    assert len(found) > 40
+    for where, strings in found:
+        _in_attribute(strings)   # raises for a value inside a tag but outside quotes
+        before_tag = strings[0].split("<")[0]
+        assert '="' not in before_tag and "='" not in before_tag, f"{where} starts inside a tag"

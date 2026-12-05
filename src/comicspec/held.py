@@ -4,33 +4,35 @@ Each object in `HELD` is drawn by a function of the hand's position (x, y), the 
 (`d`: 1 right or to the reader, -1 left), the line colour and the pose's `screen_mark` (an AI's mark on a phone),
 so a new object needs only an entry here, not a change to `figure()`. A hand is `A`, `B`, `both` (the object
 drawn between the two hands) or `back`, where `WORN` objects are worn rather than held."""
+lazy from collections.abc import Callable
 from math import cos, pi, sin
+lazy from typing import Any
 
 from .ai import _device
-from .geometry import E, P, f, poly
+from .geometry import E, P, Markup, Point, f, poly, markup
 
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
 TEA, COFFEE, MATCHA, FOAM, STEAM = "#C69A6B", "#24150E", "#7FAE3E", "#B5D67A", "#B8B8B8"
 
 
-def mug(x, y, d, lc, mark):
+def mug(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     return (P(f"M{f(x-7)} {f(y-14)} h14 l-2 16 h-10Z", fill="#fff", stroke=lc, sw=1.6)
             + P(f"M{f(x+7)} {f(y-10)} q6 0 5 6 q-1 3 -6 3", stroke=lc, sw=1.6))
 
 
-def _tea_steam(x, y):
+def _tea_steam(x: float, y: float) -> Markup:
     """Two wisps of steam rising from a rim centred on (x, y)."""
     return "".join(P(f"M{f(x + dx)} {f(y - 6)} q-4 -6 0 {f(-h/2)} q4 -6 0 {f(-h/2)}", stroke=STEAM, sw=1.4,
                      opacity=".7") for dx, h in ((-4, 22), (4, 16)))
 
 
-def _coffee_steam(x, y):
+def _coffee_steam(x: float, y: float) -> Markup:
     """One wisp of steam rising from a rim centred on (x, y)."""
     return P(f"M{f(x)} {f(y-4)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7")
 
 
-def tea(x, y, d, lc, mark, rise=True):
+def tea(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = True) -> Markup:
     """A big mug of tea with milk: about two thirds larger than `mug` each way, the tea showing at the rim, two
     wisps of steam rising from it, and no label."""
     return (P(f"M{f(x-12)} {f(y-24)} h24 l-3 27 h-18Z", fill="#fff", stroke=lc, sw=1.8)
@@ -39,7 +41,7 @@ def tea(x, y, d, lc, mark, rise=True):
             + (_tea_steam(x, y - 24) if rise else ""))
 
 
-def coffee(x, y, d, lc, mark, rise=True):
+def coffee(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = True) -> Markup:
     """A small cup of black coffee, smaller than `mug`, near-black at the rim, with one wisp of steam."""
     return (P(f"M{f(x-6)} {f(y-11)} h12 l-1.5 10 q-4.5 2.5 -9 0Z", fill="#fff", stroke=lc, sw=1.5)
             + P(f"M{f(x+6)} {f(y-9)} q5 0 4 4 q-1 2.5 -4.5 2.5", stroke=lc, sw=1.4)
@@ -47,7 +49,7 @@ def coffee(x, y, d, lc, mark, rise=True):
             + (_coffee_steam(x, y - 11) if rise else ""))
 
 
-def matcha(x, y, d, lc, mark):
+def matcha(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """A bowl of matcha held from below: wide and handleless, bright green with froth on top."""
     froth = "".join(E("circle", cx=f(x + dx), cy=f(y - 12 + dy), r=1.1, fill=FOAM) for dx, dy in ((-5, 0), (-1, -1), (4, .5), (1, 1)))
     return (P(f"M{f(x-11)} {f(y-12)} h22 q-1 12 -8 13 h-6 q-7 -1 -8 -13Z", fill="#E9E1D2", stroke=lc, sw=1.6)
@@ -56,19 +58,19 @@ def matcha(x, y, d, lc, mark):
             + froth)
 
 
-def glass(x, y, d, lc, mark):
+def glass(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     return (P(f"M{f(x-6)} {f(y-24)} h12 l-2 26 h-8Z", fill="#E9F2F5", stroke=lc, sw=1.6)
             + P(f"M{f(x-4)} {f(y-14)} h8", stroke="#D9A62B", sw=4, opacity=".7"))
 
 
-def _smoke(tx, ty, d):
+def _smoke(tx: float, ty: float, d: int) -> Markup:
     return P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6")
 
 
 CIGARETTE_TIP, ROLLUP_TIP = (17, -6), (16, -5)   # the ember, from the hand facing right
 
 
-def cigarette(x, y, d, lc, mark, rise=True):
+def cigarette(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = True) -> Markup:
     """Between the fingers, pointing the way the figure faces, smoke rising off the ember."""
     stick = f"M{f(x+3*d)} {f(y-1)} L{f(x+17*d)} {f(y-6)}"
     tx, ty = x + CIGARETTE_TIP[0]*d, y + CIGARETTE_TIP[1]
@@ -77,7 +79,7 @@ def cigarette(x, y, d, lc, mark, rise=True):
             + (_smoke(tx, ty, d) if rise else ""))
 
 
-def rollup(x, y, d, lc, mark, rise=True):
+def rollup(x: float, y: float, d: int, lc: str, mark: str | None, rise: bool = True) -> Markup:
     """A hand-rolled cigarette: thinner than `cigarette`, bent a little, in unbleached paper, its lit end twisted."""
     stick = f"M{f(x+3*d)} {f(y-1)} Q{f(x+10*d)} {f(y-6)} {f(x+16*d)} {f(y-5)}"
     tx, ty = x + ROLLUP_TIP[0]*d, y + ROLLUP_TIP[1]
@@ -87,7 +89,7 @@ def rollup(x, y, d, lc, mark, rise=True):
             + (_smoke(tx, ty, d) if rise else ""))
 
 
-def phone(x, y, d, lc, mark):
+def phone(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Upright in the hand, screen lit; `mark` shows an AI's mark on it."""
     out = (E("rect", x=f(x-5), y=f(y-19), width=10, height=17, rx=2, fill="#22262C", stroke=lc, stroke_width=1.4)
            + E("rect", x=f(x-3.2), y=f(y-17), width=6.4, height=12, rx=1, fill="#9FD3F0"))
@@ -96,7 +98,7 @@ def phone(x, y, d, lc, mark):
     return out
 
 
-def keyboard(x, y, d, lc, mark):
+def keyboard(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Held by one end and reaching the way the figure faces, its rows of keys seen from above."""
     x0 = x - 6 if d > 0 else x - 40
     rows = "".join(P(f"M{f(x0+4)} {f(y-3+3*i)} h38", stroke="#9A9EA4", sw=1.6, stroke_dasharray="2.6 1.4")
@@ -104,12 +106,12 @@ def keyboard(x, y, d, lc, mark):
     return E("rect", x=f(x0), y=f(y-6), width=46, height=12, rx=2, fill=KEYCAPS, stroke=lc, stroke_width=1.4) + rows
 
 
-def laptop(x, y, d, lc, mark):
+def laptop(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Open, held by its base: the laptop an AI cast member sits on, at two fifths of its size."""
-    return f'<g transform="translate({f(x+14*d)} {f(y+3)}) scale(.4)">{_device("laptop", lc)}</g>'
+    return markup(t'<g transform="translate({f(x+14*d)} {f(y+3)}) scale(.4)">{_device("laptop", lc)}</g>')
 
 
-def wand(x, y, d, lc, mark):
+def wand(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """A plain black stick with a white tip, raised the way the figure faces."""
     stick = f"M{f(x+2*d)} {f(y+4)} L{f(x+18*d)} {f(y-20)}"
     # the white tip is a filled shape with no stroke, so `line: wobbly` can't widen it past the stick's outline
@@ -121,7 +123,7 @@ def wand(x, y, d, lc, mark):
     return P(stick, stroke=lc, sw=4.4) + P(stick, stroke="#2A2622", sw=2.8) + P(tip, fill="#F4F1EC", stroke="none", sw=0)
 
 
-def magnifier(x, y, d, lc, mark):
+def magnifier(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """A round lens on a handle, held up the way the figure faces."""
     cx, cy = x + 14*d, y - 17
     handle = f"M{f(x)} {f(y+4)} L{f(x+8*d)} {f(y-9)}"
@@ -130,7 +132,7 @@ def magnifier(x, y, d, lc, mark):
             + P(f"M{f(cx-5*d)} {f(cy-2)} q{f(1*d)} -4 {f(4*d)} -4.5", stroke="#fff", sw=1.4))
 
 
-def console(x, y, d, lc, mark):
+def console(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """A generic handheld games console held side-on: a dark body, a lit screen, a cross and two buttons."""
     cx, cy = x + 10*d, y - 4
     cross = P(f"M{f(cx-11)} {f(cy)} h5 M{f(cx-8.5)} {f(cy-2.5)} v5", stroke="#C9CDD2", sw=1.6)
@@ -139,9 +141,9 @@ def console(x, y, d, lc, mark):
             + E("rect", x=f(cx-5), y=f(cy-5), width=10, height=9, rx=1, fill="#9FD3F0") + cross + buttons)
 
 
-def keys(x, y, d, lc, mark):
+def keys(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """A ring of keys hanging from the fingers: two keys, each a round bow and a toothed blade."""
-    def key(bx, by, ex, ey):
+    def key(bx: float, by: float, ex: float, ey: float) -> Markup:
         blade = f"M{f(bx)} {f(by+3)} L{f(ex)} {f(ey)}"
         teeth = f"M{f(bx+(ex-bx)*.6)} {f(by+3+(ey-by-3)*.6)} h2.6 M{f(bx+(ex-bx)*.8)} {f(by+3+(ey-by-3)*.8)} h2.2"
         return (P(blade, stroke=lc, sw=4) + P(blade, stroke="#C9A64A", sw=2.4) + P(teeth, stroke=lc, sw=1.4)
@@ -150,7 +152,7 @@ def keys(x, y, d, lc, mark):
             + key(x-3, y+13, x-6, y+27) + key(x+3, y+13, x+7, y+25))
 
 
-def handbag(x, y, d, lc, mark):
+def handbag(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Hanging from its handle."""
     handle = f"M{f(x-8)} {f(y+13)} Q{f(x)} {f(y-6)} {f(x+8)} {f(y+13)}"
     return (P(handle, stroke=lc, sw=3.6) + P(handle, stroke="#5A2E22", sw=2)
@@ -158,21 +160,21 @@ def handbag(x, y, d, lc, mark):
             + P(f"M{f(x-13)} {f(y+18)} h26", stroke=lc, sw=1.2) + E("circle", cx=f(x), cy=f(y+18), r=1.6, fill="#D9A62B"))
 
 
-def _pack(x, top, w, lc):
+def _pack(x: float, top: float, w: float, lc: str) -> Markup:
     """A school backpack's body, `w` wide, its top at `top`: a rounded bag with a flap and a front pocket."""
     return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill=PACK, stroke=lc, stroke_width=1.6)
             + P(f"M{f(x-w/2)} {f(top+10)} Q{f(x)} {f(top+16)} {f(x+w/2)} {f(top+10)}", stroke=lc, sw=1.4)
             + E("rect", x=f(x-w/3), y=f(top+19), width=f(w*2/3), height=11, rx=3, fill=POCKET, stroke=lc, stroke_width=1.2))
 
 
-def backpack(x, y, d, lc, mark):
+def backpack(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
     """Carried by its top strap."""
     strap = f"M{f(x-5)} {f(y+15)} Q{f(x)} {f(y-6)} {f(x+5)} {f(y+15)}"
     return (P(strap, stroke=lc, sw=4.2) + P(strap, stroke=STRAP, sw=2.6)
             + _pack(x, y + 13, 28, lc))
 
 
-def worn_backpack(chest, sY, cY, sw_, ww, lc):
+def worn_backpack(chest: float, sY: float, cY: float, sw_: float, ww: float, lc: str) -> tuple[Markup, Markup]:
     """A backpack on the back: (the bag, the straps). The bag goes behind the torso, or in front of it in back
     view; the straps show over the shoulders only when the figure faces the reader."""
     d = 1 if sY >= 0 else -1
@@ -185,31 +187,38 @@ def worn_backpack(chest, sY, cY, sw_, ww, lc):
     return bag, straps
 
 
-HELD = dict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
-            laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
-            backpack=backpack)
-WORN = dict(backpack=worn_backpack)
-HANGS = {"keys", "handbag", "backpack"}   # hang below the hand, so they go in front of the near leg
+HELD: frozendict[str, Callable[..., Markup]] = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, phone=phone, keyboard=keyboard,
+                                                     laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
+                                                     backpack=backpack)
+WORN = frozendict(backpack=worn_backpack)
+HANGS = frozenset({"keys", "handbag", "backpack"})   # hang below the hand, so they go in front of the near leg
 
 
-def entries(hold, arms=None):
+def entries(hold: Any, arms: int | None = None) -> tuple[tuple[str, Any, float], ...]:
     """The (object, hand, turn) triples of a `hold` value: None, one entry, or a list of them, each
     `[object, hand]` or `[object, hand, turn]`. Refuses an unknown object or hand, a phone anywhere but hand A or
     B (an AI's mark and tails find it there), anything worn on the back but a backpack, and a second phone. A
     cephalopod passes its number of `arms`: its hands are then the arms' numbers, 1 to `arms`, each holding one
     thing, and a phone may go in any of them. `turn` is degrees from -180 to 180 (default 0); a phone stays
     upright, and anything hanging from the hand or worn on the back hangs straight down."""
-    if hold is None:
-        return ()
-    if not isinstance(hold, (list, tuple)):
-        raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {hold!r}")
-    one = len(hold) in (2, 3) and isinstance(hold[0], str)
-    items = [hold] if one else list(hold)
-    out = []
+    match hold:
+        case None:
+            return ()
+        case [str(), _] | [str(), _, _]:   # one item
+            items = [hold]
+        case [*items]:
+            pass
+        case _:
+            raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {hold!r}")
+    out: list[tuple[str, Any, float]] = []   # a hand is A, B, both or back, or a cephalopod's arm number
     for it in items:
-        if not (isinstance(it, (list, tuple)) and len(it) in (2, 3) and isinstance(it[0], str)):
-            raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {it!r}")
-        obj, hand, turn = (*it, 0) if len(it) == 2 else it
+        match it:
+            case [str() as obj, hand]:
+                turn = 0
+            case [str() as obj, hand, turn]:
+                pass
+            case _:
+                raise ValueError(f"hold takes [object, hand] or [object, hand, turn], or a list of them, not {it!r}")
         if obj not in HELD:
             raise ValueError(f"hold: no object {obj!r}; use one of {', '.join(sorted(HELD))}")
         if isinstance(turn, bool) or not isinstance(turn, (int, float)) or not -180 <= turn <= 180:
@@ -237,23 +246,23 @@ def entries(hold, arms=None):
     return tuple(out)
 
 
-def pairs(hold, arms=None):
+def pairs(hold: Any, arms: int | None = None) -> tuple[tuple[str, Any], ...]:
     """The (object, hand) pairs of a `hold` value, checked as `entries` checks them."""
     return tuple((obj, hand) for obj, hand, _ in entries(hold, arms))
 
 
 # Drinks that show their drink at the rim: (rim's height above the hand, rim's half width, drink's colour).
-DRINKS = dict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
+DRINKS = frozendict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
 SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from its lower rim
 # What rises from a held object, straight up however it's turned: where from, relative to the hand facing
 # right (x flips with the facing), and what draws it there, given that point and the facing `d`.
-RISES = dict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
-             coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
-             cigarette=(CIGARETTE_TIP, _smoke),
-             rollup=(ROLLUP_TIP, _smoke))
+RISES = frozendict(tea=((0, -DRINKS["tea"][0]), lambda x, y, d: _tea_steam(x, y)),
+                   coffee=((0, -DRINKS["coffee"][0]), lambda x, y, d: _coffee_steam(x, y)),
+                   cigarette=(CIGARETTE_TIP, _smoke),
+                   rollup=(ROLLUP_TIP, _smoke))
 
 
-def spill(kind, x, y, deg, d, lc):
+def spill(kind: str, x: float, y: float, deg: float, d: int, lc: str) -> Markup:
     """What pours from a drink held at (x, y) and turned `deg` degrees, as `turned` turns it: nothing below
     SPILLS_AT, or for an object that shows no drink; else a stream from the rim's lower edge and three drops
     falling straight down from it, in the drink's colour. Facing right at a small turn, a tea's stream runs
@@ -271,7 +280,7 @@ def spill(kind, x, y, deg, d, lc):
     return stream + drops
 
 
-def turned(kind, x, y, deg, d, lc, mark):
+def turned(kind: str, x: float, y: float, deg: float, d: int, lc: str, mark: str | None) -> Markup:
     """The held object `kind` drawn at the hand (x, y) and turned `deg` degrees about it, with whatever it
     spills: a positive turn tips its top forward, the way `d` (1 facing right, -1 facing left) points. Steam
     and smoke turn with nothing: they rise straight up from wherever the rim or the ember has gone, and a
@@ -279,15 +288,15 @@ def turned(kind, x, y, deg, d, lc, mark):
     if not deg:
         return HELD[kind](x, y, d, lc, mark)
     if kind not in RISES:
-        body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>'
+        body = markup(t'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>')
         return body + spill(kind, x, y, deg, d, lc)
     (dx, dy), rising = RISES[kind]
     dx, a = dx * d, deg * d * pi / 180
-    body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>'
+    body = markup(t'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>')
     rises = "" if kind in DRINKS and abs(deg) >= 90 else rising(x + dx*cos(a) - dy*sin(a), y + dx*sin(a) + dy*cos(a), d)
     return body + rises + spill(kind, x, y, deg, d, lc)
 
 
-def phone_hand(hold):
+def phone_hand(hold: Any) -> str | None:
     """The hand holding a phone, or None."""
     return next((hand for obj, hand in pairs(hold) if obj == "phone"), None)

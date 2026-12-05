@@ -13,18 +13,21 @@
 import math
 import re
 import html as _html
-from .geometry import INK, f, E, P, clearance, inside, poly
+lazy from collections.abc import Callable, Iterable, Sequence
+lazy from typing import Any
+
+from .geometry import INK, Markup, Params, Point, f, E, P, clearance, inside, poly, markup
 
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
 # Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
-LETTERING = {"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)}
+LETTERING = frozendict({"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)})
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
 CHAT = ("Atkinson Hyperlegible Next", 0.48)
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "chat")
 
-def wrap(text, maxc):
+def wrap(text: str, maxc: int) -> list[str]:
     words, lines, cur = text.split(), [], ""
     for w in words:
         t = (cur + " " + w).strip()
@@ -39,7 +42,7 @@ def wrap(text, maxc):
     return out
 
 
-def emphasis_open(line):
+def emphasis_open(line: str) -> bool:
     """Is *emphasis* still open at the end of `line`? An asterisk before a word opens it and one after a word
     closes it; one between two non-letters (the `*` of a `#@*%!` grawlix) is literal and changes nothing."""
     open_ = False
@@ -51,28 +54,33 @@ def emphasis_open(line):
         elif before and not after: open_ = False
     return open_
 
-def tspans(line, x, y, size, anchor="middle"):
+def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle") -> Markup:
     out, parts, emph = [], re.split(r"(\*[^*]+\*)", line), False
     for part in parts:
         if not part: continue
         if part.startswith("*"):
-            out.append(f'<tspan font-style="italic" font-weight="700">{_html.escape(part[1:-1])}</tspan>')
+            out.append(markup(t'<tspan font-style="italic" font-weight="700">{part[1:-1]:text}</tspan>'))
         else: out.append(_html.escape(part))
-    return f'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>'
+    return markup(t'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>')
 
 HEAD_GAP = 4    # the least space a tail leaves between its tip and its speaker's head
 MIN_TAIL = 10   # the shortest tail a balloon keeps, beyond its outline, however near the head it sits
 
 
-def _tip(ex, ey, tx, ty, k, avoid):
+def _tip(ex: float, ey: float, tx: float, ty: float, k: float, avoid: Sequence[Point] | None) -> Point:
     """Where a tail from (ex, ey) on the outline towards (tx, ty) ends: k of the way there, or nearer when that
     would put the tip on or within HEAD_GAP of the polygon `avoid` (the speaker's head). A tail is never cut
     shorter than MIN_TAIL: when no tip that long is clear, the balloon sits too near the head for any tail to
     stop short, and the tip stays k of the way, for the lint to flag. Without `avoid` it is exactly k of the way."""
-    at = lambda t: (ex + (tx-ex)*t, ey + (ty-ey)*t)   # noqa: E731
-    clear = lambda pt: not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP   # noqa: E731
+    at: Callable[[float], Point] = lambda t: (ex + (tx-ex)*t, ey + (ty-ey)*t)   # noqa: E731
     length = math.hypot(tx-ex, ty-ey)
-    if avoid is None or not length or clear(at(k)):
+    if avoid is None or not length:
+        return at(k)
+
+    def clear(pt: Point) -> bool:
+        return not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP
+
+    if clear(at(k)):
         return at(k)
     t, low, step = k, MIN_TAIL/length, .5/length
     while t >= low:
@@ -82,8 +90,9 @@ def _tip(ex, ey, tx, ty, k, avoid):
     return at(k)
 
 
-def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.55, offpanel=None, font="kalam",
-            avoid=None):
+def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | None = None, kind: str = "normal",
+            size: float = 13, tail: float = .55, offpanel: Point | None = None, font: str = "kalam",
+            avoid: Sequence[Point] | None = None) -> dict[str, Any]:
     """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
     the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`."""
     if font not in LETTERING:
@@ -108,8 +117,8 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
             pts.append((cx + rx*1.08*k*math.cos(a), cy + ry*1.12*k*math.sin(a)))
         shape, outline = poly(pts), pts
     tails, root, tip = [], None, None
-    if target or offpanel:
-        tx, ty = target if target else offpanel
+    if end := target or offpanel:
+        tx, ty = end
         dx, dy = tx-cx, ty-cy; ang = math.atan2(dy/ry, dx/rx)
         ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
         tipx, tipy = _tip(ex, ey, tx, ty, tail if target else 1.0, avoid if target else None)
@@ -121,7 +130,7 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         ux, uy = (ex-cx)/ln, (ey-cy)/ln
         nx, ny = -uy, ux
         hw = .2/math.hypot(nx/rx, ny/ry)   # half-width: what a base of ±0.2 rad on the outline spans this way
-        in_fill = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
+        in_fill: Callable[[float, float], bool] = lambda x, y: ((x-cx)/rx)**2 + ((y-cy)/ry)**2 <= .96   # noqa: E731
         d = 0.0
         while d < rx + ry and not (in_fill(ex + hw*nx - d*ux, ey + hw*ny - d*uy) and in_fill(ex - hw*nx - d*ux, ey - hw*ny - d*uy)):
             d += .5
@@ -143,7 +152,7 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
-def chat_box(text, maxw, size, cw=CHAT[1]):
+def chat_box(text: str, maxw: float, size: float, cw: float = CHAT[1]) -> tuple[list[str], float, float]:
     """A chat balloon's lines and its half-width and half-height, before it is placed."""
     lines = wrap(text, max(6, int(maxw/(size*cw))))
     tw = max(len(l.replace("*", "")) for l in lines)*size*cw
@@ -151,7 +160,8 @@ def chat_box(text, maxw, size, cw=CHAT[1]):
     return lines, tw/2 + 12, th/2 + 8
 
 
-def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=None):
+def _chat(text: str, cx: float, cy: float, maxw: float, target: Point | None, size: float, tail: float,
+          offpanel: Point | None, family: str, cw: float, avoid: Sequence[Point] | None = None) -> dict[str, Any]:
     """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
     for a tail (none without a target: a voice in the ether)."""
     lines, hx, hy = chat_box(text, maxw, size, cw)
@@ -184,7 +194,8 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid=No
                 outline=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 
-def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
+def letter(*bs: Params, connectors: Iterable[tuple[float, float, float, float]] = (), fill: str = "#fff",
+           lc: str = INK, font: str | None = None) -> Markup:
     """draw balloons together so outlines merge (strokes first, fills on top). Each balloon's text is in its
     own font's family; `font` (a family name) overrides them all."""
     solid = [b for b in bs if b["kind"] != "dashed"]
@@ -204,19 +215,20 @@ def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
         generic = "sans-serif" if b["kind"] == "chat" else "cursive"
-        out.append(f'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>')
+        out.append(markup(t'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>'))
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
 
 
-def caption_layout(text, w, size=12, height=None, fit=False):
+def caption_layout(text: str, w: float, size: float = 12, height: float | None = None,
+                   fit: bool = False) -> tuple[float, list[str], float]:
     """(size, lines, box height) for a caption w wide. `height` is the box's maximum height: the box hugs
     its text up to that height. With fit, text that would be taller shrinks (down to size 5) until it fits.
     Text that still doesn't fit raises a ValueError rather than running out of the box."""
     if height is not None and height <= 0:
         raise ValueError(f"caption height must be more than 0, not {height!r}")
-    def lay(s):
+    def lay(s: float) -> tuple[list[str], float]:
         lines = wrap(text, max(8, int((w-16)/(s*CAPTION_CW))))
         return lines, len(lines)*s*1.3 + 12
     lines, h = lay(size)
@@ -229,13 +241,16 @@ def caption_layout(text, w, size=12, height=None, fit=False):
     return size, lines, h
 
 
-def caption(text, x, y, w, italic=True, fill="#F3D9A4", size=12, lc=INK, quote=False, height=None, fit=False):
+def caption(text: str, x: float, y: float, w: float, italic: bool = True, fill: str = "#F3D9A4", size: float = 12,
+            lc: str = INK, quote: bool = False, height: float | None = None, fit: bool = False) -> Markup:
     """Caption box with its top-left corner at (x, y). *word* is bold italic, as in balloons."""
     size, lines, h = caption_layout(text, w, size, height, fit)
-    st = ' font-style="italic"' if italic else ""
     t = "".join(tspans(l, x+8, y+8+size+i*size*1.3, size, anchor="start") for i, l in enumerate(lines))
-    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + f'<g font-family="Fraunces, serif" fill="{lc}"{st}>{t}</g>'
+    g = (markup(t'<g font-family="Fraunces, serif" fill="{lc}" font-style="italic">{t}</g>') if italic
+         else markup(t'<g font-family="Fraunces, serif" fill="{lc}">{t}</g>'))
+    return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + g
 
-def sfx(text, x, y, size=30, rot=-8, fill="#E0453A", lc=INK):
-    return (f'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
-            f'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{_html.escape(text)}</text>')
+def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A",
+        lc: str = INK) -> Markup:
+    return (markup(t'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
+                   t'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{text:text}</text>'))

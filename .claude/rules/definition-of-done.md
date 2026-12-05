@@ -5,6 +5,7 @@ until you have checked each one and can say which command or evidence confirms i
 
 - [ ] Builds cleanly (`.venv/bin/comicspec render specs/*.yaml -o out/`).
 - [ ] Tests pass, including new tests for the changed behaviour (`.venv/bin/pytest -q`).
+- [ ] Type hints check (`.venv/bin/mypy`).
 - [ ] `minnel:code-reviewer` subagent (`code-reviewer` if you copied Appendix A) run on the
       final branch diff before merge, with no Critical findings outstanding; skipped for a
       trivial branch if the project's working agreement names what counts. Until the branch is
