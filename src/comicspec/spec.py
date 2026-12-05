@@ -10,7 +10,7 @@ from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import degraded_lc, figure, head_outline, held, mouth
 from .held import phone_hand
-from .layout import layout, compose, anchor, camera
+from .layout import layout, compose, anchor, camera, even_lines
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
@@ -118,13 +118,11 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
-def _inks(poses: Iterable[Params]) -> set[str]:
-    """A panel's ink colours: the ink, each figure's line colour, and the softer one a degraded figure draws in."""
-    out = {INK}
-    for pose in poses:
-        lc, d = pose.get("lc", INK), pose.get("degrade", 0)
-        out |= {lc, degraded_lc(lc, d)} if d else {lc}
-    return out
+def _inks(pose: Params) -> set[str]:
+    """A figure's ink colours, which `even_lines` keeps even: the ink, its line colour, and the softer one it draws
+    in when degraded. Each figure is evened with its own, so its line colour can't thin a background's strokes."""
+    lc, d = pose.get("lc", INK), pose.get("degrade", 0)
+    return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
 def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
@@ -295,7 +293,11 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
 def _cam(ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
     """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
     if scr is None:
-        return tuple(ps["camera"])
+        cam = ps.get("camera")
+        if (not isinstance(cam, (list, tuple)) or len(cam) != 3
+                or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in cam) or cam[2] <= 0):
+            raise ValueError(f"camera must be [x, y, zoom] with a zoom above 0, not {cam!r}")
+        return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
 
@@ -373,16 +375,19 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     shots = []
     for pn, ps in zip(panels, spec["panels"]):
         scr = _screen(cast, ps)
+        cam = _cam(ps, pn, scr)
         poses = {}
         figs = []
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(_draw(pose))
+            figs.append(even_lines(_draw(pose), cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
         if scr:
             scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
         else:
-            scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+            even = lambda svg: even_lines(svg, cam[2], {INK})
+            scene = (even(_background(ps.get("background")) + _props(ps.get("under"))) + "".join(figs)
+                     + even(_props(ps.get("over"))))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
@@ -398,7 +403,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
                 lettered = letter(*bs)
             return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink, inks=_inks(poses.values())))
+        shots.append(dict(scene=scene, cam=cam, ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 

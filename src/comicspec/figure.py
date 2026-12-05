@@ -400,8 +400,7 @@ def reach(sh: Point, target: Point, L1: float = 34, L2: float = 32, out: int = -
     return best[1], best[2]
 
 
-# An outline drawn under a fill along the same path (limbs, skirt legs, the cigarette): the outline's width,
-# the fill's width, and what lies between.
+# Wobble varies an outline and its fill together (`geometry.PAIR`), and any other stroke alone.
 _WOBBLE = re.compile(PAIR + r'|stroke-width="([\d.]+)"')
 
 
