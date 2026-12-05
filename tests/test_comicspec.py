@@ -1694,3 +1694,60 @@ def test_brows_stay_under_the_bangs_without_a_fringe():
     svg = head({**DEF, "brows": "angry", "hair": "#123456"})[1]
     at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
     assert len(at) == 2 and all(a < svg.index('fill="#123456" stroke="#123456"') for a in at)
+
+
+# ---------------- PNG output ----------------
+import shutil  # noqa: E402
+import struct  # noqa: E402
+from comicspec import png as _png  # noqa: E402
+from comicspec.cli import main as cli_main  # noqa: E402
+
+ROOT = Path(__file__).parent.parent
+needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert isn't installed")
+
+
+def test_rsvg_runs_with_the_bundled_fonts():
+    env = {"PATH": "/bin"}
+    argv, run_env = _png.rsvg_command("a.svg", "b.png", ROOT / "fonts" / "fonts.conf", env)
+    assert argv == ["rsvg-convert", "a.svg", "-o", "b.png"]
+    assert run_env == {"PATH": "/bin", "PANGOCAIRO_BACKEND": "fc",
+                       "FONTCONFIG_FILE": str((ROOT / "fonts" / "fonts.conf").resolve())}
+    assert Path(run_env["FONTCONFIG_FILE"]).is_absolute() and env == {"PATH": "/bin"}
+
+
+def test_rsvg_runs_with_the_system_fonts_when_the_bundled_ones_are_missing(tmp_path):
+    assert _png.rsvg_command("a.svg", "b.png", tmp_path / "fonts.conf", {"PATH": "/bin"})[1] == {"PATH": "/bin"}
+
+
+def test_png_output_without_rsvg_convert_says_what_to_install(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(_png.shutil, "which", lambda name: None)
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), "-o", str(tmp_path / "x.png")]) == 1
+    assert "librsvg" in capsys.readouterr().err and not (tmp_path / "x.png").exists()
+
+
+def _png_size(path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">II", data[16:24])
+
+
+@needs_rsvg
+@pytest.mark.parametrize("args, name", [(["render", "specs/bucle.yaml"], "bucle"), (["sheet", "cast/tom.yaml"], "tom")])
+def test_render_and_sheet_write_a_png_as_wide_as_the_page(args, name, tmp_path, capsys):
+    out = tmp_path / f"{name}.png"
+    assert cli_main([args[0], str(ROOT / args[1]), "-o", str(out)]) == 0
+    assert _png_size(out)[0] == 1216 and capsys.readouterr().err == ""
+
+
+@needs_rsvg
+def test_png_format_names_files_in_an_output_folder(tmp_path):
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), str(ROOT / "specs" / "comic.yaml"),
+                     "-o", str(tmp_path), "--format", "png"]) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bucle.png", "comic.png"]
+
+
+@needs_rsvg
+def test_a_png_without_the_bundled_fonts_warns(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(_png, "FONTS_CONF", tmp_path / "nowhere" / "fonts.conf")
+    assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), "-o", str(tmp_path / "x.png")]) == 0
+    assert "uses the system's fonts" in capsys.readouterr().err

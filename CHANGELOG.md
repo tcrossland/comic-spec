@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- PNG output: `comicspec render` and `comicspec sheet` write a PNG for an `-o` ending in `.png`, or with `--format png`, drawn by `rsvg-convert` with the bundled fonts, as wide as the page. Without `rsvg-convert` they say what to install.
+
 ### Fixed
 
 - `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
