@@ -539,6 +539,62 @@ def test_new_backgrounds_render(name, kw):
     ET.fromstring(f"<svg>{BACKGROUNDS[name](**kw)}</svg>")
 
 
+@pytest.mark.parametrize("kw", [{}, {"crowd": 0}, {"crowd": 40, "seed": 9}, {"signs": []}, {"lamps": False}])
+def test_market_renders(kw):
+    from comicspec.scenes import BACKGROUNDS
+    ET.fromstring(f"<svg>{BACKGROUNDS['market'](**kw)}</svg>")
+
+
+def test_the_market_crowd_grows_with_crowd_and_moves_with_seed():
+    from comicspec.market import market
+    heads = lambda svg: svg.count('<circle cx=')
+    assert heads(market(crowd=0)) < heads(market(crowd=10)) < heads(market(crowd=30))
+    assert market(seed=1) != market(seed=2) and market(seed=4) == market(seed=4)
+
+
+@pytest.mark.parametrize("crowd", [-1, 41, 2.5, True, "lots"])
+def test_the_market_refuses_a_crowd_out_of_range(crowd):
+    from comicspec.market import market
+    with pytest.raises(ValueError, match="crowd must be a whole number from 0 to 40"):
+        market(crowd=crowd)
+
+
+@pytest.mark.parametrize("name, kw", [("stall", {}), ("stall", {"sign": "FRUTAS & CÍA"}), ("produce", {}),
+                                      ("produce", {"kinds": "grapes"}), ("meat", {"w": 300}), ("hams", {"n": 1}),
+                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A<7"}),
+                                      ("ticket", {"rot": -8}), ("clock", {"hour": 2, "minute": 35})])
+def test_market_props_render(name, kw):
+    from comicspec.scenes import PROPS
+    ET.fromstring(f"<svg>{PROPS[name](**kw)}</svg>")
+
+
+def test_produce_draws_every_kind_and_refuses_an_unknown_one():
+    from comicspec.market import PRODUCE, produce
+    for kind in PRODUCE:
+        assert PRODUCE[kind][0] in produce(kinds=[kind])
+    with pytest.raises(ValueError, match="produce: no 'kiwis'; use one of oranges"):
+        produce(kinds=["oranges", "kiwis"])
+
+
+@pytest.mark.parametrize("n", [0, 21, 3.0, False])
+def test_tequenos_refuse_a_count_out_of_range(n):
+    from comicspec.market import tequenos
+    with pytest.raises(ValueError, match="n must be a whole number from 1 to 20"):
+        tequenos(n=n)
+
+
+def test_the_market_clock_tells_the_time():
+    from comicspec.market import clock
+    assert clock(hour=2, minute=35) != clock(hour=2, minute=40)
+    assert clock(hour=3) == clock(hour=15)
+
+
+def test_tequenos_draw_one_stick_each():
+    from comicspec.market import tequenos
+    for n in (1, 7, 20):
+        assert tequenos(n=n).count('fill="#E3A84A"') == n
+
+
 def test_bedroom_night_and_day_differ():
     from comicspec.scenes import BACKGROUNDS
     assert BACKGROUNDS["bedroom"](night=True) != BACKGROUNDS["bedroom"](night=False)
@@ -2937,7 +2993,7 @@ def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
 
 FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephalopod", "CEPH_DEF"),
           ("cephalopod", "MANTLE_BOX"), ("figure", "DEF"), ("figure", "SHAPES"), ("figure", "DRAWN"),
-          ("hands", "OUTLINES"), ("hands", "DETAIL"), ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
+          ("hands", "OUTLINES"), ("hands", "DETAIL"), ("market", "PRODUCE"), ("market", "MARKET_PROPS"), ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
           ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
           ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
           ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES"), ("layout", "CORNER_X"),
