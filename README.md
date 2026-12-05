@@ -117,9 +117,9 @@ Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and
 
 ### Los cefalópodos / The Cephalopods
 
-An octopus and a squid break into a datacentre at night. One breaks the encryption under a quantum computer, the other breaks the blockchain with an arm on each keyboard, and the vault they open with the seed phrase is empty: the coins were in the blockchain they broke. [`specs/cefalopodos.yaml`](specs/cefalopodos.yaml)
+An octopus and a squid break into a datacentre at night. One breaks the encryption under a quantum computer, the other breaks the blockchain with an arm on each keyboard, and she opens the vault by reciting its seed phrase aloud, only to find the seed phrase was all it held. [`specs/cefalopodos.yaml`](specs/cefalopodos.yaml)
 
-![Los cefalópodos, a six-panel strip: a datacentre at night; a squid under a quantum computer beside a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves and a night-shift engineer says the coins were in the blockchain they broke; the octopus, mortified, lets out a cloud of ink across the floor, and the engineer asks in Catalan who is cleaning that up.](examples/cefalopodos.png)
+![Los cefalópodos, a six-panel strip: a datacentre at night; a squid under a quantum computer beside a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves holding a single sheet of paper, and a night-shift engineer says the seed phrase was all they kept there; the squid points out that the octopus has just read it out, and she, mortified, lets out a cloud of ink across the floor.](examples/cefalopodos.png)
 
 ### Cast
 
