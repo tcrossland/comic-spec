@@ -1598,3 +1598,33 @@ def test_a_screen_with_a_bad_show_or_trend_is_refused(kw, msg):
 def test_an_unknown_prop_key_is_refused():
     with pytest.raises(TypeError, match="ai"):
         _prop("screen", ai="claudia")
+
+
+# ---------------- expressions ----------------
+@pytest.mark.parametrize("kw, msg", [
+    ({"mouth": "grin"}, r"mouth: no 'grin'; use one of smile, open, o, flat, frown"),
+    ({"brows": "cross"}, r"brows: no 'cross'; use one of neutral, up, angry, worried"),
+    ({"eyes": "sparkle"}, r"eyes: no 'sparkle'; use one of open, wide, happy, closed, narrow, dot"),
+    ({"eyes": ["open", "grni"]}, r"eyes: no 'grni'"),
+    ({"eyes": ["open"]}, r"eyes takes one value or a \[left, right\] pair"),
+    ({"mouth": "none"}, r"mouth: no 'none'"),
+])
+def test_an_unknown_expression_is_refused(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        figure(**kw)
+    with pytest.raises(ValueError, match=msg):
+        cephalopod(**kw)
+
+
+def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n", encoding="utf-8")
+    spec = tmp_path / "s.yaml"
+    spec.write_text("page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\ncast: {ana: {from: ana}}\n"
+                    "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mouth: no 'grin'"):
+        to_svg(load(spec))
+
+
+def test_a_blank_figure_still_draws_without_a_face():
+    assert "#2A1E18" not in figure(blank=True)

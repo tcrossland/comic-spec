@@ -24,6 +24,27 @@ DEF = dict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
            style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
            blush=True, sweat=False, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0)
 
+EYES = ("open", "wide", "happy", "closed", "narrow", "dot")
+BROWS = ("neutral", "up", "angry", "worried")
+MOUTHS = ("smile", "open", "o", "flat", "frown")
+
+
+def expression_checked(p):
+    """Refuse an `eyes`, `brows` or `mouth` the face doesn't draw: an unknown one would leave that feature blank.
+    `eyes` may be one value or a [left, right] pair."""
+    eyes = p["eyes"]
+    if isinstance(eyes, (list, tuple)):
+        if len(eyes) != 2:
+            raise ValueError(f"eyes takes one value or a [left, right] pair, not {list(eyes)!r}")
+    else:
+        eyes = (eyes,)
+    for key, known, values in (("eyes", EYES, eyes), ("brows", BROWS, (p["brows"],)), ("mouth", MOUTHS, (p["mouth"],))):
+        for v in values:
+            if not isinstance(v, str) or v not in known:
+                raise ValueError(f"{key}: no {v!r}; use one of {', '.join(known)}")
+    return p
+
+
 def face(p, H, nose=True):
     """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
@@ -229,6 +250,7 @@ def checked(p):
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
+    expression_checked(p)
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
     for obj, hand in pairs(p.get("hold")):
         if hand in pocketed or (hand == "both" and p.get("pocket")):

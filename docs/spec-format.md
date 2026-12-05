@@ -65,7 +65,7 @@ cast:
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `style` | `short`, `long`, `pony`, `spiky` | |
 | `fringe`, `glasses`, `skirt`, `blush`, `sweat` | booleans | |
-| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, or a pair `[left, right]` | `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them |
+| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, or a pair `[left, right]` | `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows` and `mouth` |
 | `brows` | `neutral`, `up`, `angry`, `worried` | |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown` | |
 | `hold` | `[object, hand]`, a list of them, or `null` | objects: `mug`, `tea` (a bigger mug, of tea with milk), `coffee` (a small cup of black coffee), `matcha` (a bowl of it), `glass`, `cigarette`, `rollup` (hand-rolled), `phone`, `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack`. Hands: `A`, `B`, `both` (the object drawn between the two hands; pose the arms to meet it) or `back` (a `backpack` worn on the back, its straps showing from the front). `hold: [[keys, B], [phone, A]]` holds two things. Cigarettes, wands and magnifiers point the way the figure faces; keys, handbags and backpacks hang from the hand in front of the legs, whichever hand holds them. A phone is held upright with its screen lit, in hand `A` or `B` only, one phone per figure. Any other object or hand is an error, and so is a hand that is also in a `pocket` |

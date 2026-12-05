@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Fixed
+
+- `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

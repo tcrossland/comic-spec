@@ -13,7 +13,7 @@ arm n: `angle` is the screen direction it leaves the mantle in, as for a person'
 on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
 import math
 
-from .figure import R, face, wobble
+from .figure import R, expression_checked, face, wobble
 from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs
 from .held import HELD, pairs
 
@@ -43,6 +43,7 @@ def ceph_checked(p):
         raise ValueError(f"a cephalopod has no {', '.join(unknown)}: use {', '.join(sorted(CEPH_KEYS))}")
     if p["species"] not in SPECIES:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
+    expression_checked(p)
     n = arm_count(p["species"])
     arms = p["arms"] or {}
     if not isinstance(arms, dict):
