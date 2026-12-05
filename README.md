@@ -115,6 +115,12 @@ An octopus and a squid break into a datacentre at night. One breaks the encrypti
 
 ![Los cefalópodos, a six-panel strip: a datacentre at night, where an octopus slips over the razor wire while a squid waits at the fence and a night-shift engineer watches from the lit doorway; a squid beside a quantum computer and a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; pleased with herself, she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves holding a single sheet of paper, and the engineer says the seed phrase was all they kept there; the squid points out that the octopus has just read it out, and she, mortified, lets out a cloud of ink across the floor.](examples/cefalopodos.png)
 
+### La especificación / The Spec
+
+Tom builds a comic renderer with Claudia, his AI assistant, one YAML key at a time, through the night. He specifies his mug's angle to the degree, takes her advice to call it a night literally, and by morning his spec still says it's night. [`specs/especificacion.yaml`](specs/especificacion.yaml)
+
+![La especificación, a four-panel strip in a bedroom: at night Tom tells Claudia, a pink mark on his laptop, that he wants to draw comics as data; at 01:47 he types his mug's angle as 38 degrees and Claudia calmly says a full mug only spills past 90 degrees; at 03:30 she tells him to call it a night and he types night: true; at 06:52, in daylight, with a mug in each hand, he looks at the window while Claudia says his spec still says it's night, and he types night: false.](examples/especificacion.png)
+
 ### Cast
 
 The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen, and two cephalopods, [Octavia](examples/cast/octavia.png), an octopus, and [Décimo](examples/cast/decimo.png), a squid.
