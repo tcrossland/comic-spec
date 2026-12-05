@@ -73,6 +73,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Maths diagrams: a `plot` prop with `vectors`, `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: linear algebra, optimisation and quant trading have nothing to draw them with.
 
 #### Scenes a roadmap strip waits on
+- [ ] Usage meter and limit banner: on a `screen:`, a meter in the window's corner showing a percentage, and a banner across the top with the strip's own text in a warning colour (blocks Al revés) — feat — value: M, effort: L — why now: a caption can stand in for the banner, but nothing draws a meter on a screen.
 - [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
 - [ ] Fish farm: net pens with a walkway and a feed barge (blocks La granja) — feat — value: M, effort: M — why now: the strip's whole scene.
 - [ ] Crowds: a `crowd` prop of simplified figures packed in depth, for pens, rallies and queues (blocks La granja) — feat — value: M, effort: M — why now: a panel holds only the few figures it poses one by one.
