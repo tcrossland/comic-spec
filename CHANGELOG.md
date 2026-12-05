@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
+- `window: {title, theme}` on a laptop close-up draws the chat inside a desktop app window with a title bar, light or dark.
 - A `tablet` device for AI cast members.
 - `lashes`, `bow` and `corner` on an AI cast member change how its mark is drawn.
 

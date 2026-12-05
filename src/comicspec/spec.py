@@ -11,7 +11,7 @@ from .layout import layout, compose, anchor, camera
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art
+from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
@@ -157,7 +157,8 @@ def fonts_css(spec):
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
-        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs) else "")
+        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
+           or any(isinstance(ps.get("screen"), dict) and ps["screen"].get("window") for ps in spec["panels"]) else "")
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
@@ -172,7 +173,7 @@ def _head(pose, mp):
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-SCREEN_KEYS = ("device", "state", "who")
+SCREEN_KEYS = ("device", "state", "who", "window")
 
 
 def _screen(cast, ps):
@@ -199,7 +200,8 @@ def _screen(cast, ps):
     if state not in STATES:
         raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
     q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k != "card"}, "state": state})
-    return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q))
+    return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q),
+                window=window_checked(s.get("window"), s["device"]))
 
 
 def _cam(ps, pn, scr):
@@ -219,7 +221,7 @@ def _rows(ps, pn, scr):
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
-    return chat_rows(rows, pn["bbox"], scr["device"])
+    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"])
 
 
 def _balloons(page, ps, poses, mp, pn, scr=None):
@@ -285,7 +287,7 @@ def render(spec):
             poses[fg.get("id", fg.get("who"))] = pose
             figs.append(_draw(pose))
         if scr:
-            scene = screen_art(pn["bbox"], scr["device"], scr["lc"])
+            scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
         else:
             scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
         for b in ps.get("balloons", []):

@@ -2172,3 +2172,55 @@ def test_the_screen_avatar_wears_the_ais_look():
     cast = '{kind: ai, mark: "#4F7FD9", bow: true, corner: 13}'
     svg = to_svg(yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)).replace('{kind: ai, mark: "#4F7FD9"}', cast)))
     assert 'width="30" height="30" rx="13" fill="#4F7FD9"' in svg and 'fill="#fff" stroke="#1E1A16"' in svg
+
+
+LAPTOP = "{device: laptop, who: claudia, window: %s}"
+
+
+def test_a_window_draws_a_title_bar_with_three_buttons_and_its_title():
+    svg = _screen_svg(LAPTOP % "{title: Claudia}")
+    for colour in scr.BUTTONS:
+        assert svg.count(f'fill="{colour}"') == 1
+    assert ">Claudia</text>" in svg and f'fill="{scr.WINDOW["light"][0]}"' in svg
+
+
+def test_a_window_with_no_title_draws_the_bar_alone():
+    svg = _screen_svg(LAPTOP % "true")
+    bare = _screen_svg("{device: laptop, who: claudia}")
+    assert all(f'fill="{c}"' in svg for c in scr.BUTTONS) and svg.count("<text") == bare.count("<text")
+
+
+def test_a_dark_window_draws_a_dark_bar_and_body():
+    svg = _screen_svg(LAPTOP % "{title: Chat, theme: dark}")
+    bar, body = scr.WINDOW["dark"][:2]
+    assert f'fill="{bar}"' in svg and f'fill="{body}"' in svg
+
+
+def test_a_windows_title_is_escaped():
+    assert ">Q&amp;A &lt;3</text>" in _screen_svg(LAPTOP % '{title: "Q&A <3"}')
+
+
+def test_chat_rows_start_below_the_title_bar():
+    box, rows = (0, 0, 600, 400), [("Hi.", False, None, 14)]
+    top = lambda laid: min(y for _, y in laid[0][0]["outline"])
+    bare = scr.chat_rows(rows, box, "laptop")
+    barred = scr.chat_rows(rows, box, "laptop", window={"title": None, "theme": "light"})
+    assert top(barred) == pytest.approx(top(bare) + scr.BAR)
+
+
+def test_a_window_title_loads_the_chat_font_without_chat_lines():
+    from comicspec.spec import fonts_css
+    spec = yaml.safe_load(SCREEN_SPEC % (LAPTOP % "{title: Claudia}", "[]"))
+    assert "Atkinson" in fonts_css(spec)
+
+
+@pytest.mark.parametrize("screen, message", [
+    ("{device: phone, who: claudia, window: true}", "needs device: laptop"),
+    (LAPTOP % "{colour: red}", "window has no colour"),
+    (LAPTOP % "{theme: blue}", "theme must be light or dark"),
+    (LAPTOP % "{title: 3}", "title must be text"),
+    (LAPTOP % "3", "window must be true or a mapping"),
+])
+def test_a_window_refuses_what_it_cannot_draw(screen, message):
+    with pytest.raises(ValueError, match=message):
+        _screen_svg(screen)

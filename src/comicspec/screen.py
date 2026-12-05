@@ -4,9 +4,11 @@
 to trim. `chat_rows` lays a panel's chat lines out on the screen, top to bottom in order: the AI's on the left
 beside its mark, everyone else's on the right in a tinted bubble. Neither side is styled as a mistake: an AI's
 blunders look like its answers here too."""
+from html import escape
+
 from .ai import BEZEL, SCREEN, mark
-from .geometry import INK, E, f
-from .lettering import balloon, chat_box, letter
+from .geometry import INK, E, P, f
+from .lettering import CHAT, balloon, chat_box, letter
 
 SCREEN_DEVICES = ("phone", "tablet", "laptop")
 # the bezel's width inside the panel, left, top, right, bottom; and the screen's corner radius
@@ -14,6 +16,33 @@ BEZELS = {"phone": ((12, 34, 12, 30), 14), "tablet": ((26, 26, 26, 26), 8), "lap
 SENT = "#DCEBFA"     # a person's bubble; an AI's is white
 DETAIL = "#3A3F47"   # the camera and the speaker slot, a shade off the bezel
 PAD, GAP = 14, 10    # the rows' margin inside the screen, and the space between rows
+# a desktop window's title bar on a laptop screen: its height, its three buttons (close, minimise, zoom), and for
+# each theme the bar, the window's body, the title and the icons
+BAR = 28
+BUTTONS = ("#E5534B", "#E8B23A", "#57B85A")
+WINDOW = {"light": ("#E4E7EB", SCREEN, INK, "#6B7078"), "dark": ("#2B2E33", "#1E2125", "#E8EAED", "#A0A5AD")}
+WINDOW_KEYS = ("title", "theme")
+
+
+def window_checked(w, device):
+    """A screen's `window` as {title, theme}, or None for none; an error for one it can't draw."""
+    if w is None or w is False:
+        return None
+    if device != "laptop":
+        raise ValueError(f"screen: window draws a desktop app's title bar, so it needs device: laptop, not {device}")
+    if w is True:
+        w = {}
+    if not isinstance(w, dict):
+        raise ValueError(f"screen: window must be true or a mapping with {' and '.join(WINDOW_KEYS)}, not {w!r}")
+    unknown = sorted(set(w) - set(WINDOW_KEYS))
+    if unknown:
+        raise ValueError(f"window has no {', '.join(unknown)}: use {', '.join(WINDOW_KEYS)}")
+    title, theme = w.get("title"), w.get("theme", "light")
+    if title is not None and not isinstance(title, str):
+        raise ValueError(f"window: title must be text, not {title!r}")
+    if theme not in WINDOW:
+        raise ValueError(f"window: theme must be light or dark, not {theme!r}")
+    return {"title": title, "theme": theme}
 
 
 def screen_rect(bbox, device):
@@ -23,14 +52,41 @@ def screen_rect(bbox, device):
     return bx + l, by + t, bx + bw - r, by + bh - b
 
 
-def screen_art(bbox, device, lc=INK):
-    """The device head-on: a bezel past the panel's edges, the lit screen, and the device's camera."""
+def _title_bar(x0, y0, x1, rx, window, lc):
+    """A desktop window's title bar across the top of the screen: three buttons at the left, the title in the
+    middle, and two generic icons at the right (a sidebar and a plus)."""
+    bar, _, ink, icon = WINDOW[window["theme"]]
+    y1 = y0 + BAR
+    out = P(f"M{f(x0)} {f(y1)} L{f(x0)} {f(y0 + rx)} Q{f(x0)} {f(y0)} {f(x0 + rx)} {f(y0)} L{f(x1 - rx)} {f(y0)} "
+            f"Q{f(x1)} {f(y0)} {f(x1)} {f(y0 + rx)} L{f(x1)} {f(y1)}Z", fill=bar, stroke="none")
+    out += P(f"M{f(x0)} {f(y1)} L{f(x1)} {f(y1)}", stroke=icon, sw=1)
+    cy = y0 + BAR/2
+    out += "".join(E("circle", cx=f(x0 + 16 + 18*i), cy=f(cy), r=6, fill=c, stroke=lc, stroke_width=.8)
+                   for i, c in enumerate(BUTTONS))
+    if window["title"]:
+        out += E("text", escape(window["title"]), x=f((x0 + x1)/2), y=f(cy + 4.5), text_anchor="middle",
+                 font_family=f"{CHAT[0]}, sans-serif", font_size=13, font_weight=600, fill=ink)
+    sx = x1 - 52   # a sidebar: a box with a bar down its left
+    out += (E("rect", x=f(sx), y=f(cy - 6), width=16, height=12, rx=2, fill="none", stroke=icon, stroke_width=1.5)
+            + P(f"M{f(sx + 5)} {f(cy - 6)} L{f(sx + 5)} {f(cy + 6)}", stroke=icon, sw=1.5)
+            + P(f"M{f(x1 - 20)} {f(cy)} l12 0 M{f(x1 - 14)} {f(cy - 6)} l0 12", stroke=icon, sw=1.5))
+    return out
+
+
+def screen_art(bbox, device, lc=INK, window=None):
+    """The device head-on: a bezel past the panel's edges, the lit screen, and the device's camera; with a
+    `window` (see `window_checked`), a desktop app's title bar across the top of the screen."""
     bx, by, bw, bh = bbox
     x0, y0, x1, y1 = screen_rect(bbox, device)
     rx = BEZELS[device][1]
+    body = WINDOW[window["theme"]][1] if window else SCREEN
     out = (E("rect", x=f(bx - 30), y=f(by - 30), width=f(bw + 60), height=f(bh + 60), fill=BEZEL)
-           + E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill=SCREEN, stroke=lc,
+           + E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill=body, stroke=lc,
                stroke_width=1.5))
+    if window:
+        out += _title_bar(x0, y0, x1, rx, window, lc)
+        out += E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill="none", stroke=lc,
+                 stroke_width=1.5)
     cx = (x0 + x1)/2
     if device == "phone":   # a speaker slot with the camera beside it
         out += (E("rect", x=f(cx - 20), y=f(y0 - 19), width=40, height=6, rx=3, fill=DETAIL)
@@ -40,12 +96,13 @@ def screen_art(bbox, device, lc=INK):
     return out
 
 
-def chat_rows(rows, bbox, device):
+def chat_rows(rows, bbox, device, window=None):
     """Lay chat lines out on the screen: rows of (text, from_ai, width, size), with width in px, a fraction of
     the screen's width when 1 or less, or None for 62% of it. Returns [(balloon, side, avatar)], where avatar is
     (x, y, scale) for the mark beside an AI's line and None for anyone else's. A line too long for the screen,
-    or too many to fit, is an error naming it."""
+    or too many to fit, is an error naming it. With a `window`, the rows start below its title bar."""
     x0, y0, x1, y1 = screen_rect(bbox, device)
+    y0 += BAR if window else 0
     sw = x1 - x0
     y, out = y0 + PAD, []
     for text, ai, width, size in rows:
