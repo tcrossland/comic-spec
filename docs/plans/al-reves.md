@@ -53,7 +53,7 @@ answering side, head pitch, and a `chair` prop.
 - Acceptance: rendered behind a desk with a lowered figure and looked at.
 
 ## Stage 6 — the strip   [done]
-- [x] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 41`, panel 3 Tom pitched
+- [x] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 87`, panel 3 Tom pitched
   down, panel 4 `who: tom` with the 429 banner at `meter: 100`
 - [x] Title, subtitle, alt, reference comments; examples; README; roadmap item removed; backlog items deleted
 - Acceptance: each panel cropped at 2x and checked against the Definition of Done's visual list.

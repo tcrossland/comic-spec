@@ -3577,6 +3577,11 @@ def test_a_portrait_is_a_head_alone_centred_on_the_origin():
     assert -PORTRAIT_W/2 - 6 < min(xs) and max(xs) < PORTRAIT_W/2 + 6
 
 
+def test_a_portrait_is_drawn_plainly_whatever_the_cast_entry_degrades():
+    assert portrait(degrade=.8) == portrait()
+    assert portrait(yaw=55, hyaw=45) != portrait()   # it keeps the head's turn
+
+
 def test_a_person_answers_on_a_screen_by_their_head_and_the_ai_asks_from_the_other_side():
     svg = _screen_svg("{device: phone, who: ana}", SWAP)
     laid = scr.chat_rows([("One more question.", False, None, 14), ("Is there anything else?", True, None, 14)],

@@ -360,7 +360,8 @@ def pitched(p: Params, H: float) -> tuple[float, float]:
     the picture plane, as a profile nods."""
     pt = p.get("pitch", 0)
     face, turn = pt*cs(H), pt*sn(H)*abs(sn(H))
-    return (face if abs(face) > 1e-9 else 0), (turn if abs(turn) > 1e-9 else 0)   # exactly 0 at a profile or face on   # a three-quarter head nods mostly by its face, a profile by turning
+    # a three-quarter head nods mostly by its face, a profile by turning; each part exactly 0 at a profile or face on
+    return (face if abs(face) > 1e-9 else 0), (turn if abs(turn) > 1e-9 else 0)
 
 
 def lat(y: float, pf: float) -> float:
@@ -393,7 +394,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     outline = poly(hull(pts))
     out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
     if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
-        clip = "hd" + hashlib.md5(outline.encode()).hexdigest()[:10]   # one id per outline, so a page can repeat it
+        clip = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
         out.append(markup(t'<clipPath id="{clip}"><path d="{outline}"></path></clipPath>'))
     RH = R*1.07
     # side / back hair crescents bounded by meridians H-75 / H+75
@@ -788,8 +789,8 @@ def figure(**kw: Any) -> Markup:
 def portrait(**kw: Any) -> Markup:
     """A person's head alone, hair and face, centred on the origin as `head` draws it: about 2.2R (51) across at
     the hair cap, with long hair hanging lower. An avatar beside the person's lines on a screen, so it is drawn
-    plainly: no body, no tilt, drift, wobble or degrade."""
-    p = checked({**DEF, **shaped(kw)})
+    plainly: no body, no tilt, drift, wobble or degrade, though it keeps the head's turn (`yaw`, `hyaw`)."""
+    p = checked({**DEF, **shaped(kw), "degrade": 0})
     back, front = head(p)
     return back + front
 
