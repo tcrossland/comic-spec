@@ -14,10 +14,10 @@ page:
   gutter_y: 20
   background: "#141418"
   tiers:
-    - h: 300
+    - h: 220
       panels: [{w: 1}]
-    - h: 320
-      panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]
+    - h: 360
+      panels: [{w: 0.24}, {w: 0.33}, {w: 0.43}]
     - h: 340
       panels: [{w: 0.5}, {w: 0.5}]
 
@@ -29,7 +29,7 @@ cast:
 panels:
   # 1. the datacentre from its car park, at night: Octavia slips over the razor wire, Décimo waits at the fence,
   #    and Nuria watches from the lit doorway
-  - camera: [330, 290, 1]
+  - camera: [305, 335, .86]
     background: {type: datacentre, view: outside}
     figures:
       - {who: nuria, x: 118, ground: 372, s: .2, yaw: 30, hyaw: 40, eyes: narrow, mouth: flat}
@@ -39,7 +39,7 @@ panels:
       - {text: "03:47.", at: top-left, width: 90}
 
   # 2. Décimo beside the cryostat: the encryption falls
-  - camera: [300, 215, 1.2]
+  - camera: [285, 215, 1.0]
     background: {type: datacentre}
     under:
       - {type: quantum, x: 175, y: 60, plates: 4}
@@ -54,7 +54,7 @@ panels:
       - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.45, 0.14], width: 150, speaker: decimo}
 
   # 3. Octavia, one arm on each keyboard: the blockchain falls
-  - camera: [250, 220, 1.1]
+  - camera: [250, 215, 1.1]
     background: {type: datacentre}
     under:
       - {type: screen, x: 420, y: 318, s: .8, show: alert}
@@ -71,18 +71,19 @@ panels:
       - {text: "¡Y LA BLOCKCHAIN!", at: [0.27, 0.56], width: 100, size: 13, speaker: octavia, kind: burst}
 
   # 4. the closed vault: Octavia, pleased with herself, recites the seed phrase she recovered
-  - camera: [322, 250, 1.6]
+  - camera: [338, 250, 1.85]
     background: {type: datacentre, vault: closed}
     figures:
       - {who: octavia, x: 372, ground: 340, s: .42, yaw: -30, eyes: closed, brows: up, mouth: smile}
     balloons:
       - {text: "EIGHT ARM THREE HEART BLUE BLOOD GENIUS BRAIN CAN OPEN ANY JAR.", at: [0.42, 0.17], width: 220, speaker: octavia}
 
-  # 5. the vault swings open on bare shelves but for one sheet of paper; Nuria, on the night shift, says what it is
+  # 5. the vault swings open on bare shelves but for one sheet of paper, the focus lines on it; Nuria says what it is
   - camera: [320, 255, 1.25]
     background: {type: datacentre, vault: open}
     under:
-      - {type: page, x: 290, y: 236, w: 13, h: 17, rot: -4}
+      - {type: focus, cx: 290, cy: 236, color: "#F4F1EC", opacity: .3}
+      - {type: page, x: 290, y: 235, w: 15, h: 20, rot: -4}
     figures:
       - {who: octavia, x: 250, ground: 425, s: .75, yaw: 170, eyes: wide, mouth: o}
       - {who: decimo, x: 360, ground: 425, s: .7, yaw: -165}
@@ -94,7 +95,7 @@ panels:
   - camera: [320, 255, 1.25]
     background: {type: datacentre, vault: open, miasma: 1}
     under:
-      - {type: page, x: 290, y: 236, w: 13, h: 17, rot: -4}
+      - {type: page, x: 290, y: 235, w: 15, h: 20, rot: -4}
     figures:
       - {who: octavia, x: 260, ground: 425, s: .8, yaw: 20, eyes: closed, mouth: frown, blush: true}
       - {who: decimo, x: 370, ground: 425, s: .7, yaw: -30, eyes: narrow, mouth: flat}
