@@ -13,6 +13,8 @@ from pathlib import Path
 
 import yaml
 
+from comicspec.sheet import sheet_spec
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "https://github.com/tcrossland/comic-spec/blob/main"
 
@@ -46,11 +48,12 @@ def strip_page(name, spec, size):
 
 
 def cast_page(name, cast, size):
-    """A character's page: their name, their sheet, the blurb from their card and their cast file."""
+    """A character's page: their name, their sheet with the alt text `comicspec sheet` gives it, the blurb from
+    their card and their cast file."""
     card = cast.get("card") or {}
     title = card.get("name", name.capitalize())
     blurb = card.get("blurb", "")
-    alt = f"Character sheet for {title}: a card, the figure turned through six angles, and six expressions."
+    alt = sheet_spec(name, cast)["alt"]
     return "\n\n".join([p for p in [
         f"# {title}",
         figure(name, alt, size),
@@ -106,8 +109,7 @@ def main():
         docs / "cast", cast, cast_page, "Cast",
         "The shared characters, as character sheets rendered by `comicspec sheet`. A strip pulls one in with "
         "`from:`.",
-        lambda name, c: ((c.get("card") or {}).get("name", name.capitalize()),
-                         f"Character sheet for {(c.get('card') or {}).get('name', name)}"))
+        lambda name, c: ((c.get("card") or {}).get("name", name.capitalize()), sheet_spec(name, c)["alt"]))
     print(f"wrote {n} strip pages to docs/gallery/ and {m} character pages to docs/cast/", file=sys.stderr)
 
 

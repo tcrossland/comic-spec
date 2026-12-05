@@ -44,3 +44,15 @@ def test_the_index_links_each_entry_to_its_page_over_its_picture():
 def test_every_rendered_example_gets_a_page(sources, rendered):
     names = [n for n, *_ in site.collect(ROOT / sources, ROOT / rendered)]
     assert names == sorted(p.stem for p in (ROOT / rendered).glob("*.svg"))
+
+
+@pytest.mark.parametrize("cast, says", [
+    ({"kind": "ai", "card": {"name": "Claudia"}}, "an AI: a card, its mark in four states"),
+    ({"kind": "cephalopod", "species": "squid", "card": {"name": "Décimo"}}, "a squid: a card, the squid turned"),
+    ({"card": {"name": "Lucía"}}, "a card, the figure turned through six angles"),
+])
+def test_a_cast_page_describes_the_sheet_it_shows(cast, says):
+    from comicspec.sheet import sheet_spec
+    page = site.cast_page("x", cast, ("10", "20"))
+    assert says in sheet_spec("x", cast)["alt"]
+    assert f'aria-label="{site.html.escape(sheet_spec("x", cast)["alt"], quote=True)}"' in page
