@@ -66,16 +66,41 @@ def _eyes_at(H):
             yield k, cs(L), R*.94*sn(L)
 
 
-def brow_pair(p, H):
-    """Both brows alone, each over a band of skin colour, for drawing over a fringe, which would hide them."""
-    return "".join(_brow(p, k, q, ex, halo=True) for k, q, ex in _eyes_at(H))
+def _lens(p, q, ex):
+    """The glasses' rim round the eye at x = ex, foreshortened by q; it fades as `degrade` rises."""
+    rx, ry, ey = .19*R*q, .27*R, .12*R
+    o = 1 - ramp(p.get("degrade", 0), .2, .6)
+    svg = E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff",
+            fill_opacity=".15", stroke=p["lc"], stroke_width=1.6)
+    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
 
 
-def face(p, H, nose=True, brows=True):
+def _frame(p, H):
+    """The glasses' bridge and temple, which fade with the rims; none once the face has turned well away."""
+    if cs(H) <= .1:
+        return ""
+    lc, side = p["lc"], -1 if sn(H) > 0 else 1
+    Ls = H + side*60
+    svg = (P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
+           + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4))
+    o = 1 - ramp(p.get("degrade", 0), .2, .6)
+    return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+
+
+def over_fringe(p, H):
+    """What a fringe would hide, drawn after it: each brow on a band of skin colour, then the glasses. A blank
+    face (no eyes) gets no brows."""
+    out = "" if p["eyes"] == "none" else "".join(_brow(p, k, q, ex, halo=True) for k, q, ex in _eyes_at(H))
+    if p["glasses"]:
+        out += "".join(_lens(p, q, ex) for _, q, ex in _eyes_at(H)) + _frame(p, H)
+    return out
+
+
+def face(p, H, nose=True, fringe=False):
     """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
-    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With brows=False the
-    brows are left for `brow_pair` to draw later."""
+    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With fringe=True the
+    brows and glasses are left for `over_fringe` to draw over the bangs."""
     lc, d = p["lc"], p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)
     def fade(svg, o):
@@ -105,18 +130,14 @@ def face(p, H, nose=True, brows=True):
             feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
                 + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
-        if brows:
+        if not fringe:
             feat.append(_brow(p, k, q, ex))
         if p["blush"]:
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
-        if p["glasses"]:
-            feat.append(fade(E("rect", x=f(ex-rx*1.6-1), y=f(ey-ry*1.05), width=f(rx*3.2+2), height=f(ry*2.1), rx=3, fill="#fff", fill_opacity=".15", stroke=lc, stroke_width=1.6), keep(.2, .6)))
-    if p["glasses"] and cs(H) > .1:   # bridge and temple fade with the lenses
-        side = -1 if sn(H) > 0 else 1
-        Ls = H + side*60
-        feat.append(fade(P(f"M{f(R*.94*sn(H-12))} {f(.04*R)} L{f(R*.98*sn(H+12))} {f(.04*R)}", stroke=lc, sw=1.4)
-                         + P(f"M{f(R*.94*sn(H+side*40))} {f(.04*R)} L{f(R*.98*sn(Ls+side*20))} {f(.0)}", stroke=lc, sw=1.4),
-                         keep(.2, .6)))
+        if p["glasses"] and not fringe:
+            feat.append(_lens(p, q, ex))
+    if p["glasses"] and not fringe:
+        feat.append(_frame(p, H))
     # nose and mouth
     nx = R*1.0*sn(H)
     if nose and abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(.34*R)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
@@ -161,7 +182,7 @@ def head(p):
             ex = R*.95*sn(L)
             out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
-        out.append(face(p, H, brows=not p["fringe"]))
+        out.append(face(p, H, fringe=p["fringe"]))
     # top cap + bangs
     cut = -.34*R
     a0 = math.degrees(math.asin(-cut/RH))
@@ -176,8 +197,8 @@ def head(p):
         if cs(L) < .05 or bangs <= 0: continue
         x1, x2, xt = RH*sn(L-12)*.97, RH*sn(L+12)*.97, R*.96*sn(L+4)
         out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
-    if face_vis and p["fringe"]:   # a fringe falls over the brows' height: draw them over it
-        out.append(brow_pair(p, H))
+    if face_vis and p["fringe"]:   # a fringe falls over the brows and the glasses' rims: draw them over it
+        out.append(over_fringe(p, H))
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
     if p["style"] == "spiky" and spike > .02:

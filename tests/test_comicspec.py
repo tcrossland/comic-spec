@@ -1848,3 +1848,19 @@ def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
                     encoding="utf-8")
     assert cli_main(["render", str(spec), "-o", str(tmp_path / "s.svg")]) == 0
     assert capsys.readouterr().err == f'{spec}: panel 1, "Arriba.": balloon runs over the panel border\n'
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+def test_glasses_are_drawn_over_a_fringe_and_over_the_brows(yaw):
+    svg = head({**DEF, "yaw": yaw, "fringe": True, "glasses": True, "brows": "angry", "hair": "#123456"})[1]
+    bangs = svg.rindex('fill="#123456" stroke="#123456"')
+    rims = [m.start() for m in re.finditer(r'<rect [^>]*stroke-width="1.6"', svg)]
+    brows = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(rims) == 2 and min(rims) > max(brows) > bangs
+
+
+@pytest.mark.parametrize("pose", [dict(blank=True), dict(cutout="back")])
+def test_a_face_without_eyes_gets_no_brows_over_a_fringe(pose):
+    svg = figure(fringe=True, brows="angry", **pose)
+    assert 'stroke-width="3.4"' not in svg
+    assert not re.search(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)
