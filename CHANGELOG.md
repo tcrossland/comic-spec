@@ -12,11 +12,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Moods: `mood: angry` sets a figure's face at once, and a cast file adds its own with `moods:`, which its character sheet draws first.
 - `hands`, `handA` and `handB` set a hand's shape: `open`, `point`, `fist`, `hold`, `thumbs-up` or `round`.
 - Named poses: `pose: point`, `wave`, `shrug`, `arms-crossed`, `facepalm` or `hands-on-hips` sets a figure's arms and hands, picking the near or far arm from its yaw.
-- A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno`, `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger.
+- A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno` (its number in seven-segment digits), `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger.
+- `saturate` on any background or prop, from 0 (grey) to 1, keeps that share of its colour.
+- Strip styles: `style: grey` on the page, a panel, a background, a prop or a figure draws it in grey, and `style: colour` keeps colour where it matters.
 - A `foundry` background with a pool of molten metal, and a `molten` prop for `over:` that sinks a figure in it to any depth.
 
 ### Changed
 
+- A figure's hair style is `hairstyle`, not `style`: `hairstyle: long`. A figure or cast entry with `style:` is an error saying so.
 - Ink lines keep their width on the page whatever the camera's zoom, so close-ups and wide shots share one line weight.
 - Hands are shapes rather than circles: open, or holding when the hand holds something. `hands: round` keeps the circles.
 - A camera's zoom must be a number above 0: a zoom of 0 or less is an error naming the panel.

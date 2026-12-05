@@ -19,7 +19,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -27,7 +27,11 @@ COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages 
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
-NOT_DRAWN = ("card", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, and the moods `_pose` resolves
+NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, and the moods
+# a strip style's settings, by name: what the page, a panel or an item set with `style:`
+STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
+                                                             grey=frozendict(saturate=0))
+HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
 
 
@@ -134,6 +138,29 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
+def _saturated(svg: Markup, s: float) -> Markup:
+    """`saturate` on a background or prop, or a strip style's: its colours kept to the fraction `s`, 0 grey and 1
+    as drawn."""
+    return markup(t'<g filter="url(#{saturate_id(s)})">{svg}</g>') if s < 1 else svg
+
+
+def _style(where: str, name: object) -> str:
+    """A strip style's name, checked: `where` is what set it, for the error."""
+    if not isinstance(name, str) or name not in STYLES:
+        hint = "; a hair style is `hairstyle`" if name in HAIRSTYLES else ""
+        raise ValueError(f"{where}: no style {name!r}; use {', '.join(STYLES)}{hint}")
+    return name
+
+
+def _figure_style(cast: Params, fig: Params, style: str) -> str:
+    """The strip style a panel's figure is drawn in: its own `style`, else its cast entry's, else the panel's."""
+    who = fig.get("who")
+    entry = cast.get(who, {}) if who else {}
+    if "saturate" in fig or "saturate" in entry:
+        raise ValueError(f"{who or 'a figure'}: a figure takes `style` (colour or grey), not `saturate`")
+    return _style(who or "a figure", fig.get("style", entry.get("style", style)))
+
+
 def _inks(pose: Params) -> set[str]:
     """A figure's ink colours, which `even_lines` keeps even: the ink, its line colour, and the softer one it draws
     in when degraded. Each figure is evened with its own, so its line colour can't thin a background's strokes."""
@@ -141,24 +168,28 @@ def _inks(pose: Params) -> set[str]:
     return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
-def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
+def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour", where: str = "") -> Markup:
+    """A background or prop, drawn in its own strip `style`, else the panel's (`style`); its own `saturate` wins
+    over either. `where` names its panel in a style error."""
     item = dict(item)
-    d = item.pop("degrade", 0)
-    if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
-        raise ValueError(f"{item.get('type')}: degrade must be a number from 0 to 1, not {d!r}")
-    return _degraded(table[item.pop("type")](**item), d)
+    st = _style(f"{where}{item.get('type')}", item.pop("style", style))
+    d, s = item.pop("degrade", 0), item.pop("saturate", STYLES[st]["saturate"])
+    for key, v in (("degrade", d), ("saturate", s)):
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
+            raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
+    return _saturated(_degraded(table[item.pop("type")](**item), d), s)
 
 
-def _props(items: Iterable[Params] | None) -> Markup:
-    return "".join(_drawn(PROPS, it) for it in items or [])
+def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
+    return "".join(_drawn(PROPS, it, style, where) for it in items or [])
 
 
-def _background(bg: str | Params | None) -> Markup:
+def _background(bg: str | Params | None, style: str = "colour", where: str = "") -> Markup:
     if not bg:
         return ""
     if isinstance(bg, str):
-        return BACKGROUNDS[bg]()
-    return _drawn(BACKGROUNDS, bg)
+        return _saturated(BACKGROUNDS[bg](), STYLES[style]["saturate"])
+    return _drawn(BACKGROUNDS, bg, style, where)
 
 
 def _caption(pn: Params, c: Params) -> Markup:
@@ -393,7 +424,9 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
+    page_style = _style("page", page.get("style", "colour"))
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
+        style = _style(f"panel {n}", ps.get("style", page_style))
         scr = _screen(cast, ps)
         cam = _cam(n, ps, pn, scr)
         poses = {}
@@ -401,13 +434,15 @@ def render(spec: Params) -> tuple[Markup, float, float]:
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(even_lines(_draw(pose), cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
+            drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
+            figs.append(even_lines(drawn, cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
         if scr:
-            scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
+            scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
         else:
             even = lambda svg: even_lines(svg, cam[2], {INK})
-            scene = (even(_background(ps.get("background")) + _props(ps.get("under"))) + "".join(figs)
-                     + even(_props(ps.get("over"))))
+            at = f"panel {n}, "
+            scene = (even(_background(ps.get("background"), style, at) + _props(ps.get("under"), style, at))
+                     + "".join(figs) + even(_props(ps.get("over"), style, at)))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
@@ -425,7 +460,7 @@ def render(spec: Params) -> tuple[Markup, float, float]:
 
         shots.append(dict(scene=scene, cam=cam, ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
-    return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
+    return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
 
 
 def to_svg(spec: Params) -> Markup:

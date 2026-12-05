@@ -20,7 +20,7 @@ page:
 cast:
   lucia: {from: lucia, x: 175, y: 330, yaw: 40, hyaw: 35, line: wobbly, armA: [20, 10], armB: [-10, 0],
           legA: [6, 0], legB: [-6, 0]}
-  suit: {style: short, hair: "#34343C", top: "#5E6676", bottom: "#3A3E48", iris: "#4A4E5A", blush: false,
+  suit: {hairstyle: short, hair: "#34343C", top: "#5E6676", bottom: "#3A3E48", iris: "#4A4E5A", blush: false,
          x: 420, y: 330, yaw: -35, hyaw: -30, armA: [12, 0], armB: [-12, 0], mouth: smile}
 
 panels:

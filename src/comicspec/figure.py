@@ -24,7 +24,7 @@ R = 24  # head radius
 DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0, lean=0,
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
-                                       style="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
+                                       hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
                                        blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None,
                                        hands=None, handA=None, handB=None)
@@ -347,7 +347,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         out.append(over_fringe(p, H))
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
-    if p["style"] == "spiky" and spike > .02:
+    if p["hairstyle"] == "spiky" and spike > .02:
         for a in range(30, 160, 22):
             ang = a + 8*sn(H)
             bx, by = RH*cs(ang), -RH*sn(ang)
@@ -355,7 +355,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
     # pony / long hair behind or in front
-    match p["style"]:
+    match p["hairstyle"]:
         case "pony":
             tx = -R*.95*sn(H)
             tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
@@ -614,7 +614,7 @@ def figure(**kw: Any) -> Markup:
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
-                                 blank=True, lc="#6B4A2E", style="short" if p["style"] != "long" else "long")
+                                 blank=True, lc="#6B4A2E", hairstyle="short" if p["hairstyle"] != "long" else "long")
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
                     + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)

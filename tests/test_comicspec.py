@@ -25,7 +25,7 @@ def test_specs_render_to_well_formed_svg(path):
 
 @pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180, -45, -90])
 def test_figure_renders_at_every_yaw(yaw):
-    ET.fromstring(f"<svg>{figure(yaw=yaw, style='long', glasses=True, fringe=True)}</svg>")
+    ET.fromstring(f"<svg>{figure(yaw=yaw, hairstyle='long', glasses=True, fringe=True)}</svg>")
 
 
 @pytest.mark.parametrize("cutout", ["edge", "back"])
@@ -118,9 +118,9 @@ def _spec_with_cast(folder, cast):
 
 def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("style: long\nhair: '#111'\nx: 100\n")
+    (tmp_path / "cast" / "ana.yaml").write_text("hairstyle: long\nhair: '#111'\nx: 100\n")
     spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": "ana", "x": 300}}))
-    assert spec["cast"]["ana"] == {"style": "long", "hair": "#111", "x": 300}
+    assert spec["cast"]["ana"] == {"hairstyle": "long", "hair": "#111", "x": 300}
 
 
 def test_nearest_cast_folder_wins(tmp_path):
@@ -136,10 +136,10 @@ def test_nearest_cast_folder_wins(tmp_path):
 
 def test_nested_spec_still_finds_outer_characters(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "tom.yaml").write_text("style: short\n")
+    (tmp_path / "cast" / "tom.yaml").write_text("hairstyle: short\n")
     (tmp_path / "private" / "cast").mkdir(parents=True)
     spec = load(_spec_with_cast(tmp_path / "private" / "specs", {"tom": {"from": "tom"}}))
-    assert spec["cast"]["tom"] == {"style": "short"}
+    assert spec["cast"]["tom"] == {"hairstyle": "short"}
 
 
 def test_missing_character_file_names_the_entry(tmp_path):
@@ -148,8 +148,8 @@ def test_missing_character_file_names_the_entry(tmp_path):
 
 
 def test_inline_cast_entries_are_left_alone(tmp_path):
-    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"style": "pony"}}))
-    assert spec["cast"]["ana"] == {"style": "pony"}
+    spec = load(_spec_with_cast(tmp_path / "specs", {"ana": {"hairstyle": "pony"}}))
+    assert spec["cast"]["ana"] == {"hairstyle": "pony"}
 
 
 def _shoe_bottoms(svg):
@@ -301,7 +301,8 @@ GOLDEN = json.loads((Path(__file__).parent / "fixtures" / "main-b0cd167.json").r
 
 
 def _tupled(pose):
-    return {k: tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
+    """A fixture's pose as `figure` takes it today: lists as tuples, and the hair's `style` as `hairstyle`."""
+    return {("hairstyle" if k == "style" else k): tuple(v) if isinstance(v, list) else v for k, v in pose.items()}
 
 
 def _as_fixed(pose):
@@ -338,13 +339,13 @@ def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
 def test_pony_tie_shows_only_from_near_profile_round_to_the_back(yaw, side):
     # The tie sits on the back of the head; facing the reader it would land on the forehead.
     from comicspec.figure import head, DEF
-    back, front = head({**DEF, "style": "pony", "yaw": yaw, "hyaw": yaw})
+    back, front = head({**DEF, "hairstyle": "pony", "yaw": yaw, "hyaw": yaw})
     assert ("#E0453A" in front, "#E0453A" in back) == (side == "front", side == "back")
 
 
 def test_pony_tie_follows_the_head_not_the_body():
     from comicspec.figure import head, DEF
-    back, front = head({**DEF, "style": "pony", "yaw": 90, "hyaw": 0})
+    back, front = head({**DEF, "hairstyle": "pony", "yaw": 90, "hyaw": 0})
     assert "#E0453A" in back and "#E0453A" not in front
 
 
@@ -361,8 +362,8 @@ def test_degrade_fades_eyes_and_mouth_away():
 
 
 def test_degraded_spiky_hair_loses_its_spikes():
-    assert figure(style="spiky", degrade=.6) == figure(style="short", degrade=.6)
-    assert figure(style="spiky", degrade=.2) != figure(style="short", degrade=.2)
+    assert figure(hairstyle="spiky", degrade=.6) == figure(hairstyle="short", degrade=.6)
+    assert figure(hairstyle="spiky", degrade=.2) != figure(hairstyle="short", degrade=.2)
 
 
 def test_degrade_evens_out_line_weights():
@@ -393,6 +394,50 @@ def test_page_defines_each_degrade_filter_once():
     root = ET.fromstring(to_svg(_degraded_spec(degrade=.5)))
     ids = [e.get("id") for e in root.iter("{http://www.w3.org/2000/svg}filter") if e.get("id").startswith("degrade")]
     assert sorted(ids) == ["degrade-bg-250", "degrade-bg-500", "degrade-fig-500"]
+
+
+def _saturated_spec():
+    return {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": .5}, {"w": .5}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0, "saturate": 0},
+                        "under": [{"type": "turno"}, {"type": "stall", "saturate": .3}],
+                        "over": [{"type": "tequenos", "saturate": 0, "degrade": .5}],
+                        "figures": [{"x": 250, "y": 330}]},
+                       {"camera": [310, 230, 1], "background": {"type": "cafe", "saturate": .3},
+                        "over": [{"type": "table", "saturate": 1}]}]}
+
+
+def test_page_defines_each_saturate_filter_once_with_its_fraction():
+    root = ET.fromstring(to_svg(_saturated_spec()))
+    filters = {e.get("id"): e for e in root.iter("{http://www.w3.org/2000/svg}filter") if e.get("id").startswith("saturate")}
+    assert sorted(filters) == ["saturate-0", "saturate-300"]
+    matrix = lambda i: next(filters[i].iter("{http://www.w3.org/2000/svg}feColorMatrix")).attrib
+    assert matrix("saturate-0") == {"type": "saturate", "values": "0.000"}
+    assert matrix("saturate-300")["values"] == "0.300"
+
+
+def test_saturate_takes_the_colour_out_of_only_what_sets_it():
+    from comicspec.spec import _background, _props
+    assert _props([{"type": "turno"}]) == _props([{"type": "turno", "saturate": 1}])
+    assert _props([{"type": "turno", "saturate": .5}]) == f'<g filter="url(#saturate-500)">{_props([{"type": "turno"}])}</g>'
+    grey = _background({"type": "market", "crowd": 0, "saturate": 0})
+    assert grey.startswith('<g filter="url(#saturate-0)">') and grey.endswith("</g>")
+    svg = to_svg(_saturated_spec())
+    assert svg.count('filter="url(#saturate-0)"') == 2 and svg.count('filter="url(#saturate-300)"') == 2
+
+
+def test_saturate_wraps_degrade_on_the_same_prop():
+    from comicspec.spec import _props
+    svg = _props([{"type": "table", "saturate": 0, "degrade": .5}])
+    assert svg.startswith('<g filter="url(#saturate-0)"><g filter="url(#degrade-bg-500)">')
+
+
+@pytest.mark.parametrize("v", [-.1, 1.5, True, "grey", None])
+def test_saturate_out_of_range_is_refused(v):
+    from comicspec.spec import _background, _props
+    with pytest.raises(ValueError, match=r"table: saturate must be a number from 0 to 1"):
+        _props([{"type": "table", "saturate": v}])
+    with pytest.raises(ValueError, match=r"market: saturate must be a number from 0 to 1"):
+        _background({"type": "market", "saturate": v})
 
 
 def test_mono_cafe_uses_only_ink_white_and_screentone():
@@ -646,7 +691,7 @@ def test_the_market_refuses_a_crowd_out_of_range(crowd):
 
 @pytest.mark.parametrize("name, kw", [("stall", {}), ("stall", {"sign": "FRUTAS & CÍA"}), ("produce", {}),
                                       ("produce", {"kinds": "grapes"}), ("meat", {"w": 300}), ("hams", {"n": 1}),
-                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A<7"}),
+                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A-7"}), ("turno", {"number": 7}),
                                       ("ticket", {"rot": -8}), ("clock", {"hour": 2, "minute": 35})])
 def test_market_props_render(name, kw):
     from comicspec.scenes import PROPS
@@ -678,7 +723,7 @@ def test_the_market_clock_tells_the_time(hour, minute, hands):
     assert f"M160.0 120.0 {hour_hand} M160.0 120.0 {minute_hand}" in svg
 
 
-@pytest.mark.parametrize("name, kw, text", [("turno", {"label": "A<B"}, "A&lt;B"), ("turno", {"number": "<1"}, "&lt;1"),
+@pytest.mark.parametrize("name, kw, text", [("turno", {"label": "A<B"}, "A&lt;B"),
                                             ("ticket", {"number": "<1"}, "&lt;1"), ("stall", {"sign": "A<B"}, "A&lt;B"),
                                             ("stall", {"sign": 42}, ">42<"), ("turno", {"label": 7}, ">7<")])
 def test_market_props_print_their_text_escaped(name, kw, text):
@@ -694,11 +739,44 @@ def test_the_market_boards_print_their_names_escaped():
     assert "A&lt;B" in svg and "A<B" not in svg
 
 
+def _lit(svg, opacity):
+    """The segments of a turno drawn at `opacity`, as their paths' `d`."""
+    return re.findall(rf'<path d="([^"]+)" fill="#F2A03A" stroke="none"[^>]* opacity="{opacity}"', svg)
+
+
+@pytest.mark.parametrize("c", list("0123456789-AbCdEFHJLPU "))
+def test_turno_lights_each_characters_segments_and_shows_the_rest_faint(c):
+    from comicspec.market import SEGMENTS, turno
+    svg = turno(number=c)
+    assert len(_lit(svg, "1")) == len(SEGMENTS[c]) and len(_lit(svg, ".14")) == 7 - len(SEGMENTS[c])
+
+
+def test_turno_tells_its_digits_apart():
+    from comicspec.market import turno
+    shapes = {c: sorted(_lit(turno(number=c), "1")) for c in "0123456789"}
+    assert len({tuple(v) for v in shapes.values()}) == 10
+    assert set(shapes["1"]) < set(shapes["7"]) < set(shapes["3"]) < set(shapes["9"]) < set(shapes["8"])
+
+
+@pytest.mark.parametrize("number, bad", [("<1", "'<'"), ("4X3", "'X'"), ("a.b", "'.a'")])
+def test_turno_refuses_a_character_it_cant_draw_in_segments(number, bad):
+    from comicspec.market import turno
+    with pytest.raises(ValueError, match=f"turno: number can't show {re.escape(bad)} in seven segments"):
+        turno(number=number)
+
+
+def test_turno_centres_its_digits_on_x():
+    from comicspec.market import turno
+    xs = [float(v) for d in _lit(turno(x=300, number="888"), "1") for v in re.findall(r"[ML](-?[\d.]+) ", d)]
+    assert (min(xs) + max(xs))/2 == pytest.approx(300, abs=.5)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
     width = lambda svg: float(re.search(r'<rect x="[^"]+" y="[^"]+" width="([\d.]+)"', svg)[1])
     assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 11*15
+    assert width(turno(number="0123456789")) >= 24 + 20*10 - 6
 
 
 @pytest.mark.parametrize("n", [1, 4, 12])
@@ -904,7 +982,7 @@ from comicspec.sheet import sheet_spec, TURNAROUND  # noqa: E402
 from comicspec.moods import MOODS  # noqa: E402
 from comicspec.cli import main as cli_main  # noqa: E402
 
-LOOK = {"style": "long", "hair": "#6B3A22", "top": "#C0453A"}
+LOOK = {"hairstyle": "long", "hair": "#6B3A22", "top": "#C0453A"}
 
 
 def test_a_sheet_has_a_card_a_turnaround_and_a_row_of_expressions():
@@ -1144,6 +1222,120 @@ def test_screen_on_a_figure_without_a_phone_is_an_error():
     spec = yaml.safe_load(AI_SPEC % "[{who: ana, hold: null, screen: claudia}]")
     with pytest.raises(ValueError, match="needs the figure to hold a phone"):
         to_svg(spec)
+
+
+@pytest.mark.parametrize("where", ["cast", "panel"])
+def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
+    entry = {"style": "long"}
+    spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
+            "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey; a hair style is `hairstyle`"):
+        to_svg(spec)
+
+
+# ---------------- strip styles ----------------
+def _styled(page=None, panel=None, bg=None, prop=None, fig=None, entry=None, screen=False):
+    """A one-panel spec with a market, a turno, a figure from the cast and a balloon; each argument, if given, is
+    the `style` (or other keys, as a dict) of that part."""
+    keys = lambda v: v if isinstance(v, dict) else ({} if v is None else {"style": v})
+    panel_ = {"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0, **keys(bg)},
+              "under": [{"type": "turno", **keys(prop)}], "figures": [{"who": "ana", **keys(fig)}],
+              "balloons": [{"text": "HOLA.", "speaker": "ana", "at": [.3, .2]}], **keys(panel)}
+    return {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}], **keys(page)},
+            "cast": {"ana": {"x": 250, "y": 330, **keys(entry)}}, "panels": [panel_]}
+
+
+def _grey_groups(svg):
+    """The groups a page draws grey: each wraps one background, prop or figure."""
+    root = ET.fromstring(svg)
+    ns = "{http://www.w3.org/2000/svg}"
+    return [g for g in root.iter(ns + "g") if g.get("filter") == "url(#saturate-0)"]
+
+
+def test_no_style_is_drawn_as_colour_everywhere():
+    plain = to_svg(_styled())
+    assert plain == to_svg(_styled(page="colour", panel="colour", bg="colour", prop="colour", fig="colour"))
+    assert "saturate-" not in plain
+
+
+def test_a_grey_page_greys_the_background_each_prop_and_each_figure_but_not_the_lettering():
+    svg = to_svg(_styled(page="grey"))
+    greys = _grey_groups(svg)
+    assert len(greys) == 3   # the market, the turno, the figure
+    assert all("HOLA" not in ET.tostring(g, encoding="unicode") for g in greys)
+    assert '<filter id="saturate-0"' in svg
+
+
+@pytest.mark.parametrize("kw, greys", [({"page": "grey", "panel": "colour"}, 0),
+                                       ({"page": "grey", "bg": "colour"}, 2), ({"page": "grey", "prop": "colour"}, 2),
+                                       ({"page": "grey", "fig": "colour"}, 2), ({"page": "grey", "entry": "colour"}, 2),
+                                       ({"page": "grey", "entry": "colour", "fig": "grey"}, 3),
+                                       ({"panel": "grey", "fig": "colour", "prop": "colour"}, 1),
+                                       ({"page": "grey", "prop": {"saturate": 1}}, 2),
+                                       ({"prop": {"style": "grey", "saturate": .5}}, 0),
+                                       ({"page": "grey", "bg": {"saturate": .5}}, 2)])
+def test_the_most_specific_style_or_saturate_wins(kw, greys):
+    assert len(_grey_groups(to_svg(_styled(**kw)))) == greys
+
+
+def test_an_items_own_saturate_beats_its_style():
+    svg = to_svg(_styled(prop={"style": "grey", "saturate": .5}))
+    assert svg.count('filter="url(#saturate-500)"') == 1 and "saturate-0" not in svg
+
+
+def test_a_cast_entrys_style_holds_in_every_panel():
+    spec = _styled(entry="grey")
+    spec["page"]["tiers"][0]["panels"] = [{"w": .5}, {"w": .5}]
+    spec["panels"].append({**spec["panels"][0], "background": "cafe", "under": []})
+    assert len(_grey_groups(to_svg(spec))) == 2   # the figure in each panel
+
+
+def test_a_string_background_takes_the_panels_style():
+    from comicspec.spec import _background
+    from comicspec.scenes import BACKGROUNDS
+    assert _background("cafe", "grey") == f'<g filter="url(#saturate-0)">{BACKGROUNDS["cafe"]()}</g>'
+    assert _background("cafe") == BACKGROUNDS["cafe"]()
+
+
+@pytest.mark.parametrize("kw, msg", [({"page": "noir"}, r"page: no style 'noir'; use colour, grey$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey$")])
+def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_styled(**kw))
+
+
+@pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
+def test_saturate_on_a_figure_is_refused_naming_style(kw):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour or grey\), not `saturate`"):
+        to_svg(_styled(**kw))
+
+
+def test_an_items_style_error_names_its_panel():
+    spec = _styled()
+    spec["page"]["tiers"][0]["panels"].append({"w": .5})
+    spec["page"]["tiers"][0]["panels"][0]["w"] = .5
+    spec["panels"].append({**spec["panels"][0], "over": [{"type": "turno", "style": "sepia"}]})
+    with pytest.raises(ValueError, match=r"^panel 2, turno: no style 'sepia'"):
+        to_svg(spec)
+
+
+def test_a_screen_close_up_takes_its_panels_style():
+    from comicspec.spec import render
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))
+    colour = render(spec)[0]
+    spec["panels"][0]["style"] = "grey"
+    grey = render(spec)[0]
+    assert "saturate-0" not in colour and grey.count('filter="url(#saturate-0)"') == 1
+    assert "Of course." in colour and "Of course." in grey
+
+
+def test_a_style_never_reaches_a_figures_drawer():
+    from comicspec.spec import _pose
+    assert "style" not in _pose({"ana": {"style": "grey"}}, {"who": "ana", "style": "colour"})
 
 
 def test_a_cast_file_that_is_not_a_mapping_is_an_error():
