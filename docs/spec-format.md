@@ -285,13 +285,15 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 For a market stall (with the `market` background, or any other):
 
 - `stall`: `x1`, `x2`, `top`, `awning`, `sign`, `color`, `roof` (a counter seen from the front, its top at `top`, under a striped `awning` held up on posts at `roof`, with its name on a board above if `sign` is given. Draw it in `under`, and the goods on it after it)
-- `produce`: `x`, `y`, `kinds`, `crate`, `seed` (crates side by side from `x`, standing on `y`, `crate` wide (default 50), each heaped with one of `kinds`: `oranges`, `lemons`, `apples`, `tomatoes`, `peppers`, `lettuce`, `aubergines`, `bananas`, `grapes`, `avocados`, `potatoes` or `onions`. An unknown kind is an error)
-- `meat`: `x`, `y`, `w` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
+- `produce`: `x`, `y`, `kinds`, `crate`, `seed`, `s` (crates side by side from `x`, standing on `y`, `crate` wide (default 50), each heaped with one of `kinds`: `oranges`, `lemons`, `apples`, `tomatoes`, `peppers`, `lettuce`, `aubergines`, `bananas`, `grapes`, `avocados`, `potatoes` or `onions`. An unknown kind is an error)
+- `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams hanging from a rail at `y`, with strings of chorizo between them)
-- `tequenos`: `x`, `y`, `n` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them)
+- `tequenos`: `x`, `y`, `n`, `s` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them)
 - `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`) above `number` in lit `digits`)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); in `over`, it sits in a hand held there)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
+
+`s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about the point it stands on, with its ink lines kept at their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml
 background: {type: market, crowd: 24}

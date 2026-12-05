@@ -7,6 +7,7 @@ import random
 lazy from collections.abc import Callable, Sequence
 
 from .geometry import INK, Markup, E, P, cs, f, mix, sn
+from .layout import even_lines
 
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
@@ -177,9 +178,20 @@ def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str = "#3C
     return posts + shade + board + front
 
 
+def scaled(svg: Markup, s: float, x: float, y: float, name: str) -> Markup:
+    """`svg` drawn `s` times its size about (x, y), its ink lines kept at their width as a camera's zoom keeps them."""
+    if isinstance(s, bool) or not isinstance(s, (int, float)) or not 0 < s <= 4:
+        raise ValueError(f"{name}: s must be a number above 0 and at most 4, not {s!r}")
+    if s == 1:
+        return svg
+    return (f'<g transform="translate({f(x)} {f(y)}) scale({f(s)}) translate({f(-x)} {f(-y)})">'
+            f'{even_lines(svg, s, {INK})}</g>')
+
+
 def produce(x: float = 400, y: float = 300, kinds: Sequence[str] = ("oranges", "lettuce", "tomatoes"),
-            crate: float = 50, seed: int = 1) -> Markup:
-    """Wooden crates side by side from `x`, standing on `y` (a counter's top), each heaped with one of `kinds`."""
+            crate: float = 50, seed: int = 1, s: float = 1) -> Markup:
+    """Wooden crates side by side from `x`, standing on `y` (a counter's top), each heaped with one of `kinds`,
+    drawn `s` times their size."""
     if isinstance(kinds, str):
         kinds = [kinds]
     rng = random.Random(seed)
@@ -191,12 +203,12 @@ def produce(x: float = 400, y: float = 300, kinds: Sequence[str] = ("oranges", "
                  stroke_width=1.6)
                + P(f"M{f(cx - crate/2 + 2)} {f(y - 9)} H{f(cx + crate/2 - 2)}", stroke="#8A6A3E", sw=1.1))
         out.append(heap + box)
-    return "".join(out)
+    return scaled("".join(out), s, x, y, "produce")
 
 
-def meat(x: float = 470, y: float = 300, w: float = 150) -> Markup:
+def meat(x: float = 470, y: float = 300, w: float = 150, s: float = 1) -> Markup:
     """A refrigerated glass case standing on `y` (a counter's top), centred on `x`: steaks, chops, a string of
-    sausages and a sprig of parsley on white trays."""
+    sausages and a sprig of parsley on white trays, drawn `s` times its size."""
     x0, h = x - w/2, 48
     case = (E("rect", x=f(x0), y=f(y - h), width=f(w), height=f(h), fill="#E6F2F4", stroke=INK, stroke_width=1.8,
               opacity=".95")
@@ -226,7 +238,7 @@ def meat(x: float = 470, y: float = 300, w: float = 150) -> Markup:
                                      for dx in (-tw/4 + 2, tw/4 - 6)))
         trays.append(E("circle", cx=f(tx + tw - 8), cy=f(y - 15), r=2.6, fill="#4E9A3A"))
     glint = P(f"M{f(x0 + 10)} {f(y - h + 6)} l14 30 M{f(x0 + 22)} {f(y - h + 6)} l8 18", stroke="#fff", sw=2, opacity=".8")
-    return case + "".join(trays) + glint
+    return scaled(case + "".join(trays) + glint, s, x, y, "meat")
 
 
 def hams(x1: float = 330, x2: float = 610, y: float = 80, n: int = 4) -> Markup:
@@ -251,9 +263,10 @@ def hams(x1: float = 330, x2: float = 610, y: float = 80, n: int = 4) -> Markup:
     return "".join(out)
 
 
-def tequenos(x: float = 520, y: float = 300, n: int = 7) -> Markup:
+def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1) -> Markup:
     """A plate of tequeños standing on `y` (a counter's top), centred on `x`: `n` golden sticks of pastry wound round
-    white cheese, piled in rows with the cheese showing at their ends, and a pot of sauce beside them."""
+    white cheese, piled in rows with the cheese showing at their ends, and a pot of sauce beside them, drawn `s`
+    times their size."""
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 20:
         raise ValueError(f"tequenos: n must be a whole number from 1 to 20, not {n!r}")
     row = max(1, math.ceil(math.sqrt(2*n)))   # sticks in the bottom row; each row above holds one fewer
@@ -279,7 +292,7 @@ def tequenos(x: float = 520, y: float = 300, n: int = 7) -> Markup:
     pot = (E("rect", x=f(px - 10), y=f(y - 16), width=20, height=14, rx=3, fill="#F4F1EC", stroke=INK,
              stroke_width=1.4)
            + E("ellipse", cx=f(px), cy=f(y - 16), rx=10, ry=3, fill="#F2B8A0", stroke=INK, stroke_width=1.1))
-    return plate + "".join(sticks) + pot
+    return scaled(plate + "".join(sticks) + pot, s, x, y, "tequenos")
 
 
 def markup_rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:

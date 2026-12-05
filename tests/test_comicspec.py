@@ -589,6 +589,24 @@ def test_the_market_clock_tells_the_time():
     assert clock(hour=3) == clock(hour=15)
 
 
+@pytest.mark.parametrize("name", ["produce", "meat", "tequenos"])
+def test_a_scaled_stall_prop_grows_about_its_anchor_with_even_lines(name):
+    import re
+    from comicspec.scenes import PROPS
+    plain, big = PROPS[name](), PROPS[name](s=2)
+    assert PROPS[name](s=1) == plain
+    assert big.startswith('<g transform="translate(') and "scale(2.0)" in big
+    widths = lambda svg: [float(w) for w in re.findall(r'stroke="#1E1A16"[^>]*?stroke-width="([\d.]+)"', svg)]
+    assert widths(big) and widths(big) == pytest.approx([w/2 for w in widths(plain)], abs=.01)
+
+
+@pytest.mark.parametrize("s", [0, -1, 4.5, True, "big"])
+def test_a_stall_prop_refuses_a_scale_out_of_range(s):
+    from comicspec.market import tequenos
+    with pytest.raises(ValueError, match="tequenos: s must be a number above 0 and at most 4"):
+        tequenos(s=s)
+
+
 def test_tequenos_draw_one_stick_each():
     from comicspec.market import tequenos
     for n in (1, 7, 20):
