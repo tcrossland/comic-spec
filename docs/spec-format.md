@@ -261,6 +261,27 @@ captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
 
+### Repeating items across panels
+
+A YAML spec can name an item where it first appears and reuse it in later panels: `&name` names it, `*name` repeats it, and a merge key, `<<: *name`, repeats a mapping with some keys changed. Specs are read with PyYAML's `safe_load`, which handles all three; JSON has no equivalent.
+
+```yaml
+panels:
+  - background: market
+    under: &stall                        # name the list
+      - {type: stall, x1: 370, x2: 560, top: 330}
+    figures:
+      - &lucia {who: lucia, x: 250, y: 330, yaw: 30, eyes: happy}
+  - background: market
+    under: *stall                        # the same list again
+    figures:
+      - {<<: *lucia, eyes: closed}       # Lucía as before, eyes closed
+```
+
+- A name must be defined above where it is used, in the same file; a cast file can't use a spec's names.
+- A merge key copies the named mapping's keys and lets the keys beside it win, one level deep: a nested mapping such as a cephalopod's `arms` is replaced whole, not merged.
+- A list can be repeated whole, but not changed item by item: `*stall` with one item more or less needs the list written out.
+
 ### Insets
 
 `inset:` puts a small panel in a corner of a panel, with its own camera and scene: a close-up of a watch, a phone or a face beside the wider shot.
