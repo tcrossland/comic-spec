@@ -18,6 +18,13 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.8.0
+- [ ] Hip rotation: thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged and in lotus — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, El portafolio hides its interviewers' legs, and Maravillas sits Valeria on the floor with `seat: 0`; a wheelchair, a piano and meditation wait on it, and Al revés seats Tom at his desk.
+- [ ] Head pitch: looking up or down, by shifting feature latitudes and the cap line — feat — value: M, effort: M — why now: up and down glances are common beats the figures can't play; Al revés's third panel slumps Tom over his laptop.
+- [ ] Usage meter and limit banner: on a `screen:`, a meter in the window's corner showing a percentage, and a banner across the top with the strip's own text in a warning colour (blocks Al revés) — feat — value: M, effort: L — why now: a caption can stand in for the banner, but nothing draws a meter on a screen.
+- [ ] Scrolled chat: `scroll: true` on a `screen:` lays the chat out from the bottom up, and the earlier lines run off under the title bar (blocks Al revés) — feat — value: M, effort: L — why now: eight one-line chat rows on a laptop screen 0.6 of the page wide need a tier about 520 px high at size 13, and Al revés's second panel shows a chat that has gone on for a while.
+- [ ] Role swap on a screen: `screen: {who: <person>}` puts a person on the answering side, their head drawn small beside their lines in place of a mark, and an AI's lines on the asking side (blocks Al revés) — feat — value: M, effort: M — why now: a screen's `who` must be `kind: ai`, so Al revés's last panel can't turn the chat round.
+
+### 0.9.0
 - [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
 - [ ] Emanations: `emit:` on a figure or an AI's mark (`gloom`, `love`, `peace` first; then `anger`, `sparkle`, `sleep`, `music` with `tune: sweet` or `sour`), drawn round it and scaled with it. Makes the glow line that links and spirits reuse — feat — value: H, effort: M — why now: `marks: [gloom]` is the only mood that follows a figure, and Detrás places its `gloom` prop by hand (panel 4); decide whether `emit: gloom` replaces the mark.
 - [ ] Strip styles from palette and screentone: a style is a preset of a palette map (colours swapped for the style's) and a screentone fill (Ben-Day dots, hatching), plus a lettering font. Build those two, then `noir`, `manga-bw`, `pop-art`, `risograph`, `sunday` and `cyberpunk` on them; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag.
@@ -25,8 +32,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ### Unscheduled
 
 #### Figures: pose
-- [ ] Hip rotation: thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged and in lotus — feat — value: M, effort: M — why now: Raccord and Bucle stand at a café table, El portafolio hides its interviewers' legs, and Maravillas sits Valeria on the floor with `seat: 0`; a wheelchair, a piano and meditation wait on it.
-- [ ] Head pitch: looking up or down, by shifting feature latitudes and the cap line — feat — value: M, effort: M — why now: up and down glances are common beats the figures can't play.
 - [ ] Lying: turn the whole figure, legs included, to lie side-on — feat — value: M, effort: M — why now: a figure lies only in bed seen from its foot (`bedroom` with `duvet`).
 
 #### Figures: body and look
@@ -48,7 +53,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Effects over figures (built on layers)
 - [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
 - [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: no background has weather, and page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
-- [ ] Lighting: a `light` prop drawn with a layer's blend (layers Stage 5): from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit, and sinister looks and the music stage each planned their own lighting.
+- [ ] Lighting: a `light` prop drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit, and sinister looks and the music stage each planned their own lighting.
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
 
 #### Styles
@@ -73,7 +78,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Maths diagrams: a `plot` prop with `vectors`, `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: linear algebra, optimisation and quant trading have nothing to draw them with.
 
 #### Scenes a roadmap strip waits on
-- [ ] Usage meter and limit banner: on a `screen:`, a meter in the window's corner showing a percentage, and a banner across the top with the strip's own text in a warning colour (blocks Al revés) — feat — value: M, effort: L — why now: a caption can stand in for the banner, but nothing draws a meter on a screen.
 - [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
 - [ ] Fish farm: net pens with a walkway and a feed barge (blocks La granja) — feat — value: M, effort: M — why now: the strip's whole scene.
 - [ ] Crowds: a `crowd` prop of simplified figures packed in depth, for pens, rallies and queues (blocks La granja) — feat — value: M, effort: M — why now: a panel holds only the few figures it poses one by one.
