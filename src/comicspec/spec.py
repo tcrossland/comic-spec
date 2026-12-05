@@ -186,6 +186,23 @@ def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "
     return "".join(_drawn(PROPS, it, style, where) for it in items or [])
 
 
+# A panel's layers, drawn in z order: a name, a z and the layer's items in drawing order.
+type Layer = tuple[str, float, list[Any]]
+
+
+def _layers(ps: Params) -> list[Layer]:
+    """A panel's (or an inset's) layers in drawing order, from its `background`, `under`, `figures` and `over`:
+    z 0, 10, 20 and 30. A background given by name stays a string."""
+    bg = ps.get("background")
+    return [("background", 0, [bg] if bg else []), ("under", 10, list(ps.get("under") or [])),
+            ("figures", 20, list(ps.get("figures", []))), ("over", 30, list(ps.get("over") or []))]
+
+
+def _figures(ps: Params) -> list[Params]:
+    """The figures a panel draws, from its layers, in drawing order."""
+    return [fg for name, _, items in _layers(ps) if name == "figures" for fg in items]
+
+
 def _background(bg: str | Params | None, style: str = "colour", where: str = "") -> Markup:
     if not bg:
         return ""
@@ -241,7 +258,7 @@ def _voice_checked(name: str, entry: Params) -> None:
 def _cast_name(cast: Params, ps: Params, speaker: str) -> str:
     """The cast entry a balloon's `speaker` names: through a figure's `id`, or the cast member itself (an AI on a
     phone, or a speaker not drawn in the panel)."""
-    whos = {fg.get("id", fg.get("who")): fg.get("who") for fg in ps.get("figures", [])}
+    whos: dict[Any, Any] = {fg.get("id", fg.get("who")): fg.get("who") for fg in _figures(ps)}
     return whos.get(speaker, speaker)
 
 
@@ -284,9 +301,9 @@ def wrong_language(cast: Params, ps: Params, b: Params) -> str | None:
 
 def _types(ps: Params) -> Iterator[str]:
     """The type of each background and prop a panel draws, its inset's included."""
-    bg = ps.get("background")
-    for item in ([bg] if bg else []) + list(ps.get("under") or []) + list(ps.get("over") or []):
-        yield item if isinstance(item, str) else str(item.get("type"))
+    for name, _, items in _layers(ps):
+        if name != "figures":
+            yield from (item if isinstance(item, str) else str(item.get("type")) for item in items)
     if isinstance(ps.get("inset"), dict):
         yield from _types(ps["inset"])
 
@@ -414,7 +431,7 @@ def lint(spec: Params) -> list[str]:
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
         mp, _ = camera(pn, _cam(n, ps, pn, scr))
-        named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
+        named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in _figures(ps)]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
         bs = _balloons(page, ps, poses, mp, pn, scr)
@@ -455,20 +472,28 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
     camera, and its lettering."""
     scr = _screen(cast, ps)
     cam = _cam(where, ps, pn, scr)
-    poses = {}
-    figs = []
-    for fg in ps.get("figures", []):
-        pose = _pose(cast, fg)
-        poses[fg.get("id", fg.get("who"))] = pose
-        drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
-        figs.append(even_lines(drawn, cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
+    poses: dict[str | None, Params] = {}
+    runs: list[Markup] = []   # the scene's art, in drawing order, its ink lines as wide whatever the zoom
+    flat: list[Markup] = []   # background and prop art since the last figure, evened as one
+    even = lambda svg: even_lines(svg, cam[2], {INK})
+    at = f"{where}, "
+    for name, _, items in [] if scr else _layers(ps):   # a screen panel takes none of the layer keys
+        if name == "figures":
+            runs.append(even("".join(flat)))
+            flat = []
+            for fg in items:
+                pose = _pose(cast, fg)
+                poses[fg.get("id", fg.get("who"))] = pose
+                drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
+                runs.append(even_lines(drawn, cam[2], _inks(pose)))   # each figure evened with its own inks
+        else:
+            flat.append(_background(items[0] if items else None, style, at) if name == "background"
+                        else _props(items, style, at))
+    runs.append(even("".join(flat)))
     if scr:
         scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
     else:
-        even = lambda svg: even_lines(svg, cam[2], {INK})
-        at = f"{where}, "
-        scene = (even(_background(ps.get("background"), style, at) + _props(ps.get("under"), style, at))
-                 + "".join(figs) + even(_props(ps.get("over"), style, at)))
+        scene = "".join(runs)
     for b in ps.get("balloons", []):
         if "speaker" in b and "tail_to" in b:
             raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')

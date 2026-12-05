@@ -4820,3 +4820,43 @@ def test_a_framed_print_refuses_a_value_it_cannot_use(key, bad, says):
     from comicspec.collage import framed
     with pytest.raises(ValueError, match=f"framed: {says}"):
         framed(**{key: bad})
+
+
+from comicspec.spec import _figures, _layers  # noqa: E402
+
+
+def test_a_panel_draws_its_four_layers_in_z_order():
+    ps = {"background": {"type": "plain"}, "under": [{"type": "stall"}], "figures": [{"who": "a"}],
+          "over": [{"type": "table"}]}
+    assert [(name, z) for name, z, _ in _layers(ps)] == [("background", 0), ("under", 10), ("figures", 20),
+                                                         ("over", 30)]
+    assert [items for _, _, items in _layers(ps)] == [[{"type": "plain"}], [{"type": "stall"}], [{"who": "a"}],
+                                                      [{"type": "table"}]]
+    assert _figures(ps) == [{"who": "a"}]
+
+
+@pytest.mark.parametrize("bg", [None, "", "beach"])
+def test_a_layer_with_nothing_in_it_is_empty_and_a_named_background_stays_a_name(bg):
+    layers = dict((name, items) for name, _, items in _layers({"background": bg, "under": None}))
+    assert layers == {"background": [bg] if bg else [], "under": [], "figures": [], "over": []}
+
+
+def _four_layers(bg, under, fig, over):
+    return {"page": {"width": 600, "tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"a": {}},
+            "panels": [{"camera": [310, 230, 1], "background": bg, "under": [under], "figures": [fig],
+                        "over": [over]}]}
+
+
+BAD_STALL, FINE_STALL = {"type": "stall", "saturate": 2}, {"type": "stall"}
+BAD_HOLD, FINE_FIGURE = {"who": "a", "hold": [["nope", "A"]]}, {"who": "a"}
+
+
+@pytest.mark.parametrize("bg, under, fig, says", [
+    ({"type": "plain", "saturate": 2}, BAD_STALL, BAD_HOLD, "plain: saturate"),
+    ("beach", BAD_STALL, BAD_HOLD, "stall: saturate"),
+    ("beach", FINE_STALL, BAD_HOLD, "hold: no object 'nope'"),
+    ("beach", FINE_STALL, FINE_FIGURE, "table: saturate"),
+])
+def test_a_panel_with_several_bad_items_refuses_the_first_it_draws(bg, under, fig, says):
+    with pytest.raises(ValueError, match=says):
+        to_svg(_four_layers(bg, under, fig, {"type": "table", "saturate": 2}))
