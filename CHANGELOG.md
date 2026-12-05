@@ -4,12 +4,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Added
 
 - PNG output: `comicspec render` and `comicspec sheet` write a PNG for an `-o` ending in `.png`, or with `--format png`, drawn by `rsvg-convert` with the bundled fonts, as wide as the page. Without `rsvg-convert` they say what to install.
 - The tests check that every SVG and HTML page in `examples/` is what the renderer draws today, and name the command that re-renders a stale one.
 - A lettering lint: `comicspec render` warns on stderr when a balloon's tail ends on a head or crosses another balloon, or a balloon touches or runs over its panel's border, naming the panel and the balloon's opening words.
-- A third value in a `hold` entry turns the held object about the hand, as in `[mug, A, 38]`, for a person or a cephalopod's arm. Steam and smoke still rise straight up, and tea, coffee and matcha turned 20° or more spill from the rim.
+- A third value in a `hold` entry turns the held object about the hand, as in `[mug, A, 38]`, for a person or a cephalopod's arm. Steam and smoke still rise straight up, and tea, coffee and matcha turned 20° or more spill from the rim. A phone takes no turn, and nor do keys, a handbag or a backpack, which hang straight down.
 - La especificación, a ninth example strip: Tom builds a comic renderer with Claudia through the night, one YAML key at a time.
 
 ### Changed
