@@ -3484,6 +3484,52 @@ def test_a_meter_or_banner_loads_the_chat_font(screen):
 
 
 
+# --- a battery on a screen ---
+
+@pytest.mark.parametrize("pct, fill", [(100, "#2E9E5B"), (41, "#2E9E5B"), (40, "#F2B544"), (21, "#F2B544"),
+                                       (20, "#D6453A"), (4, "#D6453A")])
+def test_a_battery_fills_green_then_amber_at_40_and_red_at_20(pct, fill):
+    svg = scr._meter(0, 0, pct, "#888", "#000", "#000", battery=True)
+    assert f'fill="{fill}"' in svg and f">{pct}%</text>" in svg
+
+
+def test_a_battery_is_a_squarer_track_with_a_nub_and_fills_to_its_charge():
+    svg = scr._meter(0, 0, 4, "#888", "#000", "#000", battery=True)
+    rects = [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("rect")]
+    track, nub, charge = rects
+    assert track.get("rx") == "1.5" and float(nub.get("x")) >= float(track.get("width"))
+    assert float(charge.get("width")) == 3   # a low charge shows at least 3 px
+    assert float(list(ET.fromstring(f"<svg>{scr._meter(0, 0, 50, '#888', '#000', '#000', battery=True)}</svg>")
+                      .iter("rect"))[2].get("width")) == scr.METER_TRACK/2
+    assert len(list(ET.fromstring(f"<svg>{scr._meter(0, 0, 4, '#888', '#000', '#000')}</svg>").iter("rect"))) == 2
+
+
+def test_a_battery_takes_the_meters_place_on_a_screen():
+    svg = _screen_svg("{device: laptop, who: claudia, window: {title: Tom}, battery: 4}")
+    assert ">4%</text>" in svg and 'fill="#D6453A"' in svg
+    metered = _screen_svg("{device: laptop, who: claudia, window: {title: Tom}, meter: 4}")
+    assert 'fill="#D6453A"' not in metered   # the same charge as a meter reads green
+    assert ">7%</text>" in _screen_svg("{device: phone, who: claudia, battery: 7}")   # in its strip without a bar
+
+
+def test_a_screen_takes_a_meter_or_a_battery_not_both():
+    with pytest.raises(ValueError, match="a meter and a battery take the same place"):
+        _screen_svg("{device: phone, who: claudia, meter: 50, battery: 50}")
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "-.inf", "true", "'41'", "-1", "101", "1" + "0" * 400])
+def test_a_battery_takes_only_a_percentage(value):
+    with pytest.raises(ValueError, match="battery must be a number from 0 to 100"):
+        _screen_svg("{device: phone, who: claudia, battery: %s}" % value)
+
+
+def test_a_null_battery_draws_none_and_a_battery_loads_the_chat_font():
+    from comicspec.spec import CHAT_CSS, fonts_css
+    assert _screen_svg("{device: phone, who: claudia, battery: null}") == _screen_svg()
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia, battery: 0}", '[{text: "Hi.", at: [.5, .5]}]'))
+    assert CHAT_CSS in fonts_css(spec)
+
+
 # --- a scrolled chat ---
 
 MANY = "[" + ", ".join('{text: "Question %d?", kind: chat, speaker: claudia}, {text: "Yes.", kind: chat}' % n

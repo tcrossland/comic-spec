@@ -81,6 +81,8 @@ answering side, head pitch, and a `chair` prop.
   Claudia is "Should the invoices round up or down?", so Tom's answer misses it. The page's `lang` is `en`, the
   strip's only language, with the subtitle and alt text in English.
   Panel 1 tells the time on an inset of Tom's watch, a Roman face at 23:40, in place of a caption.
+- 2026-12-05, after review — `battery: <0-100>` on a screen draws a charge left in the meter's place, red at
+  20 or less; panel 4 shows Tom's at 4% instead of a meter at 100, so his own charge is what has run out.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.

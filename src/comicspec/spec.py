@@ -591,8 +591,9 @@ def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> It
 
 def _screen_lettered(s: object) -> bool:
     """Whether a panel's `screen:` letters anything in the chat font beyond its chat lines: a title bar, a banner or
-    a meter (a meter of 0 included)."""
-    return isinstance(s, dict) and bool(s.get("window") or s.get("banner") or s.get("meter") is not None)
+    a meter or a battery (one of 0 included)."""
+    return isinstance(s, dict) and bool(s.get("window") or s.get("banner") or s.get("meter") is not None
+                                        or s.get("battery") is not None)
 
 
 def fonts_css(spec: Params) -> str:
@@ -622,7 +623,7 @@ def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | No
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter", "scroll")
+SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter", "battery", "scroll")
 
 
 def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
@@ -661,9 +662,12 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
             raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
         q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
         face, face_w, lc = mark(state, q["mark"], q["lc"], **look(q)), 30, q["lc"]
-    meter, banner = s.get("meter"), s.get("banner")
-    if meter is not None and (isinstance(meter, bool) or not isinstance(meter, (int, float)) or not 0 <= meter <= 100):
-        raise ValueError(f"screen: meter must be a number from 0 to 100, a percentage, not {meter!r}")
+    meter, battery, banner = s.get("meter"), s.get("battery"), s.get("banner")
+    for key, v in (("meter", meter), ("battery", battery)):
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 100):
+            raise ValueError(f"screen: {key} must be a number from 0 to 100, a percentage, not {v!r}")
+    if meter is not None and battery is not None:
+        raise ValueError("screen: a meter and a battery take the same place; give one")
     if isinstance(banner, bool):
         raise ValueError(f"screen: banner must be text, not {banner!r}")
     scroll = s.get("scroll", False)
@@ -671,7 +675,8 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
         raise ValueError(f"screen: scroll must be true or false, not {scroll!r}")
     return dict(device=s["device"], who=who, state=state, face=face, face_w=face_w, lc=lc,
                 window=window_checked(s.get("window"), s["device"]),
-                banner=None if banner is None else str(banner), meter=meter, scroll=bool(scroll))
+                banner=None if banner is None else str(banner), meter=meter if battery is None else battery,
+                battery=battery is not None, scroll=bool(scroll))
 
 
 def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
@@ -844,7 +849,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             runs[start:] = [_treated("".join(runs[start:]), treat, clip_id, shift)]
     runs.append(even("".join(flat)))
     if scr:
-        art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"])
+        art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"], scr["battery"])
         if scr["scroll"]:   # the chat's clip, in page coordinates as the rows are
             cx, cy, cw, ch = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
             clips.append(markup(t'<clipPath id="cs{i}"><rect x="{f(cx)}" y="{f(cy)}" width="{f(cw)}" '

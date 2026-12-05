@@ -32,6 +32,8 @@ TITLE_SIZE, TITLE_CW, TITLE_INSET = 13, .52, 58 + 8
 # otherwise in a strip METER_H high across the top of the screen. Its fill goes amber past 70 and red past 90
 METER_W, METER_H, METER_TRACK = 72, 22, 38
 METER_FILLS = ((90, "#D6453A"), (70, "#F2B544"), (-1, "#2E9E5B"))
+# a battery takes the meter's place, a charge left rather than a share used: green, amber at 40 and red at 20 or less
+BATTERY_FILLS = ((40, "#2E9E5B"), (20, "#F2B544"), (-1, "#D6453A"))
 # a limit banner: a strip across the top of the screen, red dark enough for white text at 5.4:1 (WCAG asks 4.5)
 BANNER, BANNER_RED, BANNER_SIZE = 26, "#C0392B", 12
 
@@ -70,13 +72,19 @@ def top_of_chat(y0: float, window: Params | None = None, banner: str | None = No
     return y0 + (BAR if window else 0) + (BANNER if banner else 0) + (METER_H if meter is not None and not window else 0)
 
 
-def _meter(x: float, cy: float, pct: float, track: str, ink: str, lc: str) -> Markup:
-    """A usage meter METER_W wide from x, centred on cy: a rounded track filled to pct, and pct written after it."""
-    fill = next(c for limit, c in METER_FILLS if pct > limit)
-    w = METER_TRACK*pct/100
-    out = E("rect", x=f(x), y=f(cy - 4), width=METER_TRACK, height=8, rx=4, fill="none", stroke=track, stroke_width=1.2)
+def _meter(x: float, cy: float, pct: float, track: str, ink: str, lc: str, battery: bool = False) -> Markup:
+    """A usage meter METER_W wide from x, centred on cy: a rounded track filled to pct, and pct written after it.
+    As a battery, the track is squarer with a nub at its right end, its fill reddens as the charge runs low, and
+    any charge above 0 shows at least 3 px."""
+    fill = next(c for limit, c in (BATTERY_FILLS if battery else METER_FILLS) if pct > limit)
+    w, r = METER_TRACK*pct/100, (1.5 if battery else 4)
+    if battery and pct > 0:
+        w = max(w, 3)   # a low charge still shows, as a phone's does
+    out = E("rect", x=f(x), y=f(cy - 4), width=METER_TRACK, height=8, rx=r, fill="none", stroke=track, stroke_width=1.2)
+    if battery:
+        out += E("rect", x=f(x + METER_TRACK + .6), y=f(cy - 2), width=2.4, height=4, rx=.8, fill=track)
     if w > 0:
-        out += E("rect", x=f(x), y=f(cy - 4), width=f(w), height=8, rx=f(min(4, w/2)), fill=fill, stroke=lc,
+        out += E("rect", x=f(x), y=f(cy - 4), width=f(w), height=8, rx=f(min(r, w/2)), fill=fill, stroke=lc,
                  stroke_width=.8)
     return out + E("text", f"{pct:.0f}%", x=f(x + METER_W), y=f(cy + 4), text_anchor="end",
                    font_family=f"{CHAT[0]}, sans-serif", font_size=11, font_weight=600, fill=ink)
@@ -102,7 +110,8 @@ def screen_rect(bbox: Box, device: str) -> tuple[float, float, float, float]:
     return bx + l, by + t, bx + bw - r, by + bh - b
 
 
-def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: str, meter: float | None = None) -> Markup:
+def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: str, meter: float | None = None,
+               battery: bool = False) -> Markup:
     """A desktop window's title bar across the top of the screen: three buttons at the left, the title in the
     middle, and two generic icons at the right (a sidebar and a plus), with a usage meter just left of them."""
     bar, _, ink, icon = WINDOW[window["theme"]]
@@ -125,16 +134,16 @@ def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: s
             + P(f"M{f(sx + 5)} {f(cy - 6)} L{f(sx + 5)} {f(cy + 6)}", stroke=icon, sw=1.5)
             + P(f"M{f(x1 - 20)} {f(cy)} l12 0 M{f(x1 - 14)} {f(cy - 6)} l0 12", stroke=icon, sw=1.5))
     if meter is not None:
-        out += _meter(x1 - 60 - METER_W, cy, meter, icon, ink, lc)
+        out += _meter(x1 - 60 - METER_W, cy, meter, icon, ink, lc, battery)
     return out
 
 
 def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = None, banner: str | None = None,
-               meter: float | None = None) -> Markup:
+               meter: float | None = None, battery: bool = False) -> Markup:
     """The device head-on: a bezel past the panel's edges, the lit screen, and the device's camera; with a
     `window` (see `window_checked`), a desktop app's title bar across the top of the screen. A `banner` runs
     across the screen under the title bar, and a `meter` (a percentage) sits in the title bar, or without one in
-    a strip at the top right of the screen, under any banner."""
+    a strip at the top right of the screen, under any banner; `battery` draws the meter as a battery's charge."""
     bx, by, bw, bh = bbox
     x0, y0, x1, y1 = screen_rect(bbox, device)
     rx = BEZELS[device][1]
@@ -143,12 +152,12 @@ def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = No
            + E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill=body, stroke=lc,
                stroke_width=1.5))
     if window:
-        out += _title_bar(x0, y0, x1, rx, window, lc, meter)
+        out += _title_bar(x0, y0, x1, rx, window, lc, meter, battery)
     if banner:
         out += _banner(x0, y0 + BAR, x1, banner) if window else _banner(x0, y0, x1, banner, rx)
     if meter is not None and not window:
         cy = y0 + (BANNER if banner else 0) + METER_H/2 + 3
-        out += _meter(x1 - PAD - METER_W, cy, meter, WINDOW["light"][3], INK, lc)
+        out += _meter(x1 - PAD - METER_W, cy, meter, WINDOW["light"][3], INK, lc, battery)
     if window or banner:
         out += E("rect", x=f(x0), y=f(y0), width=f(x1 - x0), height=f(y1 - y0), rx=rx, fill="none", stroke=lc,
                  stroke_width=1.5)

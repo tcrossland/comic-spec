@@ -11,7 +11,7 @@
 title: Al revés / Role Reversal
 subtitle: A few questions first
 lang: en
-alt: "At twenty to midnight by his watch, at his desk in his bedroom, Tom asks Claudia, an AI on his laptop, to refactor the billing module, and she answers: happy to, a few questions first. On the laptop her questions fill the chat, tabs or spaces, which of three plans, shall I run the tests, are you sure, and Tom answers each in a word while a usage meter in the window's title bar climbs to 87 per cent. Tom slumps over the desk as Claudia says: great question, let me ask you a few more. In the last panel the window is titled Tom, the meter reads 100 per cent and a red banner says 429: usage limit reached, resets at 03:00. Claudia asks whether the invoices should round up or down, and Tom, beside his own small head, answers like a chat assistant: you're absolutely right! Is there anything else I can help you with?"
+alt: "At twenty to midnight by his watch, at his desk in his bedroom, Tom asks Claudia, an AI on his laptop, to refactor the billing module, and she answers: happy to, a few questions first. On the laptop her questions fill the chat, tabs or spaces, which of three plans, shall I run the tests, are you sure, and Tom answers each in a word while a usage meter in the window's title bar climbs to 87 per cent. Tom slumps over the desk as Claudia says: great question, let me ask you a few more. In the last panel the window is titled Tom, his battery is down to a red 4 per cent and a red banner says 429: usage limit reached, resets at 03:00. Claudia asks whether the invoices should round up or down, and Tom, beside his own small head, answers like a chat assistant: you're absolutely right! Is there anything else I can help you with?"
 
 page:
   width: 1216
@@ -72,8 +72,8 @@ panels:
     balloons:
       - {text: "Great question. Let me ask you a few more.", at: [0.71, 0.23], width: 190, speaker: claudia}
 
-  # 4. The roles turned: the window is his, the limit is reached, and he answers like an assistant
-  - screen: {device: laptop, who: tom, window: {title: Tom}, meter: 100,
+  # 4. The roles turned: the window is his, the limit is reached, his battery all but flat, and he answers like an assistant
+  - screen: {device: laptop, who: tom, window: {title: Tom}, battery: 4,
              banner: "429: usage limit reached. Resets at 03:00."}
     balloons:
       - {text: "Should the invoices round up or down?", speaker: claudia, kind: chat, size: 19}
