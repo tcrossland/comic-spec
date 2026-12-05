@@ -4,6 +4,15 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `awning: false` leaves the café background's awning off.
+- A newline (`\n`) in a balloon's or caption's text forces a line break.
+
+### Fixed
+
+- A strip's title or a character's name shows as written in the site's headings, with no Markdown formatting.
+
 ## [0.6.0] - 2026-12-05
 
 ### Changed

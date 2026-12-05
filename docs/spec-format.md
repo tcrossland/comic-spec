@@ -183,7 +183,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   balloons:
     - text: "Muy bonita...pero nada encajaba."
       at: [0.34, 0.17]       # balloon centre as fractions of the panel's bounding box
-      width: 170             # wrap width in px
+      width: 170             # wrap width in px; a newline ("\n" in a double-quoted string) forces a break
       speaker: lucia         # tail aims at this figure's mouth
       # tail_to: [x, y]      # or aim at a scene point; a balloon with both speaker and tail_to is an error
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
@@ -196,6 +196,8 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 ```
 
 `comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
+
+A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
@@ -223,7 +225,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 
-- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours; `clock: false` leaves the clock off the wall
+- `cafe`: `stripes`, `hour`, `minute`, `plant`, `wall`, `awning`; `mono: true` draws it in black, white and screentone for a manga strip, and can't be combined with the three colours; `awning: false` leaves the awning off, giving balloons the top of the wall; `clock: false` leaves the clock off the wall
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)

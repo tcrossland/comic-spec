@@ -41,6 +41,22 @@ def alt_text(text: str) -> str:
     return re.sub(r"([\\`*_\[\]$])", r"\\\1", html.escape(" ".join(text.split()), quote=False))
 
 
+def heading_text(text: str) -> str:
+    """Text for a Markdown heading, on one line and shown as written. `<`, `>` and `&` become entities, and a
+    backslash goes before each mark the site's Markdown can escape that way, which its breadcrumbs and search then
+    show cleanly; not before a parenthesis, since `\\(…\\)` is maths there. What a backslash can't stop becomes a
+    numeric entity: the `(` of `(c)`, `(r)` and `(tm)`, a slash between digits (`1/2`) or in `c/o`, and the first
+    letter of an ordinal's suffix (`2nd`). Those show as written on the page but not in the search's breadcrumb.
+    A title holding `</title` is refused: Zensical writes a page's heading into its `<title>` unescaped, where that
+    would end the element; everywhere else the heading's `<` stays an entity."""
+    if re.search(r"</title", text, re.I):
+        raise ValueError(f"a title or name can't hold '</title': {text!r}")
+    t = re.sub(r"([\\`*_{}\[\]#+\-.!$=~^:])", r"\\\1", html.escape(" ".join(text.split()), quote=False))
+    t = re.sub(r"\((?=(?:c|r|tm)\))|(?<=\d)/(?=\d)|(?<=c)/(?=o)|(?<=\d)[snrt](?=(?:t|d|h)\b)",
+               lambda m: f"&#{ord(m[0])};", t)
+    return t
+
+
 def svg_size(svg: str) -> tuple[str, str]:
     """The width and height an SVG's root element declares, as text, for the page to keep its aspect ratio."""
     head = svg[:svg.index(">")]
@@ -73,7 +89,7 @@ def strip_page(name: str, spec: Params, size: tuple[str, str]) -> str:
     """A strip's page: its title, the strip, its description and where its spec lives."""
     title, alt = strip_label(name, spec)
     return "\n\n".join([
-        f"# {title}",
+        f"# {heading_text(title)}",
         figure(name, alt, size),
         paragraph(alt),
         f"[Spec]({SOURCE}/specs/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
@@ -86,7 +102,7 @@ def cast_page(name: str, cast: Params, size: tuple[str, str]) -> str:
     title, alt = cast_label(name, cast)
     blurb = (cast.get("card") or {}).get("blurb", "")
     return "\n\n".join([p for p in [
-        f"# {title}",
+        f"# {heading_text(title)}",
         figure(name, alt, size),
         blurb.strip() and paragraph(blurb),
         f"[Cast file]({SOURCE}/cast/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
@@ -95,8 +111,8 @@ def cast_page(name: str, cast: Params, size: tuple[str, str]) -> str:
 
 def index_page(title: str, intro: str, entries: Iterable[tuple[str, str, str]]) -> str:
     """An index: a heading, a line on what's here, then each entry's title linked to its page, over its PNG."""
-    entry: Callable[[str, str, str], tuple[str, str]] = lambda name, label, alt: (
-        f"## [{label}]({name}/index.md)", f"[![{alt_text(alt)}]({name}/{name}.png)]({name}/index.md)")
+    def entry(name: str, label: str, alt: str) -> tuple[str, str]:
+        return f"## [{heading_text(label)}]({name}/index.md)", f"[![{alt_text(alt)}]({name}/{name}.png)]({name}/index.md)"
     return "\n\n".join([f"# {title}", intro, *[*entry(*e) for e in entries]]) + "\n"
 
 

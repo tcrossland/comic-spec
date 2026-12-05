@@ -66,6 +66,25 @@ def test_wrap_respects_width():
         assert len(line) <= 14 or " " not in line
 
 
+def test_a_newline_forces_a_line_break_and_each_part_wraps_on_its_own():
+    assert wrap("...Wow. ¡La hostia!", 30) == ["...Wow. ¡La hostia!"]
+    assert wrap("...Wow.\n¡La hostia!", 30) == ["...Wow.", "¡La hostia!"]
+    assert wrap("one two three\nfour", 8) == ["one two", "three", "four"]
+    assert wrap("a \n  b", 30) == ["a", "b"]
+
+
+def test_emphasis_stays_open_across_a_forced_break():
+    assert wrap("*very\nmuch* so", 30) == ["*very*", "*much* so"]
+
+
+def test_a_forced_break_makes_a_balloon_taller_and_narrower():
+    one, two = balloon("...Wow. ¡La hostia!", 100, 100, 300), balloon("...Wow.\n¡La hostia!", 100, 100, 300)
+    width = lambda b: max(x for x, _ in b["outline"]) - min(x for x, _ in b["outline"])   # noqa: E731
+    height = lambda b: max(y for _, y in b["outline"]) - min(y for _, y in b["outline"])  # noqa: E731
+    assert width(two) < width(one) and height(two) > height(one)
+    assert one["text"].count("<text") == 1 and two["text"].count("<text") == 2
+
+
 def test_mouth_follows_head_yaw():
     left = mouth(dict(x=0, y=0, yaw=-60))
     right = mouth(dict(x=0, y=0, yaw=60))
@@ -385,6 +404,20 @@ def test_cafe_clock_can_be_left_off():
     from comicspec.scenes import cafe
     assert 'cx="520" cy="190"' in cafe()
     assert 'cx="520" cy="190"' not in cafe(clock=False) and "M520 190" not in cafe(clock=False)
+
+
+@pytest.mark.parametrize("mono", [False, True])
+def test_cafe_awning_can_be_left_off(mono):
+    from comicspec.scenes import cafe
+    awning = 'height="226"', "M-100 126"
+    assert all(a in cafe(mono=mono) for a in awning)
+    assert not any(a in cafe(mono=mono, awning=False) for a in awning)
+
+
+def test_cafe_awning_takes_a_colour_or_false():
+    from comicspec.scenes import cafe
+    with pytest.raises(ValueError, match="a colour, or false"):
+        cafe(awning=True)
 
 
 @pytest.mark.parametrize("key", ["plant", "wall", "awning"])

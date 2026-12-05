@@ -1,6 +1,6 @@
 - [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, libm ulp flips, head() draw order, lint geometry, SVG regex, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
 - [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, balloons, BIP-39 claims
-- [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, validation of new values, byte-identical refactors
+- [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, new values, byte-identical refactors, README skeleton, lists on the site
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
@@ -8,6 +8,7 @@
 - [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, second views, prop mutation runs, stage headers, backlog line on ship
 - [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth, hanging layer, refusals, wobble, size claims, drinks on arms, turns keyed by hand
-- [comicspec language, screen and site checks](comicspec-language-site-checks.md) — Python floor (3.15), ruff discovery, guess false positives, threshold mutants, screen probes, title widths, alt and paragraph vs Zensical's default extensions, Pages tags and permissions
+- [comicspec language, screen and site checks](comicspec-language-site-checks.md) — Python floor (3.15), ruff, guess false positives, threshold mutants, screen probes, title widths, site build, Pages tags and permissions
 - [comicspec markup and Python checks](comicspec-markup-python-checks.md) — t-string markup escaping and AST template check, whole-repo byte compare, match vs str, frozendict, lazy imports, CLI notes
+- [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README

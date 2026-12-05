@@ -28,12 +28,16 @@ CHAT = ("Atkinson Hyperlegible Next", 0.48)
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "chat")
 
 def wrap(text: str, maxc: int) -> list[str]:
-    words, lines, cur = text.split(), [], ""
-    for w in words:
-        t = (cur + " " + w).strip()
-        if len(t.replace("*", "")) > maxc and cur: lines.append(cur); cur = w
-        else: cur = t
-    if cur: lines.append(cur)
+    """Text in lines of at most maxc characters, broken greedily at spaces; a word longer than that keeps a line of
+    its own. A newline in the text forces a break there, and each part between newlines wraps on its own."""
+    lines: list[str] = []
+    for part in text.split("\n"):
+        cur = ""
+        for w in part.split():
+            t = (cur + " " + w).strip()
+            if len(t.replace("*", "")) > maxc and cur: lines.append(cur); cur = w
+            else: cur = t
+        if cur: lines.append(cur)
     out, open_ = [], False   # *emphasis* broken across a line end is closed there and reopened on the next line
     for l in lines:
         l = "*" + l if open_ else l
