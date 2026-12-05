@@ -173,6 +173,8 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
     - {text: "Entre viñetas.", at: top-left, width: 150, fill: "#fff", italic: true}
 ```
 
+`comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
+
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
 Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true). `*word*` in a caption is bold italic, as in balloons, and `*several words*` stays bold italic when a line breaks inside it.

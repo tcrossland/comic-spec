@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .png import PngError, write_png
 from .sheet import sheet_spec
-from .spec import _read, load, to_html, to_svg
+from .spec import _read, lint, load, to_html, to_svg
 
 FORMATS = ("html", "svg", "png")
 
@@ -45,6 +45,9 @@ def main(argv=None):
         else:
             dest.write_text(to_svg(spec) if fmt == "svg" else to_html(spec), encoding="utf-8")
         print(dest)
+        if a.cmd == "render":
+            for warning in lint(spec):
+                print(f"{sp}: {warning}", file=sys.stderr)
     return 0
 
 

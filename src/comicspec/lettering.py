@@ -5,6 +5,8 @@
 - kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
+- balloon() also returns its geometry for the lettering lint: `outline` (points round the balloon, its stroke
+  excluded), the tail's `root` (the middle of its base) and `tip`, or None for both without a tail, and `offpanel`.
 - font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
 """
 import math
@@ -71,13 +73,14 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
     shape = (f"M{f(cx-rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx+rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx-rx)} {f(cy)}Z")
+    outline = [(cx + rx*math.cos(a*math.pi/36), cy + ry*math.sin(a*math.pi/36)) for a in range(72)]
     if kind == "burst":
         pts = []
         for i in range(28):
             a = i*2*math.pi/28; k = 1.32 if i % 2 else 1.0
             pts.append((cx + rx*1.08*k*math.cos(a), cy + ry*1.12*k*math.sin(a)))
-        shape = poly(pts)
-    tails = []
+        shape, outline = poly(pts), pts
+    tails, root, tip = [], None, None
     if target or offpanel:
         tx, ty = target if target else offpanel
         dx, dy = tx-cx, ty-cy; ang = math.atan2(dy/ry, dx/rx)
@@ -106,11 +109,13 @@ def balloon(text, cx, cy, maxw=150, target=None, kind="normal", size=13, tail=.5
         c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
         c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
         tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z")
+        root, tip = (mx_, my_), (tipx, tipy)
         if offpanel:  # squink at the border
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family)
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
+                outline=outline, root=root, tip=tip, offpanel=offpanel is not None)
 
 def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     """A chat balloon: screen text, so sentence case in a sans, in a rounded rectangle with a short straight wedge
@@ -122,7 +127,7 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
     x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
     shape = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{r} {r} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} A{r} {r} 0 0 1 {f(x1-r)} {f(y1)} "
              f"H{f(x0+r)} A{r} {r} 0 0 1 {f(x0)} {f(y1-r)} V{f(y0+r)} A{r} {r} 0 0 1 {f(x0+r)} {f(y0)}Z")
-    tails = []
+    tails, root, tip = [], None, None
     aim = target or offpanel
     if aim and (aim[0] != cx or aim[1] != cy):
         dx, dy = aim[0] - cx, aim[1] - cy
@@ -141,9 +146,11 @@ def _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw):
         k = tail if target else 1.0
         tipx, tipy = ex + (aim[0]-ex)*k, ey + (aim[1]-ey)*k
         tails.append(poly([base[0], (tipx, tipy), base[1]]))
+        root, tip = ((base[0][0] + base[1][0])/2, (base[0][1] + base[1][1])/2), (tipx, tipy)
     ytop = cy - th/2 + size*.95
     txt = "".join(tspans(l, cx, ytop + i*size*1.25, size) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400)
+    return dict(shapes=[shape] + tails, text=txt, kind="chat", size=size, family=family, weight=400,
+                outline=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], root=root, tip=tip, offpanel=offpanel is not None)
 
 
 def letter(*bs, connectors=(), fill="#fff", lc=INK, font=None):

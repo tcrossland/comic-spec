@@ -8,6 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - PNG output: `comicspec render` and `comicspec sheet` write a PNG for an `-o` ending in `.png`, or with `--format png`, drawn by `rsvg-convert` with the bundled fonts, as wide as the page. Without `rsvg-convert` they say what to install.
 - The tests check that every SVG and HTML page in `examples/` is what the renderer draws today, and name the command that re-renders a stale one.
+- A lettering lint: `comicspec render` warns on stderr when a balloon's tail ends on a head or crosses another balloon, or a balloon touches or runs over its panel's border, naming the panel and the balloon's opening words.
 
 ### Fixed
 

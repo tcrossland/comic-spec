@@ -1,0 +1,75 @@
+"""Lettering lint: geometry checks on a panel's balloons, in page coordinates (see docs/lettering.md).
+
+- A tail that ends on a head: its tip inside a head's outline.
+- A tail that crosses another balloon: drawn under that balloon's fill, it vanishes into it.
+- A balloon that touches its panel border: a tangent, or a balloon that runs over the border.
+
+Each check is a pure function of points and polygons. A balloon is the dict `lettering.balloon` returns."""
+import math
+
+STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
+BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's edge
+
+
+def inside(pt, polygon):
+    """Is pt inside the polygon (a list of points, either winding)? Ray casting."""
+    x, y = pt
+    hit = False
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1)*(x2 - x1)/(y2 - y1):
+            hit = not hit
+    return hit
+
+
+def tail_on_head(b, heads):
+    """The first of `heads`, [(name, outline)], whose outline holds the tail's tip, or None. The name may itself
+    be None, for a figure with neither `who` nor `id`. An off-panel tail ends on the border, not on anyone."""
+    if b["tip"] is None or b["offpanel"]:
+        return None
+    return next((h for h in heads if inside(b["tip"], h[1])), None)
+
+
+def tail_crosses(b, others, step=2.0):
+    """The first of `others` (balloons) that the tail's centre line, from its root to its tip, passes through
+    outside its own balloon, or None."""
+    if b["tip"] is None:
+        return None
+    (x0, y0), (x1, y1) = b["root"], b["tip"]
+    n = max(1, int(math.hypot(x1 - x0, y1 - y0)/step))
+    pts = [(x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n) for i in range(n + 1)]
+    pts = [p for p in pts if not inside(p, b["outline"])]
+    return next((o for o in others if any(inside(p, o["outline"]) for p in pts)), None)
+
+
+def border_gap(b, panel):
+    """The least clear space, in px, between the balloon's stroke and the edges of the panel polygon `panel`:
+    negative when the balloon runs over an edge."""
+    n = len(panel)
+    area = sum(x1*y2 - x2*y1 for (x1, y1), (x2, y2) in zip(panel, panel[1:] + panel[:1]))
+    turn = 1 if area > 0 else -1   # keeps the inside of the panel on the positive side of each edge
+    gap = math.inf
+    for i in range(n):
+        (x1, y1), (x2, y2) = panel[i], panel[(i + 1) % n]
+        ln = math.hypot(x2 - x1, y2 - y1)
+        for x, y in b["outline"]:
+            gap = min(gap, turn*((x2 - x1)*(y - y1) - (y2 - y1)*(x - x1))/ln)
+    return gap - STROKE
+
+
+def problems(balloons, heads, panel):
+    """The lint's findings for one panel: [(balloon index, message)], in balloon order."""
+    out = []
+    for i, b in enumerate(balloons):
+        head = tail_on_head(b, heads)
+        if head is not None:
+            out.append((i, f"tail ends on {head[0]}'s head" if head[0] is not None else "tail ends on a head"))
+        others = [o for o in balloons if o is not b]
+        other = tail_crosses(b, others)
+        if other is not None:
+            j = next(j for j, o in enumerate(balloons) if o is other)
+            out.append((i, f"tail crosses balloon {j + 1}"))
+        gap = border_gap(b, panel)
+        if gap < BORDER_GAP:
+            out.append((i, "balloon runs over the panel border" if gap < 0 else
+                        f"balloon touches the panel border ({gap:.1f} px clear; leave {BORDER_GAP})"))
+    return out

@@ -421,3 +421,23 @@ def mouth(p):
     a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)
     return (q["x"] + s*x2, q["y"] + s*y2)
 
+
+
+def head_outline(p):
+    """Points round a figure's head (a circle as wide as the hair cap) in scene coordinates, after drift, `tilt`,
+    `lean` and `s`: what a balloon's tail must not end on."""
+    q = grounded(checked({**DEF, **p}))
+    s, n = q["s"], 36
+    if q["cutout"]:   # a cardboard figure's head sits where an upright person's does; edge on, it is 7% as wide
+        w = .07*1.1 if q["cutout"] == "edge" else 1.07   # edge on, the nose is its widest point
+        return [(q["x"] + s*R*w*cs(a), q["y"] + s*(-104 + R*1.07*sn(a))) for a in range(0, 360, 360//n)]
+    hs, hdx, htilt = drift(q)
+    hx = 3*sn(q["yaw"])*.5 + hdx
+    t = math.radians(q["tilt"] + htilt)   # the head turns about the neck, (hx, -82)
+    cx, cy = hx + 22*math.sin(t), -82 - 22*math.cos(t)
+    a = math.radians(q["lean"])
+    out = []
+    for d in range(0, 360, 360//n):
+        x, y = cx + hs*R*1.07*cs(d), cy + hs*R*1.07*sn(d)
+        out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
+    return out

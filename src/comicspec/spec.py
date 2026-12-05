@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 
 from .ai import ai_figure, ai_voice
-from .cephalopod import cephalopod, ceph_voice
-from .figure import figure, held, mouth
+from .cephalopod import cephalopod, ceph_voice, mantle_outline
+from .figure import figure, head_outline, held, mouth
 from .held import phone_hand
-from .layout import layout, compose, anchor
+from .layout import layout, compose, anchor, camera
 from .lettering import balloon, letter, caption, caption_layout, wrap
+from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .geometry import degrade_id, degrade_defs
 
@@ -159,6 +160,51 @@ def fonts_css(spec):
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap").replace("&", "&amp;")
 
 
+def _balloons(page, ps, poses, mp, pn):
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page."""
+    bs = []
+    for b in ps.get("balloons", []):
+        cx, cy = anchor(pn, b["at"])
+        target = off = None
+        if "speaker" in b:
+            target = mp(_voice(poses, b["speaker"]))
+        elif "tail_to" in b:
+            target = mp(tuple(b["tail_to"]))
+        if "offpanel" in b:
+            off = anchor(pn, b["offpanel"])
+        bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
+                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
+    return bs
+
+
+OUTLINES = {None: head_outline, "cephalopod": mantle_outline}   # an AI has no head for a tail to land on
+
+
+def lint(spec):
+    """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
+    words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
+    Rendering doesn't depend on it; `comicspec render` prints what it finds."""
+    page = spec["page"]
+    panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
+    cast, out = spec.get("cast", {}), []
+    for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
+        poses, heads = {}, []
+        for fg in ps.get("figures", []):
+            pose = _pose(cast, fg)
+            name = fg.get("id", fg.get("who"))
+            poses[name] = pose
+            if pose.get("kind") in OUTLINES:
+                heads.append((name, OUTLINES[pose.get("kind")](pose)))
+        mp, _ = camera(pn, tuple(ps["camera"]))
+        heads = [(name, [mp(pt) for pt in outline]) for name, outline in heads]
+        bs = _balloons(page, ps, poses, mp, pn)
+        for i, msg in problems(bs, heads, pn["poly"]):
+            words = ps["balloons"][i]["text"]
+            words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
+            out.append(f'panel {n}, "{words}": {msg}')
+    return out
+
+
 def render(spec):
     """Return (svg_inner, width, height)."""
     page = spec["page"]
@@ -181,19 +227,7 @@ def render(spec):
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
         def ink(mp, pn, ps=ps, poses=poses):
-            bs = []
-            for b in ps.get("balloons", []):
-                cx, cy = anchor(pn, b["at"])
-                target = off = None
-                if "speaker" in b:
-                    target = mp(_voice(poses, b["speaker"]))
-                elif "tail_to" in b:
-                    target = mp(tuple(b["tail_to"]))
-                if "offpanel" in b:
-                    off = anchor(pn, b["offpanel"])
-                bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                                  size=b.get("size", 14), offpanel=off, font=_font(page, ps, b)))
-            return letter(*bs) + "".join(_caption(pn, c) for c in ps.get("captions", []))
+            return letter(*_balloons(page, ps, poses, mp, pn)) + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
         shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))

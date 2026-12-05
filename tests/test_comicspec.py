@@ -1736,7 +1736,7 @@ def _png_size(path):
 def test_render_and_sheet_write_a_png_as_wide_as_the_page(args, name, tmp_path, capsys):
     out = tmp_path / f"{name}.png"
     assert cli_main([args[0], str(ROOT / args[1]), "-o", str(out)]) == 0
-    assert _png_size(out)[0] == 1216 and capsys.readouterr().err == ""
+    assert _png_size(out)[0] == 1216 and "comicspec:" not in capsys.readouterr().err   # lint lines name the spec
 
 
 @needs_rsvg
@@ -1751,3 +1751,100 @@ def test_a_png_without_the_bundled_fonts_warns(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(_png, "FONTS_CONF", tmp_path / "nowhere" / "fonts.conf")
     assert cli_main(["render", str(ROOT / "specs" / "bucle.yaml"), "-o", str(tmp_path / "x.png")]) == 0
     assert "uses the system's fonts" in capsys.readouterr().err
+
+
+# ---------------- lettering lint ----------------
+from comicspec.lint import BORDER_GAP, border_gap, inside, tail_crosses, tail_on_head  # noqa: E402
+from comicspec.spec import lint  # noqa: E402
+from comicspec.figure import head_outline  # noqa: E402
+from comicspec.cephalopod import mantle_outline  # noqa: E402
+
+
+def _lint_spec(balloons, figures=({"who": "ana"},), cast=None):
+    """A 400 × 300 panel whose camera puts scene (310, 200) at its centre, (200, 150): ana's head (scene centre
+    (310, 226), radius 25.7) lands at about (200, 176)."""
+    return {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": cast or {"ana": {"x": 310, "y": 330}},
+            "panels": [{"camera": [310, 200, 1], "figures": list(figures), "balloons": balloons}]}
+
+
+def test_well_placed_lettering_gives_no_warnings():
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "speaker": "ana"}])) == []
+
+
+def test_a_tail_that_ends_on_a_head_is_flagged():
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])) == \
+        ['panel 1, "Hola.": tail ends on ana\'s head']
+
+
+def test_a_tail_on_an_unnamed_figure_or_a_cephalopod_names_what_it_can():
+    figs = [{"x": 310, "y": 330}]
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], figs)) == \
+        ['panel 1, "Hola.": tail ends on a head']
+    cast = {"olga": {"kind": "cephalopod", "x": 310, "y": 330}}
+    assert lint(_lint_spec([{"text": "Hola.", "at": [.5, .3], "width": 100, "speaker": "olga"}], [{"who": "olga"}],
+                           cast)) == ['panel 1, "Hola.": tail ends on olga\'s head']
+
+
+def test_an_off_panel_tail_ends_on_the_border_not_on_a_head():
+    b = {"outline": [(0, 0), (10, 0), (10, 10)], "root": (5, 5), "tip": (50, 50), "offpanel": True}
+    head = ("ana", [(40, 40), (60, 40), (60, 60), (40, 60)])
+    assert tail_on_head(b, [head]) is None and tail_on_head({**b, "offpanel": False}, [head]) == head
+
+
+def test_a_tail_that_crosses_another_balloon_is_flagged():
+    bs = [{"text": "Primero hablo yo, que llegué antes.", "at": [.15, .12], "width": 90, "tail_to": [450, 250]},
+          {"text": "En medio.", "at": [.5, .4], "width": 80}]
+    assert 'panel 1, "Primero hablo yo, que…": tail crosses balloon 2' in lint(_lint_spec(bs, figures=()))
+
+
+def test_a_tail_inside_its_own_balloon_crosses_nothing():
+    own = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    b = {"outline": own, "root": (50, 50), "tip": (90, 50), "offpanel": False}
+    assert tail_crosses(b, [{"outline": [(60, 40), (200, 40), (200, 60), (60, 60)]}]) is None
+
+
+def test_a_balloon_over_or_against_the_border_is_flagged():
+    over = lint(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=()))
+    assert over == ['panel 1, "Arriba.": balloon runs over the panel border']
+    square = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    near = {"outline": [(50, 5), (50, 50)]}   # its stroke reaches to y = 2.5: 2.5 px clear of the top edge
+    assert border_gap(near, square) == pytest.approx(2.5) and border_gap(near, square) < BORDER_GAP
+    assert border_gap(near, square[::-1]) == pytest.approx(2.5)   # either winding
+
+
+def test_the_border_gap_follows_a_slanted_edge():
+    slanted = [(0, 0), (120, 0), (80, 100), (0, 100)]   # the right edge leans in towards the bottom
+    b = {"outline": [(70, 80)]}
+    edge = abs((80 - 120)*(80 - 0) - (100 - 0)*(70 - 120))/math.hypot(-40, 100)
+    assert border_gap(b, slanted) == pytest.approx(min(edge, 20, 70) - 2.5)
+
+
+def test_inside_a_polygon():
+    tri = [(0, 0), (10, 0), (0, 10)]
+    assert inside((2, 2), tri) and not inside((8, 8), tri) and not inside((-1, 1), tri)
+
+
+@pytest.mark.parametrize("pose", [{}, {"tilt": 25, "lean": -10, "s": .7}, {"degrade": .6, "seed": 3}])
+def test_the_head_outline_surrounds_the_mouth(pose):
+    p = {"x": 300, "y": 330, **pose}
+    assert inside(mouth(p), head_outline(p))
+
+
+def test_an_edge_cutout_has_a_thin_head():
+    xs = [x for x, _ in head_outline({"x": 300, "y": 330, "cutout": "edge"})]
+    assert max(xs) - min(xs) < 5
+
+
+@pytest.mark.parametrize("species", SPECIES)
+def test_the_mantle_outline_surrounds_the_mouth(species):
+    p = {"species": species, "x": 300, "y": 330, "tilt": 15}
+    assert inside(ceph_voice(p), mantle_outline(p))
+
+
+def test_render_prints_lint_warnings_and_still_succeeds(tmp_path, capsys):
+    spec = tmp_path / "s.yaml"
+    spec.write_text(yaml.safe_dump(_lint_spec([{"text": "Arriba.", "at": [.5, 0], "width": 100}], figures=())),
+                    encoding="utf-8")
+    assert cli_main(["render", str(spec), "-o", str(tmp_path / "s.svg")]) == 0
+    assert capsys.readouterr().err == f'{spec}: panel 1, "Arriba.": balloon runs over the panel border\n'
