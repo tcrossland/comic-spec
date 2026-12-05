@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added
