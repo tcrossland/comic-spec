@@ -3483,6 +3483,83 @@ def test_a_meter_or_banner_loads_the_chat_font(screen):
     assert CHAT_CSS in fonts_css(spec) and CHAT_CSS not in fonts_css(plain)
 
 
+
+# --- a scrolled chat ---
+
+MANY = "[" + ", ".join('{text: "Question %d?", kind: chat, speaker: claudia}, {text: "Yes.", kind: chat}' % n
+                       for n in range(8)) + "]"
+
+
+def _tops(laid):
+    return [min(y for _, y in b["outline"]) for b, _, _ in laid]
+
+
+def test_a_scrolled_chat_stacks_up_from_the_bottom_of_the_screen():
+    box = (0, 0, 600, 400)
+    rows = [("Tabs or spaces?", True, None, 14), ("Spaces.", False, None, 14), ("Sure?", True, None, 14)]
+    laid = scr.chat_rows(rows, box, "phone", scroll=True)
+    _, _, _, y1 = scr.screen_rect(box, "phone")
+    assert max(y for _, y in laid[-1][0]["outline"]) == pytest.approx(y1 - scr.PAD, abs=.6)
+    assert _tops(laid) == sorted(_tops(laid))   # still in order, top to bottom
+    spoken = scr.chat_rows([("One.", False, None, 14), ("Two.", False, None, 14)], box, "phone", scroll=True)
+    gap = _tops(spoken)[1] - max(y for _, y in spoken[0][0]["outline"])
+    assert gap == pytest.approx(scr.GAP, abs=.6)   # spaced as an unscrolled chat is
+    assert [side for _, side, _ in laid] == ["left", "right", "left"]
+
+
+def test_a_scrolled_chat_too_long_for_the_screen_runs_off_the_top_of_the_chat():
+    box = (0, 0, 600, 300)
+    rows = [(f"Question {n}?", n % 2 == 0, None, 14) for n in range(12)]
+    with pytest.raises(ValueError, match="or scroll it"):
+        scr.chat_rows(rows, box, "laptop", {"title": None, "theme": "light"})
+    laid = scr.chat_rows(rows, box, "laptop", {"title": None, "theme": "light"}, scroll=True)
+    _, top, _, _ = scr.chat_clip(box, "laptop", {"title": None, "theme": "light"})
+    assert _tops(laid)[0] < top < _tops(laid)[-1]
+
+
+def test_a_line_too_wide_is_refused_scrolled_or_not():
+    with pytest.raises(ValueError, match="shorten it"):
+        scr.chat_rows([("x" * 80, False, None, 14)], (0, 0, 600, 400), "phone", scroll=True)   # one word
+
+
+def test_the_chat_clip_starts_under_the_title_bar_banner_and_meter():
+    box = (0, 0, 600, 400)
+    x0, y0, x1, y1 = scr.screen_rect(box, "phone")
+    assert scr.chat_clip(box, "phone") == (x0, y0, x1 - x0, y1 - y0)
+    _, top, _, h = scr.chat_clip(box, "phone", None, "Stop.", 50)
+    assert top == y0 + scr.BANNER + scr.METER_H and top + h == y1
+
+
+def test_a_scrolled_screen_clips_its_rows_and_only_its_rows():
+    svg = _screen_svg("{device: phone, who: claudia, scroll: true}",
+                      MANY[:-1] + ', {text: "Spoken.", at: [.5, .9], width: 120}]')
+    assert svg.count('<clipPath id="cs0">') == 1 and svg.count('clip-path="url(#cs0)"') == 1
+    root = ET.fromstring(svg)
+    group = next(g for g in root.iter("{http://www.w3.org/2000/svg}g") if g.get("clip-path") == "url(#cs0)")
+    text = "".join(group.itertext())
+    assert "Question 0?" in text and "Question 7?" in text and "SPOKEN." not in text
+    assert "cs0" not in _screen_svg()
+
+
+def test_the_lint_lets_a_scrolled_chat_run_under_the_title_bar():
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: laptop, who: claudia, window: true, scroll: true}", MANY))
+    assert [m for m in spec_lint(spec) if "Question" in m] == []
+    rows = scr.chat_rows([(f"Question {n}?", True, None, 14) for n in range(8)] * 2, (0, 0, 600, 400), "laptop",
+                         {"title": None, "theme": "light"}, scroll=True)
+    assert min(_tops(rows)) < 0   # the earliest are above the panel, where the lint would flag them
+
+
+@pytest.mark.parametrize("value", [".nan", ".inf", "1", "'yes'", "[]"])
+def test_scroll_takes_only_true_or_false(value):
+    with pytest.raises(ValueError, match="scroll must be true or false"):
+        _screen_svg("{device: phone, who: claudia, scroll: %s}" % value)
+
+
+def test_scroll_null_or_false_is_no_scroll():
+    assert _screen_svg("{device: phone, who: claudia, scroll: null}") == _screen_svg()
+    assert _screen_svg("{device: phone, who: claudia, scroll: false}") == _screen_svg()
+
+
 # --- voice defaults and the language lint ---
 
 from comicspec import language  # noqa: E402

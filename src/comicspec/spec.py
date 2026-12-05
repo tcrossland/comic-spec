@@ -20,7 +20,7 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
+from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
@@ -620,7 +620,7 @@ def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | No
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter")
+SCREEN_KEYS = ("device", "state", "who", "window", "banner", "meter", "scroll")
 
 
 def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
@@ -657,9 +657,12 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
         raise ValueError(f"screen: meter must be a number from 0 to 100, a percentage, not {meter!r}")
     if isinstance(banner, bool):
         raise ValueError(f"screen: banner must be text, not {banner!r}")
+    scroll = s.get("scroll", False)
+    if scroll is not None and not isinstance(scroll, bool):
+        raise ValueError(f"screen: scroll must be true or false, not {scroll!r}")
     return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q),
                 window=window_checked(s.get("window"), s["device"]),
-                banner=None if banner is None else str(banner), meter=meter)
+                banner=None if banner is None else str(banner), meter=meter, scroll=bool(scroll))
 
 
 def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
@@ -686,7 +689,17 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
-    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
+    return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"], scr["scroll"])
+
+
+def _scrolled_off(ps: Params, pn: Params, scr: Params | None) -> set[int]:
+    """The indices, among a screen panel's balloons, of the chat lines a scrolled chat has pushed wholly or partly
+    above the top of the chat, where its clip hides them."""
+    if not scr or not scr["scroll"]:
+        return set()
+    _, top, _, _ = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
+    chat = [i for i, b in enumerate(ps.get("balloons", [])) if b.get("kind") == "chat"]
+    return {i for i, (b, _, _) in zip(chat, _rows(ps, pn, scr)) if min(y for _, y in b["outline"]) < top - .5}
 
 
 def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: Callable[[Point], Point], pn: Params,
@@ -741,7 +754,8 @@ def lint(spec: Params) -> list[str]:
                  if (h := _head(pose, _moved(mp, shift))) is not None]
         bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         border = page.get("border_width", 3) if pn["border"] else 0
-        found = problems(bs, heads, pn["poly"], border)
+        hidden = _scrolled_off(ps, pn, scr)   # under the title bar by design, so not the lettering's fault
+        found = [(i, msg) for i, msg in problems(bs, heads, pn["poly"], border) if i not in hidden]
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
                   if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:
@@ -822,6 +836,10 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     runs.append(even("".join(flat)))
     if scr:
         art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"])
+        if scr["scroll"]:   # the chat's clip, in page coordinates as the rows are
+            cx, cy, cw, ch = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
+            clips.append(markup(t'<clipPath id="cs{i}"><rect x="{f(cx)}" y="{f(cy)}" width="{f(cw)}" '
+                                t'height="{f(ch)}"></rect></clipPath>'))
         scene = _saturated(art, STYLES[style]["saturate"])
     else:
         scene = "".join(runs)
@@ -835,6 +853,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
         if scr:
             spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
             rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
+            if scr["scroll"]:
+                rows = markup(t'<g clip-path="url(#cs{i})">{rows}</g>')
             lettered = rows + (letter(*spoken) if spoken else "")
         else:
             lettered = letter(*bs)

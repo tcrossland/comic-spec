@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 2 of 6
+**Status:** in progress — Stage 3 of 6
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
@@ -31,13 +31,13 @@ answering side, head pitch, and a `chair` prop.
 - Acceptance: meter at 0, 41 and 100 in light and dark, and a banner on each device, rendered and looked at;
   pytest, mypy and ruff clean; examples byte-identical.
 
-## Stage 2 — scrolled chat   [current]
-- [ ] `scroll: true` lays rows from the bottom up; rows wholly above the top are dropped, a row partly above is
+## Stage 2 — scrolled chat   [done]
+- [x] `scroll: true` lays rows from the bottom up; rows wholly above the top are dropped, a row partly above is
   clipped to the screen below the bar and banner (`cs{i}` in the panel's clips)
-- [ ] The lint skips dropped and clipped rows; `scroll` must be a bool
+- [x] The lint skips dropped and clipped rows; `scroll` must be a bool
 - Acceptance: eight rows in a 320 px tier, scrolled, rendered and looked at.
 
-## Stage 3 — a person on the screen   [not started]
+## Stage 3 — a person on the screen   [current]
 - [ ] `_screen` takes a person as `who`, drawn as a small head beside their lines (`figure.portrait`); the
   AI's lines go to the asking side; `state` with a person is an error
 - [ ] `wrong_language` checks the person's chat lines
@@ -61,6 +61,10 @@ answering side, head pitch, and a `chair` prop.
 ## Deviations
 - 2026-12-05, Stage 1 — Without a title bar the meter takes a strip of its own across the top of the screen,
   under any banner, so the person's first line on the right can't run into it.
+
+- 2026-12-05, Stage 2 — Scrolled-out rows are kept and clipped rather than dropped, so a screen panel's
+  balloons stay one to one with its rows; the lint skips any row above the top of the chat. A scrolled chat
+  sits at the bottom of the screen even when it would fit.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.

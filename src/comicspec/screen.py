@@ -160,30 +160,56 @@ def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = No
 
 
 def chat_rows(rows: Iterable[ChatRow], bbox: Box, device: str, window: Params | None = None, banner: str | None = None,
-              meter: float | None = None) -> list[LaidRow]:
+              meter: float | None = None, scroll: bool = False) -> list[LaidRow]:
     """Lay chat lines out on the screen: rows of (text, from_ai, width, size), with width in px, a fraction of
     the screen's width when 1 or less, or None for 62% of it. Returns [(balloon, side, avatar)], where avatar is
-    (x, y, scale) for the mark beside an AI's line and None for anyone else's. A line too long for the screen,
-    or too many to fit, is an error naming it. The rows start below any title bar, banner and meter strip."""
+    (x, y, scale) for the mark beside an AI's line and None for anyone else's. A line too long for the screen is
+    an error naming it. The rows start below any title bar, banner and meter strip; too many to fit is an error,
+    unless `scroll`, which stacks them up from the bottom of the screen and leaves the earliest above the top of
+    the chat, for `chat_clip` to hide."""
     x0, y0, x1, y1 = screen_rect(bbox, device)
     y0 = top_of_chat(y0, window, banner, meter)
     sw = x1 - x0
-    y, out = y0 + PAD, []
+    sized = []
     for text, ai, width, size in rows:
         av = 2.2*size if ai else 0   # the avatar's size, beside an AI's line
         room = sw - 2*PAD - (av + 8 if ai else 0)
         maxw = .62*sw if width is None else width*sw if width <= 1 else width
         maxw = min(maxw, room - 24)   # chat_box adds 12 px of padding either side of the text
         _, hx, hy = chat_box(text, maxw, size)
-        h = max(2*hy, av)
-        if 2*hx > room or y + h > y1 - PAD:
-            raise ValueError(f'chat line "{text[:30]}": it doesn\'t fit on the screen; shorten the chat or '
-                             'give the panel more room')
+        if 2*hx > room:
+            raise ValueError(f'chat line "{text[:30]}": it doesn\'t fit on the screen; shorten it or give the panel '
+                             'more room')
+        sized.append((text, ai, maxw, size, av, hx, hy, max(2*hy, av)))
+    tops: list[float] = []
+    if scroll:   # the latest line sits at the bottom, and each earlier one above it
+        y = y1 - PAD
+        for *_, h in reversed(sized):
+            tops.insert(0, y - h)
+            y -= h + GAP
+    else:
+        y = y0 + PAD
+        for text, *_, h in sized:
+            if y + h > y1 - PAD:
+                raise ValueError(f'chat line "{text[:30]}": it doesn\'t fit on the screen; shorten the chat, give the '
+                                 'panel more room, or scroll it')
+            tops.append(y)
+            y += h + GAP
+    out: list[LaidRow] = []
+    for (text, ai, maxw, size, av, hx, hy, h), y in zip(sized, tops):
         left = x0 + PAD + av + 8 if ai else x1 - PAD - 2*hx
         b = balloon(text, left + hx, y + hy, maxw, kind="chat", size=size)
         out.append((b, "left" if ai else "right", (x0 + PAD + av/2, y + av/2, av/30) if ai else None))
-        y += h + GAP
     return out
+
+
+def chat_clip(bbox: Box, device: str, window: Params | None = None, banner: str | None = None,
+              meter: float | None = None) -> tuple[float, float, float, float]:
+    """(x, y, width, height) of the part of the screen the chat shows in: below any title bar, banner and meter
+    strip, down to the screen's bottom edge. A scrolled chat is clipped to it."""
+    x0, y0, x1, y1 = screen_rect(bbox, device)
+    top = top_of_chat(y0, window, banner, meter)
+    return x0, top, x1 - x0, y1 - top
 
 
 def draw_rows(laid: Sequence[LaidRow], colour: str, state: str = "idle", lc: str = INK, **look: Any) -> Markup:
