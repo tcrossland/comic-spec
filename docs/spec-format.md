@@ -317,7 +317,7 @@ For a market stall (with the `market` background, or any other):
 - `produce`: `x`, `y`, `kinds`, `crate`, `seed`, `s` (crates side by side from `x`, standing on `y`, `crate` wide (default 50), each heaped with one of `kinds`: `oranges`, `lemons`, `apples`, `tomatoes`, `peppers`, `lettuce`, `aubergines`, `bananas`, `grapes`, `avocados`, `potatoes` or `onions`. An unknown kind is an error)
 - `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
-- `tequenos`: `x`, `y`, `n`, `s` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them)
+- `tequenos`: `x`, `y`, `n`, `s`, `sauce` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand)
 - `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P U`; any other character is an error. The display widens to fit its label and number)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
