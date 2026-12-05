@@ -2270,6 +2270,29 @@ def test_the_language_guess_declines_a_short_or_mixed_line(text):
     assert language.guess(text) is None
 
 
+@pytest.mark.parametrize("text", [
+    "I need a hand", "I want a coffee", "I saw a ghost",                    # once read as Catalan
+    "Give me a minute", "Tell me a story", "Send me a photo", "Make me a sandwich",   # once read as Spanish
+    "Claudia, I need a hand",
+])
+def test_english_lines_with_words_romance_shares_never_read_as_romance(text):
+    assert language.guess(text) in ("en", None)
+
+
+@pytest.mark.parametrize("text, lang", [
+    ("of the", None),                  # two words: under the three-word floor, however clear
+    ("of the dog", "en"),              # three words, two English: just clear
+    ("the big dog", None),             # one English word is too few to call
+    ("of the with pero vale", None),   # three English against two Spanish: short of twice as many
+    ("of the with for pero vale", "en"),   # four against two: exactly twice, so clear
+    ("pero de la", "es"),              # one word only Spanish uses settles Spanish against Catalan
+    ("नम", None),                      # two Devanagari letters are too few for Hindi
+    ("नमस्ते", "hi"),
+])
+def test_the_language_guess_thresholds(text, lang):
+    assert language.guess(text) == lang
+
+
 def test_a_speakers_balloon_defaults_fill_what_the_balloon_leaves_out():
     spec = _voice(figures="[{who: claudia, id: c2}]",
                   balloons='[{text: "Hola.", at: [.5, .2], speaker: c2}, {text: "Hi.", at: [.5, .5], speaker: c2, size: 16}]')

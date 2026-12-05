@@ -1,7 +1,7 @@
 """A guess at the language of a balloon's line, for the lint that checks it against what its speaker `speaks`.
 
 The guess counts common short words (articles, pronouns, prepositions, auxiliaries) in a line of Latin script,
-in two rounds. English against Spanish and Catalan together: the side with the most wins if it has at least two
+in two rounds. English against Spanish and Catalan together, on the words only one side uses: the side with the most wins if it has at least two
 and twice the other's. Then, for a Romance line, Spanish against Catalan on the words only one of them uses: the
 one with more wins if it has at least twice the other's. A line of Devanagari reads as Hindi. Short lines, and
 lines that mix languages evenly, get no guess: the lint stays quiet rather than guess wrong. A balloon's `lang:`
@@ -12,7 +12,7 @@ LANGUAGES = {"en": "English", "es": "Spanish", "ca": "Catalan", "hi": "Hindi", "
              "it": "Italian", "pt": "Portuguese", "ja": "Japanese"}
 
 STOP = {
-    "en": set("""i me my we us our you your he him his she her it its they them their this that these those the an
+    "en": set("""i me my we us our you your he him his she her it its they them their this that these those the a an
         and or but if so not is are was were be been am have has had do does did don't can't won't isn't it's i'm
         i've i'll you're we're we've they're let's what which who whom when where why how all any some only just
         can could will would should must of to in on at by for with from about into out up over after before
@@ -29,6 +29,7 @@ STOP = {
 }
 
 ROMANCE = STOP["es"] | STOP["ca"]
+SHARED = STOP["en"] & ROMANCE      # a, he, i, me, no, on, us: words both sides use, which tell them apart in neither
 ONLY_ES, ONLY_CA = STOP["es"] - STOP["ca"], STOP["ca"] - STOP["es"]
 WORD = re.compile(r"[^\W\d_]+(?:['’·][^\W\d_]+)*")
 ELIDED = re.compile(r"^([ldsmtn])['’](.+)$")   # Catalan l'aire, d'art: the article counts as a word of its own
@@ -52,8 +53,8 @@ def guess(text):
     words = _words(text)
     if len(words) < 3:
         return None
-    en = sum(w in STOP["en"] for w in words)
-    rom = sum(w in ROMANCE for w in words)
+    en = sum(w in STOP["en"] and w not in SHARED for w in words)
+    rom = sum(w in ROMANCE and w not in SHARED for w in words)
     if not _clear(max(en, rom), min(en, rom), least=2):
         return None
     if en > rom:
