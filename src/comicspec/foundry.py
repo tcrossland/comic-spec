@@ -6,9 +6,7 @@ from .geometry import INK, Markup, E, P, f, markup
 GROUND = 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
 BACK = 340                 # where the floor meets the back wall
-# how far the pool and floor run down: past the bottom of a panel up to 400 high at zoom .2 with its camera on the
-# ground, which shows the scene down to GROUND + 200/.2
-BOTTOM = GROUND + 2000
+BOTTOM = GROUND + 2000     # the pool and floor run far below the bottom of any panel
 STEEL, DARK_STEEL = "#4A4440", "#2E2A27"
 # the metal: its body, the bright band under the surface, the hottest streak, and the crust that floats on it
 METAL, BRIGHT, WHITE_HOT, CRUST = "#E8641E", "#FFB347", "#FFE9A8", "#A8401A"

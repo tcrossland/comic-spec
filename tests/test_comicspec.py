@@ -1902,6 +1902,7 @@ def test_molten_moves_once_and_stops_within_five_seconds(glow):
 @pytest.mark.parametrize("draw", [lambda: _prop("molten"), lambda: _prop("molten", w=30), _foundry])
 def test_molten_ends_its_animation_on_its_first_frame(draw):
     """A PNG shows the first frame and the SVG freezes on the last: they must be the same."""
+    assert re.findall(r'<animate[^>]* values="([^"]+)"', draw())
     for values in re.findall(r'<animate[^>]* values="([^"]+)"', draw()):
         steps = values.split(";")
         assert steps[0] == steps[-1]
@@ -1926,6 +1927,21 @@ def test_moltens_glow_lies_above_its_surface_under_the_metal():
     m = re.fullmatch(r"M([-\d.]+) ([-\d.]+) A([\d.]+) ([\d.]+) 0 0 1 ([-\d.]+) ([-\d.]+)Z", els[halo].get("d"))
     x1, y1, rx, _, x2, y2 = map(float, m.groups())
     assert y1 == y2 == 380 and x1 < x2 and x2 - x1 == pytest.approx(2*rx)
+
+
+@pytest.mark.parametrize("pool_top", [380, 300])
+def test_the_foundrys_floor_and_kerb_run_as_deep_as_its_pool(pool_top):
+    from comicspec.foundry import BOTTOM, STEEL
+    rects = [r for r in ET.fromstring(f"<svg>{_foundry(pool_top=pool_top)}</svg>").iter("rect")
+             if r.get("fill") == "#3A332E" or (r.get("fill") == STEEL and r.get("stroke-width") == "2.2")]   # floor, kerb
+    assert len(rects) == 2 and all(float(r.get("y")) + float(r.get("height")) == BOTTOM for r in rects)
+
+
+def test_the_foundrys_floor_seams_run_towards_the_reader():
+    from comicspec.scenes import GROUND
+    seams = re.search(r'<path d="([^"]+)" fill="none" stroke="#2B2624"', _foundry()).group(1)
+    ends = [float(y) for y in re.findall(r"L-?[\d.]+ (-?[\d.]+)", seams)]
+    assert ends.count(GROUND + 100) >= 10
 
 
 def test_the_foundry_keeps_its_windows_braces_and_seams_inside_the_hall():
