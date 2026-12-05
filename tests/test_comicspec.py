@@ -1898,7 +1898,10 @@ def test_gaze_moves_each_pupil_the_way_it_names(eyes, gaze, axis, sign):
     kw = {"lc": colour} if eyes == "wide" else {"iris": colour}
     ahead, moved = _pupils(figure(eyes=eyes, **kw), colour), _pupils(figure(eyes=eyes, gaze=gaze, **kw), colour)
     assert len(ahead) == len(moved) == 2
-    assert all((m[axis] - a[axis])*sign > .5 for a, m in zip(ahead, moved))
+    if (eyes, gaze) == ("half", "up"):   # its iris already meets the lid, so it stays where it is
+        assert moved == ahead
+    else:
+        assert all((m[axis] - a[axis])*sign > .5 for a, m in zip(ahead, moved))
 
 
 @pytest.mark.parametrize("eyes", ["happy", "closed", "narrow", "dot"])
@@ -2010,7 +2013,7 @@ def _whites(svg):
     return out
 
 
-@pytest.mark.parametrize("yaw", [0, 40, -40])
+@pytest.mark.parametrize("yaw", [0, 40, -40, 54])
 @pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down"])
 @pytest.mark.parametrize("eyes", ["open", "sparkle", "tearful", "half"])
 def test_catchlights_stay_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
@@ -2018,13 +2021,40 @@ def test_catchlights_stay_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
     balls = [(float(e.get("cx")), float(e.get("cy")), float(e.get("rx")), float(e.get("ry")))
              for e in ET.fromstring(f"<svg>{face({**DEF, 'mouth': 'flat', 'blush': False}, yaw)}</svg>").iter("ellipse")
              if e.get("fill") == "#2A1E18"]   # the open eye's outline, which every one of these eyes shares
-    for x, y, r in _whites(svg):
+    slack = .15   # coordinates are written to one decimal place
+    def inside(x: float, y: float, r: float) -> bool:
         ex, ey, rx, ry = min(balls, key=lambda b: abs(b[0] - x))
-        slack = .15   # coordinates are written to one decimal place
-        assert all(((x + a - ex)/(rx + slack))**2 + ((y + b - ey)/(ry + slack))**2 <= 1
-                   for a, b in ((r, 0), (-r, 0), (0, r), (0, -r))), (x, y, r)
-        if eyes == "half":
-            assert y - r >= ey - slack   # inside the lower half, under the lid
+        return (all(((x + a - ex)/(rx + slack))**2 + ((y + b - ey)/(ry + slack))**2 <= 1
+                    for a, b in ((r, 0), (-r, 0), (0, r), (0, -r)))
+                and (eyes != "half" or y - r >= ey - slack))   # a half eye's sits in the lower half, under the lid
+    still = _whites(face({**DEF, "eyes": eyes, "mouth": "flat", "blush": False}, yaw))
+    moved = _whites(svg)
+    assert len(moved) == len(still)
+    for c, s in zip(moved, still):
+        # A catchlight that fits its eye looking ahead stays inside it whatever the gaze. One that doesn't (the far
+        # eye seen nearly side-on is narrower than the smallest catchlight) stays where it was before gaze existed.
+        assert inside(*c) if inside(*s) else c == s, (c, s)
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down"])
+@pytest.mark.parametrize("eyes", ["open", "sparkle", "tearful", "half"])
+def test_the_iris_stays_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
+    iris = "#ABCDEF"
+    root = ET.fromstring(f"<svg>{face({**DEF, 'mouth': 'flat', 'blush': False}, yaw)}</svg>")
+    balls = [(float(e.get("cx")), float(e.get("cy")), float(e.get("rx")), float(e.get("ry")))
+             for e in root.iter("ellipse") if e.get("fill") == "#2A1E18"]
+    irises = [e for e in ET.fromstring(f"<svg>{face({**DEF, 'eyes': eyes, 'gaze': gaze, 'iris': iris}, yaw)}</svg>").iter("ellipse")
+              if e.get("fill") == iris]
+    assert len(irises) == len(balls) == 2
+    for e in irises:
+        cx, cy, rx, ry = (float(e.get(a)) for a in ("cx", "cy", "rx", "ry"))
+        ex, ey, bx, by = min(balls, key=lambda b: abs(b[0] - cx))
+        for t in range(0, 360, 15):   # points round the iris, each inside the eyeball
+            x, y = cx + rx*math.cos(math.radians(t)), cy + ry*math.sin(math.radians(t))
+            assert ((x - ex)/(bx + .15))**2 + ((y - ey)/(by + .15))**2 <= 1, (t, x, y)
+            if eyes == "half":
+                assert y >= ey - .15
 
 
 def test_a_tear_drops_from_the_outer_corner_over_the_blush():
@@ -2060,25 +2090,33 @@ def _path_points(d):
 
 
 @pytest.mark.parametrize("species", list(SPECIES))
-@pytest.mark.parametrize("yaw", [0, 30, -30])
+@pytest.mark.parametrize("yaw", [0, 30, -30, 60, -90])
 def test_a_cephalopods_vein_and_gloom_stay_on_its_mantle(species, yaw):
     from comicspec.cephalopod import mantle_outline
     from comicspec.geometry import inside
     fy, k = SPECIES[species]["face"]
     svg = face_marks({**CEPH_DEF, "species": species, "marks": ["vein", "gloom"]}, yaw, wide=SPECIES[species]["marks"], shock=False)
     outline = mantle_outline({"species": species, "yaw": yaw, "x": 0, "y": 0})
+    from comicspec.geometry import clearance
     pts = [(x*k, fy + y*k) for d in re.findall(r'd="([^"]+)"', svg) for x, y in _path_points(d)]
-    assert pts and all(inside(pt, outline) for pt in pts)
+    assert pts and all(inside(pt, outline) and clearance(pt, outline) >= 1.6*k/2 for pt in pts)   # a stroke's width inside
 
 
 @pytest.mark.parametrize("species", list(SPECIES))
-def test_a_cephalopods_shock_lines_radiate_round_its_whole_mantle(species):
-    from comicspec.cephalopod import _shape
+@pytest.mark.parametrize("yaw", [0, 60, 75, 90, -90])
+def test_a_cephalopods_shock_lines_radiate_round_its_whole_mantle(species, yaw):
+    from comicspec.cephalopod import mantle_outline
     from comicspec.geometry import hull, inside
-    svg = cephalopod(species=species, marks=["shock"], x=0, y=0)
-    lines = re.findall(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="2"', svg)
+    svg = cephalopod(species=species, marks=["shock"], x=0, y=0, yaw=yaw)
+    # every short two-point stroke but the brows (1.8): the mantle's shock lines, and no others round the face
+    lines = re.findall(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="(?!1\.8")[\d.]+"', svg)
     assert len(lines) == 8
-    body = hull(_shape(species, 0)[1])
+    s = abs(math.sin(math.radians(yaw)))
+    extra = {"octopus": [], "squid": [(0, -178), (46*max(.3, abs(math.cos(math.radians(yaw)))), -126)],
+             "cuttlefish": [(r*math.cos(math.radians(t)), -46 + 48.5*math.sin(math.radians(t)))
+                            for t in range(0, 360, 10) for r in [40 + 12*s + 8.5]]}[species]
+    extra += [(-x, y) for x, y in extra]
+    body = hull(mantle_outline({"species": species, "yaw": yaw, "x": 0, "y": 0}) + extra)   # the mantle, fins and frill
     assert not any(inside((float(a), float(b)), body) or inside((float(c), float(e)), body) for a, b, c, e in lines)
 
 

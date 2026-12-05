@@ -48,6 +48,7 @@ MARKS = ("vein", "blush-lines", "shock", "gloom")
 GAZE = frozendict({None: (0, 0), "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)})
 TEAR = "#8CC8EA"
 BLUSH_LINES, VEIN, GLOOM = "#D0574A", "#C8302C", "#2E2A4A"
+SHOCK = (-15, 15, 40, 65, 115, 140, 165, 195)   # the directions shock lines radiate in, in degrees, 90 straight up
 
 
 def _sides(key: str, v: Any) -> tuple[Any, ...]:
@@ -162,6 +163,7 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
         if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
         eye_at = len(feat)
         dx, dy = gx*rx*.28, gy*ry*(.5 if gy < 0 else .12)   # an open eye's iris sits low, so it rises further
+        iris_dx = gx*rx*.15   # the iris itself moves less sideways than its catchlight, to stay inside the eyeball
         lash = P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6)
         def fits(x: float, y: float, r: float, top: float = -1) -> bool:
             """Whether a catchlight of radius r at (x, y) lies inside the eye: its left, right, top and bottom points
@@ -177,7 +179,7 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
             return x + t*dx, y + t*dy
         def eyeball(catch: Markup) -> Markup:
             return (E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
-                    + E("ellipse", cx=f(ex+dx), cy=f(ey+ry*.35+dy), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"]) + catch)
+                    + E("ellipse", cx=f(ex+iris_dx), cy=f(ey+ry*.35+dy), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"]) + catch)
         def glint() -> Markup:   # the open eye's round catchlight, high on the reader's left
             r = max(1.1, 2.2*q)
             cx, cy = moved(ex-rx*.35, ey-ry*.4, r)
@@ -201,12 +203,13 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
                 tear = (P(f"M{f(ex-rx*1.1)} {f(ey+ry*1.0)} Q{f(ex)} {f(ey+ry*1.4)} {f(ex+rx*1.1)} {f(ey+ry*1.0)}", stroke=TEAR, sw=1.8)
                         + P(f"M{f(ex+k*rx*1.05)} {f(ey+ry*1.05)} q2 4 0 6 q-2 -2 0 -6Z", fill=TEAR, stroke=lc, sw=.9))
             case "half":   # the upper lid down to the middle of the eye: its lower half, under a heavy lid line
-                ix, iy = ex+gx*rx*.16, ey+ry*.4+gy*ry*.12   # the iris moves less, to stay in the narrower half
+                # The iris moves less, to stay in the narrower half, and not up at all: its top already meets the lid.
+                ix, iy = ex+gx*rx*.16, ey+ry*.4+max(gy, 0)*ry*.12
                 r = max(.9, 1.6*q)
-                gx_, gy_ = moved(ex-rx*.3, ey+ry*.25, r, top=0)
+                cx, cy = moved(ex-rx*.3, ey+ry*.25, r, top=0)
                 feat.append(P(f"M{f(ex-rx)} {f(ey)} A{f(rx)} {f(ry)} 0 0 0 {f(ex+rx)} {f(ey)}Z", fill="#2A1E18", stroke="none", sw=0)
                     + E("ellipse", cx=f(ix), cy=f(iy), rx=f(rx*.72), ry=f(ry*.4), fill=p["iris"])
-                    + E("circle", cx=f(gx_), cy=f(gy_), r=f(r), fill="#fff")
+                    + E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#fff")
                     + P(f"M{f(ex-rx*1.35)} {f(ey+.5)} Q{f(ex)} {f(ey-ry*.3)} {f(ex+rx*1.35)} {f(ey)}", stroke=lc, sw=2.8))
             case "wide":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
@@ -289,7 +292,7 @@ def face_marks(p: Params, H: float, wide: float = 1, shock: bool = True) -> Mark
                               for i in (-1, 1) for j in (-1, 1)), stroke=VEIN, sw=1.6))
     if "shock" in ms and shock:   # short strokes radiating round the head, clear of spiky hair
         out.append("".join(P(f"M{f(1.6*R*cs(a))} {f(-1.6*R*sn(a))} L{f(1.95*R*cs(a))} {f(-1.95*R*sn(a))}", stroke=lc, sw=1.5)
-                           for a in (-15, 15, 40, 65, 115, 140, 165, 195)))
+                           for a in SHOCK))
     svg = "".join(out)
     return svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 

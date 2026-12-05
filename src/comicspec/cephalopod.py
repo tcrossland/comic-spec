@@ -14,7 +14,7 @@ on the page). A third number scales its length. `hold: [object, n]` puts a held 
 import math
 lazy from typing import Any
 
-from .figure import R, expression_checked, face, face_marks, marks_of, wobble
+from .figure import R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
 from .geometry import INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
@@ -24,7 +24,7 @@ from .held import entries, pairs, turned
 SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
     "octopus": frozendict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8), marks=.8),
     "squid": frozendict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5), marks=.62),
-    "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6), marks=1),
+    "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6), marks=.9),
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
                       eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
@@ -188,17 +188,15 @@ def _mantle(species: str, yaw: float, col: str, lc: str) -> tuple[Markup, Markup
 def _shape(species: str, yaw: float) -> tuple[Point, list[Point]]:
     """The centre of a species' mantle and points round all of it, fins and frill included, for marks drawn round it."""
     sY, cY = sn(yaw), cs(yaw)
+    side = _face_side(species, yaw)   # the face's bulge side-on, as the mantle's own outline takes it in
     match species:
         case "octopus":
-            return (-6*sY, -66), _ellipse(-6*sY, -66, 40, 52)
+            return (-6*sY, -66), _ellipse(-6*sY, -66, 40, 52) + side
         case "squid":
             fw = 46*max(.3, abs(cY))
-            return (0, -72), _ellipse(0, -72, 26, 72) + [(0, -178), (fw, -126), (-fw, -126)]
+            return (0, -72), _ellipse(0, -72, 26, 72) + [(0, -178), (fw, -126), (-fw, -126)] + side
         case _:
-            return (0, -46), _ellipse(0, -46, 48 + 12*abs(sY), 48)
-
-
-SHOCK = (-15, 15, 40, 65, 115, 140, 165, 195)   # the directions shock lines radiate in, in degrees, 90 straight up
+            return (0, -46), _ellipse(0, -46, 48 + 12*abs(sY), 48) + side
 
 
 def _shock(species: str, yaw: float, lc: str) -> Markup:
