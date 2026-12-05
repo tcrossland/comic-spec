@@ -8,5 +8,5 @@
 - [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, second views, prop mutation runs, stage headers, backlog line on ship
 - [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
 - [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py registry: worn-bag depth, hanging layer, refusals, wobble, size claims, drinks on arms, turns keyed by hand
-- [comicspec language, screen and site checks](comicspec-language-site-checks.md) — guess false positives, surviving threshold mutants, screen probes, site alt text, Pages job permissions
+- [comicspec language, screen and site checks](comicspec-language-site-checks.md) — guess false positives, threshold mutants, screen probes, title widths, alt and paragraph vs Zensical's default extensions, Pages permissions
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README

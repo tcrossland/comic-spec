@@ -22,6 +22,10 @@ BAR = 28
 BUTTONS = ("#E5534B", "#E8B23A", "#57B85A")
 WINDOW = {"light": ("#E4E7EB", SCREEN, INK, "#6B7078"), "dark": ("#2B2E33", "#1E2125", "#E8EAED", "#A0A5AD")}
 WINDOW_KEYS = ("title", "theme")
+# the title is centred on the bar; the buttons end 58 px in (the icons start 52 px from the right, so the buttons
+# bind), and the title keeps 8 px clear of them. Its width is estimated at TITLE_CW per character at 13 px, the
+# widest that sentence-case titles measured in the 600 weight (0.44 to 0.52); capitals run to about 0.6
+TITLE_SIZE, TITLE_CW, TITLE_INSET = 13, .52, 58 + 8
 
 
 def window_checked(w, device):
@@ -64,8 +68,11 @@ def _title_bar(x0, y0, x1, rx, window, lc):
     out += "".join(E("circle", cx=f(x0 + 16 + 18*i), cy=f(cy), r=6, fill=c, stroke=lc, stroke_width=.8)
                    for i, c in enumerate(BUTTONS))
     if window["title"]:
+        if len(window["title"])*TITLE_SIZE*TITLE_CW/2 > (x1 - x0)/2 - TITLE_INSET:
+            raise ValueError(f'window title "{window["title"]}": it doesn\'t fit between the title bar\'s buttons and '
+                             'icons; shorten it or give the panel more room')
         out += E("text", escape(window["title"]), x=f((x0 + x1)/2), y=f(cy + 4.5), text_anchor="middle",
-                 font_family=f"{CHAT[0]}, sans-serif", font_size=13, font_weight=600, fill=ink)
+                 font_family=f"{CHAT[0]}, sans-serif", font_size=TITLE_SIZE, font_weight=600, fill=ink)
     sx = x1 - 52   # a sidebar: a box with a bar down its left
     out += (E("rect", x=f(sx), y=f(cy - 6), width=16, height=12, rx=2, fill="none", stroke=icon, stroke_width=1.5)
             + P(f"M{f(sx + 5)} {f(cy - 6)} L{f(sx + 5)} {f(cy + 6)}", stroke=icon, sw=1.5)

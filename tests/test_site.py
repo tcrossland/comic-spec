@@ -1,4 +1,5 @@
 """The documentation site's page generator, scripts/site_pages.py."""
+import html
 import importlib.util
 from pathlib import Path
 
@@ -19,7 +20,7 @@ def test_a_strip_page_has_its_title_strip_description_and_spec_link():
     assert page.startswith("# Raccord / Continuity\n")
     assert '<object data="raccord.svg"' in page and 'aspect-ratio: 1216 / 622' in page
     assert '<img src="raccord.png" alt="Two friends at a café.">' in page
-    assert "\n\nTwo friends at a café.\n\n" in page
+    assert "\n\n<p>Two friends at a café.</p>\n\n" in page
     assert "(https://github.com/tcrossland/comic-spec/blob/main/specs/raccord.yaml)" in page
 
 
@@ -28,16 +29,48 @@ def test_alt_text_is_escaped_in_attributes():
     assert 'aria-label="She says &quot;more comic&quot; &amp; &lt;laughs&gt;"' in page
 
 
+def _zensical():
+    """Markdown as the site builds it: Zensical's default extensions, which zensical.toml leaves in place."""
+    import markdown
+    defaults = pytest.importorskip("zensical.config").DEFAULT_MARKDOWN_EXTENSIONS
+    return markdown.Markdown(extensions=list(defaults), extension_configs={k: v for k, v in defaults.items() if v})
+
+
+# each would format, or start a block, if it reached the page as Markdown
+TRICKY = ["# A *bold* claim_with_underscores, <b>tags</b> & [a link](x) `code` \\ done",
+          "[x]", "H~2~O and x^2^", "~~gone~~ ==marked==", ":smile:", "++ctrl+c++", "(c) 1/2 +/- (tm)", "$x$",
+          "!!! note", "??? note", "- a list", "+ a list", "> a quote", "12. a list", "    indented",
+          "Line one\n===", "Term\n: definition", "Two  \nlines", "One\n\nTwo"]
+
+
+@pytest.mark.parametrize("text", TRICKY)
+@pytest.mark.parametrize("page", [
+    lambda t: site.strip_page("x", {"title": "X", "alt": t}, ("1", "1")),             # the description
+    lambda t: site.cast_page("x", {"card": {"name": "X", "blurb": t}}, ("1", "1")),   # the blurb
+])
+def test_a_description_reaches_the_page_as_written_on_one_line(page, text):
+    shown = html.escape(" ".join(text.split()), quote=False)
+    assert f"<p>{shown}</p>" in _zensical().convert(page(text))
+
+
+@pytest.mark.parametrize("text", TRICKY)
+def test_a_thumbnails_alt_reaches_the_index_as_written_on_one_line(text):
+    out = _zensical().convert(site.index_page("Gallery", "Every strip.", [("x", "X", text)]))
+    assert f'alt="{html.escape(" ".join(text.split()))}"' in out
+
+
 def test_a_cast_page_uses_the_card_and_skips_a_missing_blurb():
     page = site.cast_page("lucia", {"card": {"name": "Lucía", "blurb": "Speaks Spanish."}}, ("10", "20"))
     assert page.startswith("# Lucía\n") and "Speaks Spanish." in page and "/cast/lucia.yaml)" in page
-    assert "\n\n\n" not in site.cast_page("ren", {}, ("10", "20"))
+    for card in ({}, {"card": {"blurb": " \n "}}):   # no blurb, or one of only spaces: no paragraph, no gap
+        page = site.cast_page("ren", card, ("10", "20"))
+        assert "<p>" not in page and "\n\n\n" not in page, card
 
 
 def test_the_index_links_each_entry_to_its_page_over_its_picture():
     page = site.index_page("Gallery", "Every strip.", [("raccord", "Raccord", "Two [friends]")])
     assert "## [Raccord](raccord/index.md)" in page
-    assert "[![Two (friends)](raccord/raccord.png)](raccord/index.md)" in page
+    assert "[![Two \\[friends\\]](raccord/raccord.png)](raccord/index.md)" in page
 
 
 def test_a_strips_index_entry_takes_its_title_and_alt_or_falls_back_to_its_name():

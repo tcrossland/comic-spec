@@ -88,7 +88,7 @@ balloon: {kind: chat, size: 12}  # defaults for every balloon with this speaker
 
 | key | values | notes |
 |---|---|---|
-| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code is an error |
+| `speaks` | a language code or a list of them: `en`, `es`, `ca`, `hi`, `fr`, `de`, `it`, `pt`, `ja` | the lint warns about a line its speaker doesn't speak ([lettering](lettering.md#lint)). Any other code, or an empty list, is an error |
 | `balloon` | `{kind, size}` | the `kind` and `size` a balloon with this `speaker` takes when it doesn't set its own. Any other key is an error |
 
 A balloon whose `speaker` is a figure's `id` takes the defaults of that figure's cast entry.
@@ -208,7 +208,7 @@ captions:
 
 ### Screen close-ups
 
-`screen: {device, who, state, window}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names the AI in the chat, a `kind: ai` cast member; `state` sets the face of its mark beside each of its lines (default: the cast entry's own, else `idle`). On a `laptop`, `window` puts the chat in a desktop app's window: a title bar across the top of the screen with three round buttons at the left, an optional `title` in the middle and two generic icons at the right. `window: true` draws the bar with no title; `window: {title: Claudia, theme: dark}` gives it a title and a dark bar and body (`theme` is `light` by default).
+`screen: {device, who, state, window}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names the AI in the chat, a `kind: ai` cast member; `state` sets the face of its mark beside each of its lines (default: the cast entry's own, else `idle`). On a `laptop`, `window` puts the chat in a desktop app's window: a title bar across the top of the screen with three round buttons at the left, an optional `title` in the middle and two generic icons at the right. `window: true` draws the bar with no title; `window: {title: Claudia, theme: dark}` gives it a title and a dark bar and body (`theme` is `light` by default). The title must fit between the buttons and the icons: a laptop panel 240 px wide has room for about ten characters of sentence-case text.
 
 ```yaml
 - screen: {device: phone, who: claudia}
@@ -219,7 +219,7 @@ captions:
 
 The `kind: chat` balloons stack from the top of the screen in the order they're written. The AI's lines (`speaker` set to `who`) sit on the left in white bubbles, its mark beside each; everyone else's sit on the right, tinted. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line that doesn't fit on the screen is an error naming it. Other balloons and captions are placed as in any panel, over the screen.
 
-A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these four, an unknown device, a `who` that isn't an AI in the cast, and a `window` on a phone or tablet or with a key other than `title` and `theme`.
+A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these four, an unknown device, a `who` that isn't an AI in the cast, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 

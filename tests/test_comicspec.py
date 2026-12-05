@@ -2214,6 +2214,22 @@ def test_a_window_title_loads_the_chat_font_without_chat_lines():
     from comicspec.spec import fonts_css
     spec = yaml.safe_load(SCREEN_SPEC % (LAPTOP % "{title: Claudia}", "[]"))
     assert "Atkinson" in fonts_css(spec)
+    assert "0,600" in fonts_css(spec)   # the weight the title is drawn in, so the browser doesn't stand one in
+
+
+NARROW = (0, 0, 240, 200)   # a laptop screen 204 px wide: a title centred on it has 72 px, 8 px clear of the buttons
+
+
+@pytest.mark.parametrize("title", ["Claudia", "Claudia AI"])   # ten characters are the most that fit
+def test_a_window_title_that_fits_its_bar_is_drawn(title):
+    assert f">{title}</text>" in scr.screen_art(NARROW, "laptop", window={"title": title, "theme": "light"})
+
+
+@pytest.mark.parametrize("title", ["Claudia, AI", "Asistente de IA: conversación nueva"])   # eleven are too many
+def test_a_window_title_too_wide_for_its_bar_is_refused(title):
+    with pytest.raises(ValueError, match=f"window title \"{title}\": it doesn't fit "
+                                         "between the title bar's buttons and icons"):
+        scr.screen_art(NARROW, "laptop", window={"title": title, "theme": "light"})
 
 
 @pytest.mark.parametrize("screen, message", [
@@ -2334,6 +2350,7 @@ def test_a_screen_panel_takes_an_ai_with_speaks():
 @pytest.mark.parametrize("cast, message", [
     ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
     ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
+    ('{x: 300, speaks: []}', "speaks: give at least one language code, such as es or [en, es]"),
     ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
     ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
     ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),

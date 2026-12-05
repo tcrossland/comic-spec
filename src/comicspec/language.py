@@ -72,8 +72,11 @@ def _clear(best, second, least):
 
 
 def checked(value, what):
-    """A list of language codes from `speaks` (one code or a list), or an error naming the first unknown one."""
+    """A list of language codes from `speaks` (one code or a list), or an error for an empty list or naming the
+    first unknown code."""
     codes = value if isinstance(value, list) else [value]
+    if not codes:
+        raise ValueError(f"{what}: give at least one language code, such as es or [en, es]")
     for c in codes:
         if c not in LANGUAGES:
             raise ValueError(f"{what}: {c!r} is not a language code; use one of {', '.join(LANGUAGES)}")
