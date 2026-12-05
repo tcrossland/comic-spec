@@ -1,10 +1,10 @@
-# La especificación / The Spec. Tom builds a comic renderer with Claudia one YAML key at a time, through the
-# night: he specifies the angle of his matcha to the degree, and takes her "call it a night" literally by typing
+# La especificación / The Spec. Tom builds a comic renderer with Claudia one YAML key at a time, through the night:
+# he specifies the angle of his matcha to the degree, and takes her "call it a night" literally by typing
 # `night: true`, the key that darkens this room. By morning he holds a mug in each hand, and Claudia points out
 # that his spec still says night, so he types `night: false`, the key that lights the last panel. Claudia's one
 # blunder (a full bowl spilling only past 90°) comes in the same calm chat balloon as everything else, while the
-# matcha he holds at 38° pours onto her laptop. Tom talks to Claudia in English and to himself in Spanish; his typed lines are chat balloons with no
-# tail, and hers have tails to her mark.
+# matcha he holds at 38° pours onto her laptop. Tom talks to Claudia in English and to himself in Spanish; his
+# typed lines are chat balloons with no tail, and hers have tails to her mark.
 title: La especificación / The Spec
 subtitle: Una noche, una clave cada vez
 lang: es
@@ -16,11 +16,11 @@ page:
   gutter_y: 20
   background: "#141418"
   tiers:
-    - h: 360
+    - h: 300
       panels: [{w: 1}]
-    - h: 340
+    - h: 420
       panels: [{w: 0.5}, {w: 0.5}]
-    - h: 360
+    - h: 300
       panels: [{w: 1}]
 
 cast:
@@ -29,7 +29,7 @@ cast:
 
 panels:
   # 1. 23:14, a dark bedroom: Tom at his desk, Claudia on the laptop
-  - camera: [280, 248, 1.2]
+  - camera: [280, 238, 1.2]
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: tom, armA: [40, 50], eyes: happy, mouth: open}
@@ -43,11 +43,11 @@ panels:
       - {text: "Lovely idea. Start with one key and build up.", at: [0.72, 0.27], width: 170, speaker: claudia, kind: chat}
 
   # 2. 01:47: he specifies the matcha's angle to the degree, and Claudia's calm answer is wrong as it spills
-  - camera: [318, 222, 1.15]
+  - camera: [318, 232, 1.3]
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: claudia, x: 360, state: answering}
-      - {who: tom, armA: [40, 50], armB: [95, 55], hold: [matcha, B, 38], eyes: narrow, mouth: flat}   # after Claudia, so the matcha pours onto her laptop
+      - {who: tom, x: 250, armA: [40, 50], armB: [95, 55], hold: [matcha, B, 38], eyes: narrow, mouth: flat}   # after Claudia, so the matcha pours onto her laptop
     over:
       - {type: desk, x1: 160, x2: 430}
     captions:
@@ -58,7 +58,7 @@ panels:
       - {text: "38° is fine. A full bowl only spills past 90°.", at: [0.8, 0.3], width: 170, speaker: claudia, kind: chat}
 
   # 3. 03:30: Claudia tells him to call it a night, and he takes her literally, then carries on
-  - camera: [300, 225, 1.4]
+  - camera: [335, 235, 1.5]
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: tom, x: 210, armA: [32, 32], armB: [44, 26], eyes: wide, mouth: smile}
@@ -74,7 +74,7 @@ panels:
 
   # 4. 06:52, morning: a mug in each hand, he looks at the sunrise while Claudia points out that his spec still
   #    says night
-  - camera: [280, 248, 1.2]
+  - camera: [280, 238, 1.2]
     background: {type: bedroom, night: false, bed_x: 570, bed_w: 200}
     figures:
       - {who: tom, hyaw: -70, armA: [25, 110], armB: [-25, -110], hold: [[mug, A], [mug, B]], eyes: wide, mouth: flat}

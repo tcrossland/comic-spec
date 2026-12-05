@@ -116,9 +116,9 @@ An octopus and a squid break into a datacentre at night. One breaks the encrypti
 
 ### La especificación / The Spec
 
-Tom builds a comic renderer with Claudia, his AI assistant, one YAML key at a time, through the night. He specifies his mug's angle to the degree, takes her advice to call it a night literally, and by morning his spec still says it's night. [`specs/especificacion.yaml`](specs/especificacion.yaml)
+Tom builds a comic renderer with Claudia, his AI assistant, one YAML key at a time, through the night. He tilts his matcha to the exact angle he types and spills it, takes her advice to call it a night literally, and by morning his spec still says it's night. [`specs/especificacion.yaml`](specs/especificacion.yaml)
 
-![La especificación, a four-panel strip in a bedroom: at night Tom tells Claudia, a pink mark on his laptop, that he wants to draw comics as data; at 01:47 he types his mug's angle as 38 degrees and Claudia calmly says a full mug only spills past 90 degrees; at 03:30 she tells him to call it a night and he types night: true; at 06:52, in daylight, with a mug in each hand, he looks at the window while Claudia says his spec still says it's night, and he types night: false.](examples/especificacion.png)
+![La especificación, a four-panel strip in a bedroom: at night Tom tells Claudia, a pink mark on his laptop, that he wants to draw comics as data; at 01:47 he types his bowl of matcha's angle as 38 degrees and Claudia calmly says a full bowl only spills past 90 degrees, while the matcha he holds at that angle pours onto her laptop; at 03:30 she tells him to call it a night and he types night: true; at 06:52, in daylight, with a mug in each hand, he looks at the window while Claudia says his spec still says it's night, and he types night: false.](examples/especificacion.png)
 
 ### Cast
 
