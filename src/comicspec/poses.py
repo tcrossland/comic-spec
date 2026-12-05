@@ -12,6 +12,14 @@ from .held import entries
 
 POSES = ("point", "wave", "shrug", "arms-crossed", "facepalm", "hands-on-hips")
 POSE_KEYS = ("armA", "armB", "handA", "handB", "pocket")   # what a pose sets; the same keys given beside it win
+# leg poses, `legs: sit`: each leg posed in the body (figure.LEG_KEYS), the same for both, mirrored by side
+LEG_POSES: frozendict[str, frozendict[str, float]] = frozendict({
+    "sit": frozendict(forward=90, knee=90),                        # on a chair, feet on the floor
+    "floor": frozendict(forward=90, knee=0),                       # on the floor, legs out in front
+    "crouch": frozendict(forward=120, knee=140, out=15),           # on the feet, knees up
+    "cross-legged": frozendict(forward=80, out=45, turn=65, knee=150),   # shins crossed in front, feet under them
+    "lotus": frozendict(forward=95, out=55, turn=90, knee=160),    # knees wide and level, each foot on the other thigh
+})
 
 
 def _arms(q: Params) -> tuple[int, str, str, dict[str, Point], dict[str, int]]:
@@ -95,4 +103,23 @@ def with_pose(who: str, entry: Params, own: Params, d: Params) -> dict[str, Any]
         if k in keys and k not in own and k not in layer:   # either way, it replaces the cast entry's
             yields = out.get("hands") is not None or w in pocketed or w in holding
             out[k] = None if yields else keys[k]
+    return out
+
+
+def with_legs(who: str, entry: Params, own: Params, d: Params) -> dict[str, Any]:
+    """`d`, a figure's resolved keys, with its leg pose applied: the panel's `legs` (`own`), else its cast
+    entry's. As with `pose`, a `legA` or `legB` given beside it, in the same layer, wins, and so does the
+    panel's. `legs` itself is dropped."""
+    out = {k: v for k, v in d.items() if k != "legs"}
+    layer = own if "legs" in own else entry
+    name = layer.get("legs")
+    if name is None:
+        return out
+    if not isinstance(name, str) or name not in LEG_POSES:
+        raise ValueError(f"{who}: no legs {name!r}: use {', '.join(LEG_POSES)}")
+    if out.get("kind") in ("ai", "cephalopod"):
+        raise ValueError(f"{who}: legs is for a person; a {out['kind']} has no legs to pose")
+    for k in ("legA", "legB"):
+        if k not in own and k not in layer:
+            out[k] = dict(LEG_POSES[name])
     return out

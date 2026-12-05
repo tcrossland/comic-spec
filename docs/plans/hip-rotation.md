@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 3 in progress
+**Status:** Stage 4 in progress
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
@@ -55,14 +55,14 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
 - Accept: renders at the Stage 1 yaws with `seat` 0 and 1, skirt and trousers, on `ground`, cropped at 2x; no
   gap or doubled outline at the hip; tests for the ground rule
 
-## Stage 3 — leg poses and the chair   [in progress]
-- [ ] `legs: sit | floor | crouch | cross-legged | lotus` in `poses.py`, resolved in `spec._pose` beside
+## Stage 3 — leg poses and the chair   [done]
+- [x] `legs: sit | floor | crouch | cross-legged | lotus` in `poses.py`, resolved in `spec._pose` beside
   `pose`; keys given beside it win; refused on an AI or a cephalopod
-- [ ] `chair`: default seat lowered to a seated figure's hip height at s 1, and `facing: front`
+- [x] `chair`: default seat lowered to a seated figure's hip height at s 1, and `facing: front`
 - Accept: each pose at yaw 0, 45, 90, 180 on `ground`, `sit` on a front and a side chair, cropped at 2x; feet
   and seats on their lines within 2 px; `pose:` arms still apply over `legs:`
 
-## Stage 4 — docs and close   [pending]
+## Stage 4 — docs and close   [in progress]
 - [ ] `docs/spec-format.md`, CHANGELOG Unreleased, backlog item deleted
 - [ ] Ask before updating any existing strip
 
@@ -79,5 +79,11 @@ x·cos yaw + z·sin yaw, depth = z·cos yaw - x·sin yaw, screen y = y.
   the hips, runs round under to the thigh even at `seat` 0, and is drawn in the skirt's colour with a skirt,
   whose flare and a round seat are dropped. A shoe turns to point along the foot when the toes point up or
   down the page (legs out on the floor).
+- 2026-12-05 (Stage 3): values from renders: `crouch` out 15; `cross-legged` forward 80, out 45, turn 65,
+  knee 150; `lotus` forward 95, out 55, turn 90, knee 160 (knees wide and level, feet in the lap). Thighs
+  spread at least 20 and folded past 90 fill the lap between them, so no ground shows between the thighs.
+  The chair's default seat is 384 and back 294, so a `sit` figure at s 1 on ground 425 sits on it; a framed
+  print's figure takes `legs` too. Weakest view: `floor` facing the reader, where legs coming straight at the
+  reader read as short legs with round knees; a strip should turn the figure.
 
 ## Corrections

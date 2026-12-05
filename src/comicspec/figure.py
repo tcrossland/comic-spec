@@ -481,6 +481,7 @@ LEG_KEYS: frozendict[str, tuple[float, float]] = frozendict(forward=(-45, 140), 
 LEG_SEG = 46     # thigh and shin length
 KNEE_SHOWS = .4  # how far a thigh must be foreshortened before its knee is drawn round over the shin
 SHOE_TURNS = .7  # how much of a foot must show on the page before its shoe turns to point along it
+LAP_OUT = 20     # how far out both thighs swing, folded back, before the lap between them is filled
 SITS = 45        # how far forward a posed thigh comes before the figure sits on its seat
 SEAT_UNDER = 8   # how far below the hips a sitter's seat rests: the thigh's underside, outline included
 SAT = 3          # how far a sitter's seat stands out at the back with no `seat` of its own, in profile
@@ -537,9 +538,9 @@ def posed_leg(root: Point, root_depth: float, leg: Mapping[str, float | None], s
 
 
 def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str, float | None], side: int, w: float,
-                    lc: str) -> tuple[float, Markup]:
-    """A posed leg drawn from its hip `root` (thigh, shin and shoe) and how near its knee is. With a skirt the
-    thigh is the skirt's lap, in its colour, and the shin is bare."""
+                    lc: str) -> tuple[float, Markup, Point]:
+    """A posed leg drawn from its hip `root` (thigh, shin and shoe), how near its knee is, and where. With a
+    skirt the thigh is the skirt's lap, in its colour, and the shin is bare."""
     knee, ft, depth, (fx, fy) = posed_leg(root, root_depth, leg, side, p["yaw"])
     thigh, shin = f"M{f(root[0])} {f(root[1])} L{f(knee[0])} {f(knee[1])}", f"M{f(knee[0])} {f(knee[1])} L{f(ft[0])} {f(ft[1])}"
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
@@ -560,7 +561,17 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
                  fill=p["shoes"], stroke=lc, stroke_width=1.6)
     else:
         shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
-    return depth, drawn + shoe
+    return depth, drawn + shoe, knee
+
+
+def lap(p: Params, roots: Sequence[Point], knees: Sequence[Point]) -> Markup:
+    """The lap between two thighs spread out and folded back, as sitting cross-legged: the hips and knees
+    filled in the trousers' or skirt's colour, under the legs, so no ground shows between the thighs. Nothing
+    unless both legs are posed that way."""
+    if not all(isinstance(leg, Mapping) and (leg.get("out") or 0) >= LAP_OUT and (leg.get("knee") or 0) > 90
+               for leg in (p["legA"], p["legB"])):
+        return ""
+    return P(poly(hull([*roots, *knees])), fill=p["bottom"], stroke="none")
 
 
 def reach(sh: Point, target: Point, L1: float = 34, L2: float = 32, out: int = -1) -> tuple[float, float]:
@@ -879,10 +890,12 @@ def figure(**kw: Any) -> Markup:
                 legs.append(posed_leg_drawn(p, hp, near, ang, side, lw, lc))
             else:
                 l, ft = leg(hp, ang)
-                legs.append((near, (skirt_leg(hp, ft) if p["skirt"] else l) + shoe(ft)))
+                legs.append((near, (skirt_leg(hp, ft) if p["skirt"] else l) + shoe(ft), ft))
+        held_lap = lap(p, (hpA, hpB), [k for _, _, k in legs])
         legs.sort(key=lambda d: d[0])
-        farL = "".join(m for d, m in legs if d <= .5)
-        nearL = "".join(m for d, m in legs if d > .5)
+        farL = "".join(m for d, m, _ in legs if d <= .5)
+        nearL = "".join(m for d, m, _ in legs if d > .5)
+        nearL, farL = (held_lap + nearL, farL) if nearL else (nearL, held_lap + farL)
     else:
         lA, fA = leg(hpA, p["legA"]); lB, fB = leg(hpB, p["legB"])
         if p["skirt"]:
