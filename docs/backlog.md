@@ -42,7 +42,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Mobility and sensory aids: `aid:` for a wheelchair (after hip rotation), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
 
 #### Cast beyond people
-- [ ] Robots: `kind: robot` on the person's skeleton, so it poses and holds as a person does: metal shell, panel lines, a visor for a face; no known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn.
+- [ ] Robots and drones after any cast member: `robot: true` redraws a person or a cephalopod in metal on its own skeleton and shape, so a robot Ren or a robot octopus poses and holds as the original does (shell and panel lines, a visor or lit eyes, rivets at the joints); `drone: true` lifts one off the ground on rotors. No known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn, nor a machine copy of a character the strips already have.
 - [ ] AI or octopus: a cephalopod behind a device answering in chat balloons, and an AI's mark with `mark_shape: octopus` or `ghost` (a trailing wisp, no known game's ghost) — feat — value: M, effort: M — why now: an AI is only a mark and a cephalopod only a body, so neither can pass for the other.
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
@@ -59,6 +59,8 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Animation
 - [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (emanations' drift, cephalopod skin, `dissolve`, the traced reveal, maths transforms) — debt — value: M, effort: L — why now: five items each plan the same rule.
 - [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the helper above — feat — value: L, effort: M — why now: no figure changes colour within a panel.
+- [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the helper above — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
+- [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: S — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
 
 #### Lettering and text
 - [ ] Thought balloons: `kind: thought`, a cloud with a trail of bubbles — feat — value: M, effort: L — why now: nothing shows what a character thinks.
