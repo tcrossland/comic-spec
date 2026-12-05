@@ -4840,7 +4840,7 @@ def test_hands_still_shapes_the_hand_out_of_the_pocket():
 
 @pytest.mark.parametrize("key", ["hands", "handA", "handB"])
 def test_an_unknown_hand_shape_is_refused(key):
-    with pytest.raises(ValueError, match=rf"{key}: no 'claw'; use one of round, open, point, fist, hold, thumbs-up$"):
+    with pytest.raises(ValueError, match=rf"{key}: no 'claw'; use one of round, open, point, fist, hold, thumbs-up, frame$"):
         figure(**{key: "claw"})
 
 
@@ -4908,7 +4908,7 @@ def test_degrade_pulls_a_hand_back_to_the_round_one():
         centre = (0, 2) if shape == "thumbs-up" else (0, 0)   # a thumbs-up sits a little beyond the wrist
         assert all(math.hypot(x - centre[0], y - centre[1]) == pytest.approx(R_HAND, abs=.06) for x, y in pts)
         assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.5).count("<path") == 1   # the creases go first
-    for shape in ("fist", "hold", "point", "thumbs-up"):
+    for shape in ("fist", "hold", "point", "thumbs-up", "frame"):
         assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.4).count("<path") > 1      # and not before .5
 
 
@@ -6243,3 +6243,121 @@ def test_a_chair_seen_from_the_front_has_its_backrest_behind_the_seat_as_wide():
     assert float(back.get("y")) == 290 and float(back.get("y")) + float(back.get("height")) > 380
     assert "L" not in "".join(e.get("d", "") for e in ET.fromstring(f"<svg>{chair(facing='front')}</svg>").iter("path")
                               if e.get("stroke") == "#8A8F98")   # no post seen
+
+
+# ---------------- held tools: a pencil, a brush, a ruler and a blank balloon ----------------
+from comicspec import held as held_mod  # noqa: E402
+from comicspec.held import BALLOON, BRISTLES, ERASER, GRAPHITE, HANDLE, PENCIL  # noqa: E402
+from comicspec.held import RULER as RULER_FILL  # noqa: E402
+
+
+def _filled(svg, fill):
+    """Every point of the paths filled `fill`."""
+    return [q for e in ET.fromstring(f"<svg>{svg}</svg>").iter("path") if e.get("fill") == fill
+            for q in _points(f'<path d="{e.get("d")}"/>')]
+
+
+@pytest.mark.parametrize("obj, colour", [("pencil", PENCIL), ("brush", HANDLE), ("ruler", RULER_FILL), ("balloon", BALLOON)])
+@pytest.mark.parametrize("yaw", [-60, 0, 60, 180])
+@pytest.mark.parametrize("turn", [0, -45, 90])
+def test_each_tool_draws_in_any_facing_at_any_turn(obj, colour, yaw, turn):
+    svg = figure(yaw=yaw, armA=(40, 60), hold=[obj, "A", turn])
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert colour in svg and colour not in figure(yaw=yaw, armA=(40, 60))
+
+
+@pytest.mark.parametrize("obj, tip", [("pencil", GRAPHITE), ("brush", BRISTLES)])
+@pytest.mark.parametrize("d", [1, -1])
+def test_a_pencil_or_a_brush_points_down_the_way_the_figure_faces(obj, tip, d):
+    pts = _filled(getattr(held_mod, obj)(100, 100, d, INK, None), tip)
+    x, y = sum(q[0] for q in pts)/len(pts), sum(q[1] for q in pts)/len(pts)
+    assert (x - 100)*d > 6 and y > 108
+
+
+@pytest.mark.parametrize("obj, end", [("pencil", ERASER), ("brush", HANDLE)])
+@pytest.mark.parametrize("d", [1, -1])
+def test_a_tool_shows_above_the_back_of_the_fist_and_not_inside_it(obj, end, d):
+    svg = getattr(held_mod, obj)(100, 100, d, INK, None)
+    top = min(_filled(svg, end), key=lambda q: q[1])
+    assert top[1] < 90 and (top[0] - 100)*d < 0
+    assert min(math.hypot(x - 100, y - 100) for x, y in _points(svg)) >= R_HAND   # the fist hides the middle
+
+
+@pytest.mark.parametrize("d", [1, -1])
+def test_a_ruler_reaches_level_the_way_the_figure_faces(d):
+    rect = next(ET.fromstring(f"<svg>{held_mod.ruler(100, 100, d, INK, None)}</svg>").iter("rect"))
+    x0, w = float(rect.get("x")), float(rect.get("width"))
+    assert x0 + w/2 == pytest.approx(100 + 30*d) and w > 60 and float(rect.get("height")) < 12
+
+
+@pytest.mark.parametrize("d", [1, -1])
+def test_a_held_balloon_hangs_from_its_tail_above_the_hand(d):
+    root = ET.fromstring(f"<svg>{held_mod.balloon(100, 100, d, INK, None)}</svg>")
+    ell = next(root.iter("ellipse"))
+    assert float(ell.get("cy")) + float(ell.get("ry")) < 85 and (float(ell.get("cx")) - 100)*d > 0
+    tail = _points(f'<path d="{next(root.iter("path")).get("d")}"/>')
+    assert max(tail, key=lambda q: q[1]) == (100, 97)   # the tail's point is in the hand
+
+
+def test_the_lint_reads_no_held_balloon():
+    # ana's hand raised straight up puts the held balloon's top above the panel's top edge, scene y 50, where a
+    # balloon the lint read would cross the border; with a real balloon of hers in the panel the lint finds the
+    # same as with her hand empty, and with none it finds nothing
+    pose = {"who": "ana", "y": 230, "armB": [180, 0]}
+    ell = next(e for e in ET.fromstring(f"<svg>{figure(x=310, y=230, armB=(180, 0), hold=('balloon', 'B'))}</svg>").iter("ellipse")
+               if e.get("fill") == BALLOON)
+    assert float(ell.get("cy")) - float(ell.get("ry")) < 50
+    said = [{"text": "Hola.", "at": [.5, .3], "width": 100, "speaker": "ana"}]
+    empty = lint(_lint_spec(said, [pose]))
+    assert lint(_lint_spec(said, [{**pose, "hold": ["balloon", "B"]}])) == empty
+    assert lint(_lint_spec([], [{**pose, "hold": ["balloon", "B"]}])) == []
+
+
+def test_both_hands_hold_a_balloon_between_them():
+    pose = dict(yaw=0, armA=(30, 0), armB=(-30, 0))   # symmetric, so the hands' midpoint is x = 0
+    ell = next(e for e in ET.fromstring(f"<svg>{figure(**pose, hold=('balloon', 'both'))}</svg>").iter("ellipse")
+               if e.get("fill") == BALLOON)
+    assert float(ell.get("cx")) == pytest.approx(8)   # the midpoint, shifted the way the figure faces
+
+
+def test_a_ruler_is_marked_every_few_units_and_longer_every_fifth():
+    ticks = re.findall(r"v([\d.]+)", next(e.get("d") for e in ET.fromstring(
+        f"<svg>{held_mod.ruler(100, 100, 1, INK, None)}</svg>").iter("path")))
+    assert len(ticks) == 15 and [float(v) > 3 for v in ticks] == [i % 5 == 0 for i in range(15)]
+
+
+@pytest.mark.parametrize("deg", [45, 90, -90])
+def test_a_turned_balloon_keeps_its_tail_in_the_hand(deg):
+    svg = held_mod.turned("balloon", 100, 100, deg, 1, INK, None)
+    rot = re.search(r'rotate\((-?[\d.]+) 100(?:\.0)? 100(?:\.0)?\)', svg)
+    assert rot and float(rot.group(1)) == deg   # turned about the hand, where the tail's point is
+
+
+def test_a_cephalopod_holds_a_pencil_in_each_of_eight_arms():
+    svg = cephalopod(hold=[["pencil", n] for n in range(1, 9)])
+    assert svg.count(f'fill="{GRAPHITE}"') == 8
+
+
+# ---------------- the frame hand: half a viewfinder ----------------
+
+def test_a_frame_hand_is_seen_palm_out_so_its_thumb_crosses_over():
+    # hanging straight down, an open hand's thumb is to the reader's right for thumb side 1; a frame's is to the left
+    pts = _points(hand("frame", (0, 0), 0, 1, "#fff", INK))
+    assert min(x for x, _ in pts) < -11 and max(x for x, _ in pts) < 6
+    assert max(x for x, _ in _points(hand("open", (0, 0), 0, 1, "#fff", INK))) > 9
+
+
+@pytest.mark.parametrize("fore", [0, 90, 180, -90])
+def test_a_frame_hands_index_runs_along_the_forearm(fore):
+    a = math.radians(fore)
+    pts = _points(hand("frame", (0, 0), fore, 1, "#fff", INK))
+    assert max(x*math.sin(a) + y*math.cos(a) for x, y in pts) > 15
+
+
+def test_two_frame_hands_make_the_corners_of_a_viewfinder():
+    # facing the reader, as `thumb_side` gives it: the left hand (thumb side 1) at the bottom left, forearm and index
+    # up, thumb out to the right; the right hand (-1) at the top right, forearm and index pointing left, thumb down
+    low = _points(hand("frame", (0, 0), 180, 1, "#fff", INK))
+    assert min(y for _, y in low) < -15 and max(x for x, _ in low) > 11
+    high = _points(hand("frame", (0, 0), -90, -1, "#fff", INK))
+    assert min(x for x, _ in high) < -15 and max(y for _, y in high) > 11

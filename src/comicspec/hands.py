@@ -5,7 +5,7 @@ import math
 
 from .geometry import E, P, Markup, Point, f
 
-HAND_SHAPES = ("round", "open", "point", "fist", "hold", "thumbs-up")
+HAND_SHAPES = ("round", "open", "point", "fist", "hold", "thumbs-up", "frame")
 HAND_KEYS = ("hands", "handA", "handB")
 R_HAND = 5.5   # the round hand's radius, which a degraded shape drifts back towards
 
@@ -32,12 +32,18 @@ _OUTLINES: dict[str, Drawn] = {
     "point": [("M", [(1, -5.4)]), ("Q", [(6.8, -5.4), (7, -2)]), ("L", [(7, -.6)]), ("L", [(14, -.6)]),
               ("Q", [(16.2, -.6), (16.2, 1.5)]), ("Q", [(16.2, 3.6), (14, 3.6)]), ("L", [(6.4, 3.8)]),
               ("Q", [(5.4, 5.4), (1.6, 5.4)]), *_BACK],
+    # half a viewfinder: the index finger out along the forearm and the thumb out at a right angle to it
+    "frame": [("M", [(1, -5.4)]), ("Q", [(6.8, -5.4), (7, -2)]), ("L", [(7, -.6)]), ("L", [(14, -.6)]),
+              ("Q", [(16.2, -.6), (16.2, 1.5)]), ("Q", [(16.2, 3.6), (14, 3.6)]), ("L", [(6.4, 3.8)]),
+              ("L", [(5.6, 4.6)]), ("L", [(5.6, 11.4)]), ("Q", [(5.6, 13.4), (3.6, 13.4)]),
+              ("Q", [(1.6, 13.4), (1.6, 11.4)]), ("L", [(1.6, 5.4)]), *_BACK],
 }
 OUTLINES: frozendict[str, Path] = frozendict({k: _path(v) for k, v in _OUTLINES.items()})
 _DETAIL: dict[str, list[Drawn]] = {
     "fist": [[("M", [(7.4, -2.6)]), ("L", [(4.8, -2.6)])], [("M", [(7.4, -.2)]), ("L", [(4.8, -.2)])], _THUMB],
     "hold": [_THUMB],
     "point": [[("M", [(7, -3)]), ("L", [(4.6, -3)])]],
+    "frame": [[("M", [(7, -3)]), ("L", [(4.6, -3)])]],
 }
 DETAIL: frozendict[str, tuple[Path, ...]] = frozendict({k: tuple(_path(d) for d in v) for k, v in _DETAIL.items()})
 # A thumbs-up keeps its own frame, whatever the forearm's angle: x towards the knuckles, y down the page, so the
@@ -88,6 +94,8 @@ def hand(shape: str, at: Point, fore: float, thumb: int, skin: str, lc: str, dg:
         return E("circle", cx=f(x), cy=f(y), r=R_HAND, fill=skin, stroke=lc, stroke_width=1.6)
     if shape == "thumbs-up":
         return _thumbs_up(at, fore, skin, lc, dg, face)
+    if shape == "frame":   # seen palm out, as a viewfinder made of the hands is, so the thumb is on the other side
+        thumb = -thumb
     r = math.radians(fore)
     u, n = (math.sin(r), math.cos(r)), (math.cos(r)*thumb, -math.sin(r)*thumb)
     def to(q: Point) -> Point:
