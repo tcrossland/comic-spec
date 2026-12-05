@@ -33,7 +33,8 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [tool.ruff]
-target-version = "py315"
+# stated, not left to .gitignore, which ruff reads only inside a git repository
+extend-exclude = ["private", "out"]
 
 [tool.ruff.lint]
 # pyflakes (unused imports and names, undefined names) and syntax errors; listed rather than ruff's defaults,
