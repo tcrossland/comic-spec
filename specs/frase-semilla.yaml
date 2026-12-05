@@ -28,7 +28,7 @@ cast:
 
 panels:
   # 1. Monday night: Tom at his desk asks Claudia, on his laptop, to keep something safe
-  - camera: [290, 238, 1.25]
+  - camera: [302, 238, 1.25]
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: tom, armA: [40, 50], eyes: open, mouth: open}
