@@ -2937,7 +2937,7 @@ def test_the_hourglass_seat_folds_level_into_the_thigh(yaw):
 
 FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephalopod", "CEPH_DEF"),
           ("cephalopod", "MANTLE_BOX"), ("figure", "DEF"), ("figure", "SHAPES"), ("figure", "DRAWN"),
-          ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
+          ("hands", "OUTLINES"), ("hands", "DETAIL"), ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
           ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
           ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
           ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES"), ("layout", "CORNER_X"),

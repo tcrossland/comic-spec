@@ -10,14 +10,20 @@ HAND_KEYS = ("hands", "handA", "handB")
 R_HAND = 5.5   # the round hand's radius, which a degraded shape drifts back towards
 
 # Each shape in the hand's own frame: `a` runs from the wrist along the forearm to the fingertips, `b` across the
-# hand towards the thumb. A path is a list of (command, points); `DETAIL` lines (creases, a curled thumb) drop out at `CREASES_UNTIL`.
-type Path = list[tuple[str, list[Point]]]
+# hand towards the thumb. A path is a sequence of (command, points); `DETAIL` lines (creases, a curled thumb) drop out at `CREASES_UNTIL`.
+type Path = tuple[tuple[str, tuple[Point, ...]], ...]
+type Drawn = list[tuple[str, list[Point]]]   # a path as written below, frozen with `_path`
 
-_BACK = [("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.4), (1, -5.4)])]   # the round back of the palm
-_FIST: Path = [("M", [(1, -5.4)]), ("Q", [(7.4, -5.4), (7.4, -1)]), ("L", [(7.4, 1.4)]), ("Q", [(7.4, 5.4), (2, 5.4)]),
+
+def _path(drawn: Drawn) -> Path:
+    return tuple((c, tuple(pts)) for c, pts in drawn)
+
+
+_BACK: Drawn = [("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.4), (1, -5.4)])]   # the round back of the palm
+_FIST: Drawn = [("M", [(1, -5.4)]), ("Q", [(7.4, -5.4), (7.4, -1)]), ("L", [(7.4, 1.4)]), ("Q", [(7.4, 5.4), (2, 5.4)]),
                *_BACK]
-_THUMB = [("M", [(.4, 5.2)]), ("Q", [(5.6, 5), (5.8, 1.4)])]   # curled across the fingers
-OUTLINES: dict[str, Path] = {
+_THUMB: Drawn = [("M", [(.4, 5.2)]), ("Q", [(5.6, 5), (5.8, 1.4)])]   # curled across the fingers
+_OUTLINES: dict[str, Drawn] = {
     "open": [("M", [(1, -5.2)]), ("L", [(6, -5.2)]), ("Q", [(11.8, -5.2), (11.8, -.6)]), ("Q", [(11.8, 4), (6, 4.2)]),
              ("L", [(5.2, 4.2)]), ("Q", [(8.6, 8.8), (4.6, 9.6)]), ("Q", [(1.8, 10), (.4, 5.4)]),
              ("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.2), (1, -5.2)])],
@@ -27,18 +33,21 @@ OUTLINES: dict[str, Path] = {
               ("Q", [(16.2, -.6), (16.2, 1.5)]), ("Q", [(16.2, 3.6), (14, 3.6)]), ("L", [(6.4, 3.8)]),
               ("Q", [(5.4, 5.4), (1.6, 5.4)]), *_BACK],
 }
-DETAIL: dict[str, list[Path]] = {
+OUTLINES: frozendict[str, Path] = frozendict({k: _path(v) for k, v in _OUTLINES.items()})
+_DETAIL: dict[str, list[Drawn]] = {
     "fist": [[("M", [(7.4, -2.6)]), ("L", [(4.8, -2.6)])], [("M", [(7.4, -.2)]), ("L", [(4.8, -.2)])], _THUMB],
     "hold": [_THUMB],
     "point": [[("M", [(7, -3)]), ("L", [(4.6, -3)])]],
 }
+DETAIL: frozendict[str, tuple[Path, ...]] = frozendict({k: tuple(_path(d) for d in v) for k, v in _DETAIL.items()})
 # A thumbs-up keeps its own frame, whatever the forearm's angle: x towards the knuckles, y down the page, so the
 # thumb stands straight up from the fist
-THUMBS_UP: Path = [("M", [(-5.6, -3.6)]), ("L", [(-5.6, -11.4)]), ("Q", [(-5.6, -14), (-2.9, -14)]),
+THUMBS_UP: Path = _path([("M", [(-5.6, -3.6)]), ("L", [(-5.6, -11.4)]), ("Q", [(-5.6, -14), (-2.9, -14)]),
                    ("Q", [(-.2, -14), (-.2, -11.4)]), ("L", [(-.2, -5)]), ("L", [(3.8, -5)]),
                    ("Q", [(6.4, -5), (6.4, -1.8)]), ("L", [(6.4, 3)]), ("Q", [(6.4, 6), (3, 6)]),
-                   ("L", [(-2.6, 6)]), ("Q", [(-5.6, 6), (-5.6, 3)])]
-THUMBS_UP_DETAIL: list[Path] = [[("M", [(6.4, -1.4)]), ("L", [(2.2, -1.4)])], [("M", [(6.4, 1.8)]), ("L", [(2.2, 1.8)])]]
+                   ("L", [(-2.6, 6)]), ("Q", [(-5.6, 6), (-5.6, 3)])])
+THUMBS_UP_DETAIL: tuple[Path, ...] = (_path([("M", [(6.4, -1.4)]), ("L", [(2.2, -1.4)])]),
+                                     _path([("M", [(6.4, 1.8)]), ("L", [(2.2, 1.8)])]))
 CREASES_UNTIL = .5   # the degrade at which DETAIL lines drop out
 
 
@@ -86,7 +95,7 @@ def hand(shape: str, at: Point, fore: float, thumb: int, skin: str, lc: str, dg:
         return x + a*u[0] + b*n[0], y + a*u[1] + b*n[1]
     out = P(_d(OUTLINES[shape], to, True), fill=skin, stroke=lc, sw=1.6)
     if dg < CREASES_UNTIL:
-        out += "".join(P(_d(line, to, False), stroke=lc, sw=1.2) for line in DETAIL.get(shape, []))
+        out += "".join(P(_d(line, to, False), stroke=lc, sw=1.2) for line in DETAIL.get(shape, ()))
     return out
 
 
