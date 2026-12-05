@@ -81,7 +81,7 @@ panels:
     figures:
       - {who: octavia, x: 250, ground: 425, s: .75, yaw: 170, eyes: wide, mouth: o}
       - {who: decimo, x: 360, ground: 425, s: .7, yaw: -165}
-      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [mug, B], eyes: narrow, mouth: flat}
+      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [coffee, B], eyes: narrow, mouth: flat}
     balloons:
       - {text: "AQUÍ SOLO GUARDÁBAMOS LA FRASE SEMILLA.", at: [0.55, 0.16], width: 170, speaker: nuria}
 
@@ -93,7 +93,7 @@ panels:
     figures:
       - {who: octavia, x: 260, ground: 425, s: .8, yaw: 20, eyes: closed, mouth: frown, blush: true}
       - {who: decimo, x: 370, ground: 425, s: .7, yaw: -30, eyes: narrow, mouth: flat}
-      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [mug, B], eyes: narrow, mouth: flat}
+      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [coffee, B], eyes: narrow, mouth: flat}
     over:
       - {type: sfx, text: FSSSH, x: 175, y: 300, size: 34, rot: -10, fill: "#4A2659"}
     balloons:
