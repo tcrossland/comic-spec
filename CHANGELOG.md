@@ -23,6 +23,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scroll: true` on a screen close-up: a chat too long for the screen stacks up from the bottom, its earliest lines running off the top.
 - A `chair` prop: an office chair seen side on, its backrest showing above a desk.
 - Autorretrato con gafas, a twelfth example strip.
+- Al revés / Role Reversal, a thirteenth example strip.
 
 ### Changed
 

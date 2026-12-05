@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 6 of 6
+**Status:** in progress — Stage 6 of 6, review before merge
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
@@ -52,10 +52,10 @@ answering side, head pitch, and a `chair` prop.
 - [x] An office chair, side or three-quarter, its back showing above a desk
 - Acceptance: rendered behind a desk with a lowered figure and looked at.
 
-## Stage 6 — the strip   [current]
-- [ ] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 41`, panel 3 Tom pitched
+## Stage 6 — the strip   [done]
+- [x] `specs/al-reves.yaml`: four panels as roadmap item 3, panel 2 scrolled at `meter: 41`, panel 3 Tom pitched
   down, panel 4 `who: tom` with the 429 banner at `meter: 100`
-- [ ] Title, subtitle, alt, reference comments; examples; README; roadmap item removed; backlog items deleted
+- [x] Title, subtitle, alt, reference comments; examples; README; roadmap item removed; backlog items deleted
 - Acceptance: each panel cropped at 2x and checked against the Definition of Done's visual list.
 
 ## Deviations
@@ -76,6 +76,10 @@ answering side, head pitch, and a `chair` prop.
   the planned `y`, `h` and `yaw`: it stands on the floor, and a three-quarter view would need the hip rotation
   this plan leaves out. A 10**400 probe found `collage._number` overflowing in `math.isfinite`; it now checks the
   range alone, which refuses nan and inf too.
+- 2026-12-05, Stage 6 — Panel 2's meter reads 87, as the roadmap's script has it, not 41: amber before panel 4's
+  red 100. Its chat opens with Tom's request and Claudia's reply scrolled off the top. Panel 4's question from
+  Claudia is "Should the invoices round up or down?", so Tom's answer misses it. The page's `lang` is `en`, the
+  strip's only language, with the subtitle and alt text in English.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.

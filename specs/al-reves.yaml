@@ -1,0 +1,80 @@
+# Al revés / Role Reversal. Late at night Tom asks Claudia to refactor a billing module, and she turns the session
+# round: question after question, each answered in a word, while his usage meter fills. She makes no mistake for the
+# reader to catch; her politeness is what costs him. At the limit he answers her the way a chat assistant would.
+# References:
+# - 429 is HTTP's Too Many Requests, the status a rate-limited API returns, here as the banner across Tom's screen.
+# - "You're absolutely right!" is the chat assistant's stock opener, said whatever was asked; "Is there anything
+#   else I can help you with?" its stock close.
+# - Tabs or spaces is the trade's oldest bikeshed: a question anyone can answer and nobody needed asked.
+# - "Great question" is the assistant's reflex praise, given here to an answer.
+# Tom speaks English, and Claudia answers in English.
+title: Al revés / Role Reversal
+subtitle: A few questions first
+lang: en
+alt: "Late at night, at his desk in his bedroom, Tom asks Claudia, an AI on his laptop, to refactor the billing module, and she answers: happy to, a few questions first. On the laptop her questions fill the chat, tabs or spaces, which of three plans, shall I run the tests, are you sure, and Tom answers each in a word while a usage meter in the window's title bar climbs to 87 per cent. Tom slumps over the desk as Claudia says: great question, let me ask you a few more. In the last panel the window is titled Tom, the meter reads 100 per cent and a red banner says 429: usage limit reached, resets at 03:00. Claudia asks whether the invoices should round up or down, and Tom, beside his own small head, answers like a chat assistant: you're absolutely right! Is there anything else I can help you with?"
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: 0.58}, {w: 0.42}]
+    - h: 300
+      panels: [{w: 0.38}, {w: 0.62}]
+
+cast:
+  tom: {from: tom, x: 238, y: 358, yaw: 55, hyaw: 45}
+  claudia: {from: claudia, device: laptop, x: 360, y: 318, s: .8}
+
+panels:
+  # 1. Late at night Tom, on his office chair behind the desk, asks Claudia to refactor the billing module
+  - camera: [300, 255, 1.5]
+    background: {type: bedroom, night: true, bed_x: 600, bed_w: 200}
+    under:
+      - {type: chair, x: 226, seat: 352, back: 236}
+    figures:
+      - {who: tom, armA: [55, 45], armB: [48, 40], hands: fist, eyes: open, mouth: open}
+      - {who: claudia, state: idle}
+    over:
+      - {type: desk, x1: 150, x2: 450}
+    captions:
+      - {text: "23:40.", at: top-left, width: 70}
+    balloons:
+      - {text: "Claudia, refactor the billing module for me.", at: [0.3, 0.17], width: 170, speaker: tom}
+      - {text: "Happy to. A few questions first.", at: [0.74, 0.15], width: 150, speaker: claudia}
+
+  # 2. His laptop: her questions scroll the chat, his one-word answers stack on the right, the meter at 87%
+  - screen: {device: laptop, who: claudia, window: {title: Claudia}, meter: 87, scroll: true}
+    balloons:
+      - {text: "Refactor the billing module, please.", kind: chat, size: 15}
+      - {text: "Happy to. A few questions first.", speaker: claudia, size: 15}
+      - {text: "Tabs or spaces?", speaker: claudia, size: 15}
+      - {text: "Spaces.", kind: chat, size: 15}
+      - {text: "Which of these three plans?", speaker: claudia, size: 15}
+      - {text: "B.", kind: chat, size: 15}
+      - {text: "Shall I run the tests?", speaker: claudia, size: 15}
+      - {text: "Yes.", kind: chat, size: 15}
+      - {text: "Are you sure?", speaker: claudia, size: 15}
+      - {text: "Yes.", kind: chat, size: 15}
+
+  # 3. Tom slumps towards the screen; Claudia, calm as ever, has more
+  - camera: [282, 262, 1.6]
+    background: {type: bedroom, night: true, bed_x: 600, bed_w: 200}
+    under:
+      - {type: chair, x: 226, seat: 352, back: 236}
+    figures:
+      - {who: tom, hyaw: 35, pitch: 30, lean: 8, armA: [12, 0], armB: [-4, 0], eyes: half, mouth: flat, brows: worried}
+      - {who: claudia, state: idle}
+    over:
+      - {type: desk, x1: 150, x2: 450}
+    balloons:
+      - {text: "Great question. Let me ask you a few more.", at: [0.71, 0.23], width: 190, speaker: claudia}
+
+  # 4. The roles turned: the window is his, the limit is reached, and he answers like an assistant
+  - screen: {device: laptop, who: tom, window: {title: Tom}, meter: 100,
+             banner: "429: usage limit reached. Resets at 03:00."}
+    balloons:
+      - {text: "Should the invoices round up or down?", speaker: claudia, kind: chat, size: 19}
+      - {text: "You're absolutely right! Is there anything else I can help you with?", speaker: tom, kind: chat, width: .6, size: 19}
