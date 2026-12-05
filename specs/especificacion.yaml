@@ -39,11 +39,11 @@ panels:
     captions:
       - {text: "23:14.", at: top-left, width: 90}
     balloons:
-      - {text: "I WANT TO DRAW COMICS. AS DATA.", at: [0.52, 0.13], width: 150, speaker: tom}
+      - {text: "I WANT TO DRAW COMICS. AS DATA.", at: [0.52, 0.17], width: 150, speaker: tom}
       - {text: "Lovely idea. Start with one key and build up.", at: [0.72, 0.27], width: 170, speaker: claudia, kind: chat}
 
   # 2. 01:47: he specifies the matcha's angle to the degree, and Claudia's calm answer is wrong as it spills
-  - camera: [318, 232, 1.3]
+  - camera: [298, 232, 1.3]
     background: {type: bedroom, night: true, bed_x: 570, bed_w: 200}
     figures:
       - {who: claudia, x: 360, state: answering}
