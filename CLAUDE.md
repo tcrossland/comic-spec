@@ -32,6 +32,8 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/market.py`: the `market` background and a market stall's props, registered in `scenes.py`.
+- `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
+- `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
@@ -40,7 +42,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
-- `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
+- `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
 - `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
 
 ## Conventions (read before editing poses or specs)

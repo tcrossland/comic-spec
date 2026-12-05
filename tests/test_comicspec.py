@@ -746,7 +746,8 @@ def _lit(svg, opacity):
 
 @pytest.mark.parametrize("c", list("0123456789-AbCdEFHJLPU "))
 def test_turno_lights_each_characters_segments_and_shows_the_rest_faint(c):
-    from comicspec.market import SEGMENTS, turno
+    from comicspec.market import turno
+    from comicspec.segments import SEGMENTS
     svg = turno(number=c)
     assert len(_lit(svg, "1")) == len(SEGMENTS[c]) and len(_lit(svg, ".14")) == 7 - len(SEGMENTS[c])
 
@@ -771,11 +772,158 @@ def test_turno_centres_its_digits_on_x():
     assert (min(xs) + max(xs))/2 == pytest.approx(300, abs=.5)
 
 
+def test_an_s_lights_the_bars_a_5_does():
+    from comicspec.segments import digits
+    assert digits("S", 0, 0, "#000", "x") == digits("5", 0, 0, "#000", "x")
+
+
+def test_digits_name_where_they_are_refused():
+    from comicspec.segments import digits
+    with pytest.raises(ValueError, match=r"^watch: time can't show 'X' in seven segments"):
+        digits("1X", 0, 0, "#000", "watch: time")
+
+
+@pytest.mark.parametrize("text, w, gap", [("8", 14, 6), ("88", 14, 6), ("1234", 30, 4)])
+def test_digits_are_laid_out_as_wide_as_width_says(text, w, gap):
+    from comicspec.segments import digits, width
+    svg = digits(text, 200, 0, "#000", "x", w=w, h=50, slant=0, gap=gap)
+    xs = [float(v) for v in re.findall(r"[ML](-?[\d.]+) ", svg)]
+    assert max(xs) - min(xs) == pytest.approx(width(text, w, gap) + 3.6, abs=.2)   # the bars stand out t/2 each side
+    assert (min(xs) + max(xs))/2 == pytest.approx(200, abs=.2)
+
+
+def test_turno_is_lettered_as_a_digital_watch():
+    from comicspec.market import turno
+    assert "font-family=\"&#x27;Encode Sans Expanded&#x27;, Bangers, cursive\"" in turno()
+
+
+@pytest.mark.parametrize("where, wanted", [
+    ({"over": [{"type": "turno"}]}, True), ({"under": [{"type": "turno"}]}, True),
+    ({"over": [{"type": "watch"}]}, True), ({"inset": {"over": [{"type": "watch"}]}}, True),
+    ({"background": "market", "over": [{"type": "ticket"}]}, False), ({}, False)])
+def test_a_page_loads_the_watch_lettering_only_when_a_prop_uses_it(where, wanted):
+    from comicspec.spec import fonts_css
+    spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "panels": [{"camera": [310, 230, 1], **where}]}
+    assert ("Encode+Sans+Expanded" in fonts_css(spec)) == wanted
+
+
+def _watch_bars(svg, opacity=None):
+    """The seven-segment bars a watch draws in its digits' colour, #123456, at `opacity` or any."""
+    op = re.escape(opacity) if opacity else '[^"]+'
+    return re.findall(rf'<path d="[^"]+" fill="#123456" stroke="none"[^>]* opacity="{op}"', svg)
+
+
+@pytest.mark.parametrize("time, lit", [("10:58", 2 + 6 + 5 + 7), ("3:45", 5 + 4 + 5), ("0:00", 6*3), ("23:59", 5 + 5 + 5 + 6)])
+def test_a_watch_shows_its_time_in_seven_segments(time, lit):
+    from comicspec.watch import watch
+    svg = watch(time=time, digits="#123456")
+    assert len(_watch_bars(svg, "1")) == lit and len(_watch_bars(svg)) == 4*7   # an hour under 10 shows a blank
+    ET.fromstring(f"<svg>{svg}</svg>")
+
+
+@pytest.mark.parametrize("kw, extra", [({"seconds": 50}, 2), ({"day": "SA"}, 2), ({"date": 30}, 2),
+                                       ({"seconds": 0, "day": "SU", "date": 1}, 6)])
+def test_a_watch_shows_seconds_day_and_date_only_when_given(kw, extra):
+    from comicspec.watch import watch
+    assert len(_watch_bars(watch(digits="#123456", **kw))) == (4 + extra)*7
+
+
+def test_a_watch_marks_pm_and_letters_its_label_and_legends_on_request():
+    from comicspec.watch import watch
+    plain = watch(legends=False)
+    assert ">PM<" not in plain and ">LIGHT<" not in plain and "<text" not in plain
+    svg = watch(pm=True, label="A<B")
+    assert ">PM<" in svg and ">LIGHT<" in svg and ">MODE<" in svg and ">A&lt;B<" in svg
+    assert "Encode Sans Expanded" in svg
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"time": "24:00"}, "time must be H:MM"), ({"time": "3:7"}, "time must be H:MM"), ({"time": "noon"}, "time must be H:MM"),
+    ({"seconds": 60}, "seconds must be a whole number from 0 to 59"), ({"seconds": True}, "seconds must be"),
+    ({"seconds": 1.5}, "seconds must be"), ({"date": 0}, "date must be a whole number from 1 to 31"),
+    ({"date": 32}, "date must be"), ({"day": "SAT"}, "day must be at most two characters"),
+    ({"day": "Mo"}, "day can't show 'Mo' in seven segments"), ({"w": 0}, "w must be a number above 0"),
+    ({"w": math.inf}, "w must be a number above 0"), ({"w": math.nan}, "w must be a number above 0"),
+    ({"w": "3"}, "w must be a number above 0"), ({"w": True}, "w must be a number above 0"),
+    ({"time": 225}, 'time must be H:MM or HH:MM, from 0:00 to 23:59, not 225; quote it in YAML, as time: "3:45"')])
+def test_a_watch_refuses_what_it_cant_show(kw, msg):
+    from comicspec.watch import watch
+    with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
+        watch(**kw)
+
+
+@pytest.mark.parametrize("face", ["digital", "roman"])
+def test_a_watch_letters_a_label_that_isnt_text_as_text(face):
+    from comicspec.watch import watch
+    assert ">5<" in watch(face=face, label=5)
+
+
+def test_a_watch_hints_at_quoting_only_a_time_yaml_read_as_a_number():
+    from comicspec.watch import watch
+    with pytest.raises(ValueError) as e:
+        watch(time="3:7")
+    assert "quote" not in str(e.value)
+
+
+def _numerals(svg):
+    return re.findall(r'text-anchor="middle"[^>]*>([^<]+)</text>', svg)
+
+
+@pytest.mark.parametrize("face, names, font", [
+    ("roman", ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"], "Fraunces"),
+    ("arabic", ["12"] + [str(n) for n in range(1, 12)], "Encode Sans Expanded")])
+def test_an_analogue_watch_numbers_its_dial_by_its_face(face, names, font):
+    from comicspec.watch import watch
+    svg = watch(face=face)
+    assert _numerals(svg) == names and font in svg and "#123456" not in svg
+    ET.fromstring(f"<svg>{svg}</svg>")
+
+
+def _hand_tips(svg, x=310, y=230):
+    """Where each sword hand points, as screen degrees clockwise from twelve, read from its tip (the third point)."""
+    tips = re.findall(r'<path d="M[^ ]+ [^ ]+ L[^ ]+ [^ ]+ L([-\d.]+) ([-\d.]+) L[^"]+Z" fill="#', svg)
+    return [math.degrees(math.atan2(float(tx) - x, y - float(ty))) % 360 for tx, ty in tips]
+
+
+@pytest.mark.parametrize("time, seconds, hour, minute", [
+    ("3:00", None, 90, 0), ("12:30", None, 15, 180), ("21:45", None, 292.5, 270), ("6:00", 30, 180.25, 3)])
+def test_an_analogue_watch_points_its_hands_at_the_time(time, seconds, hour, minute):
+    from comicspec.watch import watch
+    assert _hand_tips(watch(face="arabic", time=time, seconds=seconds)) == pytest.approx([hour, minute], abs=.5)
+
+
+def test_an_analogue_watch_draws_a_seconds_hand_only_when_given_seconds():
+    from comicspec.watch import watch, SECONDS_HAND
+    assert f'stroke="{SECONDS_HAND}"' not in watch(face="roman")
+    assert all(f'stroke="{SECONDS_HAND}"' in watch(face="roman", seconds=s) for s in (0, 15))
+
+
+def test_an_analogue_watch_takes_its_own_colours_and_letters_its_label():
+    from comicspec.watch import watch
+    svg = watch(face="roman", case="#111111", strap="#222222", dial="#333333", label="A<B")
+    assert all(f'fill="{c}"' in svg for c in ("#111111", "#222222", "#333333")) and ">A&lt;B<" in svg
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"face": "sundial"}, "face must be digital, roman or arabic"),
+    ({"face": "roman", "day": "SA"}, "day is for a digital face only, not a roman one"),
+    ({"face": "arabic", "pm": False}, "pm is for a digital face only"),
+    ({"face": "arabic", "legends": True}, "legends is for a digital face only"),
+    ({"face": "roman", "lcd": "#fff"}, "lcd is for a digital face only"),
+    ({"face": "roman", "seconds": 60}, "seconds must be a whole number from 0 to 59"),
+    ({"face": "roman", "time": "25:00"}, "time must be H:MM"),
+    ({"dial": "#fff"}, "dial is for a roman or arabic face only")])
+def test_a_watch_keeps_each_faces_keys_to_it(kw, msg):
+    from comicspec.watch import watch
+    with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
+        watch(**kw)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
     width = lambda svg: float(re.search(r'<rect x="[^"]+" y="[^"]+" width="([\d.]+)"', svg)[1])
-    assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 11*15
+    assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 12*15
     assert width(turno(number="0123456789")) >= 24 + 20*10 - 6
 
 
@@ -875,14 +1023,15 @@ def test_a_phone_is_held_in_the_named_hand(which):
 
 
 def test_every_font_the_pages_load_is_vendored_with_its_licence():
-    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS
+    from comicspec.spec import FONTS_CSS, COMIC_CSS, CHAT_CSS, WATCH_CSS
     fonts = Path(__file__).parent.parent / "fonts"
     vendored = {"bangers": ["Bangers-Regular.ttf"],
                 "fraunces": ["Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"],
                 "kalam": ["Kalam-Regular.ttf", "Kalam-Bold.ttf"],
                 "comicneue": ["ComicNeue-Bold.ttf", "ComicNeue-BoldItalic.ttf"],
-                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"]}
-    css = FONTS_CSS + COMIC_CSS + CHAT_CSS
+                "atkinsonhyperlegiblenext": ["AtkinsonHyperlegibleNext[wght].ttf", "AtkinsonHyperlegibleNext-Italic[wght].ttf"],
+                "encodesansexpanded": ["EncodeSansExpanded-Regular.ttf", "EncodeSansExpanded-Bold.ttf"]}
+    css = FONTS_CSS + COMIC_CSS + CHAT_CSS + WATCH_CSS
     families = re.findall(r"family=([A-Za-z+]+)", css)
     assert sorted(f.replace("+", "").lower() for f in families) == sorted(vendored), css
     for fam, files in vendored.items():
@@ -4216,3 +4365,77 @@ def test_arms_crossed_cross_whatever_the_shoulders(shoulders):
     (shA, _, hA), (shB, _, hB) = arm_points(p, "A"), arm_points(p, "B")
     middle = (shA[0] + shB[0])/2
     assert hA[0] - middle == pytest.approx(8, abs=.5) and middle - hB[0] == pytest.approx(8, abs=.5)
+
+
+# ---------------- insets ----------------
+def _inset_spec(inset=None, **panel):
+    """A one-panel page 600 x 300 with a market and, if given, an inset holding a watch."""
+    ps = {"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0}, **panel}
+    if inset is not None:
+        ps["inset"] = {"camera": [310, 230, .5], "over": [{"type": "watch"}], **inset}
+    return {"page": {"width": 600, "tiers": [{"h": 300, "panels": [{"w": 1}]}]}, "panels": [ps]}
+
+
+@pytest.mark.parametrize("at, w, h, margin, box", [
+    ("top-right", .3, .4, 10, (600 - 10 - 180, 10, 180, 120)), ("top-left", 150, 100, 10, (10, 10, 150, 100)),
+    ("bottom-left", .5, .5, 0, (0, 150, 300, 150)), ("bottom-right", 100, 60, 20, (480, 220, 100, 60)),
+    ("middle-center", .2, .2, 10, (240, 120, 120, 60)), ("top-left", 1, 1, 0, (0, 0, 600, 300))])
+def test_an_inset_sits_in_its_corner_at_its_margin(at, w, h, margin, box):
+    from comicspec.layout import inset_panel
+    pn = inset_panel({"bbox": (0, 0, 600, 300)}, at, w, h, margin)
+    assert pn["bbox"] == pytest.approx(box)
+    x, y, iw, ih = box
+    assert [v for pt in pn["poly"] for v in pt] == pytest.approx([x, y, x + iw, y, x + iw, y + ih, x, y + ih])
+    assert pn["border"] is True
+
+
+def test_an_inset_is_clipped_to_its_box_drawn_after_its_panel_and_framed_by_its_camera():
+    svg = to_svg(_inset_spec({"at": "top-right", "w": .3, "h": .4}))
+    clips = re.findall(r'<clipPath id="(cp\d)"><path d="([^"]+)"', svg)
+    assert [c for c, _ in clips] == ["cp0", "cp1"] and clips[1][1].startswith("M410")   # 600 - 10 - 180
+    art = re.findall(r'<g clip-path="url\(#(cp\d)\)"><g transform="([^"]+)"', svg)
+    assert [c for c, _ in art] == ["cp0", "cp1"]
+    assert art[1][1] == "translate(345.0 -45.0) scale(0.5)"   # the inset's centre (500, 70) less half its camera's point
+    assert svg.index('url(#cp1)') > svg.index('url(#cp0)') and svg.count("Encode Sans Expanded") >= 2
+
+
+def test_an_inset_takes_its_panels_style_not_the_pages():
+    spec = _inset_spec({}, style="grey")
+    inset = to_svg(spec)[to_svg(spec).index('url(#cp1)'):]
+    assert 'filter="url(#saturate-0)"' in inset
+
+
+def test_a_page_without_insets_draws_as_before():
+    assert "cp1" not in to_svg(_inset_spec())
+
+
+@pytest.mark.parametrize("inset_style, page_style, grey", [(None, "grey", True), ("colour", "grey", False),
+                                                            ("grey", None, True), (None, None, False)])
+def test_an_inset_takes_its_panels_style_unless_it_sets_its_own(inset_style, page_style, grey):
+    spec = _inset_spec({} if inset_style is None else {"style": inset_style})
+    if page_style:
+        spec["page"]["style"] = page_style
+    svg = to_svg(spec)
+    inset = svg[svg.index('url(#cp1)'):]
+    assert ('filter="url(#saturate-0)"' in inset) == grey
+
+
+@pytest.mark.parametrize("inset, msg", [
+    ({"balloons": []}, "panel 1 inset takes no balloons"), ({"captions": []}, "panel 1 inset takes no captions"),
+    ({"inset": {}}, "panel 1 inset can't hold an inset"), ({"tilt": 3}, "panel 1 inset has no tilt"),
+    ({"at": "top"}, "panel 1 inset: at must be a corner"), ({"at": [1, 0]}, "panel 1 inset: at must be a corner"),
+    ({"w": 0}, "panel 1 inset: w must be a number above 0"), ({"h": True}, "panel 1 inset: h must be"),
+    ({"margin": -1}, "panel 1 inset: margin must be a number from 0"),
+    ({"w": 590}, "panel 1 inset: 590 x 90 px with a margin of 10 doesn't fit"),
+    ({"camera": [1, 2]}, "panel 1 inset: camera must be"),
+    ({"over": [{"type": "turno", "style": "sepia"}]}, "panel 1 inset, turno: no style 'sepia'")])
+def test_an_inset_refuses_what_it_cant_draw_naming_its_panel(inset, msg):
+    with pytest.raises(ValueError, match=f"^{re.escape(msg)}"):
+        to_svg(_inset_spec(inset))
+
+
+def test_an_inset_must_be_a_mapping():
+    spec = _inset_spec()
+    spec["panels"][0]["inset"] = "top-right"
+    with pytest.raises(ValueError, match="^panel 1: inset must be a mapping"):
+        to_svg(spec)

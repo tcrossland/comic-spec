@@ -224,6 +224,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
   # font: comic                                    # this panel's balloons in Comic Neue
   # style: grey                                    # this panel's strip style
+  # inset: {at: top-right, w: .3, h: .4, camera: [310, 230, .5], over: [{type: watch}]}   # see Insets
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
   over:  [ {type: table, x: 310} ]               # props drawn in front
@@ -256,6 +257,25 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Insets
+
+`inset:` puts a small panel in a corner of a panel, with its own camera and scene: a close-up of a watch, a phone or a face beside the wider shot.
+
+```yaml
+- camera: [400, 285, 1.0]
+  background: {type: market, crowd: 14}
+  inset:
+    at: top-right            # a corner, as captions take: top-left, bottom-right, middle-center, ...
+    w: .3                    # width: a fraction of the panel up to 1, or px above it (default .3)
+    h: .4                    # height, the same way (default .3)
+    margin: 10               # px from the panel's edges (default 10)
+    camera: [310, 230, .55]
+    background: {type: plain, color: "#3A3A40"}
+    over: [{type: watch, time: "3:45", pm: true, style: colour}]
+```
+
+An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's border colour and width), and a panel's `camera`, `background`, `under`, `figures`, `over` and `style`. It is drawn over its panel, in its panel's strip style unless it sets its own. It sits against the panel's bounding box, so in a slanted panel place it where the slant leaves room. An inset takes no balloons or captions and holds no inset of its own; put the lettering in the panel round it, clear of the inset, since the panel's balloons are drawn over it.
 
 ### Screen close-ups
 
@@ -310,6 +330,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `padlock`: `x`, `y`, `s`, `broken`, `color` (standing with its base at (`x`, `y`); `broken: true` snaps the shackle and tilts the lock)
 - `keyboard`: `x`, `y`, `s` (lying on a desk with its back edge at `y`, drawn at `s` (default 2) times the size of the keyboard a figure holds with `hold: [keyboard, A]`; a cephalopod can type on one with an arm that isn't holding it)
 - `screen`: `x`, `y`, `s`, `show`, `trend` (a monitor standing on a surface at (`x`, `y`), with `show: code` (the default), `chart`, `alert`, `blueprint` or `dials`. A chart takes `trend: up` (the default, in green) or `down` (in red); `trend` with any other `show` is an error. This prop is a screen in the scene; the figure key `screen:` is different, and puts an AI on a phone a person holds)
+- `watch`: `x`, `y`, `w`, `face`, `time`, `seconds`, `label`, `case`, `strap`, `dial`, `day`, `date`, `pm`, `legends`, `bezel`, `trim`, `lcd`, `digits` (a wristwatch seen head-on, `w` wide (default 220) and centred on (`x`, `y`), showing `time` (`H:MM` or `HH:MM`, up to 23:59, quoted in YAML as `time: "3:45"`, since YAML reads an unquoted `3:45` as a number) and, if given, `seconds` (0 to 59). `face` is `digital` (the default), `roman` or `arabic`; `case` and `strap` colour any face. A `digital` face is a 1980s-style digital watch: a resin case with side buttons, a black face with a `bezel` line round it, and a grey LCD showing the time in seven-segment digits, the seconds smaller beside them, and `day` (two seven-segment characters, such as `SA`) and `date` (1 to 31) along its top. `pm: true` adds a PM mark, `label` runs the strip's own text across the face in `trim`, `legends: false` leaves off LIGHT and MODE, and `lcd` and `digits` colour the display; its lettering is Encode Sans Expanded. A `roman` face is an older analogue watch in a gold case on a brown strap, its cream `dial` numbered I to XII (with IIII for four) in Fraunces; an `arabic` face is a steel one on a black strap, its white dial numbered 1 to 12 in Encode Sans Expanded. Both show the time with hour and minute hands, the seconds with a red seconds hand, and `label` under the twelve. `day`, `date`, `pm`, `legends`, `bezel`, `trim`, `lcd` and `digits` on an analogue face are errors, and so is `dial` on a digital one. It draws no maker's name or badge. It fits an [inset](#insets))
 
 For a market stall (with the `market` background, or any other):
 
@@ -318,7 +339,7 @@ For a market stall (with the `market` background, or any other):
 - `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
 - `tequenos`: `x`, `y`, `n`, `s`, `sauce` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand)
-- `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P U`; any other character is an error. The display widens to fit its label and number)
+- `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P S U`; any other character is an error. The display widens to fit its label and number)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
 
