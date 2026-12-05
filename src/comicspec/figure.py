@@ -712,6 +712,18 @@ def figure(**kw: Any) -> Markup:
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">') + body + "</g>"
 
 
+def portrait(**kw: Any) -> Markup:
+    """A person's head alone, hair and face, centred on the origin as `head` draws it: about 2.2R (51) across at
+    the hair cap, with long hair hanging lower. An avatar beside the person's lines on a screen, so it is drawn
+    plainly: no body, no tilt, drift, wobble or degrade."""
+    p = checked({**DEF, **shaped(kw)})
+    back, front = head(p)
+    return back + front
+
+
+PORTRAIT_W = 2*R*1.07   # a portrait's width at the hair cap
+
+
 def hand_shapes(p: Params) -> dict[str, str]:
     """Each hand's shape: its own `handA` or `handB`, else `hands`, else `hold` for a hand holding something and
     `open` for one that isn't."""

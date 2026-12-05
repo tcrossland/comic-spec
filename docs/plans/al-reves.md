@@ -1,6 +1,6 @@
 # Plan: Al revés / Role Reversal   (approved 2026-12-05)
 
-**Status:** in progress — Stage 3 of 6
+**Status:** in progress — Stage 4 of 6
 
 ## Goal
 Make Al revés (roadmap item 3): Tom asks Claudia to refactor a billing module, she turns the session round and
@@ -37,13 +37,13 @@ answering side, head pitch, and a `chair` prop.
 - [x] The lint skips dropped and clipped rows; `scroll` must be a bool
 - Acceptance: eight rows in a 320 px tier, scrolled, rendered and looked at.
 
-## Stage 3 — a person on the screen   [current]
-- [ ] `_screen` takes a person as `who`, drawn as a small head beside their lines (`figure.portrait`); the
+## Stage 3 — a person on the screen   [done]
+- [x] `_screen` takes a person as `who`, drawn as a small head beside their lines (`figure.portrait`); the
   AI's lines go to the asking side; `state` with a person is an error
-- [ ] `wrong_language` checks the person's chat lines
+- [x] `wrong_language` checks the person's chat lines
 - Acceptance: Tom's head beside his lines, Claudia's on the right, rendered and looked at.
 
-## Stage 4 — head pitch   [not started]
+## Stage 4 — head pitch   [current]
 - [ ] `pitch:` on a person, -40 to 40 degrees, positive looks down; feature latitudes, the cap line, fringe and
   ears move with it; `mouth()` and `head_outline` follow; moods may set it
 - Acceptance: pitch -30, 0 and 30 at four yaws rendered and looked at; tails still reach the mouth.
@@ -61,10 +61,11 @@ answering side, head pitch, and a `chair` prop.
 ## Deviations
 - 2026-12-05, Stage 1 — Without a title bar the meter takes a strip of its own across the top of the screen,
   under any banner, so the person's first line on the right can't run into it.
-
 - 2026-12-05, Stage 2 — Scrolled-out rows are kept and clipped rather than dropped, so a screen panel's
   balloons stay one to one with its rows; the lint skips any row above the top of the chat. A scrolled chat
   sits at the bottom of the screen even when it would fit.
+- 2026-12-05, Stage 3 — A cephalopod as a screen's `who` is an error; the portrait is drawn plainly (no
+  tilt, drift, wobble or degrade), as an app's avatar would be.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.

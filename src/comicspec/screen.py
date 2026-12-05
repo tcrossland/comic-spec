@@ -8,7 +8,7 @@ lazy from collections.abc import Iterable, Sequence
 from html import escape
 lazy from typing import Any
 
-from .ai import BEZEL, SCREEN, mark
+from .ai import BEZEL, SCREEN
 from .geometry import INK, E, Markup, P, Params, f, markup
 from .lettering import CHAT, balloon, chat_box, letter
 
@@ -34,6 +34,8 @@ METER_W, METER_H, METER_TRACK = 72, 22, 38
 METER_FILLS = ((90, "#D6453A"), (70, "#F2B544"), (-1, "#2E9E5B"))
 # a limit banner: a strip across the top of the screen, red dark enough for white text at 5.4:1 (WCAG asks 4.5)
 BANNER, BANNER_RED, BANNER_SIZE = 26, "#C0392B", 12
+
+MARK_W = 30   # an AI's mark is 30 across; a row's avatar scale is its size over this
 
 type Box = tuple[float, float, float, float]   # a panel's bounding box: x, y, width, height
 type ChatRow = tuple[str, bool, float | None, float]   # text, from the AI, width, size
@@ -199,7 +201,7 @@ def chat_rows(rows: Iterable[ChatRow], bbox: Box, device: str, window: Params | 
     for (text, ai, maxw, size, av, hx, hy, h), y in zip(sized, tops):
         left = x0 + PAD + av + 8 if ai else x1 - PAD - 2*hx
         b = balloon(text, left + hx, y + hy, maxw, kind="chat", size=size)
-        out.append((b, "left" if ai else "right", (x0 + PAD + av/2, y + av/2, av/30) if ai else None))
+        out.append((b, "left" if ai else "right", (x0 + PAD + av/2, y + av/2, av/MARK_W) if ai else None))
     return out
 
 
@@ -212,11 +214,12 @@ def chat_clip(bbox: Box, device: str, window: Params | None = None, banner: str 
     return x0, top, x1 - x0, y1 - top
 
 
-def draw_rows(laid: Sequence[LaidRow], colour: str, state: str = "idle", lc: str = INK, **look: Any) -> Markup:
-    """The laid-out rows: the AI's bubbles in white, everyone else's tinted, and the AI's mark beside each of its
-    lines, in the AI's look (`ai.look`)."""
+def draw_rows(laid: Sequence[LaidRow], face: Markup, width: float = MARK_W, lc: str = INK) -> Markup:
+    """The laid-out rows: the answering side's bubbles (the screen's `who`) in white, everyone else's tinted, and
+    `face` beside each answering line: an AI's mark (`ai.mark`) or a person's head (`figure.portrait`), drawn
+    centred on the origin and `width` across, scaled to the avatar's size."""
     ai = [b for b, side, _ in laid if side == "left"]
     sent = [b for b, side, _ in laid if side == "right"]
-    avatars = "".join(markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(k)})">{mark(state, colour, lc, **look)}</g>')
+    avatars = "".join(markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(k*MARK_W/width)})">{face}</g>')
                       for _, _, a in laid if a for x, y, k in (a,))
     return (letter(*ai, lc=lc) if ai else "") + (letter(*sent, fill=SENT, lc=lc) if sent else "") + avatars

@@ -3253,7 +3253,7 @@ def test_each_device_frames_the_screen_inside_the_panel(device):
 
 @pytest.mark.parametrize("screen, balloons, message", [
     ("{device: monitor, who: claudia}", ROWS, "device must be one of phone, tablet, laptop"),
-    ("{device: phone, who: ana}", ROWS, "ana is not an AI"),
+    ("{device: phone, who: ana, state: thinking}", ROWS, "state sets an AI's mark, and ana is a person"),
     ("{device: phone, who: nobody}", ROWS, "no cast member 'nobody'"),
     ("{device: phone, who: claudia, colour: red}", ROWS, "screen has no colour"),
     ("laptop", ROWS, "screen must be a mapping with device and who"),
@@ -3558,6 +3558,63 @@ def test_scroll_takes_only_true_or_false(value):
 def test_scroll_null_or_false_is_no_scroll():
     assert _screen_svg("{device: phone, who: claudia, scroll: null}") == _screen_svg()
     assert _screen_svg("{device: phone, who: claudia, scroll: false}") == _screen_svg()
+
+
+
+# --- a person answering on a screen ---
+
+from comicspec.figure import PORTRAIT_W, portrait  # noqa: E402
+
+SWAP = ('[{text: "One more question.", speaker: claudia, kind: chat}, '
+        '{text: "Is there anything else I can help you with?", speaker: ana, kind: chat}]')
+
+
+def test_a_portrait_is_a_head_alone_centred_on_the_origin():
+    svg = portrait(skin="#C68642", hair="#3B2A1A")
+    assert 'fill="#C68642"' in svg and 'fill="#3B2A1A"' in svg
+    assert "translate(" not in svg and "rotate(" not in svg   # no body, no placing on the page
+    xs = [float(x) for x in re.findall(r'[ML](-?[\d.]+) -?[\d.]+', svg)]
+    assert -PORTRAIT_W/2 - 6 < min(xs) and max(xs) < PORTRAIT_W/2 + 6
+
+
+def test_a_person_answers_on_a_screen_by_their_head_and_the_ai_asks_from_the_other_side():
+    svg = _screen_svg("{device: phone, who: ana}", SWAP)
+    laid = scr.chat_rows([("One more question.", False, None, 14), ("Is there anything else?", True, None, 14)],
+                         (0, 0, 600, 400), "phone")
+    assert [side for _, side, _ in laid] == ["right", "left"]
+    assert f'fill="{scr.SENT}"' in svg   # the AI's line, tinted as a sender's
+    assert 'width="30" height="30" rx="9" fill="#4F7FD9"' not in svg   # no mark
+    head = portrait(**{"x": 300, "y": 330})
+    assert head[:200] in svg   # ana's head beside her line
+
+
+def test_an_avatar_is_scaled_from_its_own_width():
+    from comicspec.geometry import f as fmt
+    row = scr.chat_rows([("Hi.", True, None, 20)], (0, 0, 600, 400), "phone")
+    k = row[0][2][2]   # the avatar's scale for a 30-wide mark
+    face = '<circle r="5"></circle>'
+    assert f"scale({fmt(k)})" in scr.draw_rows(row, face)
+    assert f"scale({fmt(k*scr.MARK_W/120)})" in scr.draw_rows(row, face, 120)   # a face 4 times as wide, a quarter
+
+
+def test_a_screen_takes_no_cephalopod():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: olga}", ROWS)).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330}\n  olga: {kind: cephalopod, species: octopus}"))
+    with pytest.raises(ValueError, match="olga is a cephalopod; a screen's who is an AI or a person"):
+        to_svg(spec)
+
+
+def test_the_language_lint_reads_a_person_answering_on_a_screen():
+    spec = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: ana}",
+                                          '[{text: "Is there anything else I can help you with today?", '
+                                          'speaker: ana, kind: chat}]')).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330, speaks: [es]}"))
+    assert any("speaks es" in m for m in spec_lint(spec))
+    asking = yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}",
+                                            '[{text: "Is there anything else I can help you with today?", '
+                                            'speaker: ana, kind: chat}]')).replace(
+        "  ana: {x: 300, y: 330}", "  ana: {x: 300, y: 330, speaks: [es]}"))
+    assert spec_lint(asking) == []   # a person typing to an AI isn't checked
 
 
 # --- voice defaults and the language lint ---
