@@ -646,7 +646,7 @@ def test_the_market_refuses_a_crowd_out_of_range(crowd):
 
 @pytest.mark.parametrize("name, kw", [("stall", {}), ("stall", {"sign": "FRUTAS & CÍA"}), ("produce", {}),
                                       ("produce", {"kinds": "grapes"}), ("meat", {"w": 300}), ("hams", {"n": 1}),
-                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A<7"}),
+                                      ("tequenos", {"n": 1}), ("tequenos", {"n": 20}), ("turno", {"number": "A-7"}), ("turno", {"number": 7}),
                                       ("ticket", {"rot": -8}), ("clock", {"hour": 2, "minute": 35})])
 def test_market_props_render(name, kw):
     from comicspec.scenes import PROPS
@@ -678,7 +678,7 @@ def test_the_market_clock_tells_the_time(hour, minute, hands):
     assert f"M160.0 120.0 {hour_hand} M160.0 120.0 {minute_hand}" in svg
 
 
-@pytest.mark.parametrize("name, kw, text", [("turno", {"label": "A<B"}, "A&lt;B"), ("turno", {"number": "<1"}, "&lt;1"),
+@pytest.mark.parametrize("name, kw, text", [("turno", {"label": "A<B"}, "A&lt;B"),
                                             ("ticket", {"number": "<1"}, "&lt;1"), ("stall", {"sign": "A<B"}, "A&lt;B"),
                                             ("stall", {"sign": 42}, ">42<"), ("turno", {"label": 7}, ">7<")])
 def test_market_props_print_their_text_escaped(name, kw, text):
@@ -694,11 +694,44 @@ def test_the_market_boards_print_their_names_escaped():
     assert "A&lt;B" in svg and "A<B" not in svg
 
 
+def _lit(svg, opacity):
+    """The segments of a turno drawn at `opacity`, as their paths' `d`."""
+    return re.findall(rf'<path d="([^"]+)" fill="#F2A03A" stroke="none"[^>]* opacity="{opacity}"', svg)
+
+
+@pytest.mark.parametrize("c", list("0123456789-AbCdEFHJLPU "))
+def test_turno_lights_each_characters_segments_and_shows_the_rest_faint(c):
+    from comicspec.market import SEGMENTS, turno
+    svg = turno(number=c)
+    assert len(_lit(svg, "1")) == len(SEGMENTS[c]) and len(_lit(svg, ".14")) == 7 - len(SEGMENTS[c])
+
+
+def test_turno_tells_its_digits_apart():
+    from comicspec.market import turno
+    shapes = {c: sorted(_lit(turno(number=c), "1")) for c in "0123456789"}
+    assert len({tuple(v) for v in shapes.values()}) == 10
+    assert set(shapes["1"]) < set(shapes["7"]) < set(shapes["3"]) < set(shapes["9"]) < set(shapes["8"])
+
+
+@pytest.mark.parametrize("number, bad", [("<1", "'<'"), ("4X3", "'X'"), ("a.b", "'.a'")])
+def test_turno_refuses_a_character_it_cant_draw_in_segments(number, bad):
+    from comicspec.market import turno
+    with pytest.raises(ValueError, match=f"turno: number can't show {re.escape(bad)} in seven segments"):
+        turno(number=number)
+
+
+def test_turno_centres_its_digits_on_x():
+    from comicspec.market import turno
+    xs = [float(v) for d in _lit(turno(x=300, number="888"), "1") for v in re.findall(r"[ML](-?[\d.]+) ", d)]
+    assert (min(xs) + max(xs))/2 == pytest.approx(300, abs=.5)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
     width = lambda svg: float(re.search(r'<rect x="[^"]+" y="[^"]+" width="([\d.]+)"', svg)[1])
     assert width(turno()) == 84 and width(turno(label="SIGUIENTE TURNO")) >= 24 + 11*15
+    assert width(turno(number="0123456789")) >= 24 + 20*10 - 6
 
 
 @pytest.mark.parametrize("n", [1, 4, 12])
