@@ -15,6 +15,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `pattern: rorschach` on a cephalopod draws faint mirrored inkblots on its mantle, re-formed by `seed`, in a shade of its skin or the `pattern_colours` given.
 - `layers:` on the page and on a panel: named layers of backgrounds, props and figures drawn in `z` order among a panel's own, page layers in every panel, patched per panel by `id`.
 - `visible`, `panels`, `style`, `saturate`, `degrade` and `opacity` on a layer: show it in some panels only, and treat all its items as one group.
+- `clip` on a layer: a rectangle or polygon in scene coordinates that the layer is drawn through, such as a window.
 - Autorretrato con gafas, a twelfth example strip.
 
 ### Changed

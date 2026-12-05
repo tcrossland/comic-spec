@@ -298,8 +298,9 @@ A layer can also say where it draws and how its items look. These keys go on a p
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
+| `clip` | `[x, y, w, h]`, or a list of three or more `[x, y]` points | Only what falls inside this rectangle or polygon is drawn: a view through a window, a picture on a wall, a phone's screen. In scene coordinates, so it moves and zooms with the camera. `null` in a panel's patch lifts the page layer's clip. |
 
-A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys.
+A patch's keys are added to the page layer's, so a panel can turn a page layer grey or fade it without repeating its other keys. A clip goes round the layer's other treatment, so a faded layer is faded inside its clip.
 
 ```yaml
 page:

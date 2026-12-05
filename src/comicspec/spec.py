@@ -21,7 +21,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup, saturate_defs, saturate_id
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -142,11 +142,12 @@ def _degraded(svg: Markup, d: float) -> Markup:
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
-def _treated(svg: Markup, treat: Params) -> Markup:
+def _treated(svg: Markup, treat: Params, clip_id: str | None = None) -> Markup:
     """A layer's art with its treatment: one degrade filter, one saturate filter and one opacity for the whole
-    group, so overlapping items don't show through each other."""
+    group, so overlapping items don't show through each other, all inside the clip path `clip_id`, if any."""
     svg = _saturated(_degraded(svg, treat.get("degrade", 0)), treat.get("saturate", 1))
-    return markup(t'<g opacity="{treat["opacity"]}">{svg}</g>') if treat.get("opacity", 1) < 1 else svg
+    svg = markup(t'<g opacity="{treat["opacity"]}">{svg}</g>') if treat.get("opacity", 1) < 1 else svg
+    return markup(t'<g clip-path="url(#{clip_id})">{svg}</g>') if clip_id else svg
 
 
 def _saturated(svg: Markup, s: float) -> Markup:
@@ -214,8 +215,8 @@ def _shared(page: Params, n: int, count: int) -> Shared:
     return Shared(page.get("layers"), n, count)
 
 RESERVED_LAYERS = ("background", "under", "figures", "over")   # built from a panel's own keys, at z 0, 10, 20, 30
-LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity")
-TREATMENT = ("style", "saturate", "degrade", "opacity")   # what a layer does to everything in it
+LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity", "clip")
+TREATMENT = ("style", "saturate", "degrade", "opacity", "clip")   # what a layer does to everything in it
 LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -223,6 +224,21 @@ def _layer_z(at: str, v: object) -> float:
     if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e300:   # finite, and not too big for
         return v                                                                      # a float (10**400 overflows)
     raise ValueError(f"{at}: z must be a number, not {v!r}")
+
+
+def _clip(at: str, v: object) -> list[Point]:
+    """A layer's `clip` as the corners of its outline in scene coordinates: a rectangle `[x, y, w, h]`, or a
+    polygon of three or more `[x, y]` points."""
+    num = lambda n: isinstance(n, (int, float)) and not isinstance(n, bool) and abs(n) < 1e300
+    if isinstance(v, list) and len(v) == 4 and all(num(n) for n in v):
+        x, y, w, h = v
+        if w > 0 and h > 0:
+            return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    elif isinstance(v, list) and len(v) >= 3 and all(isinstance(p, list) and len(p) == 2 and all(num(n) for n in p)
+                                                     for p in v):
+        return [(p[0], p[1]) for p in v]
+    raise ValueError(f"{at}: clip must be a rectangle [x, y, w, h] with w and h above 0, or a polygon of three or "
+                     f"more [x, y] points, not {v!r}")
 
 
 def _item_kind(at: str, item: object) -> str:
@@ -260,6 +276,8 @@ def _layer_checked(at: str, layer: object, patch: bool = False) -> Params:
         raise ValueError(f"{at}: visible must be true or false, not {layer['visible']!r}")
     if "style" in layer:
         _style(at, layer["style"])
+    if layer.get("clip") is not None:   # null: no clip, so a panel's patch can lift the page's
+        _clip(at, layer["clip"])
     for key in ("saturate", "degrade", "opacity"):
         v = layer.get(key, 0)
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
@@ -663,10 +681,11 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
                        ins.get("border", True), f"{where} inset"), ins
 
 
-def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style: str,
+def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
           shared: Shared | None = None) -> dict[str, Any]:
-    """What compose needs to draw one panel or inset (`where` names it in an error): its scene in `style`, with
-    the page's layers (`shared`) for a panel, its camera, and its lettering."""
+    """What compose needs to draw one panel or inset (`where` names it in an error, and it is the page's `i`th
+    shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
+    lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
     scr = _screen(cast, ps)
     cam = _cam(where, ps, pn, scr)
     poses: dict[str | None, Params] = {}
@@ -674,10 +693,11 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
     flat: list[Markup] = []   # background and prop art since the last figure, evened as one
     even = lambda svg: even_lines(svg, cam[2], {INK})
     at = f"{where}, "
+    clips: list[Markup] = []
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
         treated = bool(items) and (treat.get("saturate", 1) < 1 or treat.get("degrade", 0) > 0
-                                   or treat.get("opacity", 1) < 1)
+                                   or treat.get("opacity", 1) < 1 or treat.get("clip") is not None)
         if name == "figures" or treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -695,7 +715,12 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
         if treated:
             runs.append(even("".join(flat)))
             flat = []
-            runs[start:] = [_treated("".join(runs[start:]), treat)]
+            clip_id = None
+            if treat.get("clip") is not None:
+                clip_id = f"cp{i}-{name}"
+                outline = poly(_clip(f"{where}, layer {name}", treat["clip"]))
+                clips.append(markup(t'<clipPath id="{clip_id}"><path d="{outline}"></path></clipPath>'))
+            runs[start:] = [_treated("".join(runs[start:]), treat, clip_id)]
     runs.append(even("".join(flat)))
     if scr:
         scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
@@ -716,7 +741,7 @@ def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style:
             lettered = letter(*bs)
         return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-    return dict(scene=scene, cam=cam, ink=ink)
+    return dict(scene=scene, cam=cam, ink=ink, clips="".join(clips))
 
 
 def render(spec: Params) -> tuple[Markup, float, float]:
@@ -728,17 +753,20 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     cast = spec.get("cast", {})
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
-    drawn, shots = [], []   # the panels in drawing order, each inset right after its panel, and how each is drawn
+    # the panels in drawing order, each inset right after its panel, and how each is drawn
+    drawn: list[Params] = []
+    shots: list[dict[str, Any]] = []
     page_style = _style("page", page.get("style", "colour"))
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         where = f"panel {n}"
         style = _style(where, ps.get("style", page_style))
         drawn.append(pn)
-        shots.append(_shot(where, pn, ps, page, cast, style, _shared(page, n, len(spec["panels"]))))
+        shots.append(_shot(where, len(shots), pn, ps, page, cast, style, _shared(page, n, len(spec["panels"]))))
         if (ins := _inset(where, pn, ps)) is not None:
             ipn, ips = ins
             drawn.append(ipn)
-            shots.append(_shot(f"{where} inset", ipn, ips, page, cast, _style(f"{where} inset", ips.get("style", style))))
+            shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
+                               _style(f"{where} inset", ips.get("style", style))))
     svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
 
