@@ -183,6 +183,58 @@ def handbag(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
             + P(f"M{f(x-13)} {f(y+18)} h26", stroke=lc, sw=1.2) + E("circle", cx=f(x), cy=f(y+18), r=1.6, fill="#D9A62B"))
 
 
+PENCIL, WOOD, GRAPHITE, ERASER, FERRULE = "#E8B830", "#E9C79A", "#3A3A3E", "#E89AA0", "#B9BEC4"
+HANDLE, BRISTLES = "#8A3B2A", "#1E1A16"
+RULER, BALLOON = "#E2C98E", "#FFFFFF"
+HAND_GAP = 5.5   # how far a tool held in the fist runs out of sight inside it, either side of the hand
+
+
+def _band(x: float, y: float, d: int, t0: float, t1: float, w0: float, w1: float, fill: str, lc: str) -> Markup:
+    """A piece of a tool held in the fist and slanting down the way the figure faces (`d`): from `t0` to `t1`
+    along it, measured from the hand, `w0` wide at one end and `w1` at the other."""
+    ux, uy = .55*d, .83   # along the tool, tip down and forward
+    nx, ny = .83, -.55*d  # across it
+    pts = [(x + ux*t0 + nx*w0/2, y + uy*t0 + ny*w0/2), (x + ux*t1 + nx*w1/2, y + uy*t1 + ny*w1/2),
+           (x + ux*t1 - nx*w1/2, y + uy*t1 - ny*w1/2), (x + ux*t0 - nx*w0/2, y + uy*t0 - ny*w0/2)]
+    return P(poly(pts), fill=fill, stroke=lc, sw=1.1)
+
+
+def pencil(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
+    """A yellow pencil held to write: its sharpened point slants down the way the figure faces, its eraser shows
+    above the back of the fist."""
+    return (_band(x, y, d, -15, -11, 3.6, 3.6, ERASER, lc) + _band(x, y, d, -11, -8.5, 3.8, 3.8, FERRULE, lc)
+            + _band(x, y, d, -8.5, -HAND_GAP, 3.6, 3.6, PENCIL, lc) + _band(x, y, d, HAND_GAP, 11, 3.6, 3.6, PENCIL, lc)
+            + _band(x, y, d, 11, 15, 3.6, 1.2, WOOD, lc) + _band(x, y, d, 15, 16.6, 1.2, 0, GRAPHITE, lc))
+
+
+def brush(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
+    """An ink brush held to paint: a long red handle above the back of the fist, a metal ferrule below it and
+    black bristles tapering to a point, slanting down the way the figure faces."""
+    return (_band(x, y, d, -22, -HAND_GAP, 2.4, 3.2, HANDLE, lc) + _band(x, y, d, HAND_GAP, 9, 3.2, 3.2, HANDLE, lc)
+            + _band(x, y, d, 9, 13, 3.6, 3.6, FERRULE, lc) + _band(x, y, d, 13, 17, 3.6, 4.4, BRISTLES, lc)
+            + _band(x, y, d, 17, 23, 4.4, 0, BRISTLES, lc))
+
+
+def ruler(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
+    """A wooden ruler held by one end and reaching level the way the figure faces, marked along its top edge
+    every few units, longer every fifth."""
+    x0 = x - 6 if d > 0 else x - 66
+    ticks = "".join(f"M{f(x0 + 4 + 4*i)} {f(y - 5)} v{3.6 if i % 5 == 0 else 2}" for i in range(15))
+    return (E("rect", x=f(x0), y=f(y - 5), width=72, height=9, rx=1, fill=RULER, stroke=lc, stroke_width=1.4)
+            + P(ticks, stroke=lc, sw=.9))
+
+
+def balloon(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
+    """A blank speech balloon held up by the point of its tail, the way a letterer carries one to the page.
+    It is art, not lettering: the lint reads only a spec's `balloons`."""
+    cx, cy, rx, ry = x + 8*d, y - 36, 30, 18
+    tail = poly([(x, y - 3), (cx - 6*d, cy + ry - 6), (cx + 6*d, cy + ry - 4)])
+    return (P(tail, fill=BALLOON, stroke=lc, sw=2)
+            + E("ellipse", cx=f(cx), cy=f(cy), rx=rx, ry=ry, fill=BALLOON, stroke=lc, stroke_width=2)
+            + P(poly([(x + 1.2*d, y - 7), (cx - 4.4*d, cy + ry - 5), (cx + 4.4*d, cy + ry - 3.4)]), fill=BALLOON,
+                stroke="none", sw=0))
+
+
 def _pack(x: float, top: float, w: float, lc: str) -> Markup:
     """A school backpack's body, `w` wide, its top at `top`: a rounded bag with a flap and a front pocket."""
     return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill=PACK, stroke=lc, stroke_width=1.6)
@@ -212,7 +264,7 @@ def worn_backpack(chest: float, sY: float, cY: float, sw_: float, ww: float, lc:
 
 HELD: frozendict[str, Callable[..., Markup]] = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, tequeno=tequeno, phone=phone, keyboard=keyboard,
                                                      laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
-                                                     backpack=backpack)
+                                                     backpack=backpack, pencil=pencil, brush=brush, ruler=ruler, balloon=balloon)
 WORN = frozendict(backpack=worn_backpack)
 HANGS = frozenset({"keys", "handbag", "backpack"})   # hang below the hand, so they go in front of the near leg
 
