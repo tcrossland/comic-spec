@@ -1,6 +1,6 @@
 # Plan: hip rotation   (approved 2026-12-05)
 
-**Status:** Stage 4 done; ready to merge
+**Status:** done (2026-12-05) — Stages 1 to 4, reviewed and merged, with Maravillas's floor-sitting Valeria posed
 
 ## Goal
 Thighs come forward, so a figure sits on a chair or the floor, crouches, or sits cross-legged or in lotus, at
