@@ -13,7 +13,7 @@ active plan's file, and reads "(none — no active plan)" when no plan is live.
 Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work.
 
 ## Now (this plan)
-- [`docs/plans/los-cefalopodos.md`](plans/los-cefalopodos.md): Los cefalópodos, the strip and the four 0.3.0 items it waits on.
+- (none — no active plan)
 
 ## Next
 
