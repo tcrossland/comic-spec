@@ -7,7 +7,7 @@ metadata:
 
 Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 2026-12-05, feat/new-cast: Nuria, Priya, Alba; re-check the code's shape before trusting a detail).
 
-**Sheet matches the committed one.** `comicspec sheet cast/<n>.yaml -o <dir>/` writes HTML by default; pass `-o <scratch>/<n>.svg` to get SVG, then `cmp` with `examples/cast/<n>.svg`. PNGs re-rendered with the "look at a render" env (`rsvg-convert -w 1216`) were byte-identical to the committed ones on this machine. No test sheets every cast file, and the build command renders only `specs/*.yaml`, so a broken cast file is caught only by rendering its sheet.
+**Sheet matches the committed one.** `comicspec sheet cast/<n>.yaml -o <dir>/` writes HTML by default; pass `-o <scratch>/<n>.svg` to get SVG, then `cmp` with `examples/cast/<n>.svg`. PNGs re-rendered with the "look at a render" env (`rsvg-convert -w 1216`) were byte-identical to the committed ones on this machine. Since 5a17f11 (2026-12-05) `test_every_cast_file_renders_as_a_sheet` sheets every file in `cast/` (well-formed SVG, no NaN); it does not catch unknown expression values in a card pose (see [[comicspec-strip-checks]]).
 
 **Keys the figure draws.** Look keys are `figure()` kwargs (`style`, `fringe`, `glasses`, `skirt`, `hair`, `skin`, `iris`, `top`, `bottom`, ...); `sheet.CARD_KEYS` refuses unknown card keys. `hold` pairs come from `held.pairs`.
 
