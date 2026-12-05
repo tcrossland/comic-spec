@@ -4,6 +4,7 @@ seven-segment digits. The `roman` and `arabic` faces are older analogue watches:
 a dial with hands, numbered in Roman or Arabic numerals. It draws no maker's name, model number or badge; any label
 across the face is the strip's own."""
 import html as _html
+import math
 import re
 
 from .geometry import INK, Markup, E, P, f, poly, sn, cs
@@ -46,9 +47,11 @@ def watch(x: float = 310, y: float = 230, w: float = 220, time: str = "10:58", s
     hand; the label sits under the twelve."""
     m = TIME.fullmatch(str(time))
     if not m or not 0 <= int(m[1]) <= 23 or not 0 <= int(m[2]) <= 59:
-        raise ValueError(f"watch: time must be H:MM or HH:MM, from 0:00 to 23:59, not {time!r}")
-    if not w > 0:
-        raise ValueError(f"watch: w must be above 0, not {w!r}")
+        hint = "" if isinstance(time, str) else '; quote it in YAML, as time: "3:45"'   # YAML reads 3:45 as 225
+        raise ValueError(f"watch: time must be H:MM or HH:MM, from 0:00 to 23:59, not {time!r}{hint}")
+    if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 < w < math.inf:
+        raise ValueError(f"watch: w must be a number above 0, not {w!r}")
+    label = str(label)
     if face not in FACES:
         raise ValueError(f"watch: face must be digital, roman or arabic, not {face!r}")
     if seconds is not None:

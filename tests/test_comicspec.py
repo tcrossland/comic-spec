@@ -842,11 +842,27 @@ def test_a_watch_marks_pm_and_letters_its_label_and_legends_on_request():
     ({"seconds": 60}, "seconds must be a whole number from 0 to 59"), ({"seconds": True}, "seconds must be"),
     ({"seconds": 1.5}, "seconds must be"), ({"date": 0}, "date must be a whole number from 1 to 31"),
     ({"date": 32}, "date must be"), ({"day": "SAT"}, "day must be at most two characters"),
-    ({"day": "Mo"}, "day can't show 'Mo' in seven segments"), ({"w": 0}, "w must be above 0")])
+    ({"day": "Mo"}, "day can't show 'Mo' in seven segments"), ({"w": 0}, "w must be a number above 0"),
+    ({"w": math.inf}, "w must be a number above 0"), ({"w": math.nan}, "w must be a number above 0"),
+    ({"w": "3"}, "w must be a number above 0"), ({"w": True}, "w must be a number above 0"),
+    ({"time": 225}, 'time must be H:MM or HH:MM, from 0:00 to 23:59, not 225; quote it in YAML, as time: "3:45"')])
 def test_a_watch_refuses_what_it_cant_show(kw, msg):
     from comicspec.watch import watch
     with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
         watch(**kw)
+
+
+@pytest.mark.parametrize("face", ["digital", "roman"])
+def test_a_watch_letters_a_label_that_isnt_text_as_text(face):
+    from comicspec.watch import watch
+    assert ">5<" in watch(face=face, label=5)
+
+
+def test_a_watch_hints_at_quoting_only_a_time_yaml_read_as_a_number():
+    from comicspec.watch import watch
+    with pytest.raises(ValueError) as e:
+        watch(time="3:7")
+    assert "quote" not in str(e.value)
 
 
 def _numerals(svg):
