@@ -14,6 +14,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Named poses: `pose: point`, `wave`, `shrug`, `arms-crossed`, `facepalm` or `hands-on-hips` sets a figure's arms and hands, picking the near or far arm from its yaw.
 - A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno` (its number in seven-segment digits), `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger.
 - `saturate` on any background or prop, from 0 (grey) to 1, keeps that share of its colour.
+- Strip styles: `style: grey` on the page, a panel, a background, a prop or a figure draws it in grey, and `style: colour` keeps colour where it matters.
 - A `foundry` background with a pool of molten metal, and a `molten` prop for `over:` that sinks a figure in it to any depth.
 
 ### Changed

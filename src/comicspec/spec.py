@@ -27,7 +27,11 @@ COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages 
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
-NOT_DRAWN = ("card", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, and the moods `_pose` resolves
+NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, and the moods
+# a strip style's settings, by name: what the page, a panel or an item set with `style:`
+STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
+                                                             grey=frozendict(saturate=0))
+HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
 
 
@@ -77,8 +81,6 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
-    if "style" in entry or "style" in own:
-        raise ValueError(f"{name}: a hair style is `hairstyle`, not `style`")
     if {**entry, **own}.get("kind") == "ai":
         if any(k in entry or k in own for k in MOOD_CAST_KEYS):
             raise ValueError(f"{name}: an AI shows a state, not a mood: set state")
@@ -137,8 +139,24 @@ def _degraded(svg: Markup, d: float) -> Markup:
 
 
 def _saturated(svg: Markup, s: float) -> Markup:
-    """`saturate` on a background or prop: its colours kept to the fraction `s`, 0 grey and 1 as drawn."""
+    """`saturate` on a background or prop, or a strip style's: its colours kept to the fraction `s`, 0 grey and 1
+    as drawn."""
     return markup(t'<g filter="url(#{saturate_id(s)})">{svg}</g>') if s < 1 else svg
+
+
+def _style(where: str, name: object) -> str:
+    """A strip style's name, checked: `where` is what set it, for the error."""
+    if not isinstance(name, str) or name not in STYLES:
+        hint = "; a hair style is `hairstyle`" if name in HAIRSTYLES else ""
+        raise ValueError(f"{where}: no style {name!r}; use {', '.join(STYLES)}{hint}")
+    return name
+
+
+def _figure_style(cast: Params, fig: Params, style: str) -> str:
+    """The strip style a panel's figure is drawn in: its own `style`, else its cast entry's, else the panel's."""
+    who = fig.get("who")
+    entry = cast.get(who, {}) if who else {}
+    return _style(who or "a figure", fig.get("style", entry.get("style", style)))
 
 
 def _inks(pose: Params) -> set[str]:
@@ -148,25 +166,28 @@ def _inks(pose: Params) -> set[str]:
     return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
-def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
+def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour") -> Markup:
+    """A background or prop, drawn in its own strip `style`, else the panel's (`style`); its own `saturate` wins
+    over either."""
     item = dict(item)
-    d, s = item.pop("degrade", 0), item.pop("saturate", 1)
+    st = _style(str(item.get("type")), item.pop("style", style))
+    d, s = item.pop("degrade", 0), item.pop("saturate", STYLES[st]["saturate"])
     for key, v in (("degrade", d), ("saturate", s)):
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
             raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
     return _saturated(_degraded(table[item.pop("type")](**item), d), s)
 
 
-def _props(items: Iterable[Params] | None) -> Markup:
-    return "".join(_drawn(PROPS, it) for it in items or [])
+def _props(items: Iterable[Params] | None, style: str = "colour") -> Markup:
+    return "".join(_drawn(PROPS, it, style) for it in items or [])
 
 
-def _background(bg: str | Params | None) -> Markup:
+def _background(bg: str | Params | None, style: str = "colour") -> Markup:
     if not bg:
         return ""
     if isinstance(bg, str):
-        return BACKGROUNDS[bg]()
-    return _drawn(BACKGROUNDS, bg)
+        return _saturated(BACKGROUNDS[bg](), STYLES[style]["saturate"])
+    return _drawn(BACKGROUNDS, bg, style)
 
 
 def _caption(pn: Params, c: Params) -> Markup:
@@ -401,7 +422,9 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
+    page_style = _style("page", page.get("style", "colour"))
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
+        style = _style(f"panel {n}", ps.get("style", page_style))
         scr = _screen(cast, ps)
         cam = _cam(n, ps, pn, scr)
         poses = {}
@@ -409,13 +432,14 @@ def render(spec: Params) -> tuple[Markup, float, float]:
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
-            figs.append(even_lines(_draw(pose), cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
+            drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
+            figs.append(even_lines(drawn, cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
         if scr:
-            scene = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"])
+            scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
         else:
             even = lambda svg: even_lines(svg, cam[2], {INK})
-            scene = (even(_background(ps.get("background")) + _props(ps.get("under"))) + "".join(figs)
-                     + even(_props(ps.get("over"))))
+            scene = (even(_background(ps.get("background"), style) + _props(ps.get("under"), style)) + "".join(figs)
+                     + even(_props(ps.get("over"), style)))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')

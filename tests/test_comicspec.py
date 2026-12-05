@@ -1225,12 +1225,102 @@ def test_screen_on_a_figure_without_a_phone_is_an_error():
 
 
 @pytest.mark.parametrize("where", ["cast", "panel"])
-def test_a_figures_hair_style_is_hairstyle_not_style(where):
+def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
     entry = {"style": "long"}
     spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
             "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
-    with pytest.raises(ValueError, match="ana: a hair style is `hairstyle`, not `style`"):
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey; a hair style is `hairstyle`"):
         to_svg(spec)
+
+
+# ---------------- strip styles ----------------
+def _styled(page=None, panel=None, bg=None, prop=None, fig=None, entry=None, screen=False):
+    """A one-panel spec with a market, a turno, a figure from the cast and a balloon; each argument, if given, is
+    the `style` (or other keys, as a dict) of that part."""
+    keys = lambda v: v if isinstance(v, dict) else ({} if v is None else {"style": v})
+    panel_ = {"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0, **keys(bg)},
+              "under": [{"type": "turno", **keys(prop)}], "figures": [{"who": "ana", **keys(fig)}],
+              "balloons": [{"text": "HOLA.", "speaker": "ana", "at": [.3, .2]}], **keys(panel)}
+    return {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}], **keys(page)},
+            "cast": {"ana": {"x": 250, "y": 330, **keys(entry)}}, "panels": [panel_]}
+
+
+def _grey_groups(svg):
+    """The groups a page draws grey: each wraps one background, prop or figure."""
+    root = ET.fromstring(svg)
+    ns = "{http://www.w3.org/2000/svg}"
+    return [g for g in root.iter(ns + "g") if g.get("filter") == "url(#saturate-0)"]
+
+
+def test_no_style_is_drawn_as_colour_everywhere():
+    plain = to_svg(_styled())
+    assert plain == to_svg(_styled(page="colour", panel="colour", bg="colour", prop="colour", fig="colour"))
+    assert "saturate-" not in plain
+
+
+def test_a_grey_page_greys_the_background_each_prop_and_each_figure_but_not_the_lettering():
+    svg = to_svg(_styled(page="grey"))
+    greys = _grey_groups(svg)
+    assert len(greys) == 3   # the market, the turno, the figure
+    assert all("HOLA" not in ET.tostring(g, encoding="unicode") for g in greys)
+    assert '<filter id="saturate-0"' in svg
+
+
+@pytest.mark.parametrize("kw, greys", [({"page": "grey", "panel": "colour"}, 0),
+                                       ({"page": "grey", "bg": "colour"}, 2), ({"page": "grey", "prop": "colour"}, 2),
+                                       ({"page": "grey", "fig": "colour"}, 2), ({"page": "grey", "entry": "colour"}, 2),
+                                       ({"page": "grey", "entry": "colour", "fig": "grey"}, 3),
+                                       ({"panel": "grey", "fig": "colour", "prop": "colour"}, 1),
+                                       ({"page": "grey", "prop": {"saturate": 1}}, 2),
+                                       ({"prop": {"style": "grey", "saturate": .5}}, 0),
+                                       ({"page": "grey", "bg": {"saturate": .5}}, 2)])
+def test_the_most_specific_style_or_saturate_wins(kw, greys):
+    assert len(_grey_groups(to_svg(_styled(**kw)))) == greys
+
+
+def test_an_items_own_saturate_beats_its_style():
+    svg = to_svg(_styled(prop={"style": "grey", "saturate": .5}))
+    assert svg.count('filter="url(#saturate-500)"') == 1 and "saturate-0" not in svg
+
+
+def test_a_cast_entrys_style_holds_in_every_panel():
+    spec = _styled(entry="grey")
+    spec["page"]["tiers"][0]["panels"] = [{"w": .5}, {"w": .5}]
+    spec["panels"].append({**spec["panels"][0], "background": "cafe", "under": []})
+    assert len(_grey_groups(to_svg(spec))) == 2   # the figure in each panel
+
+
+def test_a_string_background_takes_the_panels_style():
+    from comicspec.spec import _background
+    from comicspec.scenes import BACKGROUNDS
+    assert _background("cafe", "grey") == f'<g filter="url(#saturate-0)">{BACKGROUNDS["cafe"]()}</g>'
+    assert _background("cafe") == BACKGROUNDS["cafe"]()
+
+
+@pytest.mark.parametrize("kw, msg", [({"page": "noir"}, r"page: no style 'noir'; use colour, grey$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey$"),
+                                     ({"bg": "grey "}, r"market: no style 'grey '; use colour, grey$"),
+                                     ({"prop": 0}, r"turno: no style 0; use colour, grey$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey$")])
+def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_styled(**kw))
+
+
+def test_a_screen_close_up_takes_its_panels_style():
+    from comicspec.spec import render
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))
+    colour = render(spec)[0]
+    spec["panels"][0]["style"] = "grey"
+    grey = render(spec)[0]
+    assert "saturate-0" not in colour and grey.count('filter="url(#saturate-0)"') == 1
+    assert "Of course." in colour and "Of course." in grey
+
+
+def test_a_style_never_reaches_a_figures_drawer():
+    from comicspec.spec import _pose
+    assert "style" not in _pose({"ana": {"style": "grey"}}, {"who": "ana", "style": "colour"})
 
 
 def test_a_cast_file_that_is_not_a_mapping_is_an_error():

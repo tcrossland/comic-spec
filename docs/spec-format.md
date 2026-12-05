@@ -23,6 +23,7 @@ page:
   border: "#F4F1EC"      # panel border colour
   border_width: 3
   font: kalam            # balloon lettering: kalam (default) or comic (Comic Neue)
+  style: colour          # strip style: colour (default) or grey; see Strip styles
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -66,6 +67,7 @@ cast:
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
+| `style` | `colour`, `grey` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `glasses`, `skirt`, `blush`, `sweat` | booleans | |
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, or a pair `[left, right]` | `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down` | where the pupils look, left and right as the reader sees them, whichever way the head turns. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
@@ -221,6 +223,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   background: {type: cafe, hour: 4, minute: 10}   # or a name, or `none`
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
   # font: comic                                    # this panel's balloons in Comic Neue
+  # style: grey                                    # this panel's strip style
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
   over:  [ {type: table, x: 310} ]               # props drawn in front
@@ -346,5 +349,31 @@ background: {type: market, saturate: 0}
 under: [{type: stall, saturate: 0}, {type: turno}]
 over: [{type: tequenos}]
 ```
+
+### Strip styles
+
+`style` sets how a strip is drawn: `colour` (the default) or `grey`, which is `saturate: 0`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons, captions and SFX keep their colour in every style.
+
+Each item is drawn with the most specific setting it has:
+
+1. its own `saturate`, for a background or prop;
+2. its own `style`; for a figure, its panel entry's, then its cast entry's;
+3. its panel's `style`;
+4. the page's `style`;
+5. `colour`.
+
+A grey page with colour kept on the two things a strip is about:
+
+```yaml
+page:
+  style: grey
+cast:
+  lucia: {from: lucia, style: colour}   # in colour in every panel
+panels:
+  - background: market
+    under: [{type: stall}, {type: turno, style: colour}]
+```
+
+A figure's hair is `hairstyle`; `style: long` on a figure is an error that says so.
 
 To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.
