@@ -1,0 +1,97 @@
+# Los cefalópodos / The Cephalopods. Octavia, an octopus, and Décimo, a squid, break into a datacentre at
+# night: Décimo breaks the encryption under a quantum computer, Octavia breaks the blockchain with one arm on each
+# keyboard, and she opens the vault with the seed phrase she recovered. The vault is empty: Nuria, on the night
+# shift, points out that the coins were in the blockchain they broke, and Octavia inks herself.
+# The seed phrase is twelve words from the BIP-39 English list that fail its checksum, so no wallet made it.
+title: Los cefalópodos / The Cephalopods
+subtitle: Un pulpo, un calamar y una cámara acorazada
+lang: es
+alt: De noche, un pulpo con gafas, Octavia, y un calamar, Décimo, entran en un centro de datos. Décimo rompe el cifrado RSA bajo un ordenador cuántico; Octavia rompe la blockchain con un brazo en cada teclado y abre la cámara acorazada recitando la frase semilla. La cámara está vacía. Nuria, la ingeniera del turno de noche, les dice que las monedas estaban en la blockchain que han roto; Octavia, avergonzada, suelta su tinta, y Nuria pregunta en catalán quién va a limpiar eso.
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 300
+      panels: [{w: 1}]
+    - h: 320
+      panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]
+    - h: 340
+      panels: [{w: 0.5}, {w: 0.5}]
+
+cast:
+  octavia: {from: octavia}
+  decimo: {from: decimo}
+  nuria: {from: nuria, y: 330}
+
+panels:
+  # 1. the datacentre from its car park, at night; nothing moves
+  - camera: [330, 290, 1]
+    background: {type: datacentre, view: outside}
+    captions:
+      - {text: "03:47.", at: top-left, width: 90}
+
+  # 2. Décimo under the cryostat: the encryption falls
+  - camera: [300, 215, 1.2]
+    background: {type: datacentre}
+    under:
+      - {type: quantum, x: 175, y: 60, plates: 4}
+      - {type: screen, x: 420, y: 318, show: code}
+    figures:
+      - {who: decimo, x: 305, y: 300, s: .75, yaw: 35, arms: {4: [55, 0, .9], 5: [70, 0, 1], 10: [125, -30, .7]}, hold: [mug, 10], eyes: narrow, mouth: smile}
+    over:
+      - {type: desk, x1: 240, x2: 560}
+      - {type: keyboard, x: 370, y: 318, s: 1.6}
+      - {type: padlock, x: 500, y: 318, s: .8, broken: true}
+    balloons:
+      - {text: "RSA. BROKEN. *BEFORE* MY TEA.", at: [0.55, 0.12], width: 150, speaker: decimo}
+
+  # 3. Octavia, one arm on each keyboard: the blockchain falls
+  - camera: [310, 225, 1.2]
+    background: {type: datacentre}
+    under:
+      - {type: screen, x: 470, y: 318, s: .8, show: alert}
+      - {type: chain, x: 330, y: 135, blocks: 4, w: 36, broken: 2}
+    figures:
+      - {who: octavia, x: 310, y: 285, yaw: 0, arms: {3: [-64, 0, 1.04], 4: [-34, 0, .54], 5: [34, 0, .54], 6: [64, 0, 1.04]}, eyes: wide, mouth: grin}
+    over:
+      - {type: desk, x1: 150, x2: 470}
+      - {type: keyboard, x: 205, y: 318, s: 1.5}
+      - {type: keyboard, x: 275, y: 318, s: 1.5}
+      - {type: keyboard, x: 345, y: 318, s: 1.5}
+      - {type: keyboard, x: 415, y: 318, s: 1.5}
+    balloons:
+      - {text: "¡Y LA BLOCKCHAIN!", at: [0.2, 0.32], width: 110, speaker: octavia, kind: burst}
+
+  # 4. the closed vault: Octavia recites the seed phrase she recovered
+  - camera: [322, 238, 1.9]
+    background: {type: datacentre, vault: closed}
+    figures:
+      - {who: octavia, x: 352, ground: 296, s: .3, yaw: 160}
+    balloons:
+      - {text: "EIGHT ARM THREE HEART BLUE BLOOD GENIUS BRAIN CAN OPEN ANY JAR.", at: [0.42, 0.15], width: 220, speaker: octavia}
+
+  # 5. the vault swings open on bare shelves; Nuria, on the night shift, has seen it all before
+  - camera: [320, 255, 1.25]
+    background: {type: datacentre, vault: open}
+    figures:
+      - {who: octavia, x: 250, ground: 425, s: .75, yaw: 170, eyes: wide, mouth: o}
+      - {who: decimo, x: 360, ground: 425, s: .7, yaw: -165}
+      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [mug, B], eyes: narrow, mouth: flat}
+    balloons:
+      - {text: "LAS MONEDAS ESTABAN EN LA BLOCKCHAIN.", at: [0.5, 0.11], width: 160, speaker: nuria}
+      - {text: "LA QUE HABÉIS ROTO.", at: [0.6, 0.27], width: 110, speaker: nuria}
+
+  # 6. Octavia inks herself; Nuria wants to know who's cleaning up (in Catalan, since she's annoyed)
+  - camera: [320, 255, 1.25]
+    background: {type: datacentre, vault: open, miasma: 1}
+    figures:
+      - {who: octavia, x: 260, ground: 425, s: .8, yaw: 20, eyes: closed, mouth: frown, blush: true}
+      - {who: decimo, x: 370, ground: 425, s: .7, yaw: -30, eyes: narrow, mouth: flat}
+      - {who: nuria, x: 455, yaw: -45, hyaw: -40, armB: [-25, -75], hold: [mug, B], eyes: narrow, mouth: flat}
+    over:
+      - {type: sfx, text: FSSSH, x: 175, y: 300, size: 34, rot: -10, fill: "#4A2659"}
+    balloons:
+      - {text: "Qui neteja això?", at: [0.62, 0.13], width: 110, speaker: nuria, kind: small}

@@ -80,7 +80,7 @@ Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples
 
-Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`. All are in mixed Spanish and English, and all are about AI one way or another, mostly AI-generated art.
+Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`. All are in mixed Spanish and English. All but Los cefalópodos are about AI one way or another, mostly AI-generated art.
 
 - **Detrás de cámaras / Behind the Scenes** (top of this page): the characters gain the ability to rotate and discover they are cardboard cut-outs. [`specs/detras.yaml`](specs/detras.yaml)
 - **Más de cómic / More Comic** (above): Lucía asks an AI to make her comic "more comic", and all it changes is the lettering. [`specs/comic.yaml`](specs/comic.yaml)
@@ -115,9 +115,15 @@ Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and
 
 ![Te presento a Claudia, a four-panel strip in black-and-white manga style with screentone, colour only in the AI's dark red mark, her laptop and the brown café table: Valeria introduces Ren to Claudia on a laptop, Ren asks what 17 times 23 is, Claudia answers 404 and Ren is impressed, and Claudia's summary says Ren was impressed in his new glasses, though he wears none.](examples/presento.png)
 
+### Los cefalópodos / The Cephalopods
+
+An octopus and a squid break into a datacentre at night. One breaks the encryption under a quantum computer, the other breaks the blockchain with an arm on each keyboard, and the vault they open with the seed phrase is empty: the coins were in the blockchain they broke. [`specs/cefalopodos.yaml`](specs/cefalopodos.yaml)
+
+![Los cefalópodos, a six-panel strip: a datacentre at night; a squid under a quantum computer beside a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves and a night-shift engineer says the coins were in the blockchain they broke; the octopus, mortified, lets out a cloud of ink across the floor, and the engineer asks in Catalan who is cleaning that up.](examples/cefalopodos.png)
+
 ### Cast
 
-The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), and [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen.
+The shared characters, as character sheets rendered by `comicspec sheet`: [Lucía](examples/cast/lucia.png), [Tom](examples/cast/tom.png), [Ren](examples/cast/ren.png), [Mika](examples/cast/mika.png), [Valeria](examples/cast/valeria.png), [Nuria](examples/cast/nuria.png), [Priya](examples/cast/priya.png), [Alba](examples/cast/alba.png), [Claudia](examples/cast/claudia.png), an AI assistant drawn as a mark on a screen, and two cephalopods, [Octavia](examples/cast/octavia.png), an octopus, and [Décimo](examples/cast/decimo.png), a squid.
 
 ![Character sheet for Lucía: a card of her holding a phone in a café, the figure turned through six angles, and six expressions from neutral to embarrassed.](examples/cast/lucia.png)
 

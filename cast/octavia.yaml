@@ -1,0 +1,11 @@
+# Octavia: an octopus, and a genius with it. Speaks Spanish. Proud of her eight arms, three hearts and blue
+# blood, and of breaking anything with a lock on it; when a plan goes wrong she blushes and inks herself.
+# Her look; strips set her position and pose.
+kind: cephalopod
+species: octopus
+glasses: true
+card:
+  name: Octavia
+  blurb: Eight arms, three hearts, one keyboard per arm.
+  pose: {yaw: 20, arms: {4: [-70, 30], 5: [70, -30]}, hold: [[keyboard, 4], [mug, 5]], brows: up, eyes: narrow, mouth: smile}
+  background: {type: datacentre}

@@ -1,0 +1,11 @@
+# Décimo: a squid with ten arms, two of them tentacles. Speaks English, dry and unhurried; Octavia's partner in
+# every break-in. His name is also a Spanish lottery ticket, and he never wins.
+# His look; strips set his position and pose.
+kind: cephalopod
+species: squid
+iris: "#3F6FB0"
+card:
+  name: Décimo
+  blurb: Breaks the encryption before his tea goes cold.
+  pose: {yaw: -25, arms: {9: [60, 40], 5: [30, -20]}, hold: [mug, 9], eyes: narrow, mouth: flat}
+  background: {type: datacentre}
