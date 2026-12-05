@@ -6,7 +6,9 @@ from .geometry import INK, Markup, E, P, f, markup
 GROUND = 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
 BACK = 340                 # where the floor meets the back wall
-BOTTOM = GROUND + 80       # the pool runs down past the bottom of any panel
+# how far the pool and floor run down: past the bottom of a panel up to 400 high at zoom .2 with its camera on the
+# ground, which shows the scene down to GROUND + 200/.2
+BOTTOM = GROUND + 2000
 STEEL, DARK_STEEL = "#4A4440", "#2E2A27"
 # the metal: its body, the bright band under the surface, the hottest streak, and the crust that floats on it
 METAL, BRIGHT, WHITE_HOT, CRUST = "#E8641E", "#FFB347", "#FFE9A8", "#A8401A"
@@ -42,7 +44,9 @@ def _glow(x: float, w: float, top: float) -> Markup:
     """Heat over the surface: a glow that swells twice and settles, and shimmer rising from it. It is drawn over
     what stands in the pool, faintly, and stops within 4 s."""
     pulse = '<animate attributeName="opacity" values=".3;.5;.3;.5;.3" dur="4s" fill="freeze"/>'
-    halo = E("ellipse", pulse, cx=f(x), cy=f(top), rx=f(w/2 + 24), ry=34, fill=BRIGHT, opacity=".3")
+    rx = w/2 + 24   # the upper half of an ellipse, so none of it falls beside the pool below its surface
+    halo = E("path", pulse, d=f"M{f(x - rx)} {f(top)} A{f(rx)} 34 0 0 1 {f(x + rx)} {f(top)}Z", fill=BRIGHT,
+             opacity=".3")
     shimmer = "".join(P(f"M{f(x - w/2 + w*u)} {f(top - 10)} q4 -9 0 -18 q-4 -9 0 -18", stroke=WHITE_HOT, sw=1.6,
                         opacity=".55") for u in (.15, .4, .65, .88))
     return halo + shimmer
@@ -61,8 +65,8 @@ def _girders() -> Markup:
     """A truss across the roof: two chords with braces zigzagging between them, from wall to wall."""
     chords = "".join(E("rect", x=LEFT, y=y, width=RIGHT - LEFT, height=9, fill=DARK_STEEL, stroke=INK, stroke_width=2)
                      for y in (28, 70))
-    braces = P(" ".join(f"M{x} 37 L{x + 40} 70 L{x + 80} 37" for x in range(LEFT, RIGHT, 80)), stroke=DARK_STEEL, sw=5)
-    return braces + P(" ".join(f"M{x} 37 L{x + 40} 70 L{x + 80} 37" for x in range(LEFT, RIGHT, 80)), sw=1.2) + chords
+    d = " ".join(f"M{x} 37 L{x + 40} 70 L{x + 80} 37" for x in range(LEFT, RIGHT - 79, 80))
+    return P(d, stroke=DARK_STEEL, sw=5) + P(d, sw=1.2) + chords
 
 
 def _hall() -> Markup:
@@ -70,7 +74,7 @@ def _hall() -> Markup:
     cols = range(-300, RIGHT, 240)
     windows = "".join(E("rect", x=c + 50, y=100, width=140, height=70, fill="#3D3A44", stroke=INK, stroke_width=2)
                       + P(f"M{c + 50} 135 h140 M{c + 97} 100 v70 M{c + 143} 100 v70", stroke=DARK_STEEL, sw=2)
-                      for c in cols)
+                      for c in cols if c + 190 <= RIGHT)
     columns = "".join(E("rect", x=c - 11, y=79, width=22, height=BACK - 79, fill=STEEL, stroke=INK, stroke_width=2)
                       + P(f"M{c - 11} 79 h22 M{c} 79 V{BACK}", stroke=DARK_STEEL, sw=1.4) for c in cols)
     return windows + columns
@@ -95,6 +99,13 @@ def _ladle(x: float, y: float) -> Markup:
     return cable + block + hook + markup(t'<g transform="rotate(-10 {f(x)} {f(y)})">{bail}{bucket}</g>')
 
 
+def _floor_line(x: float, far: float) -> str:
+    """A floor plate's seam from (x, BACK) towards the reader, splayed from the middle, cut where it leaves the hall."""
+    ex = x + (x - 310)*.8
+    t = (RIGHT - x)/(ex - x) if ex > RIGHT else (LEFT - x)/(ex - x) if ex < LEFT else 1.0
+    return f"M{f(x)} {BACK} L{f(x + (ex - x)*t)} {f(BACK + (far - BACK)*t)}"
+
+
 def foundry(pool: bool = True, pool_x: float = 310, pool_w: float = 360, pool_top: float = 380,
             ladle: bool = True) -> Markup:
     """A dim foundry: a truss overhead, columns and high windows on the back wall, a steel floor, and a pool of
@@ -104,9 +115,8 @@ def foundry(pool: bool = True, pool_x: float = 310, pool_w: float = 360, pool_to
     if not pool_w > 0:
         raise ValueError(f"foundry: pool_w must be above 0, not {pool_w}")
     s = [E("rect", x=LEFT, y=-200, width=RIGHT - LEFT, height=BACK + 200, fill="#2B2422"), _hall(), _girders()]
-    s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=400, fill="#3A332E")
-             + P(" ".join(f"M{x} {BACK} L{f(x + (x - 310)*.8)} {GROUND + 100}" for x in range(LEFT, RIGHT, 60)),
-                 stroke="#2B2624", sw=1.4)
+    s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=BOTTOM - BACK, fill="#3A332E")
+             + P(" ".join(_floor_line(x, GROUND + 100) for x in range(LEFT, RIGHT, 60)), stroke="#2B2624", sw=1.4)
              + P(" ".join(f"M{LEFT} {y} H{RIGHT}" for y in (362, 392, 430)), stroke="#2B2624", sw=1.4)
              + P(f"M{LEFT} {BACK} H{RIGHT}", sw=2.2))
     if ladle:

@@ -1864,9 +1864,9 @@ def test_molten_covers_everything_below_its_surface_across_its_width(x, w, top):
     assert "opacity" not in attrs and "fill-opacity" not in attrs
     x1, x2 = x - w/2, x + w/2
     # a closed shape down the left side, along the wave and back down the right side: its corners below the surface
-    # are its bottom ones, past the bottom of any panel, and every other point (curves' controls included, so the
+    # are its bottom ones, past the bottom of a 400-high panel at zoom .2 on the ground, and every other point (curves' controls included, so the
     # curves too) lies at or above the surface, with x running steadily from one side to the other
-    assert pts[0] == (x1, BOTTOM) and pts[-1] == (x2, BOTTOM) and BOTTOM >= GROUND + 60
+    assert pts[0] == (x1, BOTTOM) and pts[-1] == (x2, BOTTOM) and BOTTOM >= GROUND + 200/.2
     edge = pts[1:-1]
     assert edge[0] == pytest.approx((x1, top)) and edge[-1] == pytest.approx((x2, top))
     assert all(py <= top for _, py in edge)
@@ -1897,6 +1897,44 @@ def test_molten_moves_once_and_stops_within_five_seconds(glow):
     assert anims and all('fill="freeze"' in a and "repeatCount" not in a for a in anims)
     assert max(float(d) for d in re.findall(r'dur="([\d.]+)s"', svg)) <= 5
     assert ('attributeName="opacity"' in svg) == glow
+
+
+@pytest.mark.parametrize("draw", [lambda: _prop("molten"), lambda: _prop("molten", w=30), _foundry])
+def test_molten_ends_its_animation_on_its_first_frame(draw):
+    """A PNG shows the first frame and the SVG freezes on the last: they must be the same."""
+    for values in re.findall(r'<animate[^>]* values="([^"]+)"', draw()):
+        steps = values.split(";")
+        assert steps[0] == steps[-1]
+
+
+@pytest.mark.parametrize("w", [360, 30, 8])
+def test_moltens_ripple_keeps_its_bright_band_inside_the_pool(w):
+    from comicspec.foundry import BRIGHT
+    svg = _prop("molten", x=300, w=w, glow=False)
+    ripple = re.search(r'<g><path d="([^"]+)" fill="' + BRIGHT + r'".*?values="([^"]+)"', svg)
+    xs = [float(v) for v in re.findall(r"-?[\d.]+", ripple.group(1))[::2]]
+    shifts = [float(step.split()[0]) for step in ripple.group(2).split(";")]
+    assert 300 - w/2 <= min(xs) + min(shifts) and max(xs) + max(shifts) <= 300 + w/2
+
+
+def test_moltens_glow_lies_above_its_surface_under_the_metal():
+    from comicspec.foundry import BRIGHT, METAL
+    els = list(ET.fromstring(f"<svg>{_prop('molten', x=300, w=200, top=380)}</svg>"))
+    halo = next(i for i, e in enumerate(els) if e.tag == "path" and e.get("fill") == BRIGHT)
+    assert halo < next(i for i, e in enumerate(els) if e.get("fill") == METAL)
+    # the upper half of an ellipse: from its left end to its right end at the surface, swept over the top
+    m = re.fullmatch(r"M([-\d.]+) ([-\d.]+) A([\d.]+) ([\d.]+) 0 0 1 ([-\d.]+) ([-\d.]+)Z", els[halo].get("d"))
+    x1, y1, rx, _, x2, y2 = map(float, m.groups())
+    assert y1 == y2 == 380 and x1 < x2 and x2 - x1 == pytest.approx(2*rx)
+
+
+def test_the_foundry_keeps_its_windows_braces_and_seams_inside_the_hall():
+    from comicspec.foundry import LEFT, RIGHT
+    xs = [float(x) for d in re.findall(r' d="([^"]+)"', _foundry(pool=False, ladle=False))
+          for x in re.findall(r"[ML](-?[\d.]+) ", d)]
+    xs += [float(m[0]) + float(m[1]) for m in re.findall(r'<rect x="(-?[\d.]+)" y="[-\d.]+" width="([\d.]+)"',
+                                                         _foundry(pool=False, ladle=False))]
+    assert LEFT <= min(xs) and max(xs) <= RIGHT
 
 
 # ---------------- quantum and blockchain props ----------------
