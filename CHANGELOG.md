@@ -6,7 +6,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits.
+- Maravillas: Valeria's watch now ages from digital to Roman numerals as she waits, and the captions are larger.
+- The `market` background letters its stall boards in a smaller, softer serif, so they sit behind a strip's lettering.
 
 ## [0.7.0] - 2026-12-05
 

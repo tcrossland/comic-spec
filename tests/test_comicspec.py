@@ -600,7 +600,7 @@ def _shopper_heads(svg, wall="#EFE4CC"):
 
 def _board_names(svg):
     import re
-    return re.findall(r'<text [^>]*font-size="13"[^>]*>([^<]*)</text>', svg)
+    return re.findall(r'<text [^>]*font-family="Fraunces, serif"[^>]*>([^<]*)</text>', svg)
 
 
 @pytest.mark.parametrize("crowd, seed", [(0, 1), (7, 1), (40, 1), (7, 9), (40, 9)])
@@ -639,6 +639,17 @@ def test_the_market_boards_take_signs_in_turn_from_the_seed():
     assert set(_board_names(market(signs=[7]))) == {"7"}
     assert set(_board_names(market(signs=7))) == {"7"}
     assert _board_names(market(signs=[])) == []
+
+
+def test_the_market_boards_letter_quietly():
+    """A board's name is a small upright serif in a softer ink than the outlines, so it sits behind the lettering."""
+    import re
+    from comicspec.market import market, BOARD_INK
+    from comicspec.geometry import INK
+    svg = market(signs=["FRUTAS"], crowd=0)
+    board = re.search(r'<text [^>]*>FRUTAS</text>', svg)[0]
+    assert 'font-family="Fraunces, serif"' in board and 'font-size="11"' in board and "Bangers" not in board
+    assert f'fill="{BOARD_INK}"' in board and BOARD_INK != INK
 
 
 def test_the_market_board_fits_its_name():

@@ -12,6 +12,9 @@ from .layout import even_lines
 from . import segments
 from .segments import WATCH_FONT
 
+# a stall board's name: painted in a quiet serif and a softer ink, so the boards sit back behind the lettering
+BOARD_INK = mix(INK, "#F4F1EC", .3)
+
 SW, GROUND = 620, 425
 LEFT, RIGHT = -400, 1020   # wide enough for very wide panels
 BACK = 340                 # where the floor meets the back row of stalls
@@ -163,8 +166,8 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
             s.append(E("rect", x=f(x + 75 - bw/2), y=138, width=f(bw), height=24, rx=3, fill="#F4F1EC", stroke=INK,
                        stroke_width=1.6)
                      + P(f"M{f(x + 75 - bw/2 + 20)} 138 V128 M{f(x + 75 + bw/2 - 20)} 138 V128", sw=1.2)
-                     + E("text", _html.escape(name), x=x + 75, y=156, fill=INK, font_size=13, text_anchor="middle",
-                         font_family="Bangers, Kalam, cursive", letter_spacing="1"))
+                     + E("text", _html.escape(name), x=x + 75, y=155, fill=BOARD_INK, font_size=11, font_weight=600,
+                         text_anchor="middle", font_family="Fraunces, serif", letter_spacing=".08em"))
     # the floor, tiled towards the reader
     s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=GROUND + 300 - BACK, fill=floor)
              + "".join(P(_floor_line(x, GROUND + 120), stroke=mix(floor, INK, .18), sw=1)

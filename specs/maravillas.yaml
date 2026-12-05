@@ -39,7 +39,7 @@ panels:
     figures:
       - {who: valeria, armA: [62, 40], handA: hold, eyes: wide, mouth: o}
     captions:
-      - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 270}
+      - {text: "Sábado. Mercado de Maravillas.", at: top-left, width: 275, size: 15}
     balloons:
       - {text: "¡CUATROCIENTOS TRECE!", tail_to: [450, 160], at: [.52, .17], width: 150, kind: burst}
 
@@ -56,7 +56,7 @@ panels:
 
   # the wait: one shot three times; the clock, the board, the crowd, the tray and Valeria change
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, crowd: 26, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
@@ -69,10 +69,10 @@ panels:
     figures:
       - {who: valeria, x: 270, pose: arms-crossed, brows: angry, eyes: half, mouth: flat}
     captions:
-      - {text: "Más tarde.", at: top-left, width: 110}
+      - {text: "Más tarde.", at: top-left, width: 110, size: 15}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 14, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, crowd: 14, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: stall, x1: 370, x2: 660, top: 300, roof: 60}
@@ -85,10 +85,10 @@ panels:
     figures:
       - {who: valeria, x: 282, eyes: closed, mouth: wavy, tilt: 16, lean: 10, marks: [gloom]}
     captions:
-      - {text: "Mucho más tarde.", at: top-left, width: 150}
+      - {text: "Mucho más tarde.", at: top-left, width: 160, size: 15}
 
   - camera: [415, 285, 1.0]
-    background: {type: market, crowd: 0, seed: 5, signs: [FRUTAS, VERDURAS, "", PESCADERÍA, PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
+    background: {type: market, crowd: 0, seed: 5, signs: [FRUTAS, VERDURAS, "", "", PANADERÍA, CHARCUTERÍA, ULTRAMARINOS]}   # no board under the caption
     under:
       - {type: hams, x1: 380, x2: 520, y: 60, n: 2}
       - {type: sign, x: 300, y: 215, lines: CERRADO, w: 90, post: false}
@@ -103,7 +103,7 @@ panels:
       - {who: valeria, x: 270, y: 395, yaw: 70, hyaw: 35, eyes: closed, mouth: o, tilt: 20, lean: -10, legA: [85, 0], legB: [80, 0],
          armA: [-25, 0], armB: [-35, 0], seat: 0}   # seated on the floor: seat 0, since the seat curve assumes hanging legs
     captions:
-      - {text: "Una eternidad más tarde.", at: top-left, width: 200}
+      - {text: "Una eternidad más tarde.", at: top-left, width: 225, size: 15}
 
   # the payoff: her number comes up, and the last tequeño is worth it
   - camera: [400, 250, 1.9]
