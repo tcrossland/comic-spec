@@ -163,29 +163,50 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
         eye_at = len(feat)
         dx, dy = gx*rx*.28, gy*ry*(.5 if gy < 0 else .12)   # an open eye's iris sits low, so it rises further
         lash = P(f"M{f(ex-rx*1.35)} {f(ey-ry*.55)} Q{f(ex)} {f(ey-ry*1.35)} {f(ex+rx*1.35)} {f(ey-ry*.7)}", stroke=lc, sw=2.6)
+        def fits(x: float, y: float, r: float, top: float = -1) -> bool:
+            """Whether a catchlight of radius r at (x, y) lies inside the eye: its left, right, top and bottom points
+            within the eye's ellipse, and below `top` (in eye heights from the centre; the lower half for a half eye)."""
+            return y - r >= ey + top*ry and all(((x+a-ex)/rx)**2 + ((y+b-ey)/ry)**2 <= 1
+                                                for a, b in ((r, 0), (-r, 0), (0, r), (0, -r)))
+        def moved(x: float, y: float, r: float, top: float = -1) -> Point:
+            """A catchlight at (x, y) moved with the gaze, as far as it stays inside the eye. One that doesn't fit
+            even ahead stays where it is, as before gaze existed."""
+            if not fits(x, y, r, top):
+                return x, y
+            t = next((t for t in (1, .75, .5, .25) if fits(x + t*dx, y + t*dy, r, top)), 0)
+            return x + t*dx, y + t*dy
         def eyeball(catch: Markup) -> Markup:
             return (E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx), ry=f(ry), fill="#2A1E18")
                     + E("ellipse", cx=f(ex+dx), cy=f(ey+ry*.35+dy), rx=f(rx*.72), ry=f(ry*.55), fill=p["iris"]) + catch)
+        def glint() -> Markup:   # the open eye's round catchlight, high on the reader's left
+            r = max(1.1, 2.2*q)
+            cx, cy = moved(ex-rx*.35, ey-ry*.4, r)
+            return E("circle", cx=f(cx), cy=f(cy), r=f(r), fill="#fff")
+        tear: Markup = ""
         match e:
             case "dot":
                 feat.append(E("circle", cx=f(ex), cy=f(ey), r=f(max(1.2, 3.2*q)), fill="#2A1E18"))
             case "open":
-                feat.append(eyeball(E("circle", cx=f(ex-rx*.35+dx), cy=f(ey-ry*.4+dy), r=f(max(1.1, 2.2*q)), fill="#fff")) + lash)
+                feat.append(eyeball(glint()) + lash)
             case "sparkle":   # a four-pointed star for a catchlight, and a second, smaller one low on the iris
-                cx, cy, r = ex-rx*.3+dx, ey-ry*.35+dy, max(1.6, 3.2*q)
+                r = min(max(1.6, 3.2*q), .7*rx)
+                cx, cy = moved(ex-rx*.15, ey-ry*.35, r)
                 star = " ".join(f"Q{f(cx)} {f(cy)} {f(cx+r*sn(a))} {f(cy-r*cs(a))}" for a in (90, 180, 270, 0))
+                r2 = max(.7, 1.1*q)
+                sx, sy = moved(ex+rx*.35, ey+ry*.45, r2)
                 feat.append(eyeball(P(f"M{f(cx)} {f(cy-r)} {star}Z", fill="#fff", stroke="none", sw=0)
-                                    + E("circle", cx=f(ex+rx*.35+dx), cy=f(ey+ry*.45+dy), r=f(max(.7, 1.1*q)), fill="#fff"))
-                            + lash)
-            case "tearful":   # welling up along the lower lid, with a drop at the outer corner
-                feat.append(eyeball(E("circle", cx=f(ex-rx*.35+dx), cy=f(ey-ry*.4+dy), r=f(max(1.1, 2.2*q)), fill="#fff")) + lash
-                    + P(f"M{f(ex-rx*1.1)} {f(ey+ry*1.0)} Q{f(ex)} {f(ey+ry*1.4)} {f(ex+rx*1.1)} {f(ey+ry*1.0)}", stroke=TEAR, sw=1.8)
-                    + P(f"M{f(ex+k*rx*1.05)} {f(ey+ry*1.05)} q2 4 0 6 q-2 -2 0 -6Z", fill=TEAR, stroke=lc, sw=.9))
+                                    + E("circle", cx=f(sx), cy=f(sy), r=f(r2), fill="#fff")) + lash)
+            case "tearful":   # welling up along the lower lid, with a drop at the outer corner, drawn over the blush
+                feat.append(eyeball(glint()) + lash)
+                tear = (P(f"M{f(ex-rx*1.1)} {f(ey+ry*1.0)} Q{f(ex)} {f(ey+ry*1.4)} {f(ex+rx*1.1)} {f(ey+ry*1.0)}", stroke=TEAR, sw=1.8)
+                        + P(f"M{f(ex+k*rx*1.05)} {f(ey+ry*1.05)} q2 4 0 6 q-2 -2 0 -6Z", fill=TEAR, stroke=lc, sw=.9))
             case "half":   # the upper lid down to the middle of the eye: its lower half, under a heavy lid line
-                ix, iy = ex+dx, ey+ry*.4+gy*ry*.12
+                ix, iy = ex+gx*rx*.16, ey+ry*.4+gy*ry*.12   # the iris moves less, to stay in the narrower half
+                r = max(.9, 1.6*q)
+                gx_, gy_ = moved(ex-rx*.3, ey+ry*.25, r, top=0)
                 feat.append(P(f"M{f(ex-rx)} {f(ey)} A{f(rx)} {f(ry)} 0 0 0 {f(ex+rx)} {f(ey)}Z", fill="#2A1E18", stroke="none", sw=0)
                     + E("ellipse", cx=f(ix), cy=f(iy), rx=f(rx*.72), ry=f(ry*.4), fill=p["iris"])
-                    + E("circle", cx=f(ix-rx*.3), cy=f(iy-ry*.15), r=f(max(.9, 1.6*q)), fill="#fff")
+                    + E("circle", cx=f(gx_), cy=f(gy_), r=f(r), fill="#fff")
                     + P(f"M{f(ex-rx*1.35)} {f(ey+.5)} Q{f(ex)} {f(ey-ry*.3)} {f(ex+rx*1.35)} {f(ey)}", stroke=lc, sw=2.8))
             case "wide":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey), rx=f(rx*1.05), ry=f(ry), fill="#fff", stroke=lc, stroke_width=1.6)
@@ -206,6 +227,8 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
             cx = ex+sn(H)*2
             feat.append(fade(P(" ".join(f"M{f(cx+i*2.6*q+1.3)} {f(.45*R-2.2)} L{f(cx+i*2.6*q-1.3)} {f(.45*R+2.2)}" for i in (-1, 0, 1)),
                                stroke=BLUSH_LINES, sw=1.1), keep(.1, .4)))
+        if tear:
+            feat.append(fade(tear, keep(.55, .95)))
         if p["glasses"] and not fringe:
             feat.append(_lens(p, q, ex))
     if p["glasses"] and not fringe:
@@ -231,8 +254,9 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
                         + P(edge, stroke=lc, sw=1.5))
         case "gritted":   # clenched teeth: a closed bar of teeth, the line where they meet, and their gaps
             w = mw*1.1
+            n = min(5, int(w) - 1)   # gaps about 2 apart, fewer as the head turns and the bar narrows
             feat.append(E("rect", x=f(mx-w), y=f(my-3), width=f(2*w), height=6, rx=2, fill="#fff", stroke=lc, stroke_width=1.4)
-                        + P(f"M{f(mx-w)} {f(my)} H{f(mx+w)} " + " ".join(f"M{f(mx+i*w/3)} {f(my-3)} V{f(my+3)}" for i in (-2, -1, 0, 1, 2)),
+                        + P(f"M{f(mx-w)} {f(my)} H{f(mx+w)}" + "".join(f" M{f(mx-w+j*2*w/(n+1))} {f(my-3)} V{f(my+3)}" for j in range(1, n+1)),
                             stroke=lc, sw=.9))
         case "wavy":   # flustered: a line that wobbles twice
             feat.append(P(f"M{f(mx-mw)} {f(my)} q{f(mw/4)} -2.4 {f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0", stroke=lc, sw=1.7))
@@ -244,24 +268,26 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False) -> Markup
     return "".join(feat)
 
 
-def face_marks(p: Params, H: float) -> Markup:
+def face_marks(p: Params, H: float, wide: float = 1, shock: bool = True) -> Markup:
     """The marks drawn over a head of radius R turned to H, after its hair: an anger vein at the temple nearer the
     reader, gloom lines hanging over the upper face, and shock lines round the head. `blush-lines` belong to the
-    cheeks and are drawn by `face`. They fade early as `degrade` rises."""
+    cheeks and are drawn by `face`. They fade early as `degrade` rises. `wide` narrows the vein and the gloom for
+    a face on a narrower head (a squid's mantle); shock=False leaves the shock lines to the caller, for a head
+    that isn't round."""
     ms, lc = marks_of(p), p["lc"]
     o = 1 - ramp(p.get("degrade", 0), .05, .4)
     if not ms or o <= 0:
         return ""
     out: list[Markup] = []
     if "gloom" in ms:
-        out.append(P(" ".join(f"M{f(R*.92*sn(H+i*16))} {f(-.62*R)} V{f((.02 + .1*(i % 2))*R)}"
+        out.append(P(" ".join(f"M{f(R*.92*wide*sn(H+i*16))} {f(-.62*R)} V{f((.02 + .1*(i % 2))*R)}"
                               for i in range(-3, 4) if cs(H+i*16) > .15), stroke=GLOOM, sw=1.2, opacity=".7"))
     if "vein" in ms:   # four arcs bowed towards their centre, as an anger mark is drawn
         L = H - 40*(1 if sn(H) >= 0 else -1)
-        cx, cy, a, b = R*.8*sn(L), -.42*R, 4.5, 1.4
+        cx, cy, a, b = R*.8*wide*sn(L), -.42*R, 4.5, 1.4
         out.append(P(" ".join(f"M{f(cx+i*a)} {f(cy+j*b)} Q{f(cx+i*b)} {f(cy+j*b)} {f(cx+i*b)} {f(cy+j*a)}"
                               for i in (-1, 1) for j in (-1, 1)), stroke=VEIN, sw=1.6))
-    if "shock" in ms:   # short strokes radiating round the head, clear of spiky hair
+    if "shock" in ms and shock:   # short strokes radiating round the head, clear of spiky hair
         out.append("".join(P(f"M{f(1.6*R*cs(a))} {f(-1.6*R*sn(a))} L{f(1.95*R*cs(a))} {f(-1.95*R*sn(a))}", stroke=lc, sw=1.5)
                            for a in (-15, 15, 40, 65, 115, 140, 165, 195)))
     svg = "".join(out)
@@ -600,7 +626,7 @@ def figure(**kw: Any) -> Markup:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
-    hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False))
+    hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None))
     hx, hy = chest*.5 + hdx, -104
     sc = f" scale({hs:.2f})" if hs != 1 else ""
     hd_g = markup(t'<g transform="rotate({f(p["tilt"] + htilt) if htilt else p["tilt"]} {f(hx)} -82) translate({f(hx)} {hy}){sc}">')

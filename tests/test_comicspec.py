@@ -1979,6 +1979,107 @@ def test_a_cephalopod_takes_the_new_face():
     kw = dict(eyes="sparkle", brows=["up", "neutral"], mouth="grin", gaze="up", marks=["vein", "blush-lines"])
     ET.fromstring(f"<svg>{cephalopod(**kw)}</svg>")
     assert cephalopod(**kw) != cephalopod()
+    assert "#C8302C" in cephalopod(marks=["vein"]) and "#2E2A4A" in cephalopod(marks=["gloom"])
+
+
+@pytest.mark.parametrize("kw", [{"blank": True}, {"cutout": "back"}])
+def test_a_face_without_features_draws_no_marks_and_no_gaze(kw):
+    assert figure(**kw, marks=list(MARKS), gaze="left") == figure(**kw)
+
+
+@pytest.mark.parametrize("yaw", [0, 30, 55, 62, 70, 80])
+def test_gritted_teeth_keep_their_gaps_apart_as_the_head_turns(yaw):
+    svg = face({**DEF, "eyes": "closed", "mouth": "gritted"}, yaw)
+    gaps = [float(x) for x in re.findall(r" M([-\d.]+) [-\d.]+ V", svg)]
+    assert 1 <= len(gaps) <= 5
+    assert all(b - a >= 1.8 for a, b in zip(gaps, gaps[1:]))
+
+
+def _whites(svg):
+    """Each white catchlight's (x, y, r): a circle's centre and radius, or a star's centre and its tips' reach."""
+    out = []
+    for e in ET.fromstring(f"<svg>{svg}</svg>").iter():
+        if e.get("fill") != "#fff" or e.tag not in ("circle", "path"):
+            continue
+        if e.tag == "circle":
+            out.append((float(e.get("cx")), float(e.get("cy")), float(e.get("r"))))
+        else:
+            nums = [float(v) for v in re.findall(r"[-\d.]+", e.get("d"))]
+            xs, ys = nums[0::2], nums[1::2]
+            out.append(((max(xs) + min(xs))/2, (max(ys) + min(ys))/2, (max(xs) - min(xs))/2))
+    return out
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down"])
+@pytest.mark.parametrize("eyes", ["open", "sparkle", "tearful", "half"])
+def test_catchlights_stay_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
+    svg = face({**DEF, "eyes": eyes, "gaze": gaze, "mouth": "flat", "blush": False}, yaw)
+    balls = [(float(e.get("cx")), float(e.get("cy")), float(e.get("rx")), float(e.get("ry")))
+             for e in ET.fromstring(f"<svg>{face({**DEF, 'mouth': 'flat', 'blush': False}, yaw)}</svg>").iter("ellipse")
+             if e.get("fill") == "#2A1E18"]   # the open eye's outline, which every one of these eyes shares
+    for x, y, r in _whites(svg):
+        ex, ey, rx, ry = min(balls, key=lambda b: abs(b[0] - x))
+        slack = .15   # coordinates are written to one decimal place
+        assert all(((x + a - ex)/(rx + slack))**2 + ((y + b - ey)/(ry + slack))**2 <= 1
+                   for a, b in ((r, 0), (-r, 0), (0, r), (0, -r))), (x, y, r)
+        if eyes == "half":
+            assert y - r >= ey - slack   # inside the lower half, under the lid
+
+
+def test_a_tear_drops_from_the_outer_corner_over_the_blush():
+    svg = face({**DEF, "eyes": "tearful"}, 0)
+    drops = [float(x) for x in re.findall(r'd="M([-\d.]+) [-\d.]+ q2 4', svg)]
+    assert len(drops) == 2 and drops[0] < -10 and drops[1] > 10   # beyond each eye, away from the nose
+    assert svg.index("#8CC8EA") > svg.index("#E88A7A") and svg.rindex("#8CC8EA") > svg.rindex("#E88A7A")   # each over its blush
+
+
+@pytest.mark.parametrize("yaw", [50, -50])
+def test_the_vein_is_on_the_temple_nearer_the_reader(yaw):
+    xs = [float(x) for x in re.findall(r"M([-\d.]+) [-\d.]+ Q", face_marks({**DEF, "marks": ["vein"]}, yaw))]
+    edge = 24*.8*math.sin(math.radians(abs(yaw)))   # where the far temple's vein would sit
+    assert abs(sum(xs)/len(xs)) < edge - 4
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_a_mark_is_gone_by_the_time_the_eyes_go(mark):
+    assert figure(marks=[mark], degrade=.4) == figure(degrade=.4)
+
+
+def _path_points(d):
+    """The end points of an M/L/V/Q path, enough to tell where a mark lies."""
+    pts, x, y = [], 0.0, 0.0
+    for cmd, args in re.findall(r"([MLVQ])([^MLVQZ]*)", d):
+        v = [float(n) for n in re.findall(r"[-\d.]+", args)]
+        if cmd == "V":
+            y = v[-1]
+        else:
+            x, y = v[-2], v[-1]
+        pts.append((x, y))
+    return pts
+
+
+@pytest.mark.parametrize("species", list(SPECIES))
+@pytest.mark.parametrize("yaw", [0, 30, -30])
+def test_a_cephalopods_vein_and_gloom_stay_on_its_mantle(species, yaw):
+    from comicspec.cephalopod import mantle_outline
+    from comicspec.geometry import inside
+    fy, k = SPECIES[species]["face"]
+    svg = face_marks({**CEPH_DEF, "species": species, "marks": ["vein", "gloom"]}, yaw, wide=SPECIES[species]["marks"], shock=False)
+    outline = mantle_outline({"species": species, "yaw": yaw, "x": 0, "y": 0})
+    pts = [(x*k, fy + y*k) for d in re.findall(r'd="([^"]+)"', svg) for x, y in _path_points(d)]
+    assert pts and all(inside(pt, outline) for pt in pts)
+
+
+@pytest.mark.parametrize("species", list(SPECIES))
+def test_a_cephalopods_shock_lines_radiate_round_its_whole_mantle(species):
+    from comicspec.cephalopod import _shape
+    from comicspec.geometry import hull, inside
+    svg = cephalopod(species=species, marks=["shock"], x=0, y=0)
+    lines = re.findall(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="2"', svg)
+    assert len(lines) == 8
+    body = hull(_shape(species, 0)[1])
+    assert not any(inside((float(a), float(b)), body) or inside((float(c), float(e)), body) for a, b, c, e in lines)
 
 
 # ---------------- PNG output ----------------
