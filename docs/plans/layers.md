@@ -140,6 +140,9 @@ place to change.
 ## Deviations
 - 2026-12-05, Stage 1 — `_cast_name`, which finds a balloon speaker's cast entry, reads figures from the list
   too, through a `_figures` helper, since it read the panel's `figures` key as `lint` did.
+- 2026-12-05, Stage 1 — A panel with several bad items now refuses the first in drawing order (background,
+  `under`, figures, `over`); it used to check its figures first. A test pins the order, since Stage 2 reorders
+  layers.
 - 2026-12-05, Stage 1 — `_layers` takes no `where` yet: nothing in it can fail until Stage 2 adds checks that
   name the panel.
 
