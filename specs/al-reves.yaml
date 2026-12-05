@@ -11,7 +11,7 @@
 title: Al revés / Role Reversal
 subtitle: A few questions first
 lang: en
-alt: "Late at night, at his desk in his bedroom, Tom asks Claudia, an AI on his laptop, to refactor the billing module, and she answers: happy to, a few questions first. On the laptop her questions fill the chat, tabs or spaces, which of three plans, shall I run the tests, are you sure, and Tom answers each in a word while a usage meter in the window's title bar climbs to 87 per cent. Tom slumps over the desk as Claudia says: great question, let me ask you a few more. In the last panel the window is titled Tom, the meter reads 100 per cent and a red banner says 429: usage limit reached, resets at 03:00. Claudia asks whether the invoices should round up or down, and Tom, beside his own small head, answers like a chat assistant: you're absolutely right! Is there anything else I can help you with?"
+alt: "At twenty to midnight by his watch, at his desk in his bedroom, Tom asks Claudia, an AI on his laptop, to refactor the billing module, and she answers: happy to, a few questions first. On the laptop her questions fill the chat, tabs or spaces, which of three plans, shall I run the tests, are you sure, and Tom answers each in a word while a usage meter in the window's title bar climbs to 87 per cent. Tom slumps over the desk as Claudia says: great question, let me ask you a few more. In the last panel the window is titled Tom, the meter reads 100 per cent and a red banner says 429: usage limit reached, resets at 03:00. Claudia asks whether the invoices should round up or down, and Tom, beside his own small head, answers like a chat assistant: you're absolutely right! Is there anything else I can help you with?"
 
 page:
   width: 1216
@@ -30,7 +30,7 @@ cast:
 
 panels:
   # 1. Late at night Tom, on his office chair behind the desk, asks Claudia to refactor the billing module
-  - camera: [300, 255, 1.5]
+  - camera: [300, 236, 1.5]
     background: {type: bedroom, night: true, bed_x: 600, bed_w: 200}
     under:
       - {type: chair, x: 226, seat: 352, back: 236}
@@ -39,10 +39,10 @@ panels:
       - {who: claudia, state: idle}
     over:
       - {type: desk, x1: 150, x2: 450}
-    captions:
-      - {text: "23:40.", at: top-left, width: 70}
+    inset: {at: top-left, w: 130, h: 122, margin: 6, camera: [310, 230, .56], background: {type: plain, color: "#2A2A2E"},
+            over: [{type: watch, face: roman, time: "23:40", seconds: 12}]}   # his watch: twenty to midnight, three hours and twenty minutes before the limit resets
     balloons:
-      - {text: "Claudia, refactor the billing module for me.", at: [0.3, 0.17], width: 170, speaker: tom}
+      - {text: "Claudia, refactor the billing module for me.", at: [0.41, 0.16], width: 170, speaker: tom}
       - {text: "Happy to. A few questions first.", at: [0.74, 0.15], width: 150, speaker: claudia}
 
   # 2. His laptop: her questions scroll the chat, his one-word answers stack on the right, the meter at 87%

@@ -80,6 +80,7 @@ answering side, head pitch, and a `chair` prop.
   red 100. Its chat opens with Tom's request and Claudia's reply scrolled off the top. Panel 4's question from
   Claudia is "Should the invoices round up or down?", so Tom's answer misses it. The page's `lang` is `en`, the
   strip's only language, with the subtitle and alt text in English.
+  Panel 1 tells the time on an inset of Tom's watch, a Roman face at 23:40, in place of a caption.
 
 ## Decisions
 - 2026-12-05: hip rotation gets its own plan; Tom sits on a `chair` here.
