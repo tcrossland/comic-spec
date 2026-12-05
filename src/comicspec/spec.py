@@ -18,7 +18,7 @@ from .geometry import INK, degrade_id, degrade_defs
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
-CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,700"   # added only for pages with chat balloons
+CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
 NOT_DRAWN = ("card", *VOICE_KEYS)        # and a sheet's card

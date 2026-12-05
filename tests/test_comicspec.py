@@ -2214,6 +2214,20 @@ def test_a_window_title_loads_the_chat_font_without_chat_lines():
     from comicspec.spec import fonts_css
     spec = yaml.safe_load(SCREEN_SPEC % (LAPTOP % "{title: Claudia}", "[]"))
     assert "Atkinson" in fonts_css(spec)
+    assert "0,600" in fonts_css(spec)   # the weight the title is drawn in, so the browser doesn't stand one in
+
+
+NARROW = (0, 0, 240, 200)   # a laptop screen 204 px wide: the title has 72 px between the buttons and the icons
+
+
+def test_a_window_title_that_fits_its_bar_is_drawn():
+    assert ">Claudia</text>" in scr.screen_art(NARROW, "laptop", window={"title": "Claudia", "theme": "light"})
+
+
+def test_a_window_title_too_wide_for_its_bar_is_refused():
+    with pytest.raises(ValueError, match="window title \"Asistente de IA: conversación nueva\": it doesn't fit "
+                                         "between the title bar's buttons and icons"):
+        scr.screen_art(NARROW, "laptop", window={"title": "Asistente de IA: conversación nueva", "theme": "light"})
 
 
 @pytest.mark.parametrize("screen, message", [
