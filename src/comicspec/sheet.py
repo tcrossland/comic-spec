@@ -65,8 +65,9 @@ def _card_text(title, card):
 
 
 # AI cast members: each device's size in scene px (width, height) at s=1, standing on y; the ether is centred on y
-AI_BOX = {"phone": (34, 62), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)}
-AI_ROW_H, AI_PANEL_W = 230, (WIDTH - 3*GUTTER)/4
+AI_BOX = {"phone": (34, 62), "tablet": (82, 110), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)}
+AI_ROW_H = 230
+AI_PANEL_W = (WIDTH - 3*GUTTER)/4   # a state panel; a device panel is narrower, one of len(DEVICES)
 
 
 def _ai_cam(pose, panel_w, panel_h, fill=.8):
@@ -78,7 +79,7 @@ def _ai_cam(pose, panel_w, panel_h, fill=.8):
 
 
 def _ai_sheet(title, look, card):
-    """An AI's sheet: a card, then its four states in the ether, then the four devices it can appear on."""
+    """An AI's sheet: a card, then its four states in the ether, then each device it can appear on."""
     base = {k: v for k, v in look.items() if k != "card"}
     hero = {**base, "x": X, "device": "laptop", "state": "answering", **(card.get("pose") or {})}
     hero.setdefault("y", 250 if hero["device"] == "ether" else GROUND)
@@ -90,18 +91,19 @@ def _ai_sheet(title, look, card):
          "under": card.get("under", []), "figures": [{"who": "hero"}], "over": card.get("over", [])},
         {"camera": [X, 200, 1], "captions": _card_text(title, card)},
     ]
-    panels += [{"camera": _ai_cam(p, AI_PANEL_W, AI_ROW_H), "background": PAPER, "figures": [{"who": "hero", **p}],
-                "captions": [_label(p["state"] if row == "state" else p["device"])]}
+    device_w = (WIDTH - (len(DEVICES) - 1)*GUTTER)/len(DEVICES)
+    panels += [{"camera": _ai_cam(p, AI_PANEL_W if row == "state" else device_w, AI_ROW_H), "background": PAPER,
+                "figures": [{"who": "hero", **p}], "captions": [_label(p["state"] if row == "state" else p["device"])]}
                for row, ps in (("state", states), ("device", devices)) for p in ps]
     four = [{"w": .25} for _ in range(4)]
     return {
         "title": title,
         "subtitle": "Character sheet · card, states and devices",
-        "alt": f"Character sheet for {title}, an AI: a card, its mark in four states, and the mark on four devices.",
+        "alt": f"Character sheet for {title}, an AI: a card, its mark in four states, and the mark on each of its devices.",
         "page": {"width": WIDTH, "gutter_x": GUTTER, "tiers": [
             {"h": CARD_H, "panels": [{"w": .42}, {"w": .58, "border": False}]},
             {"h": AI_ROW_H, "panels": four},
-            {"h": AI_ROW_H, "panels": four},
+            {"h": AI_ROW_H, "panels": [{"w": 1/len(DEVICES)} for _ in DEVICES]},
         ]},
         "cast": {"hero": hero},
         "panels": panels,

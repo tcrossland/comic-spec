@@ -3,7 +3,7 @@ import html as _html
 import json
 from pathlib import Path
 
-from .ai import ai_figure, ai_voice
+from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import figure, head_outline, held, mouth
 from .held import phone_hand
@@ -11,7 +11,8 @@ from .layout import layout, compose, anchor, camera
 from .lettering import balloon, letter, caption, caption_layout, wrap
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .geometry import degrade_id, degrade_defs
+from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art
+from .geometry import INK, degrade_id, degrade_defs
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -171,11 +172,65 @@ def _head(pose, mp):
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]
 
 
-def _balloons(page, ps, poses, mp, pn):
-    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
-    A speaker's tail stops short of the speaker's head."""
-    bs = []
+SCREEN_KEYS = ("device", "state", "who")
+
+
+def _screen(cast, ps):
+    """A panel's `screen:` checked, with what draws it: the device, and the AI whose lines sit by its mark. None
+    for a panel that shows a scene."""
+    s = ps.get("screen")
+    if s is None:
+        return None
+    for k in ("camera", "figures", "background", "under", "over"):
+        if k in ps:
+            raise ValueError(f"a screen panel draws the device's screen itself, so it takes no {k}")
+    unknown = sorted(set(s) - set(SCREEN_KEYS))
+    if unknown:
+        raise ValueError(f"screen has no {', '.join(unknown)}: use {', '.join(SCREEN_KEYS)}")
+    if s.get("device") not in SCREEN_DEVICES:
+        raise ValueError(f"screen: device must be one of {', '.join(SCREEN_DEVICES)}, not {s.get('device')!r}")
+    who = s.get("who")
+    if who not in cast:
+        raise ValueError(f"screen: no cast member {who!r}")
+    ai = cast[who]
+    if ai.get("kind") != "ai":
+        raise ValueError(f"screen: {who} is not an AI (kind: ai), so has no mark to show")
+    state = s.get("state", ai.get("state", AI_DEF["state"]))
+    if state not in STATES:
+        raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
+    q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k != "card"}, "state": state})
+    return dict(device=s["device"], who=who, state=state, mark=q["mark"], lc=q["lc"], look=look(q))
+
+
+def _cam(ps, pn, scr):
+    """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
+    if scr is None:
+        return tuple(ps["camera"])
+    bx, by, bw, bh = pn["bbox"]
+    return (bx + bw/2, by + bh/2, 1)
+
+
+def _rows(ps, pn, scr):
+    """A screen panel's chat lines, laid out on its screen in order (see `screen.chat_rows`)."""
+    rows = []
     for b in ps.get("balloons", []):
+        if b.get("kind") != "chat":
+            continue
+        if "at" in b:
+            raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
+        rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
+    return chat_rows(rows, pn["bbox"], scr["device"])
+
+
+def _balloons(page, ps, poses, mp, pn, scr=None):
+    """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
+    A speaker's tail stops short of the speaker's head. On a screen, chat lines are its rows."""
+    bs = []
+    rows = iter(_rows(ps, pn, scr)) if scr else None
+    for b in ps.get("balloons", []):
+        if scr and b.get("kind") == "chat":
+            bs.append(next(rows)[0])
+            continue
         cx, cy = anchor(pn, b["at"])
         target = off = avoid = None
         if "speaker" in b:
@@ -198,11 +253,12 @@ def lint(spec):
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
     cast, out = spec.get("cast", {}), []
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
-        mp, _ = camera(pn, tuple(ps["camera"]))
+        scr = _screen(cast, ps)
+        mp, _ = camera(pn, _cam(ps, pn, scr))
         named = [(fg.get("id", fg.get("who")), _pose(cast, fg)) for fg in ps.get("figures", [])]
         poses = dict(named)
         heads = [(name, h) for name, pose in named if (h := _head(pose, mp)) is not None]   # unnamed figures too
-        bs = _balloons(page, ps, poses, mp, pn)
+        bs = _balloons(page, ps, poses, mp, pn, scr)
         border = page.get("border_width", 3) if pn["border"] else 0
         for i, msg in problems(bs, heads, pn["poly"], border):
             words = ps["balloons"][i]["text"]
@@ -220,22 +276,33 @@ def render(spec):
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
     shots = []
-    for ps in spec["panels"]:
+    for pn, ps in zip(panels, spec["panels"]):
+        scr = _screen(cast, ps)
         poses = {}
         figs = []
         for fg in ps.get("figures", []):
             pose = _pose(cast, fg)
             poses[fg.get("id", fg.get("who"))] = pose
             figs.append(_draw(pose))
-        scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
+        if scr:
+            scene = screen_art(pn["bbox"], scr["device"], scr["lc"])
+        else:
+            scene = _background(ps.get("background")) + _props(ps.get("under")) + "".join(figs) + _props(ps.get("over"))
         for b in ps.get("balloons", []):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
-        def ink(mp, pn, ps=ps, poses=poses):
-            return letter(*_balloons(page, ps, poses, mp, pn)) + "".join(_caption(pn, c) for c in ps.get("captions", []))
+        def ink(mp, pn, ps=ps, poses=poses, scr=scr):
+            bs = _balloons(page, ps, poses, mp, pn, scr)
+            if scr:
+                spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
+                rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
+                lettered = rows + (letter(*spoken) if spoken else "")
+            else:
+                lettered = letter(*bs)
+            return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
 
-        shots.append(dict(scene=scene, cam=tuple(ps["camera"]), ink=ink))
+        shots.append(dict(scene=scene, cam=_cam(ps, pn, scr), ink=ink))
     svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 

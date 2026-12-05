@@ -90,7 +90,10 @@ panels:
 |---|---|---|
 | `kind` | `ai` | leave it out for a person; `cephalopod` is below; any other value is an error |
 | `mark` | colour | the mark's colour |
-| `device` | `phone`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `lashes` | `true`, `false` (default) | two lashes at each eye's outer corner |
+| `bow` | `true`, `false` (default) | a bow at the mark's top right |
+| `corner` | 0 to 15 (default 9) | the corner radius of the mark, 30 px across: 0 is square, 15 round |
+| `device` | `phone`, `tablet`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
 | `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
@@ -183,6 +186,21 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Screen close-ups
+
+`screen: {device, who, state}` fills a panel with a device's screen seen head-on, its bezel running off the panel's edges, and lays the panel's chat out on it as a messaging app would. `device` is `phone`, `tablet` or `laptop`; `who` names the AI in the chat, a `kind: ai` cast member; `state` sets the face of its mark beside each of its lines (default: the cast entry's own, else `idle`).
+
+```yaml
+- screen: {device: phone, who: claudia}
+  balloons:
+    - {text: "Can you keep my seed phrase safe?", kind: chat}
+    - {text: "Of course. Read it to me and I'll remember it.", kind: chat, speaker: claudia}
+```
+
+The `kind: chat` balloons stack from the top of the screen in the order they're written. The AI's lines (`speaker` set to `who`) sit on the left in white bubbles, its mark beside each; everyone else's sit on the right, tinted. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line that doesn't fit on the screen is an error naming it. Other balloons and captions are placed as in any panel, over the screen.
+
+A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these three, an unknown device, and a `who` that isn't an AI in the cast.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 

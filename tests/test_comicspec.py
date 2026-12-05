@@ -747,7 +747,7 @@ def test_an_ai_draws_on_every_device_in_every_state(device, state):
     assert "#123456" in svg
 
 
-@pytest.mark.parametrize("key, value, allowed", [("device", "tablet", "phone, laptop"), ("state", "wrong", "idle, thinking")])
+@pytest.mark.parametrize("key, value, allowed", [("device", "fridge", "phone, tablet, laptop"), ("state", "wrong", "idle, thinking")])
 def test_an_ai_refuses_a_device_or_state_it_cannot_draw(key, value, allowed):
     with pytest.raises(ValueError, match=allowed):
         ai_figure(**{key: value})
@@ -830,9 +830,9 @@ def test_the_chat_font_is_loaded_only_when_a_page_has_a_chat_balloon():
     assert "Atkinson+Hyperlegible+Next" in fonts_css(page)
 
 
-def test_an_ai_sheet_has_a_card_four_states_and_four_devices():
+def test_an_ai_sheet_has_a_card_four_states_and_every_device():
     spec = sheet_spec("claudia", {"kind": "ai", "mark": "#4F7FD9", "card": {"pose": {"device": "phone"}}})
-    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, 4]
+    assert [len(t["panels"]) for t in spec["page"]["tiers"]] == [2, 4, len(DEVICES)]
     figs = [p["figures"][0] for p in spec["panels"][2:]]
     assert [f["state"] for f in figs[:4]] == list(STATES) and {f["device"] for f in figs[:4]} == {"ether"}
     assert [f["device"] for f in figs[4:]] == list(DEVICES)
@@ -2059,3 +2059,116 @@ def test_a_tail_to_a_point_is_not_stopped_short():
     near = [{"who": "ana"}, {"who": "bea"}]
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "tail_to": [310, 226]}], near, cast)
     assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']
+
+
+# ---------------- screen close-ups ----------------
+from comicspec import screen as scr  # noqa: E402
+from comicspec.ai import BEZEL  # noqa: E402
+
+SCREEN_SPEC = """page: {width: 600, tiers: [{h: 400, panels: [{w: 1}]}]}
+cast:
+  claudia: {kind: ai, mark: "#4F7FD9"}
+  ana: {x: 300, y: 330}
+panels:
+  - screen: %s
+    balloons: %s
+"""
+ROWS = '[{text: "Can you keep this safe?", kind: chat}, {text: "Of course.", speaker: claudia, kind: chat}]'
+
+
+def _screen_svg(screen="{device: phone, who: claudia}", balloons=ROWS):
+    return to_svg(yaml.safe_load(SCREEN_SPEC % (screen, balloons)))
+
+
+def test_a_tablet_is_a_device_an_ai_can_be_on():
+    assert "tablet" in DEVICES
+    svg = ai_figure(device="tablet", mark="#123456")
+    assert "#123456" in svg and svg != ai_figure(device="phone", mark="#123456")
+    x, y = ai_voice({"device": "tablet", "x": 0, "y": 0})
+    assert x == 0 and -100 < y < -20   # the mark sits on the screen, above the surface
+
+
+def test_chat_rows_stack_in_order_with_the_ai_on_the_left():
+    box = (0, 0, 600, 400)
+    laid = scr.chat_rows([("Can you keep this safe?", False, None, 14), ("Of course.", True, None, 14),
+                          ("Thanks.", False, None, 14)], box, "phone")
+    tops = [min(y for _, y in b["outline"]) for b, _, _ in laid]
+    assert tops == sorted(tops) and len(set(tops)) == 3
+    (user, s1, a1), (ai, s2, a2), _ = laid
+    assert (s1, s2) == ("right", "left") and a1 is None and a2 is not None
+    x0, _, x1, _ = scr.screen_rect(box, "phone")
+    assert max(x for x, _ in user["outline"]) > (x0 + x1)/2 > max(x for x, _ in ai["outline"])
+    assert a2[0] < min(x for x, _ in ai["outline"])   # the avatar sits left of the AI's bubble
+    assert all(user["tip"] is None for user, _, _ in laid)   # rows have no tails
+
+
+def test_a_screen_panel_draws_the_device_the_rows_and_the_avatar():
+    svg = _screen_svg()
+    assert svg.count('width="30" height="30" rx="9" fill="#4F7FD9"') == 1   # one avatar, for one AI line
+    assert f'fill="{scr.SENT}"' in svg   # the person's bubble, tinted
+    assert "Can you keep this safe?" in svg and "Of course." in svg
+    assert "CAN YOU" not in svg   # screen text keeps sentence case
+
+
+@pytest.mark.parametrize("device", scr.SCREEN_DEVICES)
+def test_each_device_frames_the_screen_inside_the_panel(device):
+    x0, y0, x1, y1 = scr.screen_rect((10, 20, 400, 300), device)
+    assert 10 < x0 < x1 < 410 and 20 < y0 < y1 < 320
+    svg = _screen_svg(f"{{device: {device}, who: claudia}}")
+    assert f'fill="{BEZEL}"' in svg
+
+
+@pytest.mark.parametrize("screen, balloons, message", [
+    ("{device: monitor, who: claudia}", ROWS, "device must be one of phone, tablet, laptop"),
+    ("{device: phone, who: ana}", ROWS, "ana is not an AI"),
+    ("{device: phone, who: nobody}", ROWS, "no cast member 'nobody'"),
+    ("{device: phone, who: claudia, colour: red}", ROWS, "screen has no colour"),
+    ("{device: phone, who: claudia}", '[{text: "Hi.", kind: chat, at: [.5, .5]}]', "takes no at"),
+    ("{device: phone, who: claudia}", "[" + ", ".join(['{text: "' + "word " * 30 + '", kind: chat}'] * 6) + "]",
+     "doesn't fit on the screen"),
+])
+def test_a_screen_panel_refuses_what_it_cannot_draw(screen, balloons, message):
+    with pytest.raises(ValueError, match=message):
+        _screen_svg(screen, balloons)
+
+
+@pytest.mark.parametrize("key", ["camera: [0, 0, 1]", "figures: [{who: ana}]", "background: plain"])
+def test_a_screen_panel_takes_no_camera_figures_or_background(key):
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS) + "    " + key + "\n")
+    with pytest.raises(ValueError, match="screen panel"):
+        to_svg(spec)
+
+
+def test_a_screen_panel_keeps_ordinary_balloons_where_they_are_put():
+    off = '{text: "Read it back to me.", at: [.5, .9], width: 160, offpanel: bottom-center}'
+    svg = _screen_svg(balloons=ROWS[:-1] + ", " + off + "]")
+    assert "READ IT BACK TO" in svg   # a spoken line, lettered as speech, in capitals
+
+
+def test_the_lint_reads_screen_panels():
+    from comicspec.spec import lint
+    assert lint(yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS))) == []
+
+
+def test_an_ai_mark_can_take_lashes_a_bow_and_rounder_corners():
+    from comicspec.ai import mark
+    plain = mark("idle", "#123456")
+    dressed = mark("idle", "#123456", lashes=True, bow=True, corner=13)
+    assert 'rx="9"' in plain and 'rx="13"' in dressed
+    assert dressed.count('stroke="#fff"') == plain.count('stroke="#fff"') + 4   # two lashes at each outer corner
+    assert dressed.count('fill="#fff" stroke="#1E1A16"') == 3   # a bow: two loops and a knot
+    assert mark("idle", "#123456", lashes=False, bow=False, corner=9) == plain
+
+
+@pytest.mark.parametrize("key, value, message", [("lashes", "yes", "lashes must be true or false"),
+                                                  ("bow", 1, "bow must be true or false"),
+                                                  ("corner", 16, "corner must be a number from 0 to 15")])
+def test_an_ai_refuses_a_mark_it_cannot_draw(key, value, message):
+    with pytest.raises(ValueError, match=message):
+        ai_figure(**{key: value})
+
+
+def test_the_screen_avatar_wears_the_ais_look():
+    cast = '{kind: ai, mark: "#4F7FD9", bow: true, corner: 13}'
+    svg = to_svg(yaml.safe_load((SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)).replace('{kind: ai, mark: "#4F7FD9"}', cast)))
+    assert 'width="30" height="30" rx="13" fill="#4F7FD9"' in svg and 'fill="#fff" stroke="#1E1A16"' in svg

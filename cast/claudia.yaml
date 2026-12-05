@@ -3,6 +3,9 @@
 # "thinking" pause. Answers in whichever language she is spoken to in.
 kind: ai
 mark: "#FF69B4"   # hot pink; any colour works here, or per panel with `mark:`. The mark's shape stays her own
+lashes: true      # two lashes at each eye's outer corner
+bow: true         # a bow at the top right
+corner: 13        # softer corners than the default 9
 card:
   name: Claudia
   blurb: An AI assistant. Very capable, and wrong in the same tone as when she's right.

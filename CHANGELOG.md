@@ -4,6 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Screen close-ups: `screen: {device, who}` on a panel fills it with a phone, tablet or laptop screen, and stacks its chat lines in order, the AI's on the left beside its mark.
+- A `tablet` device for AI cast members.
+- `lashes`, `bow` and `corner` on an AI cast member change how its mark is drawn.
+
+### Changed
+
+- Claudia's mark has lashes, a bow and rounder corners.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
