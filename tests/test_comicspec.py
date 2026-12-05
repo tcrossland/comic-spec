@@ -4295,3 +4295,77 @@ def test_arms_crossed_cross_whatever_the_shoulders(shoulders):
     (shA, _, hA), (shB, _, hB) = arm_points(p, "A"), arm_points(p, "B")
     middle = (shA[0] + shB[0])/2
     assert hA[0] - middle == pytest.approx(8, abs=.5) and middle - hB[0] == pytest.approx(8, abs=.5)
+
+
+# ---------------- insets ----------------
+def _inset_spec(inset=None, **panel):
+    """A one-panel page 600 x 300 with a market and, if given, an inset holding a watch."""
+    ps = {"camera": [310, 230, 1], "background": {"type": "market", "crowd": 0}, **panel}
+    if inset is not None:
+        ps["inset"] = {"camera": [310, 230, .5], "over": [{"type": "watch"}], **inset}
+    return {"page": {"width": 600, "tiers": [{"h": 300, "panels": [{"w": 1}]}]}, "panels": [ps]}
+
+
+@pytest.mark.parametrize("at, w, h, margin, box", [
+    ("top-right", .3, .4, 10, (600 - 10 - 180, 10, 180, 120)), ("top-left", 150, 100, 10, (10, 10, 150, 100)),
+    ("bottom-left", .5, .5, 0, (0, 150, 300, 150)), ("bottom-right", 100, 60, 20, (480, 220, 100, 60)),
+    ("middle-center", .2, .2, 10, (240, 120, 120, 60)), ("top-left", 1, 1, 0, (0, 0, 600, 300))])
+def test_an_inset_sits_in_its_corner_at_its_margin(at, w, h, margin, box):
+    from comicspec.layout import inset_panel
+    pn = inset_panel({"bbox": (0, 0, 600, 300)}, at, w, h, margin)
+    assert pn["bbox"] == pytest.approx(box)
+    x, y, iw, ih = box
+    assert [v for pt in pn["poly"] for v in pt] == pytest.approx([x, y, x + iw, y, x + iw, y + ih, x, y + ih])
+    assert pn["border"] is True
+
+
+def test_an_inset_is_clipped_to_its_box_drawn_after_its_panel_and_framed_by_its_camera():
+    svg = to_svg(_inset_spec({"at": "top-right", "w": .3, "h": .4}))
+    clips = re.findall(r'<clipPath id="(cp\d)"><path d="([^"]+)"', svg)
+    assert [c for c, _ in clips] == ["cp0", "cp1"] and clips[1][1].startswith("M410")   # 600 - 10 - 180
+    art = re.findall(r'<g clip-path="url\(#(cp\d)\)"><g transform="([^"]+)"', svg)
+    assert [c for c, _ in art] == ["cp0", "cp1"]
+    assert art[1][1] == "translate(345.0 -45.0) scale(0.5)"   # the inset's centre (500, 70) less half its camera's point
+    assert svg.index('url(#cp1)') > svg.index('url(#cp0)') and svg.count("Encode Sans Expanded") >= 2
+
+
+def test_an_inset_takes_its_panels_style_not_the_pages():
+    spec = _inset_spec({}, style="grey")
+    inset = to_svg(spec)[to_svg(spec).index('url(#cp1)'):]
+    assert 'filter="url(#saturate-0)"' in inset
+
+
+def test_a_page_without_insets_draws_as_before():
+    assert "cp1" not in to_svg(_inset_spec())
+
+
+@pytest.mark.parametrize("inset_style, page_style, grey", [(None, "grey", True), ("colour", "grey", False),
+                                                            ("grey", None, True), (None, None, False)])
+def test_an_inset_takes_its_panels_style_unless_it_sets_its_own(inset_style, page_style, grey):
+    spec = _inset_spec({} if inset_style is None else {"style": inset_style})
+    if page_style:
+        spec["page"]["style"] = page_style
+    svg = to_svg(spec)
+    inset = svg[svg.index('url(#cp1)'):]
+    assert ('filter="url(#saturate-0)"' in inset) == grey
+
+
+@pytest.mark.parametrize("inset, msg", [
+    ({"balloons": []}, "panel 1 inset takes no balloons"), ({"captions": []}, "panel 1 inset takes no captions"),
+    ({"inset": {}}, "panel 1 inset can't hold an inset"), ({"tilt": 3}, "panel 1 inset has no tilt"),
+    ({"at": "top"}, "panel 1 inset: at must be a corner"), ({"at": [1, 0]}, "panel 1 inset: at must be a corner"),
+    ({"w": 0}, "panel 1 inset: w must be a number above 0"), ({"h": True}, "panel 1 inset: h must be"),
+    ({"margin": -1}, "panel 1 inset: margin must be a number from 0"),
+    ({"w": 590}, "panel 1 inset: 590 x 90 px with a margin of 10 doesn't fit"),
+    ({"camera": [1, 2]}, "panel 1 inset: camera must be"),
+    ({"over": [{"type": "turno", "style": "sepia"}]}, "panel 1 inset, turno: no style 'sepia'")])
+def test_an_inset_refuses_what_it_cant_draw_naming_its_panel(inset, msg):
+    with pytest.raises(ValueError, match=f"^{re.escape(msg)}"):
+        to_svg(_inset_spec(inset))
+
+
+def test_an_inset_must_be_a_mapping():
+    spec = _inset_spec()
+    spec["panels"][0]["inset"] = "top-right"
+    with pytest.raises(ValueError, match="^panel 1: inset must be a mapping"):
+        to_svg(spec)

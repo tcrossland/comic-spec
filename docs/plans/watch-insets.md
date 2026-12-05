@@ -1,6 +1,6 @@
 # Plan: inset panels, a digital watch prop, and watch-style lettering for `turno`   (approved 2026-12-05)
 
-**Status:** in progress — Stage 4 of 4
+**Status:** in progress — all four stages done; review before merge pending
 
 ## Goal
 A panel can hold an inset: a small bordered panel in one corner with its own camera and scene. A `watch` prop draws a 1980s-style digital watch face for one, and `turno` shares the watch's lettering (Encode Sans Expanded, OFL 1.1) and its seven-segment digits.
@@ -30,11 +30,11 @@ A panel can hold an inset: a small bordered panel in one corner with its own cam
 - [x] `docs/spec-format.md` and CHANGELOG
 - Acceptance: tests for the digits shown and each option; a render looked at.
 
-## Stage 4 — inset panels   [current]
-- [ ] `layout.inset_panel` places a rectangular panel in a corner of its parent's bounding box
-- [ ] `render`'s panel body becomes `_shot`, used for panels and insets; an inset is composed right after its parent
-- [ ] Refusals: unknown key, balloons or captions, nested inset, bad corner, size out of range
-- [ ] `docs/spec-format.md` (Insets) and CHANGELOG
+## Stage 4 — inset panels   [done]
+- [x] `layout.inset_panel` places a rectangular panel in a corner of its parent's bounding box
+- [x] `render`'s panel body becomes `_shot`, used for panels and insets; an inset is composed right after its parent
+- [x] Refusals: unknown key, balloons or captions, nested inset, bad corner, size out of range
+- [x] `docs/spec-format.md` (Insets) and CHANGELOG
 - Acceptance: placement, clipping, order, style and refusal tests; a spec without insets renders byte-identical; mutants on placement, order and the font condition killed.
 
 ---

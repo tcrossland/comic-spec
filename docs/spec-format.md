@@ -224,6 +224,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
   # font: comic                                    # this panel's balloons in Comic Neue
   # style: grey                                    # this panel's strip style
+  # inset: {at: top-right, w: .3, h: .4, camera: [310, 230, .5], over: [{type: watch}]}   # see Insets
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
   over:  [ {type: table, x: 310} ]               # props drawn in front
@@ -256,6 +257,25 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Insets
+
+`inset:` puts a small panel in a corner of a panel, with its own camera and scene: a close-up of a watch, a phone or a face beside the wider shot.
+
+```yaml
+- camera: [400, 285, 1.0]
+  background: {type: market, crowd: 14}
+  inset:
+    at: top-right            # a corner, as captions take: top-left, bottom-right, middle-center, ...
+    w: .3                    # width: a fraction of the panel up to 1, or px above it (default .3)
+    h: .4                    # height, the same way (default .3)
+    margin: 10               # px from the panel's edges (default 10)
+    camera: [310, 230, .55]
+    background: {type: plain, color: "#3A3A40"}
+    over: [{type: watch, time: "3:45", pm: true, style: colour}]
+```
+
+An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's border colour and width), and a panel's `camera`, `background`, `under`, `figures`, `over` and `style`. It is drawn over its panel, in its panel's strip style unless it sets its own. It sits against the panel's bounding box, so in a slanted panel place it where the slant leaves room. An inset takes no balloons or captions and holds no inset of its own; put the lettering in the panel round it, clear of the inset, since the panel's balloons are drawn over it.
 
 ### Screen close-ups
 
@@ -310,7 +330,7 @@ A screen panel draws its own picture, so `camera`, `figures`, `background`, `und
 - `padlock`: `x`, `y`, `s`, `broken`, `color` (standing with its base at (`x`, `y`); `broken: true` snaps the shackle and tilts the lock)
 - `keyboard`: `x`, `y`, `s` (lying on a desk with its back edge at `y`, drawn at `s` (default 2) times the size of the keyboard a figure holds with `hold: [keyboard, A]`; a cephalopod can type on one with an arm that isn't holding it)
 - `screen`: `x`, `y`, `s`, `show`, `trend` (a monitor standing on a surface at (`x`, `y`), with `show: code` (the default), `chart`, `alert`, `blueprint` or `dials`. A chart takes `trend: up` (the default, in green) or `down` (in red); `trend` with any other `show` is an error. This prop is a screen in the scene; the figure key `screen:` is different, and puts an AI on a phone a person holds)
-- `watch`: `x`, `y`, `w`, `time`, `seconds`, `day`, `date`, `pm`, `label`, `legends`, `case`, `bezel`, `trim`, `lcd`, `digits` (a 1980s-style digital watch seen head-on, `w` wide (default 220) and centred on (`x`, `y`): a resin case with side buttons, a black face with a `bezel` line round it, and a grey LCD showing `time` (`H:MM` or `HH:MM`, up to 23:59) in seven-segment digits, `seconds` (0 to 59) smaller beside them, and `day` (two seven-segment characters, such as `SA`) and `date` (1 to 31) along its top. `pm: true` adds a PM mark, `label` runs the strip's own text across the face in `trim`, and `legends: false` leaves off LIGHT and MODE. It draws no maker's name or badge. Its lettering is Encode Sans Expanded)
+- `watch`: `x`, `y`, `w`, `time`, `seconds`, `day`, `date`, `pm`, `label`, `legends`, `case`, `bezel`, `trim`, `lcd`, `digits` (a 1980s-style digital watch seen head-on, `w` wide (default 220) and centred on (`x`, `y`): a resin case with side buttons, a black face with a `bezel` line round it, and a grey LCD showing `time` (`H:MM` or `HH:MM`, up to 23:59) in seven-segment digits, `seconds` (0 to 59) smaller beside them, and `day` (two seven-segment characters, such as `SA`) and `date` (1 to 31) along its top. `pm: true` adds a PM mark, `label` runs the strip's own text across the face in `trim`, and `legends: false` leaves off LIGHT and MODE. It draws no maker's name or badge. Its lettering is Encode Sans Expanded. It fits an [inset](#insets))
 
 For a market stall (with the `market` background, or any other):
 

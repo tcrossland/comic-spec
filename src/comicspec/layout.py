@@ -69,6 +69,28 @@ def anchor(panel: Params, at: str | Sequence[float]) -> Point:
     return bx + fx * bw, by + fy * bh
 
 
+def inset_panel(panel: Params, at: object, w: object, h: object, margin: object = 10, border: object = True,
+                where: str = "inset") -> dict[str, Any]:
+    """A small rectangular panel inside `panel`'s bounding box, `margin` in from the corner `at` (a corner name such
+    as top-right, as captions take): `w` and `h` are fractions of the panel up to 1, or px above it. Returns a
+    panel as `layout` gives one: poly, bbox and border. `where` names it in an error."""
+    bx, by, bw, bh = panel["bbox"]
+    ok = isinstance(at, str) and len(p := at.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
+    if not ok:
+        raise ValueError(f"{where}: at must be a corner such as top-right or bottom-left, not {at!r}")
+    for name, v in (("w", w), ("h", h), ("margin", margin)):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v >= (0 if name == "margin" else 1e-9):
+            raise ValueError(f"{where}: {name} must be a number {'from 0' if name == 'margin' else 'above 0'}, not {v!r}")
+    assert isinstance(w, (int, float)) and isinstance(h, (int, float)) and isinstance(margin, (int, float))
+    iw, ih = (w*bw if w <= 1 else w), (h*bh if h <= 1 else h)
+    if iw > bw - 2*margin or ih > bh - 2*margin:
+        raise ValueError(f"{where}: {iw:g} x {ih:g} px with a margin of {margin:g} doesn't fit a panel "
+                         f"{bw:g} x {bh:g} px")
+    fy, fx = CORNER_Y[p[0]], CORNER_X[p[1]]
+    x, y = bx + margin + fx*(bw - 2*margin - iw), by + margin + fy*(bh - 2*margin - ih)
+    return dict(poly=[(x, y), (x + iw, y), (x + iw, y + ih), (x, y + ih)], bbox=(x, y, iw, ih), border=bool(border))
+
+
 _EVEN = re.compile(PAIR + r'|(<[a-zA-Z]+ [^>]*?stroke-width=")([\d.]+)("[^>]*>)')
 
 

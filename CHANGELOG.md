@@ -15,6 +15,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A busy `market` background, and props for a market stall: `stall`, `produce`, `meat`, `hams`, `tequenos`, `turno` (its number in seven-segment digits, lettered like a digital watch), `ticket` and `clock`; `produce`, `meat` and `tequenos` take `s` to draw larger, and `tequenos` takes `sauce: false` to leave its pot off.
 - `saturate` on any background or prop, from 0 (grey) to 1, keeps that share of its colour.
 - Strip styles: `style: grey` on the page, a panel, a background, a prop or a figure draws it in grey, and `style: colour` keeps colour where it matters.
+- Insets: `inset:` puts a small panel, with its own camera and scene, in a corner of a panel.
 - A `watch` prop: a 1980s-style digital watch whose LCD shows a `time`, and optionally `seconds`, a `day` and a `date`, in seven-segment digits.
 - A `foundry` background with a pool of molten metal, and a `molten` prop for `over:` that sinks a figure in it to any depth.
 

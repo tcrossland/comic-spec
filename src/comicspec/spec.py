@@ -11,7 +11,7 @@ from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import degraded_lc, figure, head_outline, held, mouth
 from .held import phone_hand
-from .layout import layout, compose, anchor, camera, even_lines
+from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
@@ -352,15 +352,16 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
                 window=window_checked(s.get("window"), s["device"]))
 
 
-def _cam(n: int, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
-    """Panel n's camera (counted from 1): its own, or for a screen panel one that leaves page coordinates as they
-    are."""
+def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
+    """Panel n's camera (counted from 1, or a name such as "panel 2 inset"): its own, or for a screen panel one that
+    leaves page coordinates as they are."""
     if scr is None:
         cam = ps.get("camera")
         if (not isinstance(cam, (list, tuple)) or len(cam) != 3
                 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
                 or cam[2] <= 0):
-            raise ValueError(f"panel {n}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
+            where = n if isinstance(n, str) else f"panel {n}"
+            raise ValueError(f"{where}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
         return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
@@ -427,6 +428,65 @@ def lint(spec: Params) -> list[str]:
     return out
 
 
+INSET_KEYS = ("at", "w", "h", "margin", "border", "camera", "background", "under", "figures", "over", "style")
+
+
+def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] | None:
+    """A panel's `inset:` checked: the inset's own panel, placed in a corner of `pn`, and its spec. None for a panel
+    with no inset."""
+    ins = ps.get("inset")
+    if ins is None:
+        return None
+    if not isinstance(ins, dict):
+        raise ValueError(f"{where}: inset must be a mapping with at, w, h and a camera, not {ins!r}")
+    for k in ins:
+        if k in ("balloons", "captions"):
+            raise ValueError(f"{where} inset takes no {k}; letter the panel round it instead")
+        if k == "inset":
+            raise ValueError(f"{where} inset can't hold an inset of its own")
+        if k not in INSET_KEYS:
+            raise ValueError(f"{where} inset has no {k}: use {', '.join(INSET_KEYS)}")
+    return inset_panel(pn, ins.get("at", "top-right"), ins.get("w", .3), ins.get("h", .3), ins.get("margin", 10),
+                       ins.get("border", True), f"{where} inset"), ins
+
+
+def _shot(where: str, pn: Params, ps: Params, page: Params, cast: Params, style: str) -> dict[str, Any]:
+    """What compose needs to draw one panel or inset (`where` names it in an error): its scene in `style`, its
+    camera, and its lettering."""
+    scr = _screen(cast, ps)
+    cam = _cam(where, ps, pn, scr)
+    poses = {}
+    figs = []
+    for fg in ps.get("figures", []):
+        pose = _pose(cast, fg)
+        poses[fg.get("id", fg.get("who"))] = pose
+        drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
+        figs.append(even_lines(drawn, cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
+    if scr:
+        scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
+    else:
+        even = lambda svg: even_lines(svg, cam[2], {INK})
+        at = f"{where}, "
+        scene = (even(_background(ps.get("background"), style, at) + _props(ps.get("under"), style, at))
+                 + "".join(figs) + even(_props(ps.get("over"), style, at)))
+    for b in ps.get("balloons", []):
+        if "speaker" in b and "tail_to" in b:
+            raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
+
+    def ink(mp: Callable[[Point], Point], pn: Params, ps: Params = ps, poses: Mapping[str | None, Params] = poses,
+            scr: Params | None = scr) -> Markup:
+        bs = _balloons(page, ps, poses, mp, pn, scr)
+        if scr:
+            spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
+            rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
+            lettered = rows + (letter(*spoken) if spoken else "")
+        else:
+            lettered = letter(*bs)
+        return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
+
+    return dict(scene=scene, cam=cam, ink=ink)
+
+
 def render(spec: Params) -> tuple[Markup, float, float]:
     """Return (svg_inner, width, height)."""
     spec = resolve_voices(spec)
@@ -436,43 +496,18 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     cast = spec.get("cast", {})
     if len(spec["panels"]) != len(panels):
         raise ValueError(f"layout has {len(panels)} panels but spec lists {len(spec['panels'])}")
-    shots = []
+    drawn, shots = [], []   # the panels in drawing order, each inset right after its panel, and how each is drawn
     page_style = _style("page", page.get("style", "colour"))
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
-        style = _style(f"panel {n}", ps.get("style", page_style))
-        scr = _screen(cast, ps)
-        cam = _cam(n, ps, pn, scr)
-        poses = {}
-        figs = []
-        for fg in ps.get("figures", []):
-            pose = _pose(cast, fg)
-            poses[fg.get("id", fg.get("who"))] = pose
-            drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, fg, style)]["saturate"])
-            figs.append(even_lines(drawn, cam[2], _inks(pose)))   # ink lines as wide whatever the zoom
-        if scr:
-            scene = _saturated(screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"]), STYLES[style]["saturate"])
-        else:
-            even = lambda svg: even_lines(svg, cam[2], {INK})
-            at = f"panel {n}, "
-            scene = (even(_background(ps.get("background"), style, at) + _props(ps.get("under"), style, at))
-                     + "".join(figs) + even(_props(ps.get("over"), style, at)))
-        for b in ps.get("balloons", []):
-            if "speaker" in b and "tail_to" in b:
-                raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
-
-        def ink(mp: Callable[[Point], Point], pn: Params, ps: Params = ps, poses: Mapping[str | None, Params] = poses,
-                scr: Params | None = scr) -> Markup:
-            bs = _balloons(page, ps, poses, mp, pn, scr)
-            if scr:
-                spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
-                rows = draw_rows(_rows(ps, pn, scr), scr["mark"], scr["state"], scr["lc"], **scr["look"])
-                lettered = rows + (letter(*spoken) if spoken else "")
-            else:
-                lettered = letter(*bs)
-            return lettered + "".join(_caption(pn, c) for c in ps.get("captions", []))
-
-        shots.append(dict(scene=scene, cam=cam, ink=ink))
-    svg = compose(panels, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
+        where = f"panel {n}"
+        style = _style(where, ps.get("style", page_style))
+        drawn.append(pn)
+        shots.append(_shot(where, pn, ps, page, cast, style))
+        if (ins := _inset(where, pn, ps)) is not None:
+            ipn, ips = ins
+            drawn.append(ipn)
+            shots.append(_shot(f"{where} inset", ipn, ips, page, cast, _style(f"{where} inset", ips.get("style", style))))
+    svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
 
 
