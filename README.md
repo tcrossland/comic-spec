@@ -43,7 +43,7 @@ panels:
 - **Posable figures.** Heads and torsos turn in pseudo-3D (eyes, nose and hair slide round the head), arms and legs bend, faces change expression, and hands hold a mug, a glass, a phone, a laptop, a keyboard, keys, a bag and more, several at once. Figures can be drawn in anime colour, in black-and-white manga with screentone, in wobbly hand-made line, or degraded into blobs.
 - **Page layout.** Tiers, gutters, slanted gutters, sloped tier edges and borderless panels. Each panel is a camera onto a wider scene, so a close-up and a wide shot come from the same drawing.
 - **Lettering.** Traditional comic-book grammar: caps, bold-italic emphasis, oval balloons with tails aimed at the speaker's mouth, bursts, sheepish balloons, off-panel squinks, captions and SFX. Balloons are lettered in Kalam, or in Comic Neue with `font: comic`.
-- **Scenes and props.** Café, stage, beach, office, airport, bedroom and port backgrounds, and props from tables and desks to suitcases, signs and duvets.
+- **Scenes and props.** Café, stage, beach, office, airport, bedroom, port and datacentre backgrounds, and props from tables and desks to suitcases, signs, duvets and a quantum computer.
 
 ## Install and render
 
@@ -117,9 +117,9 @@ Valeria introduces Ren to Claudia, her AI assistant, who gets 17 × 23 wrong and
 
 ### Los cefalópodos / The Cephalopods
 
-An octopus and a squid break into a datacentre at night. One breaks the encryption under a quantum computer, the other breaks the blockchain with an arm on each keyboard, and she opens the vault by reciting its seed phrase aloud, only to find the seed phrase was all it held. [`specs/cefalopodos.yaml`](specs/cefalopodos.yaml)
+An octopus and a squid break into a datacentre at night. One breaks the encryption beside a quantum computer, the other breaks the blockchain with an arm on each keyboard, and she opens the vault by reciting its seed phrase aloud, only to find the seed phrase was all it held. [`specs/cefalopodos.yaml`](specs/cefalopodos.yaml)
 
-![Los cefalópodos, a six-panel strip: a datacentre at night; a squid under a quantum computer beside a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves holding a single sheet of paper, and a night-shift engineer says the seed phrase was all they kept there; the squid points out that the octopus has just read it out, and she, mortified, lets out a cloud of ink across the floor.](examples/cefalopodos.png)
+![Los cefalópodos, a six-panel strip: a datacentre at night; a squid beside a quantum computer and a screen of code and a broken padlock says RSA is broken before his tea; a bespectacled octopus types on four keyboards at once under a broken chain of blocks; she recites a twelve-word seed phrase at a vault door; the vault opens on bare shelves holding a single sheet of paper, and a night-shift engineer says the seed phrase was all they kept there; the squid points out that the octopus has just read it out, and she, mortified, lets out a cloud of ink across the floor.](examples/cefalopodos.png)
 
 ### Cast
 
