@@ -11,6 +11,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Held tools: `hold: [pencil, A]`, and `brush`, `ruler` and `balloon`, a blank speech balloon the lint doesn't read.
 - `hands: frame`: half a viewfinder, so two hands frame a shot.
 
+### Fixed
+
+- `label: null` on a `watch` or a `turno` draws no label, not the word "None".
+
 ## [0.8.0] - 2026-12-05
 
 ### Added

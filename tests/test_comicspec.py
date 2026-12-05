@@ -962,6 +962,41 @@ def test_a_watch_letters_a_label_that_isnt_text_as_text(face):
     assert ">5<" in watch(face=face, label=5)
 
 
+@pytest.mark.parametrize("face", ["digital", "roman", "arabic"])
+def test_a_watch_with_a_null_label_letters_nothing(face):
+    from comicspec.watch import watch
+    assert "None" not in watch(face=face, label=None) and watch(face=face, label=None) == watch(face=face)
+
+
+@pytest.mark.parametrize("label, text", [(float("nan"), ">nan<"), (float("inf"), ">inf<"), (True, ">True<"),
+                                         ("LIGHT", ">LIGHT<")])
+def test_a_watch_letters_any_other_label_as_text(label, text):
+    from comicspec.watch import watch
+    assert text in watch(label=label)
+
+
+def test_turno_with_a_null_label_letters_nothing():
+    from comicspec.scenes import PROPS
+    svg = PROPS["turno"](label=None)
+    assert "None" not in svg and "<text" not in svg and svg == PROPS["turno"](label="")
+    assert ">TURNO<" in PROPS["turno"]()
+
+
+@pytest.mark.parametrize("label, text", [(float("nan"), ">nan<"), (float("inf"), ">inf<"), (True, ">True<"),
+                                         ("SIGUIENTE", ">SIGUIENTE<")])
+def test_turno_letters_any_other_label_as_text(label, text):
+    from comicspec.scenes import PROPS
+    assert text in PROPS["turno"](label=label)
+
+
+def test_a_null_label_reaches_the_props_from_a_spec():
+    from comicspec.spec import render
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": {"type": "plain"},
+                        "under": [{"type": "watch", "label": None}, {"type": "turno", "label": None}]}]}
+    assert "None" not in render(spec)[0]
+
+
 def test_a_watch_hints_at_quoting_only_a_time_yaml_read_as_a_number():
     from comicspec.watch import watch
     with pytest.raises(ValueError) as e:

@@ -20,7 +20,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ### 0.9.0
 - [ ] Street, car and bicycle: a side-on car whose window shows a bicycle under a blanket and can be broken, a bicycle, a `street` with `night:`; no maker's badge (blocks La bici) — feat — value: M, effort: M — why now: nothing with wheels but the suitcase.
 - [ ] Strip styles core: a style is a preset of a palette map (colours swapped for the style's), screentone fills built on the `t1` and `t2` patterns (Ben-Day dots, hatching) and a lettering font; `manga-bw` and `noir` built on it, the other styles under Styles; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag; moving those strips onto `manga-bw` is decided strip by strip.
-- [ ] `label: null` draws "None" on `watch`, and `turno` needs the same check — fix — value: L, effort: L — why now: the spec-inputs rule asks what null means.
 
 ### 0.10.0
 - [ ] Emanations: `emit:` on a figure or an AI's mark (`gloom`, `love`, `peace` first; then `anger`, `sparkle`, `sleep`, `music` with `tune: sweet` or `sour`), drawn round it and scaled with it. Makes the glow line that links and spirits reuse — feat — value: H, effort: M — why now: `marks: [gloom]` is the only mood that follows a figure, and Detrás places its `gloom` prop by hand (panel 4); decide whether `emit: gloom` replaces the mark.

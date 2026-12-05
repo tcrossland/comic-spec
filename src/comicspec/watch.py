@@ -30,7 +30,7 @@ def _whole(v: object, lo: int, hi: int, what: str) -> int:
 
 
 def watch(x: float = 310, y: float = 230, w: float = 220, time: str = "10:58", seconds: int | None = None,
-          day: str | None = None, date: int | None = None, pm: bool | None = None, label: str = "",
+          day: str | None = None, date: int | None = None, pm: bool | None = None, label: object = "",
           legends: bool | None = None, face: str = "digital", case: str | None = None, strap: str | None = None,
           dial: str | None = None, bezel: str | None = None, trim: str | None = None, lcd: str | None = None,
           digits: str | None = None) -> Markup:
@@ -51,7 +51,7 @@ def watch(x: float = 310, y: float = 230, w: float = 220, time: str = "10:58", s
         raise ValueError(f"watch: time must be H:MM or HH:MM, from 0:00 to 23:59, not {time!r}{hint}")
     if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 < w < math.inf:
         raise ValueError(f"watch: w must be a number above 0, not {w!r}")
-    label = str(label)
+    label = "" if label is None else str(label)   # null draws no label, not the word None
     if face not in FACES:
         raise ValueError(f"watch: face must be digital, roman or arabic, not {face!r}")
     if seconds is not None:
