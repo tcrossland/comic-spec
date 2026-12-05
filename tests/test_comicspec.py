@@ -291,8 +291,13 @@ def _as_fixed(pose):
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
 def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     pose = _as_fixed(_tupled(case["pose"]))
-    assert figure(**pose) == case["svg"]
-    assert figure(**pose, degrade=0, line="clean", ground=None, pocket=None) == case["svg"]
+    # with a fringe the brows have moved over the bangs, each on a band of skin: the same elements but those bands,
+    # in another order
+    def elements(svg):
+        return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
+    same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
+    assert same(figure(**pose), case["svg"])
+    assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
 
 
 DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.json").read_text())
@@ -1672,3 +1677,20 @@ def test_angry_brows_lower_their_inner_ends_and_worried_ones_raise_them(yaw, bro
     assert len(bs) == 2
     for (ix, iy), (ox, oy) in bs:   # screen y grows downwards
         assert (iy > oy) if inner == "lower" else (iy < oy)
+
+
+@pytest.mark.parametrize("yaw", [0, 40, -40])
+@pytest.mark.parametrize("brows", ["neutral", "angry", "worried", "up"])
+def test_brows_are_drawn_over_a_fringe(yaw, brows):
+    svg = head({**DEF, "yaw": yaw, "fringe": True, "brows": brows, "hair": "#123456"})[1]
+    bangs = svg.rindex('fill="#123456" stroke="#123456"')
+    at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(at) == 2 and all(a > bangs for a in at)
+    halos = re.findall(r'<path d="(M[^"]+)" fill="none" stroke="#F6DCC0" stroke-width="3.4"', svg)   # skin under each
+    assert halos == re.findall(r'<path d="(M[^"]+)"[^>]*stroke-width="1.8"', svg[bangs:])
+
+
+def test_brows_stay_under_the_bangs_without_a_fringe():
+    svg = head({**DEF, "brows": "angry", "hair": "#123456"})[1]
+    at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
+    assert len(at) == 2 and all(a < svg.index('fill="#123456" stroke="#123456"') for a in at)

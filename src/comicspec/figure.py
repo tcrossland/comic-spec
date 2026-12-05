@@ -45,19 +45,44 @@ def expression_checked(p):
     return p
 
 
-def face(p, H, nose=True):
+def _brow(p, k, q, ex, halo=False):
+    """The brow over eye k (-1 the reader's left, 1 right), foreshortened by q, at x = ex; it fades first as
+    `degrade` rises. With halo, a band of skin colour under it keeps it readable over dark hair."""
+    o = 1 - ramp(p.get("degrade", 0), .05, .4)
+    if o <= 0:
+        return ""
+    by = -.2*R if p["brows"] != "up" else -.34*R
+    bl = .26*R*q
+    tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[p["brows"]]   # angry: inner ends down
+    d = f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}"
+    svg = (P(d, stroke=p["skin"], sw=3.4) if halo else "") + P(d, stroke=p["lc"], sw=1.8)
+    return svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
+
+
+def _eyes_at(H):
+    """(k, q, ex) for each eye in view on a head turned to H: its side, how far it faces the reader, its x."""
+    for k, L in ((-1, H-24), (1, H+24)):
+        if cs(L) >= .15:
+            yield k, cs(L), R*.94*sn(L)
+
+
+def brow_pair(p, H):
+    """Both brows alone, each over a band of skin colour, for drawing over a fringe, which would hide them."""
+    return "".join(_brow(p, k, q, ex, halo=True) for k, q, ex in _eyes_at(H))
+
+
+def face(p, H, nose=True, brows=True):
     """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
-    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose."""
+    first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With brows=False the
+    brows are left for `brow_pair` to draw later."""
     lc, d = p["lc"], p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)
     def fade(svg, o):
         return "" if o <= 0 else svg if o >= 1 else f'<g opacity="{o:.2f}">{svg}</g>'
     feat = []
-    for k, L in ((-1, H-24), (1, H+24)):
-        q = cs(L)
-        if q < .15: continue
-        ex, ey = R*.94*sn(L), .12*R
+    for k, q, ex in _eyes_at(H):
+        ey = .12*R
         rx, ry = .19*R*q, .27*R
         e = p["eyes"][0 if k < 0 else 1] if isinstance(p["eyes"], (list, tuple)) else p["eyes"]
         if d >= .45 and e != "none": e = "dot"   # degraded: every expression collapses to a dot
@@ -80,10 +105,8 @@ def face(p, H, nose=True):
             feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
                 + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
-        by = -.2*R if p["brows"] != "up" else -.34*R
-        bl = .26*R*q
-        tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[p["brows"]]   # angry: inner ends down
-        feat.append(fade(P(f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}", stroke=lc, sw=1.8), keep(.05, .4)))
+        if brows:
+            feat.append(_brow(p, k, q, ex))
         if p["blush"]:
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(.45*R), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
         if p["glasses"]:
@@ -138,7 +161,7 @@ def head(p):
             ex = R*.95*sn(L)
             out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
-        out.append(face(p, H))
+        out.append(face(p, H, brows=not p["fringe"]))
     # top cap + bangs
     cut = -.34*R
     a0 = math.degrees(math.asin(-cut/RH))
@@ -153,6 +176,8 @@ def head(p):
         if cs(L) < .05 or bangs <= 0: continue
         x1, x2, xt = RH*sn(L-12)*.97, RH*sn(L+12)*.97, R*.96*sn(L+4)
         out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
+    if face_vis and p["fringe"]:   # a fringe falls over the brows' height: draw them over it
+        out.append(brow_pair(p, H))
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(a+60))} {f(-RH*sn(a+60))}" for a in (20, 60)), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
     if p["style"] == "spiky" and spike > .02:

@@ -9,6 +9,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `eyes`, `brows` and `mouth` refuse a value they don't draw, listing the ones they do, rather than leaving that feature blank: `mouth: grin` used to draw a face with no mouth.
 - A balloon with both `speaker` and `tail_to` is an error, since its tail aimed at the speaker and dropped `tail_to` without a word.
 - `brows: angry` lowers the inner ends of the brows and `brows: worried` raises them; the two were drawn the wrong way round. The example strips and character sheets that show them are redrawn.
+- With `fringe: true` the brows are drawn over the bangs, each on a thin band of skin colour, rather than hidden under them; on dark hair they used to vanish. Raccord and Alba's character sheet are redrawn.
 
 ## [0.3.0] - 2026-12-05
 
