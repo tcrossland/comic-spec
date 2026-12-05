@@ -2217,17 +2217,19 @@ def test_a_window_title_loads_the_chat_font_without_chat_lines():
     assert "0,600" in fonts_css(spec)   # the weight the title is drawn in, so the browser doesn't stand one in
 
 
-NARROW = (0, 0, 240, 200)   # a laptop screen 204 px wide: the title has 72 px between the buttons and the icons
+NARROW = (0, 0, 240, 200)   # a laptop screen 204 px wide: a title centred on it has 72 px, 8 px clear of the buttons
 
 
-def test_a_window_title_that_fits_its_bar_is_drawn():
-    assert ">Claudia</text>" in scr.screen_art(NARROW, "laptop", window={"title": "Claudia", "theme": "light"})
+@pytest.mark.parametrize("title", ["Claudia", "Claudia AI"])   # ten characters are the most that fit
+def test_a_window_title_that_fits_its_bar_is_drawn(title):
+    assert f">{title}</text>" in scr.screen_art(NARROW, "laptop", window={"title": title, "theme": "light"})
 
 
-def test_a_window_title_too_wide_for_its_bar_is_refused():
-    with pytest.raises(ValueError, match="window title \"Asistente de IA: conversación nueva\": it doesn't fit "
+@pytest.mark.parametrize("title", ["Claudia, AI", "Asistente de IA: conversación nueva"])   # eleven are too many
+def test_a_window_title_too_wide_for_its_bar_is_refused(title):
+    with pytest.raises(ValueError, match=f"window title \"{title}\": it doesn't fit "
                                          "between the title bar's buttons and icons"):
-        scr.screen_art(NARROW, "laptop", window={"title": "Asistente de IA: conversación nueva", "theme": "light"})
+        scr.screen_art(NARROW, "laptop", window={"title": title, "theme": "light"})
 
 
 @pytest.mark.parametrize("screen, message", [

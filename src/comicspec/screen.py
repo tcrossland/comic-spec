@@ -22,9 +22,9 @@ BAR = 28
 BUTTONS = ("#E5534B", "#E8B23A", "#57B85A")
 WINDOW = {"light": ("#E4E7EB", SCREEN, INK, "#6B7078"), "dark": ("#2B2E33", "#1E2125", "#E8EAED", "#A0A5AD")}
 WINDOW_KEYS = ("title", "theme")
-# the title sits centred between the buttons, which end 58 px in, and the icons, which start 52 px from the right,
-# with 8 px to spare either side; its width is estimated at TITLE_CW per character at 13 px, the widest that
-# ordinary titles measured in the 600 weight (0.44 to 0.52)
+# the title is centred on the bar; the buttons end 58 px in (the icons start 52 px from the right, so the buttons
+# bind), and the title keeps 8 px clear of them. Its width is estimated at TITLE_CW per character at 13 px, the
+# widest that sentence-case titles measured in the 600 weight (0.44 to 0.52); capitals run to about 0.6
 TITLE_SIZE, TITLE_CW, TITLE_INSET = 13, .52, 58 + 8
 
 

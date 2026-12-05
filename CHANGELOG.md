@@ -6,7 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Fixed
 
-- A laptop close-up's window title loads its own font weight in the SVG and HTML, as the PNG draws it, and a title too wide for the title bar is an error rather than running over the buttons and icons.
+- A laptop close-up's window title is drawn in the same weight in a browser as in the PNG: the SVG and HTML now load it. A title too wide for the title bar is an error, rather than running over the buttons and icons.
 - `speaks: []` on a cast member is an error, rather than a lint that says the speaker "speaks ;".
 
 ## [0.5.0] - 2026-12-05
