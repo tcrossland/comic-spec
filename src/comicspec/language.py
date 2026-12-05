@@ -7,6 +7,7 @@ Catalan on the words only one of them uses: the one with more wins if it has at 
 of Devanagari reads as Hindi. Short lines, and lines that mix languages evenly, get no guess: the lint stays
 quiet rather than guess wrong. A balloon's `lang:` overrides the guess."""
 import re
+lazy from typing import Any
 
 LANGUAGES = frozendict({"en": "English", "es": "Spanish", "ca": "Catalan", "hi": "Hindi", "fr": "French", "de": "German",
                         "it": "Italian", "pt": "Portuguese", "ja": "Japanese"})
@@ -40,17 +41,17 @@ DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 LATIN = re.compile(r"[A-Za-zÀ-ÿ]")
 
 
-def _words(text):
+def _words(text: str) -> list[str]:
     return [*_split(w) for w in WORD.findall(text.lower().replace("’", "'"))]
 
 
-def _split(word):
+def _split(word: str) -> tuple[str, ...]:
     """A word, or an elided Catalan article and the word it joins: l'aire as l' and aire."""
     m = ELIDED.prefixmatch(word)
     return (m.group(1) + "'", m.group(2)) if m else (word,)
 
 
-def guess(text):
+def guess(text: str) -> str | None:
     """The language code a line reads as, or None when it's too short or too mixed to tell."""
     deva, latin = len(DEVANAGARI.findall(text)), len(LATIN.findall(text))
     if deva >= 3 and deva > latin:
@@ -68,12 +69,12 @@ def guess(text):
     return ("es" if es > ca else "ca") if _clear(max(es, ca), min(es, ca), least=1) else None
 
 
-def _clear(best, second, least):
+def _clear(best: int, second: int, least: int) -> bool:
     """Whether a count wins clearly: at least `least`, and at least twice the runner-up's."""
     return best >= least and best >= 2*second
 
 
-def checked(value, what):
+def checked(value: Any, what: str) -> list[str]:
     """A list of language codes from `speaks` (one code or a list), or an error for an empty list or naming the
     first unknown code."""
     match value:

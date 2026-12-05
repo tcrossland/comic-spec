@@ -1,9 +1,13 @@
 """Page layout: tiers of panels, gutters, slanted gutters, sloped tier edges, borderless panels,
 and a camera per panel that frames a wider scene (so close-ups and wide shots share one drawing)."""
-from .geometry import f, P, poly, markup
+lazy from collections.abc import Callable, Sequence
+lazy from typing import Any
+
+from .geometry import Markup, Params, Point, f, P, poly, markup
 
 
-def layout(tiers, width=1216, gx=14, gy=18):
+def layout(tiers: Sequence[Params], width: float = 1216, gx: float = 14,
+           gy: float = 18) -> tuple[list[dict[str, Any]], float]:
     """tiers: [{h, dy=0, panels: [{w, slant=0, border=True}]}]
 
     h      tier height at its left edge
@@ -12,12 +16,12 @@ def layout(tiers, width=1216, gx=14, gy=18):
     slant  shifts the panel's right edge: top moves right by slant, bottom moves left by slant
     Returns (panels, page_height); each panel has poly (4 points), bbox (x, y, w, h), border.
     """
-    out = []
-    prev_bot = lambda x: -gy  # noqa: E731
+    out: list[dict[str, Any]] = []
+    prev_bot: Callable[[float], float] = lambda x: -gy  # noqa: E731
     for t in tiers:
-        top = (lambda pb: (lambda x: pb(x) + gy))(prev_bot)
+        top: Callable[[float], float] = (lambda pb: (lambda x: pb(x) + gy))(prev_bot)
         y0, dy, th = top(0), t.get("dy", 0), t["h"]
-        bot = (lambda y0=y0, dy=dy, th=th: (lambda x: y0 + th + dy * x / width))()
+        bot: Callable[[float], float] = (lambda y0=y0, dy=dy, th=th: (lambda x: y0 + th + dy * x / width))()
         n = len(t["panels"])
         avail = width - gx * (n - 1)
         xl_t = xl_b = 0.0
@@ -38,7 +42,7 @@ def layout(tiers, width=1216, gx=14, gy=18):
     return out, height
 
 
-def camera(panel, cam):
+def camera(panel: Params, cam: Sequence[float]) -> tuple[Callable[[Point], Point], str]:
     """cam = (cx, cy, zoom): scene point (cx, cy) lands at the panel centre, scaled by zoom.
     Returns (map_point, svg_transform)."""
     bx, by, bw, bh = panel["bbox"]
@@ -47,7 +51,7 @@ def camera(panel, cam):
     return (lambda pt: (ox + k * pt[0], oy + k * pt[1])), f"translate({f(ox)} {f(oy)}) scale({k})"
 
 
-def anchor(panel, at):
+def anchor(panel: Params, at: str | Sequence[float]) -> Point:
     """at: [fx, fy] fractions of the panel bbox, or a corner name."""
     bx, by, bw, bh = panel["bbox"]
     match at:
@@ -61,7 +65,8 @@ def anchor(panel, at):
     return bx + fx * bw, by + fy * bh
 
 
-def compose(panels, shots, border="#F4F1EC", border_width=3):
+def compose(panels: Sequence[Params], shots: Sequence[Params], border: str = "#F4F1EC",
+            border_width: float = 3) -> Markup:
     """shots: [{scene: svg, cam: (cx, cy, k), ink: fn(map_point, panel) -> svg}]"""
     clips, art, ink = [], [], []
     for i, (pn, sh) in enumerate(zip(panels, shots)):

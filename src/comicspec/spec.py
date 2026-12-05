@@ -1,6 +1,8 @@
 """Spec (YAML/JSON) -> SVG page. See docs/spec-format.md for the full format."""
 import json
+lazy from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
@@ -13,8 +15,8 @@ from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout, wrap
 from .lint import problems
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .screen import SCREEN_DEVICES, chat_rows, draw_rows, screen_art, window_checked
-from .geometry import INK, degrade_id, degrade_defs, markup
+from .screen import SCREEN_DEVICES, LaidRow, chat_rows, draw_rows, screen_art, window_checked
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, markup
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -26,20 +28,20 @@ NOT_DRAWN = ("card", *VOICE_KEYS)        # and a sheet's card
 BALLOON_DEFAULTS = ("kind", "size")
 
 
-def _read(p):
+def _read(p: Path) -> Any:
     text = p.read_text()
     if p.suffix in (".yaml", ".yml"):
         return yaml.safe_load(text)
     return json.loads(text)
 
 
-def cast_dirs(path):
+def cast_dirs(path: str | Path) -> list[Path]:
     """Every cast/ folder in the spec's folder and its parents, nearest first."""
     here = Path(path).resolve().parent
     return [d / "cast" for d in (here, *here.parents) if (d / "cast").is_dir()]
 
 
-def resolve_cast(cast, dirs):
+def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
     """Expand each `from: <name>` cast entry with cast/<name>.yaml from the first folder in dirs that has it.
     The entry's own keys override the file's."""
     out = {}
@@ -56,14 +58,14 @@ def resolve_cast(cast, dirs):
     return out
 
 
-def load(path):
+def load(path: str | Path) -> dict[str, Any]:
     spec = _read(Path(path))
     if spec.get("cast"):
         spec = {**spec, "cast": resolve_cast(spec["cast"], cast_dirs(path))}
     return spec
 
 
-def _pose(cast, fig):
+def _pose(cast: Params, fig: Params) -> dict[str, Any]:
     who = fig.get("who")
     d = {**(cast.get(who, {}) if who else {}), **{k: v for k, v in fig.items() if k != "who"}}
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
@@ -82,10 +84,14 @@ def _pose(cast, fig):
     return d
 
 
-KINDS = frozendict({None: (figure, mouth), "ai": (ai_figure, ai_voice), "cephalopod": (cephalopod, ceph_voice)})
+# a cast member's drawer and voice: the voice takes the pose and gives the point a tail aims at
+type Kind = tuple[Callable[..., Markup], Callable[[Params], Point]]
+
+KINDS: frozendict[str | None, Kind] = frozendict({None: (figure, mouth), "ai": (ai_figure, ai_voice),
+                                                  "cephalopod": (cephalopod, ceph_voice)})
 
 
-def _kind(pose):
+def _kind(pose: Params) -> Kind:
     """What draws a cast member and finds its voice: a person (no `kind`), an AI or a cephalopod."""
     kind = pose.get("kind")
     if not isinstance(kind, (str, type(None))) or kind not in KINDS:
@@ -93,11 +99,11 @@ def _kind(pose):
     return KINDS[kind]
 
 
-def _draw(pose):
+def _draw(pose: Params) -> Markup:
     return _kind(pose)[0](**pose)
 
 
-def _voice(poses, who):
+def _voice(poses: Mapping[str | None, Params], who: str) -> Point:
     """Where a tail for `who` aims: their mouth, an AI's mark, or the phone showing an AI who isn't drawn."""
     if who in poses:
         return _kind(poses[who])[1](poses[who])
@@ -107,12 +113,12 @@ def _voice(poses, who):
     raise ValueError(f"speaker {who!r} is not in this panel, nor on a phone in it")
 
 
-def _degraded(svg, d):
+def _degraded(svg: Markup, d: float) -> Markup:
     """`degrade` on a background or prop: blur and wash it out through the page's degrade filter."""
     return markup(t'<g filter="url(#{degrade_id("bg", d)})">{svg}</g>') if d else svg
 
 
-def _drawn(table, item):
+def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params) -> Markup:
     item = dict(item)
     d = item.pop("degrade", 0)
     if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
@@ -120,11 +126,11 @@ def _drawn(table, item):
     return _degraded(table[item.pop("type")](**item), d)
 
 
-def _props(items):
+def _props(items: Iterable[Params] | None) -> Markup:
     return "".join(_drawn(PROPS, it) for it in items or [])
 
 
-def _background(bg):
+def _background(bg: str | Params | None) -> Markup:
     if not bg:
         return ""
     if isinstance(bg, str):
@@ -132,7 +138,7 @@ def _background(bg):
     return _drawn(BACKGROUNDS, bg)
 
 
-def _caption(pn, c):
+def _caption(pn: Params, c: Params) -> Markup:
     """width and height are px, or fractions of the panel when 1 or less."""
     bw, bh = pn["bbox"][2], pn["bbox"][3]
     w, size = c.get("width", 200), c.get("size", 12.5)
@@ -151,12 +157,12 @@ def _caption(pn, c):
     return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
 
 
-def _font(page, panel, balloon):
+def _font(page: Params, panel: Params, balloon: Params) -> str:
     """A balloon's lettering font: its own `font`, else its panel's, else the page's, else kalam."""
     return balloon.get("font", panel.get("font", page.get("font", "kalam")))
 
 
-def _voice_checked(name, entry):
+def _voice_checked(name: str, entry: Params) -> None:
     """A cast entry's `speaks` and `balloon`, checked: known language codes, and balloon defaults of `kind` and
     `size` only."""
     if "speaks" in entry:
@@ -176,14 +182,14 @@ def _voice_checked(name, entry):
         raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
 
 
-def _cast_name(cast, ps, speaker):
+def _cast_name(cast: Params, ps: Params, speaker: str) -> str:
     """The cast entry a balloon's `speaker` names: through a figure's `id`, or the cast member itself (an AI on a
     phone, or a speaker not drawn in the panel)."""
     whos = {fg.get("id", fg.get("who")): fg.get("who") for fg in ps.get("figures", [])}
     return whos.get(speaker, speaker)
 
 
-def resolve_voices(spec):
+def resolve_voices(spec: Params) -> dict[str, Any]:
     """The spec with each balloon's speaker's `balloon:` defaults filled in under the balloon's own keys, after
     checking every cast entry's `speaks` and `balloon` and every balloon's `lang`. A new spec; the same again if
     resolved twice."""
@@ -203,7 +209,7 @@ def resolve_voices(spec):
     return {**spec, "panels": panels}
 
 
-def wrong_language(cast, ps, b):
+def wrong_language(cast: Params, ps: Params, b: Params) -> str | None:
     """The lint's message for a line in a language its speaker doesn't speak, or None. Not checked: a line with
     no speaker, a speaker with no `speaks`, a chat line a person types, and a line too short or mixed to guess."""
     if "speaker" not in b:
@@ -220,7 +226,7 @@ def wrong_language(cast, ps, b):
             "set lang: on the balloon if the guess is wrong")
 
 
-def fonts_css(spec):
+def fonts_css(spec: Params) -> str:
     """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them."""
     spec = resolve_voices(spec)
     page = spec["page"]
@@ -231,10 +237,11 @@ def fonts_css(spec):
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 
-OUTLINES = frozendict({None: head_outline, "cephalopod": mantle_outline})   # an AI has no head for a tail to land on
+OUTLINES: frozendict[str | None, Callable[[Params], list[Point]]] = frozendict(
+    {None: head_outline, "cephalopod": mantle_outline})   # an AI has no head for a tail to land on
 
 
-def _head(pose, mp):
+def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | None:
     """The outline of a figure's head on the page, for a tail to stop short of and for the lint; None for an AI,
     or for no figure (a speaker who isn't drawn in the panel)."""
     if pose is None or pose.get("kind") not in OUTLINES:
@@ -245,7 +252,7 @@ def _head(pose, mp):
 SCREEN_KEYS = ("device", "state", "who", "window")
 
 
-def _screen(cast, ps):
+def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     """A panel's `screen:` checked, with what draws it: the device, and the AI whose lines sit by its mark. None
     for a panel that shows a scene."""
     s = ps.get("screen")
@@ -262,7 +269,7 @@ def _screen(cast, ps):
         raise ValueError(f"screen has no {', '.join(unknown)}: use {', '.join(SCREEN_KEYS)}")
     if s.get("device") not in SCREEN_DEVICES:
         raise ValueError(f"screen: device must be one of {', '.join(SCREEN_DEVICES)}, not {s.get('device')!r}")
-    who = s.get("who")
+    who: Any = s.get("who")   # loose YAML until checked against the cast
     if who not in cast:
         raise ValueError(f"screen: no cast member {who!r}")
     ai = cast[who]
@@ -276,7 +283,7 @@ def _screen(cast, ps):
                 window=window_checked(s.get("window"), s["device"]))
 
 
-def _cam(ps, pn, scr):
+def _cam(ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
     """A panel's camera: its own, or for a screen panel one that leaves page coordinates as they are."""
     if scr is None:
         return tuple(ps["camera"])
@@ -284,7 +291,7 @@ def _cam(ps, pn, scr):
     return (bx + bw/2, by + bh/2, 1)
 
 
-def _rows(ps, pn, scr):
+def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
     """A screen panel's chat lines, laid out on its screen in order (see `screen.chat_rows`)."""
     rows = []
     for b in ps.get("balloons", []):
@@ -296,11 +303,12 @@ def _rows(ps, pn, scr):
     return chat_rows(rows, pn["bbox"], scr["device"], scr["window"])
 
 
-def _balloons(page, ps, poses, mp, pn, scr=None):
+def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: Callable[[Point], Point], pn: Params,
+              scr: Params | None = None) -> list[dict[str, Any]]:
     """A panel's balloons, as `lettering.balloon` lays them out on the page; mp maps scene points to the page.
     A speaker's tail stops short of the speaker's head. On a screen, chat lines are its rows."""
     bs = []
-    rows = iter(_rows(ps, pn, scr)) if scr else None
+    rows = iter(_rows(ps, pn, scr) if scr else [])
     for b in ps.get("balloons", []):
         if scr and b.get("kind") == "chat":
             bs.append(next(rows)[0])
@@ -319,7 +327,7 @@ def _balloons(page, ps, poses, mp, pn, scr=None):
     return bs
 
 
-def lint(spec):
+def lint(spec: Params) -> list[str]:
     """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
     words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
     Rendering doesn't depend on it; `comicspec render` prints what it finds."""
@@ -344,7 +352,7 @@ def lint(spec):
     return out
 
 
-def render(spec):
+def render(spec: Params) -> tuple[Markup, float, float]:
     """Return (svg_inner, width, height)."""
     spec = resolve_voices(spec)
     page = spec["page"]
@@ -370,7 +378,8 @@ def render(spec):
             if "speaker" in b and "tail_to" in b:
                 raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
 
-        def ink(mp, pn, ps=ps, poses=poses, scr=scr):
+        def ink(mp: Callable[[Point], Point], pn: Params, ps: Params = ps, poses: Mapping[str | None, Params] = poses,
+                scr: Params | None = scr) -> Markup:
             bs = _balloons(page, ps, poses, mp, pn, scr)
             if scr:
                 spoken = [b for b, src in zip(bs, ps.get("balloons", [])) if src.get("kind") != "chat"]
@@ -385,15 +394,15 @@ def render(spec):
     return "<defs>" + PATTERNS + degrade_defs(svg) + "</defs>" + svg, width, height
 
 
-def to_svg(spec):
+def to_svg(spec: Params) -> Markup:
     inner, w, h = render(spec)
     bg = spec["page"].get("background", "#141418")
     return (markup(t'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
-            t'<style>@import url("{fonts_css(spec):text}");</style>'
-            t'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>'))
+                   t'<style>@import url("{fonts_css(spec):text}");</style>'
+                   t'<rect x="-40" y="-40" width="{w + 80}" height="{h + 80:.0f}" fill="{bg}"></rect>{inner}</svg>'))
 
 
-def to_html(spec):
+def to_html(spec: Params) -> Markup:
     inner, w, h = render(spec)
     page = spec["page"]
     bg = page.get("background", "#141418")

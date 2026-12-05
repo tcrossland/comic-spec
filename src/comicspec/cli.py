@@ -2,6 +2,7 @@
 comicspec sheet cast/lucia.yaml -o out/                     (a character sheet per cast file)"""
 import argparse
 import sys
+lazy from collections.abc import Sequence
 from pathlib import Path
 
 from .png import PngError, write_png
@@ -11,7 +12,7 @@ from .spec import _read, lint, load, to_html, to_svg
 FORMATS = ("html", "svg", "png")
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="comicspec", description="Render comic strip specs to HTML, SVG or PNG.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("render", help="render one or more specs")

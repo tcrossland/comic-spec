@@ -12,14 +12,16 @@ arm n: `angle` is the screen direction it leaves the mantle in, as for a person'
 180 up), and `curl` how far it turns by its tip (positive turns it from down towards right, counter-clockwise
 on the page). A third number scales its length. `hold: [object, n]` puts a held object at arm n's tip."""
 import math
+lazy from collections.abc import Sequence
+lazy from typing import Any
 
 from .figure import R, expression_checked, face, wobble
-from .geometry import INK, E, P, f, hull, mix, poly, shade, sn, cs, markup
+from .geometry import INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, and the face's centre and scale on the mantle
-SPECIES = frozendict({
+SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
     "octopus": frozendict(length=96, width=12, base=20, tentacles=None, skin="#D66A4E", face=(-52, 1.8)),
     "squid": frozendict(length=66, width=9, base=16, tentacles=(128, 6), skin="#E6B3A0", face=(-44, 1.5)),
     "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
@@ -31,11 +33,11 @@ CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
 
 
-def arm_count(species):
+def arm_count(species: str) -> int:
     return 10 if SPECIES[species]["tentacles"] else 8
 
 
-def ceph_checked(p):
+def ceph_checked(p: Params) -> dict[str, Any]:
     """Refuse a key, species or arm pose the renderer doesn't draw, rather than ignore it. A person's keys (`hyaw`,
     `armA`, `degrade`, ...) mean nothing to a cephalopod, so they are errors here."""
     unknown = sorted(set(p) - CEPH_KEYS)
@@ -65,7 +67,7 @@ def ceph_checked(p):
     return {**p, "arms": poses}
 
 
-def _roots(species, yaw):
+def _roots(species: str, yaw: float) -> list[tuple[int, float, bool]]:
     """Each arm's number, the angle round the base it leaves from (0 faces the reader) and whether it's a tentacle."""
     out = [(k, yaw + (k - 4.5)*45, False) for k in range(1, 9)]
     if SPECIES[species]["tentacles"]:
@@ -73,7 +75,7 @@ def _roots(species, yaw):
     return out
 
 
-def _arm(p, k, phi, tentacle):
+def _arm(p: Params, k: int, phi: float, tentacle: bool) -> dict[str, Any]:
     """One arm: its centre line, its width at each point, and its depth (positive in front of the mantle)."""
     sp = SPECIES[p["species"]]
     L, w0 = sp["tentacles"] if tentacle else (sp["length"], sp["width"])
@@ -96,11 +98,11 @@ def _arm(p, k, phi, tentacle):
     return dict(k=k, z=cs(phi), pts=pts, widths=widths, curl=curl)
 
 
-def _arms(p):
+def _arms(p: Params) -> list[dict[str, Any]]:
     return [_arm(p, k, phi, t) for k, phi, t in _roots(p["species"], p["yaw"])]
 
 
-def _grounded(p):
+def _grounded(p: dict[str, Any]) -> dict[str, Any]:
     """With `ground` set, put the lowest point of any arm on that line whatever the scale `s`."""
     if p["ground"] is None:
         return p
@@ -108,7 +110,7 @@ def _grounded(p):
     return {**p, "y": p["ground"] - p["s"]*low}
 
 
-def _smooth(pts, closed=True):
+def _smooth(pts: list[Point], closed: bool = True) -> str:
     """A path through the midpoints of pts, using each point as a control point: a smooth outline."""
     mids = [((a[0] + b[0])/2, (a[1] + b[1])/2) for a, b in zip(pts, pts[1:] + pts[:1])]
     if closed:
@@ -119,7 +121,7 @@ def _smooth(pts, closed=True):
         + f"L{f(pts[-1][0])} {f(pts[-1][1])}"
 
 
-def _draw_arm(a, col, lc, suckers):
+def _draw_arm(a: Params, col: str, lc: str, suckers: bool) -> Markup:
     """An arm as a fill with no stroke, then an outline along both sides and round the tip, left open at the root so
     an arm drawn over the mantle joins it without a seam."""
     pts, ws = a["pts"], a["widths"]
@@ -146,11 +148,11 @@ def _draw_arm(a, col, lc, suckers):
     return svg
 
 
-def _ellipse(cx, cy, rx, ry, step=8):
+def _ellipse(cx: float, cy: float, rx: float, ry: float, step: int = 8) -> list[Point]:
     return [(cx + rx*cs(t), cy + ry*sn(t)) for t in range(0, 360, step)]
 
 
-def _face_side(species, yaw):
+def _face_side(species: str, yaw: float) -> list[Point]:
     """Points the mantle's outline takes in on the side it faces, so the eyes and mouth stay on it side-on, as a
     person's head takes in the nose and chin; none once the face has turned away."""
     fy, k = SPECIES[species]["face"]
@@ -159,7 +161,7 @@ def _face_side(species, yaw):
     return [(out*c, fy + k*R*y) for y, c in profile] if out else []
 
 
-def _mantle(species, yaw, col, lc):
+def _mantle(species: str, yaw: float, col: str, lc: str) -> tuple[Markup, Markup]:
     """The mantle, standing on the arms' ring at (0, 0), with whatever is drawn behind it (fins, frill) first."""
     sY, cY = sn(yaw), cs(yaw)
     side = _face_side(species, yaw)
@@ -183,12 +185,13 @@ def _mantle(species, yaw, col, lc):
             return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
 
 
-def cephalopod(**kw):
+def cephalopod(**kw: Any) -> Markup:
     p = _grounded(ceph_checked({**CEPH_DEF, **kw}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
     col = p["skin"] or sp["skin"]
     holds = {n: (obj, deg) for obj, n, deg in entries(p["hold"], arms=arm_count(p["species"]))}
-    def with_held(a, near):   # each arm, then what it holds, so a far arm's object stays behind the mantle
+    # each arm, then what it holds, so a far arm's object stays behind the mantle
+    def with_held(a: Params, near: bool) -> Markup:
         x, y = a["pts"][-2]
         d = 1 if x >= 0 else -1
         kind, deg = holds.get(a["k"], (None, 0))
@@ -216,7 +219,7 @@ def cephalopod(**kw):
 MANTLE_BOX = frozendict({"octopus": (46, 118), "squid": (46, 178), "cuttlefish": (60, 92)})
 
 
-def bounds(p):
+def bounds(p: Params) -> tuple[float, float, float, float]:
     """The box (x0, y0, x1, y1) in scene coordinates that holds the mantle and every arm, for framing a camera."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
     w, h = MANTLE_BOX[q["species"]]
@@ -228,13 +231,13 @@ def bounds(p):
     return (q["x"] + s*min(xs), q["y"] + s*min(ys), q["x"] + s*max(xs), q["y"] + s*max(ys))
 
 
-def face_at(p):
+def face_at(p: Params) -> Point:
     """The scene point at the centre of the face on the mantle, before `tilt`."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
     return (q["x"], q["y"] + q["s"]*SPECIES[q["species"]]["face"][0])
 
 
-def ceph_voice(p):
+def ceph_voice(p: Params) -> Point:
     """Where a balloon's tail aims: the mouth on the mantle, turned with `tilt`."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
     fy, k = SPECIES[q["species"]]["face"]
@@ -244,7 +247,7 @@ def ceph_voice(p):
     return (q["x"] + q["s"]*x, q["y"] + q["s"]*y)
 
 
-def mantle_outline(p):
+def mantle_outline(p: Params) -> list[Point]:
     """Points round the mantle in scene coordinates, rolled with `tilt`: a cephalopod's head, for the lettering
     lint. The hull of the ellipse `_mantle` builds each species' body round and the face's bulge side-on, without
     the arms' ring."""

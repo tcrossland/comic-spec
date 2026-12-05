@@ -4,10 +4,12 @@
 to trim. `chat_rows` lays a panel's chat lines out on the screen, top to bottom in order: the AI's on the left
 beside its mark, everyone else's on the right in a tinted bubble. Neither side is styled as a mistake: an AI's
 blunders look like its answers here too."""
+lazy from collections.abc import Iterable, Sequence
 from html import escape
+lazy from typing import Any
 
 from .ai import BEZEL, SCREEN, mark
-from .geometry import INK, E, P, f, markup
+from .geometry import INK, E, Markup, P, Params, f, markup
 from .lettering import CHAT, balloon, chat_box, letter
 
 SCREEN_DEVICES = ("phone", "tablet", "laptop")
@@ -27,8 +29,12 @@ WINDOW_KEYS = ("title", "theme")
 # widest that sentence-case titles measured in the 600 weight (0.44 to 0.52); capitals run to about 0.6
 TITLE_SIZE, TITLE_CW, TITLE_INSET = 13, .52, 58 + 8
 
+type Box = tuple[float, float, float, float]   # a panel's bounding box: x, y, width, height
+type ChatRow = tuple[str, bool, float | None, float]   # text, from the AI, width, size
+type LaidRow = tuple[dict[str, Any], str, tuple[float, float, float] | None]   # balloon, side, avatar
 
-def window_checked(w, device):
+
+def window_checked(w: Any, device: str) -> dict[str, Any] | None:
     """A screen's `window` as {title, theme}, or None for none; an error for one it can't draw."""
     if w is None or w is False:
         return None
@@ -49,14 +55,14 @@ def window_checked(w, device):
     return {"title": title, "theme": theme}
 
 
-def screen_rect(bbox, device):
+def screen_rect(bbox: Box, device: str) -> tuple[float, float, float, float]:
     """(x0, y0, x1, y1) of the screen inside a panel's bounding box (x, y, width, height)."""
     (l, t, r, b), _ = BEZELS[device]
     bx, by, bw, bh = bbox
     return bx + l, by + t, bx + bw - r, by + bh - b
 
 
-def _title_bar(x0, y0, x1, rx, window, lc):
+def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: str) -> Markup:
     """A desktop window's title bar across the top of the screen: three buttons at the left, the title in the
     middle, and two generic icons at the right (a sidebar and a plus)."""
     bar, _, ink, icon = WINDOW[window["theme"]]
@@ -80,7 +86,7 @@ def _title_bar(x0, y0, x1, rx, window, lc):
     return out
 
 
-def screen_art(bbox, device, lc=INK, window=None):
+def screen_art(bbox: Box, device: str, lc: str = INK, window: Params | None = None) -> Markup:
     """The device head-on: a bezel past the panel's edges, the lit screen, and the device's camera; with a
     `window` (see `window_checked`), a desktop app's title bar across the top of the screen."""
     bx, by, bw, bh = bbox
@@ -103,7 +109,7 @@ def screen_art(bbox, device, lc=INK, window=None):
     return out
 
 
-def chat_rows(rows, bbox, device, window=None):
+def chat_rows(rows: Iterable[ChatRow], bbox: Box, device: str, window: Params | None = None) -> list[LaidRow]:
     """Lay chat lines out on the screen: rows of (text, from_ai, width, size), with width in px, a fraction of
     the screen's width when 1 or less, or None for 62% of it. Returns [(balloon, side, avatar)], where avatar is
     (x, y, scale) for the mark beside an AI's line and None for anyone else's. A line too long for the screen,
@@ -129,7 +135,7 @@ def chat_rows(rows, bbox, device, window=None):
     return out
 
 
-def draw_rows(laid, colour, state="idle", lc=INK, **look):
+def draw_rows(laid: Sequence[LaidRow], colour: str, state: str = "idle", lc: str = INK, **look: Any) -> Markup:
     """The laid-out rows: the AI's bubbles in white, everyone else's tinted, and the AI's mark beside each of its
     lines, in the AI's look (`ai.look`)."""
     ai = [b for b, side, _ in laid if side == "left"]

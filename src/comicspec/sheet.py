@@ -2,14 +2,17 @@
 
 `sheet_spec` builds an ordinary spec from a character's look, so a sheet renders through `spec.to_svg` and
 `spec.to_html` like any strip: there is no drawing code here, only framing."""
+lazy from typing import Any
+
 from .ai import DEVICES, STATES
 from .cephalopod import bounds, face_at
 from .figure import DEF, grounded
+from .geometry import Params
 from .spec import NOT_DRAWN
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
 TURNAROUND = (-90, -45, 0, 45, 90, 180)
-SHEET_MOODS = (   # each a bundle of expression keys, drawn facing the reader
+SHEET_MOODS: tuple[tuple[str, dict[str, Any]], ...] = (   # each a bundle of expression keys, drawn facing the reader
     ("neutral", {}),
     ("happy", dict(eyes="happy", mouth="open", brows="up")),
     ("surprised", dict(eyes="wide", mouth="o", brows="up")),
@@ -24,7 +27,7 @@ TALL = 240          # a standing figure at s=1, from the soles to the top of the
 CARD_H, TURN_H, MOOD_H = 380, 300, 210
 
 
-def card_of(look):
+def card_of(look: Params) -> dict[str, Any]:
     """A cast file's `card:` block, checked. Unknown keys are refused rather than ignored."""
     card = look.get("card") or {}
     if not isinstance(card, dict):
@@ -35,18 +38,18 @@ def card_of(look):
     return card
 
 
-def _standing(look, **over):
+def _standing(look: Params, **over: Any) -> dict[str, Any]:
     """The figure as a cast entry, standing on the ground at the scene's centre."""
     base = {k: v for k, v in look.items() if k not in NOT_DRAWN}
     return {**base, "x": X, "ground": base.get("ground", GROUND), **over}
 
 
-def _body_cam(pose, panel_h, fill=.86):
+def _body_cam(pose: Params, panel_h: float, fill: float = .86) -> list[float]:
     s = pose.get("s", 1)
     return [X, pose["ground"] - TALL*s/2, round(fill*panel_h/(TALL*s), 3)]
 
 
-def _head_cam(pose, panel_h):
+def _head_cam(pose: Params, panel_h: float) -> list[float]:
     """Head and shoulders: from the top of the hair to mid-chest, about 105 scene px at s=1."""
     s = pose.get("s", 1)
     q = {**DEF, **pose}
@@ -54,11 +57,11 @@ def _head_cam(pose, panel_h):
     return [X, q["y"] - 100*s, round(.9*panel_h/(105*s), 3)]
 
 
-def _label(text):
+def _label(text: str) -> dict[str, Any]:
     return {"text": text, "at": "bottom-left", "width": round(18 + 6.4*len(text)), "size": 11, "fill": "#FBF6EC"}   # hugs the word
 
 
-def _card_text(title, card):
+def _card_text(title: str, card: Params) -> list[dict[str, Any]]:
     text = [{"text": title, "at": "top-left", "width": .9, "size": 40, "italic": False}]
     if card.get("blurb"):
         text.append({"text": card["blurb"], "at": [0, .3], "width": .9, "size": 16})
@@ -71,7 +74,7 @@ AI_ROW_H = 230
 AI_PANEL_W = (WIDTH - 3*GUTTER)/4   # a state panel; a device panel is narrower, one of len(DEVICES)
 
 
-def _ai_cam(pose, panel_w, panel_h, fill=.8):
+def _ai_cam(pose: Params, panel_w: float, panel_h: float, fill: float = .8) -> list[float]:
     """Frame an AI's device (or its rings, in the ether) so it fills the panel's shorter way."""
     w, h = AI_BOX[pose["device"]]
     s = pose.get("s", 1)
@@ -79,7 +82,7 @@ def _ai_cam(pose, panel_w, panel_h, fill=.8):
     return [pose["x"], cy, round(fill*min(panel_w/(w*s), panel_h/(h*s)), 3)]
 
 
-def _ai_sheet(title, look, card):
+def _ai_sheet(title: str, look: Params, card: Params) -> dict[str, Any]:
     """An AI's sheet: a card, then its four states in the ether, then each device it can appear on."""
     base = {k: v for k, v in look.items() if k not in NOT_DRAWN}
     hero = {**base, "x": X, "device": "laptop", "state": "answering", **(card.get("pose") or {})}
@@ -111,19 +114,19 @@ def _ai_sheet(title, look, card):
     }
 
 
-def _ceph_cam(pose, panel_w, panel_h, fill=.86):
+def _ceph_cam(pose: Params, panel_w: float, panel_h: float, fill: float = .86) -> list[float]:
     """Frame a cephalopod's mantle and arms so they fill the panel's tighter way."""
     x0, y0, x1, y1 = bounds(pose)
     return [round((x0 + x1)/2, 1), round((y0 + y1)/2, 1), round(fill*min(panel_w/(x1 - x0), panel_h/(y1 - y0)), 3)]
 
 
-def _ceph_face_cam(pose, panel_h):
+def _ceph_face_cam(pose: Params, panel_h: float) -> list[float]:
     """The face and the mantle round it: about 135 scene px from top to bottom at s=1."""
     x, y = face_at(pose)
     return [round(x, 1), round(y - 6*pose.get("s", 1), 1), round(.9*panel_h/(135*pose.get("s", 1)), 3)]
 
 
-def _ceph_sheet(title, look, card):
+def _ceph_sheet(title: str, look: Params, card: Params) -> dict[str, Any]:
     """A cephalopod's sheet, laid out as a person's: a card, a turnaround and six expressions on the mantle."""
     hero = _standing(look, **{"yaw": 30, **(card.get("pose") or {})})
     rest = _standing(look)
@@ -153,7 +156,7 @@ def _ceph_sheet(title, look, card):
     }
 
 
-def sheet_spec(name, look):
+def sheet_spec(name: str, look: Any) -> dict[str, Any]:
     """The spec of a character sheet for the cast file `name` (its stem) whose contents are `look`."""
     if not isinstance(look, dict):
         raise ValueError(f"a cast file must be a mapping of keys, not {type(look).__name__}")

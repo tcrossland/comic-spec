@@ -3,13 +3,14 @@
 `ai_figure` draws one and `ai_voice` gives the point a balloon's tail aims at, as `figure` and `mouth` do for
 people. The mark has no state for a mistake: an AI's blunders look exactly like its answers."""
 import math
+lazy from typing import Any
 
-from .geometry import INK, E, P, f, markup
+from .geometry import INK, E, P, Markup, Params, Point, f, markup
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
-AI_DEF = frozendict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
-                    corner=9)
+AI_DEF: frozendict[str, Any] = frozendict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
+                                         corner=9)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
 MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
 TABLET_SCREEN = (-35, -104, 70, 92)      # the same for a tablet propped on its stand
@@ -22,7 +23,7 @@ _SEAT = frozendict({"phone": (0, -31, .62), "tablet": (0, -58, .95), "laptop": (
 AI_KEYS = set(AI_DEF) | {"kind", "id"}
 
 
-def ai_checked(p):
+def ai_checked[T: Params](p: T) -> T:
     """Refuse a key, `device` or `state` the renderer doesn't draw, rather than ignore it or draw something else.
     A person's keys (`yaw`, `ground`, `degrade`, ...) mean nothing to a mark, so they are errors here."""
     unknown = sorted(set(p) - AI_KEYS)
@@ -41,12 +42,12 @@ def ai_checked(p):
     return p
 
 
-def look(p):
+def look(p: Params) -> dict[str, Any]:
     """The keys that change how an AI's mark is drawn, for `mark`."""
     return {k: p[k] for k in ("lashes", "bow", "corner")}
 
 
-def mark(state, colour, lc=INK, lashes=False, bow=False, corner=9):
+def mark(state: str, colour: str, lc: str = INK, lashes: bool = False, bow: bool = False, corner: float = 9) -> Markup:
     """The mark centred on (0, 0), 30 across: a rounded square with two eyes and a mouth for its state, and if
     asked for, two lashes at each eye's outer corner, a bow at the top right, and rounder corners."""
     face = E("rect", x=-15, y=-15, width=30, height=30, rx=corner, fill=colour, stroke=lc, stroke_width=2)
@@ -68,7 +69,7 @@ def mark(state, colour, lc=INK, lashes=False, bow=False, corner=9):
     return face + eyes + mouth + extra
 
 
-def spinner(colour, r=22, n=8):
+def spinner(colour: str, r: float = 22, n: int = 8) -> Markup:
     """A loading spinner around the mark: a ring of dots fading round the circle, so it reads as spinning on a
     still page. Browsers also turn it three times (3.6 s, under WCAG's 5 s limit for motion that can't be paused)
     with an SVG animation (no script); a PNG shows it still."""
@@ -78,7 +79,7 @@ def spinner(colour, r=22, n=8):
     return markup(t'<g class="spinner">{dots}{turn}</g>')
 
 
-def _device(on, lc):
+def _device(on: str, lc: str) -> Markup:
     """The device, with (0, 0) on the surface it stands on; the ether has none, only rings."""
     match on:
         case "phone":
@@ -103,7 +104,7 @@ def _device(on, lc):
             return ""
 
 
-def ai_figure(**kw):
+def ai_figure(**kw: Any) -> Markup:
     p = ai_checked({**AI_DEF, **kw})
     dx, dy, k = _SEAT[p["device"]]
     rings = ""
@@ -116,7 +117,7 @@ def ai_figure(**kw):
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 
-def ai_voice(p):
+def ai_voice(p: Params) -> Point:
     """Where a balloon's tail aims: the mark, on its screen or in the ether."""
     q = ai_checked({**AI_DEF, **p})
     dx, dy, _ = _SEAT[q["device"]]

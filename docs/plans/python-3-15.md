@@ -1,6 +1,6 @@
 # Plan: Python 3.15, and the code modernised   (approved 2026-12-05)
 
-**Status:** in progress — Stage 5 of 6
+**Status:** in progress — Stage 6 of 6
 
 Work goes on one branch, `build/python-3.15`, reviewed once by `minnel:code-reviewer` before it merges; each commit records the Definition of Done's commands in its body. In planning, the user chose the wholesale scope: beyond 3.15's own features, match statements, default encodings, template strings for markup and type hints throughout. The rendered output must not change: after every stage the examples re-render byte-identical, except where stage 4 deliberately escapes text, which no example contains.
 
@@ -38,11 +38,11 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - [x] Test first: a colour holding `"` and a line holding `<b>&` come out escaped and the SVG parses
 - [x] CHANGELOG Unreleased, Fixed: spec values with quotes or angle brackets are escaped
 
-## Stage 5 — Type hints   [in progress]
-- [ ] Every function in `src/comicspec` and `scripts/` annotated, with `type` aliases for the recurring shapes
-- [ ] mypy in the `dev` extra and CI, after reading its licence from its own metadata and checking it parses 3.15's syntax; if it can't, the hints land without the CI step and the deviation is recorded
+## Stage 5 — Type hints   [done]
+- [x] Every function in `src/comicspec` and `scripts/` annotated, with `type` aliases for the recurring shapes (`Point`, `Markup`, `Params` in `geometry.py`; a few local to one module), and no `# type: ignore`
+- [x] mypy in the `dev` extra and CI, after reading its licence from its own metadata and checking it parses 3.15's syntax; if it can't, the hints land without the CI step and the deviation is recorded
 
-## Stage 6 — Close   [todo]
+## Stage 6 — Close   [in progress]
 - [ ] `minnel:code-reviewer` on `main..build/python-3.15`; merge, push and CI on 3.15 on the user's say-so; archive this plan and clear Now
 
 ## Verification (each stage)
@@ -52,6 +52,9 @@ Require Python 3.15 (released 2026-10-09), test on it alone, and bring the code 
 - Stage 3: a cephalopod's arms keep their `isinstance` check: "a number but not a bool" needs a guard that repeats the old test, so a pattern adds nothing. `spec._background` keeps its `if`: any empty value means no background, which a pattern would have to spell out case by case.
 - Stage 3: `layout.anchor` now refuses an `at` that is neither a corner nor a point with a named `ValueError`; it used to fail with an `IndexError` or `KeyError`.
 - Stage 4: `E` escapes its attribute values with `html.escape` rather than through a template: its attributes are built one by one, outside any tag, so the renderer has no tag to see them in. `fonts_css` now returns the plain URL, which the SVG's `<style>` escapes as text and the HTML's `href` as an attribute; it used to return it escaped. The output stayed byte-identical: the HTML pages already escaped the URL's `&`.
+- Stage 5: mypy 2.4.1 (MIT, read from its METADATA) parses 3.15's syntax, so the CI step landed. `types-PyYAML` (Apache-2.0) gives it yaml's stubs. Its own dependencies are MIT, Apache-2.0, PSF-2.0 and MPL-2.0 (`pathspec`), all in the `dev` extra only.
+- Stage 5: the `typing` and `collections.abc` imports are `lazy from`, since nothing uses them at run time; `typing` no longer loads with the CLI. The annotations still cost about 4 ms at import, spread across the modules (larger bytecode): a median of 46.2 ms against Stage 4's 42.4 ms, measured side by side today. Stage 2's 18.7 ms doesn't reproduce: the same commit measures 43 ms now, so its figures hold only against each other.
+- Stage 5: removing lettering's two `# type: ignore`s took small rewrites: `clear` became a nested function after the early return, and the balloon's target is bound with a walrus.
 
 ## Decisions
 - Wholesale scope (the user, in planning).

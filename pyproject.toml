@@ -13,7 +13,8 @@ requires-python = ">=3.15"
 dependencies = ["pyyaml>=6"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# mypy (MIT) checks the type hints; types-PyYAML (Apache-2.0) gives it PyYAML's types
+dev = ["pytest>=8", "mypy>=2.4", "types-PyYAML"]
 # the documentation site (MIT); Zensical is pinned while it is pre-1.0
 docs = ["zensical~=0.1.5"]
 
@@ -22,6 +23,13 @@ comicspec = "comicspec.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.mypy]
+python_version = "3.15"
+files = ["src/comicspec", "scripts"]
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

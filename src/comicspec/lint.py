@@ -6,14 +6,17 @@
 
 Each check is a pure function of points and polygons. A balloon is the dict `lettering.balloon` returns."""
 import math
+lazy from collections.abc import Iterable, Sequence
 
-from .geometry import inside
+from .geometry import Params, Point, inside
+
+type Head = tuple[str | None, Sequence[Point]]   # a figure's name, or None, and its head's outline
 
 STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
 BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
 
 
-def tail_on_head(b, heads):
+def tail_on_head(b: Params, heads: Iterable[Head]) -> Head | None:
     """The first of `heads`, [(name, outline)], whose outline holds the tail's tip, or None. The name may itself
     be None, for a figure with neither `who` nor `id`. An off-panel tail ends on the border, not on anyone."""
     if b["tip"] is None or b["offpanel"]:
@@ -21,7 +24,7 @@ def tail_on_head(b, heads):
     return next((h for h in heads if inside(b["tip"], h[1])), None)
 
 
-def tail_crosses(b, others, step=2.0):
+def tail_crosses(b: Params, others: Iterable[Params], step: float = 2.0) -> Params | None:
     """The first of `others` (balloons) that the tail's centre line, from its root to its tip, passes through
     outside its own balloon, or None."""
     if b["tip"] is None:
@@ -33,7 +36,7 @@ def tail_crosses(b, others, step=2.0):
     return next((o for o in others if any(inside(p, o["outline"]) for p in pts)), None)
 
 
-def border_gap(b, panel, border=0):
+def border_gap(b: Params, panel: list[Point], border: float = 0) -> float:
     """The least clear space, in px, between the balloon's stroke and the edges of the panel polygon `panel`,
     whose border is drawn `border` px wide, centred on its edges: negative when the balloon runs over one."""
     n = len(panel)
@@ -48,7 +51,8 @@ def border_gap(b, panel, border=0):
     return gap - STROKE - border/2
 
 
-def problems(balloons, heads, panel, border=0):
+def problems(balloons: Sequence[Params], heads: Sequence[Head], panel: list[Point],
+             border: float = 0) -> list[tuple[int, str]]:
     """The lint's findings for one panel: [(balloon index, message)], in balloon order. `border` is the width
     the panel's border is drawn at, 0 for a borderless panel."""
     out = []
