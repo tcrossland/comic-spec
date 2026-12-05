@@ -40,6 +40,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[docs,dev]"
+      - name: Check the site tests' Markdown imports, which they skip without
+        run: python -c "import markdown; from zensical.config import DEFAULT_MARKDOWN_EXTENSIONS"
       - name: Test the page generator, with the Markdown the site builds with
         run: pytest -q tests/test_site.py
       - name: Write the gallery and cast pages
