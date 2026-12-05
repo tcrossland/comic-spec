@@ -27,7 +27,11 @@ Since 6aa67eb smoke opacities go through `scenes._op` (two places), but layer co
 
 **Low zoom and colour keys.** Render a background at zoom .4 in a wide panel: lines drawn past their fill (market's floor tiles fan out over the page colour) and a repeat that overshoots `RIGHT` (the last back stall) show there. `geometry.mix` passes named colours through, so a fade towards `wall: white` silently does nothing.
 
-**Mutation harness.** `git archive <commit> | tar -x -C <scratch>/tree`, then run the venv's python with `PYTHONPATH=<tree>/src` (it beats the editable install) and `-p no:cacheprovider`; sanity-kill one mutation first. On market.py, 14 of 14 one-line mutations survived (escaping, counts, placement, the minute hand). `heads(crowd=n) - heads(crowd=0) == n` counts shoppers exactly, since shelf circles don't vary.
+**Mutation harness.** `git archive <commit> | tar -x -C <scratch>/tree`, then run the venv's python with `PYTHONPATH=<tree>/src` (it beats the editable install) and `-p no:cacheprovider`; sanity-kill one mutation first. Whole suite ~7 s (1491 tests, 2026-12-05), so ~30 mutants with `-x` take 3 min. Don't mutate a value to a constant a test passes in (`cx = 100 + …` "survived" because the test used `x=100`). On market.py at cff3c14, 14 of 14 survived; at b1ffd87 all of that kind were caught.
+
+**Scale wrappers** (`market._scaled`, `scenes.padlock`; 2026-12-05). `scale({f(s)})` rounds to one decimal: s under .05 draws `scale(0.0)` (invisible) though validation says "above 0", and 1.25 draws 1.2 while `even_lines` divides by 1.25. Tests checked `startswith('<g transform="translate(')` and `scale(2.0)` only, so moving the anchor (`translate` values, the `(x, y)` passed in) survived; ask for an exact transform string. Render panels at s 2 and 4 with a cast member: the scaled prop's ink should match the counter's.
+
+**Scratch renders with cast `from:`.** Spec cast lookup walks up parent folders for `cast/`, and the shared scratchpad has a stray `cast/` of its own: make a fresh `mktemp -d` folder holding `specs/` and a `cast` symlink to the repo's, and never `ln -s` onto an existing folder name (it nests the link inside).
 
 **Originality of effects.** Grep the diff and commit messages for game and brand names with `grep -iE`; "halo" matches "cephalopod", so read each hit.
 
