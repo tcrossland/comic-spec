@@ -12,7 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Fixed
 
 - A colour, font or other value in a spec that holds a quote or an angle bracket is escaped in the SVG and HTML, so it can no longer add an attribute or an element to the page.
-- A balloon's `at` that is neither a corner name such as `top-left` nor an `[x, y]` point stops with an error saying what `at` takes, rather than a bare `KeyError` or `IndexError`.
+- A balloon's or caption's `at`, or a balloon's `offpanel`, that is neither a corner name such as `top-left` nor an `[x, y]` point stops with an error saying what `at` takes, rather than a bare `KeyError` or `IndexError`.
 
 ## [0.5.1] - 2026-12-05
 

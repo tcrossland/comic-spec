@@ -2637,7 +2637,8 @@ FROZEN = [("ai", "AI_DEF"), ("ai", "_SEAT"), ("cephalopod", "SPECIES"), ("cephal
           ("held", "HELD"), ("held", "WORN"), ("held", "HANGS"), ("held", "DRINKS"), ("held", "RISES"),
           ("language", "LANGUAGES"), ("language", "STOP"), ("lettering", "LETTERING"), ("screen", "BEZELS"),
           ("screen", "WINDOW"), ("scenes", "BACKGROUNDS"), ("scenes", "_SHOWS"), ("scenes", "PROPS"),
-          ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES")]
+          ("sheet", "AI_BOX"), ("spec", "KINDS"), ("spec", "OUTLINES"), ("layout", "CORNER_X"),
+          ("layout", "CORNER_Y")]
 
 
 @pytest.mark.parametrize("module, name", FROZEN)
@@ -2732,3 +2733,31 @@ def test_markup_escapes_values_in_attributes_and_text_but_not_in_content(make, e
 def test_markup_refuses_a_value_inside_a_tag_but_outside_quotes(make):
     with pytest.raises(ValueError, match="quoted attribute"):
         make()
+
+
+def _templates():
+    """Every template string in the package, as (where, static strings), the way `markup` will see it."""
+    import ast
+    from pathlib import Path
+    import comicspec
+    for path in sorted(Path(comicspec.__file__).parent.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.TemplateStr):
+                strings = [""]
+                for part in node.values:
+                    if isinstance(part, ast.Constant):
+                        strings[-1] += part.value
+                    else:
+                        strings.append("")
+                yield f"{path.name}:{node.lineno}", tuple(strings)
+
+
+def test_every_template_puts_its_values_in_content_or_quoted_attributes():
+    """`markup` refuses a badly placed value only when the template runs; this checks them all, on every path."""
+    from comicspec.geometry import _in_attribute
+    found = list(_templates())
+    assert len(found) > 40
+    for where, strings in found:
+        _in_attribute(strings)   # raises for a value inside a tag but outside quotes
+        before_tag = strings[0].split("<")[0]
+        assert '="' not in before_tag and "='" not in before_tag, f"{where} starts inside a tag"
