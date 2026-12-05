@@ -14,7 +14,7 @@ on the page). A third number scales its length. `hold: [object, n]` puts a held 
 import math
 lazy from typing import Any
 
-from .figure import R, expression_checked, face, wobble
+from .figure import R, expression_checked, face, face_marks, wobble
 from .geometry import INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 
@@ -26,7 +26,7 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
     "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6)),
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
-                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False,
+                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
                       arms=None, hold=None, ground=None, line="clean", seed=1)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
@@ -203,7 +203,7 @@ def cephalopod(**kw: Any) -> Markup:
     fy, k = sp["face"]
     look = ""
     if cs(H) > -.25:
-        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}</g>')
+        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{face_marks(p, H)}</g>')
     if p["sweat"]:
         sx = 34*(-1 if sn(H) > 0 else 1)
         look += P(f"M{f(sx)} {fy - 30} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4)

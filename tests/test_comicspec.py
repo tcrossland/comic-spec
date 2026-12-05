@@ -1770,12 +1770,18 @@ def test_an_unknown_prop_key_is_refused():
 
 # ---------------- expressions ----------------
 @pytest.mark.parametrize("kw, msg", [
-    ({"mouth": "grin"}, r"mouth: no 'grin'; use one of smile, open, o, flat, frown"),
+    ({"mouth": "grinn"}, r"mouth: no 'grinn'; use one of smile, open, o, flat, frown, grin, gritted, wavy, pout"),
     ({"brows": "cross"}, r"brows: no 'cross'; use one of neutral, up, angry, worried"),
-    ({"eyes": "sparkle"}, r"eyes: no 'sparkle'; use one of open, wide, happy, closed, narrow, dot"),
+    ({"eyes": "sparkel"}, r"eyes: no 'sparkel'; use one of open, wide, happy, closed, narrow, dot, sparkle, tearful, half"),
     ({"eyes": ["open", "grni"]}, r"eyes: no 'grni'"),
     ({"eyes": ["open"]}, r"eyes takes one value or a \[left, right\] pair"),
+    ({"brows": ["up", "angyr"]}, r"brows: no 'angyr'"),
+    ({"brows": ["up"]}, r"brows takes one value or a \[left, right\] pair"),
     ({"mouth": "none"}, r"mouth: no 'none'"),
+    ({"gaze": "sideways"}, r"gaze: no 'sideways'; use one of left, right, up, down"),
+    ({"marks": ["vien"]}, r"marks: no 'vien'; use one of vein, blush-lines, shock, gloom"),
+    ({"marks": "gloomy"}, r"marks: no 'gloomy'"),
+    ({"marks": {"vein": True}}, r"marks takes a list of vein, blush-lines, shock, gloom"),
 ])
 def test_an_unknown_expression_is_refused(kw, msg):
     with pytest.raises(ValueError, match=msg):
@@ -1786,11 +1792,11 @@ def test_an_unknown_expression_is_refused(kw, msg):
 
 def test_an_unknown_expression_in_a_cast_file_fails_the_render(tmp_path):
     (tmp_path / "cast").mkdir()
-    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grin\n")
+    (tmp_path / "cast" / "ana.yaml").write_text("mouth: grinn\n")
     spec = tmp_path / "s.yaml"
     spec.write_text("page: {width: 400, tiers: [{h: 200, panels: [{w: 1}]}]}\ncast: {ana: {from: ana}}\n"
                     "panels: [{camera: [310, 250, 1], figures: [{who: ana}]}]\n")
-    with pytest.raises(ValueError, match="mouth: no 'grin'"):
+    with pytest.raises(ValueError, match="mouth: no 'grinn'"):
         to_svg(load(spec))
 
 
@@ -1850,6 +1856,129 @@ def test_brows_stay_under_the_bangs_without_a_fringe():
     svg = head({**DEF, "brows": "angry", "hair": "#123456"})[1]
     at = [m.start() for m in re.finditer(r'<path d="M[-\d.]+ [-\d.]+ L[-\d.]+ [-\d.]+"[^>]*stroke-width="1.8"', svg)]
     assert len(at) == 2 and all(a < svg.index('fill="#123456" stroke="#123456"') for a in at)
+
+
+# ---------------- faces ----------------
+from comicspec.figure import EYES, MOUTHS, MARKS, face_marks  # noqa: E402
+
+NEW_EYES = ("sparkle", "tearful", "half")
+NEW_MOUTHS = ("grin", "gritted", "wavy", "pout")
+
+
+@pytest.mark.parametrize("eyes", NEW_EYES)
+def test_a_new_eye_draws_its_iris_on_each_side_and_alone_in_a_pair(eyes):
+    iris = "#ABCDEF"
+    assert figure(eyes=eyes, iris=iris).count(iris) == 2
+    assert figure(eyes=[eyes, "closed"], iris=iris).count(iris) == 1
+
+
+def test_every_eye_draws_differently():
+    assert len({figure(eyes=e) for e in EYES}) == len(EYES)
+
+
+def test_a_sparkling_eye_has_a_star_and_a_tearful_one_a_tear():
+    assert figure(eyes="sparkle").count('fill="#fff"') > figure(eyes="open").count('fill="#fff"')
+    assert "#8CC8EA" in figure(eyes="tearful") and "#8CC8EA" not in figure(eyes="open")
+
+
+@pytest.mark.parametrize("eyes", NEW_EYES)
+def test_a_new_eye_collapses_to_a_dot_when_degraded(eyes):
+    assert figure(eyes=eyes, degrade=.5) == figure(eyes="open", degrade=.5)
+
+
+def _pupils(svg, colour):
+    return [(float(e.get("cx")), float(e.get("cy"))) for e in ET.fromstring(f"<svg>{svg}</svg>").iter()
+            if e.tag in ("ellipse", "circle") and e.get("fill") == colour]
+
+
+@pytest.mark.parametrize("eyes", ["open", "wide", "half", "sparkle", "tearful"])
+@pytest.mark.parametrize("gaze, axis, sign", [("left", 0, -1), ("right", 0, 1), ("up", 1, -1), ("down", 1, 1)])
+def test_gaze_moves_each_pupil_the_way_it_names(eyes, gaze, axis, sign):
+    colour = "#ABCDEF"   # the iris, or for a wide eye the pupil, drawn in the line colour
+    kw = {"lc": colour} if eyes == "wide" else {"iris": colour}
+    ahead, moved = _pupils(figure(eyes=eyes, **kw), colour), _pupils(figure(eyes=eyes, gaze=gaze, **kw), colour)
+    assert len(ahead) == len(moved) == 2
+    assert all((m[axis] - a[axis])*sign > .5 for a, m in zip(ahead, moved))
+
+
+@pytest.mark.parametrize("eyes", ["happy", "closed", "narrow", "dot"])
+def test_gaze_leaves_an_eye_without_a_pupil_alone(eyes):
+    assert figure(eyes=eyes, gaze="left") == figure(eyes=eyes)
+
+
+def test_a_pair_of_brows_draws_each_side():
+    left, right = sorted(_brows(face({**DEF, "brows": ["up", "neutral"]}, 0), 0), key=lambda b: b[0][0])
+    assert left[0][1] < right[0][1]   # the reader's left brow is raised: higher on screen
+    assert face({**DEF, "brows": ["angry", "angry"]}, 0) == face({**DEF, "brows": "angry"}, 0)
+
+
+@pytest.mark.parametrize("brows", [["up", "neutral"], ["worried", "angry"]])
+def test_a_pair_of_brows_is_drawn_over_a_fringe_too(brows):
+    svg = head({**DEF, "fringe": True, "brows": brows, "hair": "#123456"})[1]
+    bangs = svg.rindex('fill="#123456" stroke="#123456"')
+    assert len(_brows(svg[bangs:], 0)) == 2
+
+
+def test_every_mouth_draws_differently():
+    assert len({figure(mouth=m) for m in MOUTHS}) == len(MOUTHS)
+
+
+@pytest.mark.parametrize("mouth", ["grin", "gritted"])
+def test_a_grin_and_gritted_teeth_show_teeth(mouth):
+    assert 'fill="#fff"' in face({**DEF, "eyes": "closed", "mouth": mouth}, 0)
+    assert 'fill="#fff"' not in face({**DEF, "eyes": "closed", "mouth": "smile"}, 0)
+
+
+@pytest.mark.parametrize("mouth", NEW_MOUTHS)
+def test_a_new_mouth_fades_with_the_mouth(mouth):
+    assert figure(mouth=mouth, degrade=1) == figure(mouth="smile", degrade=1)
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_each_mark_draws_and_a_single_name_is_a_list_of_one(mark):
+    assert figure(marks=[mark]) != figure()
+    assert figure(marks=mark) == figure(marks=[mark])
+
+
+def test_marks_draw_together():
+    one = {m: figure(marks=[m]) for m in MARKS}
+    assert figure(marks=list(MARKS)) not in one.values()
+
+
+def _mark_x(svg, colour):
+    xs = [float(x) for x in re.findall(rf'd="M([-\d.]+) [-\d.]+[^"]*"[^>]*stroke="{re.escape(colour)}"', svg)]
+    return sum(xs)/len(xs)
+
+
+@pytest.mark.parametrize("mark, colour, draw", [("vein", "#C8302C", face_marks), ("gloom", "#2E2A4A", face_marks),
+                                               ("blush-lines", "#D0574A", face)])
+def test_a_mark_turns_with_the_head(mark, colour, draw):
+    left = _mark_x(draw({**DEF, "eyes": "closed", "marks": [mark]}, -50), colour)
+    right = _mark_x(draw({**DEF, "eyes": "closed", "marks": [mark]}, 50), colour)
+    assert left < right
+
+
+def test_vein_and_gloom_are_drawn_over_the_hair():
+    svg = head({**DEF, "marks": ["vein", "gloom"], "hair": "#123456"})[1]
+    assert svg.index("#C8302C") > svg.rindex("#123456") and svg.index("#2E2A4A") > svg.rindex("#123456")
+
+
+def test_shock_lines_sit_outside_the_head_and_clear_of_spiky_hair():
+    lines = re.findall(r'd="M([-\d.]+) ([-\d.]+) L([-\d.]+) ([-\d.]+)"[^>]*stroke-width="1.5"', face_marks({**DEF, "marks": ["shock"]}, 0))
+    assert len(lines) == 8
+    spike = 24*1.07*1.38   # the tip of a spike: the hair cap's radius, and the spike's length beyond it
+    assert all(math.hypot(float(x), float(y)) > spike for line in lines for x, y in (line[:2], line[2:]))
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_a_mark_fades_away_when_degraded(mark):
+    assert figure(marks=[mark], degrade=1) == figure(degrade=1)
+
+
+def test_a_cephalopod_takes_the_new_face():
+    kw = dict(eyes="sparkle", brows=["up", "neutral"], mouth="grin", gaze="up", marks=["vein", "blush-lines"])
+    ET.fromstring(f"<svg>{cephalopod(**kw)}</svg>")
+    assert cephalopod(**kw) != cephalopod()
 
 
 # ---------------- PNG output ----------------
