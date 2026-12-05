@@ -30,21 +30,21 @@ def _coffee_steam(x, y):
     return P(f"M{f(x)} {f(y-4)} q-3 -4 0 -8 q3 -4 0 -8", stroke=STEAM, sw=1.2, opacity=".7")
 
 
-def tea(x, y, d, lc, mark, steam=True):
+def tea(x, y, d, lc, mark, rise=True):
     """A big mug of tea with milk: about two thirds larger than `mug` each way, the tea showing at the rim, two
     wisps of steam rising from it, and no label."""
     return (P(f"M{f(x-12)} {f(y-24)} h24 l-3 27 h-18Z", fill="#fff", stroke=lc, sw=1.8)
             + P(f"M{f(x+12)} {f(y-18)} q10 0 8.5 9 q-1.5 5 -10 5", stroke=lc, sw=1.8)
             + E("ellipse", cx=f(x), cy=f(y-24), rx=12, ry=3.5, fill=TEA, stroke=lc, stroke_width=1.4)
-            + (_tea_steam(x, y - 24) if steam else ""))
+            + (_tea_steam(x, y - 24) if rise else ""))
 
 
-def coffee(x, y, d, lc, mark, steam=True):
+def coffee(x, y, d, lc, mark, rise=True):
     """A small cup of black coffee, smaller than `mug`, near-black at the rim, with one wisp of steam."""
     return (P(f"M{f(x-6)} {f(y-11)} h12 l-1.5 10 q-4.5 2.5 -9 0Z", fill="#fff", stroke=lc, sw=1.5)
             + P(f"M{f(x+6)} {f(y-9)} q5 0 4 4 q-1 2.5 -4.5 2.5", stroke=lc, sw=1.4)
             + E("ellipse", cx=f(x), cy=f(y-11), rx=6, ry=1.8, fill=COFFEE, stroke=lc, stroke_width=1.2)
-            + (_coffee_steam(x, y - 11) if steam else ""))
+            + (_coffee_steam(x, y - 11) if rise else ""))
 
 
 def matcha(x, y, d, lc, mark):
@@ -65,23 +65,23 @@ def _smoke(tx, ty, d):
     return P(f"M{f(tx)} {f(ty-4)} q{f(-4*d)} -6 0 -12 q{f(4*d)} -6 0 -12", stroke="#9A9A9A", sw=1.4, opacity=".6")
 
 
-def cigarette(x, y, d, lc, mark):
+def cigarette(x, y, d, lc, mark, rise=True):
     """Between the fingers, pointing the way the figure faces, smoke rising off the ember."""
     stick = f"M{f(x+3*d)} {f(y-1)} L{f(x+17*d)} {f(y-6)}"
     tx, ty = x + 17*d, y - 6
     return (P(stick, stroke=lc, sw=4.6) + P(stick, stroke="#F4F1EC", sw=2.8)
             + E("circle", cx=f(tx), cy=f(ty), r=2.2, fill="#E0503A", stroke=lc, stroke_width=1)
-            + _smoke(tx, ty, d))
+            + (_smoke(tx, ty, d) if rise else ""))
 
 
-def rollup(x, y, d, lc, mark):
+def rollup(x, y, d, lc, mark, rise=True):
     """A hand-rolled cigarette: thinner than `cigarette`, bent a little, in unbleached paper, its lit end twisted."""
     stick = f"M{f(x+3*d)} {f(y-1)} Q{f(x+10*d)} {f(y-6)} {f(x+16*d)} {f(y-5)}"
     tx, ty = x + 16*d, y - 5
     return (P(stick, stroke=lc, sw=3.8) + P(stick, stroke="#E8DCC0", sw=2.2)
             + P(f"M{f(tx)} {f(ty-1.6)} l{f(2.4*d)} 1.6 l{f(-2.4*d)} 1.6", stroke=lc, sw=1)
             + E("circle", cx=f(tx+1.4*d), cy=f(ty), r=1.7, fill="#E0503A", stroke=lc, stroke_width=.9)
-            + _smoke(tx, ty, d))
+            + (_smoke(tx, ty, d) if rise else ""))
 
 
 def phone(x, y, d, lc, mark):
@@ -247,7 +247,12 @@ def turns(hold, arms=None):
 # Drinks that show their drink at the rim: (rim's height above the hand, rim's half width, drink's colour).
 DRINKS = dict(tea=(24, 12, TEA), coffee=(11, 6, COFFEE), matcha=(12, 11, MATCHA))
 SPILLS_AT = 20   # degrees: a full drink turned this far or further pours from its lower rim
-STEAMS = dict(tea=_tea_steam, coffee=_coffee_steam)   # drinks whose steam rises from the rim, however it's turned
+# What rises from a held object, straight up however it's turned: where from, relative to the hand facing
+# right (x flips with the facing), and what draws it there, given that point and the facing `d`.
+RISES = dict(tea=((0, -24), lambda x, y, d: _tea_steam(x, y)),
+             coffee=((0, -11), lambda x, y, d: _coffee_steam(x, y)),
+             cigarette=((17, -6), _smoke),
+             rollup=((16, -5), _smoke))
 
 
 def spill(kind, x, y, deg, d, lc):
@@ -270,16 +275,16 @@ def spill(kind, x, y, deg, d, lc):
 def turned(kind, x, y, deg, d, lc, mark):
     """The held object `kind` drawn at the hand (x, y) and turned `deg` degrees about it, with whatever it
     spills: a positive turn tips its top forward, the way `d` (1 facing right, -1 facing left) points. Steam
-    turns with nothing: it rises straight up from wherever the rim has gone."""
+    and smoke turn with nothing: they rise straight up from wherever the rim or the ember has gone."""
     if not deg:
         return HELD[kind](x, y, d, lc, mark)
-    if kind not in STEAMS:
+    if kind not in RISES:
         body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark)}</g>'
         return body + spill(kind, x, y, deg, d, lc)
-    up = DRINKS[kind][0]
-    a = deg * d * pi / 180
-    body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, steam=False)}</g>'
-    return body + STEAMS[kind](x + up*sin(a), y - up*cos(a)) + spill(kind, x, y, deg, d, lc)
+    (dx, dy), rising = RISES[kind]
+    dx, a = dx * d, deg * d * pi / 180
+    body = f'<g transform="rotate({f(deg * d)} {f(x)} {f(y)})">{HELD[kind](x, y, d, lc, mark, rise=False)}</g>'
+    return body + rising(x + dx*cos(a) - dy*sin(a), y + dx*sin(a) + dy*cos(a), d) + spill(kind, x, y, deg, d, lc)
 
 
 def phone_hand(hold):

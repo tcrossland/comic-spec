@@ -1124,6 +1124,18 @@ def test_steam_rises_straight_up_from_wherever_the_rim_goes(drink, rim, deg):
     assert curls(svg) == curls(upright)   # the same wisps, unturned
 
 
+@pytest.mark.parametrize("smoker, tip", [("cigarette", (17, -6)), ("rollup", (16, -5))])
+@pytest.mark.parametrize("deg, d", [(40, 1), (-70, 1), (40, -1), (150, -1)])
+def test_smoke_rises_straight_up_from_wherever_the_ember_goes(smoker, tip, deg, d):
+    from comicspec.held import _smoke, turned
+    svg = turned(smoker, 0, 0, deg, d, "#111", None)
+    group = svg[:svg.index("</g>")]
+    assert "#9A9A9A" not in group and svg.count("#9A9A9A") == 1   # the smoke is drawn once, outside the turn
+    a, tx, ty = math.radians(deg * d), tip[0] * d, tip[1]
+    ex, ey = tx*math.cos(a) - ty*math.sin(a), tx*math.sin(a) + ty*math.cos(a)   # the ember, turned about the hand
+    assert _smoke(ex, ey, d) in svg
+
+
 @pytest.mark.parametrize("obj", ["mug", "glass", "keys"])
 def test_what_shows_no_drink_never_spills(obj):
     assert spill(obj, 0, 0, 90, 1, "#111") == ""
