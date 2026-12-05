@@ -10,7 +10,7 @@ HAND_KEYS = ("hands", "handA", "handB")
 R_HAND = 5.5   # the round hand's radius, which a degraded shape drifts back towards
 
 # Each shape in the hand's own frame: `a` runs from the wrist along the forearm to the fingertips, `b` across the
-# hand towards the thumb. A path is a list of (command, points); `DETAIL` lines (creases, a curled thumb) drop out at `degrade` .5.
+# hand towards the thumb. A path is a list of (command, points); `DETAIL` lines (creases, a curled thumb) drop out at `CREASES_UNTIL`.
 type Path = list[tuple[str, list[Point]]]
 
 _BACK = [("Q", [(-5.4, 5.4), (-5.4, 0)]), ("Q", [(-5.4, -5.4), (1, -5.4)])]   # the round back of the palm

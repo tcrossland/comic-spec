@@ -3388,12 +3388,13 @@ def test_a_thumbs_ups_knuckles_face_forward_or_outward(yaw, shoulder_x, side):
 
 
 def test_two_thumbs_up_facing_the_reader_mirror_each_other():
-    svg = figure(hands="thumbs-up", armA=(30, 120), armB=(-30, -120))
-    a, b = [p for p in ET.fromstring(f"<svg>{svg}</svg>").iter("path")
+    svg = figure(hands="thumbs-up", armA=(-30, -120), armB=(30, 120))   # each hand raised on its own side
+    a, b = [_points(f'<path d="{p.get("d")}"/>') for p in ET.fromstring(f"<svg>{svg}</svg>").iter("path")
             if p.get("fill") == DEF["skin"] and p.get("stroke-width") == "1.6" and "Q" in p.get("d")]
-    ax = [x for x, _ in _points(f'<path d="{a.get("d")}"/>')]
-    bx = [x for x, _ in _points(f'<path d="{b.get("d")}"/>')]
-    assert sum(ax)/len(ax) + sum(bx)/len(bx) == pytest.approx(0, abs=.5)   # each about its shoulder's mirror
+    assert sorted(x for x, _ in a) == pytest.approx(sorted(-x for x, _ in b), abs=.05)
+    for pts in (a, b):   # knuckles outwards: the thumb stands on the side nearer the body
+        tip, mean = min(pts, key=lambda q: q[1]), sum(x for x, _ in pts)/len(pts)
+        assert abs(tip[0]) < abs(mean)
 
 
 @pytest.mark.parametrize("fore", [0, 45, 90, 180, -90])
@@ -3408,7 +3409,7 @@ def test_degrade_pulls_a_hand_back_to_the_round_one():
         pts = _points(hand(shape, (0, 0), 0, 1, "#fff", INK, dg=1))
         centre = (0, 2) if shape == "thumbs-up" else (0, 0)   # a thumbs-up sits a little beyond the wrist
         assert all(math.hypot(x - centre[0], y - centre[1]) == pytest.approx(R_HAND, abs=.06) for x, y in pts)
-        assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.6).count("<path") == 1   # the creases go first
+        assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.5).count("<path") == 1   # the creases go first
     for shape in ("fist", "hold", "point", "thumbs-up"):
         assert hand(shape, (0, 0), 0, 1, "#fff", INK, dg=.4).count("<path") > 1      # and not before .5
 
@@ -3416,7 +3417,7 @@ def test_degrade_pulls_a_hand_back_to_the_round_one():
 @pytest.mark.parametrize("hands", HAND_SHAPES)
 def test_a_hand_shape_moves_no_held_object_and_no_tail(hands):
     pose = dict(yaw=30, armA=(60, 60), hold=[["phone", "A"], ["mug", "B"]], x=310, y=330)
-    def not_hands(svg):   # every element but the hands: skin outlined at 1.6 (the neck too) and creases at 1.2
+    def not_hands(svg):   # every element but the hands: skin outlined at 1.6 (the neck and near ear too) and creases at 1.2
         return [(e.tag, sorted(e.attrib.items())) for e in ET.fromstring(f"<svg>{svg}</svg>").iter()
                 if not (e.get("fill") == DEF["skin"] and e.get("stroke-width") == "1.6")
                 and e.get("stroke-width") != "1.2"]
