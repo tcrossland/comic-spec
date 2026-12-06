@@ -50,3 +50,7 @@ Kanagawa".
 - [x] Docs, schema, examples, CHANGELOG, README gallery
 - Acceptance: Definition of Done. The code review is the one item left, run on the branch before merge.
 - Deviation: the roadmap had no entry for this strip, so it has nothing to tick; README's gallery gains the strip.
+- Deviation: Kai's bare feet are `shoes` in a skin colour, as there is no bare-feet key.
+- Review (2026-12-06): no Critical findings. Fixed: panel 5's tail touched Kai's hair; the CHANGELOG lacked the
+  strip; an unused helper; helpers copied between `shore`, `greatwave` and `collage` now shared, with the
+  Bezier evaluator in `geometry.cubic`.

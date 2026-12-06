@@ -10,7 +10,9 @@ from html import escape
 lazy from collections.abc import Sequence
 
 from .art import scan
-from .geometry import Markup, Point, E, P, f
+from .collage import _seed
+from .geometry import Markup, Point, E, P, cubic, f
+from .shore import flag
 
 PRINT_W, PRINT_H, ORIGIN = 800, 538, (-90, -37.5)
 SKY, CLOUD, HAZE = "#E6D7B5", "#F1E8D4", "#6F6D66"
@@ -19,12 +21,6 @@ WOOD, DECK, CARTOUCHE = "#E3C2A2", "#C9A27E", "#EFE6CF"
 LINE = "#26324A"   # the key block's line: a dark blue-black, softer than the strip's ink
 
 Pts = Sequence[Point]
-
-
-def _flag(key: str, v: object) -> bool:
-    if not isinstance(v, bool):
-        raise ValueError(f"greatwave: {key} must be true or false, not {v!r}")
-    return v
 
 
 def _path(pts: Pts, close: bool = True) -> str:
@@ -67,7 +63,7 @@ def _finger(c: Point, n: Point, t: Point, L: float, w: float, hook: float) -> st
     pts = []
     for i in range(13):
         u = i/12
-        a, b = _at(ctrl, u)
+        a, b = cubic(ctrl, u)
         pts.append((cx + nx*L*a + tx*L*b, cy + ny*L*a + ty*L*b))
     left, right = [], []
     for i, (px, py) in enumerate(pts):
@@ -79,12 +75,6 @@ def _finger(c: Point, n: Point, t: Point, L: float, w: float, hook: float) -> st
         left.append((px - dy/d*k, py + dx/d*k))
         right.append((px + dy/d*k, py - dx/d*k))
     return _path(left + right[::-1])
-
-
-def _at(b: tuple[Point, Point, Point, Point], t: float) -> Point:
-    u = 1 - t
-    return (u**3*b[0][0] + 3*u*u*t*b[1][0] + 3*u*t*t*b[2][0] + t**3*b[3][0],
-            u**3*b[0][1] + 3*u*u*t*b[1][1] + 3*u*t*t*b[2][1] + t**3*b[3][1])
 
 
 def _claws(edge: Pts, n: int, size: float, rng: random.Random, side: int = 1, hook: float = 1) -> Markup:
@@ -145,7 +135,7 @@ def _boat(bow: Point, stern: Point, beam: float, rowers: int, rng: random.Random
     return "".join(s)
 
 
-def _fuji(rng: random.Random) -> Markup:
+def _fuji() -> Markup:
     base = 386
     cone = _path([(452, base + 2), (478, 372), (500, 352), (510, 347), (520, 352), (542, 372), (570, base + 2)], close=False)
     snow = [(482, 368), (498, 354), (510, 347), (522, 354), (538, 368), (530, 366), (524, 372), (516, 365),
@@ -164,7 +154,7 @@ def _print(fuji: bool, boats: bool, rng: random.Random) -> Markup:
         s.append(E("rect", x=300, y=f(270 + 7*k), width=600, height=f(130 - 7*k), fill=HAZE, opacity=".07"))
     s.append(_dots(rng, (330, 230, 620, 385), 70, (.8, 2.2)))
     if fuji:
-        s.append(_fuji(rng))
+        s.append(_fuji())
     s.append(E("rect", x=300, y=386, width=400, height=20, fill=DEEP))
     # the swell on the right, rising to the edge of the print
     swell = [(420, 404), (520, 398), (620, 360), (690, 300), (760, 236), (810, 206), (900, 210), (900, 600), (430, 600)]
@@ -262,9 +252,8 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):
         raise ValueError(f"greatwave: title must be text, not {title!r}")
-    fuji, boats = _flag("fuji", fuji), _flag("boats", boats)
-    if isinstance(seed, bool) or not isinstance(seed, int):
-        raise ValueError(f"greatwave: seed must be a whole number, not {seed!r}")
+    fuji, boats = flag("greatwave", "fuji", fuji), flag("greatwave", "boats", boats)
+    seed = _seed("greatwave", seed)
     if not isinstance(source, str) or source not in SOURCES:
         raise ValueError(f"greatwave: source must be one of {', '.join(SOURCES)}, not {source!r}")
     if source == "scan":

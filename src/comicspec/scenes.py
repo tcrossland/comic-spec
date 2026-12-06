@@ -118,8 +118,8 @@ def beach(sun_x: float = 430, horizon: float = 290, shore: float = 365, sky: str
     stay covered."""
     for key, v in (("horizon", horizon), ("shore", shore)):   # checked, but drawn as given, so old renders stay the same
         _number("beach", key, v, -10000, 10000)
-    overcast, surf, wet = (_shore._flag("beach", k, v) for k, v in (("overcast", overcast), ("surf", surf), ("wet", wet)))
-    headland = _shore._choice("beach", "headland", headland, _shore.SIDES)
+    overcast, surf, wet = (_shore.flag("beach", k, v) for k, v in (("overcast", overcast), ("surf", surf), ("wet", wet)))
+    headland = _shore.choice("beach", "headland", headland, _shore.SIDES)
     headland_x = _number("beach", "headland_x", headland_x, -10000, 10000)
     x0, w = -800, 2200
     if overcast:

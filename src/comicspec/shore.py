@@ -5,8 +5,8 @@ import math
 import random
 lazy from collections.abc import Sequence
 
-from .collage import _hex, _number
-from .geometry import INK, Markup, Point, E, P, f, mix, shade
+from .collage import _hex, _number, _seed
+from .geometry import INK, Markup, Point, E, P, cubic, f, mix, shade
 
 LEFT, RIGHT = -800, 1400   # the beach's own width, for very wide panels
 STAGES = ("lap", "rear", "break")
@@ -17,12 +17,6 @@ FOAM = "#F4F2EA"
 Bez = tuple[Point, Point, Point, Point]
 
 
-def _at(b: Bez, t: float) -> Point:
-    u = 1 - t
-    return (u**3*b[0][0] + 3*u*u*t*b[1][0] + 3*u*t*t*b[2][0] + t**3*b[3][0],
-            u**3*b[0][1] + 3*u*u*t*b[1][1] + 3*u*t*t*b[2][1] + t**3*b[3][1])
-
-
 def _d(segs: Sequence[Bez], close: bool = False) -> str:
     """A path through cubic segments that join end to start."""
     out = f"M{f(segs[0][0][0])} {f(segs[0][0][1])}"
@@ -31,30 +25,16 @@ def _d(segs: Sequence[Bez], close: bool = False) -> str:
     return out + (" Z" if close else "")
 
 
-def _flag(name: str, key: str, v: object) -> bool:
+def flag(name: str, key: str, v: object) -> bool:
     if not isinstance(v, bool):
         raise ValueError(f"{name}: {key} must be true or false, not {v!r}")
     return v
 
 
-def _choice(name: str, key: str, v: object, options: Sequence[str]) -> str:
+def choice(name: str, key: str, v: object, options: Sequence[str]) -> str:
     if not isinstance(v, str) or v not in options:
         raise ValueError(f"{name}: {key} must be one of {', '.join(options)}, not {v!r}")
     return v
-
-
-def _seed(name: str, v: object) -> int:
-    if isinstance(v, bool) or not isinstance(v, int):
-        raise ValueError(f"{name}: seed must be a whole number, not {v!r}")
-    return v
-
-
-def _text(name: str, key: str, v: object) -> str:
-    if v is None:
-        return ""
-    if isinstance(v, bool) or not isinstance(v, (str, int, float)):
-        raise ValueError(f"{name}: {key} must be text, not {v!r}")
-    return str(v)
 
 
 # ---------------- the beach under cloud ----------------
@@ -157,12 +137,12 @@ def _claws(segs: Sequence[Bez], spans: Sequence[tuple[int, float, float, int]], 
     for i, t0, t1, n in spans:
         for k in range(n):
             t = t0 + (t1 - t0)*(k + .5)/n
-            p, q = _at(segs[i], max(t - .02, 0)), _at(segs[i], min(t + .02, 1))
+            p, q = cubic(segs[i], max(t - .02, 0)), cubic(segs[i], min(t + .02, 1))
             tx, ty = q[0] - p[0], q[1] - p[1]
             norm = math.hypot(tx, ty) or 1
             tx, ty = tx/norm, ty/norm
             nx, ny = (ty, -tx) if not mirrored else (-ty, tx)   # outward: left of travel on screen
-            c = _at(segs[i], t)
+            c = cubic(segs[i], t)
             L = size*(1 if k % 2 else .7)*rng.uniform(.85, 1.15)
             a, b = (c[0] - tx*L*.35, c[1] - ty*L*.35), (c[0] + tx*L*.35, c[1] + ty*L*.35)
             tip = (c[0] + nx*L*.75 + tx*L*1.05, c[1] + ny*L*.75 + ty*L*1.05)
@@ -190,7 +170,7 @@ def curl(x: float, y: float, w: float, h: float, facing: str, colour: str, foam:
         s.append(P(_d([(a, b, c, d)]), stroke=light, sw=max(1.2, h*.018)))
         a2 = m((.6, -v)), m((.7, -v*1.02)), m((.72, -v*.75)), m((.7, -v*.6))
         s.append(P(_d([a2]), stroke=light, sw=max(1.2, h*.018)))
-    lip = [_at(segs[0], .62 + .38*i/8) for i in range(9)] + [_at(seg, i/10) for seg in segs[1:3] for i in range(1, 11)]
+    lip = [cubic(segs[0], .62 + .38*i/8) for i in range(9)] + [cubic(seg, i/10) for seg in segs[1:3] for i in range(1, 11)]
     s.append(P("M" + " L".join(f"{f(a)} {f(b)}" for a, b in lip), stroke=foam, sw=max(2.4, h*.045)))
     if claws:
         s.append(_claws(segs, ((0, .7, 1, 3), (1, 0, 1, 8), (2, 0, .9, 2)), h*.11*claws, facing == "left",
@@ -254,8 +234,8 @@ def wave(x: float = 310, y: float = 425, w: float = 300, h: float = 120, stage: 
     (`facing`), and `break` the white water where it has landed, throwing up spray."""
     x, y = _number("wave", "x", x, -10000, 10000), _number("wave", "y", y, -10000, 10000)
     w, h = _number("wave", "w", w, 1, 10000), _number("wave", "h", h, 1, 10000)
-    stage = _choice("wave", "stage", stage, STAGES)
-    facing = _choice("wave", "facing", facing, FACINGS)
+    stage = choice("wave", "stage", stage, STAGES)
+    facing = choice("wave", "facing", facing, FACINGS)
     color, foam = _hex("wave", "color", color), _hex("wave", "foam", foam)
     rng = random.Random(_seed("wave", seed))
     if stage == "lap":
