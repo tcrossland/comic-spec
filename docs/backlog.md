@@ -17,6 +17,19 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
+### 0.11.1
+- [ ] `null` drawn as the word None: about 20 keys (the page's `background`, a caption's `fill`, a person's `hair`, the beach's `sky`) write `None` into the SVG or crash; the render should read `null` as the default or refuse it — fix — value: M, effort: L — why now: 0.11.0's schema refuses these nulls, but the render still draws them wrong.
+
+### 0.12.0
+- [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
+- [ ] Camera framing: `camera: {frame: [lucia, ren], margin: .1}` computes the centre and zoom from the named figures' head-to-foot boxes, with `zoom` or `shot: close | medium | wide` to override; a list `camera` still wins — feat — value: M, effort: L — why now: every `camera` is tuned by hand and goes stale when a figure moves.
+- [ ] Thought balloons: `kind: thought`, a cloud with a trail of bubbles — feat — value: M, effort: L — why now: nothing shows what a character thinks.
+
+### 0.13.0
+- [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (cephalopod skin, the thinking figure, the pinwheel, the dazed birds, `dissolve`, the traced reveal) — debt — value: H, effort: L — why now: four modules each write their own SMIL and 5 s stop, and six planned items animate.
+- [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
+- [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the animation helper — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
+
 ### Unscheduled
 
 #### Figures: pose
@@ -39,7 +52,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
 #### Effects over figures (built on layers)
-- [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
 - [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: no background has weather, and page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
 - [ ] Lighting: a `light` prop drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit; `shadow` darkens the upper face but nothing lights it from below, and the music stage planned its own.
@@ -52,19 +64,16 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
 
 #### Animation
-- [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (cephalopod skin, the thinking figure, the pinwheel, the dazed birds, `dissolve`, the traced reveal) — debt — value: H, effort: L — why now: four modules each write their own SMIL and 5 s stop, and six planned items animate.
-- [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the helper above — feat — value: L, effort: M — why now: no figure changes colour within a panel.
-- [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the helper above — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
+- [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the animation helper — feat — value: L, effort: M — why now: no figure changes colour within a panel.
 - [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: L — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
 - [ ] Birds round a dazed head: a `thinking` style (or a `dazed` one) of small cartoon birds circling the head, the old gag for a knock on it, flapping as they pass behind and in front; a canary of our own design, alluding to the famous one by name or a line only, never its look — feat — value: L, effort: M — why now: the ring already orbits round a head in depth, and a figure can be knocked silly but not shown dazed.
 
 #### Lettering and text
-- [ ] Thought balloons: `kind: thought`, a cloud with a trail of bubbles — feat — value: M, effort: L — why now: nothing shows what a character thinks.
 - [ ] Imitation: `copy: {who, panel}` takes another figure's pose from an earlier panel, mirrored when they face opposite ways; a balloon's `as: <name>` borrows their voice and language, and a thought balloon with `as:` shows their face small inside — feat — value: M, effort: M — why now: a figure can echo another only by repeating its keys, and can't mirror them; a quoted sacred text is never the butt of the joke.
 - [ ] Text measurement: real advance widths from a committed width table — feat — value: M, effort: M — why now: Kalam runs narrower than `CW = 0.64`, so balloons come out roomy.
 - [ ] Other scripts: `sa` for Sanskrit, fonts per language, right-to-left lines, caps only where a script has case, OFL fonts bundled (blocks Katha) — feat — value: M, effort: H — why now: the lint flags Sanskrit as Hindi; no bundled font has Arabic or Hebrew.
 - [ ] Multilingual strips: any rendered text as a map (`{es: …, en: …}`), picked by `--lang` — feat — value: M, effort: M — why now: translating a strip means copying its spec.
-- [ ] Mathematics: `$…$` typeset as SVG paths, measured as boxes, `\$` for a dollar — feat — value: M, effort: M — why now: no formula can be drawn; no spec uses `$` yet.
+- [ ] Mathematics: `$…$` typeset as SVG paths, measured as boxes, `\$` for a dollar — feat — value: M, effort: M — why now: no formula can be drawn; one spec has a single `$`, in a grawlix (`bici`), so a lone `$` must stay literal.
 - [ ] Balloon connectors: expose the connectors `letter()` draws — feat — value: L, effort: L — why now: only the spec key is missing.
 - [ ] SFX anchored to its source: `near:` a figure's or a prop's `id`, with an offset, in place of scene `x`, `y` — feat — value: L, effort: L — why now: an SFX is placed in scene space and is left behind when its source moves.
 
@@ -81,16 +90,15 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Yama's house: a cast file for Yama from temple and painted tradition (red, crown, noose and staff), a doorway and a sacrificial fire; never the butt of a joke (blocks Katha) — feat — value: M, effort: M — why now: the strip needs them.
 
 #### Page layout
-- [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
-- [ ] Camera framing: `camera: {frame: [lucia, ren], margin: .1}` computes the centre and zoom from the named figures' head-to-foot boxes, with `zoom` or `shot: close | medium | wide` to override; a list `camera` still wins — feat — value: M, effort: L — why now: every `camera` is tuned by hand and goes stale when a figure moves.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
 #### Tooling and writing
 - [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are named in four modules, and `fonts_css` lists what triggers each.
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
-- [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG. Unknown keys moved to Spec language, as an error at render.
+- [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG.
 - [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
-- [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
+- [ ] Schema hover help: a one-line description per key in the JSON Schemas, from the spec format's key tables — feat — value: M, effort: M — why now: an editor flags a wrong key but can't say what a key does; the key tables would have to become data first.
+- [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws, and 0.11.0 refuses keys earlier releases ignored.
 
 ## Later / maybe
 - Auto-placement of balloons, captions and insets — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on an inset, a caption or a balloon, placed in that order (insets are art the others avoid; a caption scores as a balloon without a speaker, with a small pull to the top left), balloons in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
