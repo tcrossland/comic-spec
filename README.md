@@ -41,6 +41,7 @@ panels:
 ## What it does
 
 - **Posable figures** that turn in pseudo-3D, bend, change expression and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
+- **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone (`manga-bw`), or in `noir` greys with a red accent.
 - **Page layout** in tiers, with slanted gutters and borderless panels. Each panel is a camera onto a wider scene.
 - **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and SFX.
 - **Scenes and props**, from a café to a datacentre, and screen close-ups of a phone, tablet or laptop chat.
@@ -86,6 +87,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [Al revés / Role Reversal](https://tcrossland.github.io/comic-spec/gallery/al-reves/): Tom asks Claudia to refactor a billing module, and she asks the questions until his usage limit runs out.
 - [Retirada / Retired](https://tcrossland.github.io/comic-spec/gallery/retirada/): the same four gestures drawn with round hands and then shaped ones, and the old round-handed Tom retired into molten metal.
 - [La cadena / The Pipeline](https://tcrossland.github.io/comic-spec/gallery/cadena/): comicspec's pipeline drawn as a comics studio, desk by desk, until Tom's balloon has nowhere to go.
+- [La bici / The Bike](https://tcrossland.github.io/comic-spec/gallery/bici/): Tom's bicycle goes from his unlocked car the night before the ferry, and the ferry turns out to be a year away.
 
 ## Make a strip
 

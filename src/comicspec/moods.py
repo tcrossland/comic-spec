@@ -14,6 +14,10 @@ MOODS: frozendict[str, frozendict[str, Any]] = frozendict({   # drawn on a chara
     "worried": frozendict(mouth="flat", brows="worried", sweat=True),
     "embarrassed": frozendict(eyes="closed", mouth="flat", brows="worried", blush=True),
 })
+# moods every figure can take that a character sheet doesn't draw
+MORE_MOODS: frozendict[str, frozendict[str, Any]] = frozendict({
+    "cursing": frozendict(eyes="narrow", brows="angry", mouth="grawlix", marks=["flush"]),
+})
 MOOD_KEYS = ("eyes", "brows", "mouth", "gaze", "blush", "sweat", "marks", "tilt", "pitch", "lean", "hyaw", "thinking")
 CAST_KEYS = ("mood", "moods")   # what a cast entry or a figure says about moods; no drawer sees them
 
@@ -47,16 +51,21 @@ def mood_names(who: str, *layers: Params) -> list[str]:
     return [*(m for m in _own(who, layers) if m not in MOODS), *MOODS]
 
 
+def every_mood(who: str, *layers: Params) -> list[str]:
+    """Every mood a figure can take, for an error: `mood_names`, then the ones no sheet draws."""
+    return [*mood_names(who, *layers), *(m for m in MORE_MOODS if m not in _own(who, layers))]
+
+
 def with_mood(who: str, entry: Params, fig: Params) -> dict[str, Any]:
     """A figure's keys: the cast entry's, then its mood's, then the panel's, each over the one before. The mood is
     the panel's `mood`, else the entry's; its keys come from the moods the entry and the panel give (the panel's
     over the entry's of the same name), else `MOODS`. An unknown mood is an error naming those available."""
     own = _own(who, (entry, fig))
     merged = {**entry, **fig, **({"moods": own} if own else {})}
-    table = {**MOODS, **own}
+    table = {**MOODS, **MORE_MOODS, **own}
     name = merged.get("mood")
     if name is None:
         return merged
     if not isinstance(name, str) or name not in table:
-        raise ValueError(f"{who}: no mood {name!r}: use {', '.join(mood_names(who, entry, fig))}")
+        raise ValueError(f"{who}: no mood {name!r}: use {', '.join(every_mood(who, entry, fig))}")
     return {**entry, **table[name], **fig}

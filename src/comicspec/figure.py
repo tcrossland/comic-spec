@@ -28,7 +28,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-                                       blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+                                       blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None,
                                        hands=None, handA=None, handB=None)
 
@@ -46,9 +46,10 @@ SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as th
 
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half")
 BROWS = ("neutral", "up", "angry", "worried")
-MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout")
+MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix")
 GAZES = ("left", "right", "up", "down")
-MARKS = ("vein", "blush-lines", "shock", "gloom")
+MARKS = ("vein", "blush-lines", "shock", "gloom", "flush")
+FLUSH = "#D8392E"   # the red a face goes with `marks: [flush]`
 # where each gaze moves a pupil, as fractions of the eye's half-width and half-height
 GAZE = frozendict({None: (0, 0), "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)})
 TEAR = "#8CC8EA"
@@ -314,6 +315,16 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
                             stroke=lc, sw=.9))
         case "wavy":   # flustered: a line that wobbles twice
             feat.append(P(f"M{f(mx-mw)} {f(my)} q{f(mw/4)} -2.4 {f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0 t{f(mw/2)} 0", stroke=lc, sw=1.7))
+        case "grawlix":   # swearing censored: a black band over the mouth with comics' symbols for curses on it
+            w, h = mw*1.9, 7
+            sym = ("M1.3 -2 v4 M2.7 -2 v4 M.6 -.8 h2.8 M.6 .8 h2.8"                              # a hash
+                   " M6.8 .3 a.8 .8 0 1 0 -.8 .8 h.8 v-1.1 a1.7 1.7 0 1 0 .9 1.5"               # an at sign
+                   " M10 -2.2 v2.8 M10 1.9 v.1"                                                 # a bang
+                   " M12.6 0 h2.8 M13.2 -1.4 l1.6 2.8 M14.8 -1.4 l-1.6 2.8"                     # a star
+                   " M19 -1.2 q-1 -.8 -2 0 t1 1.2 t1 1.2 q-1 .8 -2 0 M18 -2.4 v4.8")             # a dollar
+            # drawn on a band 20 wide, squeezed to the band's width so a turned head keeps them on it
+            feat.append(E("rect", x=f(mx-w), y=f(my-h/2), width=f(2*w), height=f(h), rx=1.6, fill=lc, stroke=lc, stroke_width=1)
+                        + markup(t'<g transform="translate({f(mx-w)} {f(my)}) scale({2*w/20:.3f} 1)">{P(sym, stroke="#fff", sw=.8)}</g>'))
         case "pout":   # small and pushed out: a short pursed top lip over a rounded lower one
             w = mw*.5
             feat.append(P(f"M{f(mx-w)} {f(my+1)} Q{f(mx)} {f(my-2.5)} {f(mx+w)} {f(my+1)}", stroke=lc, sw=1.6)
@@ -395,6 +406,9 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if face_vis: pts.append(proj(0, .36*R, 1.1*R))
     outline = poly(hull(pts))
     out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
+    flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
+    if flush > 0:   # the whole face gone red, its outline kept
+        out.append(P(outline, fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
     if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
         clip = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
         out.append(markup(t'<clipPath id="{clip}"><path d="{outline}"></path></clipPath>'))
@@ -409,7 +423,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     for L in (H-90, H+90):
         if cs(L) > .25:
             ex = R*.95*sn(L)
-            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7)))
+            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(p["skin"], FLUSH, flush), stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
         out.append(inside(face(p, H, fringe=p["fringe"], pf=pf)))
     # top cap + bangs
@@ -652,6 +666,19 @@ def widths(p: Params) -> tuple[float, float, float, float]:
             max(16*cY, 11)*(1 + .3*dg)*(1 + .3*p["hips"]), k)
 
 
+HIVIS, REFLECTIVE = "#DCEB2C", "#C9CDD2"
+
+
+def hivis(d: str, lc: str) -> Markup:
+    """A high-visibility vest over the torso outline `d`: fluorescent yellow with two reflective bands round it,
+    the sleeves left in the top's colour."""
+    clip = "hv" + hashlib.md5(d.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline
+    bands = "".join(E("rect", x=-60, y=y, width=120, height=7, fill=REFLECTIVE, stroke=lc, stroke_width=1.2)
+                    for y in (-46, -24))
+    return (markup(t'<clipPath id="{clip}"><path d="{d}"></path></clipPath>') + P(d, fill=HIVIS, stroke=lc, sw=2)
+            + markup(t'<g clip-path="url(#{clip})">') + bands + "</g>" + P(d, stroke=lc, sw=2))
+
+
 def torso_d(p: Params) -> str:
     """The torso's outline as a path: shoulders curving in to the waist, straight down to the hips, and with a
     `bust`, a curve out at the chest on the side the figure faces, as deep as the figure is turned from the
@@ -775,6 +802,8 @@ def checked[T: Params](p: T) -> T:
     if not isinstance(pt, (int, float)) or isinstance(pt, bool) or not -PITCH_MAX <= pt <= PITCH_MAX:
         raise ValueError(f"pitch must be a number of degrees from -{PITCH_MAX} (looking up) to {PITCH_MAX} (looking "
                          f"down), not {pt!r}")
+    if not isinstance(p.get("hivis", False), bool):
+        raise ValueError(f"hivis must be true or false, not {p['hivis']!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
@@ -832,7 +861,7 @@ def figure(**kw: Any) -> Markup:
                     + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
-            q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card,
+            q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
                                  blank=True, lc="#6B4A2E", hairstyle="short" if p["hairstyle"] != "long" else "long")
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
@@ -852,6 +881,8 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
+    if p["hivis"]:
+        torso += hivis(torso_d(p), lc)
     if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:

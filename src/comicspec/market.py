@@ -356,15 +356,16 @@ def _rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:
     return markup(t'<g transform="rotate({f(a)} {f(cx)} {f(cy)})">{svg}</g>') if a else svg
 
 
-def turno(x: float = 420, y: float = 200, number: int | str = 413, label: str = "TURNO", color: str = "#1E1A16",
+def turno(x: float = 420, y: float = 200, number: int | str = 413, label: object = "TURNO", color: str = "#1E1A16",
           digits: str = "#F2A03A") -> Markup:
     """The queue-number display over a counter, centred on (x, y): `label` above `number`, its characters in seven
     lit segments, as a digital watch's display draws them, with the unlit segments faint behind them."""
-    text, label = segments.checked(str(number), "turno: number"), str(label)
+    text = segments.checked(str(number), "turno: number")
+    label = "" if label is None else str(label)   # null draws no label, not the word None
     w = max(84, 24 + segments.width(text), 24 + 12*len(label))
     return (E("rect", x=f(x - w/2), y=f(y - 32), width=f(w), height=64, rx=5, fill=color, stroke=INK, stroke_width=2.4)
-            + E("text", _html.escape(label), x=f(x), y=f(y - 11), fill=digits, font_size=13, font_weight=700,
-                text_anchor="middle", font_family=WATCH_FONT, letter_spacing=".06em")
+            + (E("text", _html.escape(label), x=f(x), y=f(y - 11), fill=digits, font_size=13, font_weight=700,
+                 text_anchor="middle", font_family=WATCH_FONT, letter_spacing=".06em") if label else "")
             + segments.digits(text, x, y + 1, digits, "turno: number"))
 
 

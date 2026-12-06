@@ -962,6 +962,41 @@ def test_a_watch_letters_a_label_that_isnt_text_as_text(face):
     assert ">5<" in watch(face=face, label=5)
 
 
+@pytest.mark.parametrize("face", ["digital", "roman", "arabic"])
+def test_a_watch_with_a_null_label_letters_nothing(face):
+    from comicspec.watch import watch
+    assert "None" not in watch(face=face, label=None) and watch(face=face, label=None) == watch(face=face)
+
+
+@pytest.mark.parametrize("label, text", [(float("nan"), ">nan<"), (float("inf"), ">inf<"), (True, ">True<"),
+                                         ("LIGHT", ">LIGHT<")])
+def test_a_watch_letters_any_other_label_as_text(label, text):
+    from comicspec.watch import watch
+    assert text in watch(label=label)
+
+
+def test_turno_with_a_null_label_letters_nothing():
+    from comicspec.scenes import PROPS
+    svg = PROPS["turno"](label=None)
+    assert "None" not in svg and "<text" not in svg and svg == PROPS["turno"](label="")
+    assert ">TURNO<" in PROPS["turno"]()
+
+
+@pytest.mark.parametrize("label, text", [(float("nan"), ">nan<"), (float("inf"), ">inf<"), (True, ">True<"),
+                                         ("SIGUIENTE", ">SIGUIENTE<")])
+def test_turno_letters_any_other_label_as_text(label, text):
+    from comicspec.scenes import PROPS
+    assert text in PROPS["turno"](label=label)
+
+
+def test_a_null_label_reaches_the_props_from_a_spec():
+    from comicspec.spec import render
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 230, 1], "background": {"type": "plain"},
+                        "under": [{"type": "watch", "label": None}, {"type": "turno", "label": None}]}]}
+    assert "None" not in render(spec)[0]
+
+
 def test_a_watch_hints_at_quoting_only_a_time_yaml_read_as_a_number():
     from comicspec.watch import watch
     with pytest.raises(ValueError) as e:
@@ -1490,7 +1525,7 @@ def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
     entry = {"style": "long"}
     spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
             "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
-    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey; a hair style is `hairstyle`"):
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"):
         to_svg(spec)
 
 
@@ -1558,12 +1593,12 @@ def test_a_string_background_takes_the_panels_style():
     assert _background("cafe") == BACKGROUNDS["cafe"]()
 
 
-@pytest.mark.parametrize("kw, msg", [({"page": "noir"}, r"page: no style 'noir'; use colour, grey$"),
-                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey$"),
-                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey$"),
-                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey$"),
-                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey; a hair style is `hairstyle`"),
-                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey$")])
+@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir$")])
 def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_styled(**kw))
@@ -1571,7 +1606,7 @@ def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
 
 @pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
 def test_saturate_on_a_figure_is_refused_naming_style(kw):
-    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour or grey\), not `saturate`"):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir\), not `saturate`"):
         to_svg(_styled(**kw))
 
 
@@ -4629,7 +4664,7 @@ def test_a_mood_draws_as_its_keys_would():
 
 def test_an_unknown_mood_is_refused_naming_those_available():
     with pytest.raises(ValueError, match=r"ana: no mood 'smug': use sly, neutral, happy, surprised, angry, worried, "
-                                         r"embarrassed$"):
+                                         r"embarrassed, cursing$"):
         _pose({"ana": {"moods": {"sly": {"eyes": "half"}}}}, {"who": "ana", "mood": "smug"})
 
 
@@ -6361,3 +6396,345 @@ def test_two_frame_hands_make_the_corners_of_a_viewfinder():
     assert min(y for _, y in low) < -15 and max(x for x, _ in low) > 11
     high = _points(hand("frame", (0, 0), -90, -1, "#fff", INK))
     assert min(x for x, _ in high) < -15 and max(y for _, y in high) > 11
+
+
+# ---------------- street, car and bicycle ----------------
+from comicspec import street as street_mod  # noqa: E402
+from comicspec.street import bicycle, car, street  # noqa: E402
+from comicspec.geometry import poly  # noqa: E402
+
+
+@pytest.mark.parametrize("view", ["across", "along"])
+@pytest.mark.parametrize("night", [False, True])
+def test_a_street_draws_in_each_view_by_day_and_night(view, night):
+    svg = street(view=view, night=night)
+    ET.fromstring(f"<svg>{svg}</svg>")
+    lit = svg.count(f'fill="{street_mod.LIT}"')
+    assert (lit > 3) if night else (lit == 0)   # windows lit only at night
+    assert (street_mod.NIGHT_SKY in svg) == night
+
+
+def test_a_street_paints_its_fronts_in_the_colours_given_in_turn():
+    svg = street(colours=["#123456", "#ABCDEF"])
+    assert svg.count('fill="#123456"') > 3 and svg.count('fill="#ABCDEF"') > 3
+    assert 'fill="#8FA9D6"' not in svg   # the defaults are replaced
+
+
+def test_a_night_street_darkens_the_fronts():
+    assert 'fill="#8FA9D6"' in street() and 'fill="#8FA9D6"' not in street(night=True)
+
+
+def _fronts(svg):
+    """Each house front's top, left to right: the tall rects a house's width wide (its plinth is 12 high)."""
+    return [float(y) for y, h in re.findall(r'<rect x="[-\d.]+" y="([-\d.]+)" width="124.0" height="([\d.]+)"', svg)
+            if float(h) > 100]
+
+
+def test_the_across_view_steps_up_the_hill_to_the_left():
+    tops = _fronts(street(slope=6))
+    assert len(tops) == 12 and all(b - a == pytest.approx(6) for a, b in zip(tops, tops[1:]))   # lower to the right
+    assert len(set(_fronts(street(slope=0)))) == 1
+
+
+@pytest.mark.parametrize("kw, msg", [
+    ({"view": "sideways"}, "view must be one of across, along, not 'sideways'"),
+    ({"view": None}, "view must be one of across, along, not None"),
+    ({"night": "yes"}, "night must be true or false, not 'yes'"),
+    ({"night": 1}, "night must be true or false, not 1"),
+    ({"night": None}, "night must be true or false, not None"),
+    ({"colours": "#123456"}, "colours must be a list of hex colours"),
+    ({"colours": []}, "colours must be a list of hex colours"),
+    ({"colours": ["blue"]}, "colours must be a hex colour such as #E9DFC9, not 'blue'"),
+    *[({key: bad}, f"{key} must be a number from")
+      for key in ("lamp_x", "pole_x", "slope") for bad in (float("nan"), float("inf"), True, None, "1")],
+])
+def test_a_street_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^street: {re.escape(msg)}"):
+        street(**kw)
+
+
+def test_a_street_takes_its_default_colours_when_given_none():
+    assert street(colours=None) == street()
+
+
+def _transform(svg):
+    m = re.match(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)">', svg)
+    return tuple(float(v) for v in m.groups())
+
+
+@pytest.mark.parametrize("prop, r", [(car, street_mod.R_WHEEL), (bicycle, 44)])
+@pytest.mark.parametrize("y", [425, 380])
+@pytest.mark.parametrize("facing", ["right", "left"])
+def test_wheels_stand_on_the_ground(prop, r, y, facing):
+    svg = prop(y=y, facing=facing)
+    tx, ty, sx, sy = _transform(svg)
+    assert ty == y and (sx < 0) == (facing == "left")
+    wheels = [e for e in ET.fromstring(f"<svg>{svg}</svg>").iter("circle") if e.get("r") in (str(r), f"{r}.0")]
+    assert len(wheels) == 2 and all(float(e.get("cy")) + r == pytest.approx(0, abs=1) for e in wheels)
+
+
+def test_a_car_and_a_bicycle_are_drawn_to_a_figures_size():
+    assert _transform(car())[2] == pytest.approx(street_mod.SIZE)
+    assert _transform(car(s=2))[2] == pytest.approx(2*street_mod.SIZE)
+    assert _transform(bicycle())[2] == pytest.approx(street_mod.SIZE)
+
+
+def test_a_car_body_has_its_windows_cut_out_so_a_figure_behind_it_shows():
+    body = car(part="body")
+    path = next(e for e in ET.fromstring(f"<svg>{body}</svg>").iter("path") if e.get("fill") == "#A7ACB2")
+    assert path.get("fill-rule") == "evenodd"
+    for win in (street_mod.FRONT_WIN, street_mod.REAR_WIN, street_mod.BACK_WIN):
+        assert poly(win) in path.get("d")
+
+
+def test_a_cars_parts_split_it_in_two():
+    inside, body, whole = car(part="inside"), car(part="body"), car()
+    inner = lambda svg: re.sub(r"^<g [^>]*>|</g>$", "", svg)   # noqa: E731
+    assert inner(whole) == inner(inside) + inner(body)
+    assert "#23272D" in inside and "#23272D" not in body          # the cabin
+    assert 'fill="#A7ACB2"' in body and 'fill="#A7ACB2"' not in inside
+
+
+def test_a_broken_window_loses_its_glass_and_drops_shards():
+    whole, broken = car(), car(window="broken")
+    assert whole.count('fill="#BFD6E6"') == 3 and broken.count('fill="#BFD6E6"') == 2
+    assert broken.count('fill="#CFE0EA"') > 5 and 'fill="#CFE0EA"' not in whole
+
+
+def test_a_car_carries_a_bicycle_under_a_blanket_or_leaves_the_blanket_flat():
+    bike, covered, flat = car(load="bicycle"), car(load="bicycle", blanket=True), car(blanket=True)
+    assert "#2F7DBE" in bike and "#2F7DBE" not in car()
+    assert "#7A4A6A" in covered and "#7A4A6A" in flat and "#7A4A6A" not in bike
+    assert "Q-176 -196" in covered and "Q-176 -196" not in flat   # draped over the bicycle's humps
+    assert "#123456" in car(load="bicycle", bike="#123456")
+
+
+def test_a_car_packed_with_clutter_shows_boxes_of_books_and_a_keyboard():
+    packed, empty = car(load="clutter"), car()
+    assert "#C49A6C" in packed and "#F2F0EA" in packed   # the boxes' card and the keyboard's keys
+    assert "#C49A6C" not in empty and "#2F7DBE" not in packed   # no bicycle in it
+    assert car(part="body", load="clutter") == car(part="body")   # only the windows show it
+    flat = car(load="clutter", blanket=True)
+    assert flat.index("#7A4A6A") < flat.index("#C49A6C")   # a blanket lies under the boxes
+
+
+def test_a_cars_lights_go_on():
+    assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
+
+
+def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_out():
+    shut, open_ = car(), car(tailgate="open")
+    assert open_.startswith(shut[:-4]) and len(open_) > len(shut)   # the same car with the tailgate drawn last
+    assert car(tailgate="closed") == shut
+    assert car(part="inside", tailgate="open") == car(part="inside")
+    ys = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", open_[len(shut) - 4:])[1::2]]
+    assert min(ys) < -230   # the slab tilts up above the roof (-198)
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from") for key in ("x", "y", "s")
+      for bad in (float("nan"), float("inf"), True, None, "1")],
+    ({"s": 0}, "s must be a number from"),
+    ({"facing": "up"}, "facing must be right or left, not 'up'"),
+    ({"facing": None}, "facing must be right or left, not None"),
+    ({"color": "silver"}, "color must be a hex colour"),
+    ({"color": None}, "color must be a hex colour"),
+    ({"bike": True}, "bike must be a hex colour"),
+    ({"window": "open"}, "window must be one of whole, broken, not 'open'"),
+    *[({"load": bad}, f"load must be one of none, bicycle, clutter, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, None, "dog")],
+    ({"part": "roof"}, "part must be one of whole, inside, body, not 'roof'"),
+    *[({"tailgate": bad}, f"tailgate must be one of closed, open, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, None, "up")],
+    ({"blanket": "yes"}, "blanket must be true or false, not 'yes'"),
+    ({"lights": None}, "lights must be true or false, not None"),
+    ({"lights": float("nan")}, "lights must be true or false, not nan"),
+])
+def test_a_car_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^car: {re.escape(msg)}"):
+        car(**kw)
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from") for key in ("x", "y")
+      for bad in (float("nan"), float("inf"), True, None, "1")],
+    ({"facing": 1}, "facing must be right or left, not 1"),
+    ({"color": None}, "color must be a hex colour"),
+])
+def test_a_bicycle_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^bicycle: {re.escape(msg)}"):
+        bicycle(**kw)
+
+
+def test_the_street_and_its_props_are_registered():
+    from comicspec.scenes import BACKGROUNDS, PROPS
+    assert BACKGROUNDS["street"] is street and PROPS["car"] is car and PROPS["bicycle"] is bicycle
+
+
+# ---------------- cursing ----------------
+from comicspec.figure import FLUSH  # noqa: E402
+from comicspec.geometry import mix  # noqa: E402
+from comicspec.moods import MORE_MOODS, mood_names  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 80, -60])
+def test_a_grawlix_mouth_is_a_band_of_symbols_as_wide_as_the_mouth(yaw):
+    svg = figure(mouth="grawlix", yaw=yaw, hyaw=yaw)
+    band = re.search(r'<rect x="([-\d.]+)" y="[-\d.]+" width="([\d.]+)" height="7(?:\.0)?" rx="1.6" fill="#1E1A16"', svg)
+    assert band
+    scale = float(re.search(r'scale\(([\d.]+) 1\)"><path d="M1.3 -2', svg).group(1))
+    assert scale*20 == pytest.approx(float(band.group(2)), abs=.1)   # the symbols squeezed to the band
+
+
+def test_a_grawlix_narrows_as_the_head_turns():
+    width = lambda yaw: float(re.search(r'width="([\d.]+)" height="7(?:\.0)?" rx="1.6"', figure(mouth="grawlix", hyaw=yaw)).group(1))   # noqa: E731
+    assert width(0) > width(60) > width(85)
+
+
+def test_a_flushed_face_goes_red_ears_and_all():
+    svg = figure(marks=["flush"], yaw=60, hyaw=60)
+    assert f'fill="{FLUSH}"' in svg and f'fill="{FLUSH}"' not in figure(yaw=60, hyaw=60)
+    ear = mix("#F5D9BC", FLUSH, .6)
+    assert f'fill="{ear}"' in figure(marks=["flush"], yaw=60, hyaw=60, skin="#F5D9BC")
+
+
+def test_a_flushed_cephalopod_goes_red_all_over():
+    from comicspec.cephalopod import cephalopod
+    assert mix("#D66A4E", FLUSH, .55) in cephalopod(marks=["flush"]) and mix("#D66A4E", FLUSH, .55) not in cephalopod()
+
+
+def test_cursing_is_a_mood_any_figure_takes_but_no_sheet_draws():
+    pose = _pose({"ana": {}}, {"who": "ana", "mood": "cursing"})
+    assert pose["mouth"] == "grawlix" and pose["marks"] == ["flush"] and pose["brows"] == "angry"
+    assert "cursing" in MORE_MOODS and "cursing" not in MOODS and "cursing" not in mood_names("ana")
+    assert _pose({"ana": {}}, {"who": "ana", "mood": "cursing", "mouth": "open"})["mouth"] == "open"
+
+
+# ---------------- high-visibility vest ----------------
+from comicspec.figure import HIVIS, REFLECTIVE  # noqa: E402
+
+
+@pytest.mark.parametrize("yaw", [0, 45, -60, 180])
+def test_a_hivis_vest_covers_the_torso_with_two_reflective_bands_and_leaves_the_sleeves(yaw):
+    plain, vest = figure(yaw=yaw, top="#123456"), figure(yaw=yaw, top="#123456", hivis=True)
+    assert HIVIS not in plain and vest.count(f'fill="{HIVIS}"') == 1
+    assert vest.count(f'fill="{REFLECTIVE}"') == 2 and "clip-path=" in vest
+    assert "#123456" in vest   # the sleeves keep the top's colour
+
+
+def test_a_cardboard_back_draws_no_vest():
+    assert HIVIS not in figure(hivis=True, cutout="back")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+def test_hivis_must_be_true_or_false(bad):
+    with pytest.raises(ValueError, match=r"^hivis must be true or false, not "):
+        figure(hivis=bad)
+
+
+# ---------------- strip styles' palettes ----------------
+from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
+                               manga_bw, noir, recoloured)
+
+
+def _grey(v):
+    return f"#{v:02X}{v:02X}{v:02X}"
+
+
+def _either_side(edge):
+    """Two greys whose luma falls just at or above `edge` and just below it."""
+    hi = math.ceil(edge*255)
+    return _grey(hi), _grey(hi - 1)
+
+
+@pytest.mark.parametrize("palette, bands", [(manga_bw, MANGA_BANDS), (noir, NOIR_BANDS)])
+def test_each_band_starts_at_its_edge(palette, bands):
+    below = [to for _, to in bands[1:]] + [INK]
+    for (edge, to), under in zip(bands, below):
+        at, just_under = _either_side(edge)
+        assert palette(at, "fill") == to and palette(just_under, "fill") == under
+
+
+def test_manga_strokes_are_white_when_light_and_ink_otherwise():
+    at, under = _either_side(MANGA_STROKE_WHITE)
+    assert manga_bw(at, "stroke") == WHITE and manga_bw(under, "stroke") == INK
+    assert manga_bw("#C0453A", "stroke") == INK and manga_bw("#C0453A", "fill") == T2
+
+
+@pytest.mark.parametrize("c, red", [("#E0453A", True), ("#D8392E", True), ("#8A2A22", False),   # too dark
+                                    ("#C9908A", False), ("#E89A2E", False), ("#3F7FA6", False)])   # too pale, orange, blue
+def test_noir_keeps_strong_reds_as_its_one_accent(c, red):
+    assert (noir(c, "fill") == NOIR_RED) == red
+
+
+@pytest.mark.parametrize("palette", [manga_bw, noir])
+def test_a_palette_maps_its_own_colours_to_themselves(palette):
+    for c in {palette(_grey(v), attr) for v in range(0, 256, 5) for attr in ("fill", "stroke")} - {T1, T2}:
+        for attr in ("fill", "stroke"):
+            assert palette(palette(c, attr), attr) in (palette(c, attr), c)
+    assert recoloured(recoloured(car(load="clutter"), palette), palette) == recoloured(car(load="clutter"), palette)
+
+
+def test_recolouring_touches_only_hex_fills_and_strokes():
+    svg = '<rect fill="url(#t2)" stroke="none" stroke-width="2"></rect><text fill="#fff">#C0453A</text>'
+    assert recoloured(svg, manga_bw) == svg.replace('fill="#fff"', f'fill="{WHITE}"')
+
+
+def test_an_ink_shape_takes_a_keyline_unless_its_colour_is_kept():
+    shape = '<path d="M0 0" fill="#2B2F36" stroke="#1E1A16"></path>'
+    assert recoloured(shape, manga_bw, WHITE) == f'<path d="M0 0" fill="{INK}" stroke="{WHITE}"></path>'
+    assert recoloured(shape, manga_bw, WHITE, frozenset({"#2B2F36"})) == \
+        f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'
+    assert recoloured(shape, manga_bw) == f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'   # no keyline
+    toned = '<path d="M0 0" fill="#3D4A5C" stroke="#1E1A16"></path>'
+    assert recoloured(toned, manga_bw, WHITE) == f'<path d="M0 0" fill="{T2}" stroke="{INK}"></path>'
+
+
+def test_a_limb_takes_its_fill_strokes_tone_and_a_keyline_when_both_are_ink():
+    from comicspec.figure import limb
+    toned = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#3D4A5C", INK)[0], manga_bw, WHITE)
+    assert re.findall(r'stroke="([^"]+)"', toned) == [INK, T2]
+    inked = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#2B2F36", INK)[0], manga_bw, WHITE)
+    assert re.findall(r'stroke="([^"]+)"', inked) == [WHITE, INK]
+
+
+def _hexes(svg):
+    return set(re.findall(r'(?:fill|stroke)="(#[0-9A-Fa-f]{3,6})"', svg))
+
+
+def _topped(**kw):
+    """`_styled`'s spec with the figure's top in a colour nothing else draws."""
+    spec = _styled(**kw)
+    spec["cast"]["ana"]["top"] = "#A1B2C3"
+    return spec
+
+
+def test_a_manga_page_draws_its_art_in_ink_white_and_tone_and_keeps_its_lettering():
+    colour, manga = to_svg(_topped()), to_svg(_topped(page="manga-bw"))
+    assert "#A1B2C3" in colour and "#A1B2C3" not in manga   # the figure's top
+    assert "url(#t1)" in manga and "url(#t2)" in manga and "HOLA." in manga
+    assert len(_hexes(manga)) < len(_hexes(colour))
+
+
+@pytest.mark.parametrize("kw", [{"page": "manga-bw"}, {"panel": "manga-bw"}, {"fig": "manga-bw"},
+                                {"entry": "manga-bw"}, {"page": "noir", "fig": "manga-bw"}])
+def test_a_figure_takes_the_most_specific_style(kw):
+    assert "#A1B2C3" not in to_svg(_topped(**kw))
+
+
+def test_a_figure_in_colour_keeps_its_colours_in_a_manga_panel():
+    svg = to_svg(_topped(panel="manga-bw", fig="colour"))
+    assert "#A1B2C3" in svg and "url(#t1)" in svg   # the figure in colour, the market in tone
+
+
+def test_a_layer_and_an_inset_take_a_palette_style():
+    assert to_svg(_layered({"set": {"z": 15, "style": "noir", "items": [TABLE]}}, {})) == \
+        to_svg(_layered(None, {"under": [{**TABLE, "style": "noir"}]}))
+    colour, manga = to_svg(_inset_spec({})), to_svg(_inset_spec({"style": "manga-bw"}))
+    inset = lambda svg: svg[svg.index('url(#cp1)'):]
+    assert inset(colour) != inset(manga) and colour[:colour.index('url(#cp1)')] == manga[:manga.index('url(#cp1)')]
+    assert _hexes(inset(manga)) <= _hexes(inset(colour)) | {WHITE, INK}
+
+
+def test_colour_and_grey_draw_as_before_with_no_palette():
+    assert "url(#t" not in to_svg(_styled()) and "url(#t" not in to_svg(_styled(page="grey"))
