@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
 ### Added
 
 - Thought balloons, `kind: thought`: a cloud with a trail of shrinking circles towards the thinker's head.
