@@ -294,7 +294,8 @@ def test_each_page_in_a_section_steps_to_its_neighbours_in_the_index(tmp_path):
     assert page["cargando"].endswith("\n" + site.steps(("bucle", title["bucle"]), None))
 
 
-def test_the_site_follows_the_step_links_on_arrow_keys_also_from_inside_a_strip():
+def test_the_site_loads_the_arrow_key_script_and_it_is_wired_to_the_step_links_and_the_strips():
+    """Only the wiring: what the keys do, and the modifier and field guards, are checked by hand in a browser."""
     assert 'extra_javascript = ["javascripts/steps.js"]' in (ROOT / "zensical.toml").read_text()
     js = (ROOT / "docs" / "javascripts" / "steps.js").read_text()
     assert 'ArrowLeft: "prev", ArrowRight: "next"' in js and '.steps a[rel="${rel}"]' in js

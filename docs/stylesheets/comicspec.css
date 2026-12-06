@@ -11,5 +11,5 @@
 
 /* The links to the strip or character before and after this one, at the foot of its page: the previous one at the
    left, the next at the right, even alone. */
-.steps { display: flex; justify-content: space-between; gap: 1em; margin-top: 2em; }
+.steps { display: flex; gap: 1em; margin-top: 2em; }
 .steps a[rel="next"] { margin-left: auto; text-align: right; }
