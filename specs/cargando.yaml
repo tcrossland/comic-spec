@@ -1,0 +1,119 @@
+# Cargando / Loading. Working late, Lucía asks what they'll have for dinner, and everyone starts loading: Claudia
+# with her spinner, Octavia with a ring of stars, Lucía with one of her own. Lucía orders while the others are
+# still thinking, and Claudia's answer arrives after the order.
+# References:
+# - The three rings are the spinners people wait on: Claudia's and the `fade` ring a web page's, the `orbit` ring
+#   a page's chasing dots, the `stars` ring a terminal's.
+# - "Cinco segundos. Ni uno más.": WCAG 2.2.2 asks motion that can't be paused to stop within 5 s, so in a
+#   browser every ring here stops before the last panel is read.
+# - Octavia is an octopus, and *pulpo a la gallega* is octopus, Galician style.
+# - The print's sitter has taken her sunglasses off by the last panel: a continuity slip, as in Raccord.
+# Lucía and Octavia speak Spanish, and Claudia answers in it.
+title: Cargando / Loading
+subtitle: Tres anillos de carga y una pizza
+lang: es
+alt: "Working late at the office, Lucía asks what they'll have for dinner. On the wall beside Octavia hangs a small black-and-white print of a Renaissance portrait in sunglasses. Claudia, on the laptop, thinks with a spinner, and Lucía thinks: she's already thinking. Octavia thinks with a ring of stars round her head: sushi, ramen, tacos, octopus Galician style... no. Lucía, with her own ring of dots, whispers: what if I order? In the last panel there are no rings: Lucía holds up her phone, it's already ordered, and Claudia answers: pizza. The portrait has taken her sunglasses off. Caption: five seconds, not one more."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  # the print beside Octavia, seen in panels 1, 3 and 5: its frame in colour, its picture in manga-bw
+  layers:
+    print: {z: 10, items: [{type: framed, id: print, x: 591, y: 206, w: 46, h: 62, picture_style: manga-bw}]}
+  tiers:
+    - h: 330
+      panels: [{w: .6}, {w: .4}]
+    - h: 330
+      panels: [{w: .3}, {w: .3}, {w: .4}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 320, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+  panels:
+    1:
+      camera: {frame: [lucia, claudia, octavia], shot: medium, headroom: .36}   # Octavia too, or the narrow panel halves her
+      balloons: [{at: [.19, .16], width: 90}]
+    2: {balloons: [{at: [.3, .17], width: 120}]}
+    3: {balloons: [{at: [.5, .19], width: 175, size: 13}]}
+    5: {balloons: [{at: [.17, .3]}, {at: [.66, .37]}]}
+
+cast:
+  lucia: {from: lucia, x: 256, y: 358, yaw: 55, hyaw: 45}
+  claudia: {from: claudia, device: laptop, x: 380, y: 318, s: .8}
+  octavia: {from: octavia, x: 510, y: 300, s: .7, yaw: -30}
+
+panels:
+  # 1. Working late: Lucía asks what's for dinner
+  - camera: {frame: [lucia, claudia], shot: medium, headroom: .36}
+    background: {type: office, print: false, window: false}
+    under:
+      - {type: chair, x: 256, seat: 352, back: 236}
+    figures:
+      - {who: lucia, armA: [55, 45], armB: [48, 40], mouth: open}
+      - {who: claudia, state: idle}
+      - {who: octavia}
+    over:
+      - {type: desk, x1: 180, x2: 590}
+    balloons:
+      - {text: "¿Qué cenamos?", at: [.3, .14], width: 110, speaker: lucia}
+
+  # 2. Claudia loads; Lucía knows the look
+  - camera: {frame: [lucia, claudia], shot: close}
+    background: {type: office, print: false, window: false}
+    under:
+      - {type: chair, x: 256, seat: 352, back: 236}
+    figures:
+      - {who: lucia, lean: 6, armA: [55, 45], armB: [48, 40], mouth: flat}
+      - {who: claudia, state: thinking}
+    over:
+      - {type: desk, x1: 180, x2: 590}
+    balloons:
+      - {text: "Ya está pensando.", at: [.3, .16], width: 110, speaker: lucia, kind: thought}
+
+  # 3. Octavia loads too, and stops herself
+  - camera: {frame: octavia, shot: medium, headroom: .42}
+    background: {type: office, print: false, window: false}
+    figures:
+      - {who: octavia, eyes: closed, brows: up, thinking: {style: stars, colour: "#2B5FA8", size: 7}}
+    over:
+      - {type: desk, x1: 180, x2: 590}
+    balloons:
+      - {text: "Sushi...ramen...\ntacos...pulpo a la...\n*No.*", at: [.5, .19], width: 190, speaker: octavia, kind: thought}
+
+  # 4. Lucía loads, and has an idea
+  - camera: {frame: lucia, shot: medium}
+    background: {type: office, print: false, window: false}
+    under:
+      - {type: chair, x: 256, seat: 352, back: 236}
+    figures:
+      - {who: lucia, armA: [15, 115], hold: [phone, A], gaze: down, thinking: {style: orbit}}
+    over:
+      - {type: desk, x1: 180, x2: 590}
+    balloons:
+      - {text: "¿Y si pido yo?", at: [.5, .14], width: 100, speaker: lucia, kind: dashed, italic: true}
+
+  # 5. Five seconds on: the rings have stopped, dinner's ordered, and Claudia answers
+  - camera: {frame: [lucia, claudia, octavia], shot: medium}
+    background: {type: office, print: false, window: false}
+    under:
+      - {type: chair, x: 256, seat: 352, back: 236}
+    figures:
+      - {who: lucia, armA: [95, 20], hold: [phone, A], eyes: happy, mouth: smile}
+      - {who: claudia, state: answering}
+      - {who: octavia, eyes: wide, mouth: o}
+    over:
+      - {type: desk, x1: 180, x2: 590}
+    balloons:
+      - {text: "Ya está pedida.", at: [.2, .28], width: 100, speaker: lucia}
+      - {text: "Pizza.", at: [.63, .3], width: 60, speaker: claudia, kind: chat}
+    captions:
+      - {text: "Cinco segundos. Ni uno más.", at: bottom-right, size: 15, width: 270}
+    layers:
+      print: {items: {print: {glasses: false}}}   # the sitter's shades are off
