@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Baja definición. Utagawa Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844, public
+# domain), traced to vector paths a sheet at a time, hung twice: across the top as the print, each sheet at a
+# lower level of detail than the last, and across the bottom worse again, until the spectre is three flat tones.
+# In the print, Princess Takiyasha reads a spell from a scroll in the ruins of her father's palace and a giant
+# skeleton comes through the blinds over the warrior Mitsukuni. Here the summoning is still loading.
+# References:
+# - `detail` is a real key: `high`, `medium`, `low` and `rough` are the four levels each sheet is traced at, and
+#   the strip uses all four in order. Below `rough` the bottom row draws fewer of a sheet's inks (`layers`).
+# - Level of detail is the games term for swapping a model for a cruder one as it gets further away.
+# - A progressive image loads the other way, blurred first and sharp last: this one is arriving backwards.
+# - "34%" is where every progress bar stops.
+# - The palace of Sōma is the print's own setting (its Japanese title is Sōma no furudairi, the old palace of
+#   Sōma); the tenth century is when the legend is set, some nine hundred years before Kuniyoshi drew it.
+# - The skull's blue eye sockets are this impression's: at least one other printing leaves them grey.
+# The print's figures speak Spanish; the cartouches keep Kuniyoshi's own text.
+title: Baja definición
+subtitle: Low Definition
+lang: es
+alt: "Six tall panels in two rows on black, the three sheets of a Japanese woodblock print shown twice. Top row, the print traced to flat vector shapes: on the left a princess in peach robes reads a spell from a scroll before torn blinds; in the centre a giant skull leans over two crouching warriors; on the right the skeleton's ribcage fills the sheet. Each sheet is drawn a little more coarsely than the one before. Bottom row, the same three sheets, much worse: the princess is blobs of colour and says the summoning is loading, at 34 per cent; the warrior under a skull of a few flat patches asks whether that is a skeleton or a cloud; and the ribcage is three flat tones, cream, beige and black, with a voice from off the panel answering that it is the palace wifi. In the top row the second warrior, pinned under the skeleton's hand, asks what it is doing to him."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 16
+  background: "#141418"
+  tiers:
+    - h: 590
+      panels: [{w: .333}, {w: .334}, {w: .333}]
+    - h: 590
+      panels: [{w: .333}, {w: .334}, {w: .333}]
+
+panels:
+  # 1. The left sheet as traced at its finest: Takiyasha and her scroll
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over: [{type: painting, x: 310, y: 230, w: 400, work: takiyasha-left, detail: high, frame: null}]
+    captions: [{text: "PALACIO DE SŌMA, SIGLO X.", at: bottom-left, width: 150}]
+
+  # 2. The centre sheet, a level down: the skull over Mitsukuni and his retainer
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over: [{type: painting, x: 310, y: 230, w: 400, work: takiyasha-centre, detail: medium, frame: null}]
+    balloons:
+      # the retainer, Arai-maru, under the spectre's hand
+      - {text: "¿QUÉ ME HACES?", at: [.74, .9], width: 100, tail_to: [352, 384]}
+
+  # 3. The right sheet, another level down: the ribcage
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over: [{type: painting, x: 310, y: 230, w: 400, work: takiyasha-right, detail: low, frame: null}]
+
+  # 4. The left sheet again at `rough`: the shapes the print is made of
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over: [{type: painting, x: 310, y: 230, w: 400, work: takiyasha-left, detail: rough, frame: null}]
+    balloons:
+      - {text: "CARGANDO... 34%", at: [.3, .12], width: 110, tail_to: [300, 96]}
+
+  # 5. The centre sheet at `rough`, nine of its inks and no line
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over:
+      - {type: painting, x: 310, y: 230, w: 400, work: takiyasha-centre, detail: rough, frame: null,
+         layers: [sky, straw, paper, mist, ash, dusk, black, rust, blue]}
+    balloons:
+      - {text: "¿ESO ES UN ESQUELETO O UNA NUBE?", at: [.3, .78], width: 130, tail_to: [190, 285]}
+
+  # 6. The right sheet at `rough`, three tones
+  - camera: [310, 230, 1]
+    background: {type: plain, color: "#241A14"}
+    over:
+      - {type: painting, x: 310, y: 230, w: 400, work: takiyasha-right, detail: rough, frame: null,
+         layers: [sky, bone, black], colours: {sky: "#D5C6B2"}}
+    balloons:
+      - {text: "ES LA WIFI DEL PALACIO.", at: [.3, .5], width: 120, offpanel: [0, .5]}
