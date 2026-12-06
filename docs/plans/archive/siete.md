@@ -111,3 +111,9 @@ References, for the comment at the top of the spec:
 
 ## Corrections
 - 2026-12-06 — Octavia's line said TÁPER, the spelling FundéuRAE recommends; the user chose TÚPER.
+- 2026-12-06 — The strip's commit had no CHANGELOG line, since the plan put it in Stage 3; amended into the
+  commit at the user's word.
+- 2026-12-06 — Tangents passed the 2x crops and the commits' check records. The review found two balloons 4
+  and 5.5 px under a top border and one on the "Lunes." caption; its re-review found the moved balloon 6 px from
+  the left border and that caption, and a tail tip on Tom's hair; after the merge with `main`, panel 7's balloon
+  sat on the "Domingo." caption in both layouts.

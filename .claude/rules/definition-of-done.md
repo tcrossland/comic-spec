@@ -13,8 +13,9 @@ until you have checked each one and can say which command or evidence confirms i
       *pending*, not FAIL. Before it runs, record each command this list names that you ran,
       with its result and the commit it ran on (for a run made before committing, the commit
       that holds that tree), in that commit's body: branches merge locally, without a PR.
-      While the files a command checks are unchanged, the reviewer cites that record rather
-      than run the command again.
+      If the review runs before the first commit, give it that record in its prompt, and copy
+      the record into the first commit's body. While the files a command checks are
+      unchanged, the reviewer cites that record rather than run the command again.
 - [ ] For visual changes, the affected spec rendered to PNG and each panel looked at,
       cropped at 2x (see "Look at a render" in CLAUDE.md): no faces covered by limbs, tails
       pointing at the right speaker, balloons inside their panel, no tangents (balloons almost
@@ -23,6 +24,8 @@ until you have checked each one and can say which command or evidence confirms i
       title, subtitle and alt text matching what it now shows.
 - [ ] Project invariants in CLAUDE.md still hold.
 - [ ] Active plan in `docs/plans/` updated: current stage advanced, items ticked or deviations recorded.
+- [ ] A user-facing change has its line under `## [Unreleased]` in `CHANGELOG.md` in the same
+      commit; a plan doesn't defer it to a later stage.
 - [ ] Docs/comments updated if the public surface changed: `docs/spec-format.md` when the
       spec gains a key, CLAUDE.md's "Layout of the code" when a module is added, and
       `examples/` re-rendered.
