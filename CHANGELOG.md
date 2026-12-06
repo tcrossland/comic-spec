@@ -18,6 +18,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- The lettering lint flags a balloon within 8 px of its panel's border (4 before), and one that lies over a caption or comes within 8 px of it.
 - Bajo la ola's day-dream panel draws the traced print instead of the scan.
 
 ## [0.13.0] - 2026-12-06
