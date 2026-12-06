@@ -48,7 +48,7 @@ mobile:
   panels:
     1:
       camera: [370, 140, .7]   # the three of them, with the lettering above their heads
-      balloons: [{at: [.3, .2], width: 150}, {at: [.72, .365], width: 130}]
+      balloons: [{at: [.34, .23], width: 140}, {at: [.7, .38], width: 130}]
     2: {balloons: [{at: [.24, .5], width: 90}]}
     3:
       camera: [360, 200, 1.1]   # Tom further in from the edge, room beside him for his line
