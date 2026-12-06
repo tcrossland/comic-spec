@@ -30,6 +30,7 @@ FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0
              "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
+CHAT_ITALIC_CSS = CHAT_CSS.replace("1,700", "1,400;1,700")   # and for an italic chat balloon
 WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
 WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
@@ -50,7 +51,8 @@ TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
               "font", "style")
-BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang")
+BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang", "italic")
+BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
 CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
 FIGURE_KEYS = ("who", "pose", "legs", *NOT_DRAWN)   # what any cast member takes beyond its drawer's keys
@@ -647,16 +649,28 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
         _voice_checked(name, entry or {})
     panels = []
     for n, ps in enumerate(spec["panels"], 1):
-        bs = []
+        bs: list[dict[str, Any]] = []
         for b in ps.get("balloons", []):
             if "lang" in b and b["lang"] not in LANGUAGES:
                 raise ValueError(f'balloon "{b["text"]}": lang: {b["lang"]!r} is not a language code; '
                                  f'use one of {", ".join(LANGUAGES)}')
             entry = (cast.get(_cast_name(cast, ps, b["speaker"], _shared(page, n, len(spec["panels"])), f"panel {n}"))
                      if "speaker" in b else None)
-            bs.append({**((entry or {}).get("balloon") or {}), **b})
+            bs.append(_balloon_checked(f"panel {n}, balloon {len(bs) + 1}{_quoted(b)}",
+                                       {**((entry or {}).get("balloon") or {}), **b}))
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
+
+
+def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
+    """A balloon, its cast defaults filled in, with `italic: null` read as false; a non-boolean `italic`, or a
+    thought balloon run off panel, is an error naming it."""
+    b = null_kept(b, BALLOON_FLAGS)
+    if not isinstance(b.get("italic", False), bool):
+        raise ValueError(f"{what}: italic must be true or false, not {b['italic']!r}")
+    if b.get("kind") == "thought" and "offpanel" in b:
+        raise ValueError(f"{what}: a thought balloon can't take offpanel; a thought isn't heard from outside the panel")
+    return b
 
 
 def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = None,
@@ -713,7 +727,8 @@ def fonts_css(spec: Params) -> str:
     sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
     comic_captions = any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
-        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
+        + (CHAT_ITALIC_CSS if any(b.get("kind") == "chat" and b.get("italic") for _, b in bs)
+           else CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
@@ -807,6 +822,9 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
             continue
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
+        if b.get("italic"):
+            raise ValueError(f'chat line "{b["text"]}": a screen letters its chat lines as the app does, so it takes '
+                             f'no italic')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
     return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"], scr["scroll"])
 
@@ -846,7 +864,8 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
         if "offpanel" in b:
             off = anchor(pn, b["offpanel"])
         bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid))
+                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid,
+                          italic=b.get("italic", False)))
     return bs
 
 

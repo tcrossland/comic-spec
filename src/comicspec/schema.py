@@ -305,7 +305,7 @@ def build() -> tuple[Schema, Schema]:
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
         "text": STR, "at": AT, "width": NUM, "speaker": STR, "tail_to": POINT, "offpanel": AT,
-        "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR}, ("text",))
+        "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR, "italic": BOOL}, ("text",))
     caption = keyed("caption", CAPTION_KEYS, {
         "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": NUM, "italic": BOOL, "fill": COLOUR,
         "font": enum(*CAPTION_FONTS)}, ("text",))

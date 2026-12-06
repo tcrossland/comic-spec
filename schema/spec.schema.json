@@ -160,6 +160,7 @@
             "small",
             "burst",
             "dashed",
+            "thought",
             "chat"
            ]
           },
@@ -554,6 +555,7 @@
             "small",
             "burst",
             "dashed",
+            "thought",
             "chat"
            ]
           },
@@ -2104,6 +2106,7 @@
              "small",
              "burst",
              "dashed",
+             "thought",
              "chat"
             ]
            },
@@ -4102,6 +4105,7 @@
              "small",
              "burst",
              "dashed",
+             "thought",
              "chat"
             ]
            },
@@ -6067,6 +6071,7 @@
           "small",
           "burst",
           "dashed",
+          "thought",
           "chat",
           null
          ]
@@ -6082,6 +6087,12 @@
         },
         "lang": {
          "type": "string"
+        },
+        "italic": {
+         "type": [
+          "boolean",
+          "null"
+         ]
         }
        },
        "additionalProperties": false,
@@ -9710,6 +9721,7 @@
         "small",
         "burst",
         "dashed",
+        "thought",
         "chat"
        ]
       },

@@ -362,8 +362,9 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       speaker: lucia         # tail aims at this figure's mouth
       # tail_to: [x, y]      # or aim at a scene point; a balloon with both speaker and tail_to is an error
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
-      kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
+      kind: normal           # normal | small | burst | dashed | thought | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
+      # italic: true         # letter the whole balloon in italics (default false)
       # font: comic          # this balloon only
       # lang: en             # the line's language, when the lint's guess is wrong
   captions:
@@ -373,6 +374,8 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 The camera's zoom scales the drawing but not its ink: an ink line is as wide on the page in a close-up as in a wide shot. Ink is a stroke in the ink colour, or in a figure's own `lc` (degraded, too). A limb keeps its thickness, and only its outline thins. Strokes in other colours zoom with the drawing, as fills do, and so does a shape stroked in its own colour, such as ink-coloured hair. The one exception is the band of skin under a brow drawn over a fringe, which thins with the brow. A camera's three values must be finite numbers, with a zoom above 0.
 
 `comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
+
+`kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays bold italic, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, as its `*word*` emphasis is.
 
 A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.
 
@@ -498,7 +501,7 @@ An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's b
     - {text: "Of course. Read it to me and I'll remember it.", kind: chat, speaker: claudia}
 ```
 
-The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
+The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at` or `italic`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
 
 A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these eight, an unknown device, a `meter` or `battery` that isn't a number from 0 to 100, both a `meter` and a `battery`, a `banner` of `true` or `false`, a `scroll` other than `true`, `false` or `null` (the same as `false`), a `who` that isn't in the cast or is a cephalopod, a `state` with a person, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
 

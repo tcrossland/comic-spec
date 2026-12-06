@@ -4,6 +4,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Thought balloons, `kind: thought`: a cloud with a trail of shrinking circles towards the thinker's head.
+- `italic: true` on a balloon letters it in italics, for a thought, a whisper or a voice over the radio.
+
 ## [0.11.1] - 2026-12-06
 
 ### Fixed

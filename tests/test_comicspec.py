@@ -3293,6 +3293,120 @@ def test_a_tail_to_a_point_is_not_stopped_short():
     assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']
 
 
+def _circles(b):
+    """A thought balloon's trail, as (x, y, r) read from its shapes after the cloud."""
+    out = []
+    for d in b["shapes"][1:]:
+        x0, y, r = (float(v) for v in re.match(r"M(-?[\d.]+) (-?[\d.]+) A(-?[\d.]+)", d).groups())
+        out.append((x0 + r, y, r))
+    return out
+
+
+def test_a_thought_balloon_is_a_cloud_with_a_trail_of_shrinking_circles():
+    b = balloon("Hmm.", 200, 80, 100, target=(200, 300), kind="thought")
+    cloud = b["shapes"][0]
+    assert cloud.count("Q") >= 8 and "A" not in cloud   # scallops, not an oval
+    trail = _circles(b)
+    assert len(trail) >= 3
+    assert [r for *_, r in trail] == sorted((r for *_, r in trail), reverse=True)   # each smaller than the last
+    assert [y for _, y, _ in trail] == sorted(y for _, y, _ in trail)               # running towards the target
+    for (x0, y0, r0), (x1, y1, r1) in zip(trail, trail[1:]):
+        assert math.hypot(x1 - x0, y1 - y0) - r0 - r1 >= lettering.TRAIL_GAP - 1e-6   # apart, never merged
+    x, y, r = trail[-1]
+    assert b["tip"] == pytest.approx((x, y + r), abs=.1)   # the path's points are written to one decimal
+    assert b["root"][1] < trail[0][1] - trail[0][2] + .1
+
+
+def test_a_thought_trail_stops_short_of_the_head_it_would_reach():
+    head = _ring(200, 176, 25.7)
+    b = balloon("Hmm.", 200, 60, 100, target=(200, 193), kind="thought", avoid=head)
+    assert _clear(b["tip"], head) >= 4 - .1
+    assert all(_clear((x, y), head) > r for x, y, r in _circles(b))
+
+
+def test_a_long_thought_trail_takes_more_circles_up_to_six():
+    short = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 200), kind="thought"))
+    long_ = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 500), kind="thought"))
+    longest = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 2000), kind="thought"))
+    assert 3 <= len(short) < len(long_) <= len(longest) == 6
+
+
+def test_a_thought_trail_with_no_room_still_has_three_circles_for_the_lint_to_flag():
+    b = balloon("Hmm.", 200, 80, 100, target=(200, 110), kind="thought")
+    assert len(_circles(b)) == 3
+
+
+def test_a_thought_balloon_without_a_target_has_no_trail():
+    b = balloon("Hmm.", 200, 80, 100, kind="thought")
+    assert len(b["shapes"]) == 1 and b["tip"] is None and b["root"] is None
+
+
+def test_a_thought_balloon_refuses_offpanel():
+    with pytest.raises(ValueError, match="a thought balloon can't take offpanel"):
+        balloon("Hmm.", 200, 80, 100, kind="thought", offpanel=(0, 80))
+    spec = _lint_spec([{"text": "Hmm.", "at": [.5, .15], "width": 100, "kind": "thought", "offpanel": "top-left"}])
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hmm\.": a thought balloon can\'t take offpanel'):
+        to_svg(spec)
+
+
+def test_a_thought_trail_on_a_head_or_across_a_balloon_is_flagged():
+    on_head = _lint_spec([{"text": "Hmm.", "at": [.5, .45], "width": 100, "speaker": "ana", "kind": "thought"}])
+    assert lint(on_head) == ['panel 1, "Hmm.": tail ends on ana\'s head']
+    bs = [{"text": "Primero pienso yo, que llegué antes.", "at": [.15, .12], "width": 90, "tail_to": [450, 250],
+           "kind": "thought"}, {"text": "En medio.", "at": [.5, .4], "width": 80}]
+    assert 'panel 1, "Primero pienso yo, que…": tail crosses balloon 2' in lint(_lint_spec(bs, figures=()))
+
+
+def test_a_well_placed_thought_balloon_gives_no_warnings():
+    spec = _lint_spec([{"text": "Hmm.", "at": [.5, .15], "width": 100, "speaker": "ana", "kind": "thought"}])
+    assert lint(spec) == []
+    ET.fromstring(to_svg(spec))
+
+
+def _lettering_group(svg):
+    return re.search(r'<g font-family="Kalam, cursive"[^>]*>', svg)[0]
+
+
+@pytest.mark.parametrize("kind", ["normal", "small", "burst", "dashed", "thought"])
+def test_an_italic_balloon_is_lettered_in_italics_and_keeps_its_emphasis(kind):
+    b = {"text": "Over *here*.", "at": [.5, .15], "width": 100, "kind": kind}
+    upright, slanted = (to_svg(_lint_spec([{**b, **extra}], figures=())) for extra in ({}, {"italic": True}))
+    assert "font-style" not in _lettering_group(upright)
+    assert 'font-style="italic"' in _lettering_group(slanted)
+    assert '<tspan font-style="italic" font-weight="700">HERE</tspan>' in slanted
+
+
+def test_an_italic_chat_balloon_loads_the_chat_sans_in_italic():
+    chat = {"text": "Copy that.", "at": [.5, .15], "width": 100, "kind": "chat"}
+    upright, slanted = (_lint_spec([{**chat, **extra}], figures=()) for extra in ({}, {"italic": True}))
+    assert "1,400" not in fonts_css(upright) and "ital,wght@0,400;0,600;0,700;1,400;1,700" in fonts_css(slanted)
+    assert re.search(r'<g font-family="Atkinson Hyperlegible Next, sans-serif"[^>]*font-style="italic"', to_svg(slanted))
+
+
+def test_a_chat_line_on_a_screen_refuses_italic():
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": {"claudia": {"kind": "ai"}},
+            "panels": [{"screen": {"device": "phone", "who": "claudia"},
+                        "balloons": [{"text": "Hi.", "kind": "chat", "italic": True}]}]}
+    with pytest.raises(ValueError, match='^chat line "Hi.": a screen letters its chat lines as the app does'):
+        to_svg(spec)
+    spec["panels"][0]["balloons"][0]["italic"] = False
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("value", [None, False])
+def test_italic_null_or_false_letters_upright(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "italic": value}], figures=())
+    assert to_svg(spec) == to_svg(_lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100}], figures=()))
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), "yes", 1, [True]])
+def test_italic_must_be_true_or_false(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "italic": value}], figures=())
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": italic must be true or false, not '):
+        to_svg(spec)
+
+
 # ---------------- screen close-ups ----------------
 from comicspec import screen as scr  # noqa: E402
 from comicspec.ai import BEZEL  # noqa: E402
@@ -4173,7 +4287,7 @@ def test_a_screen_panel_takes_an_ai_with_speaks():
     ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
     ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
     ('{x: 300, speaks: []}', "speaks: give at least one language code, such as es or [en, es]"),
-    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
+    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, thought, chat"),
     ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
     ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
 ])
