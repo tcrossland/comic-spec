@@ -17,6 +17,19 @@ page:
     - {h: 300, panels: [{w: 1}]}
     - {h: 300, panels: [{w: 1}]}
 
+# on a phone, the rows grow taller as the prompt does
+mobile:
+  tiers:
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 420, panels: [{w: 1}]}
+  panels:   # each camera keeps her in the room the caption leaves, further into the corner each time
+    1: {camera: [330, 285, .85], captions: [{width: .62}], balloons: [{at: [.79, .27], width: 86}]}
+    2: {camera: [400, 290, .85], captions: [{width: .9}], balloons: [{at: [.76, .42], width: 80}]}
+    3: {camera: [438, 210, .85], captions: [{width: .9, height: .56}], balloons: [{at: [.33, .8], width: 80}]}
+    4: {camera: [456, 104, .85], captions: [{width: .94, height: .78}], balloons: [{at: [.45, .865], width: 76}]}
+
 cast:
   # round hands: the gag is that they are circles
   lucia: {from: lucia, x: 330, y: 330, yaw: 15, hyaw: 10, armA: [8, 0], armB: [-8, 0], legA: [4, 0], legB: [-4, 0], hands: round}
