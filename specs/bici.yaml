@@ -97,7 +97,7 @@ panels:
       - {text: "WHERE IS EVERYONE?", at: [.5, .14], width: 90, speaker: tom}
       - {text: "SANTANDER? NOT TILL MARCH, MATE. WINTER TIMETABLE.", at: [.74, .2], width: 140, speaker: worker}
     captions:
-      - {text: "PLYMOUTH. EL MUELLE, VACÍO.", at: bottom-left}
+      - {text: "PLYMOUTH. EL MUELLE.", at: bottom-left}
 
   # 5. His own booking says 2027: the second cursing face, shouted
   - camera: [300, 232, 1.75]
