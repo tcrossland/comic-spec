@@ -6773,3 +6773,8 @@ def test_a_layer_and_an_inset_take_a_palette_style():
 
 def test_colour_and_grey_draw_as_before_with_no_palette():
     assert "url(#t" not in to_svg(_styled()) and "url(#t" not in to_svg(_styled(page="grey"))
+
+
+def test_the_page_loads_fraunces_bold_italic_for_caption_emphasis():
+    from comicspec.spec import FONTS_CSS
+    assert "1,9..144,700" in FONTS_CSS   # without it a browser fakes the bold of *word* in a caption

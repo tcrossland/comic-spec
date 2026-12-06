@@ -25,7 +25,7 @@ from .palette import KEYLINES, PALETTES, recoloured
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
-             "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
+             "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
