@@ -1,6 +1,6 @@
 # Plan: a tracing pipeline, and Kuniyoshi's triptych   (approved 2026-12-06)
 
-**Status:** in progress — Stage 4 of 4, awaiting review
+**Status:** done (2026-12-06)
 
 ## Goal
 `scripts/trace_art.py` becomes a pipeline of named stages that can show their work, with a guide to it.
@@ -24,7 +24,7 @@ a strip hangs the three sheets with the detail falling across them.
 - [x] Point "Now (this plan)" at this file
 - Acceptance: pytest passes; the backlog's rules at its top still hold.
 
-## Stage 2 — the pipeline   [done, bar the review]
+## Stage 2 — the pipeline   [done]
 
 The stages, in order:
 
@@ -59,7 +59,7 @@ The stages, in order:
 - Acceptance: the Definition of Done; `--check` passes for `great-wave`, `mona-lisa` and `pop-mona` with the
   nine existing files unchanged; `--stages` output for the great wave looked at.
 
-## Stage 3 — Kuniyoshi's triptych   [done, bar the review]
+## Stage 3 — Kuniyoshi's triptych   [done]
 - [x] Three artworks, `takiyasha-left`, `-centre` and `-right`, sharing the RISD Museum's image
       (3,912 × 1,993, CC0) and each with its sheet's `region` — files: `scripts/trace_art.py`
 - [x] Tuned with `--stages`: grey steps for the graded shading, the ground levelled to one black
@@ -71,7 +71,7 @@ The stages, in order:
   crops of the skull, of Takiyasha's face and of the two warriors read as the print beside the source;
   `--check` passes for all six artworks.
 
-## Stage 4 — the strip   [done, bar the review]
+## Stage 4 — the strip   [done]
 *Baja definición / Low Definition*, `specs/baja-definicion.yaml`: two rows of three tall panels on black, the
 three sheets in order in each. Top row at `high`, `medium` and `low`; bottom row at `rough`, then `rough` with
 nine inks and no line, then `rough` in three tones.
