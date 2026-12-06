@@ -16,12 +16,13 @@
 # - The two nights are drawn in `noir` and the day in colour: a strip that switches style inside itself, as a
 #   Sunday strip does when its hero's imagination takes over. Here the switch marks the nights the crime and the
 #   reckoning happen; only the lamplight stays warm, and only the tail lights and the BIP-BIP keep their red.
-# - A narrator's caption in every panel, as 50s crime comics ran them, building to the twist: "LA RESERVA ESTÁ EN
-#   REGLA. EL AÑO, NO." Panel 3's "EL BARCO NO ESPERA A NADIE" is the irony: there is no boat to wait.
+# - A narrator's caption in every panel, as 50s crime comics ran them, in a yellow box with the place or time in bold
+#   above the narration, building to the twist: "LA RESERVA ESTÁ EN REGLA. EL AÑO, NO." Panel 3's "EL BARCO NO
+#   ESPERA A NADIE" is the irony: there is no boat to wait.
 # - The A38 sign is green, as primary routes are signed in the UK.
 # - The last panel's deadpan look at the reader comes from the newspaper daily's last-panel gag.
 # Tom and the port worker speak English; the captions are Spanish, and the ferry board is English with Spanish
-# beneath.
+# beneath, lettered as a departures board; the booking is in the phone's own sans.
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
@@ -55,7 +56,7 @@ panels:
     figures:
       - {who: tom, x: 70, yaw: -55, hyaw: -10, hold: [keys, B], mood: happy}
     captions:
-      - {text: "BRISTOL. LA NOCHE ANTES. EL COCHE, SIN CERRAR.", at: top-left}
+      - {text: "*BRISTOL. LA NOCHE ANTES.*\nEL COCHE, SIN CERRAR.", at: top-left, fill: "#F2D04E"}
     balloons:
       - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
 
@@ -69,7 +70,7 @@ panels:
     over:   # the coffee jolts out of the cup and drips to the pavement
       - {type: motion, d: "M85 274 q9 -9 16 -1 M103 279 l1 3 M99 289 l1 3 M104 300 l1 4 M101 330 v4 M103 362 v4 M88 424 q13 -5 27 0", color: "#5A3A22", width: 3}
     captions:
-      - {text: "A LA MAÑANA SIGUIENTE: EL PORTÓN ABIERTO, NI UN CRISTAL ROTO.", at: bottom-right}
+      - {text: "*A LA MAÑANA SIGUIENTE.*\nEL PORTÓN ABIERTO, NI UN CRISTAL ROTO.", at: bottom-right, fill: "#F2D04E"}
 
   # 3. He drives down anyway, the car packed with clutter: the A38 through Devon, fields and a road (the beach background, recoloured)
   - camera: [334, 268, .72]
@@ -84,14 +85,14 @@ panels:
     over:
       - {type: car, x: 362, part: body, load: clutter}
     captions:
-      - {text: "DOS HORAS Y MEDIA DE CARRETERA. EL BARCO NO ESPERA A NADIE.", at: top-left}
+      - {text: "*DOS HORAS Y MEDIA DE CARRETERA.*\nEL BARCO NO ESPERA A NADIE.", at: top-left, width: 262, fill: "#F2D04E"}
 
   # 4. The port: Tom, out of his car alone in the check-in lane, wonders where everyone is; a port worker in
   # high-vis tells him
   - camera: [330, 262, 1.0]
     background: {type: port}
     under:
-      - {type: sign, x: 112, y: 150, w: 190, size: 12, color: "#1F3A5F", ink: "#F4F1EC",
+      - {type: sign, x: 112, y: 150, w: 190, size: 11, font: encode, color: "#1F3A5F", ink: "#F4F1EC",
          lines: ["PLYMOUTH – SANTANDER", "NEXT SAILING MARCH 2027", "PRÓXIMA SALIDA MARZO 2027"]}
       - {type: motion, d: "M-60 366 h34 M0 366 h34 M60 366 h34 M120 366 h34 M180 366 h34 M240 366 h34 M300 366 h34 M360 366 h34 M420 366 h34 M480 366 h34 M540 366 h34 M600 366 h34 M660 366 h34", color: "#F4F1EC", width: 4}   # lane markings on the empty quay
       - {type: car, x: 150, load: clutter}
@@ -102,7 +103,7 @@ panels:
       - {text: "WHERE IS EVERYONE?", at: [.5, .14], width: 90, speaker: tom}
       - {text: "SANTANDER? NOT TILL MARCH, MATE. WINTER TIMETABLE.", at: [.74, .2], width: 140, speaker: worker}
     captions:
-      - {text: "PLYMOUTH. EL MUELLE.", at: bottom-left}
+      - {text: "*PLYMOUTH. EL MUELLE.*", at: bottom-left, fill: "#F2D04E"}
 
   # 5. His own booking says 2027: the second cursing face, shouted
   - camera: [300, 232, 1.75]
@@ -116,15 +117,15 @@ panels:
       camera: [310, 230, 1.05]
       background: {type: plain, color: "#1E2228"}
       over:
-        - {type: sign, x: 310, y: 232, w: 112, h: 186, post: false, size: 13, color: "#F4F6F8",
-           lines: ["BOOKING", "CONFIRMED", "", "PLYMOUTH –", "SANTANDER", "07/11/2027", "1 ADULT", "1 CAR, 1 BIKE"]}
+        - {type: sign, x: 310, y: 232, w: 112, h: 186, post: false, size: 13, font: atkinson, color: "#F4F6F8",
+           lines: ["Booking", "confirmed", "", "Plymouth –", "Santander", "07/11/2027", "1 adult", "1 car, 1 bike"]}
         - {type: motion, d: "M296 128 h28", color: "#4A4F58", width: 4}
         - {type: motion, d: "M290 336 h40", color: "#4A4F58", width: 4}
         - {type: motion, d: "M347 253 C347 247 339 245 329 245 C319 245 311 249 311 255 C311 262 319 265 330 265 C341 265 349 261 348 254 L343 248", color: "#D42A2A", width: 3}
     balloons:
       - {text: "#@$%&!!", at: [.24, .18], width: 110, speaker: tom, kind: burst}
     captions:
-      - {text: "LA RESERVA ESTÁ EN REGLA. EL AÑO, NO.", at: top-right}
+      - {text: "LA RESERVA ESTÁ EN REGLA.\nEL AÑO, *NO.*", at: top-right, fill: "#F2D04E"}
 
   # 6. The night after: the bicycle gone, the clutter still in the car, and now he locks it
   - camera: [330, 262, .82]
@@ -136,4 +137,4 @@ panels:
     figures:
       - {who: tom, x: 70, yaw: 25, hyaw: 0, armB: [115, 10], hold: [keys, B], eyes: half, brows: neutral, mouth: flat}
     captions:
-      - {text: "LA NOCHE DESPUÉS, TRAS DOS HORAS Y MEDIA DE VUELTA.", at: top-left}
+      - {text: "*LA NOCHE DESPUÉS.*\nDOS HORAS Y MEDIA DE VUELTA.", at: top-left, width: 222, fill: "#F2D04E"}
