@@ -6910,3 +6910,44 @@ def test_a_mood_may_set_emit():
 def test_the_glow_line_strokes_one_path_three_times():
     g = em.glow("M0 0 L10 0", "#F2C94C", 2)
     assert g.count('d="M0 0 L10 0"') == 3 and "filter" not in g
+
+
+def test_music_takes_a_tune_sweet_by_default_and_no_other_kind_does():
+    assert em.emit_checked("music")[0]["tune"] == "sweet"
+    assert em.emit_checked({"kind": "music", "tune": None})[0]["tune"] == "sweet"
+    assert "tune" not in em.emit_checked("love")[0]
+    sweet, sour = (em.emanations(em.emit_checked({"kind": "music", "tune": t}), 24, 24)[1] for t in em.TUNES)
+    assert sweet != sour and "<ellipse" in sweet and "<ellipse" not in sour   # round heads only when sweet
+
+
+@pytest.mark.parametrize("v, msg", [
+    ({"kind": "love", "tune": "sweet"}, "emit: tune is music's, not love's"),
+    ({"kind": "music", "tune": "flat"}, "music's tune must be sweet or sour"),
+    ({"kind": "music", "tune": True}, "music's tune must be sweet or sour"),
+    ({"kind": "music", "tune": float("nan")}, "music's tune must be sweet or sour"),
+    ({"kind": "music", "tune": 3}, "music's tune must be sweet or sour"),
+])
+def test_tune_is_musics_and_sweet_or_sour(v, msg):
+    with pytest.raises(ValueError, match=msg):
+        em.emit_checked(v)
+
+
+def test_sparkle_is_drawn_behind_and_the_rest_over():
+    for kind in em.KINDS:
+        behind, over = em.emanations(em.emit_checked(kind), 24, 24)
+        assert bool(behind) == (kind in ("peace", "sparkle")) and bool(over) == (kind not in ("peace", "sparkle"))
+
+
+def test_sleep_and_music_trails_keep_apart():
+    zeds = [(a, b) for a, b, _ in em.ZEDS]
+    notes = [(a, b) for a, b, _, _ in em.NOTES]
+    assert min(math.dist(z, n) for z in zeds for n in notes) > .6   # in head radii, glyph centres
+    assert max(b for _, b in notes) > max(b for _, b in zeds)       # the notes leave below the Zs
+
+
+def test_sleep_and_music_trail_off_the_side_the_head_faces():
+    for kind in ("sleep", "music"):
+        right, left = (em.emanations(em.emit_checked(kind), 24, 24, y)[1] for y in (90, -90))
+        at = lambda svg: [float(x) for x in re.findall(r'translate\((-?[\d.]+)', svg) or re.findall(r'd="M(-?[\d.]+)', svg)]
+        xr, xl = at(right), at(left)   # each note's place, or each Z's start
+        assert min(xr) > 0 > max(xl)

@@ -200,8 +200,12 @@ A key given as `null` keeps its default. The motion is an SVG animation, with no
 | `gloom` | a raincloud over the head, ragged rain falling from it: onto the hair over the head, to the eyes beside it. `marks: [gloom]` is something else, lines shading the upper face; the two combine | `#2E2A4A` |
 | `love` | five hearts of two sizes floating round the top of the head, drifting to the side it faces | `#E0457B` |
 | `peace` | a soft glowing ring behind the head and the tops of the shoulders, over a faint wash | `#F2C94C` |
+| `anger` | a boiling scribble over the head, a little to the side it faces, and a puff of steam at each temple. The `vein` mark stays a mark | `#D23A2E` |
+| `sparkle` | sparkles and small flowers scattered behind the head and the tops of the shoulders, a romance comic's backdrop, pale in the colour given | `#E879AE` |
+| `sleep` | three Zs rising and growing from the temple on the side the head faces | `#4A5FA8` |
+| `music` | notes rising from the side of the mouth along a dashed path. `tune: sweet` (default) draws round quavers on a smooth curve, `tune: sour` crooked notes on a jagged line | `#33335C` |
 
-A mapping takes `kind`, `colour` (a hex colour) and `size` (0.5 to 2, default 1: how big the glyphs are and, for `peace`, how far the glow reaches). `null` keeps a key's default. A list may name each kind once.
+A mapping takes `kind`, `colour` (a hex colour), `size` (0.5 to 2, default 1: how big the glyphs are and, for `peace`, how far the glow reaches) and, for `music` only, `tune`. `null` keeps a key's default. A list may name each kind once; `sleep` and `music` share the side the head faces, the Zs above the notes.
 
 ### How a cast member speaks
 
