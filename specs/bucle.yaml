@@ -16,6 +16,30 @@ page:
     - {h: 340, panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]}
     - {h: 340, panels: [{w: 0.3333}, {w: 0.3333}, {w: 0.3333}]}
 
+# on a phone, one panel to a row: the nine copies read as a scroll down
+mobile:
+  tiers:
+    - &row {h: 310, panels: [{w: 1}]}
+    - *row
+    - *row
+    - *row
+    - *row
+    - *row
+    - *row
+    - *row
+    - *row
+  # the opening balloons, 170 to 205 px wide on the desktop's 395 px panels, narrowed for a 360 px one
+  panels:
+    1: {balloons: [{at: [0.38, 0.17], width: 190}, {at: [0.7, 0.4]}]}
+    2: {balloons: [{at: [0.62, 0.15], width: 155}, {at: [0.3, 0.4]}]}
+    3: {balloons: [{at: [0.38, 0.15], width: 155}, {at: [0.68, 0.36]}]}
+    4: {balloons: [{at: [0.62, 0.13], width: 155}]}
+    5: {balloons: [{at: [0.62, 0.15], width: 155}]}
+    6: {balloons: [{at: [0.38, 0.13], width: 155}]}
+    7: {balloons: [{at: [0.62, 0.13], width: 155}]}
+    8: {balloons: [{at: [0.38, 0.13], width: 155}]}
+    9: {balloons: [{at: [0.62, 0.15], width: 155}, {at: [0.3, 0.4]}]}
+
 cast:
   lucia: {from: lucia, x: 250, y: 330, yaw: 50, hyaw: 45, seed: 1, armA: [55, 45], armB: [-8, 0], legA: [6, 0],
           legB: [-6, 0]}

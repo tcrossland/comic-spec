@@ -4952,6 +4952,211 @@ def test_extents_cover_every_kind_a_cast_member_can_be():
     assert set(EXTENTS) == set(KINDS)
 
 
+# --- the mobile layout ---
+
+from comicspec.spec import _mobile, _prefixed, render  # noqa: E402
+
+MOBILE_SPEC = """page: {width: 800, gutter_x: 20, gutter_y: 20, tiers: [{h: 300, panels: [{w: 0.5}, {w: 0.5}]}]}
+cast:
+  ana: {x: 250, y: 330, yaw: 30}
+  bea: {x: 400, y: 330, yaw: -30}
+panels:
+  - camera: [310, 250, 1]
+    background: {type: plain, color: "#EEE"}
+    figures: [{who: ana}, {who: bea}]
+    balloons: [{text: "Hola.", at: [0.3, 0.12], width: 100, speaker: ana},
+               {text: "Hi.", at: [0.7, 0.12], width: 80, speaker: bea}]
+    captions: [{text: "Arriba.", at: top-right, width: 120}]
+  - camera: {frame: [ana, bea]}
+    background: {type: plain, color: "#EEE"}
+    under: [{type: chair, x: 300}]
+    figures: [{who: ana}, {who: bea}]
+    inset: {at: top-right, w: 0.3, h: 0.3, camera: [250, 200, 2]}
+    layers: {wash: {z: 15, items: [{type: chair, x: 200}], clip: [[0, 0], [300, 0], [300, 300]]}}
+mobile:
+  tiers: [{h: 250, panels: [{w: 1}]}, {h: 250, panels: [{w: 1}]}]
+"""
+
+
+def _mobile_spec(**changes):
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"].update(changes)
+    return spec
+
+
+def test_the_mobile_layout_lays_the_panels_out_on_its_own_tiers():
+    spec = _mobile_spec()
+    m = _mobile(spec)
+    assert m["page"]["width"] == 360 and m["page"]["gutter_x"] == 10 and m["page"]["gutter_y"] == 12
+    assert m["page"]["tiers"] == spec["mobile"]["tiers"]
+    _, w, h = render(spec, "mobile")
+    assert w == 360 and h == pytest.approx(512, abs=1)
+    _, dw, _ = render(spec)
+    assert dw == 800
+
+
+def test_a_list_camera_is_scaled_to_contain_what_the_desktop_panel_showed():
+    spec = _mobile_spec()
+    # desktop panel: (800 - 20) / 2 = 390 by 300; mobile: 360 by 250, so min(360/390, 250/300), the height's
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 250 / 300])
+    spec["panels"][0]["camera"] = [310, 250, 2]
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 2 * 250 / 300])
+    spec["mobile"]["tiers"] = [{"h": 400, "panels": [{"w": 1}]}] * 2   # a taller panel: now the width's
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 2 * 360 / 390])
+
+
+def test_a_frame_camera_is_left_to_refit_the_mobile_panel():
+    spec = _mobile_spec()
+    assert _mobile(spec)["panels"][1]["camera"] == {"frame": ["ana", "bea"]}
+
+
+def test_an_insets_list_camera_is_contained_too():
+    spec = _mobile_spec()
+    # the inset is 0.3 of its panel both ways, so it scales as the panel does
+    assert _mobile(spec)["panels"][1]["inset"]["camera"] == pytest.approx([250, 200, 2 * 250 / 300])
+
+
+def test_mobile_panels_override_a_panels_camera_and_its_lettering_by_place():
+    spec = _mobile_spec(panels={1: {"camera": [300, 240, 0.8],
+                                    "balloons": [None, {"at": [0.6, 0.2], "width": 70, "size": 13}],
+                                    "captions": [{"at": "bottom-left", "width": 0.5}]}})
+    ps = _mobile(spec)["panels"][0]
+    assert ps["camera"] == [300, 240, 0.8]
+    assert ps["balloons"][0] == spec["panels"][0]["balloons"][0]
+    assert ps["balloons"][1] == {**spec["panels"][0]["balloons"][1], "at": [0.6, 0.2], "width": 70, "size": 13}
+    assert ps["captions"][0]["at"] == "bottom-left" and ps["captions"][0]["text"] == "Arriba."
+    assert spec["panels"][0]["camera"] == [310, 250, 1]   # the desktop panel is untouched
+    assert "13" in render(spec, "mobile")[0]
+
+
+def test_a_shorter_override_list_keeps_the_rest_and_null_keeps_one():
+    spec = _mobile_spec(panels={1: {"balloons": [{"at": None, "width": 90}]}})
+    b = _mobile(spec)["panels"][0]["balloons"]
+    assert b[0] == {**spec["panels"][0]["balloons"][0], "width": 90} and b[1] == spec["panels"][0]["balloons"][1]
+
+
+@pytest.mark.parametrize("mobile, message", [
+    ({"tiers": [{"h": 250, "panels": [{"w": 1}]}]}, r"^mobile: its tiers lay out 1 panels but the spec has 2$"),
+    ({"tiers": [], "colour": 1}, r"^mobile has no colour"),
+    ({"tiers": None}, r"^mobile: tiers can't be null"),
+    ("phone", r"^mobile must be a mapping with tiers, not 'phone'$"),
+    ({"panels": {3: {}}}, r"^mobile: panels: 3 isn't a panel; number them from 1 to 2$"),
+    ({"panels": {True: {}}}, r"^mobile: panels: True isn't a panel"),
+    ({"panels": {"1": {}}}, r"^mobile: panels: '1' isn't a panel"),
+    ({"panels": [1]}, r"^mobile: panels must be a mapping from panel number"),
+    ({"panels": {1: {"figures": []}}}, r"^mobile: panel 1 has no figures"),
+    ({"panels": {1: "close"}}, r"^mobile: panel 1 must be a mapping of camera, balloons, captions"),
+    ({"panels": {1: {"balloons": [{}, {}, {}]}}}, r"^mobile: panel 1, balloons lists 3 but the panel has 2 balloons$"),
+    ({"panels": {1: {"balloons": {"at": [0, 0]}}}}, r"^mobile: panel 1, balloons must be a list"),
+    ({"panels": {1: {"balloons": [{"text": "Adiós."}]}}}, r'^mobile: panel 1, balloon 1 "Hola." has no text: use at, width, size$'),
+    ({"panels": {1: {"balloons": ["x"]}}}, r'^mobile: panel 1, balloon 1 "Hola." must be a mapping of at'),
+    ({"panels": {2: {"captions": [{}]}}}, r"^mobile: panel 2, captions lists 1 but the panel has 0 captions$"),
+])
+def test_a_wrong_mobile_block_is_refused(mobile, message):
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"] = {"tiers": spec["mobile"]["tiers"], **mobile} if isinstance(mobile, dict) else mobile
+    with pytest.raises(ValueError, match=message):
+        render(spec, "mobile")
+
+
+@pytest.mark.parametrize("key", ["width", "gutter_x", "gutter_y"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "360", -1])
+def test_the_mobile_pages_numbers_are_checked(key, value):
+    if key != "width" and value == float("inf"):
+        value = -float("inf")
+    with pytest.raises(ValueError, match=rf"^mobile: {key} must be a number"):
+        render(_mobile_spec(**{key: value}), "mobile")
+    with pytest.raises(ValueError, match=rf"^mobile: {key} can't be null"):
+        render(_mobile_spec(**{key: None}), "mobile")
+
+
+def test_a_mobile_block_needs_tiers():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"] = {"width": 360}
+    with pytest.raises(ValueError, match=r"^mobile: needs tiers, its own page layout of the spec's panels$"):
+        render(spec, "mobile")
+
+
+def test_a_gutter_may_be_zero_but_the_width_may_not():
+    render(_mobile_spec(gutter_x=0, gutter_y=0), "mobile")
+    with pytest.raises(ValueError, match=r"^mobile: width must be a number above 0, not 0$"):
+        render(_mobile_spec(width=0), "mobile")
+
+
+def test_a_spec_without_a_mobile_block_has_no_mobile_layout():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    del spec["mobile"]
+    with pytest.raises(ValueError, match=r"^the spec has no mobile: block, so it has no mobile layout$"):
+        render(spec, "mobile")
+    spec["mobile"] = None   # null is no mobile block
+    with pytest.raises(ValueError, match=r"no mobile: block"):
+        render(spec, "mobile")
+    assert "svg.mobile" not in to_html(spec)
+    with pytest.raises(ValueError, match=r"^the layout is desktop or mobile, not 'phone'$"):
+        render(spec, "phone")
+
+
+def test_the_mobile_copy_prefixes_its_ids_and_references():
+    inner, _, _ = render(_mobile_spec(), "mobile")
+    ids = re.findall(r'\sid="([^"]+)"', inner)
+    assert ids and all(i.startswith("m-") for i in ids)
+    refs = re.findall(r'url\(#([^)]+)\)', inner)
+    assert refs and all(r.startswith("m-") for r in refs) and set(refs) <= set(ids)
+
+
+def test_prefixing_touches_tags_only_and_ids_the_svg_defines():
+    svg = '<clipPath id="cp0"></clipPath><g clip-path="url(#cp0)" fill="url(#elsewhere)"><text>url(#cp0)</text></g>'
+    assert _prefixed(svg, "m-") == ('<clipPath id="m-cp0"></clipPath><g clip-path="url(#m-cp0)" '
+                                    'fill="url(#elsewhere)"><text>url(#cp0)</text></g>')
+
+
+def test_the_html_holds_both_layouts_with_no_id_twice():
+    page = to_html(_mobile_spec())
+    root = ET.fromstring(page.split("<main>", 1)[1].split("</main>", 1)[0].join(["<main>", "</main>"]))
+    svgs = root.findall("{http://www.w3.org/2000/svg}svg") or root.findall("svg")
+    assert [s.get("class") for s in svgs] == ["desktop", "mobile"]
+    assert len({s.get("aria-label") for s in svgs}) == 1
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    assert len(ids) == len(set(ids))
+    assert "@media (max-width: 720px)" in page and "max-width: 360px" in page
+
+
+def test_the_html_of_a_spec_without_mobile_has_one_strip_and_no_switch():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    del spec["mobile"]
+    page = to_html(spec)
+    assert page.count("<svg") == 1 and "@media" not in page and 'class="desktop"' not in page
+
+
+def test_the_lint_checks_both_layouts_and_says_which():
+    spec = _mobile_spec(panels={1: {"balloons": [{"at": [0.02, 0.02]}]}})
+    found = spec_lint(spec)
+    assert not any("border" in m for m in found if not m.startswith("mobile: "))
+    assert any(m.startswith('mobile: panel 1, "Hola.": balloon') for m in found)
+
+
+def test_the_cli_renders_a_mobile_svg_and_names_it_in_a_folder(tmp_path):
+    spec = tmp_path / "m.yaml"
+    spec.write_text(MOBILE_SPEC)
+    assert cli_main(["render", str(spec), "--layout", "mobile", "-o", str(tmp_path / "one.svg")]) == 0
+    assert 'viewBox="0 0 360 ' in (tmp_path / "one.svg").read_text()
+    assert cli_main(["render", str(spec), "--layout", "mobile", "--format", "svg", "-o", str(tmp_path / "out")]) == 0
+    assert (tmp_path / "out" / "m.mobile.svg").is_file()
+    assert cli_main(["render", str(spec), "-o", str(tmp_path / "d.svg")]) == 0
+    assert 'viewBox="0 0 800 ' in (tmp_path / "d.svg").read_text()
+
+
+def test_the_cli_refuses_a_mobile_html_and_a_spec_without_mobile(tmp_path, capsys):
+    spec = tmp_path / "m.yaml"
+    spec.write_text(MOBILE_SPEC)
+    assert cli_main(["render", str(spec), "--layout", "mobile", "-o", str(tmp_path / "x.html")]) == 2
+    assert "--layout is for SVG and PNG" in capsys.readouterr().err
+    plain = tmp_path / "p.yaml"
+    plain.write_text(MOBILE_SPEC.split("mobile:")[0])
+    with pytest.raises(ValueError, match="no mobile: block"):
+        cli_main(["render", str(plain), "--layout", "mobile", "-o", str(tmp_path / "p.svg")])
+
+
 @pytest.mark.parametrize("background", ["cafe", "office"])
 def test_a_backgrounds_ink_lines_keep_their_width_when_the_camera_zooms(background):
     near, far = _zoomed(None, background=background)
@@ -7653,7 +7858,8 @@ def _null_places():
     spec it sits in, if not KEYED_SPEC), and whether the schema must agree with the render both ways or need only
     take what it draws (a panel figure is typed for every kind at once)."""
     from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
-                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS)
+                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS,
+                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS)
     from comicspec.figure import PERSON_KEYS
     from comicspec.cephalopod import CEPH_KEYS
     from comicspec.ai import AI_KEYS
@@ -7664,6 +7870,10 @@ def _null_places():
     def framing(s):
         s["panels"][0]["camera"] = {"frame": s["panels"][0]["figures"][0]["who"]}
         return s["panels"][0]["camera"]
+    mobile = lambda s: s.setdefault("mobile", {"tiers": [{"h": 250, "panels": [{"w": 1}]}]})
+    mobile_panel = lambda s: mobile(s).setdefault("panels", {1: {}})[1]
+    mobile_balloon = lambda s: mobile_panel(s).setdefault("balloons", [{"width": 90}])[0]
+    mobile_caption = lambda s: mobile_panel(s).setdefault("captions", [{"width": 90}])[0]
     places = [
         ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
         ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
@@ -7675,6 +7885,10 @@ def _null_places():
         ("layer", lambda s: layer(s)["l"], LAYER_KEYS, None, True),
         ("screen", lambda s: s["panels"][0]["screen"], set(SCREEN_KEYS) - {"device", "who"}, screen, True),
         ("camera", framing, {"margin", "headroom", "zoom", "shot"}, None, True),
+        ("mobile", mobile, set(MOBILE_KEYS), None, True),
+        ("mobile panel", mobile_panel, MOBILE_PANEL_KEYS, None, True),
+        ("mobile balloon", mobile_balloon, MOBILE_BALLOON_KEYS, None, True),
+        ("mobile caption", mobile_caption, MOBILE_CAPTION_KEYS, None, True),
         ("person", lambda s: s["cast"]["ana"], PERSON_KEYS | extra, None, True),
         ("cephalopod", lambda s: s["cast"]["olga"], (CEPH_KEYS | extra) - {"screen", "pose", "legs", "kind"}, None, True),
         ("ai", lambda s: s["cast"]["claudia"], (AI_KEYS | extra) - {"moods", "pose", "legs", "kind"}, None, True),
@@ -7695,9 +7909,14 @@ def _rendered(where, key, base, value):
     else:
         d[key] = value
     try:
-        return spec, to_svg(spec)
+        return spec, _both(spec)
     except Exception:          # refused, or a crash: either way null isn't drawn
         return spec, None
+
+
+def _both(spec):
+    """The spec's SVG, and its mobile layout's after it where it has one."""
+    return to_svg(spec) + (to_svg(spec, "mobile") if spec.get("mobile") is not None else "")
 
 
 def _null_draws(where, key, base):
@@ -7755,7 +7974,7 @@ def test_no_null_draws_none_or_crashes_with_anything_but_a_value_error(where, ke
     spec = yaml.safe_load(base or KEYED_SPEC)
     where(spec)[key] = None
     try:
-        svg = to_svg(spec)
+        svg = _both(spec)
     except ValueError:
         return
     assert len(re.findall(r"\bNone\b", svg)) == len(re.findall(r"\bNone\b", unset or ""))

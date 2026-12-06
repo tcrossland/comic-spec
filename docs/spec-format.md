@@ -10,6 +10,7 @@ alt: One-sentence description of the strip (used as the SVG's aria-label)
 page: {...}
 cast: {...}
 panels: [...]
+mobile: {...}            # optional: the same panels laid out for a phone (see mobile)
 ```
 
 A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
@@ -523,6 +524,55 @@ An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's b
 The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at` or `italic`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
 
 A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these eight, an unknown device, a `meter` or `battery` that isn't a number from 0 to 100, both a `meter` and a `battery`, a `banner` of `true` or `false`, a `scroll` other than `true`, `false` or `null` (the same as `false`), a `who` that isn't in the cast or is a cephalopod, a `state` with a person, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
+
+## mobile
+
+A page 1216 px wide shrinks to about a third on a phone, and its lettering to 4 or 5 px. `mobile:` lays the same
+panels out again for a phone, usually one to a row, and the HTML page shows that copy on a narrow screen:
+
+```yaml
+mobile:
+  width: 360             # default 360: drawn at about its own size on a 375 px phone
+  gutter_x: 10           # default 10
+  gutter_y: 12           # default 12
+  tiers:                 # as the page's tiers; they must lay out as many panels as panels: lists
+    - &row {h: 250, panels: [{w: 1}]}
+    - *row
+    - *row
+    - *row
+  panels:                # optional overrides, by panel number from 1
+    3:
+      camera: [300, 240, 0.8]
+      balloons: [null, {at: [0.7, 0.16], width: 110}]   # by place: null keeps balloon 1 as it is
+      captions: [{at: bottom-left, width: 0.6}]
+```
+
+Everything else comes from the spec: the cast, each panel's scene and lettering, the page's colours, font and
+style. A panel's `camera` changes to fit the new panel's shape:
+
+- A list camera `[x, y, zoom]` keeps its centre and scales its zoom so that everything the desktop panel showed
+  still shows ("contain"); the mobile panel may show more on one side. An inset's list camera scales the same way.
+- A `frame` camera (see Camera framing) works itself out again for the mobile panel.
+- `mobile.panels.<n>.camera` replaces either, in any form a panel's camera takes.
+
+Balloons and captions keep their `at`, `width` and `size`, so on a narrow panel they take more of its width. Each
+panel's `balloons` and `captions` lists override them in order, one entry per balloon or caption: a balloon
+takes `at`, `width` and `size`; a caption takes `at`, `width`, `height`, `size` and `fit`. `null` in a list, or on
+a key, keeps the desktop value; a list may stop short, keeping the rest. A list longer than the panel's
+balloons or captions is an error, as is any other key.
+
+`comicspec render` lints the mobile layout as well as the desktop one, its warnings starting `mobile:`. Render
+the mobile layout alone with `--layout mobile`, to SVG or PNG:
+
+```bash
+.venv/bin/comicspec render specs/bucle.yaml --layout mobile -o out/bucle.mobile.svg
+```
+
+The HTML page holds both copies, and shows the mobile one on a screen narrower than twice `mobile.width` (720 px
+by default), with the page's margins cut to 8 px so that it draws at about its own size. The mobile copy's ids
+start `m-`, so the two copies share the page without their clip paths and filters colliding. `--layout mobile`
+on a spec without `mobile:`, or with HTML, is an error. `width` must be a number above 0, and the gutters
+numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobile layout.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 

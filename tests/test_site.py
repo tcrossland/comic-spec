@@ -126,7 +126,8 @@ def test_the_first_panels_box_comes_from_its_clip_path():
     assert site.first_panel('<svg width="10" height="10"><rect/></svg>') is None
 
 
-@pytest.mark.parametrize("svg", sorted((ROOT / "examples").glob("*.svg")) + sorted((ROOT / "examples" / "cast").glob("*.svg")),
+@pytest.mark.parametrize("svg", [p for p in sorted((ROOT / "examples").glob("*.svg"))   # a mobile copy has no thumbnail
+                                 if not p.stem.endswith(".mobile")] + sorted((ROOT / "examples" / "cast").glob("*.svg")),
                          ids=lambda p: p.stem)
 def test_every_example_has_a_first_panel_to_thumbnail(svg):
     x, y, w, h = site.first_panel(svg.read_text())   # None would fall back to the whole page, illegible at 400 px
@@ -190,7 +191,7 @@ def test_a_characters_index_entry_takes_the_cards_name_and_the_sheets_alt(cast, 
 @pytest.mark.parametrize("sources, rendered", [("specs", "examples"), ("cast", "examples/cast")])
 def test_every_rendered_example_gets_a_page(sources, rendered):
     names = [n for n, *_ in site.collect(ROOT / sources, ROOT / rendered)]
-    assert names == sorted(p.stem for p in (ROOT / rendered).glob("*.svg"))
+    assert names == sorted(p.stem for p in (ROOT / rendered).glob("*.svg") if not p.stem.endswith(".mobile"))
 
 
 @pytest.mark.parametrize("cast, says", [
@@ -222,3 +223,35 @@ def test_todays_titles_and_names_need_no_entity_so_the_search_shows_them_cleanly
 def test_a_title_or_name_that_would_end_the_pages_title_element_is_refused(bad):
     with pytest.raises(ValueError, match="</title"):
         site.heading_text(bad)
+
+
+def test_a_strip_with_a_mobile_layout_shows_both_copies_switched_by_class():
+    page = site.strip_page("bucle", {"title": "Bucle", "alt": "Nine panels."}, ("1216", "1052"), ("360", "2886"))
+    desktop, mobile = re.findall(r"<object[^>]*>", page)
+    assert 'class="strip-desktop"' in desktop and 'data="bucle.svg"' in desktop
+    assert 'class="strip-mobile"' in mobile and 'data="bucle.mobile.svg"' in mobile
+    assert "aspect-ratio: 360 / 2886; max-width: 360px" in mobile
+    assert '<img src="bucle.mobile.png" alt="Nine panels.">' in page
+    assert "[Mobile SVG](bucle.mobile.svg)" in page
+
+
+def test_a_strip_without_a_mobile_layout_has_one_unclassed_copy():
+    page = site.strip_page("x", {"title": "X", "alt": "X."}, ("1", "1"))
+    assert page.count("<object") == 1 and "class=" not in page and "Mobile" not in page
+
+
+def test_the_site_stylesheet_switches_the_copies():
+    css = (ROOT / "docs" / "stylesheets" / "comicspec.css").read_text()
+    assert ".strip-mobile { display: none;" in css and "@media (max-width: 720px)" in css and "-8px" in css
+    assert 'extra_css = ["stylesheets/comicspec.css"]' in (ROOT / "zensical.toml").read_text()
+
+
+@needs_rsvg
+def test_a_section_copies_a_strips_mobile_layout_beside_it(tmp_path):
+    import yaml
+    item = ("bucle", yaml.safe_load((ROOT / "specs" / "bucle.yaml").read_text()),
+            ROOT / "examples" / "bucle.svg", ROOT / "examples" / "bucle.png")
+    site.write_section(tmp_path / "gallery", [item], site.strip_page, "Gallery", "Every strip.", site.strip_label)
+    here = tmp_path / "gallery" / "bucle"
+    assert (here / "bucle.mobile.svg").is_file() and (here / "bucle.mobile.png").is_file()
+    assert 'data="bucle.mobile.svg"' in (here / "index.md").read_text()
