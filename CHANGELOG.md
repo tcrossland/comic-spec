@@ -4,6 +4,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- A grey day at the beach: `beach` takes `overcast`, a `headland` with a lighthouse, `surf` and `wet` sand.
+- `wave` (lapping, rearing or breaking), `surfboard` and `surfers` props.
+- `greatwave` background: Hokusai's *Great Wave* redrawn by hand in flat colour, or the museum's public-domain scan of it (`source: scan`), with a title cartouche.
+- A strip may quote a public-domain artwork as a scan embedded in the page; the output still fetches nothing.
+
 ## [0.12.0] - 2026-12-06
 
 ### Added
