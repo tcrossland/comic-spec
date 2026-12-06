@@ -11,8 +11,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- A key nothing reads is an error naming where it is and the nearest known key, such as `did you mean eyes?`.
-- `null` on a true-or-false key gives its default, so `blush: null` draws a blush; it used to read as false.
+- A key nothing reads is an error, where it used to be ignored; it names where the key is and the nearest known one.
+- `null` on a true-or-false key sets the renderer's default, so `blush: null` draws a blush; it used to read as false.
 
 ## [0.10.0] - 2026-12-06
 

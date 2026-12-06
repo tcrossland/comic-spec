@@ -7317,3 +7317,34 @@ def test_comicspec_schema_writes_both_files(tmp_path):
     assert cli_main(["schema", "-o", str(tmp_path)]) == 0
     assert json.loads((tmp_path / "spec.schema.json").read_text()) == SPEC_SCHEMA
     assert json.loads((tmp_path / "cast.schema.json").read_text()) == CAST_SCHEMA
+
+
+def _null_sweep():
+    """Each key a spec part or cast member takes, set to null where it sits in KEYED_SPEC."""
+    from comicspec.spec import PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS
+    from comicspec.ai import AI_DEF
+    places = [(lambda s: s["page"], PAGE_KEYS), (lambda s: s["panels"][0], PANEL_KEYS),
+              (lambda s: s["panels"][0]["balloons"][0], BALLOON_KEYS),
+              (lambda s: s["panels"][0]["captions"][0], CAPTION_KEYS),
+              (lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS),
+              (lambda s: s["cast"]["ana"], DEF), (lambda s: s["cast"]["olga"], CEPH_DEF),
+              (lambda s: s["cast"]["claudia"], AI_DEF)]
+    return [(where, k) for where, keys in places for k in keys]
+
+
+
+@pytest.mark.parametrize("where, key", _null_sweep(), ids=lambda v: v if isinstance(v, str) else "")
+def test_the_schema_takes_null_wherever_the_render_does(where, key):
+    def change(s):
+        where(s)[key] = None
+    try:
+        to_svg(_keyed(change))
+    except Exception:
+        return   # the render refuses it too, so the schema may
+    assert _schema_errors(change) == []
+
+
+def test_null_resets_a_true_or_false_key_over_a_moods_value_too():
+    worried = _pose({}, {"mood": "worried"})
+    assert worried["sweat"] is True
+    assert _pose({}, {"mood": "worried", "sweat": None})["sweat"] is False   # the renderer's default

@@ -4,42 +4,73 @@
  "type": "object",
  "properties": {
   "title": {
-   "type": "string"
+   "type": [
+    "string",
+    "null"
+   ]
   },
   "subtitle": {
-   "type": "string"
+   "type": [
+    "string",
+    "null"
+   ]
   },
   "lang": {
-   "type": "string"
+   "type": [
+    "string",
+    "null"
+   ]
   },
   "alt": {
-   "type": "string"
+   "type": [
+    "string",
+    "null"
+   ]
   },
   "page": {
    "type": "object",
    "properties": {
     "width": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "gutter_x": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "gutter_y": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "background": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "border": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "border_width": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "font": {
      "enum": [
       "kalam",
-      "comic"
+      "comic",
+      null
      ]
     },
     "style": {
@@ -47,7 +78,8 @@
       "colour",
       "grey",
       "manga-bw",
-      "noir"
+      "noir",
+      null
      ]
     },
     "tiers": {
@@ -59,7 +91,10 @@
         "type": "number"
        },
        "dy": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "panels": {
         "type": "array",
@@ -67,10 +102,16 @@
          "type": "object",
          "properties": {
           "w": {
-           "type": "number"
+           "type": [
+            "number",
+            "null"
+           ]
           },
           "slant": {
-           "type": "number"
+           "type": [
+            "number",
+            "null"
+           ]
           },
           "border": {
            "type": [
@@ -91,7 +132,10 @@
      }
     },
     "layers": {
-     "type": "object",
+     "type": [
+      "object",
+      "null"
+     ],
      "additionalProperties": {
       "$ref": "#/$defs/layer"
      }
@@ -103,14 +147,18 @@
    ]
   },
   "cast": {
-   "type": "object",
+   "type": [
+    "object",
+    "null"
+   ],
    "additionalProperties": {
     "type": "object",
     "properties": {
      "kind": {
       "enum": [
        "ai",
-       "cephalopod"
+       "cephalopod",
+       null
       ]
      }
     },
@@ -130,7 +178,10 @@
        "type": "object",
        "properties": {
         "balloon": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "properties": {
           "kind": {
            "enum": [
@@ -138,11 +189,15 @@
             "small",
             "burst",
             "dashed",
-            "chat"
+            "chat",
+            null
            ]
           },
           "size": {
-           "type": "number"
+           "type": [
+            "number",
+            "null"
+           ]
           }
          },
          "additionalProperties": false
@@ -154,16 +209,28 @@
          ]
         },
         "card": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "properties": {
           "name": {
-           "type": "string"
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "blurb": {
-           "type": "string"
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "pose": {
-           "type": "object"
+           "type": [
+            "object",
+            "null"
+           ]
           },
           "background": {},
           "under": {},
@@ -172,7 +239,10 @@
          "additionalProperties": false
         },
         "corner": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "device": {
          "enum": [
@@ -180,7 +250,8 @@
           "tablet",
           "laptop",
           "monitor",
-          "ether"
+          "ether",
+          null
          ]
         },
         "emit": {
@@ -377,16 +448,21 @@
           "round",
           "narrow",
           "glint",
-          "closed"
+          "closed",
+          null
          ]
         },
         "id": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "kind": {
          "enum": [
           "ai",
-          "cephalopod"
+          "cephalopod",
+          null
          ]
         },
         "lashes": {
@@ -396,13 +472,22 @@
          ]
         },
         "lc": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "mark": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "mood": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "mouth": {
          "anyOf": [
@@ -418,7 +503,10 @@
          ]
         },
         "s": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "speaks": {
          "anyOf": [
@@ -430,6 +518,9 @@
            "items": {
             "type": "string"
            }
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -438,7 +529,8 @@
           "idle",
           "thinking",
           "answering",
-          "confident"
+          "confident",
+          null
          ]
         },
         "style": {
@@ -446,20 +538,33 @@
           "colour",
           "grey",
           "manga-bw",
-          "noir"
+          "noir",
+          null
          ]
         },
         "who": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "x": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "y": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "from": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         }
        },
        "additionalProperties": false
@@ -490,7 +595,10 @@
          ]
         },
         "balloon": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "properties": {
           "kind": {
            "enum": [
@@ -498,11 +606,15 @@
             "small",
             "burst",
             "dashed",
-            "chat"
+            "chat",
+            null
            ]
           },
           "size": {
-           "type": "number"
+           "type": [
+            "number",
+            "null"
+           ]
           }
          },
          "additionalProperties": false
@@ -548,20 +660,35 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
         "card": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "properties": {
           "name": {
-           "type": "string"
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "blurb": {
-           "type": "string"
+           "type": [
+            "string",
+            "null"
+           ]
           },
           "pose": {
-           "type": "object"
+           "type": [
+            "object",
+            "null"
+           ]
           },
           "background": {},
           "under": {},
@@ -808,6 +935,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -1072,24 +1202,35 @@
          ]
         },
         "id": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "iris": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "kind": {
          "enum": [
           "ai",
-          "cephalopod"
+          "cephalopod",
+          null
          ]
         },
         "lc": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "line": {
          "enum": [
           "clean",
-          "wobbly"
+          "wobbly",
+          null
          ]
         },
         "marks": {
@@ -1125,10 +1266,16 @@
          ]
         },
         "mood": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "moods": {
-         "type": "object",
+         "type": [
+          "object",
+          "null"
+         ],
          "additionalProperties": {
           "type": "object",
           "properties": {
@@ -1182,6 +1329,9 @@
               ],
               "minItems": 2,
               "maxItems": 2
+             },
+             {
+              "type": "null"
              }
             ]
            },
@@ -1220,6 +1370,9 @@
               ],
               "minItems": 2,
               "maxItems": 2
+             },
+             {
+              "type": "null"
              }
             ]
            },
@@ -1236,7 +1389,8 @@
              "pout",
              "grawlix",
              "leer",
-             "smirk"
+             "smirk",
+             null
             ]
            },
            "gaze": {
@@ -1299,13 +1453,22 @@
             ]
            },
            "tilt": {
-            "type": "number"
+            "type": [
+             "number",
+             "null"
+            ]
            },
            "pitch": {
-            "type": "number"
+            "type": [
+             "number",
+             "null"
+            ]
            },
            "lean": {
-            "type": "number"
+            "type": [
+             "number",
+             "null"
+            ]
            },
            "hyaw": {
             "anyOf": [
@@ -1663,7 +1826,8 @@
           "pout",
           "grawlix",
           "leer",
-          "smirk"
+          "smirk",
+          null
          ]
         },
         "pattern": {
@@ -1692,13 +1856,22 @@
          ]
         },
         "pattern_opacity": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "s": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "seed": {
-         "type": "integer"
+         "type": [
+          "integer",
+          "null"
+         ]
         },
         "shadow": {
          "type": [
@@ -1726,6 +1899,9 @@
            "items": {
             "type": "string"
            }
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -1733,7 +1909,8 @@
          "enum": [
           "octopus",
           "squid",
-          "cuttlefish"
+          "cuttlefish",
+          null
          ]
         },
         "style": {
@@ -1741,7 +1918,8 @@
           "colour",
           "grey",
           "manga-bw",
-          "noir"
+          "noir",
+          null
          ]
         },
         "sweat": {
@@ -1885,22 +2063,40 @@
          ]
         },
         "tilt": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "who": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "x": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "y": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "yaw": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "from": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "pattern_colors": {
          "anyOf": [
@@ -1947,7 +2143,10 @@
         "type": "object",
         "properties": {
          "armA": {
-          "type": "array",
+          "type": [
+           "array",
+           "null"
+          ],
           "prefixItems": [
            {
             "type": "number"
@@ -1960,7 +2159,10 @@
           "maxItems": 2
          },
          "armB": {
-          "type": "array",
+          "type": [
+           "array",
+           "null"
+          ],
           "prefixItems": [
            {
             "type": "number"
@@ -1983,7 +2185,10 @@
           ]
          },
          "balloon": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "properties": {
            "kind": {
             "enum": [
@@ -1991,11 +2196,15 @@
              "small",
              "burst",
              "dashed",
-             "chat"
+             "chat",
+             null
             ]
            },
            "size": {
-            "type": "number"
+            "type": [
+             "number",
+             "null"
+            ]
            }
           },
           "additionalProperties": false
@@ -2013,7 +2222,10 @@
           ]
          },
          "bottom": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "bow": {
           "type": [
@@ -2056,23 +2268,41 @@
             ],
             "minItems": 2,
             "maxItems": 2
+           },
+           {
+            "type": "null"
            }
           ]
          },
          "bust": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "card": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "properties": {
            "name": {
-            "type": "string"
+            "type": [
+             "string",
+             "null"
+            ]
            },
            "blurb": {
-            "type": "string"
+            "type": [
+             "string",
+             "null"
+            ]
            },
            "pose": {
-            "type": "object"
+            "type": [
+             "object",
+             "null"
+            ]
            },
            "background": {},
            "under": {},
@@ -2081,7 +2311,10 @@
           "additionalProperties": false
          },
          "corner": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "cutout": {
           "anyOf": [
@@ -2097,7 +2330,10 @@
           ]
          },
          "degrade": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "device": {
           "enum": [
@@ -2105,7 +2341,8 @@
            "tablet",
            "laptop",
            "monitor",
-           "ether"
+           "ether",
+           null
           ]
          },
          "emit": {
@@ -2359,6 +2596,9 @@
              "glint",
              "closed"
             ]
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -2409,14 +2649,18 @@
           ]
          },
          "hair": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "hairstyle": {
           "enum": [
            "short",
            "long",
            "pony",
-           "spiky"
+           "spiky",
+           null
           ]
          },
          "handA": {
@@ -2474,7 +2718,10 @@
           ]
          },
          "hips": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "hivis": {
           "type": [
@@ -2713,15 +2960,22 @@
           ]
          },
          "id": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "iris": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "kind": {
           "enum": [
            "ai",
-           "cephalopod"
+           "cephalopod",
+           null
           ]
          },
          "lashes": {
@@ -2731,10 +2985,16 @@
           ]
          },
          "lc": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "lean": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "legA": {
           "anyOf": [
@@ -2796,6 +3056,9 @@
              }
             },
             "additionalProperties": false
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -2859,6 +3122,9 @@
              }
             },
             "additionalProperties": false
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -2868,17 +3134,22 @@
            "floor",
            "crouch",
            "cross-legged",
-           "lotus"
+           "lotus",
+           null
           ]
          },
          "line": {
           "enum": [
            "clean",
-           "wobbly"
+           "wobbly",
+           null
           ]
          },
          "mark": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "marks": {
           "anyOf": [
@@ -2913,10 +3184,16 @@
           ]
          },
          "mood": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "moods": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "additionalProperties": {
            "type": "object",
            "properties": {
@@ -2970,6 +3247,9 @@
                ],
                "minItems": 2,
                "maxItems": 2
+              },
+              {
+               "type": "null"
               }
              ]
             },
@@ -3008,6 +3288,9 @@
                ],
                "minItems": 2,
                "maxItems": 2
+              },
+              {
+               "type": "null"
               }
              ]
             },
@@ -3024,7 +3307,8 @@
               "pout",
               "grawlix",
               "leer",
-              "smirk"
+              "smirk",
+              null
              ]
             },
             "gaze": {
@@ -3087,13 +3371,22 @@
              ]
             },
             "tilt": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "pitch": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "lean": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "hyaw": {
              "anyOf": [
@@ -3497,10 +3790,16 @@
           ]
          },
          "pattern_opacity": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "pitch": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "pocket": {
           "anyOf": [
@@ -3523,20 +3822,33 @@
            "shrug",
            "arms-crossed",
            "facepalm",
-           "hands-on-hips"
+           "hands-on-hips",
+           null
           ]
          },
          "s": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "screen": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "seat": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "seed": {
-          "type": "integer"
+          "type": [
+           "integer",
+           "null"
+          ]
          },
          "shadow": {
           "type": [
@@ -3559,10 +3871,16 @@
           ]
          },
          "shoes": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "shoulders": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "skin": {
           "anyOf": [
@@ -3590,6 +3908,9 @@
             "items": {
              "type": "string"
             }
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -3597,7 +3918,8 @@
           "enum": [
            "octopus",
            "squid",
-           "cuttlefish"
+           "cuttlefish",
+           null
           ]
          },
          "state": {
@@ -3605,7 +3927,8 @@
            "idle",
            "thinking",
            "answering",
-           "confident"
+           "confident",
+           null
           ]
          },
          "style": {
@@ -3613,7 +3936,8 @@
            "colour",
            "grey",
            "manga-bw",
-           "noir"
+           "noir",
+           null
           ]
          },
          "sweat": {
@@ -3757,28 +4081,52 @@
           ]
          },
          "tilt": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "top": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "waist": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "who": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "x": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "y": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "yaw": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "from": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "pattern_colors": {
           "anyOf": [
@@ -3810,7 +4158,10 @@
         "type": "object",
         "properties": {
          "armA": {
-          "type": "array",
+          "type": [
+           "array",
+           "null"
+          ],
           "prefixItems": [
            {
             "type": "number"
@@ -3823,7 +4174,10 @@
           "maxItems": 2
          },
          "armB": {
-          "type": "array",
+          "type": [
+           "array",
+           "null"
+          ],
           "prefixItems": [
            {
             "type": "number"
@@ -3836,7 +4190,10 @@
           "maxItems": 2
          },
          "balloon": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "properties": {
            "kind": {
             "enum": [
@@ -3844,11 +4201,15 @@
              "small",
              "burst",
              "dashed",
-             "chat"
+             "chat",
+             null
             ]
            },
            "size": {
-            "type": "number"
+            "type": [
+             "number",
+             "null"
+            ]
            }
           },
           "additionalProperties": false
@@ -3866,7 +4227,10 @@
           ]
          },
          "bottom": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "brows": {
           "anyOf": [
@@ -3903,23 +4267,41 @@
             ],
             "minItems": 2,
             "maxItems": 2
+           },
+           {
+            "type": "null"
            }
           ]
          },
          "bust": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "card": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "properties": {
            "name": {
-            "type": "string"
+            "type": [
+             "string",
+             "null"
+            ]
            },
            "blurb": {
-            "type": "string"
+            "type": [
+             "string",
+             "null"
+            ]
            },
            "pose": {
-            "type": "object"
+            "type": [
+             "object",
+             "null"
+            ]
            },
            "background": {},
            "under": {},
@@ -3941,7 +4323,10 @@
           ]
          },
          "degrade": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "emit": {
           "anyOf": [
@@ -4182,6 +4567,9 @@
             ],
             "minItems": 2,
             "maxItems": 2
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -4232,14 +4620,18 @@
           ]
          },
          "hair": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "hairstyle": {
           "enum": [
            "short",
            "long",
            "pony",
-           "spiky"
+           "spiky",
+           null
           ]
          },
          "handA": {
@@ -4297,7 +4689,10 @@
           ]
          },
          "hips": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "hivis": {
           "type": [
@@ -4536,22 +4931,35 @@
           ]
          },
          "id": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "iris": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "kind": {
           "enum": [
            "ai",
-           "cephalopod"
+           "cephalopod",
+           null
           ]
          },
          "lc": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "lean": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "legA": {
           "anyOf": [
@@ -4613,6 +5021,9 @@
              }
             },
             "additionalProperties": false
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -4676,6 +5087,9 @@
              }
             },
             "additionalProperties": false
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -4685,13 +5099,15 @@
            "floor",
            "crouch",
            "cross-legged",
-           "lotus"
+           "lotus",
+           null
           ]
          },
          "line": {
           "enum": [
            "clean",
-           "wobbly"
+           "wobbly",
+           null
           ]
          },
          "marks": {
@@ -4727,10 +5143,16 @@
           ]
          },
          "mood": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "moods": {
-          "type": "object",
+          "type": [
+           "object",
+           "null"
+          ],
           "additionalProperties": {
            "type": "object",
            "properties": {
@@ -4784,6 +5206,9 @@
                ],
                "minItems": 2,
                "maxItems": 2
+              },
+              {
+               "type": "null"
               }
              ]
             },
@@ -4822,6 +5247,9 @@
                ],
                "minItems": 2,
                "maxItems": 2
+              },
+              {
+               "type": "null"
               }
              ]
             },
@@ -4838,7 +5266,8 @@
               "pout",
               "grawlix",
               "leer",
-              "smirk"
+              "smirk",
+              null
              ]
             },
             "gaze": {
@@ -4901,13 +5330,22 @@
              ]
             },
             "tilt": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "pitch": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "lean": {
-             "type": "number"
+             "type": [
+              "number",
+              "null"
+             ]
             },
             "hyaw": {
              "anyOf": [
@@ -5265,11 +5703,15 @@
            "pout",
            "grawlix",
            "leer",
-           "smirk"
+           "smirk",
+           null
           ]
          },
          "pitch": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "pocket": {
           "anyOf": [
@@ -5292,20 +5734,33 @@
            "shrug",
            "arms-crossed",
            "facepalm",
-           "hands-on-hips"
+           "hands-on-hips",
+           null
           ]
          },
          "s": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "screen": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "seat": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "seed": {
-          "type": "integer"
+          "type": [
+           "integer",
+           "null"
+          ]
          },
          "shadow": {
           "type": [
@@ -5328,10 +5783,16 @@
           ]
          },
          "shoes": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "shoulders": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "skin": {
           "anyOf": [
@@ -5359,6 +5820,9 @@
             "items": {
              "type": "string"
             }
+           },
+           {
+            "type": "null"
            }
           ]
          },
@@ -5367,7 +5831,8 @@
            "colour",
            "grey",
            "manga-bw",
-           "noir"
+           "noir",
+           null
           ]
          },
          "sweat": {
@@ -5511,28 +5976,52 @@
           ]
          },
          "tilt": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "top": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "waist": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "who": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "x": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "y": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "yaw": {
-          "type": "number"
+          "type": [
+           "number",
+           "null"
+          ]
          },
          "from": {
-          "type": "string"
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
         "additionalProperties": false
@@ -5548,7 +6037,10 @@
     "type": "object",
     "properties": {
      "camera": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "prefixItems": [
        {
         "type": "number"
@@ -5592,31 +6084,46 @@
       ]
      },
      "under": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "items": {
        "$ref": "#/$defs/prop"
       }
      },
      "figures": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "items": {
        "$ref": "#/$defs/figure"
       }
      },
      "over": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "items": {
        "$ref": "#/$defs/prop"
       }
      },
      "layers": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "additionalProperties": {
        "$ref": "#/$defs/layer"
       }
      },
      "balloons": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "items": {
        "type": "object",
        "properties": {
@@ -5650,17 +6157,29 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
         "width": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "speaker": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "tail_to": {
-         "type": "array",
+         "type": [
+          "array",
+          "null"
+         ],
          "prefixItems": [
           {
            "type": "number"
@@ -5699,6 +6218,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -5708,20 +6230,28 @@
           "small",
           "burst",
           "dashed",
-          "chat"
+          "chat",
+          null
          ]
         },
         "size": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "font": {
          "enum": [
           "kalam",
-          "comic"
+          "comic",
+          null
          ]
         },
         "lang": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         }
        },
        "additionalProperties": false,
@@ -5731,7 +6261,10 @@
       }
      },
      "captions": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "items": {
        "type": "object",
        "properties": {
@@ -5765,14 +6298,23 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
         "width": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "height": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "fit": {
          "type": [
@@ -5781,7 +6323,10 @@
          ]
         },
         "size": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "italic": {
          "type": [
@@ -5790,13 +6335,17 @@
          ]
         },
         "fill": {
-         "type": "string"
+         "type": [
+          "string",
+          "null"
+         ]
         },
         "font": {
          "enum": [
           "fraunces",
           "kalam",
-          "comic"
+          "comic",
+          null
          ]
         }
        },
@@ -5807,7 +6356,10 @@
       }
      },
      "inset": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "at": {
         "enum": [
@@ -5819,17 +6371,27 @@
          "middle-right",
          "bottom-left",
          "bottom-center",
-         "bottom-right"
+         "bottom-right",
+         null
         ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "h": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "margin": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "border": {
         "type": [
@@ -5838,7 +6400,10 @@
         ]
        },
        "camera": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "prefixItems": [
          {
           "type": "number"
@@ -5882,19 +6447,28 @@
         ]
        },
        "under": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "$ref": "#/$defs/prop"
         }
        },
        "figures": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "$ref": "#/$defs/figure"
         }
        },
        "over": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "$ref": "#/$defs/prop"
         }
@@ -5904,14 +6478,18 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        }
       },
       "additionalProperties": false
      },
      "screen": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "device": {
         "enum": [
@@ -5925,7 +6503,8 @@
          "idle",
          "thinking",
          "answering",
-         "confident"
+         "confident",
+         null
         ]
        },
        "who": {
@@ -5940,16 +6519,23 @@
           "type": "object",
           "properties": {
            "title": {
-            "type": "string"
+            "type": [
+             "string",
+             "null"
+            ]
            },
            "theme": {
             "enum": [
              "light",
-             "dark"
+             "dark",
+             null
             ]
            }
           },
           "additionalProperties": false
+         },
+         {
+          "type": "null"
          }
         ]
        },
@@ -5999,7 +6585,8 @@
      "font": {
       "enum": [
        "kalam",
-       "comic"
+       "comic",
+       null
       ]
      },
      "style": {
@@ -6007,7 +6594,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       null
       ]
      }
     },
@@ -6015,7 +6603,10 @@
    }
   },
   "$schema": {
-   "type": "string"
+   "type": [
+    "string",
+    "null"
+   ]
   }
  },
  "additionalProperties": false,
@@ -6083,10 +6674,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "table"
@@ -6096,17 +6693,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6127,16 +6734,28 @@
       "type": "object",
       "properties": {
        "cx": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "cy": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "opacity": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "focus"
@@ -6146,20 +6765,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6190,16 +6822,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "rx": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "opacity": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "floor_glow"
@@ -6209,20 +6853,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6253,16 +6910,28 @@
       "type": "object",
       "properties": {
        "x1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "x2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "strut"
@@ -6272,17 +6941,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6303,19 +6982,31 @@
       "type": "object",
       "properties": {
        "xs": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "type": "number"
         }
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "length": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "gloom"
@@ -6325,20 +7016,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6369,13 +7073,22 @@
       "type": "object",
       "properties": {
        "d": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "width": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "motion"
@@ -6385,20 +7098,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6429,25 +7155,43 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "lines": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "type": "string"
         }
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "font": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "text"
@@ -6457,20 +7201,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6501,22 +7258,40 @@
       "type": "object",
       "properties": {
        "text": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "rot": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "fill": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "sfx"
@@ -6526,17 +7301,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6557,16 +7342,28 @@
       "type": "object",
       "properties": {
        "x1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "x2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "desk"
@@ -6576,20 +7373,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6620,19 +7430,34 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "seat": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "back": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "facing": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "chair"
@@ -6642,20 +7467,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6686,19 +7524,34 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "h": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "rot": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "figure": {
         "anyOf": [
@@ -6715,7 +7568,10 @@
         ]
        },
        "paper": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "page"
@@ -6725,17 +7581,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6756,19 +7622,34 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "hem": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "duvet"
@@ -6778,20 +7659,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6822,10 +7716,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "glow": {
         "type": [
@@ -6834,7 +7734,10 @@
         ]
        },
        "rot": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "phone"
@@ -6844,17 +7747,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6875,10 +7788,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "handle": {
         "type": [
@@ -6894,20 +7813,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -6938,10 +7870,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "lines": {
         "anyOf": [
@@ -6953,11 +7891,17 @@
           "items": {
            "type": "string"
           }
+         },
+         {
+          "type": "null"
          }
         ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "h": {
         "anyOf": [
@@ -6976,16 +7920,28 @@
         ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "ink": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "font": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "sign"
@@ -6995,20 +7951,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7039,13 +8008,22 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "plates": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "glow": {
         "type": [
@@ -7061,17 +8039,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7092,22 +8080,40 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "r": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "theta": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "phi": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "qubit"
@@ -7117,20 +8123,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7161,19 +8180,34 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "blocks": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "broken": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "chain"
@@ -7183,17 +8217,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7214,13 +8258,22 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "broken": {
         "type": [
@@ -7229,7 +8282,10 @@
         ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "padlock"
@@ -7239,20 +8295,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7283,13 +8352,22 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "keyboard"
@@ -7299,17 +8377,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7330,16 +8418,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "show": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "trend": {
         "anyOf": [
@@ -7359,17 +8459,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7390,13 +8500,22 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "glow": {
         "type": [
@@ -7412,17 +8531,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7443,16 +8572,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "time": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "seconds": {
         "anyOf": [
@@ -7512,7 +8653,10 @@
         ]
        },
        "face": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "case": {
         "anyOf": [
@@ -7592,17 +8736,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7623,25 +8777,46 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "h": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "seed": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "frame": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "mount": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sitter": {
         "type": [
@@ -7656,7 +8831,10 @@
         ]
        },
        "iris": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "framed"
@@ -7666,17 +8844,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7697,22 +8885,40 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "facing": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "window": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "load": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "blanket": {
         "type": [
@@ -7741,16 +8947,28 @@
         ]
        },
        "part": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "bike": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "tailgate": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "car"
@@ -7760,20 +8978,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7804,16 +9035,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "facing": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "bicycle"
@@ -7823,20 +9066,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7867,13 +9123,22 @@
       "type": "object",
       "properties": {
        "x1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "x2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "awning": {
         "anyOf": [
@@ -7899,10 +9164,16 @@
         ]
        },
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "roof": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "stall"
@@ -7912,20 +9183,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -7956,25 +9240,43 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "kinds": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "type": "string"
         }
        },
        "crate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "seed": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "produce"
@@ -7984,17 +9286,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8015,16 +9327,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "meat"
@@ -8034,17 +9358,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8065,16 +9399,28 @@
       "type": "object",
       "properties": {
        "x1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "x2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "n": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "hams"
@@ -8084,17 +9430,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8115,16 +9471,28 @@
       "type": "object",
       "properties": {
        "x1": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "x2": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "drop": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "hook"
@@ -8134,17 +9502,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8165,16 +9543,28 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "n": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "s": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "sauce": {
         "type": [
@@ -8190,17 +9580,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8221,10 +9621,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "number": {
         "anyOf": [
@@ -8233,15 +9639,24 @@
          },
          {
           "type": "string"
+         },
+         {
+          "type": "null"
          }
         ]
        },
        "label": {},
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "digits": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "turno"
@@ -8251,20 +9666,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8295,10 +9723,16 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "number": {
         "anyOf": [
@@ -8307,11 +9741,17 @@
          },
          {
           "type": "string"
+         },
+         {
+          "type": "null"
          }
         ]
        },
        "rot": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "ticket"
@@ -8321,17 +9761,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8352,22 +9802,40 @@
       "type": "object",
       "properties": {
        "x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "hour": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "minute": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "r": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "drop": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "clock"
@@ -8377,17 +9845,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8436,7 +9914,10 @@
       "type": "object",
       "properties": {
        "stripes": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "hour": {
         "anyOf": [
@@ -8514,17 +9995,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8545,7 +10036,10 @@
       "type": "object",
       "properties": {
        "spot_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "wall": {
         "type": [
@@ -8561,17 +10055,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8592,7 +10096,10 @@
       "type": "object",
       "properties": {
        "color": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "plain"
@@ -8602,20 +10109,33 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colour": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8646,28 +10166,52 @@
       "type": "object",
       "properties": {
        "sun_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "horizon": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "shore": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "sky": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "glow": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sun": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sea": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sand": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "beach"
@@ -8677,17 +10221,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8708,13 +10262,22 @@
       "type": "object",
       "properties": {
        "wall": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "floor": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "print_colors": {
-        "type": "array",
+        "type": [
+         "array",
+         "null"
+        ],
         "items": {
          "type": "string"
         }
@@ -8727,17 +10290,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8758,16 +10331,28 @@
       "type": "object",
       "properties": {
        "wall": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "floor": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sky": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "title": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "airport"
@@ -8777,17 +10362,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8824,13 +10419,22 @@
         ]
        },
        "bed_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "bed_w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "pillow_y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "bedroom"
@@ -8840,17 +10444,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8871,19 +10485,34 @@
       "type": "object",
       "properties": {
        "horizon": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "quay_y": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "sky": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "sea": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "quay": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "type": {
         "const": "port"
@@ -8893,17 +10522,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8924,13 +10563,22 @@
       "type": "object",
       "properties": {
        "view": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "vault": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "miasma": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "datacentre"
@@ -8940,17 +10588,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -8971,16 +10629,28 @@
       "type": "object",
       "properties": {
        "crowd": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "seed": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "wall": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "floor": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "lamps": {
         "type": [
@@ -9001,6 +10671,9 @@
           "items": {
            "type": "string"
           }
+         },
+         {
+          "type": "null"
          }
         ]
        },
@@ -9018,17 +10691,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -9055,13 +10738,22 @@
         ]
        },
        "pool_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "pool_w": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "pool_top": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "ladle": {
         "type": [
@@ -9077,17 +10769,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -9108,7 +10810,10 @@
       "type": "object",
       "properties": {
        "seed": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "palette": {
         "anyOf": [
@@ -9124,7 +10829,10 @@
         ]
        },
        "base": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "letters": {
         "type": [
@@ -9140,17 +10848,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -9171,7 +10889,10 @@
       "type": "object",
       "properties": {
        "view": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "night": {
         "type": [
@@ -9193,13 +10914,22 @@
         ]
        },
        "lamp_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "pole_x": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "slope": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "type": {
         "const": "street"
@@ -9209,17 +10939,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "colors": {
         "anyOf": [
@@ -9270,17 +11010,27 @@
          "colour",
          "grey",
          "manga-bw",
-         "noir"
+         "noir",
+         null
         ]
        },
        "degrade": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "saturate": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "id": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        }
       },
       "additionalProperties": false,
@@ -9295,7 +11045,10 @@
    "type": "object",
    "properties": {
     "armA": {
-     "type": "array",
+     "type": [
+      "array",
+      "null"
+     ],
      "prefixItems": [
       {
        "type": "number"
@@ -9308,7 +11061,10 @@
      "maxItems": 2
     },
     "armB": {
-     "type": "array",
+     "type": [
+      "array",
+      "null"
+     ],
      "prefixItems": [
       {
        "type": "number"
@@ -9331,7 +11087,10 @@
      ]
     },
     "balloon": {
-     "type": "object",
+     "type": [
+      "object",
+      "null"
+     ],
      "properties": {
       "kind": {
        "enum": [
@@ -9339,11 +11098,15 @@
         "small",
         "burst",
         "dashed",
-        "chat"
+        "chat",
+        null
        ]
       },
       "size": {
-       "type": "number"
+       "type": [
+        "number",
+        "null"
+       ]
       }
      },
      "additionalProperties": false
@@ -9361,7 +11124,10 @@
      ]
     },
     "bottom": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "bow": {
      "type": [
@@ -9404,23 +11170,41 @@
        ],
        "minItems": 2,
        "maxItems": 2
+      },
+      {
+       "type": "null"
       }
      ]
     },
     "bust": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "card": {
-     "type": "object",
+     "type": [
+      "object",
+      "null"
+     ],
      "properties": {
       "name": {
-       "type": "string"
+       "type": [
+        "string",
+        "null"
+       ]
       },
       "blurb": {
-       "type": "string"
+       "type": [
+        "string",
+        "null"
+       ]
       },
       "pose": {
-       "type": "object"
+       "type": [
+        "object",
+        "null"
+       ]
       },
       "background": {},
       "under": {},
@@ -9429,7 +11213,10 @@
      "additionalProperties": false
     },
     "corner": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "cutout": {
      "anyOf": [
@@ -9445,7 +11232,10 @@
      ]
     },
     "degrade": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "device": {
      "enum": [
@@ -9453,7 +11243,8 @@
       "tablet",
       "laptop",
       "monitor",
-      "ether"
+      "ether",
+      null
      ]
     },
     "emit": {
@@ -9707,6 +11498,9 @@
         "glint",
         "closed"
        ]
+      },
+      {
+       "type": "null"
       }
      ]
     },
@@ -9757,14 +11551,18 @@
      ]
     },
     "hair": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "hairstyle": {
      "enum": [
       "short",
       "long",
       "pony",
-      "spiky"
+      "spiky",
+      null
      ]
     },
     "handA": {
@@ -9822,7 +11620,10 @@
      ]
     },
     "hips": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "hivis": {
      "type": [
@@ -10061,15 +11862,22 @@
      ]
     },
     "id": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "iris": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "kind": {
      "enum": [
       "ai",
-      "cephalopod"
+      "cephalopod",
+      null
      ]
     },
     "lashes": {
@@ -10079,10 +11887,16 @@
      ]
     },
     "lc": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "lean": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "legA": {
      "anyOf": [
@@ -10144,6 +11958,9 @@
         }
        },
        "additionalProperties": false
+      },
+      {
+       "type": "null"
       }
      ]
     },
@@ -10207,6 +12024,9 @@
         }
        },
        "additionalProperties": false
+      },
+      {
+       "type": "null"
       }
      ]
     },
@@ -10216,17 +12036,22 @@
       "floor",
       "crouch",
       "cross-legged",
-      "lotus"
+      "lotus",
+      null
      ]
     },
     "line": {
      "enum": [
       "clean",
-      "wobbly"
+      "wobbly",
+      null
      ]
     },
     "mark": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "marks": {
      "anyOf": [
@@ -10261,10 +12086,16 @@
      ]
     },
     "mood": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "moods": {
-     "type": "object",
+     "type": [
+      "object",
+      "null"
+     ],
      "additionalProperties": {
       "type": "object",
       "properties": {
@@ -10318,6 +12149,9 @@
           ],
           "minItems": 2,
           "maxItems": 2
+         },
+         {
+          "type": "null"
          }
         ]
        },
@@ -10356,6 +12190,9 @@
           ],
           "minItems": 2,
           "maxItems": 2
+         },
+         {
+          "type": "null"
          }
         ]
        },
@@ -10372,7 +12209,8 @@
          "pout",
          "grawlix",
          "leer",
-         "smirk"
+         "smirk",
+         null
         ]
        },
        "gaze": {
@@ -10435,13 +12273,22 @@
         ]
        },
        "tilt": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "pitch": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "lean": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        },
        "hyaw": {
         "anyOf": [
@@ -10845,10 +12692,16 @@
      ]
     },
     "pattern_opacity": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "pitch": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "pocket": {
      "anyOf": [
@@ -10871,20 +12724,33 @@
       "shrug",
       "arms-crossed",
       "facepalm",
-      "hands-on-hips"
+      "hands-on-hips",
+      null
      ]
     },
     "s": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "screen": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "seat": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "seed": {
-     "type": "integer"
+     "type": [
+      "integer",
+      "null"
+     ]
     },
     "shadow": {
      "type": [
@@ -10907,10 +12773,16 @@
      ]
     },
     "shoes": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "shoulders": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "skin": {
      "anyOf": [
@@ -10938,6 +12810,9 @@
        "items": {
         "type": "string"
        }
+      },
+      {
+       "type": "null"
       }
      ]
     },
@@ -10945,7 +12820,8 @@
      "enum": [
       "octopus",
       "squid",
-      "cuttlefish"
+      "cuttlefish",
+      null
      ]
     },
     "state": {
@@ -10953,7 +12829,8 @@
       "idle",
       "thinking",
       "answering",
-      "confident"
+      "confident",
+      null
      ]
     },
     "style": {
@@ -10961,7 +12838,8 @@
       "colour",
       "grey",
       "manga-bw",
-      "noir"
+      "noir",
+      null
      ]
     },
     "sweat": {
@@ -11105,25 +12983,43 @@
      ]
     },
     "tilt": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "top": {
-     "type": "string"
+     "type": [
+      "string",
+      "null"
+     ]
     },
     "waist": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "who": {
      "type": "string"
     },
     "x": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "y": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "yaw": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "pattern_colors": {
      "anyOf": [
@@ -11158,7 +13054,10 @@
    "type": "object",
    "properties": {
     "z": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "items": {
      "anyOf": [
@@ -11180,14 +13079,23 @@
       },
       {
        "type": "object"
+      },
+      {
+       "type": "null"
       }
      ]
     },
     "visible": {
-     "type": "boolean"
+     "type": [
+      "boolean",
+      "null"
+     ]
     },
     "panels": {
-     "type": "array",
+     "type": [
+      "array",
+      "null"
+     ],
      "items": {
       "type": "integer"
      }
@@ -11197,20 +13105,33 @@
       "colour",
       "grey",
       "manga-bw",
-      "noir"
+      "noir",
+      null
      ]
     },
     "saturate": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "degrade": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "opacity": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "clip": {
-     "type": "array",
+     "type": [
+      "array",
+      "null"
+     ],
      "items": {}
     },
     "blend": {
@@ -11219,11 +13140,15 @@
       "screen",
       "overlay",
       "darken",
-      "lighten"
+      "lighten",
+      null
      ]
     },
     "parallax": {
-     "type": "number"
+     "type": [
+      "number",
+      "null"
+     ]
     },
     "anchor": {
      "anyOf": [

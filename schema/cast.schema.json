@@ -6,7 +6,8 @@
   "kind": {
    "enum": [
     "ai",
-    "cephalopod"
+    "cephalopod",
+    null
    ]
   }
  },
@@ -26,7 +27,10 @@
     "type": "object",
     "properties": {
      "balloon": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "kind": {
         "enum": [
@@ -34,11 +38,15 @@
          "small",
          "burst",
          "dashed",
-         "chat"
+         "chat",
+         null
         ]
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        }
       },
       "additionalProperties": false
@@ -50,16 +58,28 @@
       ]
      },
      "card": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "name": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "blurb": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "pose": {
-        "type": "object"
+        "type": [
+         "object",
+         "null"
+        ]
        },
        "background": {},
        "under": {},
@@ -68,7 +88,10 @@
       "additionalProperties": false
      },
      "corner": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "device": {
       "enum": [
@@ -76,7 +99,8 @@
        "tablet",
        "laptop",
        "monitor",
-       "ether"
+       "ether",
+       null
       ]
      },
      "emit": {
@@ -273,16 +297,21 @@
        "round",
        "narrow",
        "glint",
-       "closed"
+       "closed",
+       null
       ]
      },
      "id": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "kind": {
       "enum": [
        "ai",
-       "cephalopod"
+       "cephalopod",
+       null
       ]
      },
      "lashes": {
@@ -292,13 +321,22 @@
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "mark": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "mood": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "mouth": {
       "anyOf": [
@@ -314,7 +352,10 @@
       ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "speaks": {
       "anyOf": [
@@ -326,6 +367,9 @@
         "items": {
          "type": "string"
         }
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -334,7 +378,8 @@
        "idle",
        "thinking",
        "answering",
-       "confident"
+       "confident",
+       null
       ]
      },
      "style": {
@@ -342,20 +387,33 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       null
       ]
      },
      "who": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "additionalProperties": false
@@ -386,7 +444,10 @@
       ]
      },
      "balloon": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "kind": {
         "enum": [
@@ -394,11 +455,15 @@
          "small",
          "burst",
          "dashed",
-         "chat"
+         "chat",
+         null
         ]
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        }
       },
       "additionalProperties": false
@@ -444,20 +509,35 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
      "card": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "name": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "blurb": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "pose": {
-        "type": "object"
+        "type": [
+         "object",
+         "null"
+        ]
        },
        "background": {},
        "under": {},
@@ -704,6 +784,9 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -968,24 +1051,35 @@
       ]
      },
      "id": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "iris": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "kind": {
       "enum": [
        "ai",
-       "cephalopod"
+       "cephalopod",
+       null
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "line": {
       "enum": [
        "clean",
-       "wobbly"
+       "wobbly",
+       null
       ]
      },
      "marks": {
@@ -1021,10 +1115,16 @@
       ]
      },
      "mood": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "moods": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "additionalProperties": {
        "type": "object",
        "properties": {
@@ -1078,6 +1178,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -1116,6 +1219,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -1132,7 +1238,8 @@
           "pout",
           "grawlix",
           "leer",
-          "smirk"
+          "smirk",
+          null
          ]
         },
         "gaze": {
@@ -1195,13 +1302,22 @@
          ]
         },
         "tilt": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "pitch": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "lean": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "hyaw": {
          "anyOf": [
@@ -1559,7 +1675,8 @@
        "pout",
        "grawlix",
        "leer",
-       "smirk"
+       "smirk",
+       null
       ]
      },
      "pattern": {
@@ -1588,13 +1705,22 @@
       ]
      },
      "pattern_opacity": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "seed": {
-      "type": "integer"
+      "type": [
+       "integer",
+       "null"
+      ]
      },
      "shadow": {
       "type": [
@@ -1622,6 +1748,9 @@
         "items": {
          "type": "string"
         }
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -1629,7 +1758,8 @@
       "enum": [
        "octopus",
        "squid",
-       "cuttlefish"
+       "cuttlefish",
+       null
       ]
      },
      "style": {
@@ -1637,7 +1767,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       null
       ]
      },
      "sweat": {
@@ -1781,22 +1912,40 @@
       ]
      },
      "tilt": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "who": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "yaw": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "pattern_colors": {
       "anyOf": [
@@ -1837,7 +1986,10 @@
     "type": "object",
     "properties": {
      "armA": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "prefixItems": [
        {
         "type": "number"
@@ -1850,7 +2002,10 @@
       "maxItems": 2
      },
      "armB": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "prefixItems": [
        {
         "type": "number"
@@ -1863,7 +2018,10 @@
       "maxItems": 2
      },
      "balloon": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "kind": {
         "enum": [
@@ -1871,11 +2029,15 @@
          "small",
          "burst",
          "dashed",
-         "chat"
+         "chat",
+         null
         ]
        },
        "size": {
-        "type": "number"
+        "type": [
+         "number",
+         "null"
+        ]
        }
       },
       "additionalProperties": false
@@ -1893,7 +2055,10 @@
       ]
      },
      "bottom": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "brows": {
       "anyOf": [
@@ -1930,23 +2095,41 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
      "bust": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "card": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "properties": {
        "name": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "blurb": {
-        "type": "string"
+        "type": [
+         "string",
+         "null"
+        ]
        },
        "pose": {
-        "type": "object"
+        "type": [
+         "object",
+         "null"
+        ]
        },
        "background": {},
        "under": {},
@@ -1968,7 +2151,10 @@
       ]
      },
      "degrade": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "emit": {
       "anyOf": [
@@ -2209,6 +2395,9 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -2259,14 +2448,18 @@
       ]
      },
      "hair": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "hairstyle": {
       "enum": [
        "short",
        "long",
        "pony",
-       "spiky"
+       "spiky",
+       null
       ]
      },
      "handA": {
@@ -2324,7 +2517,10 @@
       ]
      },
      "hips": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "hivis": {
       "type": [
@@ -2563,22 +2759,35 @@
       ]
      },
      "id": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "iris": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "kind": {
       "enum": [
        "ai",
-       "cephalopod"
+       "cephalopod",
+       null
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "lean": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "legA": {
       "anyOf": [
@@ -2640,6 +2849,9 @@
          }
         },
         "additionalProperties": false
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -2703,6 +2915,9 @@
          }
         },
         "additionalProperties": false
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -2712,13 +2927,15 @@
        "floor",
        "crouch",
        "cross-legged",
-       "lotus"
+       "lotus",
+       null
       ]
      },
      "line": {
       "enum": [
        "clean",
-       "wobbly"
+       "wobbly",
+       null
       ]
      },
      "marks": {
@@ -2754,10 +2971,16 @@
       ]
      },
      "mood": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "moods": {
-      "type": "object",
+      "type": [
+       "object",
+       "null"
+      ],
       "additionalProperties": {
        "type": "object",
        "properties": {
@@ -2811,6 +3034,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -2849,6 +3075,9 @@
            ],
            "minItems": 2,
            "maxItems": 2
+          },
+          {
+           "type": "null"
           }
          ]
         },
@@ -2865,7 +3094,8 @@
           "pout",
           "grawlix",
           "leer",
-          "smirk"
+          "smirk",
+          null
          ]
         },
         "gaze": {
@@ -2928,13 +3158,22 @@
          ]
         },
         "tilt": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "pitch": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "lean": {
-         "type": "number"
+         "type": [
+          "number",
+          "null"
+         ]
         },
         "hyaw": {
          "anyOf": [
@@ -3292,11 +3531,15 @@
        "pout",
        "grawlix",
        "leer",
-       "smirk"
+       "smirk",
+       null
       ]
      },
      "pitch": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "pocket": {
       "anyOf": [
@@ -3319,20 +3562,33 @@
        "shrug",
        "arms-crossed",
        "facepalm",
-       "hands-on-hips"
+       "hands-on-hips",
+       null
       ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "screen": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "seat": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "seed": {
-      "type": "integer"
+      "type": [
+       "integer",
+       "null"
+      ]
      },
      "shadow": {
       "type": [
@@ -3355,10 +3611,16 @@
       ]
      },
      "shoes": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "shoulders": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "skin": {
       "anyOf": [
@@ -3386,6 +3648,9 @@
         "items": {
          "type": "string"
         }
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -3394,7 +3659,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       null
       ]
      },
      "sweat": {
@@ -3538,28 +3804,52 @@
       ]
      },
      "tilt": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "top": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "waist": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "who": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "yaw": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "additionalProperties": false

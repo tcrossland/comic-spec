@@ -66,9 +66,25 @@ def one_or_list(s: Schema) -> Schema:
     return either(s, arr(s))
 
 
+def nullable(s: Schema) -> Schema:
+    """s, or `null`. `null` joins s's own `type`, `enum` or `anyOf` where it has one, so a validator still reports
+    a wrong value at the key inside it rather than at s as a whole."""
+    if s == ANY:
+        return s
+    if "type" in s:
+        t = s["type"] if isinstance(s["type"], list) else [s["type"]]
+        return s if "null" in t else {**s, "type": [*t, "null"]}
+    if "enum" in s:
+        return s if None in s["enum"] else {**s, "enum": [*s["enum"], None]}
+    if "anyOf" in s:
+        return s if any(x == NULL or nullable(x) == x for x in s["anyOf"] if x != ANY) else {**s, "anyOf": [*s["anyOf"], NULL]}
+    return opt(s)
+
+
 def obj(props: Mapping[str, Schema], required: tuple[str, ...] = ()) -> Schema:
-    """A mapping of exactly these keys; a colour key takes either spelling, not both."""
-    props = dict(props)
+    """A mapping of exactly these keys; a colour key takes either spelling, not both. A key that isn't required
+    takes `null` too: the render reads it as left out (an empty `under:` in YAML is `null`)."""
+    props = {k: v if k in required else nullable(v) for k, v in props.items()}
     both = []
     for uk, us in SPELLINGS:
         if uk in props or us in props:
@@ -207,7 +223,7 @@ def by_kind(kinds: Mapping[str | None, Mapping[str, Schema]], extra: Mapping[str
     rules.append({"if": {"not": {"required": ["kind"]}},
                   "then": {"if": {"required": ["from"]}, "then": obj({**union(kinds), **extra}),
                            "else": obj({**kinds[None], **extra})} if "from" in extra else obj({**kinds[None], **extra})})
-    return {"type": "object", "properties": {"kind": EXTRA["kind"]}, "allOf": rules}
+    return {"type": "object", "properties": {"kind": nullable(EXTRA["kind"])}, "allOf": rules}
 
 
 def from_annotation(a: object, default: object) -> Schema:

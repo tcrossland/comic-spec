@@ -19,9 +19,9 @@ A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, 
 `pattern_colors`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
-`null` on a key that is true or false gives it its default, as if it were left out. On a panel figure that
-means the renderer's default, not the cast entry's: `blush: null` draws the blush a cast entry's `blush: false`
-took away.
+`null` on a key that is true or false sets it to the renderer's default. On a panel figure that default wins
+over the cast entry's value and the mood's: `blush: null` draws the blush that a cast entry's `blush: false` took
+away, and `sweat: null` takes away the sweat that `mood: worried` adds.
 
 ## Checking a spec in an editor
 
