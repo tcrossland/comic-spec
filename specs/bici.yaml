@@ -26,7 +26,7 @@
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
-alt: "Six panels; the two nights are drawn in greys with warm lamplight in the windows, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a pale bicycle in the back, a blanket over its back half and its handlebars still in sight: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom stares, wide-eyed, his coffee jolting out of the cup. He drives two and a half hours down the A38 to Plymouth anyway, past a green road sign, the car packed with boxes of books and a keyboard on its stand: the boat waits for no one. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, the year ringed in red: 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears, his face red and a band of curse symbols over his mouth, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, its tail lights flashing red, and looks out at the reader, deadpan; a red bip-bip."
+alt: "Six panels; the two nights are drawn in greys with warm lamplight in the windows, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a pale bicycle in the back, a blanket over its back half and its handlebars still in sight: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom stares, wide-eyed, his coffee jolting out of the cup. He drives two and a half hours down the A38 to Plymouth anyway, past a green road sign, the car packed with boxes of books and a keyboard on its stand: the boat waits for no one. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, the date ringed in red: 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears, his face red and a band of curse symbols over his mouth, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, its tail lights flashing red, and looks out at the reader, deadpan; a red bip-bip."
 
 page:
   width: 1216
@@ -118,10 +118,10 @@ panels:
       background: {type: plain, color: "#1E2228"}
       over:
         - {type: sign, x: 310, y: 232, w: 112, h: 186, post: false, size: 13, font: atkinson, color: "#F4F6F8",
-           lines: ["Booking", "confirmed", "", "Plymouth –", "Santander", "07/11/2027", "1 adult", "1 car, 1 bike"]}
+           lines: ["Booking", "confirmed", "", "Plymouth –", "Santander", "", "07/11/2027", "", "1 adult", "1 car, 1 bike"]}
         - {type: motion, d: "M296 128 h28", color: "#4A4F58", width: 4}
         - {type: motion, d: "M290 336 h40", color: "#4A4F58", width: 4}
-        - {type: motion, d: "M347 253 C347 247 339 245 329 245 C319 245 311 249 311 255 C311 262 319 265 330 265 C341 265 349 261 348 254 L343 248", color: "#D42A2A", width: 3}
+        - {type: motion, d: "M351 256 C351 249.5 333 247.5 310 247.5 C287 247.5 269 251 269 257 C269 263 287 266.5 311 266.5 C334 266.5 352 263 351 255.5 L345 249.5", color: "#D42A2A", width: 3}
     balloons:
       - {text: "#@$%&!!", at: [.24, .18], width: 110, speaker: tom, kind: burst}
     captions:
