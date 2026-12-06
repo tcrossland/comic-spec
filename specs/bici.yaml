@@ -15,16 +15,17 @@
 #   sailing till March, is the strip's own, not a real timetable.
 # - The two nights are drawn in `noir` and the day in colour: a strip that switches style inside itself, as a
 #   Sunday strip does when its hero's imagination takes over. Here the switch marks the nights the crime and the
-#   reckoning happen; only the lit tail light and the BIP-BIP keep their red.
+#   reckoning happen; only the lamplight stays warm, and only the tail lights and the BIP-BIP keep their red.
 # - A narrator's caption in every panel, as 50s crime comics ran them, building to the twist: "LA RESERVA ESTÁ EN
-#   REGLA. EL AÑO, NO."
+#   REGLA. EL AÑO, NO." Panel 3's "EL BARCO NO ESPERA A NADIE" is the irony: there is no boat to wait.
+# - The A38 sign is green, as primary routes are signed in the UK.
 # - The last panel's deadpan look at the reader comes from the newspaper daily's last-panel gag.
 # Tom and the port worker speak English; the captions are Spanish, and the ferry board is English with Spanish
 # beneath.
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
-alt: "Six panels; the two nights are drawn in greys, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a pale bicycle in the back, a blanket over its back half and its handlebars still in sight: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours, the car packed with boxes of books and a keyboard on its stand. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, the year ringed in red: 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, and looks out at the reader, deadpan; the tail light and the red bip-bip are the only colour."
+alt: "Six panels; the two nights are drawn in greys with warm lamplight in the windows, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a pale bicycle in the back, a blanket over its back half and its handlebars still in sight: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom stares, wide-eyed, his coffee jolting out of the cup. He drives two and a half hours down the A38 to Plymouth anyway, past a green road sign, the car packed with boxes of books and a keyboard on its stand: the boat waits for no one. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, the year ringed in red: 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears, his face red and a band of curse symbols over his mouth, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, its tail lights flashing red, and looks out at the reader, deadpan; a red bip-bip."
 
 page:
   width: 1216
@@ -58,20 +59,24 @@ panels:
     balloons:
       - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
 
-  # 2. The morning: the tailgate up, the blanket flat, no bicycle, no glass broken
-  - camera: [200, 282, 1.0]
+  # 2. The morning: the tailgate up, the blanket flat, no bicycle, no glass broken; Tom stares, saving the swearing for panel 5
+  - camera: [170, 292, 1.2]
     background: {type: street}
     under:
       - {type: car, x: 440, blanket: true, tailgate: open}
     figures:
-      - {who: tom, x: 20, yaw: 55, hyaw: 50, armB: [25, 80], hold: [[coffee, B], [backpack, back]], mood: cursing}
+      - {who: tom, x: 20, yaw: 55, hyaw: 50, armB: [25, 80], hold: [[coffee, B], [backpack, back]], eyes: wide, brows: up, mouth: o}
+    over:   # the coffee jolts out of the cup and drips to the pavement
+      - {type: motion, d: "M85 274 q9 -9 16 -1 M103 279 l1 3 M99 289 l1 3 M104 300 l1 4 M101 330 v4 M103 362 v4 M88 424 q13 -5 27 0", color: "#5A3A22", width: 3}
     captions:
-      - {text: "A LA MAÑANA SIGUIENTE: EL PORTÓN ABIERTO, NI UN CRISTAL ROTO.", at: top-left}
+      - {text: "A LA MAÑANA SIGUIENTE: EL PORTÓN ABIERTO, NI UN CRISTAL ROTO.", at: bottom-right}
 
   # 3. He drives down anyway, the car packed with clutter: the A38 through Devon, fields and a road (the beach background, recoloured)
   - camera: [334, 268, .72]
     background: {type: beach, horizon: 262, shore: 396, sky: "#BCD7EC", glow: "#DCE9F2", sun: "#F6E7B0", sun_x: -700, sea: "#8FB37A", sand: "#55585E"}
     under:
+      - {type: motion, d: "M596 230 V396", color: "#1E1E22", width: 5}   # the sign's post, standing on the verge
+      - {type: sign, x: 596, y: 214, w: 96, size: 14, post: false, color: "#1F6B4A", ink: "#F4F1EC", lines: ["A38", "PLYMOUTH"]}   # a primary route sign, behind the car
       - {type: motion, d: "M20 250 h44 M10 290 h56 M28 330 h36 M14 370 h50", color: "#F4F8FA", width: 3}
       - {type: car, x: 362, part: inside, load: clutter}
     figures:
@@ -79,7 +84,7 @@ panels:
     over:
       - {type: car, x: 362, part: body, load: clutter}
     captions:
-      - {text: "A38, DIRECCIÓN PLYMOUTH: DOS HORAS Y MEDIA.", at: top-left}
+      - {text: "DOS HORAS Y MEDIA DE CARRETERA. EL BARCO NO ESPERA A NADIE.", at: top-left}
 
   # 4. The port: Tom, out of his car alone in the check-in lane, wonders where everyone is; a port worker in
   # high-vis tells him
@@ -126,7 +131,7 @@ panels:
     style: noir
     background: {type: street, night: true}
     under:
-      - {type: car, x: 420, load: clutter, blanket: true, lights: true}
+      - {type: car, x: 420, load: clutter, blanket: true, lights: tail}
       - {type: sfx, text: "BIP-BIP", x: 330, y: 195, size: 34, rot: -6}
     figures:
       - {who: tom, x: 70, yaw: 25, hyaw: 0, armB: [115, 10], hold: [keys, B], eyes: half, brows: neutral, mouth: flat}
