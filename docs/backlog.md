@@ -83,8 +83,15 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
+#### Spec language
+- [ ] Refuse unknown keys on a person, a panel, a balloon and a caption, naming the panel and the nearest known key; word a prop's and a background's errors the same way — fix — value: H, effort: M — why now: `eyse: happy` on a figure, `figurs:` on a panel and `speeker:` on a balloon render without a word, while an AI and a cephalopod refuse theirs and a prop's error quotes Python (`table() got an unexpected keyword argument 'colr'`).
+- [ ] Strip styles in the key tables: the `style` rows for the page, a figure and a layer in `docs/spec-format.md` name `manga-bw` and `noir` — fix — value: M, effort: L — why now: they still list only `colour` and `grey`, as before 0.9.0.
+- [ ] `color` and `colour` as one key: either spelling accepted wherever a colour is set, both together refused — feat — value: M, effort: L — why now: props take `color` (23 uses in the specs) while `thinking`, `emit`, `pattern_colours` and the street's `colours` take `colour`.
+- [ ] One `null` rule for true-or-false keys: `null` keeps the default — debt — value: L, effort: L — why now: `scroll: null` means false, while `shadow: null` and `hivis: null` are refused.
+- [ ] A JSON Schema for specs and cast files, generated from the renderer's own key lists, so an editor completes and checks keys — feat — value: M, effort: M — why now: nothing helps a spec's author before render, and lists such as `camera`, `armA` and `hold` are positional.
+
 #### Tooling and writing
-- [ ] `comicspec check`: unknown spec keys, a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG.
+- [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG. Unknown keys moved to Spec language, as an error at render.
 - [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
 - [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
 - [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are each named in two files.
