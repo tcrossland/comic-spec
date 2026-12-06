@@ -3296,7 +3296,7 @@ def _clear(pt, polygon):
 def test_a_tail_stops_short_of_the_head_it_would_reach(kind):
     head = _ring(200, 176, 25.7)
     b = balloon("Hola.", 200, 105, 100, target=(200, 193), kind=kind, avoid=head)
-    assert _clear(b["tip"], head) >= 4 - 1e-6
+    assert _clear(b["tip"], head) >= lettering.HEAD_GAP + lettering.TAIL_INK - 1e-6   # paper between the inks
     assert b["tip"][1] > b["root"][1] + 8   # still a tail, pointing down at the speaker
 
 
@@ -3313,9 +3313,10 @@ def test_a_balloon_too_near_the_head_keeps_its_tail_for_the_lint_to_flag():
 
 
 def test_a_tail_is_never_cut_below_the_minimum_to_clear_the_head(monkeypatch):
-    # the balloon's bottom sits about 10 px above the head: only a tail shorter than MIN_TAIL would clear it
+    # the balloon's bottom sits about 17 px above the head: only a tail shorter than MIN_TAIL would leave it
+    # HEAD_GAP of paper
     head = _ring(200, 176, 25.7)
-    near = dict(text="Hola.", cx=200, cy=122, maxw=100, target=(200, 193))
+    near = dict(text="Hola.", cx=200, cy=115, maxw=100, target=(200, 193))
     assert balloon(**near, avoid=head) == balloon(**near)
     monkeypatch.setattr(lettering, "MIN_TAIL", 0)
     assert balloon(**near, avoid=head) != balloon(**near)
@@ -3325,6 +3326,115 @@ def test_a_speakers_tail_stops_short_of_their_head_in_a_spec():
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .35], "width": 100, "speaker": "ana"}])
     assert lint(spec) == []
     ET.fromstring(to_svg(spec))
+
+
+# ---------------- the head as drawn, hair included ----------------
+from comicspec.figure import INK_PAD, head_drawn, head_silhouette  # noqa: E402
+from comicspec.lint import head_gap, problems  # noqa: E402
+
+
+def _drawn_through(svg):
+    """The points the head's filled M, L and Q paths (the face, hair cap, bangs, spikes, a ponytail or long hair)
+    are drawn through, curves sampled. Lines drawn on the face, and the cap's arcs, are left out."""
+    pts = []
+    for d in re.findall(r'<path d="([^"]+)" fill="(?!none")', svg):
+        if re.search(r"[^MLQZ\d\s.\-e]", d):
+            continue
+        at = None
+        for cmd, nums in re.findall(r"([MLQZ])([^MLQZ]*)", d):
+            v = [float(n) for n in nums.split()]
+            if cmd in "ML":
+                at = (v[0], v[1]); pts.append(at)
+            elif cmd == "Q":
+                (cx, cy), end = (v[0], v[1]), (v[2], v[3])
+                pts += [((1-t)**2*at[0] + 2*(1-t)*t*cx + t*t*end[0], (1-t)**2*at[1] + 2*(1-t)*t*cy + t*t*end[1])
+                        for t in (i/16 for i in range(1, 17))]
+                at = end
+    return pts
+
+
+@pytest.mark.parametrize("extra", [{}, {"pitch": 25}, {"degrade": .2, "seed": 3}, {"fringe": True}])
+@pytest.mark.parametrize("yaw", [0, 60, -60, 180])
+@pytest.mark.parametrize("hairstyle", ["short", "spiky", "pony", "long"])
+def test_the_drawn_head_holds_every_line_of_hair_and_face(hairstyle, yaw, extra):
+    q = {**DEF, "hairstyle": hairstyle, "yaw": yaw, **extra}
+    outline = head_drawn(q)
+    back, front = head(q)
+    pts = _drawn_through(back + front)
+    assert len(pts) > 20
+    # each point on a line, and the half of the line's stroke beyond it
+    assert all(inside(pt, outline) and clearance(pt, outline) >= INK_PAD - .15 for pt in pts)
+
+
+def test_spiky_hair_stands_beyond_the_old_head_outline():
+    p = {"x": 310, "y": 330, "hairstyle": "spiky"}
+    assert min(y for _, y in head_silhouette(p)) < min(y for _, y in head_outline(p)) - 10
+    card = {**p, "cutout": "edge"}   # a cutout's head is its card, and the card's ink
+    assert all(inside(pt, head_silhouette(card)) and clearance(pt, head_silhouette(card)) > .9
+               for pt in head_outline(card))
+
+
+def _page(pts):   # _lint_spec's camera: scene to page
+    return [(x - 110, y - 50) for x, y in pts]
+
+
+def test_a_tail_stops_short_of_spiky_hair_where_the_old_outline_let_it_land_on_it():
+    p = {"x": 310, "y": 330, "hairstyle": "spiky"}
+    drawn, old = _page(head_silhouette(p)), _page(head_outline(p))
+    target = _page([mouth(p)])[0]
+    b = balloon("Hola.", 200, 80, 100, target=target, avoid=drawn)
+    assert head_gap(b, drawn) >= lettering.HEAD_GAP - 1e-6
+    assert b["tip"][1] > b["root"][1] + 8   # still a tail, pointing down at the speaker
+    assert head_gap(balloon("Hola.", 200, 80, 100, target=target, avoid=old), drawn) < 0   # on the spikes
+
+
+def test_a_speakers_tail_clears_their_spiky_hair_in_a_spec():
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .27], "width": 100, "speaker": "ana"}],
+                      cast={"ana": {"x": 310, "y": 330, "hairstyle": "spiky"}})
+    assert lint(spec) == []
+
+
+def _tipped(tip):
+    return {"outline": [(150, 20), (250, 20), (250, 60), (150, 60)], "root": (200, 60), "tip": tip, "offpanel": False}
+
+
+def test_the_lint_flags_a_tail_on_spiky_hair_beyond_the_old_outline():
+    p = {"x": 310, "y": 330, "hairstyle": "spiky"}
+    drawn, old = _page(head_silhouette(p)), _page(head_outline(p))
+    top = min(drawn, key=lambda pt: pt[1])
+    tip = (top[0], top[1] + 3)   # on a spike, well outside the hair cap's circle
+    assert not inside(tip, old)
+    panel = [(0, 0), (400, 0), (400, 300), (0, 300)]
+    assert problems([_tipped(tip)], [("ana", drawn)], panel) == [(0, "tail ends on ana's head")]
+
+
+def test_the_lint_flags_a_tail_that_stops_too_near_a_head():
+    p = {"x": 310, "y": 330, "hairstyle": "spiky"}
+    drawn = _page(head_silhouette(p))
+    top = min(drawn, key=lambda pt: pt[1])
+    panel = [(0, 0), (400, 0), (400, 300), (0, 300)]
+    near = (top[0], top[1] - lettering.TAIL_INK - 3)   # 3 px of paper between the tail's ink and the spike
+    assert problems([_tipped(near)], [("ana", drawn)], panel) == \
+        [(0, f"tail stops 3.0 px from ana's head (leave {lettering.HEAD_GAP})")]
+    assert problems([_tipped(near)], [(None, drawn)], panel)[0][1].endswith("from a head (leave 8)")
+    clear = (top[0], top[1] - lettering.TAIL_INK - lettering.HEAD_GAP - .1)
+    assert problems([_tipped(clear)], [("ana", drawn)], panel) == []
+
+
+def test_a_tail_to_a_point_that_stops_by_spiky_hair_is_flagged_in_a_spec():
+    # a tail aimed at a point isn't stopped short, so the lint says when it ends by someone's hair
+    bs = [{"text": "Hola.", "at": [.5, .15], "width": 100, "tail_to": [310, 242]}]
+    assert lint(_lint_spec(bs, cast={"ana": {"x": 310, "y": 330, "hairstyle": "spiky"}})) == \
+        ['panel 1, "Hola.": tail stops 3.0 px from ana\'s head (leave 8)']
+    assert lint(_lint_spec(bs, cast={"ana": {"x": 310, "y": 330}})) == []   # short hair: well clear
+
+
+@pytest.mark.parametrize("species", SPECIES)
+def test_the_mantle_a_tail_stops_short_of_includes_its_outline(species):
+    from comicspec.spec import _mantle_drawn
+    p = {"species": species, "x": 300, "y": 330, "s": 2}
+    drawn = _mantle_drawn(p)
+    assert all(inside(pt, drawn) and clearance(pt, drawn) > 1.5 for pt in mantle_outline(p))
 
 
 def test_a_tail_to_a_point_is_not_stopped_short():
@@ -3361,7 +3471,7 @@ def test_a_thought_balloon_is_a_cloud_with_a_trail_of_shrinking_circles():
 def test_a_thought_trail_stops_short_of_the_head_it_would_reach():
     head = _ring(200, 176, 25.7)
     b = balloon("Hmm.", 200, 60, 100, target=(200, 193), kind="thought", avoid=head)
-    assert _clear(b["tip"], head) >= 4 - .1
+    assert _clear(b["tip"], head) >= lettering.HEAD_GAP + lettering.TAIL_INK - .1
     assert all(_clear((x, y), head) > r for x, y, r in _circles(b))
 
 

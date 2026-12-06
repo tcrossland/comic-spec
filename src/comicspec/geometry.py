@@ -128,6 +128,12 @@ def fringe(left: Point, apex: Point, right: Point, n: int) -> tuple[str, str]:
     return shape, strands
 
 
+def outset(pts: Sequence[Point], r: float) -> list[Point]:
+    """The hull round `pts` pushed out by about r: the hull of an octagon of radius r round each point, at least
+    .92 r out from every point."""
+    return hull([(x + r*math.cos(a*math.pi/4), y + r*math.sin(a*math.pi/4)) for x, y in pts for a in range(8)])
+
+
 def hull(pts: Sequence[Point]) -> list[Point]:
     """Convex hull (monotone chain)."""
     pts = sorted(set((round(x, 2), round(y, 2)) for x, y in pts))

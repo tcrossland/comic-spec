@@ -37,7 +37,7 @@ panels:
       - {type: page, x: 384, y: 292, w: 34, h: 46, rot: 9, figure: {yaw: 30, pocket: A}}
     balloons:
       - {text: "Thank you for coming in. We love the portfolio.", at: [0.6, 0.16], width: 220, speaker: one}
-      - {text: "¡Gracias!", at: [0.38, 0.4], width: 80, speaker: lucia}
+      - {text: "¡Gracias!", at: [0.395, 0.4], width: 80, speaker: lucia}
     captions:
       - {text: "Entrevista, 10:00.", at: top-left, width: 150}
 

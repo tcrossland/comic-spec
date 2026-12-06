@@ -18,7 +18,7 @@ import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import null_default, refuse_unknown
-from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
+from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, outset, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
@@ -430,6 +430,45 @@ def lat(y: float, pf: float) -> float:
     return y if not pf else y*cs(pf) + PITCH_Z*R*sn(pf)
 
 
+RH = R*1.07   # the hair cap's radius: the round of the head as drawn, hair included
+
+
+def face_points(H: float, pf: float = 0) -> list[Point]:
+    """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
+    the skull, the chin, the jaw's corners and, while the face shows, the nose."""
+    def proj(X: float, Y: float, Z: float) -> Point:
+        if pf:   # nodding turns the chin and nose about the head's left-right axis
+            Y, Z = Y*cs(pf) + Z*sn(pf), Z*cs(pf) - Y*sn(pf)
+        return (X*cs(H) + Z*sn(H), Y)
+    pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
+    pts += [proj(0, 1.2*R, .38*R), proj(-.72*R, .78*R, .35*R), proj(.72*R, .78*R, .35*R)]
+    if cs(H) > -0.25: pts.append(proj(0, .36*R, 1.1*R))
+    return pts
+
+
+def spikes(H: float, spike: float) -> list[tuple[Point, Point, Point]]:
+    """Each spike of `spiky` hair on a head turned to H, its point `spike` of the cap's radius proud of the cap:
+    (one root, the point, the other root)."""
+    out = []
+    for a in range(30, 160, 22):
+        ang = a + 8*sn(H)
+        bx, by = RH*cs(ang), -RH*sn(ang)
+        out.append(((RH*cs(ang-10), -RH*sn(ang-10)), (bx*(1+spike), by*(1+spike)), (RH*cs(ang+10), -RH*sn(ang+10))))
+    return out
+
+
+def hair_mass(style: str, H: float) -> tuple[tuple[Point, Point, Point], tuple[Point, Point, Point]]:
+    """The two quadratic curves, (start, control, end) each, that outline a ponytail or long hair hanging from a
+    head turned to H. A ponytail's second curve starts where its first ends; long hair's starts across from it."""
+    if style == "pony":
+        tx = -R*.95*sn(H)
+        end = (tx - 10*sn(H), 2.1*R)
+        return ((tx-6, -.3*R), (tx - 22*sn(H) - 4, .9*R), end), (end, (tx+10, R), (tx+6, -.3*R))
+    bx = -.4*R*sn(H)
+    return (((bx-1.05*R, -.2*R), (bx-1.25*R, 1.6*R), (bx-.85*R, 2.3*R)),
+            ((bx+.85*R, 2.3*R), (bx+1.25*R, 1.6*R), (bx+1.05*R, -.2*R)))
+
+
 def head(p: Params) -> tuple[Markup, Markup]:
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
     pf, _ = pitched(p, H)
@@ -445,13 +484,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     face_vis = cs(H) > -0.25
     # face silhouette = hull(circle, chin, nose, jaw)
-    pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
-    def proj(X: float, Y: float, Z: float) -> Point:
-        if pf:   # nodding turns the chin and nose about the head's left-right axis
-            Y, Z = Y*cs(pf) + Z*sn(pf), Z*cs(pf) - Y*sn(pf)
-        return (X*cs(H) + Z*sn(H), Y)
-    pts += [proj(0, 1.2*R, .38*R), proj(-.72*R, .78*R, .35*R), proj(.72*R, .78*R, .35*R)]
-    if face_vis: pts.append(proj(0, .36*R, 1.1*R))
+    pts = face_points(H, pf)
     outline = poly(hull(pts))
     out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
     flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
@@ -462,7 +495,6 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
         clip = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
         out.append(markup(t'<clipPath id="{clip}"><path d="{outline}"></path></clipPath>'))
-    RH = R*1.07
     # side / back hair crescents bounded by meridians H-75 / H+75
     for L, side in ((H-75, -1), (H+75, 1)):
         if cs(L) <= 0: continue
@@ -501,25 +533,24 @@ def head(p: Params) -> tuple[Markup, Markup]:
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(b))} {f(-RH*sn(b))}" for a, b in arcs), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
     if p["hairstyle"] == "spiky" and spike > .02:
-        for a in range(30, 160, 22):
-            ang = a + 8*sn(H)
-            bx, by = RH*cs(ang), -RH*sn(ang)
-            out.append(P(f"M{f(RH*cs(ang-10))} {f(-RH*sn(ang-10))} L{f(bx*(1+spike))} {f(by*(1+spike))} L{f(RH*cs(ang+10))} {f(-RH*sn(ang+10))}Z", fill=hr, stroke=lc, sw=1.6))
+        for (x1, y1), (bx, by), (x2, y2) in spikes(H, spike):
+            out.append(P(f"M{f(x1)} {f(y1)} L{f(bx)} {f(by)} L{f(x2)} {f(y2)}Z", fill=hr, stroke=lc, sw=1.6))
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
     # pony / long hair behind or in front
     match p["hairstyle"]:
         case "pony":
             tx = -R*.95*sn(H)
-            tail = P(f"M{f(tx-6)} {f(-.3*R)} Q{f(tx - 22*sn(H) - 4)} {f(.9*R)} {f(tx - 10*sn(H))} {f(2.1*R)} Q{f(tx+10)} {f(R)} {f(tx+6)} {f(-.3*R)}Z", fill=hr, stroke=lc, sw=1.8)
+            (a, b, c), (_, d, e) = hair_mass("pony", H)
+            tail = P(f"M{f(a[0])} {f(a[1])} Q{f(b[0])} {f(b[1])} {f(c[0])} {f(c[1])} Q{f(d[0])} {f(d[1])} {f(e[0])} {f(e[1])}Z", fill=hr, stroke=lc, sw=1.8)
             (out_back if cs(H) > -.2 else out).append(tail)
             # the tie sits on the back of the head: in view from near profile round to the back, hidden behind the
             # head and the side hair when the figure faces the reader (it would otherwise land on the forehead)
             tie = E("circle", cx=f(tx), cy=f(-.3*R), r=3, fill="#E0453A", stroke=lc, stroke_width=1.2)
             (out if cs(H) < .2 else out_back).append(tie)
         case "long":
-            bx = -.4*R*sn(H)
-            mass = P(f"M{f(bx-1.05*R)} {f(-.2*R)} Q{f(bx-1.25*R)} {f(1.6*R)} {f(bx-.85*R)} {f(2.3*R)} L{f(bx+.85*R)} {f(2.3*R)} Q{f(bx+1.25*R)} {f(1.6*R)} {f(bx+1.05*R)} {f(-.2*R)}Z", fill=hr, stroke=lc, sw=1.8)
+            (a, b, c), (d, e, g) = hair_mass("long", H)
+            mass = P(f"M{f(a[0])} {f(a[1])} Q{f(b[0])} {f(b[1])} {f(c[0])} {f(c[1])} L{f(d[0])} {f(d[1])} Q{f(e[0])} {f(e[1])} {f(g[0])} {f(g[1])}Z", fill=hr, stroke=lc, sw=1.8)
             (out_back if cs(H) > -.2 else out).append(mass)
     if face_vis:
         out.append(face_marks(p, H, pf=pf))
@@ -1150,6 +1181,51 @@ def head_outline(p: Params) -> list[Point]:
     out = []
     for d in range(0, 360, 360//n):
         x, y = cx + hs*R*1.07*cs(d), cy + hs*R*1.07*sn(d)
+        out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
+    return out
+
+
+INK_PAD = 1.0   # half the widest stroke round a head's outline (1.9, round at the joins), at s=1
+
+
+def _quad(p0: Point, c: Point, p1: Point, n: int = 16) -> list[Point]:
+    """n+1 points along a quadratic curve."""
+    return [((1-t)**2*p0[0] + 2*(1-t)*t*c[0] + t*t*p1[0], (1-t)**2*p0[1] + 2*(1-t)*t*c[1] + t*t*p1[1])
+            for t in (i/n for i in range(n + 1))]
+
+
+def head_drawn(q: Params) -> list[Point]:
+    """The hull round a head as `head` draws it, in its own coordinates (centred, radius R, before drift's scale):
+    the hair cap, the bangs' roots, the face's chin, jaw and nose, spikes, a ponytail or long hair, and their
+    outline's ink. Not sweat, shock lines, emanations or a thinking ring, which stand off the head."""
+    H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
+    pf, _ = pitched(q, H)
+    cut = lat(-.34*R, pf) - 2   # where the bangs root, as wide as .97 of the cap: past its round at the sides
+    pts = [(RH*cs(a), RH*sn(a)) for a in range(0, 360, 5)] + [(-.97*RH, cut), (.97*RH, cut)] + face_points(H, pf)
+    if q["hairstyle"] in ("pony", "long"):
+        pts += [c for curve in hair_mass(q["hairstyle"], H) for c in _quad(*curve)]
+    spike = .38*(1 - ramp(q.get("degrade", 0), 0, .45))   # as `head` shrinks them
+    if q["hairstyle"] == "spiky" and spike > .02:
+        pts += [tip for _, tip, _ in spikes(H, spike)]
+    return outset(pts, INK_PAD)
+
+
+def head_silhouette(p: Params) -> list[Point]:
+    """Points round a figure's head as drawn, hair and outline included, in scene coordinates after drift,
+    `tilt`, `lean` and `s`: what a balloon's tail stops short of, and the lint measures to. A cutout's is its
+    `head_outline` and the ink round it."""
+    q = grounded(checked({**DEF, **shaped(p)}))
+    if q["cutout"]:
+        return outset(head_outline(p), INK_PAD*q["s"])
+    s = q["s"]
+    hs, hdx, htilt = drift(q)
+    hx = 3*sn(q["yaw"])*.5 + hdx
+    t = math.radians(q["tilt"] + htilt + pitched(q, q["hyaw"] if q["hyaw"] is not None else q["yaw"])[1])   # about the neck, (hx, -82)
+    a = math.radians(q["lean"])
+    out = []
+    for lx, ly in head_drawn(q):
+        dx, dy = hs*lx, -22 + hs*ly   # from the neck
+        x, y = hx + dx*math.cos(t) - dy*math.sin(t), -82 + dx*math.sin(t) + dy*math.cos(t)
         out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
     return out
 

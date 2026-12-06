@@ -1,6 +1,7 @@
 """Lettering lint: geometry checks on a panel's balloons, in page coordinates (see docs/lettering.md).
 
-- A tail that ends on a head: its tip inside a head's outline.
+- A tail that ends on a head: its ink on the head as drawn. A tail that stops short of a head but within
+  HEAD_GAP of it: a tangent.
 - A tail that crosses another balloon: drawn under that balloon's fill, it vanishes into it.
 - A balloon that touches its panel border: a tangent, or a balloon that runs over the border.
 
@@ -8,20 +9,35 @@ Each check is a pure function of points and polygons. A balloon is the dict `let
 import math
 lazy from collections.abc import Iterable, Sequence
 
-from .geometry import Params, Point, inside
+from .geometry import Params, Point, clearance, inside
+from .lettering import HEAD_GAP, TAIL_INK
 
-type Head = tuple[str | None, Sequence[Point]]   # a figure's name, or None, and its head's outline
+type Head = tuple[str | None, Sequence[Point]]   # a figure's name, or None, and the outer edge of its head as drawn
 
 STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
 BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
 
 
+def head_gap(b: Params, head: Sequence[Point]) -> float:
+    """The clear paper, in px, between the tail's ink (TAIL_INK past its tip) and the head's outline `head`:
+    negative when the ink lands on the head."""
+    tip = b["tip"]
+    return (-clearance(tip, head) if inside(tip, head) else clearance(tip, head)) - TAIL_INK
+
+
 def tail_on_head(b: Params, heads: Iterable[Head]) -> Head | None:
-    """The first of `heads`, [(name, outline)], whose outline holds the tail's tip, or None. The name may itself
-    be None, for a figure with neither `who` nor `id`. An off-panel tail ends on the border, not on anyone."""
+    """The first of `heads`, [(name, outline)], that the tail's ink lands on, or None. The name may itself be
+    None, for a figure with neither `who` nor `id`. An off-panel tail ends on the border, not on anyone."""
     if b["tip"] is None or b["offpanel"]:
         return None
-    return next((h for h in heads if inside(b["tip"], h[1])), None)
+    return next((h for h in heads if head_gap(b, h[1]) < 0), None)
+
+
+def tail_near_head(b: Params, heads: Iterable[Head]) -> tuple[Head, float] | None:
+    """The first of `heads` that the tail stops short of by less than HEAD_GAP, and the gap, or None."""
+    if b["tip"] is None or b["offpanel"]:
+        return None
+    return next(((h, g) for h in heads if 0 <= (g := head_gap(b, h[1])) < HEAD_GAP), None)
 
 
 def tail_crosses(b: Params, others: Iterable[Params], step: float = 2.0) -> Params | None:
@@ -60,6 +76,10 @@ def problems(balloons: Sequence[Params], heads: Sequence[Head], panel: list[Poin
         head = tail_on_head(b, heads)
         if head is not None:
             out.append((i, f"tail ends on {head[0]}'s head" if head[0] is not None else "tail ends on a head"))
+        elif (near := tail_near_head(b, heads)) is not None:
+            (name, _), gap = near
+            whose = f"{name}'s head" if name is not None else "a head"
+            out.append((i, f"tail stops {gap:.1f} px from {whose} (leave {HEAD_GAP})"))
         others = [o for o in balloons if o is not b]
         other = tail_crosses(b, others)
         if other is not None:

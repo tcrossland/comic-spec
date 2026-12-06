@@ -81,7 +81,7 @@ panels:
       - {type: wave, stage: lap, x: 330, y: 434, w: 420, h: 40, color: "#5E7378"}
       - {type: sfx, text: plaf, x: 392, y: 418, size: 15, rot: -6, fill: "#F4F2EA"}
     balloons:
-      - {text: "ESTA NO.", at: [.25, .2], width: 80, speaker: kai}
+      - {text: "ESTA NO.", at: [.2, .2], width: 80, speaker: kai}
 
   # 5. Down at the waterline, a ripple towers over the headland as the print's wave over Fuji
   - camera: [370, 300, 1.1]

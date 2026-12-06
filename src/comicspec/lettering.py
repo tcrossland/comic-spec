@@ -77,22 +77,24 @@ def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle") -
         else: out.append(_html.escape(part))
     return markup(t'<text x="{f(x)}" y="{f(y)}" text-anchor="{anchor}" font-size="{size}">{"".join(out)}</text>')
 
-HEAD_GAP = 4    # the least space a tail leaves between its tip and its speaker's head
+HEAD_GAP = 8    # the least clear paper a tail leaves between its ink and its speaker's head, in page px
+TAIL_INK = 2.5  # how far a tail's ink reaches past its tip: half its stroke, round at the point
 MIN_TAIL = 10   # the shortest tail a balloon keeps, beyond its outline, however near the head it sits
 
 
 def _tip(ex: float, ey: float, tx: float, ty: float, k: float, avoid: Sequence[Point] | None) -> Point:
     """Where a tail from (ex, ey) on the outline towards (tx, ty) ends: k of the way there, or nearer when that
-    would put the tip on or within HEAD_GAP of the polygon `avoid` (the speaker's head). A tail is never cut
-    shorter than MIN_TAIL: when no tip that long is clear, the balloon sits too near the head for any tail to
-    stop short, and the tip stays k of the way, for the lint to flag. Without `avoid` it is exactly k of the way."""
+    would leave less than HEAD_GAP of paper between the tail's ink and the polygon `avoid`, the outer edge of
+    the speaker's head as drawn. A tail is never cut shorter than MIN_TAIL: when no tip that long is clear, the
+    balloon sits too near the head for any tail to stop short, and the tip stays k of the way, for the lint to
+    flag. Without `avoid` it is exactly k of the way."""
     at: Callable[[float], Point] = lambda t: (ex + (tx-ex)*t, ey + (ty-ey)*t)   # noqa: E731
     length = math.hypot(tx-ex, ty-ey)
     if avoid is None or not length:
         return at(k)
 
     def clear(pt: Point) -> bool:
-        return not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP
+        return not inside(pt, avoid) and clearance(pt, avoid) >= HEAD_GAP + TAIL_INK
 
     if clear(at(k)):
         return at(k)
