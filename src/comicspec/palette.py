@@ -1,10 +1,13 @@
 """Strip styles' palettes: each a function from a colour and the attribute it paints (`fill` or `stroke`) to the
 colour the style draws it in, applied to every hex `fill` and `stroke` in an item's markup. `colour` and `grey`
-have none; `grey` is a saturate filter alone."""
+have none; `grey` is a saturate filter alone. `ukiyo-e`'s is taken from a traced print: its blocks' inks and its
+key block's line colour."""
 import colorsys
+import functools
 import re
 from collections.abc import Callable
 
+from .art import traced
 from .collage import BENDAY, SKIN
 from .geometry import INK, Markup
 from .street import LAMP, LIT
@@ -71,9 +74,49 @@ def noir(c: str, attr: str) -> str:
     return NOIR_RED if strong_red(c) else banded(c, NOIR_BANDS, INK)
 
 
-PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir}
-# the outline a shape filled in ink takes instead of ink, so black clothes, hair and arms read apart
-KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E"}
+# ukiyo-e: the inks of a traced woodblock print, Hokusai's great wave. A fill is printed from the block whose ink
+# is nearest it, and every line is the key block's colour.
+# The trace is read when the module is imported; it is vendored and packaged, so a missing file is a broken install.
+PRINT = {v.name: v.fill for v in traced("great-wave", "low").layers}
+PRINT_BLOCKS = tuple(c for name, c in PRINT.items() if name not in ("line", "spray"))
+PRINT_PAPER, PRINT_LINE = PRINT_BLOCKS[0], PRINT["line"]
+PRINT_INKS = frozenset(PRINT.values())
+UKIYO_STROKE_PAPER = .75   # a stroke this light or lighter is left as paper (a glint, a window's bars)
+UKIYO_LIGHTNESS = 2        # how much more a step of lightness counts than the same step of hue, choosing an ink
+
+
+def lab(c: str) -> tuple[float, float, float]:
+    """A hex colour in CIELAB (D65): lightness from 0 to 100, then green to red and blue to yellow."""
+    r, g, b = (v/12.92 if v <= .04045 else ((v + .055)/1.055)**2.4 for v in rgb(c))
+    xyz = ((.4124*r + .3576*g + .1805*b)/.95047, .2126*r + .7152*g + .0722*b, (.0193*r + .1192*g + .9505*b)/1.08883)
+    fx, fy, fz = (v**(1/3) if v > .008856 else 7.787*v + 16/116 for v in xyz)
+    return 116*fy - 16, 500*(fx - fy), 200*(fy - fz)
+
+
+@functools.cache
+def nearest(c: str, inks: tuple[str, ...]) -> str:
+    """The ink nearest a colour, lightness counting for more than hue so that light stays light and dark dark."""
+    l0, a0, b0 = lab(c)
+    def far(ink: str) -> float:
+        l1, a1, b1 = lab(ink)
+        return UKIYO_LIGHTNESS*(l1 - l0)**2 + (a1 - a0)**2 + (b1 - b0)**2
+    return min(inks, key=far)
+
+
+def ukiyo_e(c: str, attr: str) -> str:
+    """A woodblock print's inks: a fill takes the nearest of the print's blocks, a stroke the key block's colour,
+    or the paper's if it is light."""
+    if c in PRINT_INKS:
+        return c   # the print itself stays as it is, and so does a limb's stroke already given its ink as a fill
+    if attr == "stroke":
+        return PRINT_PAPER if luma(c) >= UKIYO_STROKE_PAPER else PRINT_LINE
+    return nearest(c, PRINT_BLOCKS)
+
+
+PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": ukiyo_e}
+# the outline a shape filled in the style's darkest colour takes instead of its darkest line, so black clothes,
+# hair and arms read apart
+KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E", "ukiyo-e": PRINT["mid"]}
 
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:
@@ -81,10 +124,13 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
     colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
     colour for the skin they print. A limb, an outline stroked with a narrower fill stroke over
     it along the same path, takes its fill stroke's colour as a fill's. With a `keyline`, a shape or a limb
-    whose fill and outline both come out ink is outlined in the keyline's colour instead, unless its fill was one
-    of the colours in `keep` (a figure's hair, whose outline stays ink)."""
+    whose fill and outline both come out as the palette draws ink is outlined in the keyline's colour instead,
+    unless its fill was one of the colours in `keep` (a figure's hair, whose outline stays ink)."""
+    dark_fill, dark_line = palette(INK, "fill"), palette(INK, "stroke")
+
     def keyed(fill: str, old: str, outline: str) -> str:
-        return keyline if keyline and fill == INK and outline == INK and old.upper() not in keep else outline
+        dark = fill == dark_fill and outline == dark_line
+        return keyline if keyline and dark and old.upper() not in keep else outline
 
     def pair(m: re.Match[str]) -> str:
         outer, inner = m[1], m[3]
