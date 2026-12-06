@@ -1,0 +1,97 @@
+# Diez / Ten. Décimo, the squid, buys ten tickets for the Christmas lottery, one for each limb, and wins every year.
+# References:
+# - A décimo is a tenth share of a lottery number, and the squid's name. He has ten limbs: eight arms, two tentacles.
+# - The Sorteo Extraordinario de Navidad is drawn on 22 December; a décimo costs 20 euros (the operator's own site,
+#   read 2026-12-06). The draw is sung out number by number, which the strip alludes to and never copies.
+# - The reintegro: a ticket whose last digit matches the first prize's gets its price back. Ten tickets ending
+#   0 to 9 always hold one, so he "wins" every year: 200 euros out, 20 back.
+# - El Gordo here is 72480, an invented number; his ticket 48620 shares its last digit.
+# - His cast file says he never wins. The strip keeps to the letter of it.
+# - The last panel breaks the fourth wall with `gaze: reader`.
+# Décimo speaks English, Lucía and Octavia Spanish.
+title: Diez / Ten
+subtitle: Un décimo por brazo
+lang: es
+alt: "Six panels. 22 December: Décimo, a squid, stands at a red lottery kiosk with a ticket in each of his ten limbs; Lucía, behind him in the queue, asks if he really bought ten, and he says one per arm. That evening he watches the Christmas draw on television with Octavia, an octopus, who asks what happens if the first prize comes up; he says it won't, but one of these always wins. The screen shows the winning number, 72480. Décimo holds up ticket 48620, which shares its last digit: he wins, every year. Octavia does the sum: two hundred euros to get twenty back. Décimo turns his eyes to the reader: he never said he wins more."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 360
+      panels: [{w: .58}, {w: .42}]
+    - h: 320
+      panels: [{w: .22}, {w: .26}, {w: .26}, {w: .26}]
+
+cast:
+  decimo: {from: decimo, ground: 425, eyes: half, mouth: flat}
+  octavia: {from: octavia, s: .8, ground: 425}
+  lucia: {from: lucia, y: 330}
+
+panels:
+  # the queue at the kiosk
+  - camera: [350, 250, .9]
+    background: street
+    under:
+      - {type: kiosk, x: 570}
+    figures:
+      - {who: lucia, x: 150, yaw: 35, hyaw: 35, brows: up, eyes: wide, mouth: o}
+      - {who: decimo, x: 350, yaw: 30, hold: &ten [[lottery_ticket, 1], [lottery_ticket, 2], [lottery_ticket, 3], [lottery_ticket, 4], [lottery_ticket, 5], [lottery_ticket, 6], [lottery_ticket, 7], [lottery_ticket, 8], [lottery_ticket, 9], [lottery_ticket, 10]]}   # a ticket in every limb; their last digits, 0 to 9, are too small to draw
+    captions:
+      - {text: "22 de diciembre.", at: top-left, width: 170, size: 15}
+    balloons:
+      - {text: "¿*DIEZ*?", speaker: lucia, at: [.2, .27], width: 90}
+      - {text: "ONE PER ARM.", speaker: decimo, at: [.55, .11], width: 120}
+
+  # that evening, the draw
+  - camera: [330, 250, .9]
+    background: {type: plain, color: "#3B3A55"}
+    under:
+      - {type: desk, x1: 40, x2: 250, top: 330, color: "#5A4636"}
+      - {type: television, x: 150, y: 330, w: 190}
+    figures:
+      - {who: octavia, x: 320, yaw: -30, brows: up}
+      - {who: decimo, x: 505, yaw: -30, hold: *ten}
+    captions:
+      - {text: "Esa noche.", at: top-left, width: 120, size: 15}
+    balloons:
+      - {text: "¿Y SI SALE EL GORDO?", speaker: octavia, at: [.36, .21], width: 120}
+      - {text: "IT WON'T. BUT ONE OF THESE *ALWAYS* WINS.", speaker: decimo, at: [.7, .16], width: 140}
+
+  # the number comes up, sung out as the draw sings them
+  - camera: [310, 250, 1.3]
+    background: {type: plain, color: "#3B3A55"}
+    under:
+      - {type: television, x: 310, y: 362, w: 170, number: "72480"}
+    captions:
+      - {text: "El Gordo.", at: top-left, width: 105, size: 15}
+    balloons:
+      - {text: "SETENTA Y DOS MIL CUATROCIENTOS OCHENTAAA...", tail_to: [310, 256], at: [.5, .3], width: 170, size: 11, italic: true}   # italic: a broadcast voice
+
+  # his ticket: the same last digit
+  - camera: [310, 250, 1.3]
+    background: {type: plain, color: "#3B3A55"}
+    figures:
+      - {who: decimo, x: 375, yaw: -20, eyes: happy, mouth: smile, arms: {9: [-105, -10, 1]}}
+    over:
+      - {type: lottery_ticket, x: 247, y: 268, w: 92, number: "48620", rot: -8}
+    balloons:
+      - {text: "I WIN. EVERY YEAR.", speaker: decimo, at: [.3, .17], width: 120}
+
+  # the sum
+  - camera: [310, 270, 1.3]
+    background: {type: plain, color: "#3B3A55"}
+    figures:
+      - {who: octavia, x: 310, yaw: -15, brows: angry, eyes: narrow, mouth: flat}
+    balloons:
+      - {text: "DOSCIENTOS EUROS. PARA RECUPERAR *VEINTE*.", speaker: octavia, at: [.5, .2], width: 160}
+
+  # to the reader
+  - camera: [310, 250, 1.5]
+    background: {type: plain, color: "#3B3A55"}
+    figures:
+      - {who: decimo, x: 368, yaw: 40, gaze: reader, eyes: half, mouth: smile}
+    balloons:
+      - {text: "I NEVER SAID I WIN *MORE*.", speaker: decimo, at: [.3, .2], width: 125}

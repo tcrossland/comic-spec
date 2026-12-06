@@ -591,9 +591,9 @@ def _background(bg: str | Params | None, style: str = "colour", where: str = "")
     return _drawn(BACKGROUNDS, bg, style, where)
 
 
-def _caption(pn: Params, c: Params) -> Markup:
-    """width and height are px, or fractions of the panel when 1 or less."""
-    c = null_kept(c, CAPTION_DEFAULTS)
+def _caption_box(pn: Params, c: Params) -> tuple[float, float, float, float, float, str]:
+    """Where a caption's box goes on the page and how it is lettered: (x, y, w, h, size, font). width and height
+    are px, or fractions of the panel when 1 or less."""
     bw, bh = pn["bbox"][2], pn["bbox"][3]
     w, size = c.get("width", 200), c.get("size", 12.5)
     w = w * bw if w <= 1 else w
@@ -609,6 +609,13 @@ def _caption(pn: Params, c: Params) -> Markup:
         x -= w / 2
     if corner.startswith("bottom"):
         y -= h
+    return x, y, w, h, size, font
+
+
+def _caption(pn: Params, c: Params) -> Markup:
+    """A panel's caption, drawn in its box."""
+    c = null_kept(c, CAPTION_DEFAULTS)
+    x, y, w, h, size, font = _caption_box(pn, c)
     return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h,
                    font=font)
 
@@ -943,7 +950,7 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
 
 def lint(spec: Params) -> list[str]:
     """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
-    words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
+    words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border or a caption.
     With a `mobile:` block its layout is checked too, its messages starting `mobile: `. Rendering doesn't depend
     on it; `comicspec render` prints what it finds."""
     _spec_checked(spec)
@@ -974,8 +981,10 @@ def _lint(spec: Params) -> list[str]:
                  if (h := _head(pose, _moved(mp, shift))) is not None]
         bs = _balloons(page, ps, poses, mp, pn, scr, shifts)
         border = page.get("border_width", 3) if pn["border"] else 0
+        boxes = [(x, y, x + w, y + h) for x, y, w, h, _, _ in
+                 (_caption_box(pn, null_kept(c, CAPTION_DEFAULTS)) for c in ps.get("captions", []))]
         hidden = _scrolled_off(ps, pn, scr)   # under the title bar by design, so not the lettering's fault
-        found = [(i, msg) for i, msg in problems(bs, heads, pn["poly"], border) if i not in hidden]
+        found = [(i, msg) for i, msg in problems(bs, heads, pn["poly"], border, boxes) if i not in hidden]
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
                   if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:

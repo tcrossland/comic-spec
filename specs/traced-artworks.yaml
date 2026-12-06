@@ -8,14 +8,16 @@
 # strip style, the last of them `ukiyo-e`: the painting printed in the wave's own inks.
 # Bottom row: `painting` with `work: pop-mona`, an AI-generated pop-art print after the Mona Lisa, traced from a
 # photograph of it as fourteen flat inks and a line, in the same four styles.
+# Last row: the three sheets of Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844), each
+# a `painting` of its own (`work: takiyasha-left`, `-centre`, `-right`), and the centre sheet in `manga-bw`.
 # References:
 # - The red reprint nods to another print of the same series, Fine Wind, Clear Morning, known as Red Fuji.
 # - The pop print hangs under the portrait it parodies: sunglasses and a cigar on the most copied face in art.
 # - The Mona Lisa in flat tones is how a screen printer would cut her: pop art has been doing it since the 1960s.
 title: Traced Artworks
-subtitle: Two masterpieces and a pop print as flat vector shapes
+subtitle: Three masterpieces and a pop print as flat vector shapes
 lang: en
-alt: "Sixteen small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles."
+alt: "Twenty small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles. Last row: the three sheets of a Japanese print of a giant skeleton, each framed on its own: a princess reading a scroll, a skull leaning over two warriors, and a ribcage; then the skull again in black and white with screentone."
 
 page:
   width: 1216
@@ -23,6 +25,8 @@ page:
   gutter_y: 16
   background: "#141418"
   tiers:
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
     - h: 196
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
     - h: 196
@@ -101,3 +105,23 @@ panels:
     background: {type: plain, color: "#B9A98F"}
     over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
     captions: [{text: "UKIYO-E", at: bottom-left, size: 9, width: 80}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-left, detail: low}]
+    captions: [{text: "KUNIYOSHI: LEFT", at: bottom-left, size: 9, width: 124}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-centre, detail: low}]
+    captions: [{text: "CENTRE", at: bottom-left, size: 9, width: 70}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-right, detail: low}]
+    captions: [{text: "RIGHT", at: bottom-left, size: 9, width: 60}]
+  - camera: [310, 230, 1]
+    style: manga-bw
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-centre, detail: low}]
+    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]

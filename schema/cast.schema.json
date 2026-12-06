@@ -882,7 +882,8 @@
          "left",
          "right",
          "up",
-         "down"
+         "down",
+         "reader"
         ]
        },
        {
@@ -947,6 +948,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -995,6 +997,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -1052,6 +1055,7 @@
                 "brush",
                 "ruler",
                 "balloon",
+                "lottery_ticket",
                 "backpack"
                ]
               },
@@ -1100,6 +1104,7 @@
                 "brush",
                 "ruler",
                 "balloon",
+                "lottery_ticket",
                 "backpack"
                ]
               },
@@ -1326,7 +1331,8 @@
             "left",
             "right",
             "up",
-            "down"
+            "down",
+            "reader"
            ]
           },
           {
@@ -2645,7 +2651,8 @@
          "left",
          "right",
          "up",
-         "down"
+         "down",
+         "reader"
         ]
        },
        {
@@ -2791,6 +2798,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -2839,6 +2847,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -2896,6 +2905,7 @@
                 "brush",
                 "ruler",
                 "balloon",
+                "lottery_ticket",
                 "backpack"
                ]
               },
@@ -2944,6 +2954,7 @@
                 "brush",
                 "ruler",
                 "balloon",
+                "lottery_ticket",
                 "backpack"
                ]
               },
@@ -3329,7 +3340,8 @@
             "left",
             "right",
             "up",
-            "down"
+            "down",
+            "reader"
            ]
           },
           {

@@ -6,15 +6,22 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`low`, `medium`, `high`) sets how finely it is traced.
+- `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`rough`, `low`, `medium`, `high`) sets how finely it is traced.
 - Example strip *Git Blame*, a triptych after Kuniyoshi's skeleton spectre, with a `ruin` background and `skeleton` and `scroll` props.
 - `ukiyo-e` strip style: any item printed in the traced great wave's inks, with its blue-black line.
 - `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
+- `painting` hangs Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* a sheet at a time: `work: takiyasha-left`, `takiyasha-centre` or `takiyasha-right`.
+- `detail: rough` on `greatwave` and `painting`: a fourth level, the shapes an artwork is made of.
+- Example strip *Diez*: a squid, ten lottery tickets and the Christmas draw.
+- Example strip *Baja definición*, the traced triptych losing detail panel by panel.
+- `lottery_ticket`, `kiosk` and `television` props, the television's screen showing a lottery draw with its `number`; `hold` takes `lottery_ticket`, one in each of a squid's ten limbs.
+- `gaze: reader`: the pupils look out of the page whichever way the head is turned.
 - Traced Artworks, an example sheet of the traced artworks in each strip style.
-- `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at three levels of detail or to a size (`--budget`).
+- `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at four levels of detail or to a size (`--budget`); `--stages` writes each stage's picture, `--palette` suggests inks and `--order` an order to lay them in (`docs/tracing.md`).
 
 ### Changed
 
+- The lettering lint flags a balloon within 8 px of its panel's border (4 before), and one that lies over a caption or comes within 8 px of it.
 - Bajo la ola's day-dream panel draws the traced print instead of the scan.
 
 ## [0.13.0] - 2026-12-06

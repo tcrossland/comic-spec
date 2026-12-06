@@ -2751,7 +2751,7 @@ def test_an_unknown_prop_key_is_refused():
     ({"brows": ["up", "angyr"]}, r"brows: no 'angyr'"),
     ({"brows": ["up"]}, r"brows takes one value or a \[left, right\] pair"),
     ({"mouth": "none"}, r"mouth: no 'none'"),
-    ({"gaze": "sideways"}, r"gaze: no 'sideways'; use one of left, right, up, down"),
+    ({"gaze": "sideways"}, r"gaze: no 'sideways'; use one of left, right, up, down, reader"),
     ({"marks": ["vien"]}, r"marks: no 'vien'; use one of vein, blush-lines, shock, gloom"),
     ({"marks": "gloomy"}, r"marks: no 'gloomy'"),
     ({"marks": {"vein": True}}, r"marks takes a list of vein, blush-lines, shock, gloom"),
@@ -2987,7 +2987,7 @@ def _whites(svg):
 
 
 @pytest.mark.parametrize("yaw", [0, 40, -40, 54])
-@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down"])
+@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down", "reader"])
 @pytest.mark.parametrize("eyes", ["open", "sparkle", "tearful", "half"])
 def test_catchlights_stay_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
     svg = face({**DEF, "eyes": eyes, "gaze": gaze, "mouth": "flat", "blush": False}, yaw)
@@ -3010,7 +3010,7 @@ def test_catchlights_stay_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
 
 
 @pytest.mark.parametrize("yaw", [0, 40, -40])
-@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down"])
+@pytest.mark.parametrize("gaze", [None, "left", "right", "up", "down", "reader"])
 @pytest.mark.parametrize("eyes", ["open", "sparkle", "tearful", "half"])
 def test_the_iris_stays_inside_the_eye_whatever_the_gaze(eyes, gaze, yaw):
     iris = "#ABCDEF"
@@ -3150,7 +3150,7 @@ def test_a_png_without_the_bundled_fonts_warns(monkeypatch, tmp_path, capsys):
 
 
 # ---------------- lettering lint ----------------
-from comicspec.lint import BORDER_GAP, border_gap, tail_crosses, tail_on_head  # noqa: E402
+from comicspec.lint import BORDER_GAP, CAPTION_GAP, border_gap, caption_gap, problems, tail_crosses, tail_on_head  # noqa: E402
 from comicspec.geometry import clearance, inside  # noqa: E402
 from comicspec.spec import lint  # noqa: E402
 from comicspec.figure import head_outline  # noqa: E402
@@ -3209,6 +3209,43 @@ def test_a_balloon_over_or_against_the_border_is_flagged():
     near = {"outline": [(50, 5), (50, 50)]}   # its stroke reaches to y = 2.5: 2.5 px clear of the top edge
     assert border_gap(near, square) == pytest.approx(2.5) and border_gap(near, square) < BORDER_GAP
     assert border_gap(near, square[::-1]) == pytest.approx(2.5)   # either winding
+
+
+def test_a_balloon_within_8_px_of_the_border_is_a_tangent():
+    square = [(0, 0), (100, 0), (100, 100), (0, 100)]
+    b = {"outline": [(50, 9.5), (50, 50)], "root": (50, 50), "tip": None, "offpanel": False}   # 7 px clear
+    assert BORDER_GAP == 8
+    assert problems([b], [], square) == [(0, "balloon touches the panel border (7.0 px clear; leave 8)")]
+    assert problems([{**b, "outline": [(50, 10.5), (50, 50)]}], [], square) == []
+
+
+def test_a_balloon_over_or_near_a_caption_is_flagged():
+    b = {"outline": [(40, 40), (60, 40), (60, 60), (40, 60)], "root": (50, 50), "tip": None, "offpanel": False}
+    panel = [(0, 0), (300, 0), (300, 300), (0, 300)]
+    far, near, over, round_it = (100, 40, 160, 60), (68, 40, 160, 60), (55, 45, 160, 60), (30, 30, 70, 70)
+    assert caption_gap(b, far) == pytest.approx(40 - 2.5 - 1.1) and caption_gap(b, near) == pytest.approx(8 - 3.6)
+    assert caption_gap(b, over) < 0 and caption_gap(b, round_it) < 0   # a corner inside, and the balloon inside
+    assert caption_gap(b, (45, 45, 55, 55)) < 0   # the caption inside the balloon
+    assert caption_gap(b, (70, 70, 90, 90)) == pytest.approx(math.hypot(10, 10) - 3.6)   # corner to corner
+    assert caption_gap(b, (30, 49, 70, 51)) < 0   # a thin caption across it: no corner or outline point inside either
+    assert problems([b], [], panel, captions=[far]) == []
+    assert problems([b], [], panel, captions=[far, near]) == \
+        [(0, f"balloon touches caption 2 (4.4 px clear; leave {CAPTION_GAP})")]
+    assert problems([b], [], panel, captions=[over]) == [(0, "balloon lies over caption 1")]
+
+
+def test_the_lint_reads_a_panels_captions_in_both_layouts():
+    spec = _lint_spec([{"text": "Hola.", "at": [.3, .2], "width": 100}], figures=())
+    spec["panels"][0]["captions"] = [{"text": "MIENTRAS TANTO", "at": [.02, .5], "width": 150}]
+    assert lint(spec) == []
+    spec["panels"][0]["captions"][0]["at"] = [.1, .16]
+    assert lint(spec) == ['panel 1, "Hola.": balloon lies over caption 1']
+    tiers = spec["page"]["tiers"]
+    spec["mobile"] = {"tiers": tiers, "panels": {1: {"captions": [{"at": [.02, .7]}]}}}
+    assert lint(spec) == ['panel 1, "Hola.": balloon lies over caption 1']
+    spec["panels"][0]["captions"][0]["at"] = [.02, .7]
+    spec["mobile"] = {"tiers": tiers, "panels": {1: {"captions": [{"at": [.1, .16]}]}}}
+    assert [m for m in lint(spec) if "caption" in m] == ['mobile: panel 1, "Hola.": balloon lies over caption 1']
 
 
 def test_the_border_gap_follows_a_slanted_edge():
@@ -3330,7 +3367,7 @@ def test_a_speakers_tail_stops_short_of_their_head_in_a_spec():
 
 # ---------------- the head as drawn, hair included ----------------
 from comicspec.figure import INK_PAD, head_drawn, head_silhouette  # noqa: E402
-from comicspec.lint import head_gap, problems  # noqa: E402
+from comicspec.lint import head_gap  # noqa: E402
 
 
 def _drawn_through(svg):
@@ -8262,3 +8299,27 @@ def test_null_resets_a_true_or_false_key_over_a_moods_value_too():
     worried = _pose({}, {"mood": "worried"})
     assert worried["sweat"] is True
     assert _pose({}, {"mood": "worried", "sweat": None})["sweat"] is False   # the renderer's default
+
+
+# ---------------- gaze: reader ----------------
+from comicspec.figure import gaze_shift  # noqa: E402
+
+
+def test_gaze_reader_turns_the_pupils_against_the_heads_turn():
+    assert gaze_shift("reader", 0) == (0, 0)
+    assert gaze_shift("reader", 20)[0] < 0 < gaze_shift("reader", -20)[0]   # a head turned right looks back left
+    assert abs(gaze_shift("reader", 20)[0]) < abs(gaze_shift("reader", 40)[0]) <= 1
+    assert gaze_shift("reader", 60) == (-1, 0) == gaze_shift("left", 60) and gaze_shift("reader", -80) == (1, 0)
+
+
+def test_gaze_reader_draws_as_no_gaze_facing_the_reader_and_as_a_side_glance_turned_away():
+    assert figure(hyaw=0, gaze="reader") == figure(hyaw=0)
+    assert figure(hyaw=60, gaze="reader") == figure(hyaw=60, gaze="left")
+    assert figure(hyaw=-60, gaze="reader") == figure(hyaw=-60, gaze="right")
+    assert figure(hyaw=30, gaze="reader") not in (figure(hyaw=30), figure(hyaw=30, gaze="left"))
+
+
+def test_a_cephalopod_and_a_mood_take_gaze_reader():
+    from comicspec.cephalopod import cephalopod
+    assert cephalopod(species="squid", yaw=50, gaze="reader") == cephalopod(species="squid", yaw=50, gaze="left")
+    assert cephalopod(species="squid", yaw=50, gaze="reader") != cephalopod(species="squid", yaw=50)

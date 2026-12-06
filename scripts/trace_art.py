@@ -5,16 +5,32 @@ the print's own few colours, each colour's area is outlined in cubic Béziers, a
 apart, as the pixels darker than their neighbourhood, and laid on top. The result is a JSON file of named layers in
 `src/comicspec/art/`, which the renderer reads; nothing is traced when a strip renders.
 
+The work is a pipeline of stages, each a function below (docs/tracing.md is the guide to them):
+
+    source     the original's file, given or downloaded, refused unless its hash matches     `source`
+    rectify    a region cropped, a photograph pulled square, levelled and resaturated         `rectify`
+    survey     a first palette suggested: the picture's main colours, light to dark           `survey`
+    quantise   smoothed and mapped to the palette, fringes cleared, `only` boxes applied      `quantise`
+    key        the line and the light flecks, by local contrast                               `key`
+    trace      loops, corners, fitted curves and path data, a layer at a time                 `layers`
+    order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
+    budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
+    check      a fresh trace compared with the committed files                                `check`
+
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
+    .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
+    .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
+    .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
 
-An artwork is traced at three levels of detail, `low`, `medium` and `high`, a file each
+An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json`), which a spec picks between with `detail`.
 
 It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
-original is refused unless its SHA-256 is the one its entry below names.
+original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
+with `rsvg-convert`, and leaves them out without it.
 """
 import argparse
 import dataclasses
@@ -38,6 +54,7 @@ type Corner = tuple[int, int]                     # a pixel's corner, on the pix
 type Cubic = tuple[Point, Point, Point, Point]
 type Box = tuple[float, float, float, float]      # x0, y0, x1, y1, in the artwork's frame
 type Rows = Sequence[bytes | bytearray]           # one value per pixel, a row at a time
+type Region = tuple[int, int, int, int]           # x0, y0, x1, y1, in the original's pixels
 
 
 @dataclass(frozen=True)
@@ -50,8 +67,11 @@ class Artwork:
     frame: tuple[int, int]                        # the size the renderer draws it at; boxes are in this frame
     palette: tuple[tuple[str, str], ...]          # the blocks' names and colours; the first is the paper
     line: str | None = None                       # the key block's colour; None for a work with no line
+    laid: tuple[str, ...] = ()                    # the blocks' names in the order they are laid, if not light to dark
+    region: Region | None = None                  # the part of the original that is this artwork: one sheet of three
     corners: tuple[Point, Point, Point, Point] | None = None   # a photograph taken at an angle: the picture's
-    #                                               corners in it, clockwise from the top left
+    #                                               corners in it (in its region, if it has one), clockwise from
+    #                                               the top left
     levelled: tuple[float, float] | None = None   # a photograph through glass: its black and white points, in percent
     saturation: float = 100                       # and its colour brought back up, in percent
     spray: str | None = None                      # the colour of the light flecks laid over the dark blocks
@@ -75,6 +95,12 @@ class Artwork:
     decimals: int = 0                             # unit fine, are shorter than tenths
 
 
+# Kuniyoshi's inks, as his triptych's three sheets share them
+TAKIYASHA = (("paper", "#F7E8D0"), ("bone", "#E9DAC8"), ("mist", "#D5C6B2"), ("straw", "#D1AB74"),
+             ("peach", "#ECC49C"), ("shade", "#A9A096"), ("sky", "#A9C2C8"), ("gold", "#AC8E6E"),
+             ("ash", "#8C766B"), ("red", "#D06845"), ("rust", "#A56F57"), ("grey", "#6D6660"),
+             ("blue", "#6591A0"), ("dusk", "#4A382C"), ("deep", "#415B65"), ("black", "#241A14"))
+
 ARTWORKS = {a.name: a for a in (
     Artwork(
         name="great-wave",
@@ -91,6 +117,7 @@ ARTWORKS = {a.name: a for a in (
         only={"wood": ((0, 230, 800, 538),), "haze": ((130, 0, 800, 538), (0, 200, 130, 538))},
         spray_threshold=12,
         levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900, spray_min_area=500),
             "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160, spray_min_area=200),
             "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90, spray_min_area=90),
             "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50, spray_min_area=40),
@@ -113,6 +140,7 @@ ARTWORKS = {a.name: a for a in (
         fills_width=1200, median=5, mode=3,
         key_width=1600, key_smooth=5, key_window=31, key_threshold=6,   # smoothed first: the varnish is cracked
         levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
             "low": dict(grid=1, tolerance=3.5, min_area=160, key_tolerance=5, key_min_area=160),
             "medium": dict(tolerance=2.5, min_area=80, key_tolerance=3.5, key_min_area=100),
             "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=70),
@@ -135,14 +163,44 @@ ARTWORKS = {a.name: a for a in (
         fills_width=800, median=5, mode=5,
         key_width=800, key_smooth=3, key_window=25, key_threshold=10,
         levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
             "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=4, key_min_area=120),
             "medium": dict(tolerance=2.5, min_area=50, key_tolerance=2.5, key_min_area=60),
             "high": dict(tolerance=1.5, min_area=20, key_tolerance=1.5, key_min_area=30),
         },
     ),
+    *(Artwork(
+        # one sheet of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre*: the three share
+        # the RISD Museum's image and its hash, and each is its `region` of it, 1,230 x 1,845
+        name=f"takiyasha-{sheet}",
+        url="https://iiif.micr.io/mveAK/full/max/0/default.jpg",
+        sha256="87b0418e4177ffc07b0d721594da71a520bd45fb062537d35c2f06085d45e13b",
+        frame=(400, 600),
+        region=(x, y, x + 1230, y + 1845),
+        levelled=(12, 100),   # the ground is black ink, which the photograph shows as dark brown
+        laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
+        palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
+        line="#221F1C",
+        fills_width=800, median=5, mode=5,
+        key_width=1230, key_window=15, key_threshold=9,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
+            "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160),
+            "medium": dict(tolerance=2.8, min_area=80, key_tolerance=3.5, key_min_area=100),
+            "high": dict(tolerance=2.2, min_area=50, key_tolerance=3, key_min_area=70),
+        },
+    ) for sheet, x, y, laid in (
+        ("left", 80, 88, ("paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey",
+                          "black", "dusk", "blue", "deep", "sky")),
+        ("centre", 1336, 88, ("sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey",
+                              "dusk", "black", "rust", "red", "blue", "deep")),
+        ("right", 2596, 88, ("sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black",
+                             "dusk", "shade", "grey", "ash")))),   # this sheet has no blue or deep
 )}
-LEVELS = ("low", "medium", "high")
+LEVELS = ("rough", "low", "medium", "high")
 
+
+# ---------------- stage 7, budget: how fine a trace is ----------------
 
 def at_level(art: Artwork, level: str) -> Artwork:
     """The artwork with a level of detail's settings."""
@@ -157,7 +215,7 @@ def coarser(art: Artwork, by: float) -> Artwork:
         key_min_area=art.key_min_area*by*by, spray_min_area=art.spray_min_area*by*by)
 
 
-# ---------------- outlines: the boundary of a set of pixels ----------------
+# ---------------- stage 6, trace: outlines, the boundary of a set of pixels ----------------
 
 def loops(rows: Rows, level: int) -> list[list[Corner]]:
     """The closed boundaries of the pixels valued `level` or more, each a list of pixel corners with those pixels
@@ -419,7 +477,7 @@ def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float =
                    for loop in loops(rows, level) if abs(area(loop)) >= min_area)
 
 
-# ---------------- pixels: ImageMagick's part ----------------
+# ---------------- pixels: reading what ImageMagick hands back ----------------
 
 def read_ppm(data: bytes) -> tuple[int, int, bytes]:
     """A binary PPM's width, height and pixels, three bytes each."""
@@ -441,12 +499,13 @@ def read_ppm(data: bytes) -> tuple[int, int, bytes]:
     return w, h, data[i + 1:i + 1 + w*h*3]
 
 
-def magick(*args: str) -> bytes:
-    """Run ImageMagick and return what it writes to standard output."""
+def magick(*args: str, given: bytes | None = None) -> bytes:
+    """Run ImageMagick, on `given` as its standard input if there is any, and return what it writes to standard
+    output."""
     exe = shutil.which("magick")
     if exe is None:
         raise SystemExit("trace_art needs ImageMagick 7 (`magick`): brew install imagemagick")
-    return subprocess.run([exe, *args], check=True, capture_output=True).stdout
+    return subprocess.run([exe, *args], check=True, capture_output=True, input=given).stdout
 
 
 def _hex(c: str) -> bytes:
@@ -469,10 +528,15 @@ def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     return [palette[0], *sorted(palette[1:], key=lambda nc: -luma(nc[1]))]
 
 
-def flat(art: Artwork, source: Path) -> list[str]:
-    """ImageMagick's arguments that read the original as the flat picture: a photograph's `corners` pulled square
-    and cropped to them, its haze levelled out and its colour brought back."""
+# ---------------- stage 2, rectify: the original as the flat picture ----------------
+
+def rectify(art: Artwork, source: Path) -> list[str]:
+    """ImageMagick's arguments that read the original as the flat picture: its `region` cropped out first, then a
+    photograph's `corners` pulled square and cropped to them, its haze levelled out and its colour brought back."""
     args = [str(source)]
+    if art.region is not None:
+        rx0, ry0, rx1, ry1 = art.region
+        args += ["-crop", f"{rx1 - rx0}x{ry1 - ry0}+{rx0}+{ry0}", "+repage"]
     if art.corners is not None:
         (x0, y0), (x1, y1), *_ = art.corners
         w = round(math.hypot(x1 - x0, y1 - y0))
@@ -487,22 +551,98 @@ def flat(art: Artwork, source: Path) -> list[str]:
     return args
 
 
+# ---------------- stage 3, survey: a first palette ----------------
+
+SURVEY_WIDTH = 400   # the width the picture is surveyed at: its main colours don't need more
+
+def survey(pixels: bytes) -> list[tuple[str, float]]:
+    """The colours among RGB pixels, each with its share of them, from the lightest to the darkest."""
+    counts: dict[bytes, int] = {}
+    for k in range(0, len(pixels) - 2, 3):
+        counts[pixels[k:k + 3]] = counts.get(pixels[k:k + 3], 0) + 1
+    total = sum(counts.values()) or 1
+    luma = lambda c: .2126*c[0] + .7152*c[1] + .0722*c[2]
+    return [("#" + c.hex().upper(), n/total) for c, n in sorted(counts.items(), key=lambda cn: (-luma(cn[0]), cn[0]))]
+
+
+def surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
+    """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
+    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name."""
+    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
+    data = magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median", "3x3",
+                  "+dither", "-colors", str(inks), "-depth", "8", "ppm:-")
+    return survey(read_ppm(data)[2])
+
+
+# ---------------- stage 4, quantise: every pixel given to a block ----------------
+
 def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence[str]) -> list[bytearray]:
     """The original at `size`, smoothed and mapped to `colours`, as labels."""
     swatches = [f"xc:{c}" for c in colours]
     remap = ["+dither", "-remap", "mpr:palette"]
     data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
-                  *flat(art, source), "-resize", f"{size[0]}x{size[1]}!",
+                  *rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
                   "-statistic", "median", f"{art.median}x{art.median}",
                   *remap, "-statistic", "mode", f"{art.mode}x{art.mode}", *remap, "-depth", "8", "ppm:-")
     w, h, pixels = read_ppm(data)
     return labels(w, h, pixels, colours)
 
 
-def fills(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytearray]]:
+def laying(art: Artwork) -> list[tuple[str, str]]:
+    """The blocks in the order they are laid: the artwork's own (`laid`), or light to dark."""
+    if not art.laid:
+        return by_darkness(art.palette)
+    inks = dict(art.palette)
+    if sorted(art.laid) != sorted(inks):
+        raise ValueError(f"{art.name}: laid must name each of the palette's blocks once")
+    return [(name, inks[name]) for name in art.laid]
+
+
+def edges(rows: Rows, inks: int) -> list[list[int]]:
+    """How many pixel edges each pair of blocks shares: `edges(rows, n)[a][b]` for blocks a and b."""
+    shared = [[0]*inks for _ in range(inks)]
+    for y, row in enumerate(rows):
+        below = rows[y + 1] if y + 1 < len(rows) else None
+        for x, a in enumerate(row):
+            for b in ((row[x + 1],) if x + 1 < len(row) else ()) + ((below[x],) if below is not None else ()):
+                if a != b:
+                    shared[a][b] += 1
+                    shared[b][a] += 1
+    return shared
+
+
+def redrawn(shared: Sequence[Sequence[int]], order: Sequence[int]) -> int:
+    """The pixel edges a trace draws when the blocks are laid in `order`: each layer covers every later one, so an
+    edge between two blocks is drawn once for every place between them in the order."""
+    at = {block: i for i, block in enumerate(order)}
+    return sum(shared[a][b]*abs(at[a] - at[b]) for a in at for b in at if a < b)
+
+
+def arrange(shared: Sequence[Sequence[int]]) -> list[int]:
+    """An order to lay the blocks in that redraws few edges, block 0 nearer its start than its end: from the order
+    given and from its reverse, blocks are moved one at a time to wherever costs least, until no move helps. A
+    good order, not always the best; the same for the same counts."""
+    def settled(order: list[int]) -> list[int]:
+        cost = redrawn(shared, order)
+        moved = True
+        while moved:
+            moved = False
+            for block in list(order):
+                rest = [b for b in order if b != block]
+                tries = [[*rest[:i], block, *rest[i:]] for i in range(len(order))]
+                best = min(tries, key=lambda o: redrawn(shared, o))
+                if redrawn(shared, best) < cost:
+                    order, cost, moved = best, redrawn(shared, best), True
+        return order
+    n = len(shared)
+    best = min((settled(list(range(n))), settled(list(range(n - 1, -1, -1)))), key=lambda o: redrawn(shared, o))
+    return best if best.index(0) <= (n - 1)/2 else best[::-1]
+
+
+def quantise(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytearray]]:
     """The blocks in the order they are laid, and each pixel's block as its index in that order. A block kept
     to boxes (`only`) gives up its pixels outside them to whichever block that isn't so kept is nearest in colour."""
-    order = by_darkness(art.palette)
+    order = laying(art)
     w = art.fills_width
     h = round(w*art.frame[1]/art.frame[0])
     grid = _mapped(art, source, (w, h), [c for _, c in order])
@@ -520,6 +660,8 @@ def fills(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytea
     return order, grid
 
 
+# ---------------- stage 5, key: the line and the flecks ----------------
+
 def key(art: Artwork, source: Path, light: bool = False) -> list[bytearray]:
     """The pixels darker than their neighbourhood (the key block's line), or with `light` the lighter ones,
     as rows of 0 and 1."""
@@ -527,7 +669,7 @@ def key(art: Artwork, source: Path, light: bool = False) -> list[bytearray]:
     h = round(w*art.frame[1]/art.frame[0])
     threshold = art.spray_threshold if light else art.key_threshold
     smooth = ["-statistic", "median", f"{art.key_smooth}x{art.key_smooth}"] if art.key_smooth else []
-    grey = [*flat(art, source), "-resize", f"{w}x{h}!", "-colorspace", "Gray", *smooth]
+    grey = [*rectify(art, source), "-resize", f"{w}x{h}!", "-colorspace", "Gray", *smooth]
     around = ["(", "+clone", "-statistic", "median", f"{art.key_window}x{art.key_window}", ")"]
     # MinusSrc takes the second image from the first: the neighbourhood less the pixel for a dark line
     order = [] if light else ["+swap"]
@@ -544,7 +686,7 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
             for y, row in enumerate(mask)]
 
 
-# ---------------- the whole artwork ----------------
+# ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
 
 @dataclass(frozen=True)
 class Pixels:
@@ -557,7 +699,7 @@ class Pixels:
 
 
 def pixels(art: Artwork, source: Path) -> Pixels:
-    order, grid = fills(art, source)
+    order, grid = quantise(art, source)
     names = [n for n, _ in order]
     line = key(art, source) if art.line else None
     flecks = (kept_over(key(art, source, light=True), grid, {names.index(n) for n in art.spray_over})
@@ -568,7 +710,7 @@ def pixels(art: Artwork, source: Path) -> Pixels:
 
 def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
     """The artwork's layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`:
-    the paper, each block (covering every darker block too, so no gap opens between two fitted edges), then the
+    the paper, each block (covering every later block too, so no gap opens between two fitted edges), then the
     key block's line and the spray if the work has them."""
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
     out = [{"name": px.order[0][0], "fill": px.order[0][1], "d": f"M0 0h{fw}v{fh}h-{fw}z"}]
@@ -622,53 +764,162 @@ def report(path: Path, text: str) -> str:
     return f"{path.name}: {len(text):,} bytes, SHA-256 `{digest}`"
 
 
-def original(art: Artwork, given: Path | None, cache: Path) -> Path:
-    """The original's file, the one given or one downloaded into `cache`, refused unless its SHA-256 matches."""
-    path = given
-    if path is None and not art.url:
+# ---------------- stage 8, check ----------------
+
+def check(art: Artwork, px: Pixels) -> list[tuple[Path, bool]]:
+    """Each level's committed file, and whether a fresh trace is the same text."""
+    out = []
+    for level in LEVELS:
+        path = target(art, level)
+        out.append((path, path.exists() and path.read_text() == document(at_level(art, level), px)))
+    return out
+
+
+# ---------------- stage 1, source ----------------
+
+PLAIN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-+ ")
+
+def source(art: Artwork, given: Path | None, cache: Path) -> Path:
+    """The original's file, the one given or one downloaded into `cache`, refused unless its SHA-256 matches.
+    `given` is a path and nothing else: one whose name ImageMagick could read as more than a file (a coder such as
+    `msl:`, a frame such as `[0]`) is copied into `cache` under a plain name first."""
+    if given is None and not art.url:
         raise SystemExit(f"{art.name}'s original isn't published: give its file with --source")
-    if path is None:
-        path = cache / art.url.rsplit("/", 1)[1]
+    if given is None:
+        suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
+        path = cache / f"{art.sha256[:16]}{suffix}"
         if not path.exists():
             print(f"downloading {art.url}", file=sys.stderr)
             request = urllib.request.Request(art.url, headers={"User-Agent": "comicspec-trace-art"})
             with urllib.request.urlopen(request, timeout=120) as response:
                 path.write_bytes(response.read())
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    else:
+        path = given.expanduser().resolve()
+        if not path.is_file():
+            raise SystemExit(f"{given} isn't a file: --source takes the original's path")
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
     if digest != art.sha256:
         raise SystemExit(f"{path} isn't {art.name}'s original: its SHA-256 is {digest}, not {art.sha256}")
+    if not set(str(path)) <= PLAIN:
+        suffix = path.suffix if path.suffix[1:].isalnum() else ""
+        path = cache / f"{art.sha256[:16]}{suffix}"
+        path.write_bytes(data)
     return path
+
+
+# ---------------- the stages' pictures ----------------
+
+def ppm(rows: Rows, colours: Sequence[str]) -> bytes:
+    """Rows of colour indices as a binary PPM."""
+    inks = [_hex(c) for c in colours]
+    return b"P6\n%d %d\n255\n" % (len(rows[0]), len(rows)) + b"".join(inks[v] for row in rows for v in row)
+
+
+def svg(text: str) -> str:
+    """A trace's JSON text as a standalone SVG, drawn as the renderer draws it."""
+    data = json.loads(text)
+    paths = "".join(f'<path d="{v["d"]}" fill="{v["fill"]}" fill-rule="evenodd"/>' for v in data["layers"])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
+            f"{paths}</svg>\n")
+
+
+def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
+    """What each stage after `rectify` made, by file name: the blocks as a PPM in their own colours, the line and
+    the flecks as PPMs in black on white, and each level's trace as an SVG."""
+    out: dict[str, bytes | str] = {"2-quantise.ppm": ppm(px.blocks, [c for _, c in px.order])}
+    for name, mask in (("3-key.ppm", px.line), ("3-spray.ppm", px.flecks)):
+        if mask:
+            out[name] = ppm(mask, ["#FFFFFF", "#000000"])
+    for level in LEVELS:
+        if level in art.levels:
+            out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))
+    return out
+
+
+def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
+    """Write every stage's picture into `out` as PNG and SVG, and say which files: the rectified original, the
+    blocks, the line and the flecks, and each level's trace, with a PNG of it beside the rectified original if
+    `rsvg-convert` is there to draw one."""
+    out.mkdir(parents=True, exist_ok=True)
+    w = art.frame[0]*2
+    h = round(w*art.frame[1]/art.frame[0])
+    flat = out / "1-rectify.png"
+    magick(*rectify(art, original), "-resize", f"{w}x{h}!", str(flat))
+    written = [flat]
+    rsvg = shutil.which("rsvg-convert")
+    for name, content in pictures(art, px).items():
+        path = out / name
+        if isinstance(content, bytes):
+            path = path.with_suffix(".png")
+            magick("ppm:-", str(path), given=content)
+        else:
+            path.write_text(content)
+            if rsvg:
+                drawn = subprocess.run([rsvg, "-w", str(w), "-h", str(h), str(path)], check=True,
+                                       capture_output=True).stdout
+                written.append(path)
+                path = path.with_suffix(".png")
+                magick(str(flat), "png:-", "+append", str(path), given=drawn)
+        written.append(path)
+    return written
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
     parser.add_argument("name", choices=sorted(ARTWORKS))
-    parser.add_argument("--source", type=Path, help="the original's file; downloaded if not given")
+    parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
     parser.add_argument("--check", action="store_true", help="compare with the committed files; write nothing")
     parser.add_argument("--budget", type=float, help="trace once, as fine as fits this many kilobytes; needs -o")
     parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace")
+    parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
+    parser.add_argument("--order", action="store_true",
+                        help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
+    parser.add_argument("--stages", type=Path, metavar="DIR",
+                        help="write each stage's picture into DIR; leave the committed files alone")
     args = parser.parse_args(argv)
     art = ARTWORKS[args.name]
     if (args.budget is None) != (args.output is None):
         parser.error("--budget and -o go together")
+    if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order)) > 1:
+        parser.error("--check, --budget, --palette, --order and --stages are one at a time")
+    if args.palette is not None and not 2 <= args.palette <= 64:
+        parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
-        px = pixels(art, original(art, args.source, Path(tmp)))
+        original = source(art, args.source, Path(tmp))
+        if args.palette is not None:
+            for colour, share in surveyed(art, original, args.palette):
+                print(f"{colour}  {share:6.1%}")
+            return 0
+        if args.order:
+            blocks, grid = quantise(art, original)
+            shared = edges(grid, len(blocks))
+            best = arrange(shared)
+            total = sum(map(sum, shared))//2 or 1
+            print("laid=(" + ", ".join(f'"{blocks[i][0]}"' for i in best) + "),")
+            print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
+                  f"{redrawn(shared, best)/total:.2f} times in this order")
+            return 0
+        px = pixels(art, original)
+        if args.stages is not None:
+            for path in staged(art, original, px, args.stages):
+                print(path)
+            return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
         args.output.write_text(text)
         print(f"{report(args.output, text)}, {by:.2f} times as coarse as high")
         return 0
-    stale = 0
+    if args.check:
+        fresh = check(art, px)
+        for path, same in fresh:
+            print(f"{path.name}: {'up to date' if same else 'differs from a fresh trace'}")
+        return 0 if all(same for _, same in fresh) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
-        if args.check:
-            same = path.exists() and path.read_text() == text
-            stale += not same
-            print(f"{path.name}: {'up to date' if same else 'differs from a fresh trace'}")
-        else:
-            path.write_text(text)
-            print(report(path, text))
-    return 1 if stale else 0
+        path.write_text(text)
+        print(report(path, text))
+    return 0
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """The `painting` prop: a traced public-domain artwork hung on a wall in a plain wooden frame (ADR 0002). The works
 are the traces in `art/`: Leonardo's *Mona Lisa* (c. 1503-19), Hokusai's *Under the Wave off Kanagawa* (c. 1831)
-and an AI-generated pop-art print after the *Mona Lisa*, dedicated to the public domain (ADR 0003)."""
+an AI-generated pop-art print after the *Mona Lisa*, dedicated to the public domain (ADR 0003), and the three
+sheets of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* (c. 1844)."""
 from typing import Literal
 
 from .art import detailed, laid, traced, traces
@@ -11,11 +12,11 @@ FRAME = "#8A6A3A"
 
 
 def painting(x: float = 310, y: float = 170, w: float = 120, work: str = "mona-lisa",
-             detail: Literal["low", "medium", "high"] | None = None, frame: str | None = FRAME,
+             detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None) -> Markup:
     """A traced artwork hung on a wall, centred on (x, y) and `w` wide overall, as tall as the work's shape makes
-    it. `work` names the trace (`mona-lisa`, `great-wave` or `pop-mona`); `detail` (`low`, `medium`, the default, or `high`)
-    picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture. `layers`
+    it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, or `takiyasha-left`, `-centre` or `-right`); `detail` (`rough`, `low`,
+    `medium`, the default, or `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture. `layers`
     names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)
     w = _number("painting", "w", w, 1, 10000)

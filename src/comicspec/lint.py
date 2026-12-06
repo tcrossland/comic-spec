@@ -4,18 +4,21 @@
   HEAD_GAP of it: a tangent.
 - A tail that crosses another balloon: drawn under that balloon's fill, it vanishes into it.
 - A balloon that touches its panel border: a tangent, or a balloon that runs over the border.
+- A balloon that lies over a caption, or comes within CAPTION_GAP of one: a tangent.
 
 Each check is a pure function of points and polygons. A balloon is the dict `lettering.balloon` returns."""
 import math
 lazy from collections.abc import Iterable, Sequence
 
-from .geometry import Params, Point, clearance, inside
+from .geometry import Box, Params, Point, clearance, inside
 from .lettering import HEAD_GAP, TAIL_INK
 
 type Head = tuple[str | None, Sequence[Point]]   # a figure's name, or None, and the outer edge of its head as drawn
 
 STROKE = 2.5   # half a balloon's outline stroke, which lies outside its `outline` points
-BORDER_GAP = 4   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
+BORDER_GAP = 8   # the least clear space between a balloon's stroke and its panel's border (its edge, if borderless)
+CAPTION_GAP = 8   # and between a balloon's stroke and a caption's
+CAPTION_STROKE = 1.1   # half a caption box's stroke, which lies outside its box
 
 
 def head_gap(b: Params, head: Sequence[Point]) -> float:
@@ -67,10 +70,31 @@ def border_gap(b: Params, panel: list[Point], border: float = 0) -> float:
     return gap - STROKE - border/2
 
 
+def _cross(a: Point, b: Point, c: Point, d: Point) -> bool:
+    """Whether the segments a-b and c-d cross."""
+    def side(p: Point, q: Point, r: Point) -> float:
+        return (q[0] - p[0])*(r[1] - p[1]) - (q[1] - p[1])*(r[0] - p[0])
+    return side(a, b, c)*side(a, b, d) < 0 and side(c, d, a)*side(c, d, b) < 0
+
+
+def caption_gap(b: Params, box: Box) -> float:
+    """The least clear space, in px, between the balloon's stroke and the stroke of the caption whose box is
+    `box` (x0, y0, x1, y1): negative when one lies over the other."""
+    x0, y0, x1, y1 = box
+    rect = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    pts = b["outline"]
+    edges = list(zip(rect, rect[1:] + rect[:1]))
+    crossing = any(_cross(p, q, c, d) for p, q in zip(pts, [*pts[1:], *pts[:1]]) for c, d in edges)
+    if crossing or any(x0 <= px <= x1 and y0 <= py <= y1 for px, py in pts) or any(inside(c, pts) for c in rect):
+        return -STROKE - CAPTION_STROKE
+    apart = min(min(clearance(p, rect) for p in pts), min(clearance(c, pts) for c in rect))
+    return apart - STROKE - CAPTION_STROKE
+
+
 def problems(balloons: Sequence[Params], heads: Sequence[Head], panel: list[Point],
-             border: float = 0) -> list[tuple[int, str]]:
+             border: float = 0, captions: Sequence[Box] = ()) -> list[tuple[int, str]]:
     """The lint's findings for one panel: [(balloon index, message)], in balloon order. `border` is the width
-    the panel's border is drawn at, 0 for a borderless panel."""
+    the panel's border is drawn at, 0 for a borderless panel; `captions` are the panel's caption boxes."""
     out = []
     for i, b in enumerate(balloons):
         head = tail_on_head(b, heads)
@@ -89,4 +113,8 @@ def problems(balloons: Sequence[Params], heads: Sequence[Head], panel: list[Poin
         if gap < BORDER_GAP:
             out.append((i, "balloon runs over the panel border" if gap < 0 else
                         f"balloon touches the panel border ({gap:.1f} px clear; leave {BORDER_GAP})"))
+        for j, box in enumerate(captions, 1):
+            if (gap := caption_gap(b, box)) < CAPTION_GAP:
+                out.append((i, f"balloon lies over caption {j}" if gap < 0 else
+                            f"balloon touches caption {j} ({gap:.1f} px clear; leave {CAPTION_GAP})"))
     return out

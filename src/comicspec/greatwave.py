@@ -245,16 +245,16 @@ SOURCES = ("drawn", "scan", "trace")
 
 def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int = 7, source: str = "drawn",
               layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
-              detail: Literal["low", "medium", "high"] | None = None) -> Markup:
+              detail: Literal["rough", "low", "medium", "high"] | None = None) -> Markup:
     """Hokusai's great wave in the print's frame (see the module's docstring). `source: drawn`, the default, is the
     hand redraw; `source: scan` is the print itself, the Met's public-domain scan embedded as a data URI (ADR 0001);
     `source: trace` is that scan traced to vector paths, a layer for each of the print's colour blocks with the key
     block's line over them (ADR 0002). `title`, if given, is lettered down a tall cartouche at the top left, over
     the print's own, each line a column; `fuji: false` and `boats: false` leave the redraw's mountain and boats
     off, to put something else there; `seed` varies the redraw's foam. A scan or a trace can't leave them off or
-    vary. `layers` names the trace's layers to draw, `colours` gives a layer another colour, and `detail` (`low`,
-    `medium`, the default, or `high`) picks how finely it is traced, from about 155 KB of paths to about 300; only
-    a trace has them."""
+    vary. `layers` names the trace's layers to draw, `colours` gives a layer another colour, and `detail` (`rough`,
+    `low`, `medium`, the default, or `high`) picks how finely it is traced, from about 75 KB of paths to about
+    300; only a trace has them."""
     if title is None:
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):
