@@ -14,3 +14,4 @@
 - [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
 - [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z
+- [comicspec palette and style checks](comicspec-palette-style-checks.md) — recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
