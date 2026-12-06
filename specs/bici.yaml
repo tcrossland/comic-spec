@@ -5,7 +5,7 @@
 # His booking is for the right day in November, a year out: 2027. That night, two and a half hours back home, he
 # locks the car at last, the bicycle gone and the rest of his clutter still in it.
 # References:
-# - "Out of sight, out of mind": the proverb, which the blanket doesn't make true.
+# - "Out of sight, out of mind": the proverb, which the blanket doesn't make true; the handlebars stay in sight.
 # - Locking the stable door after the horse has bolted, the proverb the last panel draws.
 # - Plymouth to Santander is a real crossing; it is named as places only, with no ferry line's name or livery.
 # - The `street` background is drawn after Victorian terraces in Montpelier, Bristol; the port's lighthouse can
@@ -24,7 +24,7 @@
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
-alt: "Six panels; the two nights are drawn in greys, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours, the car packed with boxes of books and a keyboard on its stand. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, and looks out at the reader, deadpan; the tail light and the red bip-bip are the only colour."
+alt: "Six panels; the two nights are drawn in greys, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a pale bicycle in the back, a blanket over its back half and its handlebars still in sight: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours, the car packed with boxes of books and a keyboard on its stand. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, the year ringed in red: 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, and looks out at the reader, deadpan; the tail light and the red bip-bip are the only colour."
 
 page:
   width: 1216
@@ -40,17 +40,17 @@ page:
       panels: [{w: .4}, {w: .6}]
 
 cast:
-  tom: {from: tom, x: 90, y: 330, legA: [6, 0], legB: [-6, 0]}
+  tom: {from: tom, x: 90, y: 330, top: "#7C93AE", legA: [6, 0], legB: [-6, 0]}
   worker: {speaks: en, x: 360, y: 330, shape: masculine, hairstyle: short, hair: "#9A9690", skin: "#B07A52", top: "#2E3A4F",
            bottom: "#2B2F36", hivis: true, legA: [6, 0], legB: [-6, 0]}
 
 panels:
   # 1. The night before: the bicycle under a blanket in the back, the car left unlocked
-  - camera: [330, 262, .82]
+  - camera: [290, 292, 1.0]
     style: noir
     background: {type: street, night: true}
     under:
-      - {type: car, x: 420, load: bicycle, blanket: true}
+      - {type: car, x: 420, load: bicycle, bike: "#E9E6DF", blanket: true}
     figures:
       - {who: tom, x: 70, yaw: -55, hyaw: -10, hold: [keys, B], mood: happy}
     captions:
@@ -104,15 +104,18 @@ panels:
     background: {type: port}
     figures:
       - {who: tom, x: 262, yaw: -30, hyaw: -25, mood: cursing, hold: [phone, A], armA: [-30, -95]}
-    inset:
+    inset:   # the phone's screen: a dark body round a lit card, a speaker slot above and a home bar below
       at: bottom-right
-      w: .42
-      h: .5
-      camera: [310, 230, 1.6]
+      w: .3
+      h: .72
+      camera: [310, 230, 1.05]
       background: {type: plain, color: "#1E2228"}
       over:
-        - {type: sign, x: 310, y: 230, w: 150, post: false, size: 12,
-           lines: ["BOOKING CONFIRMED", "PLYMOUTH – SANTANDER", "07/11/2027", "1 ADULT, 1 CAR, 1 BIKE"]}
+        - {type: sign, x: 310, y: 232, w: 112, h: 186, post: false, size: 13, color: "#F4F6F8",
+           lines: ["BOOKING", "CONFIRMED", "", "PLYMOUTH –", "SANTANDER", "07/11/2027", "1 ADULT", "1 CAR, 1 BIKE"]}
+        - {type: motion, d: "M296 128 h28", color: "#4A4F58", width: 4}
+        - {type: motion, d: "M290 336 h40", color: "#4A4F58", width: 4}
+        - {type: motion, d: "M347 253 C347 247 339 245 329 245 C319 245 311 249 311 255 C311 262 319 265 330 265 C341 265 349 261 348 254 L343 248", color: "#D42A2A", width: 3}
     balloons:
       - {text: "#@$%&!!", at: [.24, .18], width: 110, speaker: tom, kind: burst}
     captions:
