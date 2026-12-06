@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- `docs/plans/siete.md` — Siete / Seven, Stage 3 of 3.
+- (none — no active plan)
 
 ## Next
 

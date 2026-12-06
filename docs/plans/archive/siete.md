@@ -1,6 +1,6 @@
 # Plan: Siete / Seven   (approved 2026-12-06)
 
-**Status:** in progress — Stage 3 of 3
+**Status:** done (2026-12-06), on `feat/siete`
 
 ## Goal
 A new example strip, `specs/siete.yaml`, that parodies the film Se7en (1995): seven panels, Monday to Sunday,
@@ -75,13 +75,14 @@ References, for the comment at the top of the spec:
       whether panel 6 gives her a `skin` that greys, so the notes stay the only colour (kept red; see Decisions)
 - Acceptance: the render shows no lint warnings; each panel passes the visual checks in the Definition of Done.
 
-## Stage 3 — examples, changelog, review   [in progress]
+## Stage 3 — examples, changelog, review   [done]
 - [x] `examples/siete.{svg,html,png}` and `examples/siete.mobile.{svg,png}`; the examples test updated if it
       lists strips (it globs `examples/`, so nothing to update)
 - [x] CHANGELOG Unreleased: the new example strip (the three props' line went in with Stage 1; the strip's
       with Stage 2)
 - [x] Remove the strip from `docs/roadmap.md` and its props from `docs/backlog.md`
-- [ ] Definition of Done; `minnel:code-reviewer` (model sonnet) on the branch diff before merge
+- [x] Definition of Done; `minnel:code-reviewer` (model sonnet) on the branch diff before merge (no Critical;
+      its Warnings fixed in cc458e7, 13d72e3 and the merge 40b69db)
 - Acceptance: the Definition of Done holds.
 
 ---
@@ -95,6 +96,9 @@ References, for the comment at the top of the spec:
 - 2026-12-06 — Stage 3: in panel 5 Lucía reaches for Tom's arm rather than holding it; the alt text says so. The
   review moved three balloons off borders and the caption (desktop panels 1 and 3, mobile panel 1) and put
   Lucía's mobile balloon above Tom's so it reads first.
+- 2026-12-06 — Stage 3: the review's last warning, panel 3's tail tip on Tom's hair, couldn't be fixed from the
+  spec, since tails were clamped to the head circle. A separate fix on `main` (61cbe55) measures to the head as
+  drawn; merging it into this branch (40b69db) re-lettered panels 3 and 7 and gave mobile panel 7 its own camera.
 
 ## Decisions
 - 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÚPER in the dialogue, the trade name spelt the way
