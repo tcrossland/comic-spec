@@ -38,7 +38,7 @@ panels:
       - {type: kiosk, x: 570}
     figures:
       - {who: lucia, x: 150, yaw: 35, hyaw: 35, brows: up, eyes: wide, mouth: o}
-      - {who: decimo, x: 350, yaw: 30, hold: &ten [[lottery_ticket, 1], [lottery_ticket, 2], [lottery_ticket, 3], [lottery_ticket, 4], [lottery_ticket, 5], [lottery_ticket, 6], [lottery_ticket, 7], [lottery_ticket, 8], [lottery_ticket, 9], [lottery_ticket, 10]]}   # a ticket in every limb, the last digits 0 to 9
+      - {who: decimo, x: 350, yaw: 30, hold: &ten [[lottery_ticket, 1], [lottery_ticket, 2], [lottery_ticket, 3], [lottery_ticket, 4], [lottery_ticket, 5], [lottery_ticket, 6], [lottery_ticket, 7], [lottery_ticket, 8], [lottery_ticket, 9], [lottery_ticket, 10]]}   # a ticket in every limb; their last digits, 0 to 9, are too small to draw
     captions:
       - {text: "22 de diciembre.", at: top-left, width: 170, size: 15}
     balloons:
@@ -68,7 +68,7 @@ panels:
     captions:
       - {text: "El Gordo.", at: top-left, width: 105, size: 15}
     balloons:
-      - {text: "SETENTA Y DOS MIL CUATROCIENTOS OCHENTAAA...", tail_to: [310, 256], at: [.5, .3], width: 150, italic: true, kind: small}
+      - {text: "SETENTA Y DOS MIL CUATROCIENTOS OCHENTAAA...", tail_to: [310, 256], at: [.5, .3], width: 170, size: 11, italic: true}   # italic: a broadcast voice
 
   # his ticket: the same last digit
   - camera: [310, 250, 1.3]
