@@ -1630,7 +1630,7 @@ def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
     entry = {"style": "long"}
     spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
             "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
-    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"):
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir, ukiyo-e; a hair style is `hairstyle`"):
         to_svg(spec)
 
 
@@ -1698,12 +1698,12 @@ def test_a_string_background_takes_the_panels_style():
     assert _background("cafe") == BACKGROUNDS["cafe"]()
 
 
-@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir$"),
-                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir$"),
-                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir$"),
-                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir$"),
-                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"),
-                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir$")])
+@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir, ukiyo-e$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir, ukiyo-e$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir, ukiyo-e$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir, ukiyo-e$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir, ukiyo-e; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir, ukiyo-e$")])
 def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_styled(**kw))
@@ -1711,7 +1711,7 @@ def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
 
 @pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
 def test_saturate_on_a_figure_is_refused_naming_style(kw):
-    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir\), not `saturate`"):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir, ukiyo-e\), not `saturate`"):
         to_svg(_styled(**kw))
 
 

@@ -8,8 +8,9 @@ import math
 import random
 from html import escape
 lazy from collections.abc import Sequence
+from typing import Literal
 
-from .art import scan
+from .art import detailed, laid, scan, traced
 from .collage import _seed
 from .geometry import Markup, Point, E, P, cubic, f
 from .shore import flag
@@ -239,15 +240,21 @@ def _cartouche(title: str) -> Markup:
     return "".join(s)
 
 
-SOURCES = ("drawn", "scan")
+SOURCES = ("drawn", "scan", "trace")
 
 
-def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int = 7, source: str = "drawn") -> Markup:
+def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int = 7, source: str = "drawn",
+              layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
+              detail: Literal["low", "medium", "high"] | None = None) -> Markup:
     """Hokusai's great wave in the print's frame (see the module's docstring). `source: drawn`, the default, is the
-    hand redraw; `source: scan` is the print itself, the Met's public-domain scan embedded as a data URI (ADR 0001).
-    `title`, if given, is lettered down a tall cartouche at the top left, over the print's own, each line a column;
-    `fuji: false` and `boats: false` leave the redraw's mountain and boats off, to put something else there; `seed`
-    varies the redraw's foam. A scan can't leave anything off or vary."""
+    hand redraw; `source: scan` is the print itself, the Met's public-domain scan embedded as a data URI (ADR 0001);
+    `source: trace` is that scan traced to vector paths, a layer for each of the print's colour blocks with the key
+    block's line over them (ADR 0002). `title`, if given, is lettered down a tall cartouche at the top left, over
+    the print's own, each line a column; `fuji: false` and `boats: false` leave the redraw's mountain and boats
+    off, to put something else there; `seed` varies the redraw's foam. A scan or a trace can't leave them off or
+    vary. `layers` names the trace's layers to draw, `colours` gives a layer another colour, and `detail` (`low`,
+    `medium`, the default, or `high`) picks how finely it is traced, from about 155 KB of paths to about 300; only
+    a trace has them."""
     if title is None:
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):
@@ -256,10 +263,18 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
     seed = _seed("greatwave", seed)
     if not isinstance(source, str) or source not in SOURCES:
         raise ValueError(f"greatwave: source must be one of {', '.join(SOURCES)}, not {source!r}")
-    if source == "scan":
+    if source != "trace":
+        own = [k for k, v in (("layers", layers), ("colours", colours), ("detail", detail)) if v is not None]
+        if own:
+            raise ValueError(f"greatwave: {', '.join(own)} only shape a trace; use source: trace")
+    if source != "drawn":
         changed = [k for k, v, d in (("fuji", fuji, True), ("boats", boats, True), ("seed", seed, 7)) if v != d]
         if changed:
-            raise ValueError(f"greatwave: {', '.join(changed)} can't change a scan; use source: drawn")
+            raise ValueError(f"greatwave: {', '.join(changed)} can't change a {source}; use source: drawn")
+    if source == "trace":
+        art = laid("greatwave", traced("great-wave", detailed("greatwave", detail)), PRINT_W, PRINT_H, layers,
+                   colours)
+    elif source == "scan":
         art = E("image", href=scan("great-wave.jpg"), x=0, y=0, width=PRINT_W, height=PRINT_H,
                 preserveAspectRatio="none")
     else:

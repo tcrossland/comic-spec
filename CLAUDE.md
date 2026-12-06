@@ -4,7 +4,7 @@ Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or
 
 ## Invariants
 
-- **Output** is plain SVG: no `<foreignObject>`, no scripts, nothing fetched from a URL. Drawings are vector; the one raster allowed is a scan of a public-domain artwork a strip quotes, embedded as a data URI from `src/comicspec/art/` with its source and licence in that folder's README (ADR 0001). SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame, and a click on its panel replays it. Write it with `motion.py`. Fonts are Google Fonts loaded by URL.
+- **Output** is plain SVG: no `<foreignObject>`, no scripts, nothing fetched from a URL. Drawings are vector; the one raster allowed is a scan of an artwork a strip quotes that is in the public domain, by age or by its owner's dedication (CC0, the Unlicense: ADR 0003), embedded as a data URI from `src/comicspec/art/` with its source and licence in that folder's README (ADR 0001). A trace of such an artwork (ADR 0002) is vector: path data that `scripts/trace_art.py` writes into the same folder, under the same README rule, and never edited by hand. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame, and a click on its panel replays it. Write it with `motion.py`. Fonts are Google Fonts loaded by URL.
 - **Private stays private** (`private/`, see Layout). Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
 - **Originality.** Comics quote and parody freely; draw our own version. Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour). A public-domain work (old masters, myths, folk tales) may be named, quoted and redrawn. A work still in copyright, or a trademark, may be named and alluded to (a pose, a situation, one short quoted line) for parody, homage or commentary. It is never reproduced: no copied character designs, logos, signature costumes, trade dress or lifted panels.
 
@@ -38,13 +38,16 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/street.py`: the `street` background and the `car` and `bicycle` props, registered in `scenes.py`.
 - `src/comicspec/kitchen.py`: an office kitchen's props, `fridge`, `note` (a sticky note) and `lunchbox`, registered in `scenes.py`.
+- `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
-- `src/comicspec/art.py`: embedded artwork scans (`scan`), the files and their sources in `src/comicspec/art/`.
-- `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, or the scan of it (`source: scan`), registered in `scenes.py`.
+- `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`.
+- `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads (a dev tool; needs ImageMagick 7).
+- `src/comicspec/painting.py`: the `painting` prop, a traced artwork (`mona-lisa`, `great-wave`, `pop-mona`) hung in a frame, registered in `scenes.py`.
+- `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, the scan of it (`source: scan`) or a trace of the scan (`source: trace`), registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
-- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`), applied to every hex fill and stroke an item draws.
+- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/keys.py`: unknown keys refused with the nearest known one (`refuse_unknown`), colour keys' two spellings (`colour_spelled`), and `null` on a true-or-false key (`null_kept`).

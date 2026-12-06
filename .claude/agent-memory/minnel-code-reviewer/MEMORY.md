@@ -14,6 +14,6 @@
 - [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
 - [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z
-- [comicspec palette and style checks](comicspec-palette-style-checks.md) — recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
+- [comicspec palette and style checks](comicspec-palette-style-checks.md) — ukiyo-e and tracer checks, recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
 - [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested
 - [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double

@@ -372,7 +372,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       "ukiyo-e"
       ]
      },
      "who": {
@@ -1870,7 +1871,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       "ukiyo-e"
       ]
      },
      "sweat": {
@@ -3904,7 +3906,8 @@
        "colour",
        "grey",
        "manga-bw",
-       "noir"
+       "noir",
+       "ukiyo-e"
       ]
      },
      "sweat": {
