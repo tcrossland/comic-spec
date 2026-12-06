@@ -220,8 +220,22 @@ As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry o
 | `radius` | the ring's radius in head radii, 1.1 to 4 (for a cephalopod, half its mantle's width) | 1.7 |
 | `slope` | degrees we see the ring from above, -60 (from below) to 60 | 18 |
 | `height` | the ring's height above the head's centre, in head radii, -1 to 1.5 | 1 (the forehead) |
+| `move` | `true` for all, or a list of `eyes`, `tap` and `tilt`: the thinker moves while the ring turns (see below) | none |
 
 A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
+
+`move` sets the thinker moving on the ring's clock, and the motion ends when the ring's does:
+
+- `eyes`: the eyes look up, then aside (the way the head faces), then back, once over the whole run. Eyes drawn without an iris or a pupil (`closed`, `happy`, `narrow`, `dot`) stay as they are.
+- `tilt`: the head tips 6° towards the side it faces and back, once over the whole run; a cephalopod's mantle rocks on its arms.
+- `tap`: the near arm turns 5° at the shoulder, the way that lifts the hand, and back, once a turn, so a hand on a desk or at the chin taps it. If the near hand holds something, is in a pocket, or is by the face (where a tap would cross it), the far arm taps instead, and if that one is busy too, nothing taps. A cephalopod taps the tip of its nearest arm that holds nothing.
+
+The still is the pose as written: a PNG of a figure with `move` is the PNG without it.
+
+```yaml
+- {who: lucia, armA: [15, 115], thinking: {style: orbit, move: [eyes, tilt]}}
+- {who: octavia, thinking: {style: stars, move: true}}
+```
 
 ### Emanations
 

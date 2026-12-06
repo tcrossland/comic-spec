@@ -4,7 +4,8 @@ animation's first value is that still, so its first frame matches it: the caller
 value it passes here (a transform's first value is the identity unless the element is drawn with that
 transform)."""
 import math
-from html import escape
+import re
+from html import escape, unescape
 lazy from collections.abc import Sequence
 
 from .geometry import Markup
@@ -12,6 +13,10 @@ from .geometry import Markup
 LIMIT = 5   # seconds of motion WCAG 2.2.2 allows without a way to pause it
 TRANSFORMS = ("translate", "rotate", "scale")
 MODES = ("linear", "discrete")
+
+
+TAG = re.compile(r'<(/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(/?)>')   # a tag: its closing slash, name, attributes and self-closing slash
+ATTR = re.compile(r'([\w:-]+)="([^"]*)"')
 
 
 def _element(tag: str, head: dict[str, str], values: Sequence[str], period: float, count: int, begin: float,
@@ -56,11 +61,57 @@ def animate(attr: str, values: Sequence[str], period: float, count: int = 1, *, 
 
 
 def transform(kind: str, values: Sequence[str], period: float, count: int = 1, *, begin: float = 0,
-              hold: bool = False, mode: str | None = None) -> Markup:
+              hold: bool = False, mode: str | None = None, add: bool = False) -> Markup:
     """An `<animateTransform>` of kind `translate`, `rotate` or `scale`, as `animate`. It replaces the element's
     own `transform` while it runs, so `values[0]` is that transform's arguments, or the identity when the
-    element has none."""
+    element has none. With `add` it is applied after the element's own transform instead (SMIL's
+    `additive="sum"`), in the element's own coordinates, so `values[0]` is the identity."""
     if kind not in TRANSFORMS:
         raise ValueError(f"motion: a transform is one of {', '.join(TRANSFORMS)}, not {kind!r}")
-    return _element("animateTransform", {"attributeName": "transform", "type": kind}, values, period, count, begin,
-                    hold, mode)
+    head = {"attributeName": "transform", "type": kind} | ({"additive": "sum"} if add else {})
+    return _element("animateTransform", head, values, period, count, begin, hold, mode)
+
+
+def tween(frames: Sequence[Markup], period: float, count: int = 1, *, begin: float = 0, hold: bool = False,
+          attrs: Sequence[str] = ("cx", "cy", "d")) -> Markup:
+    """The first frame, with an `<animate>` in each element whose `attrs` differ from frame to frame, running
+    through each frame's value in turn, as `animate`. The frames are the same markup drawn with other values:
+    the same elements in the same order, differing in `attrs` alone, else it's an error. One frame, or frames
+    that don't differ, come back as they are."""
+    if not frames:
+        raise ValueError("motion: tween needs one or more frames")
+    def pieces(fr: Markup) -> list[str | re.Match[str]]:   # text and tags in turn, text first and last
+        out: list[str | re.Match[str]] = []
+        at = 0
+        for m in TAG.finditer(fr):
+            out += [fr[at:m.start()], m]
+            at = m.end()
+        return out + [fr[at:]]
+    split = [pieces(fr) for fr in frames]
+    if any(len(sp) != len(split[0]) for sp in split):
+        raise ValueError("motion: tween's frames must hold the same elements")
+    out: list[str] = []
+    for i, first in enumerate(split[0]):
+        if isinstance(first, str):
+            if any(sp[i] != first for sp in split):
+                raise ValueError(f"motion: tween's frames differ in more than {', '.join(attrs)} in text")
+            out.append(first)
+            continue
+        tags = [sp[i] for sp in split]
+        seen = [dict(ATTR.findall(t.group(3))) for t in tags if isinstance(t, re.Match)]
+        same = (len(seen) == len(tags) and all(t.group(1, 2, 4) == first.group(1, 2, 4) for t in tags
+                                                if isinstance(t, re.Match)))
+        if not same or any(a.keys() != seen[0].keys() or any(a[k] != seen[0][k] for k in a if k not in attrs)
+                           for a in seen):
+            raise ValueError(f"motion: tween's frames differ in more than {', '.join(attrs)} at <{first.group(2)}>")
+        moves = "".join(animate(k, [unescape(a[k]) for a in seen], period, count, begin=begin, hold=hold)
+                        for k in seen[0] if k in attrs and len({a[k] for a in seen}) > 1)
+        name, raw = first.group(2), first.group(3)
+        if not moves:
+            out.append(first.group(0))
+        elif first.group(4):
+            out.append(f"<{name}{raw}>{moves}</{name}>")
+        else:
+            out.append(f"<{name}{raw}>{moves}")
+    return "".join(out)
+

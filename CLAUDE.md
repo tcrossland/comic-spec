@@ -47,8 +47,8 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/schema.py`: the JSON Schemas for specs and cast files (`comicspec schema`), built from the key lists in `spec.py` and the drawers' defaults; committed in `schema/`.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
-- `src/comicspec/motion.py`: SMIL animation (`animate`, `transform`), the one place that writes it: refuses motion past 5 s and takes its first value as the still.
-- `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle.
+- `src/comicspec/motion.py`: SMIL animation (`animate`, `transform`, and `tween` between frames of the same markup), the one place that writes it: refuses motion past 5 s and takes its first value as the still.
+- `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle, and the thinker's `move` (eyes, tap, tilt).
 - `src/comicspec/emanations.py`: `emit`, what a cast member gives off round its head (`love`, `sleep`, `music` and the rest), and `glow`, the glow line.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
 - `src/comicspec/poses.py`: named poses (`POSES`, `with_pose`), resolved after moods in `spec._pose`.

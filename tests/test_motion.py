@@ -2,6 +2,7 @@
 against WCAG 2.2.2's 5 s and against the still the PNG shows."""
 import math
 import re
+from collections import Counter
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -9,8 +10,11 @@ import pytest
 import yaml
 
 from comicspec import load, motion, to_svg
+from comicspec.cephalopod import cephalopod
+from comicspec.figure import figure
 from comicspec.sheet import sheet_spec
 from comicspec.spec import _read
+from comicspec.thinking import MOVES, thinking_checked
 
 ROOT = Path(__file__).parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
@@ -81,6 +85,10 @@ def problems(svg: str) -> list[str]:
             kind = None
             attr = el.get("attributeName", "")
             drawn = holder.get(attr, "1" if attr == "opacity" else None)
+            if attr == "d":   # a path's outline: the same text
+                if first != drawn:
+                    out.append(f"{name}: first value {first!r} isn't the still {drawn!r}")
+                continue
             still = _numbers(drawn) if drawn is not None else None
         if still is None or not _same(kind, _numbers(first), still):
             out.append(f"{name}: first value {first!r} isn't the still {still!r}")
@@ -220,3 +228,169 @@ def test_the_helper_refuses_bad_values_kinds_and_modes():
 
 def test_a_value_is_escaped():
     assert 'values="a&amp;b;&quot;c;d"' in motion.animate("x", ("a&b", '"c', "d"), 1)
+
+
+def test_an_additive_transform_says_so():
+    assert (motion.transform("rotate", ("0 0 22", "6 0 22", "0 0 22"), 3.6, add=True)
+            == '<animateTransform attributeName="transform" type="rotate" additive="sum" values="0 0 22;6 0 22;0 0 22" '
+               'dur="3.6s"/>')
+
+
+# ---------------- tween ----------------
+A = '<g><ellipse cx="1" cy="2" rx="3"></ellipse><path d="M1 2 L3 4" fill="none" /><circle r="1"/></g>'
+
+
+def test_tween_animates_what_differs_and_keeps_the_rest_as_written():
+    b = A.replace('cx="1"', 'cx="1.5"').replace("L3 4", "L3 5").replace('r="1"', 'r="2"')
+    out = motion.tween([A, b, A], 4, attrs=("cx", "cy", "d", "r"))
+    assert out == ('<g><ellipse cx="1" cy="2" rx="3"><animate attributeName="cx" values="1;1.5;1" dur="4s"/></ellipse>'
+                   '<path d="M1 2 L3 4" fill="none"><animate attributeName="d" values="M1 2 L3 4;M1 2 L3 5;M1 2 L3 4" '
+                   'dur="4s"/></path><circle r="1"><animate attributeName="r" values="1;2;1" dur="4s"/></circle></g>')
+    assert problems(_page(out)) == []
+
+
+def test_tween_of_frames_that_dont_differ_is_the_first_as_it_is():
+    assert motion.tween([A], 4) == A and motion.tween([A, A, A], 4) == A
+
+
+@pytest.mark.parametrize("other", [A.replace('rx="3"', 'rx="4"'), A.replace("<circle", "<rect"), A + "<g></g>",
+                                   A.replace("</g>", "x</g>"), A.replace('r="1"', 'r="2"')])
+def test_tween_refuses_frames_that_differ_in_more_than_its_attributes(other):
+    with pytest.raises(ValueError, match="motion: tween"):
+        motion.tween([A, other], 4)
+
+
+def test_tween_refuses_no_frames_and_motion_past_5_s():
+    with pytest.raises(ValueError, match="motion: tween needs"):
+        motion.tween([], 4)
+    with pytest.raises(ValueError, match="runs past 5 s"):
+        motion.tween([A, A.replace('cx="1"', 'cx="2"')], 6)
+
+
+# ---------------- thinking moves ----------------
+def test_move_names_its_moves_in_one_order():
+    assert thinking_checked({"move": True})["move"] == MOVES
+    assert thinking_checked({"move": ["tilt", "eyes", "tilt"]})["move"] == ("eyes", "tilt")
+    for none in (False, None, []):
+        assert thinking_checked({"move": none})["move"] == ()
+    assert thinking_checked(True)["move"] == ()
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, 1, "eyes", ["wink"], [["eyes"]], {"eyes": True}])
+def test_move_refuses_what_isnt_a_list_of_moves(bad):
+    with pytest.raises(ValueError, match="thinking: move must be true, false or a list of eyes, tap, tilt"):
+        thinking_checked({"move": bad})
+
+
+def _opened(svg: str) -> bytes:
+    """An SVG without its animations, each bare <g> opened into its children: what a still draws."""
+    root = ET.fromstring(svg)
+    def walk(el: ET.Element) -> None:
+        kids: list[ET.Element] = []
+        for ch in list(el):
+            walk(ch)
+            tag = ch.tag.removeprefix(SVG)
+            if tag in ("animate", "animateTransform"):
+                continue
+            kids.extend(list(ch) if tag == "g" and not ch.attrib else [ch])
+        for ch in list(el):
+            el.remove(ch)
+        el.extend(kids)
+        el.text = (el.text or "").strip() or None
+        for k in kids:
+            k.tail = (k.tail or "").strip() or None
+    walk(root)
+    return ET.tostring(root)
+
+
+PEOPLE = {"desk": {"yaw": 40, "armA": [40, 60]}, "chin": {"yaw": 40, "armA": [160, 140]},
+          "phone": {"yaw": -40, "hold": ["phone", "B"], "armB": [-20, -100]}, "front": {"yaw": 0, "gaze": "left"},
+          "sparkle": {"yaw": 30, "eyes": "sparkle"}}
+
+
+def _person(move, **pose):
+    return figure(**pose, thinking={"move": move, "style": "orbit"})
+
+
+@pytest.mark.parametrize("pose", PEOPLE.values(), ids=PEOPLE.keys())
+def test_a_moving_thinker_still_draws_as_without_move_and_moves_within_5_s(pose):
+    moving = _person(True, **pose)
+    assert moving != _person(False, **pose)
+    assert _opened(_page(moving)) == _opened(_page(_person(False, **pose)))
+    assert problems(_page(moving)) == []
+
+
+@pytest.mark.parametrize("species", ["octopus", "squid", "cuttlefish"])
+def test_a_moving_cephalopod_still_draws_as_without_move_and_moves_within_5_s(species):
+    def drawn(move):
+        return cephalopod(species=species, yaw=20, hold=["mug", 2], thinking={"style": "stars", "move": move})
+    assert drawn(True) != drawn(False)
+    assert _opened(_page(drawn(True))) == _opened(_page(drawn(False)))
+    assert problems(_page(drawn(True))) == []
+
+
+def _taps(svg: str) -> list[str]:
+    """Each tap's turn: the rotate in a bare <g>, its values."""
+    return re.findall(r'<g><.*?type="rotate" values="([^"]+)"', svg)
+
+
+def _added(move, **pose) -> list[str]:
+    """The animations `move` adds to a thinker, past the ring's own."""
+    def found(svg: str) -> Counter[str]:
+        return Counter(re.findall(r"<animate(?:Transform)? [^>]*/>", svg))
+    return list((found(_person(move, **pose)) - found(_person(False, **pose))).elements())
+
+
+def test_each_move_moves_its_own_part():
+    eyes = _added(["eyes"], yaw=40)
+    assert eyes and all(re.match(r'<animate attributeName="c[xy]" values="[^"]+" dur="3.6s"/>', a) for a in eyes)
+    tilt = _added(["tilt"], yaw=40)
+    assert tilt == ['<animateTransform attributeName="transform" type="rotate" additive="sum" '
+                    'values="0 0 22.0;6 0 22.0;0 0 22.0" dur="3.6s"/>']*2   # the head is drawn twice, its back behind
+    assert 'values="0 0 22.0;-6 0 22.0;0 0 22.0"' in _added(["tilt"], yaw=-40)[0]   # towards the side it faces
+    (tap,) = _added(["tap"], yaw=40, armA=[40, 60])
+    assert 'type="rotate" values="0 ' in tap and "additive" not in tap
+
+
+def test_a_tap_lifts_the_near_hand_once_a_turn():
+    (values,) = _taps(_person(["tap"], yaw=40, armA=[40, 60]))
+    shoulder = "-14.2 -66.0"   # arm A's, facing right
+    assert values == f"0 {shoulder};-5 {shoulder};0 {shoulder};0 {shoulder}"
+    assert 'dur="1.2s" repeatCount="3"' in _person(["tap"], yaw=40, armA=[40, 60])
+
+
+def test_a_tap_falls_back_to_the_far_arm_when_the_near_hand_is_at_the_face_or_busy():
+    far = "18.0 -66.0"   # arm B's shoulder, facing right
+    for pose in ({"armA": [160, 140]}, {"hold": ["mug", "A"]}, {"pocket": "A"}):
+        (values,) = _taps(_person(["tap"], yaw=40, **pose))
+        assert values.startswith(f"0 {far};"), pose
+
+
+def test_no_tap_when_both_hands_are_busy():
+    for pose in ({"hold": ["mug", "both"]}, {"hold": [["mug", "A"], ["phone", "B"]]}, {"pocket": "both"}):
+        assert _taps(_person(["tap"], yaw=40, **pose)) == [], pose
+
+
+def test_eyes_that_cant_look_dont_move():
+    for eyes in ("closed", "happy", "dot"):
+        assert _added(["eyes"], yaw=20, eyes=eyes) == []
+
+
+def test_a_cephalopods_nearest_free_arm_taps():
+    from comicspec.cephalopod import CEPH_DEF, _arms, ceph_checked
+    arms = sorted(_arms(ceph_checked({**CEPH_DEF, "species": "octopus", "yaw": 20})), key=lambda a: a["z"])
+    nearest, next_one = arms[-1], arms[-2]
+    def tapped(**kw):
+        (values,) = _taps(cephalopod(species="octopus", yaw=20, thinking={"move": ["tap"]}, **kw))
+        return values.split(";")[0]
+    root = lambda a: f"0 {a['pts'][0][0]:.1f} {a['pts'][0][1]:.1f}"
+    assert tapped() == root(nearest)
+    assert tapped(hold=["mug", nearest["k"]]) == root(next_one)
+
+
+def test_moving_thinkers_in_a_spec_stop_within_5_s():
+    svg = to_svg(yaml.safe_load(SCRATCH.replace("thinking: {style: orbit}", "thinking: {style: orbit, move: true}")
+                                .replace("thinking: {style: stars, turns: 4}", "thinking: {style: stars, turns: 4, move: [tap, tilt]}")
+                                .replace("thinking: {style: fade, period: 1, turns: 5}", "thinking: {style: fade, period: 1, turns: 5, move: true}")))
+    assert svg.count('additive="sum"') >= 3
+    assert problems(svg) == []

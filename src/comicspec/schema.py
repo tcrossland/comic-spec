@@ -28,7 +28,7 @@ from .sheet import CARD_KEYS
 from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
                    PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
-from .thinking import DEFAULTS as THINKING, STYLES as THINKING_STYLES
+from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 type Schema = dict[str, Any]
@@ -143,7 +143,8 @@ HOLD_ONE = either(tup(enum(*HELD, *WORN), either(enum(*HANDS), INT)),
                   tup(enum(*HELD, *WORN), either(enum(*HANDS), INT), NUM))
 EMIT_ONE = either(enum(*EMIT_KINDS), obj({"kind": enum(*EMIT_KINDS), "colour": opt(COLOUR), "size": opt(NUM),
                                           "tune": opt(enum(*TUNES))}, ("kind",)))
-THINKING_KEYS = obj({k: opt(enum(*THINKING_STYLES) if k == "style" else STR if k == "colour" else NUM)
+THINKING_KEYS = obj({k: opt(enum(*THINKING_STYLES) if k == "style" else STR if k == "colour"
+                         else either(BOOL, arr(enum(*THINKING_MOVES))) if k == "move" else NUM)
                      for k in THINKING})
 
 # a cast member's keys whose default doesn't say their type

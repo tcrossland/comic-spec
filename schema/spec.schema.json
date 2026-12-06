@@ -1504,6 +1504,33 @@
                    }
                   ]
                  },
+                 "move": {
+                  "anyOf": [
+                   {
+                    "anyOf": [
+                     {
+                      "type": [
+                       "boolean",
+                       "null"
+                      ]
+                     },
+                     {
+                      "type": "array",
+                      "items": {
+                       "enum": [
+                        "eyes",
+                        "tap",
+                        "tilt"
+                       ]
+                      }
+                     }
+                    ]
+                   },
+                   {
+                    "type": "null"
+                   }
+                  ]
+                 },
                  "color": {
                   "anyOf": [
                    {
@@ -1942,6 +1969,33 @@
                "anyOf": [
                 {
                  "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "move": {
+               "anyOf": [
+                {
+                 "anyOf": [
+                  {
+                   "type": [
+                    "boolean",
+                    "null"
+                   ]
+                  },
+                  {
+                   "type": "array",
+                   "items": {
+                    "enum": [
+                     "eyes",
+                     "tap",
+                     "tilt"
+                    ]
+                   }
+                  }
+                 ]
                 },
                 {
                  "type": "null"
@@ -3395,6 +3449,33 @@
                     }
                    ]
                   },
+                  "move": {
+                   "anyOf": [
+                    {
+                     "anyOf": [
+                      {
+                       "type": [
+                        "boolean",
+                        "null"
+                       ]
+                      },
+                      {
+                       "type": "array",
+                       "items": {
+                        "enum": [
+                         "eyes",
+                         "tap",
+                         "tilt"
+                        ]
+                       }
+                      }
+                     ]
+                    },
+                    {
+                     "type": "null"
+                    }
+                   ]
+                  },
                   "color": {
                    "anyOf": [
                     {
@@ -3944,6 +4025,33 @@
                 "anyOf": [
                  {
                   "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "move": {
+                "anyOf": [
+                 {
+                  "anyOf": [
+                   {
+                    "type": [
+                     "boolean",
+                     "null"
+                    ]
+                   },
+                   {
+                    "type": "array",
+                    "items": {
+                     "enum": [
+                      "eyes",
+                      "tap",
+                      "tilt"
+                     ]
+                    }
+                   }
+                  ]
                  },
                  {
                   "type": "null"
@@ -5337,6 +5445,33 @@
                     }
                    ]
                   },
+                  "move": {
+                   "anyOf": [
+                    {
+                     "anyOf": [
+                      {
+                       "type": [
+                        "boolean",
+                        "null"
+                       ]
+                      },
+                      {
+                       "type": "array",
+                       "items": {
+                        "enum": [
+                         "eyes",
+                         "tap",
+                         "tilt"
+                        ]
+                       }
+                      }
+                     ]
+                    },
+                    {
+                     "type": "null"
+                    }
+                   ]
+                  },
                   "color": {
                    "anyOf": [
                     {
@@ -5807,6 +5942,33 @@
                 "anyOf": [
                  {
                   "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "move": {
+                "anyOf": [
+                 {
+                  "anyOf": [
+                   {
+                    "type": [
+                     "boolean",
+                     "null"
+                    ]
+                   },
+                   {
+                    "type": "array",
+                    "items": {
+                     "enum": [
+                      "eyes",
+                      "tap",
+                      "tilt"
+                     ]
+                    }
+                   }
+                  ]
                  },
                  {
                   "type": "null"
@@ -11444,6 +11606,33 @@
                }
               ]
              },
+             "move": {
+              "anyOf": [
+               {
+                "anyOf": [
+                 {
+                  "type": [
+                   "boolean",
+                   "null"
+                  ]
+                 },
+                 {
+                  "type": "array",
+                  "items": {
+                   "enum": [
+                    "eyes",
+                    "tap",
+                    "tilt"
+                   ]
+                  }
+                 }
+                ]
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
              "color": {
               "anyOf": [
                {
@@ -11996,6 +12185,33 @@
            "anyOf": [
             {
              "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "move": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "type": [
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "type": "array",
+               "items": {
+                "enum": [
+                 "eyes",
+                 "tap",
+                 "tilt"
+                ]
+               }
+              }
+             ]
             },
             {
              "type": "null"

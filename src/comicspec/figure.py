@@ -21,7 +21,8 @@ from .keys import null_default, refuse_unknown
 from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
-from .thinking import ring, thinking_checked
+from . import motion
+from .thinking import TILT, ring, run, tap, thinking_checked
 from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
 R = 24  # head radius
@@ -221,7 +222,12 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
     first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With fringe=True the
     brows and glasses are left for `over_fringe` to draw over the bangs. pf tips the face down, each feature
-    moving by its depth (see `nod`)."""
+    moving by its depth (see `nod`). A thinker whose ring moves its `eyes` looks up, aside and back on its clock.
+    """
+    if (rt := thinking_checked(p.get("thinking"))) is not None and "eyes" in rt["move"]:
+        calm, still = {**p, "thinking": None}, p.get("gaze")
+        aside = "right" if sn(H) >= 0 else "left"
+        return motion.tween([face({**calm, "gaze": g}, H, nose, fringe, pf) for g in (still, "up", aside, still)], run(rt))
     lc, d = p["lc"], p.get("degrade", 0)
     keep = lambda a, b: 1 - ramp(d, a, b)
     def fade(svg: Markup, o: float) -> Markup:
@@ -894,6 +900,22 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
     low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf)
     return dict(p, y=p["ground"] - low*p["s"])
 
+def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point, float]], head_at: Point,
+           pockets: set[str | None], facing: float) -> tuple[Markup, Markup]:
+    """Arms A and B, one of them tapping: the near arm, else the far one, if it is free. An arm is not free with
+    its hand in a pocket or holding something; drawn in front, it isn't free either with its hand by the face,
+    where a tap would cross it (the near/far rule)."""
+    holding = {h for _, which, _ in entries(p["hold"]) for h in (("A", "B") if which == "both" else (which,))}
+    near = "A" if facing >= 0 else "B"
+    for w in (near, "B" if near == "A" else "A"):
+        drawn, sh, hand, z = arms[w]
+        if w in pockets or w in holding or (z >= -2 and math.dist(hand, head_at) < 1.6*R):
+            continue
+        moving = markup(t'<g>{drawn}{tap(th, sh, hand, facing)}</g>')
+        return (moving, arms["B"][0]) if w == "A" else (arms["A"][0], moving)
+    return arms["A"][0], arms["B"][0]
+
+
 def figure(**kw: Any) -> Markup:
     p = dict(DEF); p.update(shaped(null_default(kw, DEF)))
     p = grounded(checked(p))
@@ -941,6 +963,11 @@ def figure(**kw: Any) -> Markup:
     _, nodding = pitched(p, p["hyaw"] if p["hyaw"] is not None else Y)   # a profile nods in the picture plane
     turn = p["tilt"] + nodding if nodding else p["tilt"]   # written as before when the head doesn't nod
     hd_g = markup(t'<g transform="rotate({f(turn + htilt) if htilt else f(turn) if nodding else turn} {f(hx)} -82) translate({f(hx)} {hy}){sc}">')
+    th = thinking_checked(p["thinking"])
+    moves = th["move"] if th is not None else ()
+    if th is not None and "tilt" in moves:   # about the neck, in the head's own coordinates: (hx, -82) there
+        a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((-82 - hy)/hs)}"
+        hd_g += motion.transform("rotate", ("0" + pivot, f"{a:g}" + pivot, "0" + pivot), run(th), add=True)
     la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
     leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
@@ -956,6 +983,8 @@ def figure(**kw: Any) -> Markup:
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
                               knuckle_side(sY, a[0])), end
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
+    if th is not None and "tap" in moves:
+        aA, aB = tapped(th, p, {"A": (aA, shA, hA, zA), "B": (aB, shB, hB, zB)}, (hx, hy), pockets, sY)
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
     skirt_leg = lambda hp, ft: (P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
                                 + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
@@ -980,8 +1009,8 @@ def figure(**kw: Any) -> Markup:
             lA, lB = skirt_leg(hpA, fA), skirt_leg(hpB, fB)
         farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
         if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
-    darkA = arm(shA, p["armA"], "A")[0].replace(p["top"], shade(p["top"])) if zA < 0 else aA
-    darkB = arm(shB, p["armB"], "B")[0].replace(p["top"], shade(p["top"])) if zB < 0 else aB
+    darkA = aA.replace(p["top"], shade(p["top"])) if zA < 0 else aA
+    darkB = aB.replace(p["top"], shade(p["top"])) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
     if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
