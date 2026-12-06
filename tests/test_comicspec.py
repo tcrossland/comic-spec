@@ -200,6 +200,31 @@ def test_caption_emphasis_is_bold_italic():
     assert '<tspan font-style="italic" font-weight="700">that</tspan>' in svg and "*" not in svg
 
 
+@pytest.mark.parametrize("font, family", [("fraunces", "Fraunces"), ("kalam", "Kalam"), ("comic", "Comic Neue")])
+def test_a_caption_is_lettered_in_the_font_it_names(font, family):
+    from comicspec.lettering import caption
+    g = next(e for e in ET.fromstring(f"<svg>{caption('LA NOCHE ANTES.', 0, 0, 200, font=font)}</svg>").iter("g"))
+    assert family in g.get("font-family") and g.get("font-style") == "italic"
+    assert (g.get("font-weight") == "700") == (font != "fraunces")   # the balloons' hand at the balloons' weight
+
+
+def test_a_caption_in_the_balloons_hand_wraps_by_its_own_width():
+    from comicspec.lettering import caption_layout
+    text = "EL BARCO NO ESPERA A NADIE, Y EL AÑO TAMPOCO."
+    assert len(caption_layout(text, 200, font="kalam")[1]) > len(caption_layout(text, 200)[1])   # Kalam is wider
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "bangers"])
+def test_a_caption_refuses_a_font_it_has_not(bad):
+    with pytest.raises(ValueError, match=f"caption: font must be one of fraunces, kalam, comic, not {re.escape(repr(bad))}"):
+        to_svg(_one_panel_spec(font=bad))
+
+
+def test_a_page_loads_comic_neue_for_a_caption_lettered_in_it():
+    from comicspec.spec import COMIC_CSS, fonts_css
+    assert COMIC_CSS in fonts_css(_one_panel_spec(font="comic")) and COMIC_CSS not in fonts_css(_one_panel_spec())
+
+
 def _one_panel_spec(**cap):
     return {"page": {"width": 1000, "tiers": [{"h": 200, "panels": [{"w": 1}]}]},
             "panels": [{"camera": [310, 230, 1], "background": "beach", "captions": [dict(text="x", **cap)]}]}

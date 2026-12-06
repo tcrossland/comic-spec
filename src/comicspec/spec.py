@@ -508,14 +508,16 @@ def _caption(pn: Params, c: Params) -> Markup:
     hh = hh * bh if hh is not None and hh <= 1 else hh
     x, y = anchor(pn, c.get("at", "top-left"))
     corner = c.get("at", "top-left") if isinstance(c.get("at"), str) else "top-left"
-    size, _, h = caption_layout(c["text"], w, size, hh, c.get("fit", False))
+    font = c.get("font", "fraunces")
+    size, _, h = caption_layout(c["text"], w, size, hh, c.get("fit", False), font)
     if corner.endswith("right"):
         x -= w
     if corner.endswith("center"):
         x -= w / 2
     if corner.startswith("bottom"):
         y -= h
-    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
+    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h,
+                   font=font)
 
 
 def _font(page: Params, panel: Params, balloon: Params) -> str:
@@ -624,7 +626,8 @@ def fonts_css(spec: Params) -> str:
     items = [i for n, ps in enumerate(spec["panels"], 1) for i in _scenery(ps, _shared(page, n, count), f"panel {n}")]
     types = [i if isinstance(i, str) else str(i.get("type")) for i in items]
     sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
-    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
+    comic_captions = any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
+    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""

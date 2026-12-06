@@ -16,6 +16,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `mouth: grawlix`, `marks: [flush]` and the `cursing` mood, for a figure swearing.
 - `hivis: true` puts a figure in a high-visibility vest.
 - `font` on a `sign`: `atkinson` for a screen or `encode` for a departures board.
+- `font` on a caption: `kalam` or `comic` letters it in the balloons' hand rather than Fraunces.
 - Two strip styles, `style: manga-bw` (black, white and screentone) and `style: noir` (greys with a red accent and warm lamplight).
 
 ### Fixed

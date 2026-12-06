@@ -34,7 +34,7 @@ page:
 
 Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
 
-`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions stay in Fraunces and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
+`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions are set in Fraunces unless a caption's own `font` says otherwise (see Caption keys), and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
 
 ## cast
 
@@ -314,7 +314,7 @@ A balloon's or caption's text wraps at spaces to fit `width`. A newline in the t
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
-Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true). `*word*` in a caption is bold italic, as in balloons, and `*several words*` stays bold italic when a line breaks inside it.
+Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true), `font` (`fraunces`, typeset, the default; or `kalam` or `comic`, the balloons' hand, as a narrator's captions were lettered in the comics of the 1940s and 50s). `*word*` in a caption is bold italic, as in balloons, and `*several words*` stays bold italic when a line breaks inside it.
 
 ```yaml
 captions:
