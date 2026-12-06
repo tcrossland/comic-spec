@@ -7241,3 +7241,79 @@ def test_null_on_a_props_captions_or_borders_true_or_false_key_keeps_its_default
             for k in [k for k, v in d.items() if v is None]:
                 del d[k]
     assert to_svg(_keyed(change)) == to_svg(_keyed(unset))
+
+
+# ---------------- JSON Schema ----------------
+from jsonschema import Draft202012Validator
+from comicspec import schema as js
+from comicspec.spec import _read
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC_SCHEMA, CAST_SCHEMA = js.build()
+
+
+def test_the_schemas_are_valid_json_schema():
+    Draft202012Validator.check_schema(SPEC_SCHEMA)
+    Draft202012Validator.check_schema(CAST_SCHEMA)
+
+
+def test_the_committed_schemas_are_the_built_ones():
+    for name, built in (("spec", SPEC_SCHEMA), ("cast", CAST_SCHEMA)):
+        committed = json.loads((ROOT / "schema" / f"{name}.schema.json").read_text())
+        assert committed == built, f"schema/{name}.schema.json is stale: run comicspec schema -o schema"
+
+
+def test_a_key_without_a_type_or_a_type_without_a_key_stops_the_build():
+    with pytest.raises(ValueError, match=r"^schema: panel: untyped \['zoom'\], typed but not a key \[\]"):
+        js.keyed("panel", ("camera", "zoom"), {"camera": js.CAMERA})
+    with pytest.raises(ValueError, match=r"typed but not a key \['zoom'\]"):
+        js.keyed("panel", ("camera",), {"camera": js.CAMERA, "zoom": js.NUM})
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "specs").glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_spec_meets_the_schema(path):
+    assert [e.message for e in Draft202012Validator(SPEC_SCHEMA).iter_errors(_read(path))] == []
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "cast").glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_cast_file_meets_the_schema(path):
+    assert [e.message for e in Draft202012Validator(CAST_SCHEMA).iter_errors(_read(path))] == []
+
+
+def _schema_errors(change, schema=SPEC_SCHEMA):
+    spec = yaml.safe_load(KEYED_SPEC)
+    change(spec)
+    return [(list(e.absolute_path), e.message) for e in Draft202012Validator(schema).iter_errors(spec)]
+
+
+@pytest.mark.parametrize("change, path, msg", [
+    (lambda s: s["panels"][0]["figures"][0].update(eyse="happy"), ["panels", 0, "figures", 0], "'eyse' was unexpected"),
+    (lambda s: s["panels"][0]["figures"][0].update(armA=[30]), ["panels", 0, "figures", 0, "armA"], "is too short"),
+    (lambda s: s["panels"][0]["figures"][0].update(eyes="hapy"), ["panels", 0, "figures", 0, "eyes"], "'hapy'"),
+    (lambda s: s["cast"]["ana"].update(species="squid"), ["cast", "ana"], "'species' was unexpected"),
+    (lambda s: s["cast"]["olga"].update(armA=[1, 2]), ["cast", "olga"], "'armA' was unexpected"),
+    (lambda s: s["panels"][0].update(figurs=[]), ["panels", 0], "'figurs' was unexpected"),
+    (lambda s: s["panels"][0]["over"][0].update(colr="red"), ["panels", 0, "over", 0], "'colr' was unexpected"),
+    (lambda s: s["panels"][0]["over"][0].update(color="red", colour="red"), ["panels", 0, "over", 0], "should not be valid"),
+    (lambda s: s["panels"][0]["balloons"][0].update(speeker="ana"), ["panels", 0, "balloons", 0], "'speeker' was unexpected"),
+    (lambda s: s["page"].update(widht=1), ["page"], "'widht' was unexpected"),
+])
+def test_the_schema_flags_what_the_render_refuses(change, path, msg):
+    assert any(p == path and msg in m for p, m in _schema_errors(change)), _schema_errors(change)
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["panels"][0]["over"][0].update(colour="red"),         # either spelling
+    lambda s: s["panels"][0]["figures"][0].update(blush=None),        # null keeps the default
+    lambda s: s.update({"$schema": "schema/spec.schema.json"}),
+    lambda s: s["cast"]["ana"].update({"from": "lucia"}),
+    lambda s: s["cast"].update(maybe={"from": "octavia", "species": "squid"}),   # its kind is in the file
+])
+def test_the_schema_takes_what_the_render_takes(change):
+    assert _schema_errors(change) == []
+
+
+def test_comicspec_schema_writes_both_files(tmp_path):
+    assert cli_main(["schema", "-o", str(tmp_path)]) == 0
+    assert json.loads((tmp_path / "spec.schema.json").read_text()) == SPEC_SCHEMA
+    assert json.loads((tmp_path / "cast.schema.json").read_text()) == CAST_SCHEMA

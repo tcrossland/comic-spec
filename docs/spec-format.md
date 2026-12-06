@@ -23,6 +23,27 @@ error.
 means the renderer's default, not the cast entry's: `blush: null` draws the blush a cast entry's `blush: false`
 took away.
 
+## Checking a spec in an editor
+
+`schema/spec.schema.json` and `schema/cast.schema.json` are JSON Schemas for a spec and a cast file. An editor
+that checks YAML against JSON Schema, such as VS Code with Red Hat's YAML extension, flags an unknown key, a
+misspelt value or a list of the wrong length as you type. Name the schema in a comment at the top of the file;
+the path is relative to the file:
+
+```yaml
+# yaml-language-server: $schema=../schema/spec.schema.json
+```
+
+A cast file names `../schema/cast.schema.json`, and a JSON spec gives the path as its `$schema` key. The schema
+checks key names and simple value types. The render still checks the rest: that a `speaker` names a cast member,
+that a `from:` file exists, that a number is in range.
+
+Quote a time such as `"3:45"`. comicspec reads YAML 1.1, where an unquoted `3:45` is the number 225; the
+editor's YAML 1.2 reads it as text, so the schema can't catch it.
+
+After changing a key, regenerate the schemas with `.venv/bin/comicspec schema -o schema`. A test fails while
+the committed files are stale.
+
 ## page
 
 ```yaml
