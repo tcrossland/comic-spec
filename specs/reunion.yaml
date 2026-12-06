@@ -1,0 +1,122 @@
+# La reunión / The Meeting. The Monday meeting, where nobody is quite there: Tom's mind has left his body, Ren
+# left the company in March but is still on the invite, and Octavia dissolves out of it. Claudia's minutes say
+# everyone came and nothing happened.
+# References:
+# - "Esta reunión podría haber sido un correo": the office line "this meeting could have been an email".
+# - Ren is a ghost in the calendar: someone who has left the company but is still on a recurring invite.
+# - Tom's double is a chat app's "Ausente" (away) status, drawn as it says.
+# - Octavia drifts off in specks as someone "leaves the meeting".
+# - Claudia's minutes are her kind of blunder, in the same calm balloon as everything else.
+# Lucía and Octavia speak Spanish, Tom and Ren mix Spanish and English, and Claudia answers in Spanish.
+title: La reunión / The Meeting
+subtitle: Un fantasma, un doble y un correo
+lang: es
+alt: "Monday, nine o'clock, the weekly meeting round a desk: Lucía, Tom, Claudia on a laptop, Octavia the octopus, and at the far end a faint, see-through Ren. Lucía asks whether everyone's here, and Claudia answers that everyone's connected. Tom sits with glazed eyes while a see-through copy of him rises out of his body; asked if he's still with them, he says yes, he's listening. Ren, wavering and see-through, says cheerfully that he left in March, but nobody took him off the invite. Octavia says the meeting could have been an email, and breaks into specks that drift away. In the last panel Lucía sits alone at the desk with the laptop, the faint Ren still smiling at the end, and Claudia writes the minutes: full attendance, no incidents."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .6}, {w: .4}]
+    - h: 330
+      panels: [{w: .3}, {w: .3}, {w: .4}]
+  layers:
+    # Ren left in March, but the recurring invite still has him: faded, greyed and wavering, standing at the
+    # desk's end with no chair
+    ghost: {z: 20, opacity: .5, saturate: .5, items: [{who: ren, id: ren}]}
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 320, panels: [{w: 1}]}
+    - {h: 320, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+  panels:
+    1:
+      camera: [362, 200, .68]   # the five of them, with room above for the lettering
+      balloons: [{at: [.3, .37], width: 120}, {at: [.73, .29], width: 80}]
+    2:
+      camera: [325, 215, 1.2]   # Tom left of centre, his line beside him
+      balloons: [{at: [.3, .16]}, {at: [.71, .44], width: 92}]
+
+cast:
+  lucia: {from: lucia, x: 170, y: 358, yaw: 30, hyaw: 25}
+  tom: {from: tom, x: 290, y: 358, yaw: 10}
+  claudia: {from: claudia, device: laptop, x: 395, y: 318, s: .8}
+  octavia: {from: octavia, x: 500, y: 300, s: .7, yaw: -20}
+  ren: {from: ren, x: 585, y: 330, yaw: -35, hyaw: -30, eyes: happy, outline: wavering}
+
+panels:
+  # 1. Monday, nine o'clock: is everyone here?
+  - camera: [365, 228, 1.12]
+    background: {type: office, window: false}
+    under:
+      - {type: chair, x: 170, seat: 352, back: 236, facing: front}
+      - {type: chair, x: 290, seat: 352, back: 236, facing: front}
+    figures:
+      - {who: lucia, armA: [55, 45], armB: [48, 40], mouth: open}
+      - {who: tom, armA: [40, 40], armB: [-40, -40]}
+      - {who: claudia, state: idle}
+      - {who: octavia}
+    over:
+      - {type: desk, x1: 110, x2: 620}
+    balloons:
+      - {text: "¿Empezamos? ¿Estamos todos?", at: [.32, .26], width: 150, speaker: lucia}
+      - {text: "Todos conectados.", at: [.55, .2], width: 90, speaker: claudia, kind: chat}
+    captions:
+      - {text: "Lunes, 9:00. Reunión semanal.", at: top-left}
+
+  # 2. Tom is elsewhere
+  - camera: [300, 222, 1.75]   # Tom and his double over him
+    background: {type: office, window: false}
+    under:
+      - {type: chair, x: 290, seat: 352, back: 236, facing: front}
+    figures:
+      - {who: tom, eyes: half, mouth: flat, armA: [40, 40], armB: [-40, -40], double: {rise: 60}}
+    layers:
+      ghost: {visible: false}
+    over:
+      - {type: desk, x1: 110, x2: 620}
+    balloons:
+      - {text: "Tom, ¿sigues con nosotros?", offpanel: [0, .35], at: [.25, .17], width: 110}
+      - {text: "Sí, sí...I'm listening.", at: [.8, .42], width: 90, speaker: tom, kind: small}
+
+  # 3. Ren, who left in March
+  - camera: [560, 235, 1.7]
+    background: {type: office, window: false}
+    under:
+    over:
+      - {type: desk, x1: 110, x2: 620}
+    balloons:
+      - {text: "Me fui en marzo...but nobody took me off the invite.", at: [.33, .2], width: 160, speaker: ren}
+
+  # 4. Octavia leaves the meeting
+  - camera: [465, 250, 1.6]   # Octavia right of centre, her line at her left
+    background: {type: office, window: false}
+    figures:
+      - {who: octavia, eyes: narrow, mouth: flat, dissolve: {amount: .5, towards: right}}
+    layers:
+      ghost: {visible: false}
+    over:
+      - {type: desk, x1: 110, x2: 620}
+    balloons:
+      - {text: "Esta reunión podría haber sido un correo.", at: [.29, .2], width: 115, speaker: octavia}
+
+  # 5. The minutes
+  - camera: [360, 245, .85]
+    background: {type: office, window: false}
+    under:
+      - {type: chair, x: 170, seat: 352, back: 236, facing: front}
+      - {type: chair, x: 290, seat: 352, back: 236, facing: front}
+    figures:
+      - {who: lucia, armA: [55, 45], armB: [48, 40], mouth: flat, eyes: half}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 110, x2: 620}
+    balloons:
+      - {text: "Acta: asistencia completa. Sin incidencias.", at: [.6, .2], width: 150, speaker: claudia, kind: chat}
