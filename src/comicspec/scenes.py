@@ -7,6 +7,7 @@ import html as _html
 lazy from collections.abc import Callable, Iterable, Sequence
 lazy from typing import Any
 
+from . import motion as smil
 from .ai import MONITOR_SCREEN, _device
 from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup, shade
 from .held import keyboard as _held_keyboard
@@ -345,8 +346,8 @@ def _miasma(pt: Callable[[float, float, float], Point], F: float, half: float, n
             rise = "".join(P(_blob(*pt(side*(half - .05), .75 - .35*j - .12*(i % 3), z + .35 + .1*j), r*(.32 - .07*j),
                                    r*(.22 - .05*j), i*7 + j), fill=MIASMA[1 + j % 2], stroke="none", sw=0,
                              opacity=_op(amount*(.6 - .17*j))) for j in range(3)) if i % 2 == 0 else ""
-            out.append(markup(t'<g>{puff}{rise}<animateTransform attributeName="transform" type="translate" '
-                              t'values="0 0;{f(dx)} {f(dy)};0 0" dur="4s" fill="freeze"/></g>'))
+            drift = smil.transform("translate", ("0 0", f"{f(dx)} {f(dy)}", "0 0"), 4, hold=True)
+            out.append(markup(t'<g>{puff}{rise}{drift}</g>'))
             z, i = z + .7, i + 1
     x0, y0 = pt(0, 1, near + .9)
     out.insert(0, P(_blob(x0, y0, 150*amount + 60, 26*amount + 12, 0), fill=MIASMA[0], stroke="none", sw=0,
@@ -413,12 +414,12 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
     for i, x in enumerate(range(x0 + 59, x1, 148)):
         puffs = "".join(P(_blob(x + 6*j*(-1)**i, top - 34 - 26*j, 30 - 5*j, 16 - 3*j, i*5 + j), fill=MIASMA[2 - j],
                           stroke="none", sw=0, opacity=_op(amount*(.8 - .15*j))) for j in range(3))
-        out.append(markup(t'<g>{puffs}<animateTransform attributeName="transform" type="translate" '
-                          t'values="0 0;{f(4 - 8*(i % 2))} -8;0 0" dur="4s" fill="freeze"/></g>'))
+        drift = smil.transform("translate", ("0 0", f"{f(4 - 8*(i % 2))} -8", "0 0"), 4, hold=True)
+        out.append(markup(t'<g>{puffs}{drift}</g>'))
     seep = "".join(P(_blob(348 + 40*k, base + 6 + 8*abs(k), 60 - 10*abs(k), 10, 40 + k), fill=MIASMA[abs(k) % 2],
                      stroke="none", sw=0, opacity=_op(amount*.7)) for k in (-2, -1, 0, 1, 2))
-    return "".join(out), (markup(t'<g>{seep}<animateTransform attributeName="transform" type="translate" '
-                                 t'values="0 0;0 4;0 0" dur="4s" fill="freeze"/></g>'))
+    drift = smil.transform("translate", ("0 0", "0 4", "0 0"), 4, hold=True)
+    return "".join(out), markup(t'<g>{seep}{drift}</g>')
 
 
 BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,

@@ -7,6 +7,7 @@ lazy from typing import Any
 
 from .keys import null_default, refuse_unknown
 from .emanations import emanations, emit_checked
+from . import motion
 from .geometry import INK, Box, E, P, Markup, Params, Point, cs, f, markup, sn
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
@@ -129,7 +130,7 @@ def spinner(colour: str, r: float = 22, n: int = 8) -> Markup:
     with an SVG animation (no script); a PNG shows it still."""
     dots = "".join(E("circle", cx=f(r*math.sin(2*math.pi*i/n)), cy=f(-r*math.cos(2*math.pi*i/n)), r=f(3.2 - 1.6*i/n),
                      fill=colour, opacity=f"{1 - .8*i/n:.2f}") for i in range(n))
-    turn = '<animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="1.2s" repeatCount="3"/>'
+    turn = motion.transform("rotate", ("0", "-360"), 1.2, 3)
     return markup(t'<g class="spinner">{dots}{turn}</g>')
 
 

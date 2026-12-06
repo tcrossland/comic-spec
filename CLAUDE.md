@@ -4,7 +4,7 @@ Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or
 
 ## Invariants
 
-- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Fonts are Google Fonts loaded by URL.
+- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame. Write it with `motion.py`. Fonts are Google Fonts loaded by URL.
 - **Private stays private** (`private/`, see Layout). Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
 - **Originality.** Comics quote and parody freely; draw our own version. Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour). A public-domain work (old masters, myths, folk tales) may be named, quoted and redrawn. A work still in copyright, or a trademark, may be named and alluded to (a pose, a situation, one short quoted line) for parody, homage or commentary. It is never reproduced: no copied character designs, logos, signature costumes, trade dress or lifted panels.
 
@@ -47,6 +47,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/schema.py`: the JSON Schemas for specs and cast files (`comicspec schema`), built from the key lists in `spec.py` and the drawers' defaults; committed in `schema/`.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
+- `src/comicspec/motion.py`: SMIL animation (`animate`, `transform`), the one place that writes it: refuses motion past 5 s and takes its first value as the still.
 - `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle.
 - `src/comicspec/emanations.py`: `emit`, what a cast member gives off round its head (`love`, `sleep`, `music` and the rest), and `glow`, the glow line.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.

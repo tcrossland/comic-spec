@@ -13,6 +13,7 @@ PNG) shows the first frame; browsers run the motion `turns` times, each `period`
 import math
 lazy from typing import Any
 
+from . import motion
 from .keys import colour_spelled, refuse_unknown
 from .geometry import HEX, E, Markup, f, markup
 
@@ -21,7 +22,6 @@ DOTS = {"fade": 8, "orbit": 5, "stars": 6}   # each style's dots when `dots` isn
 DEFAULTS = {"style": "fade", "colour": "#2E9E5B", "size": 4.5, "period": 1.2, "turns": 3, "dots": None,
             "radius": 1.7, "slope": 18, "height": 1}
 RANGES = {"size": (.5, 20), "period": (.2, 5), "radius": (1.1, 4), "slope": (-60, 60), "height": (-1, 1.5)}
-LIMIT = 5        # seconds of motion WCAG 2.2.2 allows without a way to pause it
 ORBIT_FRAMES = 30   # frames an orbit is worked out at; fade and stars step once per dot
 LAG = .07        # how far behind the dot before it each orbiting dot sets off, in turns
 STILL = .4       # where in its turn an orbit's first frame, the still, is taken: the dots spread out, not bunched
@@ -55,9 +55,9 @@ def thinking_checked(v: object) -> dict[str, Any] | None:
     for key, lo, hi in (("dots", 3, 24), ("turns", 1, 25)):
         if isinstance(t[key], bool) or not isinstance(t[key], int) or not lo <= t[key] <= hi:
             raise ValueError(f"thinking: {key} must be a whole number from {lo} to {hi}, not {t[key]!r}")
-    if t["period"]*t["turns"] > LIMIT:
-        raise ValueError(f"thinking: {t['turns']} turns of {t['period']:g} s run past {LIMIT} s; WCAG asks motion "
-                         f"to stop within {LIMIT} s, so give fewer turns or a shorter period")
+    if t["period"]*t["turns"] > motion.LIMIT:
+        raise ValueError(f"thinking: {t['turns']} turns of {t['period']:g} s run past {motion.LIMIT} s; WCAG asks motion "
+                         f"to stop within {motion.LIMIT} s, so give fewer turns or a shorter period")
     return t
 
 
@@ -102,7 +102,7 @@ def ring(t: dict[str, Any], r: float, yaw: float, nod: float = 0) -> tuple[Marku
     """(behind, in front): the ring's dots round a head of radius r centred on the origin, for drawing behind the
     head and over it. yaw (degrees) turns the ring with the head; nod (degrees, positive looking down) tips its
     front down, as the head's face nods."""
-    dur, turns = f'{t["period"]:g}s', t["turns"]
+    period, turns = t["period"], t["turns"]
     sides: dict[bool, list[Markup]] = {True: [], False: []}
     for fr in frames(t, r, yaw, nod):
         moving = t["style"] == "orbit"
@@ -116,13 +116,10 @@ def ring(t: dict[str, Any], r: float, yaw: float, nod: float = 0) -> tuple[Marku
                     return ""
                 if mode == "linear":   # back round to the first frame, so each turn joins the next
                     values = values + values[:1]
-                return markup(t'<animate attributeName="{attr}" values="{";".join(values)}" dur="{dur}" '
-                              t'repeatCount="{turns}" calcMode="{mode}"/>')
+                return motion.animate(attr, values, period, turns, mode=mode)
             show = anim("opacity", [f"{o:.2f}" for o in seen], "discrete")
             if t["style"] == "stars":
-                grow = ";".join(f"{s:.2f}" for *_, s in fr)
-                swell = markup(t'<animateTransform attributeName="transform" type="scale" values="{grow}" dur="{dur}" '
-                               t'repeatCount="{turns}" calcMode="discrete"/>')
+                swell = motion.transform("scale", [f"{s:.2f}" for *_, s in fr], period, turns, mode="discrete")
                 star = _star(t["size"]*(1 + .15*d0), t["colour"], s0, swell)
                 sides[front].append(markup(t'<g transform="translate({f(x0)} {f(y0)})" opacity="{seen[0]:.2f}">'
                                            t'{star}{show}</g>'))

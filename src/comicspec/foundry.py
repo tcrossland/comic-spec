@@ -1,6 +1,7 @@
 """A foundry: the `foundry` background (a dim hall with girders overhead, a ladle on a crane and a pool of molten
 metal set into the floor) and the `molten` prop, the pool's surface for a panel's `over:`, which hides whatever is
 drawn below it. Scene space is ~620 x 460, ground at y=425."""
+from . import motion
 from .geometry import INK, Markup, E, P, f, markup
 
 GROUND = 425
@@ -31,8 +32,8 @@ def _surface(x: float, w: float, top: float) -> Markup:
     band = (P(f"M{f(b1)} {f(top + 3)} {_wave(b1, b2, top + 3, 2)} L{f(b2)} {f(top + 15)} L{f(b1)} {f(top + 15)}Z",
               fill=BRIGHT, stroke="none", sw=0)
             + P(f"M{f(b1 + w*.08)} {f(top + 7)} H{f(b2 - w*.3)}", stroke=WHITE_HOT, sw=2.4))
-    ripple = markup(t'<g>{band}<animateTransform attributeName="transform" type="translate" '
-                    t'values="0 0;{f(inset/2)} 0;0 0;{f(-inset/2)} 0;0 0" dur="4s" fill="freeze"/></g>')
+    sway = motion.transform("translate", ("0 0", f"{f(inset/2)} 0", "0 0", f"{f(-inset/2)} 0", "0 0"), 4, hold=True)
+    ripple = markup(t'<g>{band}{sway}</g>')
     crust = "".join(E("ellipse", cx=f(x1 + w*u), cy=f(top + d), rx=f(min(22, w*.07)), ry=f(3 + d/20), fill=CRUST,
                       opacity=".75") for u, d in ((.2, 26), (.47, 44), (.74, 30), (.9, 58), (.33, 70)))
     return body + ripple + crust
@@ -41,7 +42,7 @@ def _surface(x: float, w: float, top: float) -> Markup:
 def _glow(x: float, w: float, top: float) -> Markup:
     """Heat over the surface: a glow that swells twice and settles, and shimmer rising from it. It is drawn over
     what stands in the pool, faintly, and stops within 4 s."""
-    pulse = '<animate attributeName="opacity" values=".3;.5;.3;.5;.3" dur="4s" fill="freeze"/>'
+    pulse = motion.animate("opacity", (".3", ".5", ".3", ".5", ".3"), 4, hold=True)
     rx = w/2 + 24   # the upper half of an ellipse, so none of it falls beside the pool below its surface
     halo = E("path", pulse, d=f"M{f(x - rx)} {f(top)} A{f(rx)} 34 0 0 1 {f(x + rx)} {f(top)}Z", fill=BRIGHT,
              opacity=".3")
