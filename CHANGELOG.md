@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-06
+
 ### Added
 
 - `comicspec schema` writes JSON Schemas for specs and cast files, so an editor can check a spec's keys as it is typed.
