@@ -12,6 +12,7 @@ HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")   # a hex colour, as a s
 
 # Shapes the modules share. Markup is SVG or HTML text; a figure's, a prop's or a spec entry's keys are Params.
 type Point = tuple[float, float]
+type Box = tuple[float, float, float, float]   # x0, y0, x1, y1
 type Markup = str
 type Params = Mapping[str, Any]
 

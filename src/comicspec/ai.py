@@ -7,7 +7,7 @@ lazy from typing import Any
 
 from .keys import null_default, refuse_unknown
 from .emanations import emanations, emit_checked
-from .geometry import INK, E, P, Markup, Params, Point, cs, f, markup, sn
+from .geometry import INK, Box, E, P, Markup, Params, Point, cs, f, markup, sn
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
@@ -177,3 +177,18 @@ def ai_voice(p: Params) -> Point:
     q = ai_checked({**AI_DEF, **p})
     dx, dy, _ = _SEAT[q["device"]]
     return (q["x"] + q["s"]*dx, q["y"] + q["s"]*dy)
+
+
+# each device's width and height, at s=1, with the mark on it; the ether's is its rings, centred on (x, y)
+AI_BOX = frozendict({"phone": (34, 62), "tablet": (82, 110), "laptop": (140, 88), "monitor": (152, 150), "ether": (116, 116)})
+
+
+def extent(p: Params, shot: str = "wide") -> Box:
+    """The box (x0, y0, x1, y1) in scene coordinates a camera frames an AI by: its device standing on y, or its
+    rings in the ether round (x, y), whatever the shot."""
+    q = ai_checked({**AI_DEF, **p})
+    w, h = AI_BOX[q["device"]]
+    s, x, y = q["s"], q["x"], q["y"]
+    if q["device"] == "ether":
+        return (x - w*s/2, y - h*s/2, x + w*s/2, y + h*s/2)
+    return (x - w*s/2 - 2*s, y - h*s - 2*s, x + w*s/2 + 2*s, y + 2*s)

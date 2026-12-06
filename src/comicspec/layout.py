@@ -4,7 +4,7 @@ import re
 lazy from collections.abc import Callable, Collection, Sequence
 lazy from typing import Any
 
-from .geometry import PAIR, Markup, Params, Point, f, P, poly, markup
+from .geometry import PAIR, Box, Markup, Params, Point, f, P, poly, markup
 
 
 def layout(tiers: Sequence[Params], width: float = 1216, gx: float = 14,
@@ -50,6 +50,25 @@ def camera(panel: Params, cam: Sequence[float]) -> tuple[Callable[[Point], Point
     cx, cy, k = cam
     ox, oy = bx + bw / 2 - k * cx, by + bh / 2 - k * cy
     return (lambda pt: (ox + k * pt[0], oy + k * pt[1])), f"translate({f(ox)} {f(oy)}) scale({k})"
+
+
+SHOTS = ("close", "medium", "wide")   # how much of each framed figure a `frame` camera shows
+
+
+def framed(box: Box, panel: Params | None, margin: float = .1, zoom: float | None = None,
+           headroom: float = 0) -> tuple[float, float, float]:
+    """A camera (cx, cy, zoom) that fits the scene box (x0, y0, x1, y1) in `panel`, below `headroom` (a fraction
+    of the panel's height kept clear above it, for lettering) and `margin` in from each side (a fraction of the
+    panel's width or height), whichever way is tighter, centred in the room left. `zoom` replaces the fitted
+    zoom. With no panel the camera is centred on the box at zoom 1, for a caller that needs only a centre."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1)/2, (y0 + y1)/2
+    if not panel:
+        return cx, cy, 1
+    _, _, bw, bh = panel["bbox"]
+    k = zoom if zoom is not None else min(bw*(1 - 2*margin)/max(x1 - x0, 1),
+                                          bh*(1 - 2*margin - headroom)/max(y1 - y0, 1))
+    return cx, cy - bh*headroom/(2*k), k
 
 
 CORNER_X = frozendict(left=0, center=.5, right=1)

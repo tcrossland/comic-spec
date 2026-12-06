@@ -1,0 +1,10 @@
+/* A strip with a mobile layout has two copies on its page: the desktop one, and below 720 px (twice a mobile
+   layout's default width of 360) the mobile one. The mobile copy takes 8 px of the theme's side margins, so on a
+   375 px phone it is 359 px wide and draws its lettering at about its own size; between its own width (its
+   max-width) and 720 px it stops at that width and sits centred. */
+.strip-mobile { display: none; }
+@media (max-width: 720px) {
+  .strip-desktop { display: none; }
+  .strip-mobile { display: block; width: calc(100% + 16px) !important; position: relative; left: 50%;
+                  transform: translateX(-50%); }
+}

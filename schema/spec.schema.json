@@ -160,6 +160,7 @@
             "small",
             "burst",
             "dashed",
+            "thought",
             "chat"
            ]
           },
@@ -554,6 +555,7 @@
             "small",
             "burst",
             "dashed",
+            "thought",
             "chat"
            ]
           },
@@ -2104,6 +2106,7 @@
              "small",
              "burst",
              "dashed",
+             "thought",
              "chat"
             ]
            },
@@ -4102,6 +4105,7 @@
              "small",
              "burst",
              "dashed",
+             "thought",
              "chat"
             ]
            },
@@ -5898,20 +5902,72 @@
     "type": "object",
     "properties": {
      "camera": {
-      "type": "array",
-      "prefixItems": [
+      "anyOf": [
        {
-        "type": "number"
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 3,
+        "maxItems": 3
        },
        {
-        "type": "number"
-       },
-       {
-        "type": "number"
+        "type": "object",
+        "properties": {
+         "frame": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         },
+         "margin": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "headroom": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "zoom": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "shot": {
+          "enum": [
+           "close",
+           "medium",
+           "wide",
+           null
+          ]
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "frame"
+        ]
        }
-      ],
-      "minItems": 3,
-      "maxItems": 3
+      ]
      },
      "background": {
       "anyOf": [
@@ -6067,6 +6123,7 @@
           "small",
           "burst",
           "dashed",
+          "thought",
           "chat",
           null
          ]
@@ -6082,6 +6139,12 @@
         },
         "lang": {
          "type": "string"
+        },
+        "italic": {
+         "type": [
+          "boolean",
+          "null"
+         ]
         }
        },
        "additionalProperties": false,
@@ -6204,20 +6267,72 @@
         ]
        },
        "camera": {
-        "type": "array",
-        "prefixItems": [
+        "anyOf": [
          {
-          "type": "number"
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           }
+          ],
+          "minItems": 3,
+          "maxItems": 3
          },
          {
-          "type": "number"
-         },
-         {
-          "type": "number"
+          "type": "object",
+          "properties": {
+           "frame": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            ]
+           },
+           "margin": {
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "headroom": {
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "zoom": {
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "shot": {
+            "enum": [
+             "close",
+             "medium",
+             "wide",
+             null
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "frame"
+          ]
          }
-        ],
-        "minItems": 3,
-        "maxItems": 3
+        ]
        },
        "background": {
         "anyOf": [
@@ -6391,6 +6506,303 @@
     },
     "additionalProperties": false
    }
+  },
+  "mobile": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "properties": {
+    "width": {
+     "type": "number"
+    },
+    "gutter_x": {
+     "type": "number"
+    },
+    "gutter_y": {
+     "type": "number"
+    },
+    "tiers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "h": {
+        "type": "number"
+       },
+       "dy": {
+        "type": "number"
+       },
+       "panels": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "w": {
+           "type": "number"
+          },
+          "slant": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "border": {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "h",
+       "panels"
+      ]
+     }
+    },
+    "panels": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "propertyNames": {
+      "pattern": "^[1-9][0-9]*$"
+     },
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "camera": {
+          "anyOf": [
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+           },
+           {
+            "type": "object",
+            "properties": {
+             "frame": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
+               }
+              ]
+             },
+             "margin": {
+              "type": [
+               "number",
+               "null"
+              ]
+             },
+             "headroom": {
+              "type": [
+               "number",
+               "null"
+              ]
+             },
+             "zoom": {
+              "type": [
+               "number",
+               "null"
+              ]
+             },
+             "shot": {
+              "enum": [
+               "close",
+               "medium",
+               "wide",
+               null
+              ]
+             }
+            },
+            "additionalProperties": false,
+            "required": [
+             "frame"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "balloons": {
+          "type": [
+           "array",
+           "null"
+          ],
+          "items": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "at": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "top-left",
+                  "top-center",
+                  "top-right",
+                  "middle-left",
+                  "middle-center",
+                  "middle-right",
+                  "bottom-left",
+                  "bottom-center",
+                  "bottom-right"
+                 ]
+                },
+                {
+                 "type": "array",
+                 "prefixItems": [
+                  {
+                   "type": "number"
+                  },
+                  {
+                   "type": "number"
+                  }
+                 ],
+                 "minItems": 2,
+                 "maxItems": 2
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "width": {
+               "type": [
+                "number",
+                "null"
+               ]
+              },
+              "size": {
+               "type": [
+                "number",
+                "null"
+               ]
+              }
+             },
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "captions": {
+          "type": [
+           "array",
+           "null"
+          ],
+          "items": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "at": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "top-left",
+                  "top-center",
+                  "top-right",
+                  "middle-left",
+                  "middle-center",
+                  "middle-right",
+                  "bottom-left",
+                  "bottom-center",
+                  "bottom-right"
+                 ]
+                },
+                {
+                 "type": "array",
+                 "prefixItems": [
+                  {
+                   "type": "number"
+                  },
+                  {
+                   "type": "number"
+                  }
+                 ],
+                 "minItems": 2,
+                 "maxItems": 2
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "width": {
+               "type": [
+                "number",
+                "null"
+               ]
+              },
+              "height": {
+               "type": [
+                "number",
+                "null"
+               ]
+              },
+              "size": {
+               "type": [
+                "number",
+                "null"
+               ]
+              },
+              "fit": {
+               "type": [
+                "boolean",
+                "null"
+               ]
+              }
+             },
+             "additionalProperties": false
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        },
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tiers"
+   ]
   },
   "$schema": {
    "type": [
@@ -9710,6 +10122,7 @@
         "small",
         "burst",
         "dashed",
+        "thought",
         "chat"
        ]
       },

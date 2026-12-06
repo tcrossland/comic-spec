@@ -2,7 +2,10 @@
 
 - Dialogue is upper-case; *word* marks bold-italic emphasis.
 - Balloons are ovals; tails aim at the speaker's mouth and stop ~55% of the way there.
-- kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper).
+- kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper) | thought (a
+  cloud, its tail a trail of shrinking circles) | chat (screen text).
+- italic=True letters the whole balloon in italics (a thought, a whisper, a transmitted voice); *word* stays bold
+  italic inside it.
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
 - letter() draws a group of balloons together so overlapping outlines merge cleanly.
 - balloon() also returns its geometry for the lettering lint: `outline` (points round the balloon, its stroke
@@ -25,7 +28,7 @@ LETTERING = frozendict({"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)})
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
 CHAT = ("Atkinson Hyperlegible Next", 0.48)
-BALLOON_KINDS = ("normal", "small", "burst", "dashed", "chat")
+BALLOON_KINDS = ("normal", "small", "burst", "dashed", "thought", "chat")
 
 def wrap(text: str, maxc: int) -> list[str]:
     """Text in lines of at most maxc characters, broken greedily at spaces; a word longer than that keeps a line of
@@ -103,15 +106,20 @@ def _tip(ex: float, ey: float, tx: float, ty: float, k: float, avoid: Sequence[P
 
 def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | None = None, kind: str = "normal",
             size: float = 13, tail: float = .55, offpanel: Point | None = None, font: str = "kalam",
-            avoid: Sequence[Point] | None = None) -> dict[str, Any]:
+            avoid: Sequence[Point] | None = None, italic: bool = False) -> dict[str, Any]:
     """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
-    the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`."""
+    the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`. A thought balloon
+    can't run off panel: a thought isn't heard from outside it."""
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
+    if kind == "thought" and offpanel is not None:
+        raise ValueError("a thought balloon can't take offpanel: a thought isn't heard from outside the panel")
     chat = kind == "chat"
     family, cw = CHAT if chat else LETTERING[font]
     if chat:
-        return _chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid)
+        return {**_chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid), "italic": italic}
+    if kind == "thought":
+        return _thought(text, cx, cy, maxw, target, size, tail, avoid, family, cw, italic)
     s = size*(.8 if kind == "small" else 1)
     maxc = max(6, int(maxw/(s*cw)))
     lines = wrap(text.upper(), maxc)
@@ -160,8 +168,103 @@ def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | 
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family,
+    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family, italic=italic,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
+
+
+SCALLOP = 26     # the length of each of a thought cloud's scallops along its oval, in px at size 14
+TRAIL = (.4, .17)   # a thought's trail: its first and last circle's radius, as a fraction of the lettering's size
+TRAIL_GAP = 2.5  # the clear space between a trail's circles, and between the first and the cloud, in px
+TRAIL_SPREAD = .45   # the most clear space between a trail's circles, as a fraction of the lettering's size,
+                     # before the trail takes another circle (three to six)
+
+
+def _cloud(cx: float, cy: float, rx: float, ry: float, size: float) -> tuple[str, list[Point], float]:
+    """A thought cloud round the oval (cx, cy, rx, ry): scallops of equal length along it, each bulging out a
+    third of its length. Returns the path, points round its outer edge, and how far the scallops reach beyond
+    the oval."""
+    k = 360
+    oval = [(cx + rx*math.cos(2*math.pi*i/k), cy + ry*math.sin(2*math.pi*i/k)) for i in range(k + 1)]
+    run = [0.0]
+    for (x0, y0), (x1, y1) in zip(oval, oval[1:]):
+        run.append(run[-1] + math.hypot(x1 - x0, y1 - y0))
+    n = max(8, round(run[-1]/(SCALLOP*size/14)))
+    def at(d: float) -> Point:   # the point d along the oval from its rightmost point
+        i = min(next(j for j, r in enumerate(run) if r >= d % run[-1]), k)
+        return oval[i]
+    def out(x: float, y: float) -> Point:   # the oval's outward normal at (x, y)
+        nx, ny = (x - cx)/rx**2, (y - cy)/ry**2
+        ln = math.hypot(nx, ny)
+        return nx/ln, ny/ln
+    ends = [at(run[-1]*i/n) for i in range(n)]
+    chord = run[-1]/n
+    reach = chord/3   # a quadratic's peak lies half way to its control point
+    d, outline = f"M{f(ends[0][0])} {f(ends[0][1])}", []
+    for i in range(n):
+        (x0, y0), (x1, y1) = ends[i], ends[(i + 1) % n]
+        mx, my = at(run[-1]*(i + .5)/n)
+        ux, uy = out(mx, my)
+        qx, qy = mx + ux*2*reach, my + uy*2*reach
+        d += f" Q{f(qx)} {f(qy)} {f(x1)} {f(y1)}"
+        outline += [((1-t)**2*x0 + 2*(1-t)*t*qx + t**2*x1, (1-t)**2*y0 + 2*(1-t)*t*qy + t**2*y1)
+                    for t in (0, .25, .5, .75)]
+    return d + "Z", outline, reach
+
+
+def _trail(sx: float, sy: float, tx: float, ty: float, size: float,
+           towards: Point = (0.0, 1.0)) -> list[tuple[float, float, float]]:
+    """A thought's trail from (sx, sy), just clear of its cloud, to the tip (tx, ty): circles (x, y, r) shrinking
+    towards the tip, spread so the first touches the start and the last the tip. A long trail takes more circles,
+    up to six, so they stay close together. Where three don't fit, they shrink to half and then run on past the
+    tip, TRAIL_GAP apart."""
+    length = math.hypot(tx - sx, ty - sy)
+    ux, uy = ((tx - sx)/length, (ty - sy)/length) if length else towards   # no length: the way it was aimed
+    def radii(n: int) -> list[float]:
+        return [size*(TRAIL[0] + (TRAIL[1] - TRAIL[0])*i/(n - 1)) for i in range(n)]
+    n = 3
+    while n < 6 and (length - 2*sum(radii(n)))/(n - 1) > TRAIL_SPREAD*size:
+        n += 1
+    rs = radii(n)
+    fit = (length - TRAIL_GAP*(len(rs) - 1))/(2*sum(rs))
+    rs = [r*min(1, max(.5, fit)) for r in rs]
+    gap = max(TRAIL_GAP, (length - 2*sum(rs))/(len(rs) - 1))
+    out, d = [], 0.0
+    for r in rs:
+        out.append((sx + ux*(d + r), sy + uy*(d + r), r))
+        d += 2*r + gap
+    return out
+
+
+def _thought(text: str, cx: float, cy: float, maxw: float, target: Point | None, size: float, tail: float,
+             avoid: Sequence[Point] | None, family: str, cw: float, italic: bool) -> dict[str, Any]:
+    """A thought balloon: the lettering of a normal balloon in a cloud, and for a tail at least three circles
+    shrinking towards the thinker's head, the last stopping short of it as a tail does."""
+    maxc = max(6, int(maxw/(size*cw)))
+    lines = wrap(text.upper(), maxc)
+    tw = max(len(l.replace("*", "")) for l in lines)*size*cw
+    th = len(lines)*size*1.18
+    rx, ry = tw/2*1.2 + 14, th/2*1.25 + 11
+    shape, outline, reach = _cloud(cx, cy, rx, ry, size)
+    shapes, root, tip = [shape], None, None
+    if target is not None and (target[0] != cx or target[1] != cy):
+        tx, ty = target
+        ang = math.atan2((ty - cy)/ry, (tx - cx)/rx)
+        ex, ey = cx + rx*math.cos(ang), cy + ry*math.sin(ang)
+        ln = math.hypot(tx - ex, ty - ey) or 1
+        ux, uy = (tx - ex)/ln, (ty - ey)/ln
+        sx, sy = ex + ux*(reach + TRAIL_GAP), ey + uy*(reach + TRAIL_GAP)
+        tipx, tipy = _tip(ex, ey, tx, ty, tail, avoid)
+        if (tipx - sx)*ux + (tipy - sy)*uy < 0:   # the tip falls inside the scallops: the trail starts at them
+            tipx, tipy = sx, sy
+        circles = _trail(sx, sy, tipx, tipy, size, (ux, uy))
+        shapes += [f"M{f(x - r)} {f(y)} A{f(r)} {f(r)} 0 1 0 {f(x + r)} {f(y)} A{f(r)} {f(r)} 0 1 0 {f(x - r)} {f(y)}Z"
+                   for x, y, r in circles]
+        x, y, r = circles[-1]
+        root, tip = (sx, sy), (x + ux*r, y + uy*r)
+    y0 = cy - th/2 + size*.92
+    txt = "".join(tspans(l, cx, y0 + i*size*1.18, size) for i, l in enumerate(lines))
+    return dict(shapes=shapes, text=txt, kind="thought", size=size, family=family, italic=italic,
+                outline=outline, root=root, tip=tip, offpanel=False)
 
 def chat_box(text: str, maxw: float, size: float, cw: float = CHAT[1]) -> tuple[list[str], float, float]:
     """A chat balloon's lines and its half-width and half-height, before it is placed."""
@@ -226,7 +329,11 @@ def letter(*bs: Params, connectors: Iterable[tuple[float, float, float, float]] 
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
         generic = "sans-serif" if b["kind"] == "chat" else "cursive"
-        out.append(markup(t'<g font-family="{font or b.get("family", "Kalam")}, {generic}" font-weight="{b.get("weight", 700)}" fill="{lc}">{b["text"]}</g>'))
+        family, weight = f'{font or b.get("family", "Kalam")}, {generic}', b.get("weight", 700)
+        if b.get("italic"):
+            out.append(markup(t'<g font-family="{family}" font-weight="{weight}" font-style="italic" fill="{lc}">{b["text"]}</g>'))
+        else:
+            out.append(markup(t'<g font-family="{family}" font-weight="{weight}" fill="{lc}">{b["text"]}</g>'))
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)

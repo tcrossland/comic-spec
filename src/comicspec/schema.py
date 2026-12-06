@@ -18,15 +18,16 @@ from .figure import BROWS, DEF, EYES, GAZES, LEG_KEYS, MARKS, MOUTHS, PERSON_KEY
 from .hands import HAND_SHAPES
 from .held import HANDS, HELD, WORN
 from .keys import SPELLINGS
-from .layout import CORNER_X, CORNER_Y
+from .layout import CORNER_X, CORNER_Y, SHOTS
 from .lettering import BALLOON_KINDS, CAPTION_FONTS, LETTERING
 from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .sheet import CARD_KEYS
-from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
-                   LAYER_KEYS, PAGE_KEYS, PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
+from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
+                   LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
+                   PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, STYLES as THINKING_STYLES
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
@@ -112,9 +113,12 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 # (`keys.null_default`). Elsewhere the render refuses `null`, so the schema refuses it; tests/test_comicspec.py
 # checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
-    "spec": ("title", "subtitle", "alt", "lang", "$schema"), "page": ("layers",), "tier panel": ("slant",),
+    "spec": ("title", "subtitle", "alt", "lang", "mobile", "$schema"), "page": ("layers",), "tier panel": ("slant",),
     "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
+    "camera": ("margin", "headroom", "zoom", "shot"), "mobile": ("panels",),
+    "mobile panel": ("camera", "balloons", "captions"), "mobile balloon": ("at", "width", "size"),
+    "mobile caption": ("at", "width", "height", "size"),
     None: ("kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon", "screen"),
     "cephalopod": ("id", "mood", "moods", "card", "balloon"),
     "ai": ("kind", "id", "mood", "card", "balloon"),
@@ -126,7 +130,8 @@ POINT = tup(NUM, NUM)
 AT = either(CORNER, POINT)
 COLOUR = STR
 STYLE = enum(*STYLES)
-CAMERA = tup(NUM, NUM, NUM)
+CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
+    "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
 
 
 def face(names: tuple[str, ...]) -> Schema:
@@ -305,7 +310,7 @@ def build() -> tuple[Schema, Schema]:
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
         "text": STR, "at": AT, "width": NUM, "speaker": STR, "tail_to": POINT, "offpanel": AT,
-        "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR}, ("text",))
+        "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR, "italic": BOOL}, ("text",))
     caption = keyed("caption", CAPTION_KEYS, {
         "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": NUM, "italic": BOOL, "fill": COLOUR,
         "font": enum(*CAPTION_FONTS)}, ("text",))
@@ -325,10 +330,20 @@ def build() -> tuple[Schema, Schema]:
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
         "font": enum(*LETTERING), "style": STYLE, "tiers": arr(tier), "layers": layers}, ("tiers",))
     cast_entry = by_kind(kinds, {"from": STR})
+    by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one
+    mobile_panel = keyed("mobile panel", MOBILE_PANEL_KEYS, {
+        "camera": CAMERA,
+        "balloons": by_place(keyed("mobile balloon", MOBILE_BALLOON_KEYS, {"at": AT, "width": NUM, "size": NUM})),
+        "captions": by_place(keyed("mobile caption", MOBILE_CAPTION_KEYS,
+                                   {"at": AT, "width": NUM, "height": NUM, "size": NUM, "fit": BOOL}))})
+    mobile = keyed("mobile", MOBILE_KEYS, {
+        "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "tiers": arr(tier),
+        "panels": {"type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+                   "additionalProperties": either(mobile_panel, NULL)}}, ("tiers",))
     spec = keyed("spec", TOP_KEYS, {
         "title": STR, "subtitle": STR, "lang": STR, "alt": STR, "page": page,
-        "cast": {"type": "object", "additionalProperties": cast_entry}, "panels": arr(panel), "$schema": STR},
-        ("page", "panels"))
+        "cast": {"type": "object", "additionalProperties": cast_entry}, "panels": arr(panel), "mobile": mobile,
+        "$schema": STR}, ("page", "panels"))
     cast_file = by_kind(kinds, {"$schema": STR})
     head = {"$schema": DRAFT}
     return ({**head, "title": "comicspec spec", **spec, "$defs": defs},

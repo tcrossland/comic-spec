@@ -3293,6 +3293,130 @@ def test_a_tail_to_a_point_is_not_stopped_short():
     assert lint(spec) == ['panel 1, "Hola.": tail ends on ana\'s head']
 
 
+def _circles(b):
+    """A thought balloon's trail, as (x, y, r) read from its shapes after the cloud."""
+    out = []
+    for d in b["shapes"][1:]:
+        x0, y, r = (float(v) for v in re.match(r"M(-?[\d.]+) (-?[\d.]+) A(-?[\d.]+)", d).groups())
+        out.append((x0 + r, y, r))
+    return out
+
+
+def test_a_thought_balloon_is_a_cloud_with_a_trail_of_shrinking_circles():
+    b = balloon("Hmm.", 200, 80, 100, target=(200, 300), kind="thought")
+    cloud = b["shapes"][0]
+    assert cloud.count("Q") >= 8 and "A" not in cloud   # scallops, not an oval
+    trail = _circles(b)
+    assert len(trail) >= 3
+    assert [r for *_, r in trail] == sorted((r for *_, r in trail), reverse=True)   # each smaller than the last
+    assert [y for _, y, _ in trail] == sorted(y for _, y, _ in trail)               # running towards the target
+    for (x0, y0, r0), (x1, y1, r1) in zip(trail, trail[1:]):
+        assert math.hypot(x1 - x0, y1 - y0) - r0 - r1 >= lettering.TRAIL_GAP - 1e-6   # apart, never merged
+    x, y, r = trail[-1]
+    assert b["tip"] == pytest.approx((x, y + r), abs=.1)   # the path's points are written to one decimal
+    assert b["root"][1] < trail[0][1] - trail[0][2] + .1
+
+
+def test_a_thought_trail_stops_short_of_the_head_it_would_reach():
+    head = _ring(200, 176, 25.7)
+    b = balloon("Hmm.", 200, 60, 100, target=(200, 193), kind="thought", avoid=head)
+    assert _clear(b["tip"], head) >= 4 - .1
+    assert all(_clear((x, y), head) > r for x, y, r in _circles(b))
+
+
+def test_a_long_thought_trail_takes_more_circles_up_to_six():
+    short = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 200), kind="thought"))
+    long_ = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 500), kind="thought"))
+    longest = _circles(balloon("Hmm.", 200, 80, 100, target=(200, 2000), kind="thought"))
+    assert 3 <= len(short) < len(long_) <= len(longest) == 6
+
+
+def test_a_thought_trail_with_no_room_still_has_three_circles_for_the_lint_to_flag():
+    b = balloon("Hmm.", 200, 80, 100, target=(200, 110), kind="thought")
+    assert len(_circles(b)) == 3
+
+
+@pytest.mark.parametrize("dx, dy", [(1, 0), (-1, 0), (0, 1), (.7, .7)])
+def test_a_thought_trail_with_no_room_still_heads_for_its_target(dx, dy):
+    """A target just past the cloud's scallops gives the trail no length; it still runs towards the target."""
+    b = balloon("Hmm.", 100, 50, 100, kind="thought")
+    edge = max(abs((x - 100)*dx + (y - 50)*dy) for x, y in b["outline"])
+    b = balloon("Hmm.", 100, 50, 100, target=(100 + dx*(edge + 8), 50 + dy*(edge + 8)), kind="thought")
+    (x0, y0), (x1, y1) = [c[:2] for c in _circles(b)[:2]]
+    assert (x1 - x0)*dx + (y1 - y0)*dy > 0 and abs((x1 - x0)*dy - (y1 - y0)*dx) < 1e-6 + .2
+
+
+def test_a_thought_balloon_without_a_target_has_no_trail():
+    b = balloon("Hmm.", 200, 80, 100, kind="thought")
+    assert len(b["shapes"]) == 1 and b["tip"] is None and b["root"] is None
+
+
+def test_a_thought_balloon_refuses_offpanel():
+    with pytest.raises(ValueError, match="a thought balloon can't take offpanel"):
+        balloon("Hmm.", 200, 80, 100, kind="thought", offpanel=(0, 80))
+    spec = _lint_spec([{"text": "Hmm.", "at": [.5, .15], "width": 100, "kind": "thought", "offpanel": "top-left"}])
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hmm\.": a thought balloon can\'t take offpanel'):
+        to_svg(spec)
+
+
+def test_a_thought_trail_on_a_head_or_across_a_balloon_is_flagged():
+    on_head = _lint_spec([{"text": "Hmm.", "at": [.5, .45], "width": 100, "speaker": "ana", "kind": "thought"}])
+    assert lint(on_head) == ['panel 1, "Hmm.": tail ends on ana\'s head']
+    bs = [{"text": "Primero pienso yo, que llegué antes.", "at": [.15, .12], "width": 90, "tail_to": [450, 250],
+           "kind": "thought"}, {"text": "En medio.", "at": [.5, .4], "width": 80}]
+    assert 'panel 1, "Primero pienso yo, que…": tail crosses balloon 2' in lint(_lint_spec(bs, figures=()))
+
+
+def test_a_well_placed_thought_balloon_gives_no_warnings():
+    spec = _lint_spec([{"text": "Hmm.", "at": [.5, .15], "width": 100, "speaker": "ana", "kind": "thought"}])
+    assert lint(spec) == []
+    ET.fromstring(to_svg(spec))
+
+
+def _lettering_group(svg):
+    return re.search(r'<g font-family="Kalam, cursive"[^>]*>', svg)[0]
+
+
+@pytest.mark.parametrize("kind", ["normal", "small", "burst", "dashed", "thought"])
+def test_an_italic_balloon_is_lettered_in_italics_and_keeps_its_emphasis(kind):
+    b = {"text": "Over *here*.", "at": [.5, .15], "width": 100, "kind": kind}
+    upright, slanted = (to_svg(_lint_spec([{**b, **extra}], figures=())) for extra in ({}, {"italic": True}))
+    assert "font-style" not in _lettering_group(upright)
+    assert 'font-style="italic"' in _lettering_group(slanted)
+    assert '<tspan font-style="italic" font-weight="700">HERE</tspan>' in slanted
+
+
+def test_an_italic_chat_balloon_loads_the_chat_sans_in_italic():
+    chat = {"text": "Copy that.", "at": [.5, .15], "width": 100, "kind": "chat"}
+    upright, slanted = (_lint_spec([{**chat, **extra}], figures=()) for extra in ({}, {"italic": True}))
+    assert "1,400" not in fonts_css(upright) and "ital,wght@0,400;0,600;0,700;1,400;1,700" in fonts_css(slanted)
+    assert re.search(r'<g font-family="Atkinson Hyperlegible Next, sans-serif"[^>]*font-style="italic"', to_svg(slanted))
+
+
+def test_a_chat_line_on_a_screen_refuses_italic():
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": {"claudia": {"kind": "ai"}},
+            "panels": [{"screen": {"device": "phone", "who": "claudia"},
+                        "balloons": [{"text": "Hi.", "kind": "chat", "italic": True}]}]}
+    with pytest.raises(ValueError, match='^chat line "Hi.": a screen letters its chat lines as the app does'):
+        to_svg(spec)
+    spec["panels"][0]["balloons"][0]["italic"] = False
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("value", [None, False])
+def test_italic_null_or_false_letters_upright(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "italic": value}], figures=())
+    assert to_svg(spec) == to_svg(_lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100}], figures=()))
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), "yes", 1, [True]])
+def test_italic_must_be_true_or_false(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "width": 100, "italic": value}], figures=())
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": italic must be true or false, not '):
+        to_svg(spec)
+
+
 # ---------------- screen close-ups ----------------
 from comicspec import screen as scr  # noqa: E402
 from comicspec.ai import BEZEL  # noqa: E402
@@ -4173,7 +4297,7 @@ def test_a_screen_panel_takes_an_ai_with_speaks():
     ('{x: 300, speaks: xx}', "speaks: 'xx' is not a language code"),
     ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
     ('{x: 300, speaks: []}', "speaks: give at least one language code, such as es or [en, es]"),
-    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, chat"),
+    ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, thought, chat"),
     ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
     ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
 ])
@@ -4673,6 +4797,418 @@ def test_a_cameras_yaml_nan_and_inf_are_refused():
                           "panels: [{camera: [310, 250, .nan]}]")
     with pytest.raises(ValueError, match="panel 1: camera"):
         to_svg(spec)
+
+
+from comicspec.layout import framed  # noqa: E402
+from comicspec.spec import _cam, EXTENTS  # noqa: E402
+from comicspec.figure import extent as person_extent  # noqa: E402
+from comicspec.cephalopod import extent as ceph_extent  # noqa: E402
+from comicspec.ai import extent as ai_extent  # noqa: E402
+
+FRAME_PANEL = {"bbox": (0, 0, 400, 300)}
+
+
+def _framing_spec(camera, balloons=(), figures=None, cast=None):
+    """A 400 × 300 panel framed by `camera`, with ana and bea standing apart, and olga and claudia in the cast."""
+    return {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": cast or {"ana": {"x": 200, "ground": 425}, "bea": {"x": 420, "ground": 425, "s": .8},
+                             "olga": {"kind": "cephalopod", "x": 300, "ground": 425},
+                             "claudia": {"kind": "ai", "device": "laptop", "x": 300, "y": 425}},
+            "panels": [{"camera": camera, "figures": figures or [{"who": "ana"}, {"who": "bea"}],
+                        "balloons": list(balloons)}]}
+
+
+def _framed_cam(spec):
+    return _cam(1, spec["panels"][0], FRAME_PANEL, None, spec["cast"])
+
+
+def test_a_framed_box_fills_the_panel_less_its_margin_whichever_way_is_tighter():
+    cx, cy, k = framed((100, 200, 300, 250), FRAME_PANEL, margin=.1)   # wide: its width is the tighter fit
+    assert (cx, cy) == (200, 225) and k == pytest.approx(400*.8/200)
+    cx, cy, k = framed((100, 0, 120, 600), FRAME_PANEL, margin=0)      # tall: its height is
+    assert (cx, cy) == (110, 300) and k == pytest.approx(300/600)
+
+
+def test_headroom_keeps_the_top_of_the_panel_clear_above_the_box():
+    box = (0, 0, 100, 200)
+    cx, cy, k = framed(box, FRAME_PANEL, margin=.05, headroom=.25)
+    assert k == pytest.approx(300*(1 - .1 - .25)/200)
+    top = 150 + k*(box[1] - cy)   # where the box's top lands on the page, the panel's centre at y 150
+    bottom = 150 + k*(box[3] - cy)
+    assert top == pytest.approx(300*(.25 + .05)) and bottom == pytest.approx(300*(1 - .05))
+
+
+def test_zoom_replaces_the_fitted_zoom_and_keeps_the_centre():
+    assert framed((100, 200, 300, 250), FRAME_PANEL, zoom=3) == (200, 225, 3)
+
+
+def test_a_frame_camera_frames_the_union_of_its_figures_boxes():
+    spec = _framing_spec({"frame": ["ana", "bea"], "margin": .1})
+    a, b = (person_extent(spec["cast"][n]) for n in ("ana", "bea"))
+    box = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+    assert _framed_cam(spec) == pytest.approx(framed(box, FRAME_PANEL, .1))
+    ET.fromstring(to_svg(spec))
+
+
+def test_a_frame_camera_follows_its_figure_when_it_moves():
+    here = _framed_cam(_framing_spec({"frame": "ana"}))
+    moved = _framing_spec({"frame": "ana"})
+    moved["cast"]["ana"]["x"] += 100
+    there = _framed_cam(moved)
+    assert there == pytest.approx((here[0] + 100, here[1], here[2]))
+
+
+def test_a_frame_names_a_figure_by_its_id_or_its_cast_name():
+    figs = [{"who": "ana", "id": "left"}, {"who": "ana", "id": "right", "x": 400}]
+    by_id = _framed_cam(_framing_spec({"frame": "right"}, figures=figs))
+    assert by_id == pytest.approx(_framed_cam(_framing_spec({"frame": "ana"}, figures=[{"who": "ana", "x": 400}])))
+    both = _framed_cam(_framing_spec({"frame": "ana"}, figures=figs))   # a cast name takes every figure of it
+    assert both == pytest.approx(_framed_cam(_framing_spec({"frame": ["left", "right"]}, figures=figs)))
+
+
+@pytest.mark.parametrize("figures", [[{"who": "olga"}], [{"who": "claudia"}], [{"who": "ana"}, {"who": "olga"}]])
+def test_a_frame_camera_frames_each_kind_of_cast_member(figures):
+    spec = _framing_spec({"frame": [f["who"] for f in figures]}, figures=figures)
+    cx, cy, k = _framed_cam(spec)
+    assert all(math.isfinite(v) for v in (cx, cy, k)) and k > 0
+    ET.fromstring(to_svg(spec))
+
+
+def test_headroom_is_a_quarter_of_a_lettered_panel_and_none_of_a_bare_one():
+    balloon_ = {"text": "Hola.", "at": [.5, .1], "width": 100, "speaker": "ana"}
+    for balloons, room in (((), 0), ((balloon_,), .25)):
+        spec = _framing_spec({"frame": "ana"}, balloons)
+        box = person_extent(spec["cast"]["ana"])
+        assert _framed_cam(spec) == pytest.approx(framed(box, FRAME_PANEL, .1, None, room))
+    spec = _framing_spec({"frame": "ana", "headroom": 0}, (balloon_,))
+    assert _framed_cam(spec) == pytest.approx(framed(person_extent(spec["cast"]["ana"]), FRAME_PANEL, .1))
+
+
+@pytest.mark.parametrize("extent, pose", [
+    (person_extent, {"x": 300, "ground": 425}),
+    (person_extent, {"x": 300, "ground": 425, "armA": [170, 0], "legA": {"forward": 90, "knee": 90},
+                     "legB": {"forward": 90, "knee": 90}}),
+    (ceph_extent, {"x": 300, "ground": 425}),
+    (ceph_extent, {"x": 300, "ground": 425, "species": "squid"}),
+])
+def test_a_closer_shot_frames_less_from_the_same_top(extent, pose):
+    close, medium, wide = (extent(pose, s) for s in ("close", "medium", "wide"))
+    assert close[3] < medium[3] < wide[3]
+    assert wide[1] <= medium[1] + 1e-9 and wide[1] <= close[1] + 1e-9
+
+
+def test_an_ais_shots_all_frame_its_device():
+    pose = {"device": "laptop", "x": 300, "y": 425}
+    assert ai_extent(pose, "close") == ai_extent(pose, "medium") == ai_extent(pose, "wide")
+
+
+def test_a_standing_persons_box_runs_from_their_hair_to_their_shoes():
+    from comicspec.figure import arm_points, head_outline
+    pose = {"x": 300, "ground": 425, "armA": [120, 30], "armB": [-20, 0]}
+    x0, y0, x1, y1 = person_extent(pose)
+    assert y0 < min(y for _, y in head_outline(pose)) and 425 < y1 < 432
+    for w in "AB":
+        for x, y in arm_points(pose, w):
+            assert x0 < x < x1 and y0 < y < y1
+
+
+def test_a_frame_camera_frames_an_insets_own_figures():
+    spec = _framing_spec([200, 300, 1])
+    spec["panels"][0]["inset"] = {"at": "top-right", "w": .4, "h": .5, "camera": {"frame": "bea"},
+                                  "figures": [{"who": "bea"}]}
+    ET.fromstring(to_svg(spec))
+    spec["panels"][0]["inset"]["camera"] = {"frame": "ana"}
+    with pytest.raises(ValueError, match=r"^panel 1 inset: camera: frame names 'ana', which this panel doesn't draw; "
+                                         r"it draws bea$"):
+        to_svg(spec)
+
+
+def test_a_frame_camera_in_a_panel_with_a_parallax_layer_renders():
+    spec = _framing_spec({"frame": "ana"})
+    spec["page"]["layers"] = {"far": {"z": 5, "parallax": .5, "items": [{"type": "chair", "x": 200}]}}
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("camera, message", [
+    ({"frame": "zoe"}, r"camera: frame names 'zoe', which this panel doesn't draw; it draws ana, bea$"),
+    ({"frame": []}, r"camera: frame must name one figure or a list of them, not \[\]"),
+    ({"frame": None}, r"camera: frame must name one figure or a list of them, not None"),
+    ({"frame": [1]}, r"camera: frame must name one figure or a list of them"),
+    ({"frame": "ana", "shot": "extreme"}, r"camera: shot must be one of close, medium, wide, not 'extreme'"),
+    ({"frame": "ana", "margn": .1}, r"camera has no margn; did you mean margin\?"),
+    ({"frame": "ana", "margin": .3, "headroom": .4}, r"camera: a margin of 0.3 on each side and headroom of 0.4 leave"),
+] + [({"frame": "ana", key: v}, rf"camera: {key} must be ")
+     for key in ("margin", "headroom", "zoom") for v in (math.nan, math.inf, -math.inf, True, "0.1", -1)]
+  + [({"frame": "ana", "margin": .5}, r"camera: margin must be a number from 0 up to 0.5, not 0.5"),
+     ({"frame": "ana", "zoom": 0}, r"camera: zoom must be a number above 0, not 0")])
+def test_a_frame_camera_refuses_what_it_cant_frame(camera, message):
+    with pytest.raises(ValueError, match=r"^panel 1: " + message):
+        to_svg(_framing_spec(camera))
+
+
+@pytest.mark.parametrize("key", ["margin", "headroom", "zoom", "shot"])
+def test_a_frame_cameras_null_keeps_the_default(key):
+    assert _framed_cam(_framing_spec({"frame": "ana", key: None})) == _framed_cam(_framing_spec({"frame": "ana"}))
+
+
+def test_a_frame_camera_on_a_screen_panel_is_refused():
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS) + "    camera: {frame: claudia}\n")
+    with pytest.raises(ValueError, match="screen panel"):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("kind", ["robot", ["ai"]])
+def test_a_frame_camera_on_an_unknown_kind_gives_the_kind_error(kind):
+    spec = _framing_spec({"frame": "ana"})
+    spec["cast"]["ana"]["kind"] = kind
+    with pytest.raises(ValueError, match=r"^kind must be ai or cephalopod, or left out for a person"):
+        to_svg(spec)
+
+
+def test_extents_cover_every_kind_a_cast_member_can_be():
+    from comicspec.spec import KINDS
+    assert set(EXTENTS) == set(KINDS)
+
+
+# --- the mobile layout ---
+
+from comicspec.spec import _mobile, _prefixed, render  # noqa: E402
+
+MOBILE_SPEC = """page: {width: 800, gutter_x: 20, gutter_y: 20, tiers: [{h: 300, panels: [{w: 0.5}, {w: 0.5}]}]}
+cast:
+  ana: {x: 250, y: 330, yaw: 30}
+  bea: {x: 400, y: 330, yaw: -30}
+panels:
+  - camera: [310, 250, 1]
+    background: {type: plain, color: "#EEE"}
+    figures: [{who: ana}, {who: bea}]
+    balloons: [{text: "Hola.", at: [0.3, 0.12], width: 100, speaker: ana},
+               {text: "Hi.", at: [0.7, 0.12], width: 80, speaker: bea}]
+    captions: [{text: "Arriba.", at: top-right, width: 120}]
+  - camera: {frame: [ana, bea]}
+    background: {type: plain, color: "#EEE"}
+    under: [{type: chair, x: 300}]
+    figures: [{who: ana}, {who: bea}]
+    inset: {at: top-right, w: 0.3, h: 0.3, camera: [250, 200, 2]}
+    layers: {wash: {z: 15, items: [{type: chair, x: 200}], clip: [[0, 0], [300, 0], [300, 300]]}}
+mobile:
+  tiers: [{h: 250, panels: [{w: 1}]}, {h: 250, panels: [{w: 1}]}]
+"""
+
+
+def _mobile_spec(**changes):
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"].update(changes)
+    return spec
+
+
+def test_the_mobile_layout_lays_the_panels_out_on_its_own_tiers():
+    spec = _mobile_spec()
+    m = _mobile(spec)
+    assert m["page"]["width"] == 360 and m["page"]["gutter_x"] == 10 and m["page"]["gutter_y"] == 12
+    assert m["page"]["tiers"] == spec["mobile"]["tiers"]
+    _, w, h = render(spec, "mobile")
+    assert w == 360 and h == pytest.approx(512, abs=1)
+    _, dw, _ = render(spec)
+    assert dw == 800
+
+
+def test_a_list_camera_is_scaled_to_contain_what_the_desktop_panel_showed():
+    spec = _mobile_spec()
+    # desktop panel: (800 - 20) / 2 = 390 by 300; mobile: 360 by 250, so min(360/390, 250/300), the height's
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 250 / 300])
+    spec["panels"][0]["camera"] = [310, 250, 2]
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 2 * 250 / 300])
+    spec["mobile"]["tiers"] = [{"h": 400, "panels": [{"w": 1}]}] * 2   # a taller panel: now the width's
+    assert _mobile(spec)["panels"][0]["camera"] == pytest.approx([310, 250, 2 * 360 / 390])
+
+
+def test_a_frame_camera_is_left_to_refit_the_mobile_panel():
+    spec = _mobile_spec()
+    assert _mobile(spec)["panels"][1]["camera"] == {"frame": ["ana", "bea"]}
+
+
+def test_an_insets_list_camera_is_contained_too():
+    spec = _mobile_spec()
+    # the inset is 0.3 of its panel both ways, so it scales as the panel does
+    assert _mobile(spec)["panels"][1]["inset"]["camera"] == pytest.approx([250, 200, 2 * 250 / 300])
+
+
+def test_mobile_panels_override_a_panels_camera_and_its_lettering_by_place():
+    spec = _mobile_spec(panels={1: {"camera": [300, 240, 0.8],
+                                    "balloons": [None, {"at": [0.6, 0.2], "width": 70, "size": 13}],
+                                    "captions": [{"at": "bottom-left", "width": 0.5}]}})
+    ps = _mobile(spec)["panels"][0]
+    assert ps["camera"] == [300, 240, 0.8]
+    assert ps["balloons"][0] == spec["panels"][0]["balloons"][0]
+    assert ps["balloons"][1] == {**spec["panels"][0]["balloons"][1], "at": [0.6, 0.2], "width": 70, "size": 13}
+    assert ps["captions"][0]["at"] == "bottom-left" and ps["captions"][0]["text"] == "Arriba."
+    assert spec["panels"][0]["camera"] == [310, 250, 1]   # the desktop panel is untouched
+    assert "13" in render(spec, "mobile")[0]
+
+
+def test_a_shorter_override_list_keeps_the_rest_and_null_keeps_one():
+    spec = _mobile_spec(panels={1: {"balloons": [{"at": None, "width": 90}]}})
+    b = _mobile(spec)["panels"][0]["balloons"]
+    assert b[0] == {**spec["panels"][0]["balloons"][0], "width": 90} and b[1] == spec["panels"][0]["balloons"][1]
+
+
+@pytest.mark.parametrize("mobile, message", [
+    ({"tiers": [{"h": 250, "panels": [{"w": 1}]}]}, r"^mobile: its tiers lay out 1 panels but the spec has 2$"),
+    ({"tiers": [], "colour": 1}, r"^mobile has no colour"),
+    ({"tiers": None}, r"^mobile: tiers can't be null"),
+    ("phone", r"^mobile must be a mapping with tiers, not 'phone'$"),
+    ({"panels": {3: {}}}, r"^mobile: panels: 3 isn't a panel; number them from 1 to 2$"),
+    ({"panels": {True: {}}}, r"^mobile: panels: True isn't a panel"),
+    ({"panels": {"one": {}}}, r"^mobile: panels: 'one' isn't a panel"),
+    ({"panels": [1]}, r"^mobile: panels must be a mapping from panel number"),
+    ({"panels": {1: {"figures": []}}}, r"^mobile: panel 1 has no figures"),
+    ({"panels": {1: "close"}}, r"^mobile: panel 1 must be a mapping of camera, balloons, captions"),
+    ({"panels": {1: {"balloons": [{}, {}, {}]}}}, r"^mobile: panel 1, balloons lists 3 but the panel has 2 balloons$"),
+    ({"panels": {1: {"balloons": {"at": [0, 0]}}}}, r"^mobile: panel 1, balloons must be a list"),
+    ({"panels": {1: {"balloons": [{"text": "Adiós."}]}}}, r'^mobile: panel 1, balloon 1 "Hola." has no text: use at, width, size$'),
+    ({"panels": {1: {"balloons": ["x"]}}}, r'^mobile: panel 1, balloon 1 "Hola." must be a mapping of at'),
+    ({"panels": {2: {"captions": [{}]}}}, r"^mobile: panel 2, captions lists 1 but the panel has 0 captions$"),
+])
+def test_a_wrong_mobile_block_is_refused(mobile, message):
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"] = {"tiers": spec["mobile"]["tiers"], **mobile} if isinstance(mobile, dict) else mobile
+    with pytest.raises(ValueError, match=message):
+        render(spec, "mobile")
+
+
+@pytest.mark.parametrize("key", ["width", "gutter_x", "gutter_y"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "360", -1])
+def test_the_mobile_pages_numbers_are_checked(key, value):
+    if key != "width" and value == float("inf"):
+        value = -float("inf")
+    with pytest.raises(ValueError, match=rf"^mobile: {key} must be a number"):
+        render(_mobile_spec(**{key: value}), "mobile")
+    with pytest.raises(ValueError, match=rf"^mobile: {key} can't be null"):
+        render(_mobile_spec(**{key: None}), "mobile")
+
+
+@pytest.mark.parametrize("cam", [[1, 2, "c"], ["a", "b", "c"], [1, 2, True], [1, 2, float("nan")]])
+def test_a_wrong_desktop_camera_gives_its_named_error_on_mobile_too(cam):
+    spec = _mobile_spec()
+    spec["panels"][0]["camera"] = cam
+    with pytest.raises(ValueError, match=r"^panel 1: camera must be \[x, y, zoom\]"):
+        render(spec, "mobile")
+
+
+def test_a_json_specs_panel_numbers_are_strings():
+    spec = _mobile_spec(panels={"1": {"camera": [300, 240, 0.8]}})
+    assert _mobile(spec)["panels"][0]["camera"] == [300, 240, 0.8]
+    with pytest.raises(ValueError, match=r"^mobile: panels: panel 1 is given twice$"):
+        render(_mobile_spec(panels={"1": {}, 1: {}}), "mobile")
+    with pytest.raises(ValueError, match=r"^mobile: panels: '1\.5' isn't a panel"):
+        render(_mobile_spec(panels={"1.5": {}}), "mobile")
+
+
+@pytest.mark.parametrize("key, value, says", [
+    (k, v, "a number above 0") for k in ("width", "size") for v in (float("nan"), float("inf"), True, "x", 0, -3)
+] + [
+    ("at", v, "at takes a corner name") for v in ("top", [0.5], [float("nan"), 0.2], [True, 0.2], "x-y", 3)
+])
+def test_a_mobile_balloons_overrides_are_checked(key, value, says):
+    spec = _mobile_spec(panels={1: {"balloons": [{key: value}]}})
+    with pytest.raises(ValueError, match=rf'^mobile: panel 1, balloon 1 "Hola.": {re.escape(key) if says.startswith("a") else ""}'):
+        render(spec, "mobile")
+
+
+@pytest.mark.parametrize("key, value", [("height", float("inf")), ("size", "12"), ("width", float("nan")),
+                                        ("fit", "yes"), ("fit", 1)])
+def test_a_mobile_captions_overrides_are_checked(key, value):
+    spec = _mobile_spec(panels={1: {"captions": [{key: value}]}})
+    with pytest.raises(ValueError, match=rf'^mobile: panel 1, caption 1 "Arriba.": {key} must be'):
+        render(spec, "mobile")
+
+
+def test_a_mobile_block_needs_tiers():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    spec["mobile"] = {"width": 360}
+    with pytest.raises(ValueError, match=r"^mobile: needs tiers, its own page layout of the spec's panels$"):
+        render(spec, "mobile")
+
+
+def test_a_gutter_may_be_zero_but_the_width_may_not():
+    render(_mobile_spec(gutter_x=0, gutter_y=0), "mobile")
+    with pytest.raises(ValueError, match=r"^mobile: width must be a number above 0, not 0$"):
+        render(_mobile_spec(width=0), "mobile")
+
+
+def test_a_spec_without_a_mobile_block_has_no_mobile_layout():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    del spec["mobile"]
+    with pytest.raises(ValueError, match=r"^the spec has no mobile: block, so it has no mobile layout$"):
+        render(spec, "mobile")
+    spec["mobile"] = None   # null is no mobile block
+    with pytest.raises(ValueError, match=r"no mobile: block"):
+        render(spec, "mobile")
+    assert "svg.mobile" not in to_html(spec)
+    with pytest.raises(ValueError, match=r"^the layout is desktop or mobile, not 'phone'$"):
+        render(spec, "phone")
+
+
+def test_the_mobile_copy_prefixes_its_ids_and_references():
+    inner, _, _ = render(_mobile_spec(), "mobile")
+    ids = re.findall(r'\sid="([^"]+)"', inner)
+    assert ids and all(i.startswith("m-") for i in ids)
+    refs = re.findall(r'url\(#([^)]+)\)', inner)
+    assert refs and all(r.startswith("m-") for r in refs) and set(refs) <= set(ids)
+
+
+def test_prefixing_touches_tags_only_and_ids_the_svg_defines():
+    svg = '<clipPath id="cp0"></clipPath><g clip-path="url(#cp0)" fill="url(#elsewhere)"><text>url(#cp0)</text></g>'
+    assert _prefixed(svg, "m-") == ('<clipPath id="m-cp0"></clipPath><g clip-path="url(#m-cp0)" '
+                                    'fill="url(#elsewhere)"><text>url(#cp0)</text></g>')
+
+
+def test_the_html_holds_both_layouts_with_no_id_twice():
+    page = to_html(_mobile_spec())
+    root = ET.fromstring(page.split("<main>", 1)[1].split("</main>", 1)[0].join(["<main>", "</main>"]))
+    svgs = root.findall("{http://www.w3.org/2000/svg}svg") or root.findall("svg")
+    assert [s.get("class") for s in svgs] == ["desktop", "mobile"]
+    assert len({s.get("aria-label") for s in svgs}) == 1
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    assert len(ids) == len(set(ids))
+    assert "@media (max-width: 720px)" in page and "max-width: 360px" in page
+
+
+def test_the_html_of_a_spec_without_mobile_has_one_strip_and_no_switch():
+    spec = yaml.safe_load(MOBILE_SPEC)
+    del spec["mobile"]
+    page = to_html(spec)
+    assert page.count("<svg") == 1 and "@media" not in page and 'class="desktop"' not in page
+
+
+def test_the_lint_checks_both_layouts_and_says_which():
+    spec = _mobile_spec(panels={1: {"balloons": [{"at": [0.02, 0.02]}]}})
+    found = spec_lint(spec)
+    assert not any("border" in m for m in found if not m.startswith("mobile: "))
+    assert any(m.startswith('mobile: panel 1, "Hola.": balloon') for m in found)
+
+
+def test_the_cli_renders_a_mobile_svg_and_names_it_in_a_folder(tmp_path):
+    spec = tmp_path / "m.yaml"
+    spec.write_text(MOBILE_SPEC)
+    assert cli_main(["render", str(spec), "--layout", "mobile", "-o", str(tmp_path / "one.svg")]) == 0
+    assert 'viewBox="0 0 360 ' in (tmp_path / "one.svg").read_text()
+    assert cli_main(["render", str(spec), "--layout", "mobile", "--format", "svg", "-o", str(tmp_path / "out")]) == 0
+    assert (tmp_path / "out" / "m.mobile.svg").is_file()
+    assert cli_main(["render", str(spec), "-o", str(tmp_path / "d.svg")]) == 0
+    assert 'viewBox="0 0 800 ' in (tmp_path / "d.svg").read_text()
+
+
+def test_the_cli_refuses_a_mobile_html_and_a_spec_without_mobile(tmp_path, capsys):
+    spec = tmp_path / "m.yaml"
+    spec.write_text(MOBILE_SPEC)
+    assert cli_main(["render", str(spec), "--layout", "mobile", "-o", str(tmp_path / "x.html")]) == 2
+    assert "--layout is for SVG and PNG" in capsys.readouterr().err
+    plain = tmp_path / "p.yaml"
+    plain.write_text(MOBILE_SPEC.split("mobile:")[0])
+    with pytest.raises(ValueError, match="no mobile: block"):
+        cli_main(["render", str(plain), "--layout", "mobile", "-o", str(tmp_path / "p.svg")])
 
 
 @pytest.mark.parametrize("background", ["cafe", "office"])
@@ -7376,7 +7912,8 @@ def _null_places():
     spec it sits in, if not KEYED_SPEC), and whether the schema must agree with the render both ways or need only
     take what it draws (a panel figure is typed for every kind at once)."""
     from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
-                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS)
+                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS,
+                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS)
     from comicspec.figure import PERSON_KEYS
     from comicspec.cephalopod import CEPH_KEYS
     from comicspec.ai import AI_KEYS
@@ -7384,6 +7921,13 @@ def _null_places():
     inset = lambda s: s["panels"][0].setdefault("inset", {"at": "top-right", "camera": [300, 250, .5]})
     layer = lambda s: s["page"].setdefault("layers", {"l": {"z": 15, "items": [{"type": "chair", "x": 200}]}})
     screen = SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)
+    def framing(s):
+        s["panels"][0]["camera"] = {"frame": s["panels"][0]["figures"][0]["who"]}
+        return s["panels"][0]["camera"]
+    mobile = lambda s: s.setdefault("mobile", {"tiers": [{"h": 250, "panels": [{"w": 1}]}]})
+    mobile_panel = lambda s: mobile(s).setdefault("panels", {1: {}})[1]
+    mobile_balloon = lambda s: mobile_panel(s).setdefault("balloons", [{"width": 90}])[0]
+    mobile_caption = lambda s: mobile_panel(s).setdefault("captions", [{"width": 90}])[0]
     places = [
         ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
         ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
@@ -7394,6 +7938,11 @@ def _null_places():
         ("inset", lambda s: inset(s), INSET_KEYS, None, True),
         ("layer", lambda s: layer(s)["l"], LAYER_KEYS, None, True),
         ("screen", lambda s: s["panels"][0]["screen"], set(SCREEN_KEYS) - {"device", "who"}, screen, True),
+        ("camera", framing, {"margin", "headroom", "zoom", "shot"}, None, True),
+        ("mobile", mobile, set(MOBILE_KEYS), None, True),
+        ("mobile panel", mobile_panel, MOBILE_PANEL_KEYS, None, True),
+        ("mobile balloon", mobile_balloon, MOBILE_BALLOON_KEYS, None, True),
+        ("mobile caption", mobile_caption, MOBILE_CAPTION_KEYS, None, True),
         ("person", lambda s: s["cast"]["ana"], PERSON_KEYS | extra, None, True),
         ("cephalopod", lambda s: s["cast"]["olga"], (CEPH_KEYS | extra) - {"screen", "pose", "legs", "kind"}, None, True),
         ("ai", lambda s: s["cast"]["claudia"], (AI_KEYS | extra) - {"moods", "pose", "legs", "kind"}, None, True),
@@ -7414,9 +7963,14 @@ def _rendered(where, key, base, value):
     else:
         d[key] = value
     try:
-        return spec, to_svg(spec)
+        return spec, _both(spec)
     except Exception:          # refused, or a crash: either way null isn't drawn
         return spec, None
+
+
+def _both(spec):
+    """The spec's SVG, and its mobile layout's after it where it has one."""
+    return to_svg(spec) + (to_svg(spec, "mobile") if spec.get("mobile") is not None else "")
 
 
 def _null_draws(where, key, base):
@@ -7474,7 +8028,7 @@ def test_no_null_draws_none_or_crashes_with_anything_but_a_value_error(where, ke
     spec = yaml.safe_load(base or KEYED_SPEC)
     where(spec)[key] = None
     try:
-        svg = to_svg(spec)
+        svg = _both(spec)
     except ValueError:
         return
     assert len(re.findall(r"\bNone\b", svg)) == len(re.findall(r"\bNone\b", unset or ""))

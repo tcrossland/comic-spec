@@ -18,6 +18,23 @@ page:
     - h: 300
       panels: [{w: 0.4}, {w: 0.6}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 270, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 330, panels: [{w: 1}]}
+  panels:
+    1:
+      camera: [310, 236, 0.8]
+      balloons: [{at: [0.34, 0.14], width: 150}, {at: [0.5, 0.44]}]
+    2: {balloons: [{at: [0.3, 0.2]}]}
+    3: {balloons: [null, {at: [0.28, 0.13], size: 15.5}, {at: [0.72, 0.16], width: 110}]}
+    4:
+      camera: [346, 244, 0.72]
+      balloons: [{at: [0.3, 0.15], width: 150}, {at: [0.55, 0.38], width: 170}, {at: [0.8, 0.76], width: 90}]
+
 cast:
   # Valeria and Ren in black and white for this strip (a light grey skin keeps Valeria's skin tone)
   valeria: {from: valeria, x: 200, y: 330, yaw: 50, hyaw: 45, skin: "#E2DCD4", hair: "#1E1A16", top: "url(#t1)",

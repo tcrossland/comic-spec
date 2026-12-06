@@ -10,12 +10,12 @@ lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
-from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
-from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
-from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
+from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
+from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
+from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
-from .layout import layout, compose, anchor, camera, even_lines, inset_panel
+from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
@@ -30,6 +30,7 @@ FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0
              "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
+CHAT_ITALIC_CSS = CHAT_CSS.replace("1,700", "1,400;1,700")   # and for an italic chat balloon
 WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
 WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
@@ -44,13 +45,14 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
 HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
-TOP_KEYS = ("title", "subtitle", "lang", "alt", "page", "cast", "panels", "$schema")
+TOP_KEYS = ("title", "subtitle", "lang", "alt", "page", "cast", "panels", "mobile", "$schema")
 PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "tiers", "layers")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
               "font", "style")
-BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang")
+BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang", "italic")
+BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
 CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
 FIGURE_KEYS = ("who", "pose", "legs", *NOT_DRAWN)   # what any cast member takes beyond its drawer's keys
@@ -58,7 +60,8 @@ REFUSED_LATER = ("saturate", "screen")   # keys refused further on, each with a 
 # the keys of each part of a spec whose `null` is refused: it would draw as `None` or crash (`keys.refuse_null`)
 NOT_NULL = frozendict({"spec": ("cast",), "page": ("width", "gutter_x", "gutter_y", "background", "border", "border_width"),
                        "tier panel": ("w",), "panel": ("figures", "balloons", "captions"), "balloon": ("width", "size"),
-                       "caption": ("width", "size", "fill"), "inset": ("figures",)})
+                       "caption": ("width", "size", "fill"), "inset": ("figures",),
+                       "mobile": ("width", "gutter_x", "gutter_y", "tiers")})
 
 
 def _read(p: Path) -> Any:
@@ -263,7 +266,7 @@ def _anchors(spec: Params) -> dict[str, Point]:
     for n, ps in enumerate(spec["panels"], 1):
         for name, *_ in _layers(ps, _shared(page, n, count), f"panel {n}"):
             if name in shared and name not in out:
-                cx, cy, _ = _cam(n, ps, {}, None)
+                cx, cy, _ = _cam(n, ps, {}, None, spec.get("cast") or {}, _shared(page, n, count))
                 out[name] = (cx, cy)
     return out
 
@@ -647,16 +650,28 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
         _voice_checked(name, entry or {})
     panels = []
     for n, ps in enumerate(spec["panels"], 1):
-        bs = []
+        bs: list[dict[str, Any]] = []
         for b in ps.get("balloons", []):
             if "lang" in b and b["lang"] not in LANGUAGES:
                 raise ValueError(f'balloon "{b["text"]}": lang: {b["lang"]!r} is not a language code; '
                                  f'use one of {", ".join(LANGUAGES)}')
             entry = (cast.get(_cast_name(cast, ps, b["speaker"], _shared(page, n, len(spec["panels"])), f"panel {n}"))
                      if "speaker" in b else None)
-            bs.append({**((entry or {}).get("balloon") or {}), **b})
+            bs.append(_balloon_checked(f"panel {n}, balloon {len(bs) + 1}{_quoted(b)}",
+                                       {**((entry or {}).get("balloon") or {}), **b}))
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
+
+
+def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
+    """A balloon, its cast defaults filled in, with `italic: null` read as false; a non-boolean `italic`, or a
+    thought balloon run off panel, is an error naming it."""
+    b = null_kept(b, BALLOON_FLAGS)
+    if not isinstance(b.get("italic", False), bool):
+        raise ValueError(f"{what}: italic must be true or false, not {b['italic']!r}")
+    if b.get("kind") == "thought" and "offpanel" in b:
+        raise ValueError(f"{what}: a thought balloon can't take offpanel; a thought isn't heard from outside the panel")
+    return b
 
 
 def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = None,
@@ -713,7 +728,8 @@ def fonts_css(spec: Params) -> str:
     sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
     comic_captions = any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
-        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
+        + (CHAT_ITALIC_CSS if any(b.get("kind") == "chat" and b.get("italic") for _, b in bs)
+           else CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
            or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
     extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
@@ -784,16 +800,72 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
                 battery=battery is not None, scroll=bool(scroll))
 
 
-def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
-    """Panel n's camera (counted from 1, or a name such as "panel 2 inset"): its own, or for a screen panel one that
-    leaves page coordinates as they are."""
+CAMERA_KEYS = ("frame", "margin", "headroom", "zoom", "shot")
+EXTENTS: frozendict[str | None, Callable[[Params, str], tuple[float, float, float, float]]] = frozendict(
+    {None: person_extent, "ai": ai_extent, "cephalopod": ceph_extent})   # the box each kind is framed by
+
+
+def _number(where: str, key: str, v: object, ok: Callable[[float], bool], says: str) -> float:
+    """v, a finite number that `ok` takes; anything else is an error naming `key` and what it `says` it takes."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not ok(v):
+        raise ValueError(f"{where}: camera: {key} must be {says}, not {v!r}")
+    return v
+
+
+def _framing(where: str, cam: Params, ps: Params, pn: Params, cast: Params, shared: Shared | None) -> tuple[float, float, float]:
+    """A `camera: {frame, margin, headroom, zoom, shot}`: the camera that frames the named figures (each a
+    figure's `id`, or its cast name) in panel `pn`, from the union of their boxes (`EXTENTS`). `headroom` defaults
+    to a quarter of the panel when it has balloons or captions to letter above the figures, and to none
+    without."""
+    refuse_unknown(f"{where}: camera", cam, CAMERA_KEYS, "camera-framing")
+    names = cam.get("frame")
+    names = [names] if isinstance(names, str) else names
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        raise ValueError(f"{where}: camera: frame must name one figure or a list of them, not {cam.get('frame')!r}")
+    margin = .1 if cam.get("margin") is None else _number(where, "margin", cam["margin"], lambda v: 0 <= v < .5,
+                                                         "a number from 0 up to 0.5")
+    lettered = bool(ps.get("balloons") or ps.get("captions"))
+    headroom = (.25 if lettered else 0) if cam.get("headroom") is None else _number(
+        where, "headroom", cam["headroom"], lambda v: 0 <= v < .8, "a number from 0 up to 0.8")
+    if 2*margin + headroom >= .95:
+        raise ValueError(f"{where}: camera: a margin of {margin:g} on each side and headroom of {headroom:g} leave "
+                         f"no room in the panel for the figures")
+    zoom = None if cam.get("zoom") is None else _number(where, "zoom", cam["zoom"], lambda v: v > 0, "a number above 0")
+    shot = "wide" if cam.get("shot") is None else cam["shot"]
+    if shot not in SHOTS:
+        raise ValueError(f"{where}: camera: shot must be one of {', '.join(SHOTS)}, not {shot!r}")
+    figs = [(item.get("id"), item.get("who"), item) for _, _, items, _ in _layers(ps, shared, where)
+            for kind, item in items if kind == "figure"]
+    boxes = []
+    for name in names:
+        found = [item for i, w, item in figs if name in (i, w)]
+        if not found:
+            here = sorted({str(i if i is not None else w) for i, w, _ in figs})
+            raise ValueError(f"{where}: camera: frame names {name!r}, which this panel doesn't draw; "
+                             + (f"it draws {', '.join(here)}" if here else "it draws no figures"))
+        for item in found:
+            pose = _pose(cast, item, where)
+            _kind(pose)   # an unknown kind is refused as everywhere else
+            boxes.append(EXTENTS[pose.get("kind")](pose, shot))
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return framed(box, pn, margin, zoom, headroom)
+
+
+def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None, cast: Params = frozendict(),
+         shared: Shared | None = None) -> tuple[float, float, float]:
+    """Panel n's camera (counted from 1, or a name such as "panel 2 inset"): its own, a `frame` camera worked out
+    from the figures it names (with the page's layers, `shared`), or for a screen panel one that leaves page
+    coordinates as they are. With no panel (`pn` empty) a `frame` camera's zoom is 1: only its centre is wanted."""
     if scr is None:
         cam = ps.get("camera")
+        if isinstance(cam, dict):
+            return _framing(n if isinstance(n, str) else f"panel {n}", cam, ps, pn, cast, shared)
         if (not isinstance(cam, (list, tuple)) or len(cam) != 3
                 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
                 or cam[2] <= 0):
             where = n if isinstance(n, str) else f"panel {n}"
-            raise ValueError(f"{where}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
+            raise ValueError(f"{where}: camera must be [x, y, zoom], finite numbers with a zoom above 0, or a mapping "
+                             f"with frame, not {cam!r}")
         return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
@@ -807,6 +879,9 @@ def _rows(ps: Params, pn: Params, scr: Params) -> list[LaidRow]:
             continue
         if "at" in b:
             raise ValueError(f'chat line "{b["text"]}": chat lines on a screen stack in order, so it takes no at')
+        if b.get("italic"):
+            raise ValueError(f'chat line "{b["text"]}": a screen letters its chat lines as the app does, so it takes '
+                             f'no italic')
         rows.append((b["text"], b.get("speaker") == scr["who"], b.get("width"), b.get("size", 14)))
     return chat_rows(rows, pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"], scr["scroll"])
 
@@ -846,15 +921,25 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
         if "offpanel" in b:
             off = anchor(pn, b["offpanel"])
         bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
-                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid))
+                          size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid,
+                          italic=b.get("italic", False)))
     return bs
 
 
 def lint(spec: Params) -> list[str]:
     """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
     words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
-    Rendering doesn't depend on it; `comicspec render` prints what it finds."""
+    With a `mobile:` block its layout is checked too, its messages starting `mobile: `. Rendering doesn't depend
+    on it; `comicspec render` prints what it finds."""
     _spec_checked(spec)
+    found = _lint(spec)
+    if spec.get("mobile") is not None:
+        found += [f"mobile: {msg}" for msg in _lint(_mobile(spec))]
+    return found
+
+
+def _lint(spec: Params) -> list[str]:
+    """`lint` for one layout."""
     spec = resolve_voices(spec)
     page = spec["page"]
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
@@ -862,9 +947,9 @@ def lint(spec: Params) -> list[str]:
     anchors = _anchors(spec)
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        cam = _cam(n, ps, pn, scr)
-        mp, _ = camera(pn, cam)
         sh = _shared(page, n, len(spec["panels"]), anchors)
+        cam = _cam(n, ps, pn, scr, cast, sh)
+        mp, _ = camera(pn, cam)
         placed = [(fg.get("id", fg.get("who")), _pose(cast, fg, f"panel {n}"),
                    _parallax_shift(f"panel {n}, layer {name}", treat, cam))
                   for name, _, items, treat in _layers(ps, sh, f"panel {n}") for kind, fg in items if kind == "figure"]
@@ -911,7 +996,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
     lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
     scr = _screen(cast, ps)
-    cam = _cam(where, ps, pn, scr)
+    cam = _cam(where, ps, pn, scr, cast, shared)
     poses: dict[str | None, Params] = {}
     runs: list[Markup] = []   # the scene's art, in drawing order, its ink lines as wide whatever the zoom
     flat: list[Markup] = []   # background and prop art since the last figure, evened as one
@@ -986,9 +1071,157 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     return dict(scene=scene, cam=cam, ink=ink, clips="".join(clips), isolate=isolate)
 
 
-def render(spec: Params) -> tuple[Markup, float, float]:
-    """Return (svg_inner, width, height)."""
+MOBILE_KEYS = ("width", "gutter_x", "gutter_y", "tiers", "panels")
+MOBILE_PANEL_KEYS = ("camera", "balloons", "captions")
+MOBILE_BALLOON_KEYS = ("at", "width", "size")
+MOBILE_CAPTION_KEYS = ("at", "width", "height", "size", "fit")
+MOBILE_PAGE = frozendict(width=360, gutter_x=10, gutter_y=12)   # a phone's column, 375 px less the page's margins
+VIEWS = ("desktop", "mobile")
+MOBILE_IDS = "m-"   # the prefix on the mobile copy's ids, so both copies can share an HTML page
+
+
+def _list_camera(cam: object) -> bool:
+    """Whether `cam` is a valid [x, y, zoom] camera."""
+    return (isinstance(cam, (list, tuple)) and len(cam) == 3
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
+            and cam[2] > 0)
+
+
+def _contained(cam: Sequence[float], was: Params, now: Params) -> list[float]:
+    """A list camera moved from panel `was` to panel `now`: the same centre, its zoom scaled so that all the first
+    panel showed still shows in the second ("contain")."""
+    _, _, w0, h0 = was["bbox"]
+    _, _, w1, h1 = now["bbox"]
+    return [cam[0], cam[1], cam[2] * min(w1 / w0, h1 / h0)]
+
+
+def _overrides(where: str, given: object, base: object, keys: tuple[str, ...]) -> list[Any]:
+    """A panel's balloons or captions with the mobile layout's overrides laid over them by place: `given` is a list
+    of mappings of `keys` (or null, keeping that one as it is), no longer than `base`."""
+    base = list(base) if isinstance(base, list) else []
+    if given is None:
+        return base
+    what = where.rsplit(" ", 1)[-1]
+    if not isinstance(given, list):
+        raise ValueError(f"{where} must be a list, one entry per {what[:-1]} in order, not {given!r}")
+    if len(given) > len(base):
+        raise ValueError(f"{where} lists {len(given)} but the panel has {len(base)} {what}")
+    out = []
+    for i, (b, o) in enumerate(zip(base, [*given, *[None] * (len(base) - len(given))]), 1):
+        if o is None or not isinstance(b, dict):
+            out.append(b)
+            continue
+        if not isinstance(o, dict):
+            raise ValueError(f"{where[:-1]} {i}{_quoted(b)} must be a mapping of {', '.join(keys)}, not {o!r}")
+        what = f"{where[:-1]} {i}{_quoted(b)}"
+        refuse_unknown(what, o, keys, "mobile")
+        out.append({**b, **{k: _override(what, k, v) for k, v in o.items() if v is not None}})
+    return out
+
+
+def _override(what: str, key: str, v: object) -> object:
+    """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, and
+    `width`, `height` and `size` finite numbers above 0."""
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    if key == "at":
+        corner = isinstance(v, str) and len(p := v.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
+        if not corner and not (isinstance(v, list) and len(v) == 2 and all(num(x) for x in v)):
+            raise ValueError(f"{what}: at takes a corner name such as top-left, or [x, y] fractions of the panel, "
+                             f"not {v!r}")
+    elif key == "fit":
+        if not isinstance(v, bool):
+            raise ValueError(f"{what}: fit must be true or false, not {v!r}")
+    elif not (isinstance(v, (int, float)) and num(v) and v > 0):
+        raise ValueError(f"{what}: {key} must be a number above 0, not {v!r}")
+    return v
+
+
+def _mobile(spec: Params) -> dict[str, Any]:
+    """The spec as its mobile layout draws it: the page's width, gutters and tiers from `mobile:`, each panel's
+    camera, balloons and captions overridden where `mobile.panels` says (by panel number, from 1), and every other
+    list camera, an inset's too, scaled to contain what the desktop panel showed. A `frame` camera refits itself."""
+    m = spec.get("mobile")
+    if m is None:
+        raise ValueError("the spec has no mobile: block, so it has no mobile layout")
+    if not isinstance(m, dict):
+        raise ValueError(f"mobile must be a mapping with tiers, not {m!r}")
+    refuse_unknown("mobile", m, MOBILE_KEYS, "mobile")
+    refuse_null("mobile", m, NOT_NULL["mobile"])
+    if "tiers" not in m:
+        raise ValueError("mobile: needs tiers, its own page layout of the spec's panels")
+    geo = {}
+    for k, default in MOBILE_PAGE.items():
+        v = m.get(k, default)
+        if (isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                or not (v > 0 if k == "width" else v >= 0)):
+            raise ValueError(f"mobile: {k} must be a number {'above 0' if k == 'width' else 'from 0'}, not {v!r}")
+        geo[k] = v
+    page = spec["page"]
+    desk, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
+    mob, _ = layout(m["tiers"], geo["width"], geo["gutter_x"], geo["gutter_y"])
+    count = len(spec["panels"])
+    if len(mob) != count:
+        raise ValueError(f"mobile: its tiers lay out {len(mob)} panels but the spec has {count}")
+    given = {} if m.get("panels") is None else m["panels"]
+    if not isinstance(given, dict):
+        raise ValueError(f"mobile: panels must be a mapping from panel number to its overrides, not {given!r}")
+    numbered: dict[int, Any] = {}
+    for n, o in given.items():   # a JSON spec's keys are strings: "3" is panel 3
+        num: object = int(n) if isinstance(n, str) and n.isascii() and n.isdigit() else n
+        if isinstance(num, bool) or not isinstance(num, int) or not 1 <= num <= count:
+            raise ValueError(f"mobile: panels: {n!r} isn't a panel; number them from 1 to {count}")
+        if num in numbered:
+            raise ValueError(f"mobile: panels: panel {num} is given twice")
+        numbered[num] = o
+    given = numbered
+    panels = []
+    for n, (ps, was, now) in enumerate(zip(spec["panels"], desk, mob), 1):
+        o = given.get(n) or {}
+        where = f"mobile: panel {n}"
+        if not isinstance(o, dict):
+            raise ValueError(f"{where} must be a mapping of {', '.join(MOBILE_PANEL_KEYS)}, not {o!r}")
+        refuse_unknown(where, o, MOBILE_PANEL_KEYS, "mobile")
+        if not isinstance(ps, dict):
+            panels.append(ps)
+            continue
+        ps = dict(ps)
+        if o.get("camera") is not None:
+            ps["camera"] = o["camera"]
+        elif _list_camera(ps.get("camera")):
+            ps["camera"] = _contained(ps["camera"], was, now)
+        for key, keys in (("balloons", MOBILE_BALLOON_KEYS), ("captions", MOBILE_CAPTION_KEYS)):
+            if key in ps or o.get(key) is not None:
+                ps[key] = _overrides(f"{where}, {key}", o.get(key), ps.get(key), keys)
+        if isinstance(ps.get("inset"), dict) and _list_camera(ps["inset"].get("camera")):
+            before, after = _inset(f"panel {n}", was, ps), _inset(f"panel {n}", now, ps)
+            assert before is not None and after is not None
+            ps["inset"] = {**ps["inset"], "camera": _contained(ps["inset"]["camera"], before[0], after[0])}
+        panels.append(ps)
+    return {**spec, "page": {**page, **geo, "tiers": m["tiers"]}, "panels": panels}
+
+
+def _prefixed(svg: Markup, prefix: str) -> Markup:
+    """svg with `prefix` on each id it defines and on each reference to one (`url(#…)`, `href="#…"`), looked for
+    only inside tags, so lettering that reads `url(#t1)` stays as written."""
+    ids = set(re.findall(r'<[^<>]*?\sid="([^"]+)"', svg))
+    ref = re.compile(r'(\sid="|url\(#|href="#)([^")]+)')
+    return re.sub(r"<[^<>]*>", lambda tag: ref.sub(lambda r: r[1] + prefix + r[2] if r[2] in ids else r[0], tag[0]),
+                  svg)
+
+
+def _view(view: str) -> str:
+    if view not in VIEWS:
+        raise ValueError(f"the layout is {' or '.join(VIEWS)}, not {view!r}")
+    return view
+
+
+def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
+    """Return (svg_inner, width, height), for the desktop page or the `mobile:` layout (`view`), whose ids carry
+    the prefix MOBILE_IDS."""
     _spec_checked(spec)
+    if _view(view) == "mobile":
+        inner, w, h = render(_mobile(spec))
+        return _prefixed(inner, MOBILE_IDS), w, h
     spec = resolve_voices(spec)
     page = spec["page"]
     width = page.get("width", 1216)
@@ -1016,8 +1249,8 @@ def render(spec: Params) -> tuple[Markup, float, float]:
     return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
 
 
-def to_svg(spec: Params) -> Markup:
-    inner, w, h = render(spec)
+def to_svg(spec: Params, view: str = "desktop") -> Markup:
+    inner, w, h = render(spec, view)
     bg = spec["page"].get("background", "#141418")
     return (markup(t'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h:.0f}" width="{w}" height="{h:.0f}">'
                    t'<style>@import url("{fonts_css(spec):text}");</style>'
@@ -1025,11 +1258,26 @@ def to_svg(spec: Params) -> Markup:
 
 
 def to_html(spec: Params) -> Markup:
+    """The strip on a page of its own. With a `mobile:` block the page holds both layouts, the mobile one shown on
+    a screen narrower than twice its width, where the page's margins shrink so it draws at about its own size."""
     inner, w, h = render(spec)
     page = spec["page"]
     bg = page.get("background", "#141418")
     title, sub = spec.get("title", "Comic"), spec.get("subtitle", "")
     alt = spec.get("alt", spec.get("title", ""))
+    css = strip = ""
+    if spec.get("mobile") is not None:
+        m_inner, mw, mh = render(spec, "mobile")
+        css = markup(t"""svg.mobile {{ display: none; max-width: {mw}px; margin: 0 auto; }}
+@media (max-width: {2 * mw}px) {{
+  main {{ padding: 16px 8px; }}
+  svg.desktop {{ display: none; }}
+  svg.mobile {{ display: block; }}
+}}
+""")
+        strip = markup(t'\n<svg class="mobile" viewBox="0 0 {mw} {mh:.0f}" role="img" aria-label="{alt}">{m_inner}</svg>')
+    desktop = (markup(t'<svg class="desktop" viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{alt}">{inner}</svg>')
+               if strip else markup(t'<svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{alt}">{inner}</svg>'))
     return markup(t"""<!doctype html>
 <html lang="{spec.get('lang', 'en')}">
 <head>
@@ -1043,13 +1291,13 @@ main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}
 h1 {{ margin: 0 0 4px; font-weight: 600; font-size: 34px; }}
 p.sub {{ margin: 0 0 18px; font-style: italic; color: #B8AFA2; }}
 svg {{ width: 100%; height: auto; display: block; overflow: visible; }}
-</style>
+{css}</style>
 </head>
 <body>
 <main>
 <h1>{title:text}</h1>
 <p class="sub">{sub:text}</p>
-<svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{alt}">{inner}</svg>
+{desktop}{strip}
 </main>
 </body>
 </html>

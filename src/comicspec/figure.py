@@ -18,7 +18,7 @@ import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import null_default, refuse_unknown
-from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
+from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from .thinking import ring, thinking_checked
@@ -1116,3 +1116,52 @@ def head_outline(p: Params) -> list[Point]:
         x, y = cx + hs*R*1.07*cs(d), cy + hs*R*1.07*sn(d)
         out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
     return out
+
+
+HAIR = frozendict(spiky=(11.0, 6.0))   # how far a hairstyle reaches above and beside the head's outline, at s=1
+HAIR_REST = (2.0, 0.0)   # every other hairstyle's
+SHOE = (15, 6, 8)   # how far a shoe reaches beyond its foot point: sideways, up and down, outline included
+CUTOUT_BOX = frozendict(edge=(-3, -142, 3, 100), back=(-50, -132, 30, 100))   # a cutout's box about (x, y), at s=1
+
+
+def extent(p: Params, shot: str = "wide") -> Box:
+    """The box (x0, y0, x1, y1) in scene coordinates a camera frames a person by: the top of the hair, the hands
+    and the shoes for a `wide` shot; down to the hips (with any hand above them) for `medium`; the head and
+    shoulders to mid-chest for `close`. Held objects and what the figure gives off aren't counted."""
+    q = grounded(checked({**DEF, **shaped(p)}))
+    s = q["s"]
+    head = head_outline(p)
+    up, out = HAIR.get(q["hairstyle"], HAIR_REST)
+    top = min(y for _, y in head) - s*up
+    hx0, hx1 = min(x for x, _ in head) - s*out, max(x for x, _ in head) + s*out
+    if q["cutout"]:
+        bx0, by0, bx1, by1 = CUTOUT_BOX[q["cutout"]]
+        box = (q["x"] + s*bx0, q["y"] + s*by0, q["x"] + s*bx1, q["y"] + s*by1)
+        return box if shot == "wide" else (box[0], box[1], box[2], q["y"] + s*(-47 if shot == "close" else 10))
+    arms = [pt for w in ("A", "B") for pt in arm_points(p, w)]
+    if shot == "close":
+        xs = [hx0, hx1, arms[0][0] - 8*s, arms[3][0] + 8*s, arms[0][0] + 8*s, arms[3][0] - 8*s]   # head, shoulders
+        return (min(xs), top, max(xs), q["y"] - 47*s)
+    hands = [arms[2], arms[5]]
+    if q["degrade"]:
+        q = rested(q)
+    cY = cs(q["yaw"])
+    feet: list[Point] = []
+    for root, leg, side in (((-10*cY, -2), q["legA"], -1), ((10*cY, -2), q["legB"], 1)):
+        if isinstance(leg, Mapping):
+            knee, ft, _, _ = posed_leg(root, -side*10*sn(q["yaw"]), leg, side, q["yaw"])
+        else:
+            a, b = leg
+            knee = (root[0] + 46*sn(a), root[1] + 46*cs(a))
+            ft = (knee[0] + 46*sn(a + b), knee[1] + 46*cs(a + b))
+        feet += [(q["x"] + s*knee[0], q["y"] + s*knee[1]), (q["x"] + s*(ft[0] - SHOE[0]), q["y"] + s*(ft[1] - SHOE[1])),
+                 (q["x"] + s*(ft[0] + SHOE[0]), q["y"] + s*(ft[1] + SHOE[2]))]
+    pad = [(x + d, y + e) for x, y in hands for d in (-12*s, 12*s) for e in (-12*s, 12*s)]   # the hand's shape
+    sleeves = [(x + d, y) for x, y in arms for d in (-8*s, 8*s)]   # an arm's thickness, outline included
+    pts = head + [(hx0, top), (hx1, top)] + arms + sleeves + pad + feet
+    if shot == "medium":
+        waist = q["y"] + 10*s
+        xs = [x for x, y in pts if y <= waist]
+        return (min(xs), top, max(xs), waist)
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    return (min(xs), min(top, min(ys)), max(xs), max(ys))

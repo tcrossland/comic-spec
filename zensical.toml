@@ -17,6 +17,8 @@ nav = [
   { "Lettering" = "lettering.md" },
   { "Roadmap" = "roadmap.md" },
 ]
+# shows a strip's mobile layout, where it has one, on a phone
+extra_css = ["stylesheets/comicspec.css"]
 # the backlog, plans and ADRs stay out of the nav, but are built so the roadmap's link to the backlog resolves;
 # the social preview is the repository's, not the site's
 exclude_docs = """

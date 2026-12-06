@@ -1,7 +1,7 @@
 """Every SVG and HTML file in examples/ is what the renderer draws today from its spec or cast file.
 
-examples/<name>.svg and .html come from specs/<name>.yaml, and examples/cast/<name>.svg from the sheet of
-cast/<name>.yaml. PNGs aren't compared: rsvg-convert and cairo draw them differently from one version to the next.
+examples/<name>.svg and .html come from specs/<name>.yaml, examples/<name>.mobile.svg from its `mobile:` layout,
+and examples/cast/<name>.svg from the sheet of cast/<name>.yaml. PNGs aren't compared: rsvg-convert and cairo draw them differently from one version to the next.
 
 The SVG's numbers are rounded to 0.1, so a value that lands on a rounding boundary can print one digit apart on
 another platform's maths library. A page whose text matches and whose numbers differ by at most that last digit
@@ -25,14 +25,16 @@ def source(example):
     if example.parent.name == "cast":
         src = ROOT / "cast" / f"{example.stem}.yaml"
         return src, f".venv/bin/comicspec sheet {src.relative_to(ROOT)} -o {rel}"
-    src = ROOT / "specs" / f"{example.stem}.yaml"
-    return src, f".venv/bin/comicspec render {src.relative_to(ROOT)} -o {rel}"
+    name, mobile = example.stem.removesuffix(".mobile"), example.stem.endswith(".mobile")
+    src = ROOT / "specs" / f"{name}.yaml"
+    return src, f".venv/bin/comicspec render {src.relative_to(ROOT)}{' --layout mobile' * mobile} -o {rel}"
 
 
 def drawn(example):
     src, _ = source(example)
     spec = sheet_spec(src.stem, _read(src) or {}) if example.parent.name == "cast" else load(src)
-    return to_svg(spec) if example.suffix == ".svg" else to_html(spec)
+    view = "mobile" if example.stem.endswith(".mobile") else "desktop"
+    return to_svg(spec, view) if example.suffix == ".svg" else to_html(spec)
 
 
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
@@ -62,6 +64,13 @@ def test_a_last_digit_rounding_flip_still_counts_as_current():
 
 def test_there_are_examples_to_check():
     assert any(p.parent.name == "cast" for p in EXAMPLES) and any(p.suffix == ".html" for p in EXAMPLES)
+    assert any(p.stem.endswith(".mobile") for p in EXAMPLES)
+
+
+def test_each_strip_with_a_mobile_layout_has_its_mobile_example():
+    for spec in (ROOT / "specs").glob("*.yaml"):
+        if (ROOT / "examples" / f"{spec.stem}.svg").is_file() and load(spec).get("mobile") is not None:
+            assert (ROOT / "examples" / f"{spec.stem}.mobile.svg").is_file(), f"{spec.stem} has no mobile example"
 
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda p: str(p.relative_to(ROOT / "examples")))

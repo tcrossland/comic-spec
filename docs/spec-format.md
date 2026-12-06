@@ -10,6 +10,7 @@ alt: One-sentence description of the strip (used as the SVG's aria-label)
 page: {...}
 cast: {...}
 panels: [...]
+mobile: {...}            # optional: the same panels laid out for a phone (see mobile)
 ```
 
 A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
@@ -346,7 +347,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 ## panels
 
 ```yaml
-- camera: [312, 248, 1.5]          # scene point at the panel centre, zoom
+- camera: [312, 248, 1.5]          # scene point at the panel centre, zoom; or {frame: [lucia]}, see Camera framing
   background: {type: cafe, hour: 4, minute: 10}   # or a name, or `none`
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
   # font: comic                                    # this panel's balloons in Comic Neue
@@ -362,8 +363,9 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       speaker: lucia         # tail aims at this figure's mouth
       # tail_to: [x, y]      # or aim at a scene point; a balloon with both speaker and tail_to is an error
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
-      kind: normal           # normal | small | burst | dashed | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
+      kind: normal           # normal | small | burst | dashed | thought | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       size: 14
+      # italic: true         # letter the whole balloon in italics (default false)
       # font: comic          # this balloon only
       # lang: en             # the line's language, when the lint's guess is wrong
   captions:
@@ -373,6 +375,8 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 The camera's zoom scales the drawing but not its ink: an ink line is as wide on the page in a close-up as in a wide shot. Ink is a stroke in the ink colour, or in a figure's own `lc` (degraded, too). A limb keeps its thickness, and only its outline thins. Strokes in other colours zoom with the drawing, as fills do, and so does a shape stroked in its own colour, such as ink-coloured hair. The one exception is the band of skin under a brow drawn over a fringe, which thins with the brow. A camera's three values must be finite numbers, with a zoom above 0.
 
 `comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
+
+`kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays bold italic, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, as its `*word*` emphasis is.
 
 A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.
 
@@ -384,6 +388,25 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Camera framing
+
+`camera: {frame: …}` works the camera out from the figures it names, in place of `[x, y, zoom]`: it fits their boxes in the panel and centres them, so the panel follows them when they move or the panel changes shape. A list camera is still drawn exactly as written.
+
+```yaml
+- camera: {frame: [lucia, tom]}                  # both, head to foot
+- camera: {frame: tom, shot: medium, margin: 0}  # tom from the hips up, to the panel's sides
+```
+
+| Key | Takes | Does |
+|---|---|---|
+| `frame` | a name, or a list of them | the figures to frame: a figure's `id`, or a cast name, which takes every figure of that cast member in the panel. A name the panel doesn't draw is an error |
+| `shot` | `close`, `medium` or `wide` (default) | how much of each figure: `wide` from the top of the hair to the shoes, `medium` down to the hips, with any hand above them, `close` the head and shoulders. A cephalopod's `close` is its mantle and `medium` its mantle and the arms half way down; an AI's device is framed whole in any shot |
+| `margin` | a number from 0 up to 0.5; default 0.1 | the space kept clear at each side, as a fraction of the panel's width or height |
+| `headroom` | a number from 0 up to 0.8; default 0.25 in a panel with balloons or captions, else 0 | the space kept clear above the figures for lettering, as a fraction of the panel's height |
+| `zoom` | a number above 0 | replaces the fitted zoom, keeping the framed centre |
+
+A figure's box counts its hair, hands and shoes; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
 
 ### Layers
 
@@ -498,9 +521,59 @@ An inset takes `at`, `w`, `h`, `margin`, `border` (default true, in the page's b
     - {text: "Of course. Read it to me and I'll remember it.", kind: chat, speaker: claudia}
 ```
 
-The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
+The `kind: chat` balloons stack from the top of the screen, below any title bar, banner and meter, in the order they're written. The answering lines (`speaker` set to `who`) sit on the left in white bubbles, the mark or head beside each; everyone else's sit on the right, tinted, an AI's included when a person answers. `width` is in px or a fraction of the screen's width when 1 or less (default 0.62), and `size` sets the text and the mark beside it. A chat line takes no `at` or `italic`, and a line too wide for the screen is an error naming it. So is a chat too long for the screen, unless `scroll: true`: a scrolled chat stacks up from the bottom of the screen, its latest line last, and the earliest lines run off under the title bar, cut where the chat's area begins, as a chat that has gone on for a while looks. The lint doesn't check a line that has scrolled out of sight. Other balloons and captions are placed as in any panel, over the screen.
 
 A screen panel draws its own picture, so `camera`, `figures`, `background`, `under` and `over` in it are errors, as are a `screen` key other than these eight, an unknown device, a `meter` or `battery` that isn't a number from 0 to 100, both a `meter` and a `battery`, a `banner` of `true` or `false`, a `scroll` other than `true`, `false` or `null` (the same as `false`), a `who` that isn't in the cast or is a cephalopod, a `state` with a person, and a `window` on a phone or tablet, with a key other than `title` and `theme`, or with a title too wide for its bar.
+
+## mobile
+
+A page 1216 px wide shrinks to about a third on a phone, and its lettering to 4 or 5 px. `mobile:` lays the same
+panels out again for a phone, usually one to a row, and the HTML page shows that copy on a narrow screen:
+
+```yaml
+mobile:
+  width: 360             # default 360: drawn at about its own size on a 375 px phone
+  gutter_x: 10           # default 10
+  gutter_y: 12           # default 12
+  tiers:                 # as the page's tiers; they must lay out as many panels as panels: lists
+    - &row {h: 250, panels: [{w: 1}]}
+    - *row
+    - *row
+    - *row
+  panels:                # optional overrides, by panel number from 1 ("3" in a JSON spec)
+    3:
+      camera: [300, 240, 0.8]
+      balloons: [null, {at: [0.7, 0.16], width: 110}]   # by place: null keeps balloon 1 as it is
+      captions: [{at: bottom-left, width: 0.6}]
+```
+
+Everything else comes from the spec: the cast, each panel's scene and lettering, the page's colours, font and
+style. A panel's `camera` changes to fit the new panel's shape:
+
+- A list camera `[x, y, zoom]` keeps its centre and scales its zoom so that everything the desktop panel showed
+  still shows ("contain"); the mobile panel may show more on one side. An inset's list camera scales the same way.
+- A `frame` camera (see Camera framing) works itself out again for the mobile panel.
+- `mobile.panels.<n>.camera` replaces either, in any form a panel's camera takes.
+
+Balloons and captions keep their `at`, `width` and `size`, so on a narrow panel they take more of its width. Each
+panel's `balloons` and `captions` lists override them in order, one entry per balloon or caption: a balloon
+takes `at`, `width` and `size`; a caption takes `at`, `width`, `height`, `size` and `fit`. `null` in a list, or on
+a key, keeps the desktop value; a list may stop short, keeping the rest. A list longer than the panel's
+balloons or captions is an error, as is any other key, an `at` that isn't a corner name or two numbers, a
+`width`, `height` or `size` that isn't a number above 0, and a `fit` that isn't true or false.
+
+`comicspec render` lints the mobile layout as well as the desktop one, its warnings starting `mobile:`. Render
+the mobile layout alone with `--layout mobile`, to SVG or PNG:
+
+```bash
+.venv/bin/comicspec render specs/bucle.yaml --layout mobile -o out/bucle.mobile.svg
+```
+
+The HTML page holds both copies, and shows the mobile one on a screen narrower than twice `mobile.width` (720 px
+by default), with the page's margins cut to 8 px so that it draws at about its own size. The mobile copy's ids
+start `m-`, so the two copies share the page without their clip paths and filters colliding. `--layout mobile`
+on a spec without `mobile:`, or with HTML, is an error. `width` must be a number above 0, and the gutters
+numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobile layout.
 
 ## Backgrounds (`scenes.BACKGROUNDS`)
 

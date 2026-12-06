@@ -15,7 +15,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - ✓ Chat balloons (`kind: chat`) hold screen text, as a message or an AI's answer: sentence case in a sans (Atkinson Hyperlegible Next), in a rounded rectangle, so they read apart from speech.
 - ✓ Emphasis is bold italic (`*word*` in specs), not plain bold.
 - ✓ Captions for time/place and editorial notes are italic. Spoken captions are roman and in quotation marks (open each caption in a series, close only on the last).
-- Italics also for thoughts, transmitted voices, whispers and non-words like *uh*.
+- ✓ Italics for thoughts, transmitted voices, whispers and non-words like *uh*, by choice: `italic: true` on a balloon. A thought balloon is upright unless it sets it, since the cloud already says it's a thought.
 - The crossbar I belongs only to the pronoun "I" and acronyms. (Not implemented: needs a lettering font with a contextual alternate.)
 - Avoid hyphenating to fit a balloon.
 - ✓ Break a line where the reading pauses, not where the width runs out: `\n` in a line's text forces a break (`"...Wow.\n¡La hostia!"`).
@@ -24,7 +24,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and at least 4 px short of the speaker's head (a cephalopod's mantle), so the tip never touches it. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.
 - ✓ Burst balloon for shouting; `small` (small text, roomy balloon) for muttering or sheepishness; `dashed` for whispers.
 - ✓ Off-panel speech: tail runs to the border and ends in a squink.
-- Thought balloons: at least three shrinking circles pointing at the head.
+- ✓ Thought balloons (`kind: thought`): a cloud, its tail at least three shrinking circles pointing at the head and stopping short of it, as a tail does.
 - Radio/transmitted voices: spiky balloon, lightning tail, italic text.
 - Double outline for extra emphasis; wavy balloon and shaky text for distress.
 - Call them balloons, not bubbles.
@@ -39,7 +39,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 `comicspec render` checks each panel's balloons and prints a warning on stderr for each problem it finds, naming the spec, the panel (counted from 1) and the balloon's opening words. The render still succeeds. It flags:
 
 - ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle and side-on face. A speaker's tail stops short of their own head by itself, so on the speaker's head this means the balloon sits too near it: move the balloon away. On anyone else's head, aim the tail elsewhere. An off-panel tail ends on the border, and an AI has no head.
-- ✓ A tail that crosses another balloon, which draws over it and hides it.
+- ✓ A tail that crosses another balloon, which draws over it and hides it. A thought balloon's trail of circles counts as its tail, in this check and the one above.
 - ✓ A balloon that runs over its panel's border, or whose outline comes within 4 px of the border's inner edge (of the panel's edge, for a borderless panel): a tangent.
 - ✓ A line in a language its speaker doesn't speak, by the speaker's `speaks` in the cast. The language is a guess from common short words in English, Spanish and Catalan, and from the script for Hindi. A line of fewer than three words, or one that mixes languages evenly, gets no guess and no warning. When the guess is wrong, set `lang:` on the balloon. Lines with no speaker, speakers with no `speaks`, and chat lines a person types aren't checked.
 

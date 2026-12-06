@@ -110,13 +110,20 @@ def write_thumb(svg: Path, dest: Path) -> tuple[int, int]:
     return THUMB_WIDTH, height
 
 
-def figure(name: str, alt: str, size: tuple[str, str]) -> str:
-    """The SVG in an <object>, so its own fonts load, at full width; the PNG inside it for readers without SVG."""
-    w, h = size
+def figure(name: str, alt: str, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
+    """The SVG in an <object>, so its own fonts load, at full width; the PNG inside it for readers without SVG.
+    With a mobile layout's size, its copy follows in an <object> of its own, and the site's stylesheet shows one
+    or the other by the screen's width."""
     a = html.escape(alt, quote=True)
-    return (f'<object data="{name}.svg" type="image/svg+xml" role="img" aria-label="{a}" '
-            f'style="width: 100%; height: auto; aspect-ratio: {w} / {h}">'
-            f'<img src="{name}.png" alt="{a}"></object>')
+    def obj(file: str, size: tuple[str, str], cls: str = "", cap: str = "") -> str:
+        w, h = size
+        return (f'<object{cls} data="{file}.svg" type="image/svg+xml" role="img" aria-label="{a}" '
+                f'style="width: 100%; height: auto; aspect-ratio: {w} / {h}{cap}">'
+                f'<img src="{file}.png" alt="{a}"></object>')
+    if mobile is None:
+        return obj(name, size)
+    return (obj(name, size, ' class="strip-desktop"')   # the mobile copy no wider than drawn, so it never scales up
+            + obj(f"{name}.mobile", mobile, ' class="strip-mobile"', f"; max-width: {mobile[0]}px"))
 
 
 def strip_label(name: str, spec: Params) -> tuple[str, str]:
@@ -131,18 +138,20 @@ def cast_label(name: str, cast: Params) -> tuple[str, str]:
     return (cast.get("card") or {}).get("name", name.capitalize()), sheet_spec(name, cast)["alt"]
 
 
-def strip_page(name: str, spec: Params, size: tuple[str, str]) -> str:
-    """A strip's page: its title, the strip, its description and where its spec lives."""
+def strip_page(name: str, spec: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
+    """A strip's page: its title, the strip (and its mobile layout, if it has one), its description and where its
+    spec lives."""
     title, alt = strip_label(name, spec)
+    more = f" · [Mobile SVG]({name}.mobile.svg)" if mobile else ""
     return "\n\n".join([
         f"# {heading_text(title)}",
-        figure(name, alt, size),
+        figure(name, alt, size, mobile),
         paragraph(alt),
-        f"[Spec]({SOURCE}/specs/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png)",
+        f"[Spec]({SOURCE}/specs/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png){more}",
     ]) + "\n"
 
 
-def cast_page(name: str, cast: Params, size: tuple[str, str]) -> str:
+def cast_page(name: str, cast: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
     """A character's page: their name, their sheet with the alt text `comicspec sheet` gives it, the blurb from
     their card and their cast file."""
     title, alt = cast_label(name, cast)
@@ -180,10 +189,11 @@ def collect(sources: Path, rendered: Path) -> list[Item]:
     return out
 
 
-def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any, tuple[str, str]], str], title: str,
+def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any, tuple[str, str], tuple[str, str] | None], str], title: str,
                   intro: str, label: Callable[[str, Any], tuple[str, str]]) -> int:
     """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
-    `label(name, data)` and shown by a thumbnail of its first panel."""
+    `label(name, data)` and shown by a thumbnail of its first panel. An item with a mobile layout rendered beside it
+    (`<name>.mobile.svg` and `.png`) shows that too, on a phone."""
     if folder.exists():
         shutil.rmtree(folder)
     entries = []
@@ -192,7 +202,12 @@ def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any,
         here.mkdir(parents=True)
         shutil.copyfile(svg, here / svg.name)
         shutil.copyfile(png, here / png.name)
-        (here / "index.md").write_text(page(name, data, svg_size(svg.read_text())))
+        mobile = None
+        if (m_svg := svg.with_name(f"{name}.mobile.svg")).is_file():
+            shutil.copyfile(m_svg, here / m_svg.name)
+            shutil.copyfile(m_svg.with_suffix(".png"), here / f"{name}.mobile.png")
+            mobile = svg_size(m_svg.read_text())
+        (here / "index.md").write_text(page(name, data, svg_size(svg.read_text()), mobile))
         entries.append((name, *label(name, data), write_thumb(here / svg.name, here / THUMB)))
     (folder / "index.md").write_text(index_page(title, intro, entries))
     return len(entries)
