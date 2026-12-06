@@ -18,6 +18,7 @@ from .greatwave import greatwave
 from .shore import surfboard, surfers, wave
 from .street import bicycle, car, street
 from .market import MARKET_PROPS, market
+from .kitchen import KITCHEN_PROPS
 from .watch import watch
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
@@ -846,4 +847,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=fo
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, car=car,
-                   bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS)
+                   bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS)

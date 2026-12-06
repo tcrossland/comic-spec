@@ -663,6 +663,22 @@ For a market stall (with the `market` background, or any other):
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
 
+For an office kitchen:
+
+- `fridge`: `x`, `y`, `s`, `open`, `color` (an office fridge-freezer seen from the front, turned a little so its right side shows, standing on the floor at `y` (default 425), centred on `x` and about a figure's height at `s` 1: the freezer's door on top and the fridge's below, both hinged on the right. `open: true` swings the fridge's door aside on lit, nearly bare glass shelves, a crisper drawer and a carton of milk in the door, the light spilling onto the floor; the freezer stays shut. `noir` keeps the light warm. Stick a `note` on a door by drawing it over the fridge)
+- `note`: `x`, `y`, `w`, `rot`, `text`, `ink`, `color` (a square sticky note `w` wide (default 36), centred on (`x`, `y`) and turned by `rot` degrees, its bottom corner curling away, with `text` handwritten on it in Kalam and sized to fit; `\n` in a quoted string starts a new line. The ink is a strong red by default, which `noir` keeps as its one red, on yellow paper. `null` or `""` leaves the note blank, and a number is lettered as YAML read it)
+- `lunchbox`: `x`, `y`, `w`, `open`, `label`, `color`, `part` (a plastic lunchbox `w` wide (default 60), standing on `y` and centred on `x`, seen from the front and a little above: a pale tub with a lid of `color` clipped down on it, `label` written on the lid in marker (`null` or `""` for none). `open: true` lifts the lid off and leans it behind the tub, its clips standing out and the label upright. `part: back` draws what lies behind a figure sitting in the open tub (the lid, the tub's inside and its back rim) and `part: front` what hides it (the tub's front and lip): put `back` in `under` and `front` in `over` with the same keys, and a figure between them sits in the box)
+
+```yaml
+under:
+  - {type: fridge, x: 250, open: true}
+  - {type: lunchbox, x: 430, y: 330, w: 120, open: true, label: TOM, part: back}
+figures: [{who: octavia, x: 430, y: 262, s: .3}]
+over:
+  - {type: note, x: 236, y: 190, text: GULA, rot: -6}
+  - {type: lunchbox, x: 430, y: 330, w: 120, open: true, label: TOM, part: front}
+```
+
 `s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml

@@ -1,0 +1,163 @@
+# Siete / Seven. Someone raids the office fridge and leaves one of the seven deadly sins on a red sticky note each
+# day, Monday to Sunday, one panel a day. A parody of the film Se7en (1995), drawn as our own: no coats, no stills,
+# no desert.
+# References:
+# - Seven panels, captioned by day from Monday to Sunday.
+# - The veteran detective a week from retirement: Lucía, seven days from hers.
+# - The film left each sin's name at its scene; here, red sticky notes on the fridge.
+# - "What's in the box?!": the one line quoted from the film.
+# - "Es lo que quiere": our own nod to the partner begging the detective not to give the killer what he wants.
+# - The film's last two sins are envy (the killer) and wrath (the detective). Here envy is Octavia, who wanted
+#   Tom's lunch, and wrath is Tom, so the strip completes the set.
+# - Octopuses squeeze through any gap wider than their beak and open jars from inside; Octavia breaks anything with
+#   a lock, so the clips were shut from inside.
+# - Claudia's answer is true: nobody entered the kitchen, because Octavia never left it.
+# - noir keeps one red, and here everything red is a sin: the notes, Octavia and Tom's face.
+# - Túper: the trade name for a plastic food box, spelt the way Spanish says it.
+# - It echoes Retirada (Retired).
+# Lucía and Octavia speak Spanish, Tom English, and Claudia answers in English.
+title: Siete / Seven
+subtitle: Siete días, siete pecados, una nevera
+lang: es
+alt: "Seven panels in black and greys, the only colour red. Monday: the office after hours, the fridge open on bare, lit shelves, a red sticky note on the freezer reading GULA. Lucía, arms crossed, says she has seven days left before she retires and doesn't want to hear it; Tom points at the fridge: someone ate his yoghurt and left a note. Tuesday to Friday: the fridge door covered in notes, GULA, AVARICIA, PEREZA, LUJURIA and SOBERBIA, and Lucía, off-panel: five sins, two to go. Tom asks Claudia, on a laptop, about the kitchen camera, and she answers that nobody entered the kitchen all week. Saturday: Tom holds up his lunchbox, TOM on the lid, shouting to know what's in the box. Lucía, reaching for his arm, begs him not to open it: it's what it wants. In the open box sits Octavia the octopus, red, in her glasses, smiling and full: she envied his lunchbox. Sunday: Tom, red-faced and steaming, with a note reading IRA stuck on his chest, while Lucía waves on her way out: and with that, seven. She's retiring."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  style: noir
+  tiers:
+    - h: 330
+      panels: [{w: .6}, {w: .4}]
+    - h: 300
+      panels: [{w: .3333}, {w: .3333}, {w: .3334}]
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+  panels:
+    1:
+      camera: [370, 140, .7]   # the three of them, with the lettering above their heads
+      balloons: [{at: [.34, .23], width: 140}, {at: [.7, .38], width: 130}]
+    2: {balloons: [{at: [.24, .5], width: 90}]}
+    3:
+      camera: [360, 200, 1.1]   # Tom further in from the edge, room beside him for his line
+      balloons: [{at: [.27, .24], width: 112}, {at: [.73, .22], width: 118}]
+    7:
+      camera: [288, 205, 1.05]   # heads lower, so the balloon clears the caption and its tail the head
+      balloons: [{at: [.3, .27], width: 100}]
+
+cast:
+  # Lucía's red top would be a second red in noir, where red is kept for the sins
+  lucia: {from: lucia, top: "#5A5048", x: 170, y: 330, yaw: 40, hyaw: 35}
+  tom: {from: tom, x: 330, y: 330, yaw: 50, hyaw: 40}
+  claudia: {from: claudia, device: laptop, x: 400, y: 318, s: .8}
+  octavia: {from: octavia}
+
+panels:
+  # 1. Monday: the open fridge, the first note, and Tom's yoghurt gone
+  - camera: [360, 215, 1.15]
+    # the office after hours: a wall in noir's middle grey, so dark clothes stand out against it, a dark floor, and
+    # no print, whose red square would be a second red
+    background: &office {type: office, print: false, wall: "#9A98A0", floor: "#4A4A55"}
+    under:
+      - {type: fridge, x: 500, open: true}
+    figures:
+      - {who: lucia, pose: arms-crossed, brows: angry, eyes: half, mouth: flat}
+      - {who: tom, pose: point, mouth: open, brows: angry}
+    over:
+      - {type: note, x: 482, y: 192, text: GULA, rot: -6}
+    balloons:
+      - {text: "Me quedan siete días para jubilarme. No me cuentes nada.", at: [.2, .26], width: 185, speaker: lucia}
+      - {text: "Someone ate my yoghurt. And left a *note*.", at: [.5, .18], width: 140, speaker: tom}
+    captions:
+      - {text: "Lunes.", at: top-left}
+
+  # 2. Tuesday to Friday: the fridge door fills with notes
+  - camera: [480, 255, 1.5]
+    background: *office
+    under:
+      - {type: fridge, x: 500}
+    over:
+      - {type: note, x: 482, y: 192, w: 40, text: GULA, rot: -6}
+      - {type: note, x: 528, y: 204, w: 40, text: AVARICIA, rot: 5}
+      - {type: note, x: 480, y: 262, w: 40, text: PEREZA, rot: 3}
+      - {type: note, x: 524, y: 298, w: 40, text: LUJURIA, rot: -4}
+      - {type: note, x: 486, y: 336, w: 40, text: SOBERBIA, rot: 2}
+    balloons:
+      - {text: "Cinco pecados. Faltan dos.", offpanel: [0, .45], at: [.18, .52], width: 100}
+    captions:
+      - {text: "Martes. Miércoles. Jueves. Viernes.", at: top-left}
+
+  # 3. Claudia reviews the kitchen camera
+  - camera: [345, 222, 1.3]
+    background: *office
+    figures:
+      - {who: tom, x: 265, yaw: 60, hyaw: 55, lean: 10, armB: [-20, -10], brows: angry, mouth: open}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 330, x2: 620}
+    balloons:
+      - {text: "Claudia, the kitchen camera?", at: [.22, .185], width: 105, speaker: tom}
+      - {text: "Footage reviewed. Nobody entered the kitchen all week.", at: [.66, .2], width: 120, speaker: claudia}
+
+  # 4. Saturday: what's in the box?
+  - camera: [310, 215, 1.3]
+    background: *office
+    figures:
+      - {who: tom, x: 310, yaw: 10, hyaw: 5, armA: [18, 100], armB: [-18, -100], brows: angry, mouth: open, eyes: wide}
+    over:
+      - {type: lunchbox, x: 310, y: 300, w: 70, label: TOM}
+    balloons:
+      - {text: "What's in the box?!", at: [.72, .3], width: 100, speaker: tom, kind: burst}
+    captions:
+      - {text: "Sábado.", at: top-left}
+
+  # 5. Lucía begs him not to open it
+  - camera: [310, 215, 1.3]
+    background: *office
+    figures:
+      - {who: lucia, x: 235, yaw: 50, hyaw: 45, armA: [72, 5], mood: worried, mouth: open}
+      - {who: tom, x: 350, yaw: -20, hyaw: -15, armA: [18, 100], armB: [-18, -100], brows: angry, mouth: flat}
+    over:
+      - {type: lunchbox, x: 350, y: 300, w: 70, label: TOM}
+    balloons:
+      - {text: "Tom. No lo abras. Es lo que quiere.", at: [.3, .2], width: 120, speaker: lucia}
+
+  # 6. Octavia, folded into the lunchbox. noir keeps her red, as it keeps the notes': she is envy, a sin too
+  - camera: [310, 240, 2]
+    background: *office
+    under:
+      - {type: desk, x1: 120, x2: 520}
+      - &box {type: lunchbox, x: 310, y: 318, w: 160, open: true, label: TOM, part: back}
+    figures:
+      - {who: octavia, x: 310, y: 246, s: .42, eyes: happy, mouth: smile, blush: true,
+         arms: {1: [-95, 70, .75], 2: [-60, 40, .45], 3: [-30, 30, .4], 4: [-10, 20, .35], 5: [10, -20, .35],
+                6: [30, -30, .4], 7: [60, -40, .45], 8: [95, -70, .75]}}
+    over:
+      - {<<: *box, part: front}
+    balloons:
+      - {text: "Envidiaba tu túper.", at: [.75, .25], width: 90, speaker: octavia}
+
+  # 7. Sunday: wrath. Tom's flush is the last red, and Lucía sticks the last note on him as she goes
+  - camera: [300, 215, 1.4]
+    background: *office
+    figures:
+      - {who: lucia, x: 185, yaw: -60, hyaw: -25, pose: wave, eyes: happy, mouth: smile}
+      - {who: tom, x: 390, yaw: -15, hyaw: -10, mood: angry, marks: [flush], emit: anger, armA: [12, 0], armB: [-12, 0]}
+    over:
+      - {type: note, x: 388, y: 292, w: 42, text: IRA, rot: -8}
+    balloons:
+      - {text: "Y con esto, siete. Me jubilo.", at: [.22, .25], width: 110, speaker: lucia}
+    captions:
+      - {text: "Domingo.", at: top-left}

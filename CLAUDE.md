@@ -37,6 +37,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/collage.py`: the `collage` background, a pop-art street collage generated from a seed, and the `framed` print prop, registered in `scenes.py`.
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/street.py`: the `street` background and the `car` and `bicycle` props, registered in `scenes.py`.
+- `src/comicspec/kitchen.py`: an office kitchen's props, `fridge`, `note` (a sticky note) and `lunchbox`, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/art.py`: embedded artwork scans (`scan`), the files and their sources in `src/comicspec/art/`.
 - `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, or the scan of it (`source: scan`), registered in `scenes.py`.
