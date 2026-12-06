@@ -7140,3 +7140,68 @@ def test_a_spec_may_name_its_schema():
 def test_a_key_refused_later_keeps_its_own_message():
     with pytest.raises(ValueError, match="a figure takes `style`"):
         to_svg(_keyed(lambda s: s["panels"][0]["figures"][0].update(saturate=0)))
+
+
+# ---------------- colour and color ----------------
+from comicspec.emanations import emit_checked
+from comicspec.keys import colour_spelled
+from comicspec.thinking import thinking_checked
+
+
+def test_colour_spelled_renames_to_the_drawers_spelling_and_refuses_both():
+    assert colour_spelled("x", {"colour": "red"}, ("color",)) == {"color": "red"}
+    assert colour_spelled("x", {"color": "red"}, ("colour",)) == {"colour": "red"}
+    assert colour_spelled("x", {"colors": ["red"]}, ("colours",)) == {"colours": ["red"]}
+    assert colour_spelled("x", {"colour": "red"}, ("size",)) == {"colour": "red"}   # left for the key check
+    with pytest.raises(ValueError, match=r"^x: colour and color are one key; give one of them$"):
+        colour_spelled("x", {"colour": "red", "color": "blue"}, ("color",))
+
+
+def _chair_spec(**chair):
+    return _keyed(lambda s: s["panels"][0].update(over=[{"type": "chair", "x": 300, **chair}]))
+
+
+@pytest.mark.parametrize("value", ["#C0453A", float("nan"), float("inf"), True, None])
+def test_a_prop_takes_colour_as_it_takes_color(value):
+    def drawn(**kw):
+        try:
+            return to_svg(_chair_spec(**kw))
+        except (ValueError, TypeError) as e:
+            return type(e), str(e)
+    assert drawn(colour=value) == drawn(color=value)
+
+
+@pytest.mark.parametrize("make", [
+    lambda k: _keyed(lambda s: s["panels"][0].update(background={"type": "plain", k: "#223344"})),
+    lambda k: _keyed(lambda s: s["panels"][0].update(background={"type": "street", f"{k}s": ["#AA3322", "#3355AA"]})),
+    lambda k: _keyed(lambda s: s["cast"]["olga"].update(pattern="rorschach", **{f"pattern_{k}s": ["#AA3322"]})),
+    lambda k: _keyed(lambda s: s["panels"][0]["figures"][1].update(pattern="rorschach", **{f"pattern_{k}s": ["#AA3322"]})),
+])
+def test_either_spelling_draws_the_same(make):
+    assert to_svg(make("colour")) == to_svg(make("color"))
+
+
+def test_a_panel_figures_colour_key_wins_over_its_cast_entrys_whatever_the_spelling():
+    both = _keyed(lambda s: (s["cast"]["olga"].update(pattern="rorschach", pattern_colours=["#AA3322"]),
+                             s["panels"][0]["figures"][1].update(pattern_colors=["#3355AA"])))
+    one = _keyed(lambda s: s["cast"]["olga"].update(pattern="rorschach", pattern_colours=["#3355AA"]))
+    assert to_svg(both) == to_svg(one)
+
+
+def test_thinking_and_emit_take_color_too():
+    assert thinking_checked({"color": "#112233"}) == thinking_checked({"colour": "#112233"})
+    assert emit_checked({"kind": "love", "color": "#112233"}) == emit_checked({"kind": "love", "colour": "#112233"})
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s["panels"][0]["over"][0].update(color="red", colour="red"), r"^panel 1, chair: colour and color are one key"),
+    (lambda s: s["panels"][0]["figures"][1].update(pattern_colours=[], pattern_colors=[]),
+     r"^panel 1, olga: pattern_colours and pattern_colors are one key"),
+    (lambda s: s["panels"][0]["figures"][0].update(thinking={"colour": "red", "color": "red"}),
+     r"thinking: colour and color are one key"),
+    (lambda s: s["panels"][0]["figures"][0].update(emit={"kind": "love", "colour": "red", "color": "red"}),
+     r"emit: colour and color are one key"),
+])
+def test_both_spellings_together_are_refused(change, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_keyed(change))

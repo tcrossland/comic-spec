@@ -13,7 +13,7 @@ PNG) shows the first frame; browsers run the motion `turns` times, each `period`
 import math
 lazy from typing import Any
 
-from .keys import refuse_unknown
+from .keys import colour_spelled, refuse_unknown
 from .geometry import HEX, E, Markup, f, markup
 
 STYLES = ("fade", "orbit", "stars")
@@ -39,6 +39,7 @@ def thinking_checked(v: object) -> dict[str, Any] | None:
         v = {}
     if not isinstance(v, dict):
         raise ValueError(f"thinking must be true, false or a mapping of {', '.join(DEFAULTS)}, not {v!r}")
+    v = colour_spelled("thinking", v, DEFAULTS)
     refuse_unknown("thinking", v, DEFAULTS)
     t = {**DEFAULTS, **{k: x for k, x in v.items() if x is not None or k == "dots"}}   # null keeps the default
     if t["style"] not in STYLES:

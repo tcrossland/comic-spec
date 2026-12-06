@@ -14,7 +14,7 @@ from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, 
 from .cephalopod import CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
 from .figure import PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
-from .keys import refuse_unknown
+from .keys import colour_spelled, refuse_unknown
 from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
@@ -103,7 +103,7 @@ def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
-    _figure_keys(f"{where}, {name}", {**entry, **own})
+    entry, own = _figure_keys(f"{where}, {name}", entry, own)
     if {**entry, **own}.get("kind") == "ai":
         d = with_ai_mood(name, entry, own)
     else:
@@ -125,15 +125,20 @@ def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
     return d
 
 
-def _figure_keys(what: str, d: Params) -> None:
-    """Refuse a key a cast member of d's kind doesn't take, before moods and poses are resolved. An unknown
+def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
+    key a cast member of their kind doesn't take is refused, before moods and poses are resolved. An unknown
     `kind` is left to `_kind`."""
     known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
-    kind = d.get("kind")
-    if isinstance(kind, (str, type(None))) and kind in known:
-        noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
-        docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
-        refuse_unknown(f"{what}: {noun}", d, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)
+    kind = {**entry, **own}.get("kind")
+    if not isinstance(kind, (str, type(None))) or kind not in known:
+        return dict(entry), dict(own)
+    noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
+    docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
+    e, o = colour_spelled(what, entry, known[kind]), colour_spelled(what, own, known[kind])
+    merged: dict[str, Any] = {**e, **o}
+    refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)
+    return e, o
 
 
 def _spec_checked(spec: Params) -> None:
@@ -301,9 +306,10 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
             raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
     kind = item.pop("type")
     draw = table[kind]
-    noun = "background" if table is BACKGROUNDS else "prop"
-    refuse_unknown(f"{where}{kind}", item, (*signature(draw).parameters, "type", "style", "degrade", "saturate"),
-                   "backgrounds-scenesbackgrounds" if noun == "background" else "props-scenesprops")
+    takes = signature(draw).parameters
+    item = colour_spelled(f"{where}{kind}", item, takes)
+    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "degrade", "saturate"),
+                   "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
     return _styled(_degraded(draw(**item), d), st, s)
 
 

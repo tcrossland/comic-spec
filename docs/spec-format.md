@@ -12,6 +12,13 @@ cast: {...}
 panels: [...]
 ```
 
+A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
+is read: `panel 1, ana: a person has no eyse; did you mean eyes?`.
+
+A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
+`pattern_colors`. The tables below give each key as its item spells it. Both spellings on one item are an
+error.
+
 ## page
 
 ```yaml

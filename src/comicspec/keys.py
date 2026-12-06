@@ -1,5 +1,5 @@
 """Keys a spec gives that nothing reads, refused with the nearest one that is read."""
-lazy from collections.abc import Collection, Iterable
+lazy from collections.abc import Collection, Iterable, Mapping
 import difflib
 
 DOCS = "docs/spec-format.md"
@@ -28,3 +28,20 @@ def refuse_unknown(what: str, given: Iterable[object], known: Collection[str], d
     else:
         msg += f": see {DOCS}#{docs}"
     raise ValueError(msg)
+
+
+SPELLINGS = (("colour", "color"), ("colours", "colors"), ("pattern_colours", "pattern_colors"))
+
+
+def colour_spelled[T](what: str, d: Mapping[str, T], takes: Collection[str]) -> dict[str, T]:
+    """d with each colour key spelled as `takes` spells it, British or American: a prop's `colour` becomes its
+    `color`, `thinking`'s `color` its `colour`. Both spellings of one key together are refused."""
+    out = dict(d)
+    for uk, us in SPELLINGS:
+        if uk in out and us in out:
+            raise ValueError(f"{what}: {uk} and {us} are one key; give one of them")
+        own = uk if uk in takes else us if us in takes else None
+        other = us if own == uk else uk
+        if own is not None and other in out:
+            out[own] = out.pop(other)
+    return out
