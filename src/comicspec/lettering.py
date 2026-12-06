@@ -211,13 +211,14 @@ def _cloud(cx: float, cy: float, rx: float, ry: float, size: float) -> tuple[str
     return d + "Z", outline, reach
 
 
-def _trail(sx: float, sy: float, tx: float, ty: float, size: float) -> list[tuple[float, float, float]]:
+def _trail(sx: float, sy: float, tx: float, ty: float, size: float,
+           towards: Point = (0.0, 1.0)) -> list[tuple[float, float, float]]:
     """A thought's trail from (sx, sy), just clear of its cloud, to the tip (tx, ty): circles (x, y, r) shrinking
     towards the tip, spread so the first touches the start and the last the tip. A long trail takes more circles,
     up to six, so they stay close together. Where three don't fit, they shrink to half and then run on past the
     tip, TRAIL_GAP apart."""
     length = math.hypot(tx - sx, ty - sy)
-    ux, uy = ((tx - sx)/length, (ty - sy)/length) if length else (0.0, 1.0)
+    ux, uy = ((tx - sx)/length, (ty - sy)/length) if length else towards   # no length: the way it was aimed
     def radii(n: int) -> list[float]:
         return [size*(TRAIL[0] + (TRAIL[1] - TRAIL[0])*i/(n - 1)) for i in range(n)]
     n = 3
@@ -255,7 +256,7 @@ def _thought(text: str, cx: float, cy: float, maxw: float, target: Point | None,
         tipx, tipy = _tip(ex, ey, tx, ty, tail, avoid)
         if (tipx - sx)*ux + (tipy - sy)*uy < 0:   # the tip falls inside the scallops: the trail starts at them
             tipx, tipy = sx, sy
-        circles = _trail(sx, sy, tipx, tipy, size)
+        circles = _trail(sx, sy, tipx, tipy, size, (ux, uy))
         shapes += [f"M{f(x - r)} {f(y)} A{f(r)} {f(r)} 0 1 0 {f(x + r)} {f(y)} A{f(r)} {f(r)} 0 1 0 {f(x - r)} {f(y)}Z"
                    for x, y, r in circles]
         x, y, r = circles[-1]

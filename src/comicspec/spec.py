@@ -15,7 +15,7 @@ from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as c
 from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
-from .layout import SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
+from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
@@ -845,6 +845,7 @@ def _framing(where: str, cam: Params, ps: Params, pn: Params, cast: Params, shar
                              + (f"it draws {', '.join(here)}" if here else "it draws no figures"))
         for item in found:
             pose = _pose(cast, item, where)
+            _kind(pose)   # an unknown kind is refused as everywhere else
             boxes.append(EXTENTS[pose.get("kind")](pose, shot))
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     return framed(box, pn, margin, zoom, headroom)
@@ -1081,8 +1082,9 @@ MOBILE_IDS = "m-"   # the prefix on the mobile copy's ids, so both copies can sh
 
 def _list_camera(cam: object) -> bool:
     """Whether `cam` is a valid [x, y, zoom] camera."""
-    return (isinstance(cam, (list, tuple)) and len(cam) == 3 and cam[2] > 0
-            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam))
+    return (isinstance(cam, (list, tuple)) and len(cam) == 3
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
+            and cam[2] > 0)
 
 
 def _contained(cam: Sequence[float], was: Params, now: Params) -> list[float]:
@@ -1111,9 +1113,27 @@ def _overrides(where: str, given: object, base: object, keys: tuple[str, ...]) -
             continue
         if not isinstance(o, dict):
             raise ValueError(f"{where[:-1]} {i}{_quoted(b)} must be a mapping of {', '.join(keys)}, not {o!r}")
-        refuse_unknown(f"{where[:-1]} {i}{_quoted(b)}", o, keys, "mobile")
-        out.append({**b, **{k: v for k, v in o.items() if v is not None}})
+        what = f"{where[:-1]} {i}{_quoted(b)}"
+        refuse_unknown(what, o, keys, "mobile")
+        out.append({**b, **{k: _override(what, k, v) for k, v in o.items() if v is not None}})
     return out
+
+
+def _override(what: str, key: str, v: object) -> object:
+    """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, and
+    `width`, `height` and `size` finite numbers above 0."""
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    if key == "at":
+        corner = isinstance(v, str) and len(p := v.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
+        if not corner and not (isinstance(v, list) and len(v) == 2 and all(num(x) for x in v)):
+            raise ValueError(f"{what}: at takes a corner name such as top-left, or [x, y] fractions of the panel, "
+                             f"not {v!r}")
+    elif key == "fit":
+        if not isinstance(v, bool):
+            raise ValueError(f"{what}: fit must be true or false, not {v!r}")
+    elif not (isinstance(v, (int, float)) and num(v) and v > 0):
+        raise ValueError(f"{what}: {key} must be a number above 0, not {v!r}")
+    return v
 
 
 def _mobile(spec: Params) -> dict[str, Any]:
@@ -1145,9 +1165,15 @@ def _mobile(spec: Params) -> dict[str, Any]:
     given = {} if m.get("panels") is None else m["panels"]
     if not isinstance(given, dict):
         raise ValueError(f"mobile: panels must be a mapping from panel number to its overrides, not {given!r}")
-    for n in given:
-        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= count:
+    numbered: dict[int, Any] = {}
+    for n, o in given.items():   # a JSON spec's keys are strings: "3" is panel 3
+        num: object = int(n) if isinstance(n, str) and n.isascii() and n.isdigit() else n
+        if isinstance(num, bool) or not isinstance(num, int) or not 1 <= num <= count:
             raise ValueError(f"mobile: panels: {n!r} isn't a panel; number them from 1 to {count}")
+        if num in numbered:
+            raise ValueError(f"mobile: panels: panel {num} is given twice")
+        numbered[num] = o
+    given = numbered
     panels = []
     for n, (ps, was, now) in enumerate(zip(spec["panels"], desk, mob), 1):
         o = given.get(n) or {}

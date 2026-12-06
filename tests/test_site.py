@@ -242,7 +242,7 @@ def test_a_strip_without_a_mobile_layout_has_one_unclassed_copy():
 
 def test_the_site_stylesheet_switches_the_copies():
     css = (ROOT / "docs" / "stylesheets" / "comicspec.css").read_text()
-    assert ".strip-mobile { display: none;" in css and "@media (max-width: 720px)" in css and "-8px" in css
+    assert ".strip-mobile { display: none;" in css and "@media (max-width: 720px)" in css and "calc(100% + 16px)" in css
     assert 'extra_css = ["stylesheets/comicspec.css"]' in (ROOT / "zensical.toml").read_text()
 
 

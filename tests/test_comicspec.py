@@ -3336,6 +3336,16 @@ def test_a_thought_trail_with_no_room_still_has_three_circles_for_the_lint_to_fl
     assert len(_circles(b)) == 3
 
 
+@pytest.mark.parametrize("dx, dy", [(1, 0), (-1, 0), (0, 1), (.7, .7)])
+def test_a_thought_trail_with_no_room_still_heads_for_its_target(dx, dy):
+    """A target just past the cloud's scallops gives the trail no length; it still runs towards the target."""
+    b = balloon("Hmm.", 100, 50, 100, kind="thought")
+    edge = max(abs((x - 100)*dx + (y - 50)*dy) for x, y in b["outline"])
+    b = balloon("Hmm.", 100, 50, 100, target=(100 + dx*(edge + 8), 50 + dy*(edge + 8)), kind="thought")
+    (x0, y0), (x1, y1) = [c[:2] for c in _circles(b)[:2]]
+    assert (x1 - x0)*dx + (y1 - y0)*dy > 0 and abs((x1 - x0)*dy - (y1 - y0)*dx) < 1e-6 + .2
+
+
 def test_a_thought_balloon_without_a_target_has_no_trail():
     b = balloon("Hmm.", 200, 80, 100, kind="thought")
     assert len(b["shapes"]) == 1 and b["tip"] is None and b["root"] is None
@@ -4947,6 +4957,14 @@ def test_a_frame_camera_on_a_screen_panel_is_refused():
         to_svg(spec)
 
 
+@pytest.mark.parametrize("kind", ["robot", ["ai"]])
+def test_a_frame_camera_on_an_unknown_kind_gives_the_kind_error(kind):
+    spec = _framing_spec({"frame": "ana"})
+    spec["cast"]["ana"]["kind"] = kind
+    with pytest.raises(ValueError, match=r"^kind must be ai or cephalopod, or left out for a person"):
+        to_svg(spec)
+
+
 def test_extents_cover_every_kind_a_cast_member_can_be():
     from comicspec.spec import KINDS
     assert set(EXTENTS) == set(KINDS)
@@ -5042,7 +5060,7 @@ def test_a_shorter_override_list_keeps_the_rest_and_null_keeps_one():
     ("phone", r"^mobile must be a mapping with tiers, not 'phone'$"),
     ({"panels": {3: {}}}, r"^mobile: panels: 3 isn't a panel; number them from 1 to 2$"),
     ({"panels": {True: {}}}, r"^mobile: panels: True isn't a panel"),
-    ({"panels": {"1": {}}}, r"^mobile: panels: '1' isn't a panel"),
+    ({"panels": {"one": {}}}, r"^mobile: panels: 'one' isn't a panel"),
     ({"panels": [1]}, r"^mobile: panels must be a mapping from panel number"),
     ({"panels": {1: {"figures": []}}}, r"^mobile: panel 1 has no figures"),
     ({"panels": {1: "close"}}, r"^mobile: panel 1 must be a mapping of camera, balloons, captions"),
@@ -5068,6 +5086,42 @@ def test_the_mobile_pages_numbers_are_checked(key, value):
         render(_mobile_spec(**{key: value}), "mobile")
     with pytest.raises(ValueError, match=rf"^mobile: {key} can't be null"):
         render(_mobile_spec(**{key: None}), "mobile")
+
+
+@pytest.mark.parametrize("cam", [[1, 2, "c"], ["a", "b", "c"], [1, 2, True], [1, 2, float("nan")]])
+def test_a_wrong_desktop_camera_gives_its_named_error_on_mobile_too(cam):
+    spec = _mobile_spec()
+    spec["panels"][0]["camera"] = cam
+    with pytest.raises(ValueError, match=r"^panel 1: camera must be \[x, y, zoom\]"):
+        render(spec, "mobile")
+
+
+def test_a_json_specs_panel_numbers_are_strings():
+    spec = _mobile_spec(panels={"1": {"camera": [300, 240, 0.8]}})
+    assert _mobile(spec)["panels"][0]["camera"] == [300, 240, 0.8]
+    with pytest.raises(ValueError, match=r"^mobile: panels: panel 1 is given twice$"):
+        render(_mobile_spec(panels={"1": {}, 1: {}}), "mobile")
+    with pytest.raises(ValueError, match=r"^mobile: panels: '1\.5' isn't a panel"):
+        render(_mobile_spec(panels={"1.5": {}}), "mobile")
+
+
+@pytest.mark.parametrize("key, value, says", [
+    (k, v, "a number above 0") for k in ("width", "size") for v in (float("nan"), float("inf"), True, "x", 0, -3)
+] + [
+    ("at", v, "at takes a corner name") for v in ("top", [0.5], [float("nan"), 0.2], [True, 0.2], "x-y", 3)
+])
+def test_a_mobile_balloons_overrides_are_checked(key, value, says):
+    spec = _mobile_spec(panels={1: {"balloons": [{key: value}]}})
+    with pytest.raises(ValueError, match=rf'^mobile: panel 1, balloon 1 "Hola.": {re.escape(key) if says.startswith("a") else ""}'):
+        render(spec, "mobile")
+
+
+@pytest.mark.parametrize("key, value", [("height", float("inf")), ("size", "12"), ("width", float("nan")),
+                                        ("fit", "yes"), ("fit", 1)])
+def test_a_mobile_captions_overrides_are_checked(key, value):
+    spec = _mobile_spec(panels={1: {"captions": [{key: value}]}})
+    with pytest.raises(ValueError, match=rf'^mobile: panel 1, caption 1 "Arriba.": {key} must be'):
+        render(spec, "mobile")
 
 
 def test_a_mobile_block_needs_tiers():

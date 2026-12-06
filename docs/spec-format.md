@@ -540,7 +540,7 @@ mobile:
     - *row
     - *row
     - *row
-  panels:                # optional overrides, by panel number from 1
+  panels:                # optional overrides, by panel number from 1 ("3" in a JSON spec)
     3:
       camera: [300, 240, 0.8]
       balloons: [null, {at: [0.7, 0.16], width: 110}]   # by place: null keeps balloon 1 as it is
@@ -559,7 +559,8 @@ Balloons and captions keep their `at`, `width` and `size`, so on a narrow panel 
 panel's `balloons` and `captions` lists override them in order, one entry per balloon or caption: a balloon
 takes `at`, `width` and `size`; a caption takes `at`, `width`, `height`, `size` and `fit`. `null` in a list, or on
 a key, keeps the desktop value; a list may stop short, keeping the rest. A list longer than the panel's
-balloons or captions is an error, as is any other key.
+balloons or captions is an error, as is any other key, an `at` that isn't a corner name or two numbers, a
+`width`, `height` or `size` that isn't a number above 0, and a `fit` that isn't true or false.
 
 `comicspec render` lints the mobile layout as well as the desktop one, its warnings starting `mobile:`. Render
 the mobile layout alone with `--layout mobile`, to SVG or PNG:
