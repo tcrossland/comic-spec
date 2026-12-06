@@ -1525,7 +1525,7 @@ def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
     entry = {"style": "long"}
     spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
             "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
-    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey; a hair style is `hairstyle`"):
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"):
         to_svg(spec)
 
 
@@ -1593,12 +1593,12 @@ def test_a_string_background_takes_the_panels_style():
     assert _background("cafe") == BACKGROUNDS["cafe"]()
 
 
-@pytest.mark.parametrize("kw, msg", [({"page": "noir"}, r"page: no style 'noir'; use colour, grey$"),
-                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey$"),
-                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey$"),
-                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey$"),
-                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey; a hair style is `hairstyle`"),
-                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey$")])
+@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir$")])
 def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_styled(**kw))
@@ -1606,7 +1606,7 @@ def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
 
 @pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
 def test_saturate_on_a_figure_is_refused_naming_style(kw):
-    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour or grey\), not `saturate`"):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir\), not `saturate`"):
         to_svg(_styled(**kw))
 
 
@@ -6630,3 +6630,111 @@ def test_a_cardboard_back_draws_no_vest():
 def test_hivis_must_be_true_or_false(bad):
     with pytest.raises(ValueError, match=r"^hivis must be true or false, not "):
         figure(hivis=bad)
+
+
+# ---------------- strip styles' palettes ----------------
+from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
+                               manga_bw, noir, recoloured)
+
+
+def _grey(v):
+    return f"#{v:02X}{v:02X}{v:02X}"
+
+
+def _either_side(edge):
+    """Two greys whose luma falls just at or above `edge` and just below it."""
+    hi = math.ceil(edge*255)
+    return _grey(hi), _grey(hi - 1)
+
+
+@pytest.mark.parametrize("palette, bands", [(manga_bw, MANGA_BANDS), (noir, NOIR_BANDS)])
+def test_each_band_starts_at_its_edge(palette, bands):
+    below = [to for _, to in bands[1:]] + [INK]
+    for (edge, to), under in zip(bands, below):
+        at, just_under = _either_side(edge)
+        assert palette(at, "fill") == to and palette(just_under, "fill") == under
+
+
+def test_manga_strokes_are_white_when_light_and_ink_otherwise():
+    at, under = _either_side(MANGA_STROKE_WHITE)
+    assert manga_bw(at, "stroke") == WHITE and manga_bw(under, "stroke") == INK
+    assert manga_bw("#C0453A", "stroke") == INK and manga_bw("#C0453A", "fill") == T2
+
+
+@pytest.mark.parametrize("c, red", [("#E0453A", True), ("#D8392E", True), ("#8A2A22", False),   # too dark
+                                    ("#C9908A", False), ("#E89A2E", False), ("#3F7FA6", False)])   # too pale, orange, blue
+def test_noir_keeps_strong_reds_as_its_one_accent(c, red):
+    assert (noir(c, "fill") == NOIR_RED) == red
+
+
+@pytest.mark.parametrize("palette", [manga_bw, noir])
+def test_a_palette_maps_its_own_colours_to_themselves(palette):
+    for c in {palette(_grey(v), attr) for v in range(0, 256, 5) for attr in ("fill", "stroke")} - {T1, T2}:
+        for attr in ("fill", "stroke"):
+            assert palette(palette(c, attr), attr) in (palette(c, attr), c)
+    assert recoloured(recoloured(car(load="clutter"), palette), palette) == recoloured(car(load="clutter"), palette)
+
+
+def test_recolouring_touches_only_hex_fills_and_strokes():
+    svg = '<rect fill="url(#t2)" stroke="none" stroke-width="2"></rect><text fill="#fff">#C0453A</text>'
+    assert recoloured(svg, manga_bw) == svg.replace('fill="#fff"', f'fill="{WHITE}"')
+
+
+def test_an_ink_shape_takes_a_keyline_unless_its_colour_is_kept():
+    shape = '<path d="M0 0" fill="#2B2F36" stroke="#1E1A16"></path>'
+    assert recoloured(shape, manga_bw, WHITE) == f'<path d="M0 0" fill="{INK}" stroke="{WHITE}"></path>'
+    assert recoloured(shape, manga_bw, WHITE, frozenset({"#2B2F36"})) == \
+        f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'
+    assert recoloured(shape, manga_bw) == f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'   # no keyline
+    toned = '<path d="M0 0" fill="#3D4A5C" stroke="#1E1A16"></path>'
+    assert recoloured(toned, manga_bw, WHITE) == f'<path d="M0 0" fill="{T2}" stroke="{INK}"></path>'
+
+
+def test_a_limb_takes_its_fill_strokes_tone_and_a_keyline_when_both_are_ink():
+    from comicspec.figure import limb
+    toned = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#3D4A5C", INK)[0], manga_bw, WHITE)
+    assert re.findall(r'stroke="([^"]+)"', toned) == [INK, T2]
+    inked = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#2B2F36", INK)[0], manga_bw, WHITE)
+    assert re.findall(r'stroke="([^"]+)"', inked) == [WHITE, INK]
+
+
+def _hexes(svg):
+    return set(re.findall(r'(?:fill|stroke)="(#[0-9A-Fa-f]{3,6})"', svg))
+
+
+def _topped(**kw):
+    """`_styled`'s spec with the figure's top in a colour nothing else draws."""
+    spec = _styled(**kw)
+    spec["cast"]["ana"]["top"] = "#A1B2C3"
+    return spec
+
+
+def test_a_manga_page_draws_its_art_in_ink_white_and_tone_and_keeps_its_lettering():
+    colour, manga = to_svg(_topped()), to_svg(_topped(page="manga-bw"))
+    assert "#A1B2C3" in colour and "#A1B2C3" not in manga   # the figure's top
+    assert "url(#t1)" in manga and "url(#t2)" in manga and "HOLA." in manga
+    assert len(_hexes(manga)) < len(_hexes(colour))
+
+
+@pytest.mark.parametrize("kw", [{"page": "manga-bw"}, {"panel": "manga-bw"}, {"fig": "manga-bw"},
+                                {"entry": "manga-bw"}, {"page": "noir", "fig": "manga-bw"}])
+def test_a_figure_takes_the_most_specific_style(kw):
+    assert "#A1B2C3" not in to_svg(_topped(**kw))
+
+
+def test_a_figure_in_colour_keeps_its_colours_in_a_manga_panel():
+    svg = to_svg(_topped(panel="manga-bw", fig="colour"))
+    assert "#A1B2C3" in svg and "url(#t1)" in svg   # the figure in colour, the market in tone
+
+
+def test_a_layer_and_an_inset_take_a_palette_style():
+    assert to_svg(_layered({"set": {"z": 15, "style": "noir", "items": [TABLE]}}, {})) == \
+        to_svg(_layered(None, {"under": [{**TABLE, "style": "noir"}]}))
+    colour, manga = to_svg(_inset_spec({})), to_svg(_inset_spec({"style": "manga-bw"}))
+    inset = lambda svg: svg[svg.index('url(#cp1)'):]
+    assert inset(colour) != inset(manga) and colour[:colour.index('url(#cp1)')] == manga[:manga.index('url(#cp1)')]
+    assert _hexes(inset(manga)) <= _hexes(inset(colour)) | {WHITE, INK}
+
+
+def test_colour_and_grey_draw_as_before_with_no_palette():
+    assert "url(#t" not in to_svg(_styled()) and "url(#t" not in to_svg(_styled(page="grey"))

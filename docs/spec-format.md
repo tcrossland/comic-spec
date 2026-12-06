@@ -526,7 +526,16 @@ over: [{type: tequenos}]
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default) or `grey`, which is `saturate: 0`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons, captions and SFX keep their colour in every style.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw` or `noir`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons, captions and SFX keep their colour in every style.
+
+`manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
+
+| Style | Fills | Strokes |
+|---|---|---|
+| `manga-bw` | white from 0.8 up, the light screentone from 0.45, the dark one from 0.2, ink below | white from 0.75 up, ink below |
+| `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red | as fills |
+
+A shape whose fill and outline both come out ink is outlined in white (`manga-bw`) or mid grey (`noir`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
 
 Each item is drawn with the most specific setting it has:
 

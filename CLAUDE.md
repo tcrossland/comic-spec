@@ -39,6 +39,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
+- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`), applied to every hex fill and stroke an item draws.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.

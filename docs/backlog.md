@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.9.0
-- [ ] Strip styles core: a style is a preset of a palette map (colours swapped for the style's), screentone fills built on the `t1` and `t2` patterns (Ben-Day dots, hatching) and a lettering font; `manga-bw` and `noir` built on it, the other styles under Styles; line renderers come later — feat — value: H, effort: M — why now: Te presento a Claudia overrides five colours and the blush on Valeria and Ren, Detrás the same on Ren and Mika, and the café needed its own `mono` flag; moving those strips onto `manga-bw` is decided strip by strip.
-
 ### 0.10.0
 - [ ] Emanations: `emit:` on a figure or an AI's mark (`gloom`, `love`, `peace` first; then `anger`, `sparkle`, `sleep`, `music` with `tune: sweet` or `sour`), drawn round it and scaled with it. Makes the glow line that links and spirits reuse — feat — value: H, effort: M — why now: `marks: [gloom]` is the only mood that follows a figure, and Detrás places its `gloom` prop by hand (panel 4); decide whether `emit: gloom` replaces the mark.
 - [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
@@ -55,6 +52,8 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More strip styles: `pop-art`, `risograph`, `sunday` and `cyberpunk` on the strip styles core — feat — value: M, effort: M — why now: Nueve wants `cyberpunk`; the others wait on a strip that needs them.
+- [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
+- [ ] A lettering font per strip style, once a style needs one (the strip styles core left it out) — feat — value: L, effort: S — why now: none yet.
 
 #### Animation
 - [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (emanations' drift, cephalopod skin, `dissolve`, the traced reveal, maths transforms) — debt — value: M, effort: L — why now: five items each plan the same rule.

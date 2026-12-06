@@ -21,6 +21,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
+from .palette import KEYLINES, PALETTES, recoloured
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
@@ -34,7 +35,10 @@ VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no dr
 NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, and the moods
 # a strip style's settings, by name: what the page, a panel or an item set with `style:`
 STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
-                                                             grey=frozendict(saturate=0))
+                                                             grey=frozendict(saturate=0),
+                                                             **{"manga-bw": frozendict(saturate=1.0),
+                                                                "noir": frozendict(saturate=1.0)})
+# a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
 
@@ -198,6 +202,15 @@ def _saturated(svg: Markup, s: float) -> Markup:
     return markup(t'<g filter="url(#{saturate_id(s)})">{svg}</g>') if s < 1 else svg
 
 
+def _styled(svg: Markup, style: str, s: float | None = None, keep: frozenset[str] = frozenset()) -> Markup:
+    """An item drawn in a strip `style`: recoloured by the style's palette, if it has one, its shapes in `keep`'s
+    colours keeping ink outlines, then kept to the fraction `s` of its colour (the style's own `saturate` unless
+    the item sets one)."""
+    pal = PALETTES.get(style)
+    svg = recoloured(svg, pal, KEYLINES.get(style), keep) if pal else svg
+    return _saturated(svg, STYLES[style]["saturate"] if s is None else s)
+
+
 def _style(where: str, name: object) -> str:
     """A strip style's name, checked: `where` is what set it, for the error."""
     if not isinstance(name, str) or name not in STYLES:
@@ -211,7 +224,7 @@ def _figure_style(cast: Params, fig: Params, style: str) -> str:
     who = fig.get("who")
     entry = cast.get(who, {}) if who else {}
     if "saturate" in fig or "saturate" in entry:
-        raise ValueError(f"{who or 'a figure'}: a figure takes `style` (colour or grey), not `saturate`")
+        raise ValueError(f"{who or 'a figure'}: a figure takes `style` ({', '.join(STYLES)}), not `saturate`")
     return _style(who or "a figure", fig.get("style", entry.get("style", style)))
 
 
@@ -231,7 +244,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     for key, v in (("degrade", d), ("saturate", s)):
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
             raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
-    return _saturated(_degraded(table[item.pop("type")](**item), d), s)
+    return _styled(_degraded(table[item.pop("type")](**item), d), st, s)
 
 
 def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
@@ -482,7 +495,7 @@ def _background(bg: str | Params | None, style: str = "colour", where: str = "")
     if not bg:
         return ""
     if isinstance(bg, str):
-        return _saturated(BACKGROUNDS[bg](), STYLES[style]["saturate"])
+        return _styled(BACKGROUNDS[bg](), style)
     return _drawn(BACKGROUNDS, bg, style, where)
 
 
@@ -834,8 +847,13 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 pose = _pose(cast, item)
                 poses[item.get("id", item.get("who"))] = pose
                 shifts[item.get("id", item.get("who"))] = shift
-                drawn = _saturated(_draw(pose), STYLES[_figure_style(cast, item, st)]["saturate"])
-                runs.append(even_lines(drawn, cam[2], _inks(pose)))   # each figure evened with its own inks
+                fs = _figure_style(cast, item, st)
+                hair = pose.get("hair")
+                drawn = _styled(_draw(pose), fs, keep=frozenset({hair.upper()} if isinstance(hair, str) else ()))
+                inks = _inks(pose)
+                if pal := PALETTES.get(fs):   # its inks as the style redraws them
+                    inks = {pal(c, "stroke") for c in inks} - {"#FFFFFF"}
+                runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
                 flat.append(_background(item, st, at) if kind == "background" else _drawn(PROPS, item, st, at))
         if treated:
@@ -854,7 +872,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             cx, cy, cw, ch = chat_clip(pn["bbox"], scr["device"], scr["window"], scr["banner"], scr["meter"])
             clips.append(markup(t'<clipPath id="cs{i}"><rect x="{f(cx)}" y="{f(cy)}" width="{f(cw)}" '
                                 t'height="{f(ch)}"></rect></clipPath>'))
-        scene = _saturated(art, STYLES[style]["saturate"])
+        scene = _styled(art, style)
     else:
         scene = "".join(runs)
     for b in ps.get("balloons", []):
