@@ -90,6 +90,13 @@ def P(d: str, fill: str = "none", stroke: str = INK, sw: float = 2.0, **a: objec
 PAIR = r'(<path d="([^"]+)"[^>]*?stroke-width=")([\d.]+)("[^>]*></path><path d="\2"[^>]*?stroke-width=")([\d.]+)'
 
 
+def cubic(b: tuple[Point, Point, Point, Point], t: float) -> Point:
+    """The point at `t` (0 to 1) along the cubic Bezier segment `b`: start, two controls, end."""
+    u = 1 - t
+    return (u**3*b[0][0] + 3*u*u*t*b[1][0] + 3*u*t*t*b[2][0] + t**3*b[3][0],
+            u**3*b[0][1] + 3*u*u*t*b[1][1] + 3*u*t*t*b[2][1] + t**3*b[3][1])
+
+
 def poly(pts: Sequence[Point]) -> str:
     return "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
 

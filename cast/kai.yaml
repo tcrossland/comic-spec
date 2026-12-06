@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../schema/cast.schema.json
+# Kai: speaks English and Spanish, and would surf every day if the sea let him. Drawn small (`s`), with `ground`
+# matched to it. His look; strips dress him for the weather and set his position and pose.
+speaks: [en, es]
+hairstyle: spiky
+hair: "#5A3A22"
+iris: "#4A3A2A"
+top: "#3E7D3A"
+bottom: "#6B4F35"
+s: 0.72
+ground: 425
+card:
+  blurb: Surfs. Waits for waves more than he rides them.
+  pose: {yaw: 30, hyaw: 20, pocket: both}
+  background: {type: beach, overcast: true, headland: right, sky: "#8E9AA8", sea: "#5E7378", sand: "#7E766C"}

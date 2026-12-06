@@ -20,7 +20,8 @@ CAST = sorted(Path(__file__).parent.parent.joinpath("cast").glob("*.yaml"))
 def test_specs_render_to_well_formed_svg(path):
     svg = to_svg(load(path))
     ET.fromstring(svg)  # raises on malformed XML
-    assert "NaN" not in svg and "inf" not in svg.replace("infinite", "")
+    drawn = re.sub(r'"data:[^"]*"', '""', svg)   # an embedded scan's base64 may spell anything
+    assert "NaN" not in drawn and "inf" not in drawn.replace("infinite", "")
 
 
 @pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180, -45, -90])

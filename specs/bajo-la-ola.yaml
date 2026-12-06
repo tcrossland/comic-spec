@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Bajo la ola / Under the Wave. On a grey morning on a northern beach, Kai, who surfs, stands barefoot at the water's
+# edge watching the surfers sit on their boards out the back, waiting for a wave that doesn't come. He day-dreams
+# himself into Hokusai's print, drawn riding the great wave of the print itself. Back on the shore a wave a few centimetres high slops over his feet. So
+# he crouches right down at the water's edge, eye level with the sea, and a ripple rears up over the headland as the
+# print's wave towers over Fuji. It breaks over him, and a surfer wading out says he's the only one who has caught a
+# wave all morning.
+# References:
+# - The title is the literal sense of the print's own: 神奈川沖浪裏, "under the wave off Kanagawa". The print (c. 1831)
+#   is public domain; panel 3 is the Met's scan of it (`greatwave` with `source: scan`, ADR 0001), and the cartouche
+#   over the print's own carries this strip's title instead. A comic boy riding a real masterpiece is the day-dream.
+# - The print belongs to the series Thirty-six Views of Mount Fuji, which ran to forty-six prints; the subtitle makes
+#   Kai's the forty-seventh (checked against the series' Wikipedia article, 2026-12-06).
+# - Panel 5 is the print's trick: Hokusai's wave dwarfs Fuji only because the viewpoint is low, down in the trough.
+#   Kai gets down to the waterline, and a ripple towers over the headland, which takes Fuji's place, its lighthouse
+#   for the snow cap.
+# - The early prints of the series were cut in Prussian blue, the key block included.
+# - "Pillar una ola" is how a surfer in Spain says "catch a wave".
+# - The dream draws Kai in his own colours, green and brown; on the beach he wears a grey jacket for the weather.
+# Kai and the surfer speak Spanish.
+title: Bajo la ola / Under the Wave
+subtitle: La vista cuarenta y siete
+lang: es
+alt: "Six panels. A grey morning on a northern beach: heavy cloud, a headland with a lighthouse on the right, lines of white water rolling in, wet sand shining. Out the back a row of surfers sits on their boards, and Kai, a boy in a grey jacket, barefoot, stands at the water's edge watching them. Closer, hands in his pockets, he thinks: nothing, they've been waiting an hour. He day-dreams himself into Hokusai's print of the great wave, the real print with its claws of foam and Fuji small under its lip, its cartouche reading Bajo la ola, and rides the wave's face on a yellow surfboard, drawn in his own green and brown. Back on the shore a wave a few centimetres high slops over his feet: not this one. He crouches right down at the water's edge, and a small wave rears up in front of him over the headland, its lighthouse where Fuji stood: there, like Hokusai. The wave breaks over him with a splash; he sits soaked in the foam, grinning, and a surfer wading out past him with her board under her arm says he's the only one who has caught a wave all morning."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: 1}]
+    - h: 380
+      panels: [{w: .33, slant: 30}, {w: .67, border: false}]
+    - h: 330
+      panels: [{w: .333}, {w: .333}, {w: .334}]
+
+cast:
+  kai: {from: kai, top: "#5C6066", bottom: "#3A3D42", shoes: "#E2B48C", x: 470, yaw: 180}
+  surfer: {speaks: es, x: 420, y: 330, shape: feminine, hairstyle: pony, hair: "#2A1E16", skin: "#C98E62",
+           top: "#1E1E22", bottom: "#1E1E22", shoes: "#1E1E22"}
+
+panels:
+  # 1. The beach, as the photograph sees it: Kai from behind at the water's edge, the surfers waiting out the back
+  - camera: [330, 262, .92]
+    background: {type: beach, overcast: true, headland: right, headland_x: 360, surf: true, wet: true, horizon: 250,
+                 shore: 372, sky: "#8E9AA8", sea: "#5E7378", sand: "#7E766C"}
+    under:
+      - {type: surfers, x1: 40, x2: 560, y: 282, n: 9}
+    figures:
+      - {who: kai, x: 470, s: .6, ground: 440}
+
+  # 2. Closer: nothing comes, and he thinks so
+  - camera: [380, 280, 1.5]
+    background: {type: beach, overcast: true, headland: right, headland_x: 360, surf: true, wet: true, horizon: 250,
+                 shore: 372, sky: "#8E9AA8", sea: "#5E7378", sand: "#7E766C"}
+    under:
+      - {type: surfers, x1: 260, x2: 520, y: 282, n: 4, seed: 5}
+    figures:
+      - {who: kai, x: 420, yaw: 150, hyaw: 135, pocket: both}
+    balloons:
+      - {text: "NADA...LLEVAN UNA HORA ESPERANDO.", at: [.3, .2], width: 130, speaker: kai, kind: thought}
+
+  # 3. The day-dream: Hokusai's print itself, and Kai riding the wave's face under the lip
+  - camera: [310, 176, 1.02]
+    background: {type: greatwave, source: scan, title: "BAJO\nLA OLA"}
+    over:
+      - {type: surfboard, x: 262, y: 268, rot: -38, length: 74}
+    figures:
+      - {who: kai, top: "#3E7D3A", bottom: "#6B4F35", shoes: "#3A2A1E", x: 262, s: .3, ground: 264, yaw: 70,
+         hyaw: 80, armA: [100, 20], armB: [-110, -20], legs: crouch, mouth: grin, eyes: happy}
+
+  # 4. Back on the shore: a wave a few centimetres high
+  - camera: [330, 360, 1.6]
+    background: {type: beach, overcast: true, surf: true, wet: true, horizon: 250, shore: 372, sky: "#8E9AA8",
+                 sea: "#5E7378", sand: "#7E766C"}
+    figures:
+      - {who: kai, x: 330, yaw: -60, hyaw: -40, pitch: 30, pocket: both, eyes: half, mouth: flat}
+    over:
+      - {type: wave, stage: lap, x: 330, y: 434, w: 420, h: 40, color: "#5E7378"}
+      - {type: sfx, text: plaf, x: 392, y: 418, size: 15, rot: -6, fill: "#F4F2EA"}
+    balloons:
+      - {text: "ESTA NO.", at: [.2, .2], width: 80, speaker: kai}
+
+  # 5. Down at the waterline, a ripple towers over the headland as the print's wave over Fuji
+  - camera: [370, 300, 1.1]
+    background: {type: beach, overcast: true, headland: right, headland_x: 205, wet: true, horizon: 330, shore: 400,
+                 sky: "#8E9AA8", sea: "#5E7378", sand: "#7E766C"}
+    under:
+      - {type: wave, stage: rear, x: 230, y: 404, w: 340, h: 220, color: "#4E6E74"}
+    figures:
+      - {who: kai, x: 500, ground: 452, yaw: 200, hyaw: 210, legs: crouch, armA: [30, 40], armB: [-30, -40]}
+    balloons:
+      - {text: "AHÍ. COMO HOKUSAI.", at: [.835, .3], width: 66, speaker: kai}
+
+  # 6. It breaks over him; the surfer wading out has the last word
+  - camera: [340, 300, 1.0]
+    background: {type: beach, overcast: true, wet: true, horizon: 250, shore: 372, sky: "#8E9AA8", sea: "#5E7378",
+                 sand: "#7E766C"}
+    figures:
+      - {who: surfer, x: 460, yaw: -55, hyaw: -60, armA: [40, 30], eyes: half, mouth: flat}
+      - {who: kai, x: 230, ground: 445, yaw: 30, hyaw: 20, legs: floor, eyes: happy, mouth: grin, pose: wave, sweat: true}
+    under:
+      - {type: wave, stage: break, x: 200, y: 420, w: 300, h: 120, color: "#5E7378"}
+    over:
+      - {type: surfboard, x: 484, y: 330, rot: -8, length: 200}
+      - {type: wave, stage: lap, x: 230, y: 452, w: 260, h: 30, color: "#5E7378"}
+      - {type: sfx, text: chof, x: 150, y: 352, size: 26, rot: -10, fill: "#3F6FA8"}
+    balloons:
+      - {text: "EL ÚNICO QUE HA PILLADO UNA OLA EN TODA LA MAÑANA.", at: [.37, .18], width: 170, speaker: surfer}

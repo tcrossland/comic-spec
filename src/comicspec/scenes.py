@@ -13,6 +13,9 @@ from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup,
 from .held import keyboard as _held_keyboard
 from .collage import _hex, _number, collage, framed
 from .foundry import foundry, molten
+from . import shore as _shore
+from .greatwave import greatwave
+from .shore import surfboard, surfers, wave
 from .street import bicycle, car, street
 from .market import MARKET_PROPS, market
 from .watch import watch
@@ -106,22 +109,40 @@ def plain(color: str = "#fff") -> Markup:
 
 
 def beach(sun_x: float = 430, horizon: float = 290, shore: float = 365, sky: str = "#F7CF92", glow: str = "#F29A6A",
-          sun: str = "#FCE7A8", sea: str = "#3F7FA6", sand: str = "#E9CB91") -> Markup:
+          sun: str = "#FCE7A8", sea: str = "#3F7FA6", sand: str = "#E9CB91", overcast: bool = False,
+          headland: str = "none", headland_x: float = 380, surf: bool = False, wet: bool = False) -> Markup:
     """Sunset beach: banded sky, a low sun half-set on the horizon, sea with a glitter path, sand from the
-    shoreline down. Drawn from x=-800 to 1400 so very wide panels stay covered."""
+    shoreline down. `overcast: true` hides the sun behind banks of cloud instead; `headland: left` or `right`
+    lays a headland with a lighthouse on the horizon, its cliff end at `headland_x`; `surf: true` rolls lines of
+    white water in; `wet: true` lays the sky's light on the sand. Drawn from x=-800 to 1400 so very wide panels
+    stay covered."""
+    for key, v in (("horizon", horizon), ("shore", shore)):   # checked, but drawn as given, so old renders stay the same
+        _number("beach", key, v, -10000, 10000)
+    overcast, surf, wet = (_shore.flag("beach", k, v) for k, v in (("overcast", overcast), ("surf", surf), ("wet", wet)))
+    headland = _shore.choice("beach", "headland", headland, _shore.SIDES)
+    headland_x = _number("beach", "headland_x", headland_x, -10000, 10000)
     x0, w = -800, 2200
-    s = [E("rect", x=x0, y=-200, width=w, height=horizon + 200, fill=sky)]
-    s += [E("rect", x=x0, y=f(horizon - h), width=w, height=f(h), fill=glow, opacity=f(o))
-          for h, o in ((110, .25), (70, .35), (35, .5))]
-    s.append(E("circle", cx=sun_x, cy=horizon, r=46, fill=sun, stroke=INK, stroke_width=2.2))
+    if overcast:
+        s = [_shore.sky_overcast(horizon, sky)]
+    else:
+        s = [E("rect", x=x0, y=-200, width=w, height=horizon + 200, fill=sky)]
+        s += [E("rect", x=x0, y=f(horizon - h), width=w, height=f(h), fill=glow, opacity=f(o))
+              for h, o in ((110, .25), (70, .35), (35, .5))]
+        s.append(E("circle", cx=sun_x, cy=horizon, r=46, fill=sun, stroke=INK, stroke_width=2.2))
+    if headland != "none":
+        s.append(_shore.headland(headland, headland_x, horizon))
     s.append(E("rect", x=x0, y=horizon, width=w, height=shore - horizon, fill=sea)
              + P(f"M{x0} {horizon} H{x0 + w}", sw=2.2))
-    s.append("".join(P(f"M{f(sun_x - 40 + 9*i)} {f(horizon + 10 + 11*i)} h{f(80 - 18*i)}", stroke=sun, sw=2.4)
-                     for i in range(4)))
+    if not overcast:
+        s.append("".join(P(f"M{f(sun_x - 40 + 9*i)} {f(horizon + 10 + 11*i)} h{f(80 - 18*i)}", stroke=sun, sw=2.4)
+                         for i in range(4)))
     s.append("".join(P(f"M{f(x)} {f(y)} q10 -5 20 0 q10 5 20 0", stroke="#D8EAF2", sw=1.6)
                      for x, y in ((-150, 318), (60, 340), (250, 326), (560, 344), (760, 318), (980, 338))))
+    if surf:
+        s.append(_shore.surf(horizon, shore))
     s.append(E("rect", x=x0, y=shore, width=w, height=600, fill=sand)
              + E("rect", x=x0, y=shore, width=w, height=600, fill="url(#tn)")
+             + (_shore.wet(shore, sand, sky) if wet else "")
              + P(f"M{x0} {shore} q100 -8 200 0 q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0 "
                  f"q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0 q100 8 200 0 q100 -8 200 0", sw=2))
     return "".join(s)
@@ -432,7 +453,7 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
 
 BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
                          bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, collage=collage,
-                         street=street,
+                         street=street, greatwave=greatwave,
                          none=lambda: "")
 
 
@@ -825,4 +846,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=fo
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, car=car,
-                   bicycle=bicycle, **MARKET_PROPS)
+                   bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS)
