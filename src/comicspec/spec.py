@@ -10,12 +10,12 @@ lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
-from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
-from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
-from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
+from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
+from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
+from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
-from .layout import layout, compose, anchor, camera, even_lines, inset_panel
+from .layout import SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
 from .lint import problems
@@ -265,7 +265,7 @@ def _anchors(spec: Params) -> dict[str, Point]:
     for n, ps in enumerate(spec["panels"], 1):
         for name, *_ in _layers(ps, _shared(page, n, count), f"panel {n}"):
             if name in shared and name not in out:
-                cx, cy, _ = _cam(n, ps, {}, None)
+                cx, cy, _ = _cam(n, ps, {}, None, spec.get("cast") or {}, _shared(page, n, count))
                 out[name] = (cx, cy)
     return out
 
@@ -799,16 +799,71 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
                 battery=battery is not None, scroll=bool(scroll))
 
 
-def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None) -> tuple[float, float, float]:
-    """Panel n's camera (counted from 1, or a name such as "panel 2 inset"): its own, or for a screen panel one that
-    leaves page coordinates as they are."""
+CAMERA_KEYS = ("frame", "margin", "headroom", "zoom", "shot")
+EXTENTS: frozendict[str | None, Callable[[Params, str], tuple[float, float, float, float]]] = frozendict(
+    {None: person_extent, "ai": ai_extent, "cephalopod": ceph_extent})   # the box each kind is framed by
+
+
+def _number(where: str, key: str, v: object, ok: Callable[[float], bool], says: str) -> float:
+    """v, a finite number that `ok` takes; anything else is an error naming `key` and what it `says` it takes."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not ok(v):
+        raise ValueError(f"{where}: camera: {key} must be {says}, not {v!r}")
+    return v
+
+
+def _framing(where: str, cam: Params, ps: Params, pn: Params, cast: Params, shared: Shared | None) -> tuple[float, float, float]:
+    """A `camera: {frame, margin, headroom, zoom, shot}`: the camera that frames the named figures (each a
+    figure's `id`, or its cast name) in panel `pn`, from the union of their boxes (`EXTENTS`). `headroom` defaults
+    to a quarter of the panel when it has balloons or captions to letter above the figures, and to none
+    without."""
+    refuse_unknown(f"{where}: camera", cam, CAMERA_KEYS, "camera-framing")
+    names = cam.get("frame")
+    names = [names] if isinstance(names, str) else names
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        raise ValueError(f"{where}: camera: frame must name one figure or a list of them, not {cam.get('frame')!r}")
+    margin = .1 if cam.get("margin") is None else _number(where, "margin", cam["margin"], lambda v: 0 <= v < .5,
+                                                         "a number from 0 up to 0.5")
+    lettered = bool(ps.get("balloons") or ps.get("captions"))
+    headroom = (.25 if lettered else 0) if cam.get("headroom") is None else _number(
+        where, "headroom", cam["headroom"], lambda v: 0 <= v < .8, "a number from 0 up to 0.8")
+    if 2*margin + headroom >= .95:
+        raise ValueError(f"{where}: camera: a margin of {margin:g} on each side and headroom of {headroom:g} leave "
+                         f"no room in the panel for the figures")
+    zoom = None if cam.get("zoom") is None else _number(where, "zoom", cam["zoom"], lambda v: v > 0, "a number above 0")
+    shot = "wide" if cam.get("shot") is None else cam["shot"]
+    if shot not in SHOTS:
+        raise ValueError(f"{where}: camera: shot must be one of {', '.join(SHOTS)}, not {shot!r}")
+    figs = [(item.get("id"), item.get("who"), item) for _, _, items, _ in _layers(ps, shared, where)
+            for kind, item in items if kind == "figure"]
+    boxes = []
+    for name in names:
+        found = [item for i, w, item in figs if name in (i, w)]
+        if not found:
+            here = sorted({str(i if i is not None else w) for i, w, _ in figs})
+            raise ValueError(f"{where}: camera: frame names {name!r}, which this panel doesn't draw; "
+                             + (f"it draws {', '.join(here)}" if here else "it draws no figures"))
+        for item in found:
+            pose = _pose(cast, item, where)
+            boxes.append(EXTENTS[pose.get("kind")](pose, shot))
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    return framed(box, pn, margin, zoom, headroom)
+
+
+def _cam(n: int | str, ps: Params, pn: Params, scr: Params | None, cast: Params = frozendict(),
+         shared: Shared | None = None) -> tuple[float, float, float]:
+    """Panel n's camera (counted from 1, or a name such as "panel 2 inset"): its own, a `frame` camera worked out
+    from the figures it names (with the page's layers, `shared`), or for a screen panel one that leaves page
+    coordinates as they are. With no panel (`pn` empty) a `frame` camera's zoom is 1: only its centre is wanted."""
     if scr is None:
         cam = ps.get("camera")
+        if isinstance(cam, dict):
+            return _framing(n if isinstance(n, str) else f"panel {n}", cam, ps, pn, cast, shared)
         if (not isinstance(cam, (list, tuple)) or len(cam) != 3
                 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in cam)
                 or cam[2] <= 0):
             where = n if isinstance(n, str) else f"panel {n}"
-            raise ValueError(f"{where}: camera must be [x, y, zoom], finite numbers with a zoom above 0, not {cam!r}")
+            raise ValueError(f"{where}: camera must be [x, y, zoom], finite numbers with a zoom above 0, or a mapping "
+                             f"with frame, not {cam!r}")
         return cam[0], cam[1], cam[2]
     bx, by, bw, bh = pn["bbox"]
     return (bx + bw/2, by + bh/2, 1)
@@ -881,9 +936,9 @@ def lint(spec: Params) -> list[str]:
     anchors = _anchors(spec)
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         scr = _screen(cast, ps)
-        cam = _cam(n, ps, pn, scr)
-        mp, _ = camera(pn, cam)
         sh = _shared(page, n, len(spec["panels"]), anchors)
+        cam = _cam(n, ps, pn, scr, cast, sh)
+        mp, _ = camera(pn, cam)
         placed = [(fg.get("id", fg.get("who")), _pose(cast, fg, f"panel {n}"),
                    _parallax_shift(f"panel {n}, layer {name}", treat, cam))
                   for name, _, items, treat in _layers(ps, sh, f"panel {n}") for kind, fg in items if kind == "figure"]
@@ -930,7 +985,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
     lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
     scr = _screen(cast, ps)
-    cam = _cam(where, ps, pn, scr)
+    cam = _cam(where, ps, pn, scr, cast, shared)
     poses: dict[str | None, Params] = {}
     runs: list[Markup] = []   # the scene's art, in drawing order, its ink lines as wide whatever the zoom
     flat: list[Markup] = []   # background and prop art since the last figure, evened as one

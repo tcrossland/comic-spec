@@ -4789,6 +4789,169 @@ def test_a_cameras_yaml_nan_and_inf_are_refused():
         to_svg(spec)
 
 
+from comicspec.layout import framed  # noqa: E402
+from comicspec.spec import _cam, EXTENTS  # noqa: E402
+from comicspec.figure import extent as person_extent  # noqa: E402
+from comicspec.cephalopod import extent as ceph_extent  # noqa: E402
+from comicspec.ai import extent as ai_extent  # noqa: E402
+
+FRAME_PANEL = {"bbox": (0, 0, 400, 300)}
+
+
+def _framing_spec(camera, balloons=(), figures=None, cast=None):
+    """A 400 × 300 panel framed by `camera`, with ana and bea standing apart, and olga and claudia in the cast."""
+    return {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "cast": cast or {"ana": {"x": 200, "ground": 425}, "bea": {"x": 420, "ground": 425, "s": .8},
+                             "olga": {"kind": "cephalopod", "x": 300, "ground": 425},
+                             "claudia": {"kind": "ai", "device": "laptop", "x": 300, "y": 425}},
+            "panels": [{"camera": camera, "figures": figures or [{"who": "ana"}, {"who": "bea"}],
+                        "balloons": list(balloons)}]}
+
+
+def _framed_cam(spec):
+    return _cam(1, spec["panels"][0], FRAME_PANEL, None, spec["cast"])
+
+
+def test_a_framed_box_fills_the_panel_less_its_margin_whichever_way_is_tighter():
+    cx, cy, k = framed((100, 200, 300, 250), FRAME_PANEL, margin=.1)   # wide: its width is the tighter fit
+    assert (cx, cy) == (200, 225) and k == pytest.approx(400*.8/200)
+    cx, cy, k = framed((100, 0, 120, 600), FRAME_PANEL, margin=0)      # tall: its height is
+    assert (cx, cy) == (110, 300) and k == pytest.approx(300/600)
+
+
+def test_headroom_keeps_the_top_of_the_panel_clear_above_the_box():
+    box = (0, 0, 100, 200)
+    cx, cy, k = framed(box, FRAME_PANEL, margin=.05, headroom=.25)
+    assert k == pytest.approx(300*(1 - .1 - .25)/200)
+    top = 150 + k*(box[1] - cy)   # where the box's top lands on the page, the panel's centre at y 150
+    bottom = 150 + k*(box[3] - cy)
+    assert top == pytest.approx(300*(.25 + .05)) and bottom == pytest.approx(300*(1 - .05))
+
+
+def test_zoom_replaces_the_fitted_zoom_and_keeps_the_centre():
+    assert framed((100, 200, 300, 250), FRAME_PANEL, zoom=3) == (200, 225, 3)
+
+
+def test_a_frame_camera_frames_the_union_of_its_figures_boxes():
+    spec = _framing_spec({"frame": ["ana", "bea"], "margin": .1})
+    a, b = (person_extent(spec["cast"][n]) for n in ("ana", "bea"))
+    box = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+    assert _framed_cam(spec) == pytest.approx(framed(box, FRAME_PANEL, .1))
+    ET.fromstring(to_svg(spec))
+
+
+def test_a_frame_camera_follows_its_figure_when_it_moves():
+    here = _framed_cam(_framing_spec({"frame": "ana"}))
+    moved = _framing_spec({"frame": "ana"})
+    moved["cast"]["ana"]["x"] += 100
+    there = _framed_cam(moved)
+    assert there == pytest.approx((here[0] + 100, here[1], here[2]))
+
+
+def test_a_frame_names_a_figure_by_its_id_or_its_cast_name():
+    figs = [{"who": "ana", "id": "left"}, {"who": "ana", "id": "right", "x": 400}]
+    by_id = _framed_cam(_framing_spec({"frame": "right"}, figures=figs))
+    assert by_id == pytest.approx(_framed_cam(_framing_spec({"frame": "ana"}, figures=[{"who": "ana", "x": 400}])))
+    both = _framed_cam(_framing_spec({"frame": "ana"}, figures=figs))   # a cast name takes every figure of it
+    assert both == pytest.approx(_framed_cam(_framing_spec({"frame": ["left", "right"]}, figures=figs)))
+
+
+@pytest.mark.parametrize("figures", [[{"who": "olga"}], [{"who": "claudia"}], [{"who": "ana"}, {"who": "olga"}]])
+def test_a_frame_camera_frames_each_kind_of_cast_member(figures):
+    spec = _framing_spec({"frame": [f["who"] for f in figures]}, figures=figures)
+    cx, cy, k = _framed_cam(spec)
+    assert all(math.isfinite(v) for v in (cx, cy, k)) and k > 0
+    ET.fromstring(to_svg(spec))
+
+
+def test_headroom_is_a_quarter_of_a_lettered_panel_and_none_of_a_bare_one():
+    balloon_ = {"text": "Hola.", "at": [.5, .1], "width": 100, "speaker": "ana"}
+    for balloons, room in (((), 0), ((balloon_,), .25)):
+        spec = _framing_spec({"frame": "ana"}, balloons)
+        box = person_extent(spec["cast"]["ana"])
+        assert _framed_cam(spec) == pytest.approx(framed(box, FRAME_PANEL, .1, None, room))
+    spec = _framing_spec({"frame": "ana", "headroom": 0}, (balloon_,))
+    assert _framed_cam(spec) == pytest.approx(framed(person_extent(spec["cast"]["ana"]), FRAME_PANEL, .1))
+
+
+@pytest.mark.parametrize("extent, pose", [
+    (person_extent, {"x": 300, "ground": 425}),
+    (person_extent, {"x": 300, "ground": 425, "armA": [170, 0], "legA": {"forward": 90, "knee": 90},
+                     "legB": {"forward": 90, "knee": 90}}),
+    (ceph_extent, {"x": 300, "ground": 425}),
+    (ceph_extent, {"x": 300, "ground": 425, "species": "squid"}),
+])
+def test_a_closer_shot_frames_less_from_the_same_top(extent, pose):
+    close, medium, wide = (extent(pose, s) for s in ("close", "medium", "wide"))
+    assert close[3] < medium[3] < wide[3]
+    assert wide[1] <= medium[1] + 1e-9 and wide[1] <= close[1] + 1e-9
+
+
+def test_an_ais_shots_all_frame_its_device():
+    pose = {"device": "laptop", "x": 300, "y": 425}
+    assert ai_extent(pose, "close") == ai_extent(pose, "medium") == ai_extent(pose, "wide")
+
+
+def test_a_standing_persons_box_runs_from_their_hair_to_their_shoes():
+    from comicspec.figure import arm_points, head_outline
+    pose = {"x": 300, "ground": 425, "armA": [120, 30], "armB": [-20, 0]}
+    x0, y0, x1, y1 = person_extent(pose)
+    assert y0 < min(y for _, y in head_outline(pose)) and 425 < y1 < 432
+    for w in "AB":
+        for x, y in arm_points(pose, w):
+            assert x0 < x < x1 and y0 < y < y1
+
+
+def test_a_frame_camera_frames_an_insets_own_figures():
+    spec = _framing_spec([200, 300, 1])
+    spec["panels"][0]["inset"] = {"at": "top-right", "w": .4, "h": .5, "camera": {"frame": "bea"},
+                                  "figures": [{"who": "bea"}]}
+    ET.fromstring(to_svg(spec))
+    spec["panels"][0]["inset"]["camera"] = {"frame": "ana"}
+    with pytest.raises(ValueError, match=r"^panel 1 inset: camera: frame names 'ana', which this panel doesn't draw; "
+                                         r"it draws bea$"):
+        to_svg(spec)
+
+
+def test_a_frame_camera_in_a_panel_with_a_parallax_layer_renders():
+    spec = _framing_spec({"frame": "ana"})
+    spec["page"]["layers"] = {"far": {"z": 5, "parallax": .5, "items": [{"type": "chair", "x": 200}]}}
+    ET.fromstring(to_svg(spec))
+
+
+@pytest.mark.parametrize("camera, message", [
+    ({"frame": "zoe"}, r"camera: frame names 'zoe', which this panel doesn't draw; it draws ana, bea$"),
+    ({"frame": []}, r"camera: frame must name one figure or a list of them, not \[\]"),
+    ({"frame": None}, r"camera: frame must name one figure or a list of them, not None"),
+    ({"frame": [1]}, r"camera: frame must name one figure or a list of them"),
+    ({"frame": "ana", "shot": "extreme"}, r"camera: shot must be one of close, medium, wide, not 'extreme'"),
+    ({"frame": "ana", "margn": .1}, r"camera has no margn; did you mean margin\?"),
+    ({"frame": "ana", "margin": .3, "headroom": .4}, r"camera: a margin of 0.3 on each side and headroom of 0.4 leave"),
+] + [({"frame": "ana", key: v}, rf"camera: {key} must be ")
+     for key in ("margin", "headroom", "zoom") for v in (math.nan, math.inf, -math.inf, True, "0.1", -1)]
+  + [({"frame": "ana", "margin": .5}, r"camera: margin must be a number from 0 up to 0.5, not 0.5"),
+     ({"frame": "ana", "zoom": 0}, r"camera: zoom must be a number above 0, not 0")])
+def test_a_frame_camera_refuses_what_it_cant_frame(camera, message):
+    with pytest.raises(ValueError, match=r"^panel 1: " + message):
+        to_svg(_framing_spec(camera))
+
+
+@pytest.mark.parametrize("key", ["margin", "headroom", "zoom", "shot"])
+def test_a_frame_cameras_null_keeps_the_default(key):
+    assert _framed_cam(_framing_spec({"frame": "ana", key: None})) == _framed_cam(_framing_spec({"frame": "ana"}))
+
+
+def test_a_frame_camera_on_a_screen_panel_is_refused():
+    spec = yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS) + "    camera: {frame: claudia}\n")
+    with pytest.raises(ValueError, match="screen panel"):
+        to_svg(spec)
+
+
+def test_extents_cover_every_kind_a_cast_member_can_be():
+    from comicspec.spec import KINDS
+    assert set(EXTENTS) == set(KINDS)
+
+
 @pytest.mark.parametrize("background", ["cafe", "office"])
 def test_a_backgrounds_ink_lines_keep_their_width_when_the_camera_zooms(background):
     near, far = _zoomed(None, background=background)
@@ -7498,6 +7661,9 @@ def _null_places():
     inset = lambda s: s["panels"][0].setdefault("inset", {"at": "top-right", "camera": [300, 250, .5]})
     layer = lambda s: s["page"].setdefault("layers", {"l": {"z": 15, "items": [{"type": "chair", "x": 200}]}})
     screen = SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)
+    def framing(s):
+        s["panels"][0]["camera"] = {"frame": s["panels"][0]["figures"][0]["who"]}
+        return s["panels"][0]["camera"]
     places = [
         ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
         ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
@@ -7508,6 +7674,7 @@ def _null_places():
         ("inset", lambda s: inset(s), INSET_KEYS, None, True),
         ("layer", lambda s: layer(s)["l"], LAYER_KEYS, None, True),
         ("screen", lambda s: s["panels"][0]["screen"], set(SCREEN_KEYS) - {"device", "who"}, screen, True),
+        ("camera", framing, {"margin", "headroom", "zoom", "shot"}, None, True),
         ("person", lambda s: s["cast"]["ana"], PERSON_KEYS | extra, None, True),
         ("cephalopod", lambda s: s["cast"]["olga"], (CEPH_KEYS | extra) - {"screen", "pose", "legs", "kind"}, None, True),
         ("ai", lambda s: s["cast"]["claudia"], (AI_KEYS | extra) - {"moods", "pose", "legs", "kind"}, None, True),

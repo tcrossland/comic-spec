@@ -18,14 +18,14 @@ from .figure import BROWS, DEF, EYES, GAZES, LEG_KEYS, MARKS, MOUTHS, PERSON_KEY
 from .hands import HAND_SHAPES
 from .held import HANDS, HELD, WORN
 from .keys import SPELLINGS
-from .layout import CORNER_X, CORNER_Y
+from .layout import CORNER_X, CORNER_Y, SHOTS
 from .lettering import BALLOON_KINDS, CAPTION_FONTS, LETTERING
 from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .sheet import CARD_KEYS
-from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
+from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, PAGE_KEYS, PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, STYLES as THINKING_STYLES
 
@@ -115,6 +115,7 @@ NULLS: dict[str | None, tuple[str, ...]] = {
     "spec": ("title", "subtitle", "alt", "lang", "$schema"), "page": ("layers",), "tier panel": ("slant",),
     "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
+    "camera": ("margin", "headroom", "zoom", "shot"),
     None: ("kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon", "screen"),
     "cephalopod": ("id", "mood", "moods", "card", "balloon"),
     "ai": ("kind", "id", "mood", "card", "balloon"),
@@ -126,7 +127,8 @@ POINT = tup(NUM, NUM)
 AT = either(CORNER, POINT)
 COLOUR = STR
 STYLE = enum(*STYLES)
-CAMERA = tup(NUM, NUM, NUM)
+CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
+    "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
 
 
 def face(names: tuple[str, ...]) -> Schema:

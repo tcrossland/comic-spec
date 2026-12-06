@@ -18,7 +18,7 @@ lazy from typing import Any
 
 from .keys import colour_spelled, null_default, refuse_unknown
 from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, wobble
-from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
+from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
 from .thinking import ring, thinking_checked
@@ -367,3 +367,21 @@ def _body(species: str, yaw: float) -> list[Point]:
     cx, cy, rx, ry = {"octopus": (-6*sY, -66, 40, 52), "squid": (0, -72, 26, 72),
                       "cuttlefish": (0, -46, 40 + 12*abs(sY), 40)}[species]
     return hull(_ellipse(cx, cy, rx, ry, 10) + _face_side(species, yaw))
+
+
+def extent(p: Params, shot: str = "wide") -> Box:
+    """The box (x0, y0, x1, y1) in scene coordinates a camera frames a cephalopod by, outline included: the mantle
+    and every arm for a `wide` shot, the mantle for `close`, and for `medium` the mantle and the arms down to
+    half way between the mantle's foot and the arm tips'."""
+    s = p.get("s", 1)
+    pad = 3*(s if isinstance(s, (int, float)) and not isinstance(s, bool) else 1)
+    x0, y0, x1, y1 = bounds(p)
+    wide = (x0 - pad, y0 - pad, x1 + pad, y1 + pad)
+    if shot == "wide":
+        return wide
+    m = mantle_outline(p)
+    mx0, my0 = min(x for x, _ in m) - pad, min(y for _, y in m) - pad
+    mx1, my1 = max(x for x, _ in m) + pad, max(y for _, y in m) + pad
+    if shot == "close":
+        return (mx0, min(my0, wide[1]), mx1, my1)
+    return (wide[0], wide[1], wide[2], (my1 + wide[3])/2)

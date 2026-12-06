@@ -346,7 +346,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 ## panels
 
 ```yaml
-- camera: [312, 248, 1.5]          # scene point at the panel centre, zoom
+- camera: [312, 248, 1.5]          # scene point at the panel centre, zoom; or {frame: [lucia]}, see Camera framing
   background: {type: cafe, hour: 4, minute: 10}   # or a name, or `none`
   under: [ {type: focus, cx: 250, cy: 230} ]      # props drawn behind figures
   # font: comic                                    # this panel's balloons in Comic Neue
@@ -387,6 +387,25 @@ Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when
 captions:
   - {text: "A woman on a beach at sunset...", at: top-left, width: .85, height: .97, fit: true, size: 40, italic: false}
 ```
+
+### Camera framing
+
+`camera: {frame: …}` works the camera out from the figures it names, in place of `[x, y, zoom]`: it fits their boxes in the panel and centres them, so the panel follows them when they move or the panel changes shape. A list camera is still drawn exactly as written.
+
+```yaml
+- camera: {frame: [lucia, tom]}                  # both, head to foot
+- camera: {frame: tom, shot: medium, margin: 0}  # tom from the hips up, to the panel's sides
+```
+
+| Key | Takes | Does |
+|---|---|---|
+| `frame` | a name, or a list of them | the figures to frame: a figure's `id`, or a cast name, which takes every figure of that cast member in the panel. A name the panel doesn't draw is an error |
+| `shot` | `close`, `medium` or `wide` (default) | how much of each figure: `wide` from the top of the hair to the shoes, `medium` down to the hips, with any hand above them, `close` the head and shoulders. A cephalopod's `close` is its mantle and `medium` its mantle and the arms half way down; an AI's device is framed whole in any shot |
+| `margin` | a number from 0 up to 0.5; default 0.1 | the space kept clear at each side, as a fraction of the panel's width or height |
+| `headroom` | a number from 0 up to 0.8; default 0.25 in a panel with balloons or captions, else 0 | the space kept clear above the figures for lettering, as a fraction of the panel's height |
+| `zoom` | a number above 0 | replaces the fitted zoom, keeping the framed centre |
+
+A figure's box counts its hair, hands and shoes; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
 
 ### Layers
 
