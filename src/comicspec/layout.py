@@ -36,7 +36,7 @@ def layout(tiers: Sequence[Params], width: float = 1216, gx: float = 14,
             pts = [(xl_t, top(xl_t)), (xr_t, top(xr_t)), (xr_b, bot(xr_b)), (xl_b, bot(xl_b))]
             xs, ys = [p[0] for p in pts], [p[1] for p in pts]
             out.append(dict(poly=pts, bbox=(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
-                            border=pn.get("border", True)))
+                            border=True if pn.get("border") is None else pn["border"]))
             xl_t, xl_b = xr_t + gx, xr_b + gx
         prev_bot = bot
     height = max(max(p[1] for p in o["poly"]) for o in out)

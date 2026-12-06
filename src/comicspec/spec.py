@@ -11,10 +11,10 @@ lazy from typing import Any
 lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
-from .cephalopod import CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
-from .figure import PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
+from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
+from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
-from .keys import colour_spelled, refuse_unknown
+from .keys import colour_spelled, null_kept, refuse_unknown
 from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
@@ -52,6 +52,7 @@ PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "bal
               "font", "style")
 BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang")
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
+CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
 FIGURE_KEYS = ("who", "pose", "legs", *NOT_DRAWN)   # what any cast member takes beyond its drawer's keys
 REFUSED_LATER = ("saturate", "screen")   # keys refused further on, each with a message of its own
 
@@ -127,15 +128,16 @@ def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
 
 def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
     """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
-    key a cast member of their kind doesn't take is refused, before moods and poses are resolved. An unknown
-    `kind` is left to `_kind`."""
+    key a cast member of their kind doesn't take is refused, before moods and poses are resolved, and `null` on a
+    true-or-false key reads as its default (`keys.null_kept`). An unknown `kind` is left to `_kind`."""
     known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
     kind = {**entry, **own}.get("kind")
     if not isinstance(kind, (str, type(None))) or kind not in known:
         return dict(entry), dict(own)
     noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
     docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
-    e, o = colour_spelled(what, entry, known[kind]), colour_spelled(what, own, known[kind])
+    defaults = {None: DEF, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
+    e, o = (null_kept(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
     merged: dict[str, Any] = {**e, **o}
     refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)
     return e, o
@@ -307,7 +309,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     kind = item.pop("type")
     draw = table[kind]
     takes = signature(draw).parameters
-    item = colour_spelled(f"{where}{kind}", item, takes)
+    item = null_kept(colour_spelled(f"{where}{kind}", item, takes), {k: v.default for k, v in takes.items()})
     refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "degrade", "saturate"),
                    "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
     return _styled(_degraded(draw(**item), d), st, s)
@@ -566,6 +568,7 @@ def _background(bg: str | Params | None, style: str = "colour", where: str = "")
 
 def _caption(pn: Params, c: Params) -> Markup:
     """width and height are px, or fractions of the panel when 1 or less."""
+    c = null_kept(c, CAPTION_DEFAULTS)
     bw, bh = pn["bbox"][2], pn["bbox"][3]
     w, size = c.get("width", 200), c.get("size", 12.5)
     w = w * bw if w <= 1 else w
@@ -743,7 +746,7 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
         state = s.get("state", ai.get("state", AI_DEF["state"]))
         if state not in STATES:
             raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
-        q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
+        q = ai_checked({**AI_DEF, **null_kept({k: v for k, v in ai.items() if k not in NOT_DRAWN}, AI_DEF), "state": state})
         face, face_w, lc = mark(state, q["mark"], q["lc"], **look(q)), 30, q["lc"]
     meter, battery, banner = s.get("meter"), s.get("battery"), s.get("banner")
     for key, v in (("meter", meter), ("battery", battery)):
@@ -879,7 +882,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
             raise ValueError(f"{where} inset can't hold an inset of its own")
     refuse_unknown(f"{where} inset", ins, INSET_KEYS, "insets")
     return inset_panel(pn, ins.get("at", "top-right"), ins.get("w", .3), ins.get("h", .3), ins.get("margin", 10),
-                       ins.get("border", True), f"{where} inset"), ins
+                       True if ins.get("border") is None else ins["border"], f"{where} inset"), ins
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,

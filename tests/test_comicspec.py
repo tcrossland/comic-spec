@@ -588,7 +588,7 @@ def test_a_cephalopod_wears_aviators_too():
     assert cephalopod(glasses="aviator").count(f'fill="{AVIATOR_LENS}"') == 2
 
 
-@pytest.mark.parametrize("bad", ["sun", None, 1, 0, float("nan"), float("inf"), "true"])
+@pytest.mark.parametrize("bad", ["sun", 1, 0, float("nan"), float("inf"), "true"])
 def test_glasses_refuse_a_style_they_dont_draw(bad):
     from comicspec.cephalopod import cephalopod
     with pytest.raises(ValueError, match="glasses: true, false or aviator"):
@@ -6718,7 +6718,7 @@ def test_a_cardboard_back_draws_no_vest():
     assert HIVIS not in figure(hivis=True, cutout="back")
 
 
-@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
 def test_hivis_must_be_true_or_false(bad):
     with pytest.raises(ValueError, match=r"^hivis must be true or false, not "):
         figure(hivis=bad)
@@ -7002,7 +7002,7 @@ def test_shadow_lays_ink_over_the_upper_face_under_the_eyes():
     assert dark in cephalopod(shadow=True) and dark not in cephalopod()
 
 
-@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
 def test_shadow_is_true_or_false(bad):
     with pytest.raises(ValueError, match="shadow must be true or false"):
         figure(shadow=bad)
@@ -7057,7 +7057,7 @@ def test_above_keeps_the_part_of_a_polygon_over_a_line():
     assert {y for _, y in above(square, 10)} == {0, 10}               # a line through two corners
 
 
-@pytest.mark.parametrize("bad", [float("nan"), True, None])
+@pytest.mark.parametrize("bad", [float("nan"), True])
 def test_a_cephalopods_shadow_is_true_or_false(bad):
     with pytest.raises(ValueError, match="shadow must be true or false"):
         cephalopod(shadow=bad if bad is not True else 1)
@@ -7205,3 +7205,39 @@ def test_thinking_and_emit_take_color_too():
 def test_both_spellings_together_are_refused(change, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_keyed(change))
+
+
+# ---------------- null keeps a true-or-false key's default ----------------
+from comicspec.keys import null_kept
+from comicspec.ai import ai_figure as _ai_figure
+
+
+def test_null_kept_reads_null_on_a_true_or_false_key_as_its_default():
+    assert null_kept({"blush": None, "hold": None, "x": 3}, {"blush": True, "hold": None, "x": 0}) == \
+        {"blush": True, "hold": None, "x": 3}   # only a bool default is put back
+
+
+@pytest.mark.parametrize("draw, key", [(figure, "glasses"), (figure, "hivis"), (figure, "shadow"), (figure, "blush"),
+                                       (cephalopod, "shadow"), (cephalopod, "blush"), (_ai_figure, "lashes")])
+def test_null_on_a_true_or_false_key_draws_its_default(draw, key):
+    assert draw(**{key: None}) == draw()
+
+
+def test_a_panels_null_brings_back_the_default_its_cast_entry_turned_off():
+    off = _keyed(lambda s: s["cast"]["ana"].update(blush=False))
+    back = _keyed(lambda s: (s["cast"]["ana"].update(blush=False), s["panels"][0]["figures"][0].update(blush=None)))
+    assert to_svg(back) == to_svg(_keyed(lambda s: None)) != to_svg(off)
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["panels"][0]["over"].append({"type": "sign", "x": 200, "lines": ["SALIDA"], "post": None}),
+    lambda s: s["panels"][0]["captions"][0].update(italic=None, fit=None),
+    lambda s: s["page"]["tiers"][0]["panels"][0].update(border=None),
+])
+def test_null_on_a_props_captions_or_borders_true_or_false_key_keeps_its_default(change):
+    def unset(s):   # the same spec with the null keys left out
+        change(s)
+        for d in (s["panels"][0]["over"][-1], s["panels"][0]["captions"][0], s["page"]["tiers"][0]["panels"][0]):
+            for k in [k for k, v in d.items() if v is None]:
+                del d[k]
+    assert to_svg(_keyed(change)) == to_svg(_keyed(unset))

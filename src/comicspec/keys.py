@@ -1,5 +1,6 @@
 """Keys a spec gives that nothing reads, refused with the nearest one that is read."""
 lazy from collections.abc import Collection, Iterable, Mapping
+lazy from typing import Any
 import difflib
 
 DOCS = "docs/spec-format.md"
@@ -45,3 +46,9 @@ def colour_spelled[T](what: str, d: Mapping[str, T], takes: Collection[str]) -> 
         if own is not None and other in out:
             out[own] = out.pop(other)
     return out
+
+
+def null_kept[T](d: Mapping[str, T], defaults: Mapping[str, object]) -> dict[str, Any]:
+    """d with `null` on a key whose default is true or false read as that default, the renderer's and not a cast
+    entry's: a panel's `blush: null` draws the blush that a cast entry's `blush: false` took away."""
+    return {k: defaults[k] if v is None and isinstance(defaults.get(k), bool) else v for k, v in d.items()}

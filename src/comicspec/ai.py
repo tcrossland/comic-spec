@@ -5,7 +5,7 @@ people. The mark has no state for a mistake: an AI's blunders look exactly like 
 import math
 lazy from typing import Any
 
-from .keys import refuse_unknown
+from .keys import null_kept, refuse_unknown
 from .emanations import emanations, emit_checked
 from .geometry import INK, E, P, Markup, Params, Point, cs, f, markup, sn
 
@@ -159,7 +159,7 @@ def _device(on: str, lc: str) -> Markup:
 
 
 def ai_figure(**kw: Any) -> Markup:
-    p = ai_checked({**AI_DEF, **kw})
+    p = ai_checked({**AI_DEF, **null_kept(kw, AI_DEF)})
     dx, dy, k = _SEAT[p["device"]]
     rings = ""
     if p["device"] == "ether":

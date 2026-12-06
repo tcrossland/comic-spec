@@ -16,7 +16,7 @@ import random
 lazy from collections.abc import Sequence
 lazy from typing import Any
 
-from .keys import colour_spelled, refuse_unknown
+from .keys import colour_spelled, null_kept, refuse_unknown
 from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
@@ -271,7 +271,7 @@ def _shock(species: str, yaw: float, lc: str) -> Markup:
 
 
 def cephalopod(**kw: Any) -> Markup:
-    p = _grounded(ceph_checked({**CEPH_DEF, **colour_spelled("a cephalopod", kw, CEPH_KEYS)}))
+    p = _grounded(ceph_checked({**CEPH_DEF, **null_kept(colour_spelled("a cephalopod", kw, CEPH_KEYS), CEPH_DEF)}))
     sp, H, lc = SPECIES[p["species"]], p["yaw"], p["lc"]
     col = p["skin"] or sp["skin"]
     if "flush" in marks_of(p):   # flushed all over, as a cephalopod changes colour
