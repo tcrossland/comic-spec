@@ -17,6 +17,13 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
+### 0.11.0
+- [ ] Refuse unknown keys on a person, a panel, a balloon and a caption, naming the panel and the nearest known key; word a prop's and a background's errors the same way; every tracked spec and cast file still renders — fix — value: H, effort: M — why now: `eyse: happy` on a figure, `figurs:` on a panel and `speeker:` on a balloon render without a word, while an AI and a cephalopod refuse theirs and a prop's error quotes Python (`table() got an unexpected keyword argument 'colr'`).
+- [ ] `color` and `colour` as one key: either spelling accepted wherever a colour is set, both together refused — feat — value: M, effort: L — why now: props take `color` (23 uses in 6 specs) while `thinking`, `emit`, `pattern_colours` and the street's `colours` take `colour`.
+- [ ] Strip styles in the key tables: the `style` rows for the page, a figure and a layer in `docs/spec-format.md` name `manga-bw` and `noir` — fix — value: M, effort: L — why now: they still list only `colour` and `grey`, as before 0.9.0.
+- [ ] One `null` rule for true-or-false keys: `null` keeps the default — debt — value: L, effort: L — why now: `scroll: null` means false, while `shadow: null` and `hivis: null` are refused.
+- [ ] A JSON Schema for specs and cast files, generated from the renderer's own key lists, so an editor completes and checks keys — feat — value: M, effort: M — why now: nothing helps a spec's author before render, and lists such as `camera`, `armA` and `hold` are positional.
+
 ### Unscheduled
 
 #### Figures: pose
@@ -30,29 +37,29 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Hands and held objects
 - [ ] Held objects, in batches as strips need them: feed pellets (La granja); noose and staff (Katha); a shaft to the floor for crutch, stick and walking pole; `both`-hands: a newborn and a box of desk things; a scythe; violin, guitar, saxophone, trumpet and microphone — feat — value: M, effort: L per batch — why now: each is a function in `held.py` turned by `held.turned`.
-- [ ] Mudras: finger shapes for close-ups (the four thumb-to-fingertip contacts of Sa-Ta-Na-Ma), beyond `hands.py`'s shapes; no deity or sacred image used as a prop in a gag — feat — value: L, effort: M — why now: no gesture made with separate fingers can be drawn.
 - [ ] Mobility and sensory aids: `aid:` for a wheelchair (a figure sits in it with `legs: sit`), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
+- [ ] Mudras: finger shapes for close-ups (the four thumb-to-fingertip contacts of Sa-Ta-Na-Ma), beyond `hands.py`'s shapes; no deity or sacred image used as a prop in a gag — feat — value: L, effort: M — why now: no gesture made with separate fingers can be drawn.
 
 #### Cast beyond people
-- [ ] Robots and drones after any cast member: `robot: true` redraws a person or a cephalopod in metal on its own skeleton and shape, so a robot Ren or a robot octopus poses and holds as the original does (shell and panel lines, a visor or lit eyes, rivets at the joints); `drone: true` lifts one off the ground on rotors. No known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn, nor a machine copy of a character the strips already have.
 - [ ] AI or octopus: a cephalopod behind a device answering in chat balloons, and an AI's mark with `mark_shape: octopus` or `ghost` (a trailing wisp, no known game's ghost) — feat — value: M, effort: M — why now: an AI is only a mark and a cephalopod only a body, so neither can pass for the other.
+- [ ] Robots and drones after any cast member: `robot: true` redraws a person or a cephalopod in metal on its own skeleton and shape, so a robot Ren or a robot octopus poses and holds as the original does (shell and panel lines, a visor or lit eyes, rivets at the joints); `drone: true` lifts one off the ground on rotors. No known film's or maker's robot — feat — value: M, effort: H — why now: a robot that takes a person's place on a line or at a desk can't be drawn, nor a machine copy of a character the strips already have.
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
 #### Effects over figures (built on layers)
 - [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
-- [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: no background has weather, and page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
-- [ ] Lighting: a `light` prop drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit, and sinister looks and the music stage each planned their own lighting.
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
+- [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: no background has weather, and page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
+- [ ] Lighting: a `light` prop drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit; `shadow` darkens the upper face but nothing lights it from below, and the music stage planned its own.
 
 #### Styles
-- [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More strip styles: `pop-art`, `risograph`, `sunday` and `cyberpunk` on the strip styles core — feat — value: M, effort: M — why now: Nueve wants `cyberpunk`; the others wait on a strip that needs them.
 - [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
 - [ ] A lettering font per strip style, once a style needs one (the strip styles core left it out) — feat — value: L, effort: L — why now: none yet.
+- [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
 
 #### Animation
-- [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (emanations' drift, cephalopod skin, `dissolve`, the traced reveal, maths transforms) — debt — value: M, effort: L — why now: five items each plan the same rule.
+- [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (cephalopod skin, the thinking figure, the pinwheel, the dazed birds, `dissolve`, the traced reveal) — debt — value: H, effort: L — why now: four modules each write their own SMIL and 5 s stop, and six planned items animate.
 - [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the helper above — feat — value: L, effort: M — why now: no figure changes colour within a panel.
 - [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the helper above — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
 - [ ] A spinning pinwheel: a `thinking` style after the desktop wait cursor, a rainbow pinwheel of our own drawing that turns, alluding to the cursor without its artwork — feat — value: L, effort: L — why now: the ring's styles follow the web, desktop and terminal spinners, and the pinwheel is the one people wait on most.
@@ -83,19 +90,12 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
-#### Spec language
-- [ ] Refuse unknown keys on a person, a panel, a balloon and a caption, naming the panel and the nearest known key; word a prop's and a background's errors the same way — fix — value: H, effort: M — why now: `eyse: happy` on a figure, `figurs:` on a panel and `speeker:` on a balloon render without a word, while an AI and a cephalopod refuse theirs and a prop's error quotes Python (`table() got an unexpected keyword argument 'colr'`).
-- [ ] Strip styles in the key tables: the `style` rows for the page, a figure and a layer in `docs/spec-format.md` name `manga-bw` and `noir` — fix — value: M, effort: L — why now: they still list only `colour` and `grey`, as before 0.9.0.
-- [ ] `color` and `colour` as one key: either spelling accepted wherever a colour is set, both together refused — feat — value: M, effort: L — why now: props take `color` (23 uses in the specs) while `thinking`, `emit`, `pattern_colours` and the street's `colours` take `colour`.
-- [ ] One `null` rule for true-or-false keys: `null` keeps the default — debt — value: L, effort: L — why now: `scroll: null` means false, while `shadow: null` and `hivis: null` are refused.
-- [ ] A JSON Schema for specs and cast files, generated from the renderer's own key lists, so an editor completes and checks keys — feat — value: M, effort: M — why now: nothing helps a spec's author before render, and lists such as `camera`, `armA` and `hold` are positional.
-
 #### Tooling and writing
-- [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG. Unknown keys moved to Spec language, as an error at render.
-- [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
-- [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
-- [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are each named in two files.
+- [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are named in four modules, and `fonts_css` lists what triggers each.
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
+- [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG. Unknown keys moved to Spec language, as an error at render.
+- [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
+- [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
 
 ## Later / maybe
 - Auto-placement of balloons — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on a balloon, placed in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
