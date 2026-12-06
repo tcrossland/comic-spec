@@ -13,16 +13,9 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- [0.11.0](plans/0-11-0.md): the spec language
+- (none — no active plan)
 
 ## Next
-
-### 0.11.0
-- [ ] Refuse unknown keys on a person, a panel, a balloon and a caption, naming the panel and the nearest known key; word a prop's and a background's errors the same way; every tracked spec and cast file still renders — fix — value: H, effort: M — why now: `eyse: happy` on a figure, `figurs:` on a panel and `speeker:` on a balloon render without a word, while an AI and a cephalopod refuse theirs and a prop's error quotes Python (`table() got an unexpected keyword argument 'colr'`).
-- [ ] `color` and `colour` as one key: either spelling accepted wherever a colour is set, both together refused — feat — value: M, effort: L — why now: props take `color` (23 uses in 6 specs) while `thinking`, `emit`, `pattern_colours` and the street's `colours` take `colour`.
-- [ ] Strip styles in the key tables: the `style` rows for the page, a figure and a layer in `docs/spec-format.md` name `manga-bw` and `noir` — fix — value: M, effort: L — why now: they still list only `colour` and `grey`, as before 0.9.0.
-- [ ] One `null` rule for true-or-false keys: `null` keeps the default — debt — value: L, effort: L — why now: `scroll: null` means false, while `shadow: null` and `hivis: null` are refused.
-- [ ] A JSON Schema for specs and cast files, generated from the renderer's own key lists, so an editor completes and checks keys — feat — value: M, effort: M — why now: nothing helps a spec's author before render, and lists such as `camera`, `armA` and `hold` are positional.
 
 ### Unscheduled
 
