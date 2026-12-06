@@ -21,6 +21,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `dissolve: {amount, towards}` breaks a figure into dots that drift away while it fades.
 - `double: {rise, colour}` raises a see-through, glinting copy of a figure out of its body.
 
+### Fixed
+
+- A `seed` that isn't a whole number is an error naming the key, not a crash or a silent default.
+
 ## [0.11.1] - 2026-12-06
 
 ### Fixed

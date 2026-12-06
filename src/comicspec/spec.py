@@ -23,7 +23,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .collage import benday_defs
-from .spirits import waver_defs
+from .spirits import double_checked, waver_defs
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, recoloured
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
@@ -848,7 +848,10 @@ def _framing(where: str, cam: Params, ps: Params, pn: Params, cast: Params, shar
         for item in found:
             pose = _pose(cast, item, where)
             _kind(pose)   # an unknown kind is refused as everywhere else
-            boxes.append(EXTENTS[pose.get("kind")](pose, shot))
+            x0, y0, x1, y1 = EXTENTS[pose.get("kind")](pose, shot)
+            if (d := double_checked(pose.get("double"))) is not None:   # its double floats `rise` higher
+                y0 -= d["rise"]*pose.get("s", 1)
+            boxes.append((x0, y0, x1, y1))
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
     return framed(box, pn, margin, zoom, headroom)
 

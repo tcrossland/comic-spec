@@ -23,7 +23,7 @@ from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
 from . import motion
 from .thinking import TILT, ring, run, tap, thinking_checked
-from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined
+from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how
@@ -56,6 +56,7 @@ def ceph_checked(p: Params) -> dict[str, Any]:
     thinking_checked(p.get("thinking"))
     emit_checked(p.get("emit"))
     outline_checked(p.get("outline"))
+    seed_checked(p["seed"])
     dissolve_checked(p.get("dissolve"))
     double_checked(p.get("double"))
     if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):

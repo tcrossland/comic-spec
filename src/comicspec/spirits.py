@@ -35,6 +35,13 @@ WAVER_SCALE = 7       # how far the ripple pushes a line, in the figure's own un
 WAVER_RE = re.compile(r"url\(#waver-\d+\)")
 
 
+def seed_checked(v: object) -> None:
+    """Refuse a `seed` that isn't a whole number: it picks the wobble's line weights, a dissolve's dots, a double's
+    glints and a cephalopod's blots."""
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ValueError(f"seed must be a whole number, not {v!r}")
+
+
 def outline_checked(v: object) -> None:
     """Refuse an `outline` the figure doesn't draw: one of `OUTLINES`, or null for a steady line."""
     if v is not None and (not isinstance(v, str) or v not in OUTLINES):
@@ -143,11 +150,18 @@ def edge_points(svg: Markup) -> list[tuple[Point, str]]:
     return list(_edges(root, IDENTITY))
 
 
+SAMPLED = ("path", "circle", "ellipse", "rect")   # the shapes `edge_points` follows
+UNDRAWN = ("animate", "animateTransform", "defs", "clipPath", "mask", "filter", "pattern", "linearGradient",
+           "radialGradient", "title", "desc")   # what draws nothing of itself where it stands
+
+
 def _edges(el: ET.Element, m: Matrix) -> Iterator[tuple[Point, str]]:
     m = _times(m, _transform(el.get("transform", "")))
     tag = el.tag.removeprefix(SVG_NS)
-    if tag in ("animate", "animateTransform", "defs", "clipPath", "mask", "filter", "pattern"):
+    if tag in UNDRAWN:
         return
+    if tag not in SAMPLED and tag != "g":   # a shape whose edge would shed no dots or glints
+        raise ValueError(f"dissolve and double can't sample the edge of a <{tag}>; draw it as a path")
     colour = next((c for c in (el.get("fill"), el.get("stroke")) if c and HEX.fullmatch(c)), None)
     if colour is not None and el.get("opacity") != "0":
         for line in _shape(tag, el):
@@ -183,7 +197,7 @@ def _transform(text: str) -> Matrix:
             case "matrix", [a, b, c, d, e, g]:
                 t = (a, b, c, d, e, g)
             case _:
-                raise ValueError(f"dissolve: can't follow the transform {kind}({args})")
+                raise ValueError(f"dissolve and double can't follow the transform {kind}({args})")
         m = _times(m, t)
     return m
 
@@ -203,7 +217,7 @@ def _shape(tag: str, el: ET.Element) -> list[list[Point]]:
         case "rect":
             x, y, w, h = num("x"), num("y"), num("width"), num("height")
             return [[(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]]
-    return []
+    return []   # a group
 
 
 def _path(d: str) -> list[list[Point]]:

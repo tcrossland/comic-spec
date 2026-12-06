@@ -423,7 +423,7 @@ captions:
 | `headroom` | a number from 0 up to 0.8; default 0.25 in a panel with balloons or captions, else 0 | the space kept clear above the figures for lettering, as a fraction of the panel's height |
 | `zoom` | a number above 0 | replaces the fitted zoom, keeping the framed centre |
 
-A figure's box counts its hair, hands and shoes; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
+A figure's box counts its hair, hands and shoes, and reaches up over a `double`; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
 
 ### Layers
 

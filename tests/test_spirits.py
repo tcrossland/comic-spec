@@ -207,3 +207,55 @@ def test_a_double_stops_within_5_s_and_starts_at_the_still():
     spec["cast"]["olga"]["double"] = {"rise": 40, "color": "#F2C94C"}
     for view in ("desktop", "mobile"):
         assert problems(to_svg(spec, view)) == []
+
+
+# ---------------- what the review found ----------------
+from comicspec.hands import HAND_SHAPES  # noqa: E402
+from comicspec.held import HELD  # noqa: E402
+
+
+@pytest.mark.parametrize("kind", DRAWERS)
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, "a", [1], 1.5])
+def test_seed_must_be_a_whole_number(kind, bad):
+    with pytest.raises(ValueError, match="seed must be a whole number"):
+        DRAWERS[kind](seed=bad, double=True)
+
+
+@pytest.mark.parametrize("kind", DRAWERS)
+def test_a_null_seed_is_the_default(kind):
+    assert DRAWERS[kind](seed=None, dissolve=True) == DRAWERS[kind](dissolve=True)
+
+
+def test_the_edges_refuse_a_shape_they_cant_follow():
+    for tag in ('<line x1="0" y1="0" x2="5" y2="5" stroke="#000000"></line>',
+                '<polygon points="0 0 5 0 5 5" fill="#000000"></polygon>', '<text fill="#000000">A</text>'):
+        with pytest.raises(ValueError, match="can't sample the edge of a <"):
+            edge_points(tag)
+
+
+@pytest.mark.parametrize("obj", sorted(HELD))
+def test_every_held_object_dissolves_and_doubles(obj):
+    for hand in ("A", "B", "both"):
+        try:
+            figure(hold=[obj, hand])
+        except ValueError:
+            continue
+        assert figure(hold=[obj, hand], dissolve=True, double=True)
+        return
+    pytest.fail(f"no hand holds a {obj}")
+
+
+@pytest.mark.parametrize("shape", HAND_SHAPES)
+def test_every_hand_shape_dissolves_and_doubles(shape):
+    assert figure(hands=shape, armA=(100, 40), dissolve=True, double=True)
+
+
+def test_framing_reaches_up_over_a_double():
+    def scale(double):
+        spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+                "cast": {"ana": {"x": 300, "y": 330, **({"double": {"rise": 80}} if double else {})}},
+                "panels": [{"camera": {"frame": "ana", "shot": "close"}, "figures": [{"who": "ana"}]}]}
+        svg = to_svg(spec)
+        k = float(re.search(r'<g transform="translate\([-\d. ]+\) scale\(([\d.]+)\)">', svg).group(1))
+        return k
+    assert scale(True) < scale(False)

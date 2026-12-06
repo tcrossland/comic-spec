@@ -23,7 +23,7 @@ from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
 from .thinking import TILT, ring, run, tap, thinking_checked
-from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined
+from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
 from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
 R = 24  # head radius
@@ -869,6 +869,7 @@ def checked[T: Params](p: T) -> T:
     thinking_checked(p.get("thinking"))
     emit_checked(p.get("emit"))
     outline_checked(p.get("outline"))
+    seed_checked(p.get("seed", 1))
     dissolve_checked(p.get("dissolve"))
     double_checked(p.get("double"))
     for key in ("legA", "legB"):
