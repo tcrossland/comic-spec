@@ -13,12 +13,18 @@
 # - The cursing face is our own drawing of the idea behind the face-with-symbols emoji: a grawlix over the mouth.
 # - The strip is set on 2026-11-07; the booking is for the same day a year on. The route's winter break, with no
 #   sailing till March, is the strip's own, not a real timetable.
+# - The two nights are drawn in `noir` and the day in colour: a strip that switches style inside itself, as a
+#   Sunday strip does when its hero's imagination takes over. Here the switch marks the nights the crime and the
+#   reckoning happen; only the lit tail light and the BIP-BIP keep their red.
+# - A narrator's caption in every panel, as 50s crime comics ran them, building to the twist: "LA RESERVA ESTÁ EN
+#   REGLA. EL AÑO, NO."
+# - The last panel's deadpan look at the reader comes from the newspaper daily's last-panel gag.
 # Tom and the port worker speak English; the captions are Spanish, and the ferry board is English with Spanish
 # beneath.
 title: La bici / The Bike
 subtitle: Out of sight, out of mind
 lang: es
-alt: "Six panels. At night on a Bristol street of painted terraces, Tom walks away from his silver estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours, the car packed with boxes of books and a keyboard on its stand. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob: bip-bip."
+alt: "Six panels; the two nights are drawn in greys, the day in colour. At night on a Bristol street of terraces, the car left unlocked, Tom walks away from his estate car, keys in hand, a bicycle under a blanket in the back: bike's in, out of sight, out of mind. In the morning the tailgate is up, the blanket lies flat and the bicycle is gone; no window is broken, and Tom, coffee in hand, swears, his face red and a band of curse symbols over his mouth. He drives down the A38 to Plymouth anyway, two and a half hours, the car packed with boxes of books and a keyboard on its stand. At the port Tom gets out of his car, alone in the lane, and asks where everyone is. A worker in a high-vis vest answers: not till March, mate, winter timetable; a board behind reads Plymouth to Santander, next sailing March 2027. His phone shows his booking, for 07/11/2027, one adult, one car, one bike: the right day, a year out. He swears again, in a burst balloon: the booking is in order, the year is not. The night after, two and a half hours' drive home, back on the street, he locks the car, still packed with his clutter, with a raised key fob, and looks out at the reader, deadpan; the tail light and the red bip-bip are the only colour."
 
 page:
   width: 1216
@@ -41,13 +47,14 @@ cast:
 panels:
   # 1. The night before: the bicycle under a blanket in the back, the car left unlocked
   - camera: [330, 262, .82]
+    style: noir
     background: {type: street, night: true}
     under:
       - {type: car, x: 420, load: bicycle, blanket: true}
     figures:
       - {who: tom, x: 70, yaw: -55, hyaw: -10, hold: [keys, B], mood: happy}
     captions:
-      - {text: "BRISTOL. LA NOCHE ANTES.", at: top-left}
+      - {text: "BRISTOL. LA NOCHE ANTES. EL COCHE, SIN CERRAR.", at: top-left}
     balloons:
       - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
 
@@ -58,6 +65,8 @@ panels:
       - {type: car, x: 440, blanket: true, tailgate: open}
     figures:
       - {who: tom, x: 20, yaw: 55, hyaw: 50, armB: [25, 80], hold: [[coffee, B], [backpack, back]], mood: cursing}
+    captions:
+      - {text: "A LA MAÑANA SIGUIENTE: EL PORTÓN ABIERTO, NI UN CRISTAL ROTO.", at: top-left}
 
   # 3. He drives down anyway, the car packed with clutter: the A38 through Devon, fields and a road (the beach background, recoloured)
   - camera: [334, 268, .72]
@@ -87,6 +96,8 @@ panels:
     balloons:
       - {text: "WHERE IS EVERYONE?", at: [.5, .14], width: 90, speaker: tom}
       - {text: "SANTANDER? NOT TILL MARCH, MATE. WINTER TIMETABLE.", at: [.74, .2], width: 140, speaker: worker}
+    captions:
+      - {text: "PLYMOUTH. EL MUELLE, VACÍO.", at: bottom-left}
 
   # 5. His own booking says 2027: the second cursing face, shouted
   - camera: [300, 232, 1.75]
@@ -104,14 +115,17 @@ panels:
            lines: ["BOOKING CONFIRMED", "PLYMOUTH – SANTANDER", "07/11/2027", "1 ADULT, 1 CAR, 1 BIKE"]}
     balloons:
       - {text: "#@$%&!!", at: [.24, .18], width: 110, speaker: tom, kind: burst}
+    captions:
+      - {text: "LA RESERVA ESTÁ EN REGLA. EL AÑO, NO.", at: top-right}
 
   # 6. The night after: the bicycle gone, the clutter still in the car, and now he locks it
   - camera: [330, 262, .82]
+    style: noir
     background: {type: street, night: true}
     under:
       - {type: car, x: 420, load: clutter, blanket: true, lights: true}
       - {type: sfx, text: "BIP-BIP", x: 330, y: 195, size: 34, rot: -6}
     figures:
-      - {who: tom, x: 70, yaw: 55, hyaw: 45, armB: [125, 10], hold: [keys, B], brows: angry, mouth: flat}
+      - {who: tom, x: 70, yaw: 25, hyaw: 0, armB: [115, 10], hold: [keys, B], eyes: half, brows: neutral, mouth: flat}
     captions:
       - {text: "LA NOCHE DESPUÉS, TRAS DOS HORAS Y MEDIA DE VUELTA.", at: top-left}
