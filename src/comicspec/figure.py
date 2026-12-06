@@ -58,11 +58,23 @@ SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face,
 def shadow(outline: Sequence[Point], y0: float) -> Markup:
     """`shadow`'s ink over the part of a head's outline above y0."""
     return P(poly(above(outline, y0)), fill=INK, stroke="none", sw=0, opacity=f"{SHADOW:.2f}")
-GAZES = ("left", "right", "up", "down")
+GAZES = ("left", "right", "up", "down", "reader")
 MARKS = ("vein", "blush-lines", "shock", "gloom", "flush")
 FLUSH = "#D8392E"   # the red a face goes with `marks: [flush]`
 # where each gaze moves a pupil, as fractions of the eye's half-width and half-height
 GAZE = frozendict({None: (0, 0), "left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)})
+READER = 1.4   # how fast `gaze: reader` turns the pupils back as the head turns away: all the way by about 45 degrees
+
+
+def gaze_shift(gaze: str | None, H: float) -> tuple[float, float]:
+    """Where `gaze` moves a pupil on a head turned H degrees, as fractions of the eye's half-width and half-height.
+    `reader` turns the pupils against the head's turn, so they look out of the page: nowhere on a head facing the
+    reader, and to the eye's edge on one in three-quarter view or beyond."""
+    if gaze == "reader":
+        return max(-1.0, min(1.0, -READER*sn(H))), 0
+    return GAZE[gaze]
+
+
 TEAR = "#8CC8EA"
 BLUSH_LINES, VEIN, GLOOM = "#D0574A", "#C8302C", "#2E2A4A"
 SHOCK = (-15, 15, 40, 65, 115, 140, 165, 195)   # the directions shock lines radiate in, in degrees, 90 straight up
@@ -234,7 +246,7 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
     def fade(svg: Markup, o: float) -> Markup:
         return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     feat: list[Markup] = []
-    gx, gy = GAZE[p.get("gaze")]
+    gx, gy = gaze_shift(p.get("gaze"), H)
     for k, q, ex in _eyes_nodded(H, pf):
         ey = nod(.12*R, .85, pf)[0]
         rx, ry = .19*R*q, .27*R

@@ -13,6 +13,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` hangs Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* a sheet at a time: `work: takiyasha-left`, `takiyasha-centre` or `takiyasha-right`.
 - `detail: rough` on `greatwave` and `painting`: a fourth level, the shapes an artwork is made of.
 - Example strip *Baja definición*, the traced triptych losing detail panel by panel.
+- `gaze: reader`: the pupils look out of the page whichever way the head is turned.
 - Traced Artworks, an example sheet of the traced artworks in each strip style.
 - `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at four levels of detail or to a size (`--budget`); `--stages` writes each stage's picture, `--palette` suggests inks and `--order` an order to lay them in (`docs/tracing.md`).
 

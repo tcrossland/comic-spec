@@ -8299,3 +8299,27 @@ def test_null_resets_a_true_or_false_key_over_a_moods_value_too():
     worried = _pose({}, {"mood": "worried"})
     assert worried["sweat"] is True
     assert _pose({}, {"mood": "worried", "sweat": None})["sweat"] is False   # the renderer's default
+
+
+# ---------------- gaze: reader ----------------
+from comicspec.figure import gaze_shift  # noqa: E402
+
+
+def test_gaze_reader_turns_the_pupils_against_the_heads_turn():
+    assert gaze_shift("reader", 0) == (0, 0)
+    assert gaze_shift("reader", 20)[0] < 0 < gaze_shift("reader", -20)[0]   # a head turned right looks back left
+    assert abs(gaze_shift("reader", 20)[0]) < abs(gaze_shift("reader", 40)[0]) <= 1
+    assert gaze_shift("reader", 60) == (-1, 0) == gaze_shift("left", 60) and gaze_shift("reader", -80) == (1, 0)
+
+
+def test_gaze_reader_draws_as_no_gaze_facing_the_reader_and_as_a_side_glance_turned_away():
+    assert figure(hyaw=0, gaze="reader") == figure(hyaw=0)
+    assert figure(hyaw=60, gaze="reader") == figure(hyaw=60, gaze="left")
+    assert figure(hyaw=-60, gaze="reader") == figure(hyaw=-60, gaze="right")
+    assert figure(hyaw=30, gaze="reader") not in (figure(hyaw=30), figure(hyaw=30, gaze="left"))
+
+
+def test_a_cephalopod_and_a_mood_take_gaze_reader():
+    from comicspec.cephalopod import cephalopod
+    assert cephalopod(species="squid", yaw=50, gaze="reader") == cephalopod(species="squid", yaw=50, gaze="left")
+    assert cephalopod(species="squid", yaw=50, gaze="reader") != cephalopod(species="squid", yaw=50)
