@@ -14,7 +14,7 @@ from .keys import refuse_unknown
 ART = Path(__file__).parent / "art"
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 TRACE = ".trace.json"
-DETAILS = ("low", "medium", "high")   # the levels of detail a trace comes in, a file each
+DETAILS = ("rough", "low", "medium", "high")   # the levels of detail a trace comes in, a file each
 
 
 def names() -> list[str]:
@@ -111,6 +111,6 @@ def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[
     colour or the one `colours` gives it. `what` names the item in an error."""
     chosen, inks = _chosen(what, trace, layers), _inks(what, trace, colours)
     paths = "".join(E("path", d=v.d, fill=inks.get(v.name, v.fill), fill_rule="evenodd")
-                    for v in trace.layers if v.name in chosen)
+                    for v in trace.layers if v.name in chosen and v.d)   # a block too small for this detail is empty
     # five significant figures: `f` keeps one decimal, which is too coarse for a scale
     return E("g", paths, transform=f"scale({width/trace.width:.5g} {height/trace.height:.5g})")

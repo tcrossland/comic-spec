@@ -1,4 +1,6 @@
 """The artwork tracer, scripts/trace_art.py: outlines of a pixel mask, fitted with cubic Béziers."""
+import dataclasses
+import hashlib
 import importlib.util
 import math
 import re
@@ -152,7 +154,7 @@ def test_an_original_with_the_wrong_hash_is_refused(tmp_path):
     fake = tmp_path / "DP130155.jpg"
     fake.write_bytes(b"not the print")
     with pytest.raises(SystemExit, match="isn't great-wave's original: its SHA-256 is"):
-        tracer.original(tracer.ARTWORKS["great-wave"], fake, tmp_path)
+        tracer.source(tracer.ARTWORKS["great-wave"], fake, tmp_path)
 
 
 def test_each_artworks_original_is_the_one_its_readme_entry_names():
@@ -210,14 +212,134 @@ def test_a_budget_gets_the_finest_trace_that_fits_it():
 
 def test_an_original_that_isnt_published_must_be_given(tmp_path):
     with pytest.raises(SystemExit, match="pop-mona's original isn't published: give its file with --source"):
-        tracer.original(tracer.ARTWORKS["pop-mona"], None, tmp_path)
+        tracer.source(tracer.ARTWORKS["pop-mona"], None, tmp_path)
 
 
 def test_a_photograph_is_pulled_square_levelled_and_resaturated_before_it_is_traced(tmp_path):
     src = tmp_path / "photo.jpg"
-    assert tracer.flat(small(), src) == [str(src)]
+    assert tracer.rectify(small(), src) == [str(src)]
     art = small(corners=((10, 20), (110, 20), (112, 140), (8, 142)), levelled=(14, 90), saturation=135)
-    assert tracer.flat(art, src) == [
+    assert tracer.rectify(art, src) == [
         str(src), "-virtual-pixel", "edge", "-distort", "Perspective",
         "10,20 0,0  110,20 100,0  112,140 100,100  8,142 0,100", "-crop", "100x100+0+0", "+repage",
         "-level", "14%,90%", "-modulate", "100,135"]
+
+
+def test_a_region_is_cropped_out_of_the_original_before_anything_else(tmp_path):
+    src = tmp_path / "triptych.jpg"
+    assert tracer.rectify(small(region=(100, 20, 400, 520)), src) == [str(src), "-crop", "300x500+100+20", "+repage"]
+    art = small(region=(100, 20, 400, 520), corners=((0, 0), (100, 0), (100, 100), (0, 100)), levelled=(5, 95))
+    assert tracer.rectify(art, src)[:5] == [str(src), "-crop", "300x500+100+20", "+repage", "-virtual-pixel"]
+    assert tracer.rectify(art, src)[-2:] == ["-level", "5%,95%"]
+
+
+def test_a_survey_is_each_colour_with_its_share_from_light_to_dark():
+    pixels = bytes.fromhex("102030" "FFFFFF" "808080" "FFFFFF")
+    assert tracer.survey(pixels) == [("#FFFFFF", .5), ("#808080", .25), ("#102030", .25)]
+    assert tracer.survey(b"") == []
+
+
+def test_a_source_is_a_path_and_one_magick_could_misread_is_copied_under_a_plain_name(tmp_path):
+    art = dataclasses.replace(small(), sha256=hashlib.sha256(b"a print").hexdigest())
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    plain = tmp_path / "print.jpg"
+    plain.write_bytes(b"a print")
+    assert tracer.source(art, plain, cache) == plain.resolve() or not set(str(plain.resolve())) <= tracer.PLAIN
+    for name in ("msl:print.jpg", "print[0].jpg", "print%d.jpg", "@print.jpg"):
+        odd = tmp_path / name
+        odd.write_bytes(b"a print")
+        copy = tracer.source(art, odd, cache)
+        assert copy.parent == cache and copy.name == art.sha256[:16] + ".jpg" and copy.read_bytes() == b"a print"
+    with pytest.raises(SystemExit, match="isn't a file: --source takes the original's path"):
+        tracer.source(art, tmp_path / "msl:nothing.jpg", cache)
+    with pytest.raises(SystemExit, match="isn't a file"):
+        tracer.source(art, tmp_path, cache)
+
+
+def test_rows_of_colour_indices_are_written_as_a_ppm_that_reads_back():
+    data = tracer.ppm([bytes([0, 1]), bytes([1, 0])], ["#FFFFFF", "#102030"])
+    assert tracer.read_ppm(data) == (2, 2, bytes.fromhex("FFFFFF" "102030" "102030" "FFFFFF"))
+
+
+def test_a_trace_is_drawn_as_a_standalone_svg_of_its_layers():
+    text = tracer.document(small(), wobbly())
+    drawn = tracer.svg(text)
+    assert drawn.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M0 0h120v120h-120z"')
+    assert drawn.count("<path") == 2 and drawn.count('fill-rule="evenodd"') == 2 and "<script" not in drawn
+
+
+def test_the_stages_pictures_are_the_blocks_the_line_and_each_level_there_is():
+    px = wobbly()
+    art = small(levels={"rough": dict(tolerance=6), "high": dict(tolerance=1)})
+    plain = tracer.pictures(art, px)
+    assert list(plain) == ["2-quantise.ppm", "4-rough.svg", "4-high.svg"]
+    assert tracer.read_ppm(plain["2-quantise.ppm"])[:2] == (120, 120)
+    assert len(plain["4-rough.svg"]) < len(plain["4-high.svg"])
+    lined = tracer.pictures(dataclasses.replace(art, line="#111111", spray="#FFFFFF"),
+                            tracer.Pixels(px.order, px.blocks, px.blocks, px.blocks))
+    assert list(lined) == ["2-quantise.ppm", "3-key.ppm", "3-spray.ppm", "4-rough.svg", "4-high.svg"]
+    assert set(tracer.read_ppm(lined["3-key.ppm"])[2]) == {0, 255}
+
+
+def test_a_check_says_which_committed_files_a_fresh_trace_matches(tmp_path, monkeypatch):
+    monkeypatch.setattr(tracer, "ART", tmp_path)
+    art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
+    px = wobbly()
+    assert [same for _, same in tracer.check(art, px)] == [False]*4
+    for level in tracer.LEVELS[:2]:
+        tracer.target(art, level).write_text(tracer.document(tracer.at_level(art, level), px))
+    tracer.target(art, "high").write_text("{}\n")
+    assert [(path.name, same) for path, same in tracer.check(art, px)] == [
+        ("disc.rough.trace.json", True), ("disc.low.trace.json", True), ("disc.medium.trace.json", False),
+        ("disc.high.trace.json", False)]
+
+
+def test_rough_is_looser_than_low_for_every_artwork():
+    for work in tracer.ARTWORKS.values():
+        rough, low = tracer.at_level(work, "rough"), tracer.at_level(work, "low")
+        assert rough.tolerance > low.tolerance and rough.min_area > low.min_area
+        assert rough.key_tolerance > low.key_tolerance and rough.key_min_area > low.key_min_area
+
+
+@pytest.mark.parametrize("flags", [["--check", "--palette", "8"], ["--stages", "x", "--check"], ["--palette", "1"],
+                                   ["--budget", "100"]])
+def test_the_command_refuses_flags_that_dont_go_together(flags, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", *flags])
+    assert "error" in capsys.readouterr().err
+
+
+def test_blocks_are_laid_light_to_dark_unless_the_artwork_names_its_own_order():
+    art = tracer.Artwork(name="x", url="", sha256="", frame=(10, 10),
+                         palette=(("paper", "#FFFFFF"), ("red", "#CC0000"), ("black", "#000000"), ("grey", "#888888")))
+    assert [n for n, _ in tracer.laying(art)] == ["paper", "grey", "red", "black"]
+    own = dataclasses.replace(art, laid=("red", "paper", "black", "grey"))
+    assert tracer.laying(own) == [("red", "#CC0000"), ("paper", "#FFFFFF"), ("black", "#000000"), ("grey", "#888888")]
+    for bad in (("paper", "red", "black"), ("paper", "red", "black", "blue"), ("paper", "paper", "red", "black")):
+        with pytest.raises(ValueError, match="x: laid must name each of the palette's blocks once"):
+            tracer.laying(dataclasses.replace(art, laid=bad))
+    for work in tracer.ARTWORKS.values():
+        assert len(tracer.laying(work)) == len(work.palette)
+
+
+def test_shared_edges_are_counted_between_each_pair_of_blocks():
+    rows = [bytes([0, 0, 2]), bytes([1, 1, 2])]
+    assert tracer.edges(rows, 3) == [[0, 2, 1], [2, 0, 1], [1, 1, 0]]
+    assert tracer.edges([], 2) == [[0, 0], [0, 0]]
+
+
+def test_an_edge_is_redrawn_once_for_every_place_between_its_blocks():
+    shared = [[0, 0, 9], [0, 0, 1], [9, 1, 0]]   # block 0 meets block 2 often, block 1 meets it once
+    assert tracer.redrawn(shared, [0, 1, 2]) == 9*2 + 1 and tracer.redrawn(shared, [0, 2, 1]) == 9 + 1
+
+
+def test_blocks_are_arranged_so_that_few_edges_are_redrawn():
+    shared = [[0, 0, 9], [0, 0, 1], [9, 1, 0]]
+    assert tracer.arrange(shared) == [0, 2, 1]
+    line = [[0, 5, 0, 0], [5, 0, 5, 0], [0, 5, 0, 5], [0, 0, 5, 0]]   # already a chain: nothing to gain
+    assert tracer.arrange(line) == [0, 1, 2, 3]
+    far = [[0, 0, 0, 7], [0, 0, 7, 0], [0, 7, 0, 7], [7, 0, 7, 0]]    # a chain 0-3-2-1
+    best = tracer.arrange(far)
+    assert tracer.redrawn(far, best) == 21 and best.index(0) <= 1
+    assert tracer.arrange(far) == best

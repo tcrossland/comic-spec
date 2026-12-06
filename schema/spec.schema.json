@@ -9117,6 +9117,7 @@
         "anyOf": [
          {
           "enum": [
+           "rough",
            "low",
            "medium",
            "high"
@@ -11492,6 +11493,7 @@
         "anyOf": [
          {
           "enum": [
+           "rough",
            "low",
            "medium",
            "high"

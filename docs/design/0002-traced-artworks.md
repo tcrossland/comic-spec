@@ -14,8 +14,8 @@ neighbourhood, gives a drawing that reads as the print at about 300 KB, less tha
 
 ## Decision
 A public-domain artwork may also be vendored as a **trace**: JSON files in `src/comicspec/art/` of named layers,
-each a fill colour and SVG path data, written by `scripts/trace_art.py` from a scan at three levels of detail
-(`low`, `medium`, `high`), which a spec picks between with `detail`. The rules of ADR 0001 carry
+each a fill colour and SVG path data, written by `scripts/trace_art.py` from a scan at four levels of detail
+(`rough`, `low`, `medium`, `high`), which a spec picks between with `detail`. The rules of ADR 0001 carry
 over: public-domain works only, and an entry in that folder's README naming the work, the source file and its
 hash, the licence as the source states it, and how it was traced. Nothing is traced when a strip renders.
 
@@ -32,13 +32,15 @@ the mouth, the fingers. It is a posterised reading of the painting, in the way o
 
 ## Consequences
 - A trace is vector, so the output invariant holds without its raster exception, and palette styles recolour it.
-- A page grows by the trace's size for each panel that draws it: 155 to 300 KB for the Great Wave by level of
-  detail, 155 to 250 KB for the Mona Lisa. A test caps a trace at 300 KB. The repository carries all three
-  levels of each, about 1.3 MB together.
+- A page grows by the trace's size for each panel that draws it: 73 to 300 KB for the Great Wave by level of
+  detail, 123 to 250 KB for the Mona Lisa. A test caps a trace at 300 KB, and at 450 KB for a sheet of Kuniyoshi's
+  triptych, whose sixteen inks on a black ground don't read as the print in less. The repository carries all four
+  levels of each, about 4.8 MB together for the six artworks.
 - Detail is fixed when an artwork is traced, so a spec chooses among the levels that exist; the script's
   `--budget` writes a trace to a size for anyone who wants another.
 - The path data is generated, not drawn: it is changed by changing the script's settings and tracing again, never
-  by hand. `scripts/trace_art.py <name> --check` shows whether the committed file is what the script writes.
+  by hand. `scripts/trace_art.py <name> --check` shows whether the committed file is what the script writes;
+  [the tracing guide](../tracing.md) covers the script's stages and settings.
 - Re-tracing needs ImageMagick 7 and the original, which the script downloads and checks against its SHA-256.
   Another ImageMagick version may map a few pixels differently, so the README entry records the one used.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings

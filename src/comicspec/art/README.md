@@ -4,7 +4,8 @@ Artworks in the public domain that a strip quotes, by age or by their owner's de
 [ADR 0003](../../../docs/design/0003-dedicated-artworks.md)): a scan, embedded in its SVG as a data URI (see
 [ADR 0001](../../../docs/design/0001-embedded-artwork-scans.md)), or a trace of one, its colour blocks as layers of
 vector paths (see [ADR 0002](../../../docs/design/0002-traced-artworks.md)). Every file here has an entry below
-naming its source and licence; a test fails on a file without one.
+naming its source and licence; a test fails on a file without one. How a trace is made, and how to add one, is in
+[the tracing guide](../../../docs/tracing.md).
 
 ## great-wave.jpg
 
@@ -30,14 +31,15 @@ naming its source and licence; a test fails on a file without one.
   The original isn't kept here.
 - **Licence:** Public Domain, as for `great-wave.jpg`.
 - **Traced:** 2026-12-06 by `scripts/trace_art.py great-wave`, with the settings its `great-wave` entry holds and
-  ImageMagick 7.1.2-36, at three levels of detail:
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `great-wave.rough.trace.json`: 73,111 bytes, SHA-256 `a3adfcde3b73f5a4f86924efed0b9227c1f6ac579e5e3dea0a099ae0283a9d47`
   - `great-wave.low.trace.json`: 155,782 bytes, SHA-256 `c608226372fd3ba3d4721d72536221321151e081f08945bdd0098f6caa199774`
   - `great-wave.medium.trace.json`: 224,284 bytes, SHA-256 `1730f97dd34b728d192fa4c925f44089c386c91267b48960a51d39026709e737`
   - `great-wave.high.trace.json`: 298,989 bytes, SHA-256 `69f5c10c1c656454b25a0b5a5b81ab92a79fc8361d866ccf6448426093ec2ca0`
 
   Eleven layers, bottom up: `paper`, `sky`, `pale`, `haze`, `wood`, `dusk`, `dark`, `mid`, `deep` (the colour
   blocks, each also covering the darker ones), `line` (the key block) and `spray` (the flecks over the dark
-  water). `low` is on the 800 × 538 frame the print is drawn in; `medium` and `high` are on a grid twice as fine.
+  water). `rough` and `low` are on the 800 × 538 frame the print is drawn in; `medium` and `high` are on a grid twice as fine.
   `scripts/trace_art.py great-wave --check` traces them again and compares; another ImageMagick version may map
   a few pixels differently.
 
@@ -58,7 +60,8 @@ naming its source and licence; a test fails on a file without one.
   notes that the contributor who retouched it released that work into the public domain. It adds that re-use
   of such reproductions may be restricted in some jurisdictions.
 - **Traced:** 2026-12-06 by `scripts/trace_art.py mona-lisa`, with the settings its `mona-lisa` entry holds and
-  ImageMagick 7.1.2-36, at three levels of detail:
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `mona-lisa.rough.trace.json`: 122,915 bytes, SHA-256 `d76b8ba74c1c23ed6c8409ce982b7597101105c5ff5e8e7b70229be4ef32218d`
   - `mona-lisa.low.trace.json`: 155,575 bytes, SHA-256 `3003162ee9f9068b0538e31529e9601156590f545a1e99a8f93a734056711d10`
   - `mona-lisa.medium.trace.json`: 184,512 bytes, SHA-256 `d40023ee6d9a7185e9f1cea9d5d54d2e21aa7c5c5cfa1420b2ce5d7769c89c23`
   - `mona-lisa.high.trace.json`: 251,153 bytes, SHA-256 `0bacd861ed61e77bb5a449f1eec81dded097384e9e059d8c2720e38b29a61bcf`
@@ -79,7 +82,8 @@ naming its source and licence; a test fails on a file without one.
 - **Licence:** The Unlicense: the maintainer, who generated the image, dedicates it to the public domain
   (2026-12-06).
 - **Traced:** 2026-12-06 by `scripts/trace_art.py pop-mona --source <the photograph>`, with the settings its
-  `pop-mona` entry holds and ImageMagick 7.1.2-36, at three levels of detail:
+  `pop-mona` entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `pop-mona.rough.trace.json`: 79,758 bytes, SHA-256 `64dd7dd271dd7920118fe0076cd0cfb1a4f2b1bd8351690ae0ffc3410457163c`
   - `pop-mona.low.trace.json`: 138,592 bytes, SHA-256 `3d8d4dee895219504479fe75ea45aef4c822aeb4143ca8ed5c16abc6c149b983`
   - `pop-mona.medium.trace.json`: 190,848 bytes, SHA-256 `e68229be7f13bb577063a163a2a3b3536816d61fe063fa26ea2c15934ace775c`
   - `pop-mona.high.trace.json`: 258,815 bytes, SHA-256 `b81855f52fccbe6223a7a149e9d007ef76ceb897e5a1336d2cca959e7c0a0d3f`

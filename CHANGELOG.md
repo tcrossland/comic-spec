@@ -6,12 +6,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`low`, `medium`, `high`) sets how finely it is traced.
+- `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`rough`, `low`, `medium`, `high`) sets how finely it is traced.
 - Example strip *Git Blame*, a triptych after Kuniyoshi's skeleton spectre, with a `ruin` background and `skeleton` and `scroll` props.
 - `ukiyo-e` strip style: any item printed in the traced great wave's inks, with its blue-black line.
 - `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
+- `detail: rough` on `greatwave` and `painting`: a fourth level, the shapes an artwork is made of.
 - Traced Artworks, an example sheet of the traced artworks in each strip style.
-- `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at three levels of detail or to a size (`--budget`).
+- `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at four levels of detail or to a size (`--budget`); `--stages` writes each stage's picture, `--palette` suggests inks and `--order` an order to lay them in (`docs/tracing.md`).
 
 ### Changed
 

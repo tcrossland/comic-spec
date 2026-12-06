@@ -41,8 +41,8 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`.
-- `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads (a dev tool; needs ImageMagick 7).
-- `src/comicspec/painting.py`: the `painting` prop, a traced artwork (`mona-lisa`, `great-wave`, `pop-mona`) hung in a frame, registered in `scenes.py`.
+- `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads, as a pipeline of named stages (a dev tool; needs ImageMagick 7; `docs/tracing.md` is its guide).
+- `src/comicspec/painting.py`: the `painting` prop, a traced artwork (`mona-lisa`, `great-wave`, `pop-mona`, and Kuniyoshi's triptych a sheet at a time, `takiyasha-left`, `-centre`, `-right`) hung in a frame, registered in `scenes.py`.
 - `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, the scan of it (`source: scan`) or a trace of the scan (`source: trace`), registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
@@ -113,6 +113,7 @@ Use `/new-strip <idea>`. Draft the script first (beats, who speaks, the gag in t
 ## Where to find more
 
 - Spec format, lettering rules, roadmap: `docs/spec-format.md`, `docs/lettering.md`, `docs/roadmap.md`
+- Tracing an artwork, stage by stage: `docs/tracing.md`
 - Design decisions (ADRs): `docs/design/`
 - Plans (with folded status): `docs/plans/`
 - Backlog: `docs/backlog.md`

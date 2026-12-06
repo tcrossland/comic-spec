@@ -15,6 +15,7 @@ nav = [
   { "Cast" = "cast/index.md" },
   { "Spec format" = "spec-format.md" },
   { "Lettering" = "lettering.md" },
+  { "Tracing" = "tracing.md" },
   { "Roadmap" = "roadmap.md" },
 ]
 # shows a strip's mobile layout, where it has one, on a phone
