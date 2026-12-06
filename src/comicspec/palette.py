@@ -99,4 +99,6 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
             if k != new["stroke"]:
                 t = t.replace(f'stroke="{new["stroke"]}"', f'stroke="{k}"', 1)
         return t
-    return TAG.sub(tag, LIMB.sub(pair, svg))   # the palettes map their own colours to themselves, so twice is once
+    # with no `keep`, the palettes map their own colours to themselves, so twice is once; with one, the kept
+    # outlines come out keylined on a second pass, so a `keep` set must not be reapplied
+    return TAG.sub(tag, LIMB.sub(pair, svg))

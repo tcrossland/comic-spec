@@ -526,7 +526,7 @@ over: [{type: tequenos}]
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw` or `noir`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons, captions and SFX keep their colour in every style.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw` or `noir`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop.
 
 `manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
