@@ -13,14 +13,9 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- `docs/plans/0-12-0.md`
+- (none — no active plan)
 
 ## Next
-
-### 0.12.0
-- [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (cephalopod skin, the thinking figure, the pinwheel, the dazed birds, `dissolve`, the traced reveal) — debt — value: H, effort: L — why now: four modules each write their own SMIL and 5 s stop, and six planned items animate.
-- [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
-- [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the animation helper — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
 
 ### Unscheduled
 
@@ -87,6 +82,20 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Page layout
 - [ ] Vignettes: an inset placed anywhere (`at: [fx, fy]`), shaped `rect`, `round` or `cloud`, with an optional trail or pointer to a figure or a scene point, and balloons of its own — feat — value: H, effort: H — why now: a dream bubble, a thought with a picture in it, a magnified detail with a pointer and a framed picture with its own camera all need a scene inside a shape anywhere in a panel; an inset is a corner rectangle with no lettering.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
+- [ ] A `mobile:` block for Prompt Engineering (`specs/prompts.yaml`) — chore — value: M, effort: L — why now: on a phone its four tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for La bici (`specs/bici.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for La cadena (`specs/cadena.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Los cefalópodos (`specs/cefalopodos.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for La especificación (`specs/especificacion.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Maravillas (`specs/maravillas.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Retirada (`specs/retirada.yaml`) — chore — value: L, effort: L — why now: on a phone its three tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Al revés (`specs/al-reves.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Autorretrato con gafas (`specs/autorretrato.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Más de cómic (`specs/comic.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Detrás de cámaras (`specs/detras.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for La frase semilla (`specs/frase-semilla.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for El portafolio (`specs/portfolio.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
+- [ ] A `mobile:` block for Raccord (`specs/raccord.yaml`) — chore — value: L, effort: L — why now: on a phone its two tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
 
 #### Tooling and writing
 - [ ] Fonts in one table: each extra font's Google Fonts fragment beside its family, so `fonts_css` stops naming them — debt — value: M, effort: L — why now: three fonts are named in four modules, and `fonts_css` lists what triggers each.
