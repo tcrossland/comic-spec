@@ -7045,3 +7045,19 @@ def test_an_ais_mood_sits_between_its_cast_entry_and_the_panel():
     assert with_ai_mood("c", {"kind": "ai", "mood": "smug"}, {"mood": "saintly"})["emit"] == "peace"
     posed = _pose({"c": {"kind": "ai", "mood": "menacing"}}, {"who": "c"})
     assert "mood" not in posed and ai_figure(**{k: v for k, v in posed.items() if k != "kind"}) != ai_figure()
+
+
+
+def test_above_keeps_the_part_of_a_polygon_over_a_line():
+    from comicspec.geometry import above
+    square = [(0, 0), (10, 0), (10, 10), (0, 10)]
+    assert above(square, -1) == []                                    # all of it below
+    assert above(square, 20) == square                                # all of it above
+    assert sorted(set(above(square, 4))) == [(0, 0), (0, 4), (10, 0), (10, 4)]
+    assert {y for _, y in above(square, 10)} == {0, 10}               # a line through two corners
+
+
+@pytest.mark.parametrize("bad", [float("nan"), True, None])
+def test_a_cephalopods_shadow_is_true_or_false(bad):
+    with pytest.raises(ValueError, match="shadow must be true or false"):
+        cephalopod(shadow=bad if bad is not True else 1)

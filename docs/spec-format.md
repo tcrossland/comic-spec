@@ -188,7 +188,7 @@ A key given as `null` keeps its default. The motion is an SVG animation, with no
 
 ### Emanations
 
-`emit` draws what a figure gives off round its head: a person's head, a cephalopod's mantle or an AI's mark. It scales with the figure, turns to the side the head faces where a kind drifts, and fades as `degrade` rises, as the marks do. Emanations are still: they draw no animation.
+`emit` draws what a figure gives off round its head: a person's head, a cephalopod's mantle or an AI's mark. It scales with the figure, turns to the side the head faces where a kind drifts, and on a person fades as `degrade` rises, as the marks do. Emanations are still: they draw no animation. The lettering lint doesn't read them, so check by eye that no balloon or tail covers a cloud or a heart.
 
 ```yaml
 - {who: tom, emit: gloom}
@@ -243,7 +243,7 @@ panels:
 | `bow` | `true`, `false` (default) | a bow at the mark's top right |
 | `corner` | 0 to 15 (default 9) | the corner radius of the mark, 30 px across: 0 is square, 15 round |
 | `device` | `phone`, `tablet`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
-| `emit` | as for a person | drawn round the mark, in proportion to it: see [Emanations](#emanations) |
+| `emit` | as for a person | drawn round the mark, in proportion to it: see [Emanations](#emanations). Claudia never shows a blunder, so her strips give her no `gloom`, `anger` or `sleep` |
 | `eyes` | `round` (default), `narrow`, `glint`, `closed` | `narrow`: slits sloping down to the middle; `glint`: the slits with a point of light off the outer corner; `closed`: calm arcs |
 | `mouth` | `null` (default), `grin`, `smirk` | `null` keeps the state's mouth; `grin` is a crescent of sharp teeth, `smirk` one corner up |
 | `mood` | `sinister`, `smug`, `menacing`, `saintly` | the temperaments as the mark shows them: `sinister` glinting eyes and a smirk, `smug` closed eyes and a smirk, `menacing` slits and a grin, `saintly` closed eyes and `emit: peace`. The cast entry's keys, then the mood's, then the panel's, as for a person. None of them is a state, and none marks a mistake |
