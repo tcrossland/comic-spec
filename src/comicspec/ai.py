@@ -5,6 +5,7 @@ people. The mark has no state for a mistake: an AI's blunders look exactly like 
 import math
 lazy from typing import Any
 
+from .keys import refuse_unknown
 from .emanations import emanations, emit_checked
 from .geometry import INK, E, P, Markup, Params, Point, cs, f, markup, sn
 
@@ -37,9 +38,7 @@ AI_KEYS = set(AI_DEF) | {"kind", "id"}
 def ai_checked[T: Params](p: T) -> T:
     """Refuse a key, `device` or `state` the renderer doesn't draw, rather than ignore it or draw something else.
     A person's keys (`yaw`, `ground`, `degrade`, ...) mean nothing to a mark, so they are errors here."""
-    unknown = sorted(set(p) - AI_KEYS)
-    if unknown:
-        raise ValueError(f"an AI cast member has no {', '.join(unknown)}: use {', '.join(sorted(AI_KEYS))}")
+    refuse_unknown("an AI cast member", p, AI_KEYS, "ai-cast-members")
     if p["device"] not in DEVICES:
         raise ValueError(f"device must be one of {', '.join(DEVICES)}, not {p['device']!r}")
     if p["state"] not in STATES:

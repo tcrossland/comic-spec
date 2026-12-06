@@ -5,6 +5,7 @@
 lazy from collections.abc import Callable
 lazy from typing import Any
 
+from .keys import refuse_unknown
 from .ai import DEVICES, STATES
 from .cephalopod import bounds, face_at
 from .figure import DEF, grounded, head_outline
@@ -27,9 +28,7 @@ def card_of(look: Params) -> dict[str, Any]:
     card = look.get("card") or {}
     if not isinstance(card, dict):
         raise ValueError(f"card must be a mapping, not {card!r}")
-    unknown = sorted(set(card) - set(CARD_KEYS))
-    if unknown:
-        raise ValueError(f"unknown card key {', '.join(unknown)}: use {', '.join(CARD_KEYS)}")
+    refuse_unknown("card", card, CARD_KEYS)
     return card
 
 

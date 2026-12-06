@@ -16,6 +16,7 @@ import random
 lazy from collections.abc import Sequence
 lazy from typing import Any
 
+from .keys import refuse_unknown
 from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
@@ -46,9 +47,7 @@ def arm_count(species: str) -> int:
 def ceph_checked(p: Params) -> dict[str, Any]:
     """Refuse a key, species or arm pose the renderer doesn't draw, rather than ignore it. A person's keys (`hyaw`,
     `armA`, `degrade`, ...) mean nothing to a cephalopod, so they are errors here."""
-    unknown = sorted(set(p) - CEPH_KEYS)
-    if unknown:
-        raise ValueError(f"a cephalopod has no {', '.join(unknown)}: use {', '.join(sorted(CEPH_KEYS))}")
+    refuse_unknown("a cephalopod", p, CEPH_KEYS, "cephalopod-cast-members")
     if p["species"] not in SPECIES:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
     expression_checked(p)

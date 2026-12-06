@@ -1365,7 +1365,7 @@ def test_the_card_takes_its_name_and_pose_from_the_cast_file():
 
 
 def test_an_unknown_card_key_is_refused():
-    with pytest.raises(ValueError, match="unknown card key colour"):
+    with pytest.raises(ValueError, match="card has no colour: use name, blurb"):
         sheet_spec("ana", {**LOOK, "card": {"colour": "red"}})
 
 
@@ -2320,7 +2320,7 @@ def test_an_unknown_vault_state_is_refused(bad):
 
 
 def test_an_unknown_datacentre_key_is_refused():
-    with pytest.raises(TypeError, match="racks"):
+    with pytest.raises(ValueError, match="^datacentre has no racks: use view, vault, miasma"):
         _dc(racks=4)
 
 
@@ -2415,7 +2415,7 @@ def test_molten_draws_and_parses(kw):
 
 @pytest.mark.parametrize("draw, key", [(lambda: _foundry(lava=True), "lava"), (lambda: _prop("molten", depth=3), "depth")])
 def test_a_foundry_or_molten_key_they_dont_take_is_refused(draw, key):
-    with pytest.raises(TypeError, match=key):
+    with pytest.raises(ValueError, match=f"has no {key}: use "):
         draw()
 
 
@@ -2696,7 +2696,7 @@ def test_a_screen_with_a_bad_show_or_trend_is_refused(kw, msg):
 
 
 def test_an_unknown_prop_key_is_refused():
-    with pytest.raises(TypeError, match="ai"):
+    with pytest.raises(ValueError, match="^screen has no ai: use x, y, s"):
         _prop("screen", ai="claudia")
 
 
@@ -5661,7 +5661,7 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
      "panel 1, layer set, t: a patch is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": None}, "panel 1, layer set: a layer is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"items": "table"}}, "panel 1, layer set: items must be a list"),
-    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"colour": "red"}}, "panel 1, layer set: a layer takes z, items"),
+    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"colour": "red"}}, "panel 1, layer set: a layer has no colour"),
     (None, {"mine": {"items": [TABLE]}}, "panel 1, layer mine: a layer needs a z"),
     (None, {"mine": {"z": 5, "items": {"t": {}}}}, "panel 1, layer mine: items must be a list"),
     (None, {"under": {"z": 5, "items": []}}, "panel 1, layers: under is a panel's own layer"),
@@ -5721,7 +5721,7 @@ def test_a_bad_page_layer_names_its_panel_whichever_check_finds_it_first():
 def test_only_a_named_layers_items_drop_their_id_before_drawing():
     assert to_svg(_layered({"set": {"z": 5, "items": [{**TABLE, "id": "t"}]}}, {})) == \
         to_svg(_layered(None, {"under": [TABLE]}))
-    with pytest.raises(TypeError, match="id"):   # a panel's own prop takes no id, as before layers
+    with pytest.raises(ValueError, match="^panel 1, table has no id"):   # a panel's own prop takes no id
         to_svg(_layered(None, {"under": [{**TABLE, "id": "t"}]}))
 
 
@@ -7061,3 +7061,82 @@ def test_above_keeps_the_part_of_a_polygon_over_a_line():
 def test_a_cephalopods_shadow_is_true_or_false(bad):
     with pytest.raises(ValueError, match="shadow must be true or false"):
         cephalopod(shadow=bad if bad is not True else 1)
+
+
+# ---------------- unknown keys ----------------
+from comicspec.keys import refuse_unknown
+from comicspec.spec import lint as lint_spec
+
+KEYED_SPEC = """page: {width: 600, tiers: [{h: 300, panels: [{w: 1}]}]}
+cast:
+  ana: {x: 250, y: 330, yaw: 30}
+  olga: {kind: cephalopod, species: octopus, x: 420, y: 330}
+  claudia: {kind: ai, x: 330, y: 200}
+panels:
+  - camera: [310, 250, 1]
+    background: {type: plain, color: "#EEE"}
+    figures: [{who: ana}, {who: olga}, {who: claudia}]
+    over: [{type: chair, x: 300}]
+    balloons: [{text: "Hola.", at: [0.3, 0.1], width: 100, speaker: ana}]
+    captions: [{text: "Arriba.", at: top-right}]
+"""
+
+
+def _keyed(change):
+    spec = yaml.safe_load(KEYED_SPEC)
+    change(spec)
+    return spec
+
+
+def test_refuse_unknown_suggests_the_nearest_key_else_lists_or_points_to_the_docs():
+    refuse_unknown("x", {"a": 1}, ("a", "b"))   # nothing unknown
+    with pytest.raises(ValueError, match=r"^x has no eyse; did you mean eyes\?$"):
+        refuse_unknown("x", {"eyse": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no eyse, mouht; did you mean eyes for eyse, mouth for mouht\?$"):
+        refuse_unknown("x", {"eyse": 1, "mouht": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no wings: use eyes, mouth$"):
+        refuse_unknown("x", {"wings": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no wings: see docs/spec-format\.md#cast$"):
+        refuse_unknown("x", {"wings": 1}, [f"k{i}" for i in range(20)], "cast")
+    with pytest.raises(ValueError, match=r"^x has no 3: use a, b$"):   # a key YAML read as a number
+        refuse_unknown("x", {3: 1}, {"b", "a"})
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s.update(titel="T"), r"^the spec has no titel; did you mean title\?"),
+    (lambda s: s.update(zzz=1), r"^the spec has no zzz: use title, subtitle, lang, alt"),
+    (lambda s: s["page"].update(widht=600), r"^page has no widht; did you mean width\?"),
+    (lambda s: s["page"]["tiers"][0].update(dyy=4), r"^page: tier 1 has no dyy; did you mean dy\?"),
+    (lambda s: s["page"]["tiers"][0]["panels"][0].update(slnat=4), r"^page: tier 1, panel 1 has no slnat; did you mean slant\?"),
+    (lambda s: s["panels"][0].update(figurs=[]), r"^panel 1 has no figurs; did you mean figures\?"),
+    (lambda s: s["panels"][0]["balloons"][0].update(speeker="ana"),
+     r'^panel 1, balloon 1 "Hola\." has no speeker; did you mean speaker\?'),
+    (lambda s: s["panels"][0]["balloons"][0].update(small=True), r'^panel 1, balloon 1 "Hola\." has no small: use text, at'),
+    (lambda s: s["panels"][0]["captions"][0].update(itallic=False),
+     r'^panel 1, caption 1 "Arriba\." has no itallic; did you mean italic\?'),
+    (lambda s: s["panels"][0]["figures"][0].update(eyse="happy"), r"^panel 1, ana: a person has no eyse; did you mean eyes\?"),
+    (lambda s: s["cast"]["ana"].update(eyse="happy"), r"^panel 1, ana: a person has no eyse; did you mean eyes\?"),
+    (lambda s: s["panels"][0]["figures"][0].update(wings=2), r"^panel 1, ana: a person has no wings: see docs/spec-format\.md#cast$"),
+    (lambda s: s["panels"][0]["figures"][1].update(armz={}), r"^panel 1, olga: a cephalopod has no armz; did you mean arms\?"),
+    (lambda s: s["panels"][0]["figures"][2].update(mrak="#000"),
+     r"^panel 1, claudia: an AI cast member has no mrak; did you mean mark\?"),
+    (lambda s: s["panels"][0]["over"][0].update(colr="red"), r"^panel 1, chair has no colr; did you mean color\?"),
+    (lambda s: s["panels"][0]["background"].update(colr="red"), r"^panel 1, plain has no colr; did you mean color\?"),
+])
+def test_an_unknown_key_is_refused_naming_where_it_is(change, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_keyed(change))
+
+
+def test_the_lint_refuses_an_unknown_key_as_render_does():
+    with pytest.raises(ValueError, match=r"^panel 1 has no figurs"):
+        lint_spec(_keyed(lambda s: s["panels"][0].update(figurs=[])))
+
+
+def test_a_spec_may_name_its_schema():
+    assert to_svg(_keyed(lambda s: s.update({"$schema": "schema/spec.schema.json"}))) == to_svg(_keyed(lambda s: None))
+
+
+def test_a_key_refused_later_keeps_its_own_message():
+    with pytest.raises(ValueError, match="a figure takes `style`"):
+        to_svg(_keyed(lambda s: s["panels"][0]["figures"][0].update(saturate=0)))

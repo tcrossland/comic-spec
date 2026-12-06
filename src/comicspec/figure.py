@@ -17,6 +17,7 @@ import random
 import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
+from .keys import refuse_unknown
 from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
@@ -32,6 +33,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None)
+PERSON_KEYS = frozenset(DEF) | {"kind", "id", "screen"}   # what a person takes; any other key is refused
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
 SHAPE_KEYS = ("bust", "waist", "hips", "shoulders", "seat")
@@ -553,9 +555,7 @@ type Vec = tuple[float, float, float]
 def leg_checked(key: str, v: object) -> object:
     """A leg as given, refused unless it is a list of two numbers (screen angles) or a mapping of `LEG_KEYS`."""
     if isinstance(v, Mapping):
-        unknown = sorted(set(map(str, v)) - set(LEG_KEYS))
-        if unknown:
-            raise ValueError(f"{key} has no {', '.join(unknown)}: use {', '.join(LEG_KEYS)}")
+        refuse_unknown(key, v, LEG_KEYS)
         for k, (lo, hi) in LEG_KEYS.items():
             x = v.get(k)
             if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or not lo <= x <= hi):   # refuses nan and inf too
