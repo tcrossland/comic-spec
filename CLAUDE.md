@@ -16,6 +16,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - Build (every spec renders): `.venv/bin/comicspec render specs/*.yaml -o out/`
 - Render: `.venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html` (or `.svg` or `.png`; several specs → `-o out/`, with `--format` for the type)
 - Character sheet: `.venv/bin/comicspec sheet cast/lucia.yaml -o out/` (private cast → `-o private/out/sheets/`)
+- JSON Schemas (after a key is added or changed; a test fails on stale ones): `.venv/bin/comicspec schema -o schema`
 - Test: `.venv/bin/pytest -q`
 - Type check: `.venv/bin/mypy` (its settings are in `pyproject.toml`; CI runs it)
 - Lint: `.venv/bin/ruff check` (pyflakes rules and syntax errors, set in `pyproject.toml`; CI runs it). No `ruff format`: the code keeps its hand layout.
@@ -42,6 +43,8 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`), applied to every hex fill and stroke an item draws.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
+- `src/comicspec/keys.py`: unknown keys refused with the nearest known one (`refuse_unknown`), colour keys' two spellings (`colour_spelled`), and `null` on a true-or-false key (`null_kept`).
+- `src/comicspec/schema.py`: the JSON Schemas for specs and cast files (`comicspec schema`), built from the key lists in `spec.py` and the drawers' defaults; committed in `schema/`.
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle.

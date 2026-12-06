@@ -4,6 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `comicspec schema` writes JSON Schemas for specs and cast files, so an editor can check a spec's keys as it is typed.
+- Colour keys take either spelling: `colour` or `color`, `colours` or `colors`.
+
+### Changed
+
+- A key nothing reads is an error, where it used to be ignored; it names where the key is and the nearest known one.
+- `null` on a true-or-false key sets the renderer's default, so `blush: null` draws a blush; it used to read as false.
+
 ## [0.10.0] - 2026-12-06
 
 ### Added

@@ -588,7 +588,7 @@ def test_a_cephalopod_wears_aviators_too():
     assert cephalopod(glasses="aviator").count(f'fill="{AVIATOR_LENS}"') == 2
 
 
-@pytest.mark.parametrize("bad", ["sun", None, 1, 0, float("nan"), float("inf"), "true"])
+@pytest.mark.parametrize("bad", ["sun", 1, 0, float("nan"), float("inf"), "true"])
 def test_glasses_refuse_a_style_they_dont_draw(bad):
     from comicspec.cephalopod import cephalopod
     with pytest.raises(ValueError, match="glasses: true, false or aviator"):
@@ -1365,7 +1365,7 @@ def test_the_card_takes_its_name_and_pose_from_the_cast_file():
 
 
 def test_an_unknown_card_key_is_refused():
-    with pytest.raises(ValueError, match="unknown card key colour"):
+    with pytest.raises(ValueError, match="card has no colour: use name, blurb"):
         sheet_spec("ana", {**LOOK, "card": {"colour": "red"}})
 
 
@@ -2320,7 +2320,7 @@ def test_an_unknown_vault_state_is_refused(bad):
 
 
 def test_an_unknown_datacentre_key_is_refused():
-    with pytest.raises(TypeError, match="racks"):
+    with pytest.raises(ValueError, match="^datacentre has no racks: use view, vault, miasma"):
         _dc(racks=4)
 
 
@@ -2415,7 +2415,7 @@ def test_molten_draws_and_parses(kw):
 
 @pytest.mark.parametrize("draw, key", [(lambda: _foundry(lava=True), "lava"), (lambda: _prop("molten", depth=3), "depth")])
 def test_a_foundry_or_molten_key_they_dont_take_is_refused(draw, key):
-    with pytest.raises(TypeError, match=key):
+    with pytest.raises(ValueError, match=f"has no {key}: use "):
         draw()
 
 
@@ -2696,7 +2696,7 @@ def test_a_screen_with_a_bad_show_or_trend_is_refused(kw, msg):
 
 
 def test_an_unknown_prop_key_is_refused():
-    with pytest.raises(TypeError, match="ai"):
+    with pytest.raises(ValueError, match="^screen has no ai: use x, y, s"):
         _prop("screen", ai="claudia")
 
 
@@ -5661,7 +5661,7 @@ def test_page_layers_stay_out_of_insets_and_screen_close_ups():
      "panel 1, layer set, t: a patch is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": None}, "panel 1, layer set: a layer is a mapping"),
     ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"items": "table"}}, "panel 1, layer set: items must be a list"),
-    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"colour": "red"}}, "panel 1, layer set: a layer takes z, items"),
+    ({"set": {"z": 5, "items": [TABLE]}}, {"set": {"colour": "red"}}, "panel 1, layer set: a layer has no colour"),
     (None, {"mine": {"items": [TABLE]}}, "panel 1, layer mine: a layer needs a z"),
     (None, {"mine": {"z": 5, "items": {"t": {}}}}, "panel 1, layer mine: items must be a list"),
     (None, {"under": {"z": 5, "items": []}}, "panel 1, layers: under is a panel's own layer"),
@@ -5721,7 +5721,7 @@ def test_a_bad_page_layer_names_its_panel_whichever_check_finds_it_first():
 def test_only_a_named_layers_items_drop_their_id_before_drawing():
     assert to_svg(_layered({"set": {"z": 5, "items": [{**TABLE, "id": "t"}]}}, {})) == \
         to_svg(_layered(None, {"under": [TABLE]}))
-    with pytest.raises(TypeError, match="id"):   # a panel's own prop takes no id, as before layers
+    with pytest.raises(ValueError, match="^panel 1, table has no id"):   # a panel's own prop takes no id
         to_svg(_layered(None, {"under": [{**TABLE, "id": "t"}]}))
 
 
@@ -6718,7 +6718,7 @@ def test_a_cardboard_back_draws_no_vest():
     assert HIVIS not in figure(hivis=True, cutout="back")
 
 
-@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
 def test_hivis_must_be_true_or_false(bad):
     with pytest.raises(ValueError, match=r"^hivis must be true or false, not "):
         figure(hivis=bad)
@@ -7002,7 +7002,7 @@ def test_shadow_lays_ink_over_the_upper_face_under_the_eyes():
     assert dark in cephalopod(shadow=True) and dark not in cephalopod()
 
 
-@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
 def test_shadow_is_true_or_false(bad):
     with pytest.raises(ValueError, match="shadow must be true or false"):
         figure(shadow=bad)
@@ -7057,7 +7057,351 @@ def test_above_keeps_the_part_of_a_polygon_over_a_line():
     assert {y for _, y in above(square, 10)} == {0, 10}               # a line through two corners
 
 
-@pytest.mark.parametrize("bad", [float("nan"), True, None])
+@pytest.mark.parametrize("bad", [float("nan"), True])
 def test_a_cephalopods_shadow_is_true_or_false(bad):
     with pytest.raises(ValueError, match="shadow must be true or false"):
         cephalopod(shadow=bad if bad is not True else 1)
+
+
+# ---------------- unknown keys ----------------
+from comicspec.keys import refuse_unknown
+from comicspec.spec import lint as lint_spec
+
+KEYED_SPEC = """page: {width: 600, tiers: [{h: 300, panels: [{w: 1}]}]}
+cast:
+  ana: {x: 250, y: 330, yaw: 30}
+  olga: {kind: cephalopod, species: octopus, x: 420, y: 330}
+  claudia: {kind: ai, x: 330, y: 200}
+panels:
+  - camera: [310, 250, 1]
+    background: {type: plain, color: "#EEE"}
+    figures: [{who: ana}, {who: olga}, {who: claudia}]
+    over: [{type: chair, x: 300}]
+    balloons: [{text: "Hola.", at: [0.3, 0.1], width: 100, speaker: ana}]
+    captions: [{text: "Arriba.", at: top-right}]
+"""
+
+
+def _keyed(change):
+    spec = yaml.safe_load(KEYED_SPEC)
+    change(spec)
+    return spec
+
+
+def test_refuse_unknown_suggests_the_nearest_key_else_lists_or_points_to_the_docs():
+    refuse_unknown("x", {"a": 1}, ("a", "b"))   # nothing unknown
+    with pytest.raises(ValueError, match=r"^x has no eyse; did you mean eyes\?$"):
+        refuse_unknown("x", {"eyse": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no eyse, mouht; did you mean eyes for eyse, mouth for mouht\?$"):
+        refuse_unknown("x", {"eyse": 1, "mouht": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no wings: use eyes, mouth$"):
+        refuse_unknown("x", {"wings": 1}, ("eyes", "mouth"))
+    with pytest.raises(ValueError, match=r"^x has no wings: see docs/spec-format\.md#cast$"):
+        refuse_unknown("x", {"wings": 1}, [f"k{i}" for i in range(20)], "cast")
+    with pytest.raises(ValueError, match=r"^x has no 3: use a, b$"):   # a key YAML read as a number
+        refuse_unknown("x", {3: 1}, {"b", "a"})
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s.update(titel="T"), r"^the spec has no titel; did you mean title\?"),
+    (lambda s: s.update(zzz=1), r"^the spec has no zzz: use title, subtitle, lang, alt"),
+    (lambda s: s["page"].update(widht=600), r"^page has no widht; did you mean width\?"),
+    (lambda s: s["page"]["tiers"][0].update(dyy=4), r"^page: tier 1 has no dyy; did you mean dy\?"),
+    (lambda s: s["page"]["tiers"][0]["panels"][0].update(slnat=4), r"^page: tier 1, panel 1 has no slnat; did you mean slant\?"),
+    (lambda s: s["panels"][0].update(figurs=[]), r"^panel 1 has no figurs; did you mean figures\?"),
+    (lambda s: s["panels"][0]["balloons"][0].update(speeker="ana"),
+     r'^panel 1, balloon 1 "Hola\." has no speeker; did you mean speaker\?'),
+    (lambda s: s["panels"][0]["balloons"][0].update(small=True), r'^panel 1, balloon 1 "Hola\." has no small: use text, at'),
+    (lambda s: s["panels"][0]["captions"][0].update(itallic=False),
+     r'^panel 1, caption 1 "Arriba\." has no itallic; did you mean italic\?'),
+    (lambda s: s["panels"][0]["figures"][0].update(eyse="happy"), r"^panel 1, ana: a person has no eyse; did you mean eyes\?"),
+    (lambda s: s["cast"]["ana"].update(eyse="happy"), r"^panel 1, ana: a person has no eyse; did you mean eyes\?"),
+    (lambda s: s["panels"][0]["figures"][0].update(wings=2), r"^panel 1, ana: a person has no wings: see docs/spec-format\.md#cast$"),
+    (lambda s: s["panels"][0]["figures"][1].update(armz={}), r"^panel 1, olga: a cephalopod has no armz; did you mean arms\?"),
+    (lambda s: s["panels"][0]["figures"][2].update(mrak="#000"),
+     r"^panel 1, claudia: an AI cast member has no mrak; did you mean mark\?"),
+    (lambda s: s["panels"][0]["over"][0].update(colr="red"), r"^panel 1, chair has no colr; did you mean color\?"),
+    (lambda s: s["panels"][0]["background"].update(colr="red"), r"^panel 1, plain has no colr; did you mean color\?"),
+])
+def test_an_unknown_key_is_refused_naming_where_it_is(change, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_keyed(change))
+
+
+def test_the_lint_refuses_an_unknown_key_as_render_does():
+    with pytest.raises(ValueError, match=r"^panel 1 has no figurs"):
+        lint_spec(_keyed(lambda s: s["panels"][0].update(figurs=[])))
+
+
+def test_a_spec_may_name_its_schema():
+    assert to_svg(_keyed(lambda s: s.update({"$schema": "schema/spec.schema.json"}))) == to_svg(_keyed(lambda s: None))
+
+
+def test_a_key_refused_later_keeps_its_own_message():
+    with pytest.raises(ValueError, match="a figure takes `style`"):
+        to_svg(_keyed(lambda s: s["panels"][0]["figures"][0].update(saturate=0)))
+
+
+# ---------------- colour and color ----------------
+from comicspec.emanations import emit_checked
+from comicspec.keys import colour_spelled
+from comicspec.thinking import thinking_checked
+
+
+def test_colour_spelled_renames_to_the_drawers_spelling_and_refuses_both():
+    assert colour_spelled("x", {"colour": "red"}, ("color",)) == {"color": "red"}
+    assert colour_spelled("x", {"color": "red"}, ("colour",)) == {"colour": "red"}
+    assert colour_spelled("x", {"colors": ["red"]}, ("colours",)) == {"colours": ["red"]}
+    assert colour_spelled("x", {"colour": "red"}, ("size",)) == {"colour": "red"}   # left for the key check
+    with pytest.raises(ValueError, match=r"^x: colour and color are one key; give one of them$"):
+        colour_spelled("x", {"colour": "red", "color": "blue"}, ("color",))
+
+
+def _chair_spec(**chair):
+    return _keyed(lambda s: s["panels"][0].update(over=[{"type": "chair", "x": 300, **chair}]))
+
+
+@pytest.mark.parametrize("value", ["#C0453A", float("nan"), float("inf"), True, None])
+def test_a_prop_takes_colour_as_it_takes_color(value):
+    def drawn(**kw):
+        try:
+            return to_svg(_chair_spec(**kw))
+        except (ValueError, TypeError) as e:
+            return type(e), str(e)
+    assert drawn(colour=value) == drawn(color=value)
+
+
+@pytest.mark.parametrize("make", [
+    lambda k: _keyed(lambda s: s["panels"][0].update(background={"type": "plain", k: "#223344"})),
+    lambda k: _keyed(lambda s: s["panels"][0].update(background={"type": "street", f"{k}s": ["#AA3322", "#3355AA"]})),
+    lambda k: _keyed(lambda s: s["cast"]["olga"].update(pattern="rorschach", **{f"pattern_{k}s": ["#AA3322"]})),
+    lambda k: _keyed(lambda s: s["panels"][0]["figures"][1].update(pattern="rorschach", **{f"pattern_{k}s": ["#AA3322"]})),
+])
+def test_either_spelling_draws_the_same(make):
+    assert to_svg(make("colour")) == to_svg(make("color"))
+
+
+def test_a_panel_figures_colour_key_wins_over_its_cast_entrys_whatever_the_spelling():
+    both = _keyed(lambda s: (s["cast"]["olga"].update(pattern="rorschach", pattern_colours=["#AA3322"]),
+                             s["panels"][0]["figures"][1].update(pattern_colors=["#3355AA"])))
+    one = _keyed(lambda s: s["cast"]["olga"].update(pattern="rorschach", pattern_colours=["#3355AA"]))
+    assert to_svg(both) == to_svg(one)
+
+
+def test_thinking_and_emit_take_color_too():
+    assert thinking_checked({"color": "#112233"}) == thinking_checked({"colour": "#112233"})
+    assert emit_checked({"kind": "love", "color": "#112233"}) == emit_checked({"kind": "love", "colour": "#112233"})
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s["panels"][0]["over"][0].update(color="red", colour="red"), r"^panel 1, chair: colour and color are one key"),
+    (lambda s: s["panels"][0]["figures"][1].update(pattern_colours=[], pattern_colors=[]),
+     r"^panel 1, olga: pattern_colours and pattern_colors are one key"),
+    (lambda s: s["panels"][0]["figures"][0].update(thinking={"colour": "red", "color": "red"}),
+     r"thinking: colour and color are one key"),
+    (lambda s: s["panels"][0]["figures"][0].update(emit={"kind": "love", "colour": "red", "color": "red"}),
+     r"emit: colour and color are one key"),
+])
+def test_both_spellings_together_are_refused(change, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_keyed(change))
+
+
+# ---------------- null keeps a true-or-false key's default ----------------
+from comicspec.keys import null_kept
+from comicspec.ai import ai_figure as _ai_figure
+
+
+def test_null_kept_reads_null_on_a_true_or_false_key_as_its_default():
+    assert null_kept({"blush": None, "hold": None, "x": 3}, {"blush": True, "hold": None, "x": 0}) == \
+        {"blush": True, "hold": None, "x": 3}   # only a bool default is put back
+
+
+@pytest.mark.parametrize("draw, key", [(figure, "glasses"), (figure, "hivis"), (figure, "shadow"), (figure, "blush"),
+                                       (cephalopod, "shadow"), (cephalopod, "blush"), (_ai_figure, "lashes")])
+def test_null_on_a_true_or_false_key_draws_its_default(draw, key):
+    assert draw(**{key: None}) == draw()
+
+
+def test_a_panels_null_brings_back_the_default_its_cast_entry_turned_off():
+    off = _keyed(lambda s: s["cast"]["ana"].update(blush=False))
+    back = _keyed(lambda s: (s["cast"]["ana"].update(blush=False), s["panels"][0]["figures"][0].update(blush=None)))
+    assert to_svg(back) == to_svg(_keyed(lambda s: None)) != to_svg(off)
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["panels"][0]["over"].append({"type": "sign", "x": 200, "lines": ["SALIDA"], "post": None}),
+    lambda s: s["panels"][0]["captions"][0].update(italic=None, fit=None),
+    lambda s: s["page"]["tiers"][0]["panels"][0].update(border=None),
+])
+def test_null_on_a_props_captions_or_borders_true_or_false_key_keeps_its_default(change):
+    def unset(s):   # the same spec with the null keys left out
+        change(s)
+        for d in (s["panels"][0]["over"][-1], s["panels"][0]["captions"][0], s["page"]["tiers"][0]["panels"][0]):
+            for k in [k for k, v in d.items() if v is None]:
+                del d[k]
+    assert to_svg(_keyed(change)) == to_svg(_keyed(unset))
+
+
+# ---------------- JSON Schema ----------------
+from jsonschema import Draft202012Validator
+from comicspec import schema as js
+from comicspec.spec import _read
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC_SCHEMA, CAST_SCHEMA = js.build()
+
+
+def test_the_schemas_are_valid_json_schema():
+    Draft202012Validator.check_schema(SPEC_SCHEMA)
+    Draft202012Validator.check_schema(CAST_SCHEMA)
+
+
+def test_the_committed_schemas_are_the_built_ones():
+    for name, built in (("spec", SPEC_SCHEMA), ("cast", CAST_SCHEMA)):
+        committed = json.loads((ROOT / "schema" / f"{name}.schema.json").read_text())
+        assert committed == built, f"schema/{name}.schema.json is stale: run comicspec schema -o schema"
+
+
+def test_a_key_without_a_type_or_a_type_without_a_key_stops_the_build():
+    with pytest.raises(ValueError, match=r"^schema: panel: untyped \['zoom'\], typed but not a key \[\]"):
+        js.keyed("panel", ("camera", "zoom"), {"camera": js.CAMERA})
+    with pytest.raises(ValueError, match=r"typed but not a key \['zoom'\]"):
+        js.keyed("panel", ("camera",), {"camera": js.CAMERA, "zoom": js.NUM})
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "specs").glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_spec_meets_the_schema(path):
+    assert [e.message for e in Draft202012Validator(SPEC_SCHEMA).iter_errors(_read(path))] == []
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "cast").glob("*.yaml")), ids=lambda p: p.stem)
+def test_every_cast_file_meets_the_schema(path):
+    assert [e.message for e in Draft202012Validator(CAST_SCHEMA).iter_errors(_read(path))] == []
+
+
+def _schema_errors(change, schema=SPEC_SCHEMA):
+    spec = yaml.safe_load(KEYED_SPEC)
+    change(spec)
+    return [(list(e.absolute_path), e.message) for e in Draft202012Validator(schema).iter_errors(spec)]
+
+
+@pytest.mark.parametrize("change, path, msg", [
+    (lambda s: s["panels"][0]["figures"][0].update(eyse="happy"), ["panels", 0, "figures", 0], "'eyse' was unexpected"),
+    (lambda s: s["panels"][0]["figures"][0].update(armA=[30]), ["panels", 0, "figures", 0, "armA"], "is too short"),
+    (lambda s: s["panels"][0]["figures"][0].update(eyes="hapy"), ["panels", 0, "figures", 0, "eyes"], "'hapy'"),
+    (lambda s: s["cast"]["ana"].update(species="squid"), ["cast", "ana"], "'species' was unexpected"),
+    (lambda s: s["cast"]["olga"].update(armA=[1, 2]), ["cast", "olga"], "'armA' was unexpected"),
+    (lambda s: s["panels"][0].update(figurs=[]), ["panels", 0], "'figurs' was unexpected"),
+    (lambda s: s["panels"][0]["over"][0].update(colr="red"), ["panels", 0, "over", 0], "'colr' was unexpected"),
+    (lambda s: s["panels"][0]["over"][0].update(color="red", colour="red"), ["panels", 0, "over", 0], "should not be valid"),
+    (lambda s: s["panels"][0]["balloons"][0].update(speeker="ana"), ["panels", 0, "balloons", 0], "'speeker' was unexpected"),
+    (lambda s: s["page"].update(widht=1), ["page"], "'widht' was unexpected"),
+])
+def test_the_schema_flags_what_the_render_refuses(change, path, msg):
+    assert any(p == path and msg in m for p, m in _schema_errors(change)), _schema_errors(change)
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["panels"][0]["over"][0].update(colour="red"),         # either spelling
+    lambda s: s["panels"][0]["figures"][0].update(blush=None),        # null keeps the default
+    lambda s: s.update({"$schema": "schema/spec.schema.json"}),
+    lambda s: s["cast"]["ana"].update({"from": "lucia"}),
+    lambda s: s["cast"].update(maybe={"from": "octavia", "species": "squid"}),   # its kind is in the file
+])
+def test_the_schema_takes_what_the_render_takes(change):
+    assert _schema_errors(change) == []
+
+
+def test_comicspec_schema_writes_both_files(tmp_path):
+    assert cli_main(["schema", "-o", str(tmp_path)]) == 0
+    assert json.loads((tmp_path / "spec.schema.json").read_text()) == SPEC_SCHEMA
+    assert json.loads((tmp_path / "cast.schema.json").read_text()) == CAST_SCHEMA
+
+
+
+def _null_places():
+    """Each key of each part of a spec and each kind of cast member, with where it sits in a small spec (and the
+    spec it sits in, if not KEYED_SPEC), and whether the schema must agree with the render both ways or need only
+    take what it draws (a panel figure is typed for every kind at once)."""
+    from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
+                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS)
+    from comicspec.figure import PERSON_KEYS
+    from comicspec.cephalopod import CEPH_KEYS
+    from comicspec.ai import AI_KEYS
+    extra = set(FIGURE_KEYS) - {"saturate"}
+    inset = lambda s: s["panels"][0].setdefault("inset", {"at": "top-right", "camera": [300, 250, .5]})
+    layer = lambda s: s["page"].setdefault("layers", {"l": {"z": 15, "items": [{"type": "chair", "x": 200}]}})
+    screen = SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)
+    places = [
+        ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
+        ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
+        ("tier panel", lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS, None, True),
+        ("panel", lambda s: s["panels"][0], PANEL_KEYS, None, True),
+        ("balloon", lambda s: s["panels"][0]["balloons"][0], set(BALLOON_KEYS) - {"text"}, None, True),
+        ("caption", lambda s: s["panels"][0]["captions"][0], set(CAPTION_KEYS) - {"text"}, None, True),
+        ("inset", lambda s: inset(s), INSET_KEYS, None, True),
+        ("layer", lambda s: layer(s)["l"], LAYER_KEYS, None, True),
+        ("screen", lambda s: s["panels"][0]["screen"], set(SCREEN_KEYS) - {"device", "who"}, screen, True),
+        ("person", lambda s: s["cast"]["ana"], PERSON_KEYS | extra, None, True),
+        ("cephalopod", lambda s: s["cast"]["olga"], (CEPH_KEYS | extra) - {"screen", "pose", "legs", "kind"}, None, True),
+        ("ai", lambda s: s["cast"]["claudia"], (AI_KEYS | extra) - {"moods", "pose", "legs", "kind"}, None, True),
+        ("panel person", lambda s: s["panels"][0]["figures"][0], PERSON_KEYS | extra, None, False),
+        ("panel cephalopod", lambda s: s["panels"][0]["figures"][1], CEPH_KEYS | extra, None, False),
+        ("panel ai", lambda s: s["panels"][0]["figures"][2], AI_KEYS | extra, None, False),
+    ]
+    return [pytest.param(where, k, base, both, id=f"{name}.{k}") for name, where, keys, base, both in places
+            for k in sorted(keys)]
+
+
+def _rendered(where, key, base, value):
+    """The spec rendered with `key` set to `value` where `where` points, or left out for `...`; None if refused."""
+    spec = yaml.safe_load(base or KEYED_SPEC)
+    d = where(spec)
+    if value is ...:
+        d.pop(key, None)
+    else:
+        d[key] = value
+    try:
+        return spec, to_svg(spec)
+    except Exception:          # refused, or a crash: either way null isn't drawn
+        return spec, None
+
+
+def _null_draws(where, key, base):
+    """The spec with `key` set to null, and whether the render draws that null rightly: it renders, and no value
+    in the drawing reads `None`."""
+    _, unset = _rendered(where, key, base, ...)
+    spec, nulled = _rendered(where, key, base, None)
+    leaks = lambda svg: len(re.findall(r"\bNone\b", svg or ""))
+    return spec, nulled is not None and leaks(nulled) == leaks(unset)
+
+
+@pytest.mark.parametrize("where, key, base, both", _null_places())
+def test_the_schema_takes_null_just_where_the_render_draws_it(where, key, base, both):
+    spec, draws = _null_draws(where, key, base)
+    takes = not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))
+    assert takes == draws if both else takes or not draws
+
+
+@pytest.mark.parametrize("table, name, key", [
+    pytest.param(t, n, k, id=f"{n}.{k}") for t in ("PROPS", "BACKGROUNDS")
+    for n, fn in getattr(__import__("comicspec.scenes", fromlist=[t]), t).items()
+    for k in __import__("inspect").signature(fn).parameters])
+def test_a_props_or_backgrounds_null_meets_the_schema_just_where_the_render_draws_it(table, name, key):
+    """The drawer's annotation is its contract: where it admits no `None` (and the default isn't true or false), a
+    null that happens to draw (`ticket.rot`, read as no turn) is still refused."""
+    import inspect, types, typing
+    p = inspect.signature(getattr(__import__("comicspec.scenes", fromlist=[table]), table)[name]).parameters[key]
+    admits = isinstance(p.default, bool) or p.annotation in (object, type(None)) or (
+        typing.get_origin(p.annotation) in (types.UnionType, typing.Union) and type(None) in typing.get_args(p.annotation))
+    where = (lambda s: s["panels"][0].update(over=[{"type": name}]) or s["panels"][0]["over"][0]) if table == "PROPS" \
+        else (lambda s: s["panels"][0].update(background={"type": name}) or s["panels"][0]["background"])
+    spec, draws = _null_draws(where, key, None)
+    assert (not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))) == (draws and admits)
+
+
+def test_null_resets_a_true_or_false_key_over_a_moods_value_too():
+    worried = _pose({}, {"mood": "worried"})
+    assert worried["sweat"] is True
+    assert _pose({}, {"mood": "worried", "sweat": None})["sweat"] is False   # the renderer's default

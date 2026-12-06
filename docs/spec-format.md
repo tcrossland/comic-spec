@@ -12,6 +12,38 @@ cast: {...}
 panels: [...]
 ```
 
+A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
+is read: `panel 1, ana: a person has no eyse; did you mean eyes?`.
+
+A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
+`pattern_colors`. The tables below give each key as its item spells it. Both spellings on one item are an
+error.
+
+`null` on a key that is true or false sets it to the renderer's default. On a panel figure that default wins
+over the cast entry's value and the mood's: `blush: null` draws the blush that a cast entry's `blush: false` took
+away, and `sweat: null` takes away the sweat that `mood: worried` adds.
+
+## Checking a spec in an editor
+
+`schema/spec.schema.json` and `schema/cast.schema.json` are JSON Schemas for a spec and a cast file. An editor
+that checks YAML against JSON Schema, such as VS Code with Red Hat's YAML extension, flags an unknown key, a
+misspelt value or a list of the wrong length as you type. Name the schema in a comment at the top of the file;
+the path is relative to the file:
+
+```yaml
+# yaml-language-server: $schema=../schema/spec.schema.json
+```
+
+A cast file names `../schema/cast.schema.json`, and a JSON spec gives the path as its `$schema` key. The schema
+checks key names and simple value types. The render still checks the rest: that a `speaker` names a cast member,
+that a `from:` file exists, that a number is in range.
+
+Quote a time such as `"3:45"`. comicspec reads YAML 1.1, where an unquoted `3:45` is the number 225; the
+editor's YAML 1.2 reads it as text, so the schema can't catch it.
+
+After changing a key, regenerate the schemas with `.venv/bin/comicspec schema -o schema`. A test fails while
+the committed files are stale.
+
 ## page
 
 ```yaml
@@ -23,7 +55,7 @@ page:
   border: "#F4F1EC"      # panel border colour
   border_width: 3
   font: kalam            # balloon lettering: kalam (default) or comic (Comic Neue)
-  style: colour          # strip style: colour (default) or grey; see Strip styles
+  style: colour          # strip style: colour (default), grey, manga-bw or noir; see Strip styles
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -68,7 +100,7 @@ cast:
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
-| `style` | `colour`, `grey` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
+| `style` | `colour`, `grey`, `manga-bw`, `noir` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
@@ -382,7 +414,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 |---|---|---|
 | `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
-| `style` | `colour` or `grey` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
+| `style` | `colour`, `grey`, `manga-bw` or `noir` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |

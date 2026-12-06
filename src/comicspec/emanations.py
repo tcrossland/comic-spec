@@ -12,6 +12,7 @@ can draw them in proportion. The kinds are still: they draw no animation.
 a PNG and the strip palettes draw it as a browser does."""
 lazy from typing import Any
 
+from .keys import colour_spelled, refuse_unknown
 from .geometry import HEX, Markup, P, cs, f, markup, mix, shade, sn
 
 KINDS = ("gloom", "love", "peace", "anger", "sparkle", "sleep", "music")
@@ -38,9 +39,8 @@ def _one(v: object) -> Emanation:
     if not isinstance(v, dict):
         raise ValueError(f"emit takes a kind ({', '.join(KINDS)}), a mapping of {', '.join(KEYS)}, or a list of "
                          f"them, not {v!r}")
-    unknown = sorted(set(map(str, v)) - set(KEYS))
-    if unknown:
-        raise ValueError(f"emit has no {', '.join(unknown)}: use {', '.join(KEYS)}")
+    v = colour_spelled("emit", v, KEYS)
+    refuse_unknown("emit", v, KEYS)
     kind = v.get("kind")
     if not isinstance(kind, str) or kind not in KINDS:
         raise ValueError(f"emit: kind must be one of {', '.join(KINDS)}, not {kind!r}")

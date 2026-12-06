@@ -4,6 +4,7 @@ adds its own or overrides one of these. A figure's keys resolve in three layers,
 cast entry's, its mood's, then the panel's."""
 lazy from typing import Any
 
+from .keys import refuse_unknown
 from .geometry import Params
 
 MOODS: frozendict[str, frozendict[str, Any]] = frozendict({   # drawn on a character sheet in this order
@@ -38,10 +39,7 @@ def moods_checked(who: str, moods: Any) -> dict[str, Params]:
     for name, keys in moods.items():
         if not isinstance(name, str) or not isinstance(keys, dict):
             raise ValueError(f"{who}: mood {name!r} must be a name with a mapping of keys, not {keys!r}")
-        unknown = sorted(set(keys) - set(MOOD_KEYS))
-        if unknown:
-            raise ValueError(f"{who}: mood {name!r} has no {', '.join(map(str, unknown))}: "
-                             f"use {', '.join(MOOD_KEYS)}")
+        refuse_unknown(f"{who}: mood {name!r}", keys, MOOD_KEYS, "moods")
     return moods
 
 

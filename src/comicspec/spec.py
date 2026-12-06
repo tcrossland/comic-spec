@@ -3,16 +3,18 @@ import json
 import math
 import re
 from dataclasses import dataclass
+from inspect import signature
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
-from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
-from .cephalopod import cephalopod, ceph_voice, mantle_outline
-from .figure import PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
+from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
+from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
+from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
+from .keys import colour_spelled, null_kept, refuse_unknown
 from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
@@ -41,6 +43,18 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
+# the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
+TOP_KEYS = ("title", "subtitle", "lang", "alt", "page", "cast", "panels", "$schema")
+PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "tiers", "layers")
+TIER_KEYS = ("h", "dy", "panels")
+TIER_PANEL_KEYS = ("w", "slant", "border")
+PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
+              "font", "style")
+BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang")
+CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
+CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
+FIGURE_KEYS = ("who", "pose", "legs", *NOT_DRAWN)   # what any cast member takes beyond its drawer's keys
+REFUSED_LATER = ("saturate", "screen")   # keys refused further on, each with a message of its own
 
 
 def _read(p: Path) -> Any:
@@ -83,12 +97,14 @@ def load(path: str | Path) -> dict[str, Any]:
     return spec
 
 
-def _pose(cast: Params, fig: Params) -> dict[str, Any]:
+def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
     """A panel's figure entry as the keys its drawer takes: its cast entry's, then its mood's, then its own, with
-    its pose's arms between the cast entry's and the keys given beside the pose."""
+    its pose's arms between the cast entry's and the keys given beside the pose. `where` names its panel in an
+    error."""
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
+    entry, own = _figure_keys(f"{where}, {name}", entry, own)
     if {**entry, **own}.get("kind") == "ai":
         d = with_ai_mood(name, entry, own)
     else:
@@ -108,6 +124,54 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
             raise ValueError(f"screen: {d['screen']!r} needs the figure to hold a phone (hold: [phone, A])")
         d["screen_mark"] = ai.get("mark", "#4F7FD9")
     return d
+
+
+def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
+    key a cast member of their kind doesn't take is refused, before moods and poses are resolved, and `null` on a
+    true-or-false key reads as its default (`keys.null_kept`). An unknown `kind` is left to `_kind`."""
+    known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
+    kind = {**entry, **own}.get("kind")
+    if not isinstance(kind, (str, type(None))) or kind not in known:
+        return dict(entry), dict(own)
+    noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
+    docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
+    defaults = {None: DEF, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
+    e, o = (null_kept(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
+    merged: dict[str, Any] = {**e, **o}
+    refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)
+    return e, o
+
+
+def _spec_checked(spec: Params) -> None:
+    """Refuse a key the spec's top level, page, tiers, panels, balloons or captions don't take."""
+    refuse_unknown("the spec", spec, TOP_KEYS)
+    page = spec.get("page")
+    if isinstance(page, dict):
+        refuse_unknown("page", page, PAGE_KEYS, "page")
+        for i, t in enumerate(page.get("tiers") or [], 1):
+            if isinstance(t, dict):
+                refuse_unknown(f"page: tier {i}", t, TIER_KEYS, "page")
+                for j, tp in enumerate(t.get("panels") or [], 1):
+                    if isinstance(tp, dict):
+                        refuse_unknown(f"page: tier {i}, panel {j}", tp, TIER_PANEL_KEYS, "page")
+    for n, ps in enumerate(spec.get("panels") or [], 1):
+        if not isinstance(ps, dict):
+            continue
+        refuse_unknown(f"panel {n}", ps, PANEL_KEYS, "panels")
+        for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
+            for i, b in enumerate(ps.get(key) or [], 1):
+                if isinstance(b, dict):
+                    refuse_unknown(f"panel {n}, {key[:-1]} {i}{_quoted(b)}", b, keys, "panels")
+
+
+def _quoted(b: Params) -> str:
+    """A balloon's or caption's first words, quoted as the lint quotes them, after a comma; nothing without text."""
+    words = b.get("text")
+    if not isinstance(words, str):
+        return ""
+    words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
+    return f' "{words}"'
 
 
 # a cast member's drawer and voice: the voice takes the pose and gives the point a tail aims at
@@ -242,7 +306,13 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     for key, v in (("degrade", d), ("saturate", s)):
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
             raise ValueError(f"{item.get('type')}: {key} must be a number from 0 to 1, not {v!r}")
-    return _styled(_degraded(table[item.pop("type")](**item), d), st, s)
+    kind = item.pop("type")
+    draw = table[kind]
+    takes = signature(draw).parameters
+    item = null_kept(colour_spelled(f"{where}{kind}", item, takes), {k: v.default for k, v in takes.items()})
+    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "degrade", "saturate"),
+                   "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
+    return _styled(_degraded(draw(**item), d), st, s)
 
 
 def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
@@ -330,8 +400,7 @@ def _layer_checked(at: str, layer: object, patch: bool = False) -> Params:
     doesn't."""
     if not isinstance(layer, dict):
         raise ValueError(f"{at}: a layer is a mapping with z and items, not {layer!r}")
-    if unknown := sorted(set(layer) - set(LAYER_KEYS)):
-        raise ValueError(f"{at}: a layer takes {', '.join(LAYER_KEYS)}, not {', '.join(map(str, unknown))}")
+    refuse_unknown(f"{at}: a layer", layer, LAYER_KEYS, "layers")
     if not patch and "z" not in layer:
         raise ValueError(f"{at}: a layer needs a z, such as 15 to draw between under (10) and figures (20)")
     if "visible" in layer and not isinstance(layer["visible"], bool):
@@ -499,6 +568,7 @@ def _background(bg: str | Params | None, style: str = "colour", where: str = "")
 
 def _caption(pn: Params, c: Params) -> Markup:
     """width and height are px, or fractions of the panel when 1 or less."""
+    c = null_kept(c, CAPTION_DEFAULTS)
     bw, bh = pn["bbox"][2], pn["bbox"][3]
     w, size = c.get("width", 200), c.get("size", 12.5)
     w = w * bw if w <= 1 else w
@@ -533,9 +603,7 @@ def _voice_checked(name: str, entry: Params) -> None:
         return
     if not isinstance(d, dict):
         raise ValueError(f"cast entry {name!r}: balloon must be a mapping with kind and size, not {d!r}")
-    unknown = sorted(set(d) - set(BALLOON_DEFAULTS))
-    if unknown:
-        raise ValueError(f"cast entry {name!r}: balloon has no {', '.join(unknown)}: use {', '.join(BALLOON_DEFAULTS)}")
+    refuse_unknown(f"cast entry {name!r}: balloon", d, BALLOON_DEFAULTS)
     if "kind" in d and d["kind"] not in BALLOON_KINDS:
         raise ValueError(f"cast entry {name!r}: balloon: kind must be one of {', '.join(BALLOON_KINDS)}, not {d['kind']!r}")
     s = d.get("size", 1)
@@ -659,9 +727,7 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     if not isinstance(s, dict):
         raise ValueError(f"screen must be a mapping with device and who, such as {{device: phone, who: claudia}}, "
                          f"not {s!r}")
-    unknown = sorted(set(s) - set(SCREEN_KEYS))
-    if unknown:
-        raise ValueError(f"screen has no {', '.join(unknown)}: use {', '.join(SCREEN_KEYS)}")
+    refuse_unknown("screen", s, SCREEN_KEYS)
     if s.get("device") not in SCREEN_DEVICES:
         raise ValueError(f"screen: device must be one of {', '.join(SCREEN_DEVICES)}, not {s.get('device')!r}")
     who: Any = s.get("who")   # loose YAML until checked against the cast
@@ -673,14 +739,14 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
     if ai.get("kind") is None:   # a person answering, their head beside their lines
         if "state" in s:
             raise ValueError(f"screen: state sets an AI's mark, and {who} is a person")
-        pose = _pose(cast, {"who": who})
+        pose = _pose(cast, {"who": who}, "screen")
         face, face_w, lc, state = portrait(**pose), PORTRAIT_W, pose.get("lc", INK), None
     else:
         ai = with_ai_mood(who, ai, {})
         state = s.get("state", ai.get("state", AI_DEF["state"]))
         if state not in STATES:
             raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
-        q = ai_checked({**AI_DEF, **{k: v for k, v in ai.items() if k not in NOT_DRAWN}, "state": state})
+        q = ai_checked({**AI_DEF, **null_kept({k: v for k, v in ai.items() if k not in NOT_DRAWN}, AI_DEF), "state": state})
         face, face_w, lc = mark(state, q["mark"], q["lc"], **look(q)), 30, q["lc"]
     meter, battery, banner = s.get("meter"), s.get("battery"), s.get("banner")
     for key, v in (("meter", meter), ("battery", battery)):
@@ -769,6 +835,7 @@ def lint(spec: Params) -> list[str]:
     """Lettering problems on the page, as messages naming the panel (counted from 1) and the balloon's opening
     words: a tail that ends on a head or crosses another balloon, and a balloon that touches its panel border.
     Rendering doesn't depend on it; `comicspec render` prints what it finds."""
+    _spec_checked(spec)
     spec = resolve_voices(spec)
     page = spec["page"]
     panels, _ = layout(page["tiers"], page.get("width", 1216), page.get("gutter_x", 14), page.get("gutter_y", 18))
@@ -779,7 +846,7 @@ def lint(spec: Params) -> list[str]:
         cam = _cam(n, ps, pn, scr)
         mp, _ = camera(pn, cam)
         sh = _shared(page, n, len(spec["panels"]), anchors)
-        placed = [(fg.get("id", fg.get("who")), _pose(cast, fg),
+        placed = [(fg.get("id", fg.get("who")), _pose(cast, fg, f"panel {n}"),
                    _parallax_shift(f"panel {n}, layer {name}", treat, cam))
                   for name, _, items, treat in _layers(ps, sh, f"panel {n}") for kind, fg in items if kind == "figure"]
         poses = {name: pose for name, pose, _ in placed}
@@ -793,9 +860,7 @@ def lint(spec: Params) -> list[str]:
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
                   if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:
-            words = ps["balloons"][i]["text"]
-            words = words if len(words) <= 24 else words[:24].rsplit(" ", 1)[0].rstrip(" ,.") + "…"
-            out.append(f'panel {n}, "{words}": {msg}')
+            out.append(f'panel {n},{_quoted(ps["balloons"][i])}: {msg}')
     return out
 
 
@@ -815,10 +880,9 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
             raise ValueError(f"{where} inset takes no {k}; letter the panel round it instead")
         if k == "inset":
             raise ValueError(f"{where} inset can't hold an inset of its own")
-        if k not in INSET_KEYS:
-            raise ValueError(f"{where} inset has no {k}: use {', '.join(INSET_KEYS)}")
+    refuse_unknown(f"{where} inset", ins, INSET_KEYS, "insets")
     return inset_panel(pn, ins.get("at", "top-right"), ins.get("w", .3), ins.get("h", .3), ins.get("margin", 10),
-                       ins.get("border", True), f"{where} inset"), ins
+                       True if ins.get("border") is None else ins["border"], f"{where} inset"), ins
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
@@ -851,7 +915,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             if kind == "figure":
                 runs.append(even("".join(flat)))
                 flat = []
-                pose = _pose(cast, item)
+                pose = _pose(cast, item, where)
                 poses[item.get("id", item.get("who"))] = pose
                 shifts[item.get("id", item.get("who"))] = shift
                 fs = _figure_style(cast, item, st)
@@ -904,6 +968,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
 
 def render(spec: Params) -> tuple[Markup, float, float]:
     """Return (svg_inner, width, height)."""
+    _spec_checked(spec)
     spec = resolve_voices(spec)
     page = spec["page"]
     width = page.get("width", 1216)

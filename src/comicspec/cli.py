@@ -1,11 +1,13 @@
 """comicspec render specs/raccord.yaml -o out/raccord.html   (or .svg, or .png)
-comicspec sheet cast/lucia.yaml -o out/                     (a character sheet per cast file)"""
+comicspec sheet cast/lucia.yaml -o out/                     (a character sheet per cast file)
+comicspec schema -o schema/                                 (JSON Schemas for specs and cast files)"""
 import argparse
 import sys
 lazy from collections.abc import Sequence
 from pathlib import Path
 
 from .png import PngError, write_png
+from .schema import write as write_schema
 from .sheet import sheet_spec
 from .spec import _read, lint, load, to_html, to_svg
 
@@ -23,7 +25,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     sh.add_argument("specs", nargs="+", metavar="cast")
     sh.add_argument("-o", "--out", help="output file (single cast file) or directory (several)")
     sh.add_argument("--format", choices=FORMATS, help="default: from --out extension, else html")
+    sc = sub.add_parser("schema", help="write the JSON Schemas for specs and cast files")
+    sc.add_argument("-o", "--out", default="schema", help="output directory (default: schema)")
     a = ap.parse_args(argv)
+    if a.cmd == "schema":
+        for path in write_schema(Path(a.out)):
+            print(path)
+        return 0
 
     out = Path(a.out) if a.out else None
     for sp in a.specs:

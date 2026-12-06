@@ -66,6 +66,8 @@ From the repository root:
 
 The SVG and HTML load their fonts from Google Fonts; a PNG uses the fonts bundled in `fonts/`. Render a character sheet (a card, a turnaround and a face for each of its moods) with `.venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg`.
 
+To have an editor check a spec's keys as you type, point it at the JSON Schema in `schema/`: see [Checking a spec in an editor](docs/spec-format.md#checking-a-spec-in-an-editor).
+
 Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples

@@ -8,6 +8,7 @@ lazy from collections.abc import Iterable, Sequence
 from html import escape
 lazy from typing import Any
 
+from .keys import refuse_unknown
 from .ai import BEZEL, SCREEN
 from .geometry import INK, E, Markup, P, Params, f, markup
 from .lettering import CHAT, balloon, chat_box, letter
@@ -54,9 +55,7 @@ def window_checked(w: Any, device: str) -> dict[str, Any] | None:
         w = {}
     if not isinstance(w, dict):
         raise ValueError(f"screen: window must be true or a mapping with {' and '.join(WINDOW_KEYS)}, not {w!r}")
-    unknown = sorted(set(w) - set(WINDOW_KEYS))
-    if unknown:
-        raise ValueError(f"window has no {', '.join(unknown)}: use {', '.join(WINDOW_KEYS)}")
+    refuse_unknown("window", w, WINDOW_KEYS)
     title, theme = w.get("title"), w.get("theme", "light")
     if title is not None and not isinstance(title, str):
         raise ValueError(f"window: title must be text, not {title!r}")

@@ -1,0 +1,3624 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "comicspec cast file",
+ "type": "object",
+ "properties": {
+  "kind": {
+   "enum": [
+    "ai",
+    "cephalopod",
+    null
+   ]
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "required": [
+     "kind"
+    ],
+    "properties": {
+     "kind": {
+      "const": "ai"
+     }
+    }
+   },
+   "then": {
+    "type": "object",
+    "properties": {
+     "balloon": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "normal",
+         "small",
+         "burst",
+         "dashed",
+         "chat"
+        ]
+       },
+       "size": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "bow": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "card": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "blurb": {
+        "type": "string"
+       },
+       "pose": {
+        "type": "object"
+       },
+       "background": {},
+       "under": {},
+       "over": {}
+      },
+      "additionalProperties": false
+     },
+     "corner": {
+      "type": "number"
+     },
+     "device": {
+      "enum": [
+       "phone",
+       "tablet",
+       "laptop",
+       "monitor",
+       "ether"
+      ]
+     },
+     "emit": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "const": false
+       },
+       {
+        "anyOf": [
+         {
+          "enum": [
+           "gloom",
+           "love",
+           "peace",
+           "anger",
+           "sparkle",
+           "sleep",
+           "music"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "enum": [
+             "gloom",
+             "love",
+             "peace",
+             "anger",
+             "sparkle",
+             "sleep",
+             "music"
+            ]
+           },
+           "colour": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "size": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "tune": {
+            "anyOf": [
+             {
+              "enum": [
+               "sweet",
+               "sour"
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "kind"
+          ],
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colour",
+              "color"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "enum": [
+            "gloom",
+            "love",
+            "peace",
+            "anger",
+            "sparkle",
+            "sleep",
+            "music"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "enum": [
+              "gloom",
+              "love",
+              "peace",
+              "anger",
+              "sparkle",
+              "sleep",
+              "music"
+             ]
+            },
+            "colour": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "size": {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "tune": {
+             "anyOf": [
+              {
+               "enum": [
+                "sweet",
+                "sour"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "color": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "kind"
+           ],
+           "allOf": [
+            {
+             "not": {
+              "required": [
+               "colour",
+               "color"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "eyes": {
+      "enum": [
+       "round",
+       "narrow",
+       "glint",
+       "closed"
+      ]
+     },
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "enum": [
+       "ai",
+       "cephalopod",
+       null
+      ]
+     },
+     "lashes": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "lc": {
+      "type": "string"
+     },
+     "mark": {
+      "type": "string"
+     },
+     "mood": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "mouth": {
+      "anyOf": [
+       {
+        "enum": [
+         "grin",
+         "smirk"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "s": {
+      "type": "number"
+     },
+     "speaks": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "idle",
+       "thinking",
+       "answering",
+       "confident"
+      ]
+     },
+     "style": {
+      "enum": [
+       "colour",
+       "grey",
+       "manga-bw",
+       "noir"
+      ]
+     },
+     "who": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "$schema": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "kind"
+    ],
+    "properties": {
+     "kind": {
+      "const": "cephalopod"
+     }
+    }
+   },
+   "then": {
+    "type": "object",
+    "properties": {
+     "arms": {
+      "anyOf": [
+       {
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "balloon": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "normal",
+         "small",
+         "burst",
+         "dashed",
+         "chat"
+        ]
+       },
+       "size": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "blush": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "brows": {
+      "anyOf": [
+       {
+        "enum": [
+         "neutral",
+         "up",
+         "angry",
+         "worried",
+         "sly"
+        ]
+       },
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "enum": [
+           "neutral",
+           "up",
+           "angry",
+           "worried",
+           "sly"
+          ]
+         },
+         {
+          "enum": [
+           "neutral",
+           "up",
+           "angry",
+           "worried",
+           "sly"
+          ]
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "card": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "blurb": {
+        "type": "string"
+       },
+       "pose": {
+        "type": "object"
+       },
+       "background": {},
+       "under": {},
+       "over": {}
+      },
+      "additionalProperties": false
+     },
+     "emit": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "const": false
+       },
+       {
+        "anyOf": [
+         {
+          "enum": [
+           "gloom",
+           "love",
+           "peace",
+           "anger",
+           "sparkle",
+           "sleep",
+           "music"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "enum": [
+             "gloom",
+             "love",
+             "peace",
+             "anger",
+             "sparkle",
+             "sleep",
+             "music"
+            ]
+           },
+           "colour": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "size": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "tune": {
+            "anyOf": [
+             {
+              "enum": [
+               "sweet",
+               "sour"
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "kind"
+          ],
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colour",
+              "color"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "enum": [
+            "gloom",
+            "love",
+            "peace",
+            "anger",
+            "sparkle",
+            "sleep",
+            "music"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "enum": [
+              "gloom",
+              "love",
+              "peace",
+              "anger",
+              "sparkle",
+              "sleep",
+              "music"
+             ]
+            },
+            "colour": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "size": {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "tune": {
+             "anyOf": [
+              {
+               "enum": [
+                "sweet",
+                "sour"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "color": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "kind"
+           ],
+           "allOf": [
+            {
+             "not": {
+              "required": [
+               "colour",
+               "color"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "eyes": {
+      "anyOf": [
+       {
+        "enum": [
+         "open",
+         "wide",
+         "happy",
+         "closed",
+         "narrow",
+         "dot",
+         "sparkle",
+         "tearful",
+         "half",
+         "glint"
+        ]
+       },
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "enum": [
+           "open",
+           "wide",
+           "happy",
+           "closed",
+           "narrow",
+           "dot",
+           "sparkle",
+           "tearful",
+           "half",
+           "glint"
+          ]
+         },
+         {
+          "enum": [
+           "open",
+           "wide",
+           "happy",
+           "closed",
+           "narrow",
+           "dot",
+           "sparkle",
+           "tearful",
+           "half",
+           "glint"
+          ]
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "gaze": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right",
+         "up",
+         "down"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "glasses": {
+      "anyOf": [
+       {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       {
+        "enum": [
+         "aviator"
+        ]
+       }
+      ]
+     },
+     "ground": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hold": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "anyOf": [
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "enum": [
+               "mug",
+               "tea",
+               "coffee",
+               "matcha",
+               "glass",
+               "cigarette",
+               "rollup",
+               "tequeno",
+               "phone",
+               "keyboard",
+               "laptop",
+               "wand",
+               "magnifier",
+               "console",
+               "keys",
+               "handbag",
+               "backpack",
+               "pencil",
+               "brush",
+               "ruler",
+               "balloon",
+               "backpack"
+              ]
+             },
+             {
+              "anyOf": [
+               {
+                "enum": [
+                 "A",
+                 "B",
+                 "both",
+                 "back"
+                ]
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "enum": [
+               "mug",
+               "tea",
+               "coffee",
+               "matcha",
+               "glass",
+               "cigarette",
+               "rollup",
+               "tequeno",
+               "phone",
+               "keyboard",
+               "laptop",
+               "wand",
+               "magnifier",
+               "console",
+               "keys",
+               "handbag",
+               "backpack",
+               "pencil",
+               "brush",
+               "ruler",
+               "balloon",
+               "backpack"
+              ]
+             },
+             {
+              "anyOf": [
+               {
+                "enum": [
+                 "A",
+                 "B",
+                 "both",
+                 "back"
+                ]
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+           }
+          ]
+         },
+         {
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "enum": [
+                "mug",
+                "tea",
+                "coffee",
+                "matcha",
+                "glass",
+                "cigarette",
+                "rollup",
+                "tequeno",
+                "phone",
+                "keyboard",
+                "laptop",
+                "wand",
+                "magnifier",
+                "console",
+                "keys",
+                "handbag",
+                "backpack",
+                "pencil",
+                "brush",
+                "ruler",
+                "balloon",
+                "backpack"
+               ]
+              },
+              {
+               "anyOf": [
+                {
+                 "enum": [
+                  "A",
+                  "B",
+                  "both",
+                  "back"
+                 ]
+                },
+                {
+                 "type": "integer"
+                }
+               ]
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2
+            },
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "enum": [
+                "mug",
+                "tea",
+                "coffee",
+                "matcha",
+                "glass",
+                "cigarette",
+                "rollup",
+                "tequeno",
+                "phone",
+                "keyboard",
+                "laptop",
+                "wand",
+                "magnifier",
+                "console",
+                "keys",
+                "handbag",
+                "backpack",
+                "pencil",
+                "brush",
+                "ruler",
+                "balloon",
+                "backpack"
+               ]
+              },
+              {
+               "anyOf": [
+                {
+                 "enum": [
+                  "A",
+                  "B",
+                  "both",
+                  "back"
+                 ]
+                },
+                {
+                 "type": "integer"
+                }
+               ]
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 3,
+             "maxItems": 3
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "iris": {
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "ai",
+       "cephalopod"
+      ]
+     },
+     "lc": {
+      "type": "string"
+     },
+     "line": {
+      "enum": [
+       "clean",
+       "wobbly",
+       null
+      ]
+     },
+     "marks": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "enum": [
+           "vein",
+           "blush-lines",
+           "shock",
+           "gloom",
+           "flush"
+          ]
+         },
+         {
+          "type": "array",
+          "items": {
+           "enum": [
+            "vein",
+            "blush-lines",
+            "shock",
+            "gloom",
+            "flush"
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mood": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "moods": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "eyes": {
+         "anyOf": [
+          {
+           "enum": [
+            "open",
+            "wide",
+            "happy",
+            "closed",
+            "narrow",
+            "dot",
+            "sparkle",
+            "tearful",
+            "half",
+            "glint"
+           ]
+          },
+          {
+           "type": "array",
+           "prefixItems": [
+            {
+             "enum": [
+              "open",
+              "wide",
+              "happy",
+              "closed",
+              "narrow",
+              "dot",
+              "sparkle",
+              "tearful",
+              "half",
+              "glint"
+             ]
+            },
+            {
+             "enum": [
+              "open",
+              "wide",
+              "happy",
+              "closed",
+              "narrow",
+              "dot",
+              "sparkle",
+              "tearful",
+              "half",
+              "glint"
+             ]
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          }
+         ]
+        },
+        "brows": {
+         "anyOf": [
+          {
+           "enum": [
+            "neutral",
+            "up",
+            "angry",
+            "worried",
+            "sly"
+           ]
+          },
+          {
+           "type": "array",
+           "prefixItems": [
+            {
+             "enum": [
+              "neutral",
+              "up",
+              "angry",
+              "worried",
+              "sly"
+             ]
+            },
+            {
+             "enum": [
+              "neutral",
+              "up",
+              "angry",
+              "worried",
+              "sly"
+             ]
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          }
+         ]
+        },
+        "mouth": {
+         "enum": [
+          "smile",
+          "open",
+          "o",
+          "flat",
+          "frown",
+          "grin",
+          "gritted",
+          "wavy",
+          "pout",
+          "grawlix",
+          "leer",
+          "smirk"
+         ]
+        },
+        "gaze": {
+         "anyOf": [
+          {
+           "enum": [
+            "left",
+            "right",
+            "up",
+            "down"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "blush": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "sweat": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "marks": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "enum": [
+              "vein",
+              "blush-lines",
+              "shock",
+              "gloom",
+              "flush"
+             ]
+            },
+            {
+             "type": "array",
+             "items": {
+              "enum": [
+               "vein",
+               "blush-lines",
+               "shock",
+               "gloom",
+               "flush"
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "tilt": {
+         "type": "number"
+        },
+        "pitch": {
+         "type": "number"
+        },
+        "lean": {
+         "type": "number"
+        },
+        "hyaw": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "thinking": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "type": "boolean"
+            },
+            {
+             "type": "object",
+             "properties": {
+              "style": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "fade",
+                  "orbit",
+                  "stars"
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "colour": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "size": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "period": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "turns": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "dots": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "radius": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "slope": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "height": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false,
+             "allOf": [
+              {
+               "not": {
+                "required": [
+                 "colour",
+                 "color"
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "emit": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "const": false
+          },
+          {
+           "anyOf": [
+            {
+             "enum": [
+              "gloom",
+              "love",
+              "peace",
+              "anger",
+              "sparkle",
+              "sleep",
+              "music"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "kind": {
+               "enum": [
+                "gloom",
+                "love",
+                "peace",
+                "anger",
+                "sparkle",
+                "sleep",
+                "music"
+               ]
+              },
+              "colour": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "size": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "tune": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "sweet",
+                  "sour"
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false,
+             "required": [
+              "kind"
+             ],
+             "allOf": [
+              {
+               "not": {
+                "required": [
+                 "colour",
+                 "color"
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "array",
+           "items": {
+            "anyOf": [
+             {
+              "enum": [
+               "gloom",
+               "love",
+               "peace",
+               "anger",
+               "sparkle",
+               "sleep",
+               "music"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "kind": {
+                "enum": [
+                 "gloom",
+                 "love",
+                 "peace",
+                 "anger",
+                 "sparkle",
+                 "sleep",
+                 "music"
+                ]
+               },
+               "colour": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "size": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "tune": {
+                "anyOf": [
+                 {
+                  "enum": [
+                   "sweet",
+                   "sour"
+                  ]
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "color": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false,
+              "required": [
+               "kind"
+              ],
+              "allOf": [
+               {
+                "not": {
+                 "required": [
+                  "colour",
+                  "color"
+                 ]
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "shadow": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "mouth": {
+      "enum": [
+       "smile",
+       "open",
+       "o",
+       "flat",
+       "frown",
+       "grin",
+       "gritted",
+       "wavy",
+       "pout",
+       "grawlix",
+       "leer",
+       "smirk"
+      ]
+     },
+     "pattern": {
+      "anyOf": [
+       {
+        "enum": [
+         "rorschach"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pattern_colours": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pattern_opacity": {
+      "type": "number"
+     },
+     "s": {
+      "type": "number"
+     },
+     "seed": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "shadow": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "skin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "speaks": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "species": {
+      "enum": [
+       "octopus",
+       "squid",
+       "cuttlefish"
+      ]
+     },
+     "style": {
+      "enum": [
+       "colour",
+       "grey",
+       "manga-bw",
+       "noir"
+      ]
+     },
+     "sweat": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "thinking": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "style": {
+            "anyOf": [
+             {
+              "enum": [
+               "fade",
+               "orbit",
+               "stars"
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "colour": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "size": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "period": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "turns": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "dots": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "radius": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "slope": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "height": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colour",
+              "color"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tilt": {
+      "type": "number"
+     },
+     "who": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "yaw": {
+      "type": "number"
+     },
+     "$schema": {
+      "type": "string"
+     },
+     "pattern_colors": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "not": {
+       "required": [
+        "pattern_colours",
+        "pattern_colors"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "if": {
+    "not": {
+     "required": [
+      "kind"
+     ]
+    }
+   },
+   "then": {
+    "type": "object",
+    "properties": {
+     "armA": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "armB": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "balloon": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "normal",
+         "small",
+         "burst",
+         "dashed",
+         "chat"
+        ]
+       },
+       "size": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "blank": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "blush": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "bottom": {
+      "type": "string"
+     },
+     "brows": {
+      "anyOf": [
+       {
+        "enum": [
+         "neutral",
+         "up",
+         "angry",
+         "worried",
+         "sly"
+        ]
+       },
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "enum": [
+           "neutral",
+           "up",
+           "angry",
+           "worried",
+           "sly"
+          ]
+         },
+         {
+          "enum": [
+           "neutral",
+           "up",
+           "angry",
+           "worried",
+           "sly"
+          ]
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "bust": {
+      "type": "number"
+     },
+     "card": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "blurb": {
+        "type": "string"
+       },
+       "pose": {
+        "type": "object"
+       },
+       "background": {},
+       "under": {},
+       "over": {}
+      },
+      "additionalProperties": false
+     },
+     "cutout": {
+      "anyOf": [
+       {
+        "enum": [
+         "edge",
+         "back"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "degrade": {
+      "type": "number"
+     },
+     "emit": {
+      "anyOf": [
+       {
+        "type": "null"
+       },
+       {
+        "const": false
+       },
+       {
+        "anyOf": [
+         {
+          "enum": [
+           "gloom",
+           "love",
+           "peace",
+           "anger",
+           "sparkle",
+           "sleep",
+           "music"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "kind": {
+            "enum": [
+             "gloom",
+             "love",
+             "peace",
+             "anger",
+             "sparkle",
+             "sleep",
+             "music"
+            ]
+           },
+           "colour": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "size": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "tune": {
+            "anyOf": [
+             {
+              "enum": [
+               "sweet",
+               "sour"
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "kind"
+          ],
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colour",
+              "color"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "enum": [
+            "gloom",
+            "love",
+            "peace",
+            "anger",
+            "sparkle",
+            "sleep",
+            "music"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "enum": [
+              "gloom",
+              "love",
+              "peace",
+              "anger",
+              "sparkle",
+              "sleep",
+              "music"
+             ]
+            },
+            "colour": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "size": {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "tune": {
+             "anyOf": [
+              {
+               "enum": [
+                "sweet",
+                "sour"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "color": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "kind"
+           ],
+           "allOf": [
+            {
+             "not": {
+              "required": [
+               "colour",
+               "color"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     },
+     "eyes": {
+      "anyOf": [
+       {
+        "enum": [
+         "open",
+         "wide",
+         "happy",
+         "closed",
+         "narrow",
+         "dot",
+         "sparkle",
+         "tearful",
+         "half",
+         "glint"
+        ]
+       },
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "enum": [
+           "open",
+           "wide",
+           "happy",
+           "closed",
+           "narrow",
+           "dot",
+           "sparkle",
+           "tearful",
+           "half",
+           "glint"
+          ]
+         },
+         {
+          "enum": [
+           "open",
+           "wide",
+           "happy",
+           "closed",
+           "narrow",
+           "dot",
+           "sparkle",
+           "tearful",
+           "half",
+           "glint"
+          ]
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      ]
+     },
+     "fringe": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "gaze": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right",
+         "up",
+         "down"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "glasses": {
+      "anyOf": [
+       {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       {
+        "enum": [
+         "aviator"
+        ]
+       }
+      ]
+     },
+     "ground": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hair": {
+      "type": "string"
+     },
+     "hairstyle": {
+      "enum": [
+       "short",
+       "long",
+       "pony",
+       "spiky",
+       null
+      ]
+     },
+     "handA": {
+      "anyOf": [
+       {
+        "enum": [
+         "round",
+         "open",
+         "point",
+         "fist",
+         "hold",
+         "thumbs-up",
+         "frame"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "handB": {
+      "anyOf": [
+       {
+        "enum": [
+         "round",
+         "open",
+         "point",
+         "fist",
+         "hold",
+         "thumbs-up",
+         "frame"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hands": {
+      "anyOf": [
+       {
+        "enum": [
+         "round",
+         "open",
+         "point",
+         "fist",
+         "hold",
+         "thumbs-up",
+         "frame"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hips": {
+      "type": "number"
+     },
+     "hivis": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "hold": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "anyOf": [
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "enum": [
+               "mug",
+               "tea",
+               "coffee",
+               "matcha",
+               "glass",
+               "cigarette",
+               "rollup",
+               "tequeno",
+               "phone",
+               "keyboard",
+               "laptop",
+               "wand",
+               "magnifier",
+               "console",
+               "keys",
+               "handbag",
+               "backpack",
+               "pencil",
+               "brush",
+               "ruler",
+               "balloon",
+               "backpack"
+              ]
+             },
+             {
+              "anyOf": [
+               {
+                "enum": [
+                 "A",
+                 "B",
+                 "both",
+                 "back"
+                ]
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "enum": [
+               "mug",
+               "tea",
+               "coffee",
+               "matcha",
+               "glass",
+               "cigarette",
+               "rollup",
+               "tequeno",
+               "phone",
+               "keyboard",
+               "laptop",
+               "wand",
+               "magnifier",
+               "console",
+               "keys",
+               "handbag",
+               "backpack",
+               "pencil",
+               "brush",
+               "ruler",
+               "balloon",
+               "backpack"
+              ]
+             },
+             {
+              "anyOf": [
+               {
+                "enum": [
+                 "A",
+                 "B",
+                 "both",
+                 "back"
+                ]
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+           }
+          ]
+         },
+         {
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "enum": [
+                "mug",
+                "tea",
+                "coffee",
+                "matcha",
+                "glass",
+                "cigarette",
+                "rollup",
+                "tequeno",
+                "phone",
+                "keyboard",
+                "laptop",
+                "wand",
+                "magnifier",
+                "console",
+                "keys",
+                "handbag",
+                "backpack",
+                "pencil",
+                "brush",
+                "ruler",
+                "balloon",
+                "backpack"
+               ]
+              },
+              {
+               "anyOf": [
+                {
+                 "enum": [
+                  "A",
+                  "B",
+                  "both",
+                  "back"
+                 ]
+                },
+                {
+                 "type": "integer"
+                }
+               ]
+              }
+             ],
+             "minItems": 2,
+             "maxItems": 2
+            },
+            {
+             "type": "array",
+             "prefixItems": [
+              {
+               "enum": [
+                "mug",
+                "tea",
+                "coffee",
+                "matcha",
+                "glass",
+                "cigarette",
+                "rollup",
+                "tequeno",
+                "phone",
+                "keyboard",
+                "laptop",
+                "wand",
+                "magnifier",
+                "console",
+                "keys",
+                "handbag",
+                "backpack",
+                "pencil",
+                "brush",
+                "ruler",
+                "balloon",
+                "backpack"
+               ]
+              },
+              {
+               "anyOf": [
+                {
+                 "enum": [
+                  "A",
+                  "B",
+                  "both",
+                  "back"
+                 ]
+                },
+                {
+                 "type": "integer"
+                }
+               ]
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "minItems": 3,
+             "maxItems": 3
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hyaw": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "iris": {
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "ai",
+       "cephalopod",
+       null
+      ]
+     },
+     "lc": {
+      "type": "string"
+     },
+     "lean": {
+      "type": "number"
+     },
+     "legA": {
+      "anyOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "type": "object",
+        "properties": {
+         "forward": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "knee": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "out": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "turn": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      ]
+     },
+     "legB": {
+      "anyOf": [
+       {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       {
+        "type": "object",
+        "properties": {
+         "forward": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "knee": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "out": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "turn": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      ]
+     },
+     "legs": {
+      "enum": [
+       "sit",
+       "floor",
+       "crouch",
+       "cross-legged",
+       "lotus",
+       null
+      ]
+     },
+     "line": {
+      "enum": [
+       "clean",
+       "wobbly",
+       null
+      ]
+     },
+     "marks": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "enum": [
+           "vein",
+           "blush-lines",
+           "shock",
+           "gloom",
+           "flush"
+          ]
+         },
+         {
+          "type": "array",
+          "items": {
+           "enum": [
+            "vein",
+            "blush-lines",
+            "shock",
+            "gloom",
+            "flush"
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mood": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "moods": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "eyes": {
+         "anyOf": [
+          {
+           "enum": [
+            "open",
+            "wide",
+            "happy",
+            "closed",
+            "narrow",
+            "dot",
+            "sparkle",
+            "tearful",
+            "half",
+            "glint"
+           ]
+          },
+          {
+           "type": "array",
+           "prefixItems": [
+            {
+             "enum": [
+              "open",
+              "wide",
+              "happy",
+              "closed",
+              "narrow",
+              "dot",
+              "sparkle",
+              "tearful",
+              "half",
+              "glint"
+             ]
+            },
+            {
+             "enum": [
+              "open",
+              "wide",
+              "happy",
+              "closed",
+              "narrow",
+              "dot",
+              "sparkle",
+              "tearful",
+              "half",
+              "glint"
+             ]
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          }
+         ]
+        },
+        "brows": {
+         "anyOf": [
+          {
+           "enum": [
+            "neutral",
+            "up",
+            "angry",
+            "worried",
+            "sly"
+           ]
+          },
+          {
+           "type": "array",
+           "prefixItems": [
+            {
+             "enum": [
+              "neutral",
+              "up",
+              "angry",
+              "worried",
+              "sly"
+             ]
+            },
+            {
+             "enum": [
+              "neutral",
+              "up",
+              "angry",
+              "worried",
+              "sly"
+             ]
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          }
+         ]
+        },
+        "mouth": {
+         "enum": [
+          "smile",
+          "open",
+          "o",
+          "flat",
+          "frown",
+          "grin",
+          "gritted",
+          "wavy",
+          "pout",
+          "grawlix",
+          "leer",
+          "smirk"
+         ]
+        },
+        "gaze": {
+         "anyOf": [
+          {
+           "enum": [
+            "left",
+            "right",
+            "up",
+            "down"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "blush": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "sweat": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "marks": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "enum": [
+              "vein",
+              "blush-lines",
+              "shock",
+              "gloom",
+              "flush"
+             ]
+            },
+            {
+             "type": "array",
+             "items": {
+              "enum": [
+               "vein",
+               "blush-lines",
+               "shock",
+               "gloom",
+               "flush"
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "tilt": {
+         "type": "number"
+        },
+        "pitch": {
+         "type": "number"
+        },
+        "lean": {
+         "type": "number"
+        },
+        "hyaw": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "thinking": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "type": "boolean"
+            },
+            {
+             "type": "object",
+             "properties": {
+              "style": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "fade",
+                  "orbit",
+                  "stars"
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "colour": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "size": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "period": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "turns": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "dots": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "radius": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "slope": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "height": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false,
+             "allOf": [
+              {
+               "not": {
+                "required": [
+                 "colour",
+                 "color"
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "emit": {
+         "anyOf": [
+          {
+           "type": "null"
+          },
+          {
+           "const": false
+          },
+          {
+           "anyOf": [
+            {
+             "enum": [
+              "gloom",
+              "love",
+              "peace",
+              "anger",
+              "sparkle",
+              "sleep",
+              "music"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "kind": {
+               "enum": [
+                "gloom",
+                "love",
+                "peace",
+                "anger",
+                "sparkle",
+                "sleep",
+                "music"
+               ]
+              },
+              "colour": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "size": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "tune": {
+               "anyOf": [
+                {
+                 "enum": [
+                  "sweet",
+                  "sour"
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false,
+             "required": [
+              "kind"
+             ],
+             "allOf": [
+              {
+               "not": {
+                "required": [
+                 "colour",
+                 "color"
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "array",
+           "items": {
+            "anyOf": [
+             {
+              "enum": [
+               "gloom",
+               "love",
+               "peace",
+               "anger",
+               "sparkle",
+               "sleep",
+               "music"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "kind": {
+                "enum": [
+                 "gloom",
+                 "love",
+                 "peace",
+                 "anger",
+                 "sparkle",
+                 "sleep",
+                 "music"
+                ]
+               },
+               "colour": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "size": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "tune": {
+                "anyOf": [
+                 {
+                  "enum": [
+                   "sweet",
+                   "sour"
+                  ]
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "color": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false,
+              "required": [
+               "kind"
+              ],
+              "allOf": [
+               {
+                "not": {
+                 "required": [
+                  "colour",
+                  "color"
+                 ]
+                }
+               }
+              ]
+             }
+            ]
+           }
+          }
+         ]
+        },
+        "shadow": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "mouth": {
+      "enum": [
+       "smile",
+       "open",
+       "o",
+       "flat",
+       "frown",
+       "grin",
+       "gritted",
+       "wavy",
+       "pout",
+       "grawlix",
+       "leer",
+       "smirk"
+      ]
+     },
+     "pitch": {
+      "type": "number"
+     },
+     "pocket": {
+      "anyOf": [
+       {
+        "enum": [
+         "A",
+         "B",
+         "both"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pose": {
+      "enum": [
+       "point",
+       "wave",
+       "shrug",
+       "arms-crossed",
+       "facepalm",
+       "hands-on-hips",
+       null
+      ]
+     },
+     "s": {
+      "type": "number"
+     },
+     "screen": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "seat": {
+      "type": "number"
+     },
+     "seed": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "shadow": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "shape": {
+      "anyOf": [
+       {
+        "enum": [
+         "feminine",
+         "hourglass",
+         "masculine"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shoes": {
+      "type": "string"
+     },
+     "shoulders": {
+      "type": "number"
+     },
+     "skin": {
+      "type": "string"
+     },
+     "skirt": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "speaks": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "style": {
+      "enum": [
+       "colour",
+       "grey",
+       "manga-bw",
+       "noir"
+      ]
+     },
+     "sweat": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "thinking": {
+      "anyOf": [
+       {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "style": {
+            "anyOf": [
+             {
+              "enum": [
+               "fade",
+               "orbit",
+               "stars"
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "colour": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "size": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "period": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "turns": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "dots": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "radius": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "slope": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "height": {
+            "anyOf": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "color": {
+            "anyOf": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colour",
+              "color"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tilt": {
+      "type": "number"
+     },
+     "top": {
+      "type": "string"
+     },
+     "waist": {
+      "type": "number"
+     },
+     "who": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "yaw": {
+      "type": "number"
+     },
+     "$schema": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   }
+  }
+ ]
+}
