@@ -40,7 +40,7 @@ mobile:
     1:
       camera: [363, 217, .66]   # the print to the desk's end, as much room at each side
       balloons: [{at: [.19, .16], width: 90}]
-    2: {balloons: [{at: [.3, .17], width: 120}]}
+    2: {balloons: [{at: [.36, .17], width: 120}]}
     3: {balloons: [{at: [.5, .19], width: 175, size: 13}]}
     5: {balloons: [{at: [.17, .3]}, {at: [.66, .37]}]}
 
@@ -113,7 +113,7 @@ panels:
     over:
       - {type: desk, x1: 180, x2: 590}
     balloons:
-      - {text: "Ya está pedida.", at: [.2, .28], width: 100, speaker: lucia}
+      - {text: "Ya está pedida.", at: [.2, .22], width: 100, speaker: lucia}
       - {text: "Pizza.", at: [.63, .3], width: 60, speaker: claudia, kind: chat}
     captions:
       - {text: "Cinco segundos. Ni uno más.", at: bottom-right, size: 15, width: 270}

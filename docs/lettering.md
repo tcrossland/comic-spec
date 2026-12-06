@@ -21,7 +21,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - ✓ Break a line where the reading pauses, not where the width runs out: `\n` in a line's text forces a break (`"...Wow.\n¡La hostia!"`).
 
 ## Balloons
-- ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and at least 4 px short of the speaker's head (a cephalopod's mantle), so the tip never touches it. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.
+- ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and short of the speaker's head as drawn (hair, spikes, ponytail, chin and nose included; a cephalopod's mantle), leaving at least 8 px of paper between the tail's ink and the head's. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.
 - ✓ Burst balloon for shouting; `small` (small text, roomy balloon) for muttering or sheepishness; `dashed` for whispers.
 - ✓ Off-panel speech: tail runs to the border and ends in a squink.
 - ✓ Thought balloons (`kind: thought`): a cloud, its tail at least three shrinking circles pointing at the head and stopping short of it, as a tail does.
@@ -38,7 +38,8 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 ## Lint
 `comicspec render` checks each panel's balloons and prints a warning on stderr for each problem it finds, naming the spec, the panel (counted from 1) and the balloon's opening words. The render still succeeds. It flags:
 
-- ✓ A tail that ends on a head: its tip inside the outline of a person's head (as wide as the hair cap) or a cephalopod's mantle and side-on face. A speaker's tail stops short of their own head by itself, so on the speaker's head this means the balloon sits too near it: move the balloon away. On anyone else's head, aim the tail elsewhere. An off-panel tail ends on the border, and an AI has no head.
+- ✓ A tail that ends on a head: its ink on a person's head as drawn, hair included, or on a cephalopod's mantle and side-on face. A speaker's tail stops short of their own head by itself, so on the speaker's head this means the balloon sits too near it: move the balloon away. On anyone else's head, aim the tail elsewhere. An off-panel tail ends on the border, and an AI has no head.
+- ✓ A tail that stops within 8 px of a head without touching it: a tangent. Move the balloon, or aim the tail elsewhere.
 - ✓ A tail that crosses another balloon, which draws over it and hides it. A thought balloon's trail of circles counts as its tail, in this check and the one above.
 - ✓ A balloon that runs over its panel's border, or whose outline comes within 4 px of the border's inner edge (of the panel's edge, for a borderless panel): a tangent.
 - ✓ A line in a language its speaker doesn't speak, by the speaker's `speaks` in the cast. The language is a guess from common short words in English, Spanish and Catalan, and from the script for Hindi. A line of fewer than three words, or one that mixes languages evenly, gets no guess and no warning. When the guess is wrong, set `lang:` on the balloon. Lines with no speaker, speakers with no `speaks`, and chat lines a person types aren't checked.

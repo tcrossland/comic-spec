@@ -12,7 +12,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
-from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_outline, held, mouth, portrait
+from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
@@ -26,7 +26,7 @@ from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, recoloured
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
+from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -737,13 +737,22 @@ def fonts_css(spec: Params) -> str:
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 
+MANTLE_INK = 1.0   # half the stroke round a cephalopod's mantle, at s=1
+
+
+def _mantle_drawn(p: Params) -> list[Point]:
+    """A cephalopod's mantle outline pushed out to the outer edge of its stroke."""
+    return outset(mantle_outline(p), MANTLE_INK*p.get("s", 1))
+
+
+# a head as drawn, for tails and the lint; a cephalopod's is its mantle and side-on face, without fins or frill
 OUTLINES: frozendict[str | None, Callable[[Params], list[Point]]] = frozendict(
-    {None: head_outline, "cephalopod": mantle_outline})   # an AI has no head for a tail to land on
+    {None: head_silhouette, "cephalopod": _mantle_drawn})   # an AI has no head for a tail to land on
 
 
 def _head(pose: Params | None, mp: Callable[[Point], Point]) -> list[Point] | None:
-    """The outline of a figure's head on the page, for a tail to stop short of and for the lint; None for an AI,
-    or for no figure (a speaker who isn't drawn in the panel)."""
+    """The outer edge of a figure's head as drawn, on the page, for a tail to stop short of and for the lint;
+    None for an AI, or for no figure (a speaker who isn't drawn in the panel)."""
     if pose is None or pose.get("kind") not in OUTLINES:
         return None
     return [mp(pt) for pt in OUTLINES[pose.get("kind")](pose)]

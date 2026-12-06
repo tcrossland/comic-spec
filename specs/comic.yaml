@@ -30,7 +30,7 @@ panels:
     over: [{type: table, x: 310}]
     balloons:
       - {text: "Le he pedido a la IA que lo haga más de cómic.", at: [0.52, 0.1], width: 270, speaker: lucia}
-      - {text: "More comic how?", at: [0.565, 0.46], width: 80, speaker: tom, size: 13}
+      - {text: "More comic how?", at: [0.545, 0.46], width: 80, speaker: tom, size: 13}
     captions:
       - {text: "Prompt: «hazlo más de cómic».", at: bottom-left, width: 250, fill: "#fff"}
 
