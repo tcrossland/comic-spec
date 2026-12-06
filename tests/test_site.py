@@ -255,3 +255,48 @@ def test_a_section_copies_a_strips_mobile_layout_beside_it(tmp_path):
     here = tmp_path / "gallery" / "bucle"
     assert (here / "bucle.mobile.svg").is_file() and (here / "bucle.mobile.png").is_file()
     assert 'data="bucle.mobile.svg"' in (here / "index.md").read_text()
+
+
+def _steps(out):
+    """The step links in rendered HTML, each (rel, href, the text a reader sees), in the order they come."""
+    para = re.search(r'<p class="steps">(.*?)</p>', out, re.S).group(1)
+    return [(rel, href, html.unescape(text)) for href, rel, text in
+            re.findall(r'<a href="([^"]*)" rel="(\w+)">([^<]*)</a>', para)]
+
+
+def test_a_page_steps_back_and_forward_to_its_neighbours():
+    out = _zensical().convert(site.steps(("bucle", "Bucle"), ("raccord", "Raccord")))
+    assert _steps(out) == [("prev", "../bucle/index.md", "← Bucle"), ("next", "../raccord/index.md", "Raccord →")]
+
+
+def test_the_first_and_last_pages_step_one_way_and_a_lone_page_not_at_all():
+    assert [s[0] for s in _steps(_zensical().convert(site.steps(None, ("b", "B"))))] == ["next"]
+    assert [s[0] for s in _steps(_zensical().convert(site.steps(("a", "A"), None)))] == ["prev"]
+    assert site.steps(None, None) == ""
+
+
+@pytest.mark.parametrize("text", TRICKY)
+def test_a_neighbours_title_reaches_its_step_link_as_written_on_one_line(text):
+    out = _zensical().convert(site.steps(("x", text), None))
+    assert _steps(out) == [("prev", "../x/index.md", "← " + " ".join(text.split()))]
+
+
+@needs_rsvg
+def test_each_page_in_a_section_steps_to_its_neighbours_in_the_index(tmp_path):
+    import yaml
+    items = [(n, yaml.safe_load((ROOT / "specs" / f"{n}.yaml").read_text()),
+              ROOT / "examples" / f"{n}.svg", ROOT / "examples" / f"{n}.png") for n in ("raccord", "bucle", "cargando")]
+    site.write_section(tmp_path / "gallery", items, site.strip_page, "Gallery", "Every strip.", site.strip_label)
+    title = {n: site.strip_label(n, data)[0] for n, data, _, _ in items}
+    page = {n: (tmp_path / "gallery" / n / "index.md").read_text() for n in title}
+    assert page["raccord"].endswith("\n" + site.steps(None, ("bucle", title["bucle"])))
+    assert page["bucle"].endswith("\n" + site.steps(("raccord", title["raccord"]), ("cargando", title["cargando"])))
+    assert page["cargando"].endswith("\n" + site.steps(("bucle", title["bucle"]), None))
+
+
+def test_the_site_loads_the_arrow_key_script_and_it_is_wired_to_the_step_links_and_the_strips():
+    """Only the wiring: what the keys do, and the modifier and field guards, are checked by hand in a browser."""
+    assert 'extra_javascript = ["javascripts/steps.js"]' in (ROOT / "zensical.toml").read_text()
+    js = (ROOT / "docs" / "javascripts" / "steps.js").read_text()
+    assert 'ArrowLeft: "prev", ArrowRight: "next"' in js and '.steps a[rel="${rel}"]' in js
+    assert 'querySelectorAll("object")' in js and "contentDocument" in js

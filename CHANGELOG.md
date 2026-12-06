@@ -21,6 +21,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `outline: wavering` makes a person's or cephalopod's lines ripple; in a layer with `opacity` it draws a ghost.
 - `dissolve: {amount, towards}` breaks a figure into dots that drift away while it fades.
 - `double: {rise, colour}` raises a see-through, glinting copy of a figure out of its body.
+- On the documentation site, each strip and character page links the one before and after it, and ← and → follow
+  those links.
 
 ### Fixed
 

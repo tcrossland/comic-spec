@@ -19,6 +19,8 @@ nav = [
 ]
 # shows a strip's mobile layout, where it has one, on a phone
 extra_css = ["stylesheets/comicspec.css"]
+# ← and → step through the gallery and the cast, following the links at the foot of each page
+extra_javascript = ["javascripts/steps.js"]
 # the backlog, plans and ADRs stay out of the nav, but are built so the roadmap's link to the backlog resolves;
 # the social preview is the repository's, not the site's
 exclude_docs = """
