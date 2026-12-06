@@ -15,6 +15,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A `car` prop, an estate seen side on that can carry a bicycle under a blanket or a load of clutter and open its tailgate, and a `bicycle` prop; `part: inside` and `body` seat a figure in the car.
 - `mouth: grawlix`, `marks: [flush]` and the `cursing` mood, for a figure swearing.
 - `hivis: true` puts a figure in a high-visibility vest.
+- `font` on a `sign`: `atkinson` for a screen or `encode` for a departures board.
 - Two strip styles, `style: manga-bw` (black, white and screentone) and `style: noir` (greys with a red accent and warm lamplight).
 
 ### Fixed

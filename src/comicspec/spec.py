@@ -592,14 +592,19 @@ def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = 
             "set lang: on the balloon if the guess is wrong")
 
 
+def _scenery(ps: Params, shared: Shared | None = None, where: str = "panel") -> Iterator[str | Params]:
+    """Each background and prop a panel draws, the page's layers' (`shared`) and its inset's included: a string
+    background as its name, the rest as their mappings."""
+    for _, _, items, _ in _layers(ps, shared, where):
+        yield from (item for kind, item in items if kind != "figure")
+    if isinstance(ps.get("inset"), dict):
+        yield from _scenery(ps["inset"], where=f"{where} inset")
+
+
 def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> Iterator[str]:
     """The type of each background and prop a panel draws, the page's layers' (`shared`) and its inset's
     included."""
-    for _, _, items, _ in _layers(ps, shared, where):
-        yield from (item if isinstance(item, str) else str(item.get("type")) for kind, item in items
-                    if kind != "figure")
-    if isinstance(ps.get("inset"), dict):
-        yield from _types(ps["inset"], where=f"{where} inset")
+    yield from (item if isinstance(item, str) else str(item.get("type")) for item in _scenery(ps, shared, where))
 
 
 def _screen_lettered(s: object) -> bool:
@@ -615,12 +620,14 @@ def fonts_css(spec: Params) -> str:
     spec = resolve_voices(spec)
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
+    count = len(spec["panels"])
+    items = [i for n, ps in enumerate(spec["panels"], 1) for i in _scenery(ps, _shared(page, n, count), f"panel {n}")]
+    types = [i if isinstance(i, str) else str(i.get("type")) for i in items]
+    sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
         + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
-           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) else "")
-    count = len(spec["panels"])
-    types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, _shared(page, n, count), f"panel {n}")]
-    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
+           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
+    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 

@@ -1156,6 +1156,30 @@ def test_sign_widens_to_its_longest_line():
     assert float(board(PROPS["sign"](lines=["A MUCH LONGER LINE OF TEXT"], w=100)).get("width")) > 150
 
 
+@pytest.mark.parametrize("font, family", [("bangers", "Bangers"), ("atkinson", "Atkinson Hyperlegible Next"),
+                                          ("encode", "Encode Sans Expanded")])
+def test_a_sign_is_lettered_in_the_font_it_names(font, family):
+    from comicspec.scenes import PROPS
+    text = next(ET.fromstring(f"<svg>{PROPS['sign'](lines=['Hi'], font=font)}</svg>").iter("text"))
+    assert family in text.get("font-family")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "comic"])
+def test_a_sign_refuses_a_font_it_has_not(bad):
+    from comicspec.scenes import PROPS
+    with pytest.raises(ValueError, match=f"sign: font must be one of bangers, atkinson, encode, not {re.escape(repr(bad))}"):
+        PROPS["sign"](font=bad)
+
+
+def test_a_page_loads_the_font_its_signs_are_lettered_in():
+    from comicspec.spec import CHAT_CSS, WATCH_CSS, fonts_css
+    page = lambda font: {"page": {"tiers": [{"h": 100, "panels": [{"w": 1}]}]},   # noqa: E731
+                         "panels": [{"inset": {"over": [{"type": "sign", "font": font}]}}]}
+    assert CHAT_CSS in fonts_css(page("atkinson")) and WATCH_CSS not in fonts_css(page("atkinson"))
+    assert WATCH_CSS in fonts_css(page("encode")) and CHAT_CSS not in fonts_css(page("encode"))
+    assert CHAT_CSS not in fonts_css(page("bangers")) and WATCH_CSS not in fonts_css(page("bangers"))
+
+
 def test_suitcase_stands_on_the_ground():
     from comicspec.scenes import PROPS, GROUND
     wheels = [e for e in ET.fromstring(f"<svg>{PROPS['suitcase']()}</svg>").iter("circle")]
