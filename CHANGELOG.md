@@ -4,6 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`low`, `medium`, `high`) sets how finely it is traced.
+- `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
+- `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at three levels of detail or to a size (`--budget`).
+
+### Changed
+
+- Bajo la ola's day-dream panel draws the traced print instead of the scan.
+
 ## [0.13.0] - 2026-12-06
 
 ### Added

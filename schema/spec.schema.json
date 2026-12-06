@@ -7403,6 +7403,7 @@
       "molten",
       "watch",
       "framed",
+      "painting",
       "car",
       "bicycle",
       "wave",
@@ -9050,6 +9051,123 @@
       "additionalProperties": false,
       "required": [
        "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "painting"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "work": {
+        "type": "string"
+       },
+       "detail": {
+        "anyOf": [
+         {
+          "enum": [
+           "low",
+           "medium",
+           "high"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "frame": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "layers": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "colours": {
+        "anyOf": [
+         {
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": {
+        "const": "painting"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colors": {
+        "anyOf": [
+         {
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colours",
+          "colors"
+         ]
+        }
+       }
       ]
      }
     },
@@ -11108,6 +11226,43 @@
        "source": {
         "type": "string"
        },
+       "layers": {
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "colours": {
+        "anyOf": [
+         {
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "detail": {
+        "anyOf": [
+         {
+          "enum": [
+           "low",
+           "medium",
+           "high"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "type": {
         "const": "greatwave"
        },
@@ -11127,11 +11282,31 @@
        },
        "id": {
         "type": "string"
+       },
+       "colors": {
+        "anyOf": [
+         {
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ]
        }
       },
       "additionalProperties": false,
       "required": [
        "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colours",
+          "colors"
+         ]
+        }
+       }
       ]
      }
     },

@@ -19,6 +19,7 @@ from .shore import surfboard, surfers, wave
 from .street import bicycle, car, street
 from .market import MARKET_PROPS, market
 from .kitchen import KITCHEN_PROPS
+from .painting import painting
 from .watch import watch
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
@@ -846,5 +847,5 @@ SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
-                   keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, car=car,
+                   keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS)

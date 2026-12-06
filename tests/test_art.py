@@ -1,13 +1,18 @@
-"""Embedded artwork scans (ADR 0001): a public-domain scan vendored with its source and licence, embedded as a data
-URI, and nothing a page draws reaching outside itself."""
+"""Quoted artworks: a public-domain scan vendored with its source and licence and embedded as a data URI (ADR 0001),
+or traced to layers of vector paths (ADR 0002), and nothing a page draws reaching outside itself."""
 import base64
+import hashlib
+import json
 import re
 from pathlib import Path
 
 import pytest
 
 from comicspec import art
+from comicspec.geometry import HEX
 from comicspec.greatwave import greatwave
+from comicspec.painting import painting
+from comicspec.palette import PALETTES, recoloured
 
 ROOT = Path(__file__).resolve().parents[1]
 BAD = (float("nan"), float("inf"), True, None, "print")
@@ -49,9 +54,14 @@ def test_the_drawn_wave_is_the_default():
 
 
 @pytest.mark.parametrize("kw, msg", [
-    *[({"source": bad}, f"source must be one of drawn, scan, not {bad!r}") for bad in BAD],
+    *[({"source": bad}, f"source must be one of drawn, scan, trace, not {bad!r}") for bad in BAD],
     ({"source": "scan", "fuji": False}, "fuji can't change a scan; use source: drawn"),
     ({"source": "scan", "boats": False, "seed": 3}, "boats, seed can't change a scan; use source: drawn"),
+    ({"source": "trace", "fuji": False}, "fuji can't change a trace; use source: drawn"),
+    ({"source": "trace", "seed": 8}, "seed can't change a trace; use source: drawn"),
+    ({"layers": ["line"]}, "layers only shape a trace; use source: trace"),
+    ({"detail": "low"}, "detail only shape a trace; use source: trace"),
+    ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
 def test_the_great_wave_refuses_a_source_it_cant_draw(kw, msg):
     with pytest.raises(ValueError, match=rf"^greatwave: {re.escape(msg)}"):
@@ -64,3 +74,166 @@ def test_no_example_reaches_outside_itself(path):
     page = path.read_text()
     assert not re.search(r'<image[^>]*href="(?!data:)', page)   # images only as data URIs
     assert "<foreignObject" not in page and "<script" not in page
+
+
+# ---------------- traces ----------------
+
+BUDGET = 300_000   # bytes: a traced artwork is in every page that draws it
+NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
+SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chv](?: ?{NUMBER})+)+z"
+WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
+MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "shadow", "dark", "line"]
+POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
+       "black", "line"]
+LAYERS = {"great-wave": WAVE, "mona-lisa": MONA, "pop-mona": POP}
+EVERY = [(name, detail) for name in LAYERS for detail in art.DETAILS]
+
+
+def test_every_trace_names_its_source_licence_and_hash():
+    readme = (art.ART / "README.md").read_text()
+    assert art.traces() == list(LAYERS)
+    files = sorted(p.name for p in art.ART.iterdir() if p.name.endswith(art.TRACE))
+    assert files == sorted(art.trace_file(name, detail).name for name, detail in EVERY)
+    for name in art.traces():
+        entry = readme.split(f"## {name}.*{art.TRACE}\n", 1)
+        assert len(entry) == 2, f"{name}'s traces have no entry in art/README.md"
+        body = entry[1].split("\n## ", 1)[0]
+        assert "**Source:**" in body and "**Licence:**" in body and "**Traced:**" in body
+        for detail in art.DETAILS:
+            path = art.trace_file(name, detail)
+            assert f"`{path.name}`" in body and hashlib.sha256(path.read_bytes()).hexdigest() in body, path.name
+
+
+@pytest.mark.parametrize("name, detail", EVERY)
+def test_a_trace_is_named_layers_of_closed_paths_in_hex_colours_within_its_budget(name, detail):
+    path = art.trace_file(name, detail)
+    assert path.stat().st_size <= BUDGET
+    data = json.loads(path.read_text())
+    assert set(data) == {"width", "height", "layers"} and data["width"] > 0 and data["height"] > 0
+    assert [v["name"] for v in data["layers"]] == LAYERS[name]
+    for v in data["layers"]:
+        assert set(v) == {"name", "fill", "d"} and HEX.fullmatch(v["fill"])
+        assert re.fullmatch(rf"(?:{SUBPATH})+", v["d"]), v["name"]
+    trace = art.traced(name, detail)
+    assert (trace.width, trace.height) == (data["width"], data["height"])
+    assert [(v.name, v.fill, v.d) for v in trace.layers] == [(v["name"], v["fill"], v["d"]) for v in data["layers"]]
+    for v in trace.layers:
+        for x, y in re.findall(rf"M({NUMBER}) ?({NUMBER})", v.d):
+            assert 0 <= float(x) <= trace.width and 0 <= float(y) <= trace.height, v.name
+
+
+@pytest.mark.parametrize("name", list(LAYERS))
+def test_more_detail_is_more_path_data_in_the_same_colours(name):
+    low, medium, high = (art.traced(name, d) for d in art.DETAILS)
+    size = lambda trace: sum(len(v.d) for v in trace.layers)
+    assert size(low) < size(medium) < size(high)
+    assert [(v.name, v.fill) for v in low.layers] == [(v.name, v.fill) for v in high.layers]
+    assert low.width/low.height == pytest.approx(high.width/high.height, rel=.01)
+    assert art.traced(name) is medium
+
+
+@pytest.mark.parametrize("name", ["nope", "great-wave.trace.json", "great-wave.low", "../art", "great-wave.jpg", None, 1])
+def test_only_a_vendored_trace_can_be_drawn(name):
+    with pytest.raises(ValueError, match=r"^no traced artwork .*; there are great-wave, mona-lisa, pop-mona$"):
+        art.traced(name)
+
+
+def test_the_great_wave_trace_is_paths_in_the_print_frame_and_no_image():
+    page = greatwave(source="trace")
+    assert page.startswith('<g transform="translate(-90.0 -37.5)"><g transform="scale(0.5 0.5)"><path ')
+    assert "<image" not in page and "data:" not in page and "stroke" not in page
+    assert re.findall(r'<path d="[^"]+" fill="(#[0-9A-F]{6})" fill-rule="evenodd"></path>', page) == [
+        v.fill for v in art.traced("great-wave").layers]
+    titled = greatwave(source="trace", title="BAJO")
+    assert titled.rindex("<path") < titled.index("<text")   # the cartouche over the print's own
+
+
+def test_detail_picks_how_finely_the_great_wave_is_traced():
+    low, medium, high = (greatwave(source="trace", detail=d) for d in art.DETAILS)
+    assert len(low) < len(medium) < len(high)
+    assert greatwave(source="trace") == greatwave(source="trace", detail=None) == medium
+    assert low.startswith('<g transform="translate(-90.0 -37.5)"><g transform="scale(1 1)">')
+
+
+def test_layers_picks_a_traces_layers_and_keeps_the_prints_order():
+    trace = art.traced("great-wave")
+    fills = {v.name: v.fill for v in trace.layers}
+    page = greatwave(source="trace", layers=["line", "paper"])
+    assert re.findall(r'fill="(#[0-9A-F]{6})"', page) == [fills["paper"], fills["line"]]
+    assert greatwave(source="trace", layers=list(reversed(WAVE))) == greatwave(source="trace")
+
+
+def test_colours_gives_a_layer_another_colour():
+    deep = next(v.fill for v in art.traced("great-wave").layers if v.name == "deep")
+    page = greatwave(source="trace", colours={"deep": "#7A1F1F", "mid": None})
+    assert 'fill="#7A1F1F"' in page and f'fill="{deep}"' not in page
+    assert greatwave(source="trace", colours={}) == greatwave(source="trace", colours={"mid": None}) == greatwave(source="trace")
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({"layers": bad}, "layers must be a list of layer names (paper, sky, ") for bad in (*BAD[:3], "line", [], [1], [None], {"line": 1})],
+    ({"layers": ["lime"]}, "layers has no lime; did you mean line?"),
+    *[({"colours": bad}, "colours must map layer names (paper, sky, ") for bad in (*BAD[:3], "deep", ["deep"], {1: "#000000"})],
+    ({"colours": {"dep": "#000000"}}, "colours has no dep; did you mean deep?"),
+    *[({"colours": {"deep": bad}}, "colours: deep must be a hex colour such as #284462, or null for the artwork's own, not ")
+      for bad in (*BAD[:3], "red", "#12345", ["#000000"])],
+    *[({"detail": bad}, f"detail must be one of low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2, ["low"])],
+])
+def test_a_trace_refuses_layers_colours_and_detail_it_cant_read(kw, msg):
+    with pytest.raises(ValueError, match=rf"^greatwave: {re.escape(msg)}"):
+        greatwave(source="trace", **kw)
+
+
+@pytest.mark.parametrize("style", ["manga-bw", "noir"])
+def test_a_palette_style_recolours_every_layer_of_a_trace(style):
+    page = greatwave(source="trace")
+    restyled = recoloured(page, PALETTES[style])
+    assert restyled != page
+    own = {v.fill for v in art.traced("great-wave").layers}
+    assert not own & set(re.findall(r'fill="(#[0-9A-Fa-f]{6})"', restyled)) - {"#FFFFFF"}
+
+
+# ---------------- the painting prop ----------------
+
+def rects(markup: str) -> list[tuple[float, ...]]:
+    return [tuple(float(v) for v in m) for m in re.findall(r'<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"', markup)]
+
+
+def test_a_painting_is_a_traced_work_in_a_frame_as_tall_as_its_shape():
+    art_ = painting(x=300, y=200, w=100)
+    frame, inner, edge = rects(art_)
+    assert frame[:3] == (250, pytest.approx(200 - frame[3]/2, abs=.1), 100)
+    trace = art.traced("mona-lisa")
+    assert edge[2] == pytest.approx(86) and edge[3] == pytest.approx(86*trace.height/trace.width, abs=.1)
+    assert frame[3] == pytest.approx(edge[3] + 14, abs=.1)
+    assert f'<g transform="translate({edge[0]:.1f} {edge[1]:.1f})"><g transform="scale({86/trace.width:.5g} ' in art_
+    assert art_.count("<path") == len(trace.layers) and "<image" not in art_
+    assert 'fill="#8A6A3A"' in art_
+
+
+def test_a_painting_with_no_frame_is_the_bare_picture_at_full_width():
+    (edge,) = rects(painting(x=300, y=200, w=100, frame=None))
+    assert edge[0] == 250 and edge[2] == 100
+
+
+def test_a_painting_hangs_either_work_and_takes_a_traces_keys():
+    wave = painting(work="great-wave", w=200, detail="low", layers=["paper", "line"], colours={"line": "#112233"})
+    assert wave.count("<path") == 2 and 'fill="#112233"' in wave
+    frame = rects(wave)[0]
+    assert frame[2] > frame[3]   # a landscape print
+    assert len(painting(detail="low")) < len(painting()) < len(painting(detail="high"))
+    assert painting(frame="#222222").count("#222222") == 1
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from ") for key in ("x", "y", "w") for bad in (*BAD, "12")],
+    ({"w": 0}, "w must be a number from 1 to 10000, not 0"),
+    *[({"work": bad}, f"work must be one of great-wave, mona-lisa, pop-mona, not {bad!r}") for bad in (*BAD, "mona lisa")],
+    *[({"detail": bad}, f"detail must be one of low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine")],
+    *[({"frame": bad}, f"frame must be a hex colour such as #E9DFC9, not {bad!r}") for bad in (*BAD[:3], "wood")],
+    ({"layers": ["lien"]}, "layers has no lien"),
+    ({"work": "great-wave", "colours": {"deep": "blue"}}, "colours: deep must be a hex colour"),
+])
+def test_a_painting_refuses_what_it_cant_read(kw, msg):
+    with pytest.raises(ValueError, match=rf"^painting: {re.escape(msg)}"):
+        painting(**kw)

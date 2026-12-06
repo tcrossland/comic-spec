@@ -1,8 +1,10 @@
-# Artwork scans
+# Artwork scans and traces
 
-Public-domain artworks a strip quotes, embedded in its SVG as data URIs (see
-[ADR 0001](../../../docs/design/0001-embedded-artwork-scans.md)). Every file here has an entry below naming its
-source and licence; a test fails on a file without one.
+Artworks in the public domain that a strip quotes, by age or by their owner's dedication (see
+[ADR 0003](../../../docs/design/0003-dedicated-artworks.md)): a scan, embedded in its SVG as a data URI (see
+[ADR 0001](../../../docs/design/0001-embedded-artwork-scans.md)), or a trace of one, its colour blocks as layers of
+vector paths (see [ADR 0002](../../../docs/design/0002-traced-artworks.md)). Every file here has an entry below
+naming its source and licence; a test fails on a file without one.
 
 ## great-wave.jpg
 
@@ -17,3 +19,73 @@ source and licence; a test fails on a file without one.
 - **Processing:** resized to 1200 × 806 and saved as JPEG at quality 60 with macOS `sips`
   (`sips -s format jpeg -s formatOptions 60 --resampleWidth 1200`); not cropped. The result is 244,997 bytes,
   SHA-256 `9789947aaeda8220f8d9f3242fac45e313a96dfddea18a602bb9044fda4ce4a5`.
+
+## great-wave.*.trace.json
+
+- **Work:** the same print as `great-wave.jpg`, above.
+- **Source:** The Metropolitan Museum of Art, object 45434 (JP1847),
+  <https://www.metmuseum.org/art/collection/search/45434>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg>
+  (3859 × 2594, SHA-256 `cbb9988f2f18b9180a1cc0cf5dbb0e3bbf8f2e85d17930cf6ca9ab36fac36303`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as for `great-wave.jpg`.
+- **Traced:** 2026-12-06 by `scripts/trace_art.py great-wave`, with the settings its `great-wave` entry holds and
+  ImageMagick 7.1.2-36, at three levels of detail:
+  - `great-wave.low.trace.json`: 155,782 bytes, SHA-256 `c608226372fd3ba3d4721d72536221321151e081f08945bdd0098f6caa199774`
+  - `great-wave.medium.trace.json`: 224,284 bytes, SHA-256 `1730f97dd34b728d192fa4c925f44089c386c91267b48960a51d39026709e737`
+  - `great-wave.high.trace.json`: 298,989 bytes, SHA-256 `69f5c10c1c656454b25a0b5a5b81ab92a79fc8361d866ccf6448426093ec2ca0`
+
+  Eleven layers, bottom up: `paper`, `sky`, `pale`, `haze`, `wood`, `dusk`, `dark`, `mid`, `deep` (the colour
+  blocks, each also covering the darker ones), `line` (the key block) and `spray` (the flecks over the dark
+  water). `low` is on the 800 × 538 frame the print is drawn in; `medium` and `high` are on a grid twice as fine.
+  `scripts/trace_art.py great-wave --check` traces them again and compares; another ImageMagick version may map
+  a few pixels differently.
+
+## mona-lisa.*.trace.json
+
+- **Work:** Leonardo da Vinci, *Mona Lisa* (*La Gioconda*), c. 1503–19, oil on poplar panel, Musée du Louvre.
+- **Source:** Wikimedia Commons, *Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg*,
+  <https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg>: a
+  reproduction by the C2RMF (Centre de recherche et de restauration des musées de France), cropped and
+  relevelled by a Commons contributor.
+- **File:** traced from Commons' 1,920 px rendering of that file (the original is 7,479 × 11,146 and 90 MB),
+  <https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1920px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg>,
+  fetched 2026-12-06, 1920 × 2861, 2,379,957 bytes, SHA-256
+  `276868845c54914913c965b208eec75db55c1675489e563852f155c5db58b536`. It isn't kept here. Commons makes its
+  renderings on request, so a later fetch may differ by a few bytes and need this hash and the script's updated.
+- **Licence:** Public Domain. The Commons page (read 2026-12-06) calls the file "a faithful photographic
+  reproduction of a two-dimensional, public domain work of art", marks it with the Public Domain Mark 1.0, and
+  notes that the contributor who retouched it released that work into the public domain. It adds that re-use
+  of such reproductions may be restricted in some jurisdictions.
+- **Traced:** 2026-12-06 by `scripts/trace_art.py mona-lisa`, with the settings its `mona-lisa` entry holds and
+  ImageMagick 7.1.2-36, at three levels of detail:
+  - `mona-lisa.low.trace.json`: 155,575 bytes, SHA-256 `3003162ee9f9068b0538e31529e9601156590f545a1e99a8f93a734056711d10`
+  - `mona-lisa.medium.trace.json`: 184,512 bytes, SHA-256 `d40023ee6d9a7185e9f1cea9d5d54d2e21aa7c5c5cfa1420b2ce5d7769c89c23`
+  - `mona-lisa.high.trace.json`: 251,153 bytes, SHA-256 `0bacd861ed61e77bb5a449f1eec81dded097384e9e059d8c2720e38b29a61bcf`
+
+  Eleven layers, bottom up: ten of the painting's tones from lightest to darkest (`light`, `flesh`, `sage`,
+  `ochre`, `moss`, `olive`, `umber`, `earth`, `shadow`, `dark`), each also covering the darker ones, and `line`,
+  the marks darker than their surroundings (the eyes, the nose, the mouth, the fingers). A painting has no
+  colour blocks, so this is a posterised reading of it and not a copy.
+
+## pop-mona.*.trace.json
+
+- **Work:** a pop-art print after Leonardo's *Mona Lisa*, generated with an AI image tool by the repository's
+  maintainer and printed for framing: the sitter in
+  aviator glasses with a cigar, over a street collage of paint drips and scrawled lettering. Undated.
+- **Source:** a photograph of the print, framed behind glass, taken by the repository's maintainer. 1200 × 1600,
+  227,552 bytes, SHA-256 `f853146df19f1cf656dacfea0743bac6f48bf25d7563b9c62125609aa45c3252`. It isn't published
+  and isn't kept here.
+- **Licence:** The Unlicense: the maintainer, who generated the image, dedicates it to the public domain
+  (2026-12-06).
+- **Traced:** 2026-12-06 by `scripts/trace_art.py pop-mona --source <the photograph>`, with the settings its
+  `pop-mona` entry holds and ImageMagick 7.1.2-36, at three levels of detail:
+  - `pop-mona.low.trace.json`: 138,592 bytes, SHA-256 `3d8d4dee895219504479fe75ea45aef4c822aeb4143ca8ed5c16abc6c149b983`
+  - `pop-mona.medium.trace.json`: 190,848 bytes, SHA-256 `e68229be7f13bb577063a163a2a3b3536816d61fe063fa26ea2c15934ace775c`
+  - `pop-mona.high.trace.json`: 258,815 bytes, SHA-256 `b81855f52fccbe6223a7a149e9d007ef76ceb897e5a1336d2cca959e7c0a0d3f`
+
+  The photograph is pulled square from the picture's four corners, and the glass's haze levelled out, before it
+  is traced. Fifteen layers, bottom up: fourteen of the print's inks from lightest to darkest (`paper`, `pale`,
+  `yellow`, `sky`, `ochre`, `orange`, `green`, `grey`, `blue`, `red`, `brown`, `slate`, `umber`, `black`), each
+  also covering the darker ones, and `line`, the marks darker than their surroundings. A window reflected in the
+  glass is traced with the picture: a grey patch over the left lens and the hair beside it.

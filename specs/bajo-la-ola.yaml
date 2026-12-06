@@ -7,8 +7,9 @@
 # wave all morning.
 # References:
 # - The title is the literal sense of the print's own: 神奈川沖浪裏, "under the wave off Kanagawa". The print (c. 1831)
-#   is public domain; panel 3 is the Met's scan of it (`greatwave` with `source: scan`, ADR 0001), and the cartouche
-#   over the print's own carries this strip's title instead. A comic boy riding a real masterpiece is the day-dream.
+#   is public domain; panel 3 is a trace of the Met's scan of it (`greatwave` with `source: trace`, ADR 0002), the
+#   print's colour blocks and key line as vector paths, and the cartouche over the print's own carries this strip's
+#   title instead. A comic boy riding the masterpiece itself is the day-dream.
 # - The print belongs to the series Thirty-six Views of Mount Fuji, which ran to forty-six prints; the subtitle makes
 #   Kai's the forty-seventh (checked against the series' Wikipedia article, 2026-12-06).
 # - Panel 5 is the print's trick: Hokusai's wave dwarfs Fuji only because the viewpoint is low, down in the trough.
@@ -21,7 +22,7 @@
 title: Bajo la ola / Under the Wave
 subtitle: La vista cuarenta y siete
 lang: es
-alt: "Six panels. A grey morning on a northern beach: heavy cloud, a headland with a lighthouse on the right, lines of white water rolling in, wet sand shining. Out the back a row of surfers sits on their boards, and Kai, a boy in a grey jacket, barefoot, stands at the water's edge watching them. Closer, hands in his pockets, he thinks: nothing, they've been waiting an hour. He day-dreams himself into Hokusai's print of the great wave, the real print with its claws of foam and Fuji small under its lip, its cartouche reading Bajo la ola, and rides the wave's face on a yellow surfboard, drawn in his own green and brown. Back on the shore a wave a few centimetres high slops over his feet: not this one. He crouches right down at the water's edge, and a small wave rears up in front of him over the headland, its lighthouse where Fuji stood: there, like Hokusai. The wave breaks over him with a splash; he sits soaked in the foam, grinning, and a surfer wading out past him with her board under her arm says he's the only one who has caught a wave all morning."
+alt: "Six panels. A grey morning on a northern beach: heavy cloud, a headland with a lighthouse on the right, lines of white water rolling in, wet sand shining. Out the back a row of surfers sits on their boards, and Kai, a boy in a grey jacket, barefoot, stands at the water's edge watching them. Closer, hands in his pockets, he thinks: nothing, they've been waiting an hour. He day-dreams himself into Hokusai's print of the great wave, the print itself, traced block by block, with its claws of foam and Fuji small under its lip, its cartouche reading Bajo la ola, and rides the wave's face on a yellow surfboard, drawn in his own green and brown. Back on the shore a wave a few centimetres high slops over his feet: not this one. He crouches right down at the water's edge, and a small wave rears up in front of him over the headland, its lighthouse where Fuji stood: there, like Hokusai. The wave breaks over him with a splash; he sits soaked in the foam, grinning, and a surfer wading out past him with her board under her arm says he's the only one who has caught a wave all morning."
 
 page:
   width: 1216
@@ -64,7 +65,7 @@ panels:
 
   # 3. The day-dream: Hokusai's print itself, and Kai riding the wave's face under the lip
   - camera: [310, 176, 1.02]
-    background: {type: greatwave, source: scan, title: "BAJO\nLA OLA"}
+    background: {type: greatwave, source: trace, detail: high, title: "BAJO\nLA OLA"}
     over:
       - {type: surfboard, x: 262, y: 268, rot: -38, length: 74}
     figures:
