@@ -22,6 +22,7 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
+from .collage import benday_defs
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, recoloured
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
@@ -1246,7 +1247,8 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
                                _style(f"{where} inset", ips.get("style", style))))
     svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
-    return "<defs>" + PATTERNS + degrade_defs(svg) + saturate_defs(svg) + "</defs>" + svg, width, height
+    defs = PATTERNS + degrade_defs(svg) + saturate_defs(svg) + benday_defs(svg)
+    return "<defs>" + defs + "</defs>" + svg, width, height
 
 
 def to_svg(spec: Params, view: str = "desktop") -> Markup:

@@ -10,6 +10,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `italic: true` on a balloon letters it in italics, for a thought, a whisper or a voice over the radio.
 - `camera: {frame: [lucia, tom]}` frames the named figures, with `shot`, `margin`, `headroom` and `zoom` to adjust it.
 - `mobile:` lays a strip's panels out again for a phone: the HTML page shows that copy on a narrow screen, and `--layout mobile` renders it to SVG or PNG. `Bucle` and `Te presento a Claudia` have one.
+- `dots: true` on a `framed` print prints the sitter's skin in Ben-Day dots.
+- `picture_style` on a `framed` print draws its picture in a strip style, such as `manga-bw`, inside a frame left in colour.
 - `print: false` on the `office` background leaves its abstract print off the wall, so a panel can hang its own.
 - `window: false` on the `office` background leaves its window off the wall.
 

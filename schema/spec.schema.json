@@ -8445,6 +8445,27 @@
        "iris": {
         "type": "string"
        },
+       "dots": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "picture_style": {
+        "anyOf": [
+         {
+          "enum": [
+           "colour",
+           "grey",
+           "manga-bw",
+           "noir"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "type": {
         "const": "framed"
        },

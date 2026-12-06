@@ -5,7 +5,10 @@ import math
 import random
 lazy from collections.abc import Sequence
 
-from .geometry import HEX, INK, Markup, E, P, f, markup, poly, wave, fringe
+from typing import Literal, get_args
+
+from .geometry import HEX, INK, Markup, E, P, f, markup, poly, saturate_id, wave, fringe
+lazy from .palette import KEYLINES, PALETTES, recoloured   # lazy: palette imports this module's Ben-Day colours
 
 LEFT, TOP, RIGHT, BOTTOM = -400, -200, 1020, 700   # wide enough for very wide panels
 PALETTE = ("#E24A32", "#3C9AD6", "#F4D84A", "#E0A23A", "#8A8682", "#F2EBDD", "#C23B6A")
@@ -128,19 +131,24 @@ def _number(name: str, key: str, v: object, lo: float, hi: float) -> float:
 
 # the print's own colours: posterised skin in three tones, gold rims, a darker and drippier collage
 SKIN, SKIN_MID, SKIN_SHADE, SKIN_LIGHT = "#F2C230", "#E0862A", "#6E3B1E", "#FBE07A"
+BENDAY = "url(#benday)"   # the sitter's light skin under Ben-Day dots, defined by `benday_defs`
+DOT, DOT_STEP = "#D8402E", 2.2   # the dots' red, and how far apart they sit in scene px
+PictureStyle = Literal["colour", "grey", "manga-bw", "noir"]   # spec.STYLES' names; a test keeps them in step
 HAIR, DRESS, DRAPE, PLEAT = "#241812", "#2E1C14", "#8A4A22", "#C77A35"
 RIM, LENS, GLINT, CIGAR, ASH = "#D9A93A", "#1E2328", "#5D7488", "#7A4524", "#B8B0A6"
 PRINT_PALETTE = ("#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#D8402E", "#5FA8D8", "#8A8682", "#EDE3D0")
 PRINT_BASE = "#ADA08F"
 
 
-def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
+def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E", dots: bool = False) -> Markup:
     """A pop-art sitter filling `box`, after a Renaissance portrait (public domain): a three-quarter bust, long
     dark wavy hair parted in the middle, a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in
-    three flat tones. The remix's aviators and cigar are drawn our own way. Without `glasses`, her eyes are a cartoon figure's, with an `iris` of that colour."""
+    three flat tones. The remix's aviators and cigar are drawn our own way. Without `glasses`, her eyes are a cartoon figure's, with an `iris` of that colour.
+    With `dots`, her lightest skin is printed in red Ben-Day dots, as a pop-art comic panel prints it."""
     x0, y0, x1, y1 = box
     bw, bh, cx = x1 - x0, y1 - y0, (x0 + x1)/2
     k = bw/200   # line widths scale with the print
+    skin = BENDAY if dots else SKIN
 
     def d(spec: str) -> str:
         """A path in box units: each pair of numbers is (u, v), u across from the centre and v down from the top,
@@ -175,7 +183,7 @@ def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
                 stroke="#4A3426", sw=round(1.1*k, 2))
     dress = P(d("M -.42 1 Q -.42 .86 -.31 .8 Q -.16 .74 .01 .74 Q .19 .72 .34 .76 Q .46 .8 .5 .9 L .5 1 Z"),
               fill=DRESS, stroke=INK, sw=k)
-    chest = (P(d("M -.21 .8 Q -.1 .71 .01 .71 Q .13 .7 .23 .78 Q .02 .9 -.21 .8 Z"), fill=SKIN, stroke=INK, sw=.8*k)
+    chest = (P(d("M -.21 .8 Q -.1 .71 .01 .71 Q .13 .7 .23 .78 Q .02 .9 -.21 .8 Z"), fill=skin, stroke=INK, sw=.8*k)
              + P(d("M .08 .71 Q .17 .72 .23 .78 Q .16 .82 .09 .84 Q .14 .77 .08 .71 Z"), fill=SKIN_MID, stroke="none",
                  sw=0))
     neck = (P(d("M -.075 .58 L -.085 .74 Q .0 .78 .085 .73 L .075 .58 Z"), fill=SKIN_MID, stroke=INK, sw=.8*k)
@@ -188,7 +196,7 @@ def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
     drape = (P(d("M .15 .76 Q .31 .73 .43 .82 Q .49 .9 .5 1 L .31 1 Q .29 .87 .15 .76 Z"), fill=DRAPE, stroke=INK,
                sw=.8*k)
              + P(d("M .22 .78 Q .34 .82 .38 1 M .3 .77 Q .41 .83 .45 1"), stroke=PLEAT, sw=round(1.2*k, 2)))
-    face = (ell(-.005, .4, .155, .215, SKIN, 1)
+    face = (ell(-.005, .4, .155, .215, skin, 1)
             + P(d("M .06 .2 Q .16 .25 .15 .42 Q .13 .57 .03 .612 Q .11 .5 .11 .4 Q .11 .28 .06 .2 Z"), fill=SKIN_MID,
                 stroke="none", sw=0))
     hair_front = (P(d("M -.01 .17 Q -.17 .17 -.19 .35") + " " + waves(-.19, .35, -.22, .68, 4) + " "
@@ -230,7 +238,7 @@ def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
              + P(d(f"M {tip[0] - .01} {tip[1] - .02} Q -.22 .52 -.16 .44 Q -.1 .36 -.18 .27 Q -.24 .2 -.17 .13"),
                  stroke="#F4F1EC", sw=round(1.4*k, 2), opacity=".75"))
     hands = (ell(.29, .955, .1, .035, SKIN_MID, .8)   # the left hand, under the right, which lies across its wrist
-             + P(d("M .3 .975 Q .33 .91 .44 .915 Q .49 .93 .49 .96 L .49 .985 Q .4 .99 .3 .975 Z"), fill=SKIN, stroke=INK,
+             + P(d("M .3 .975 Q .33 .91 .44 .915 Q .49 .93 .49 .96 L .49 .985 Q .4 .99 .3 .975 Z"), fill=skin, stroke=INK,
                  sw=.8*k)
              + P(d("M .39 .93 L .47 .935 M .38 .95 L .47 .955 M .37 .97 L .46 .972"), stroke=SKIN_MID, sw=round(.8*k, 2)))
     return (hair_back + strands + dress + chest + neck + drape + neckline + face + hair_front + bangs_svg + veil + parting + nose
@@ -238,9 +246,13 @@ def _sitter(box: Box, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
 
 
 def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed: int = 1, frame: str = "#D6B47C",
-           mount: str = "#F7F5F0", sitter: bool = True, glasses: bool = True, iris: str = "#6B4A2E") -> Markup:
+           mount: str = "#F7F5F0", sitter: bool = True, glasses: bool = True, iris: str = "#6B4A2E",
+           dots: bool = False, picture_style: PictureStyle | None = None) -> Markup:
     """A framed print hung on a wall, centred on (x, y), w by h overall: a wooden frame, a white mount, and a
-    small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light."""
+    small collage laid out by `seed` with, if `sitter`, a pop-art sitter over it; the glass catches the light.
+    `dots` prints the sitter's lightest skin in Ben-Day dots. `picture_style` draws the picture alone (the collage
+    and the sitter) in a strip style, leaving the frame, the mount and the glare as the print's own style draws
+    them; `null` draws it as the rest."""
     x, y = _number("framed", "x", x, -10000, 10000), _number("framed", "y", y, -10000, 10000)
     w, h = _number("framed", "w", w, 1, 10000), _number("framed", "h", h, 1, 10000)
     rng = random.Random(_seed("framed", seed))
@@ -249,6 +261,11 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
         raise ValueError(f"framed: sitter must be true or false, not {sitter!r}")
     if not isinstance(glasses, bool):
         raise ValueError(f"framed: glasses must be true or false, not {glasses!r}")
+    if not isinstance(dots, bool):
+        raise ValueError(f"framed: dots must be true or false, not {dots!r}")
+    if picture_style is not None and picture_style not in get_args(PictureStyle):
+        raise ValueError(f"framed: picture_style must be one of {', '.join(get_args(PictureStyle))}, not "
+                         f"{picture_style!r}")
     iris = _hex("framed", "iris", iris)
     x0, y0, x1, y1 = x - w/2, y - h/2, x + w/2, y + h/2
     fw = max(2, .025*min(w, h))
@@ -256,10 +273,29 @@ def framed(x: float = 310, y: float = 160, w: float = 150, h: float = 200, seed:
     out = (E("rect", x=f(x0), y=f(y0), width=f(w), height=f(h), fill=frame, stroke=INK, stroke_width=1.6)
            + E("rect", x=f(x0 + fw), y=f(y0 + fw), width=f(w - 2*fw), height=f(h - 2*fw), fill=mount, stroke=INK,
                stroke_width=1)
-           + _collage(box, rng, PRINT_PALETTE, PRINT_BASE, True, (box[2] - box[0])/400, drip=.85)
-           + (_sitter(box, glasses, iris) if sitter else "")
+           + _picture_styled(_collage(box, rng, PRINT_PALETTE, PRINT_BASE, True, (box[2] - box[0])/400, drip=.85)
+                             + (_sitter(box, glasses, iris, dots) if sitter else ""), picture_style)
            + E("rect", x=f(box[0]), y=f(box[1]), width=f(box[2] - box[0]), height=f(box[3] - box[1]), fill="none",
                stroke=INK, stroke_width=.6)
            + P(poly([(x0 + fw, y0 + fw + .22*h), (x0 + fw + .2*w, y0 + fw), (x0 + fw + .28*w, y0 + fw),
                      (x0 + fw, y0 + fw + .32*h)]), fill="#FFFFFF", stroke="none", sw=0, opacity=".35"))   # glare in a corner
     return markup(t'<g>{out}</g>')
+
+
+def _picture_styled(svg: Markup, style: str | None) -> Markup:
+    """A print's picture in a strip style, as `spec._styled` draws an item in one: recoloured by the style's
+    palette, or, in `grey`, kept to no colour. `None` and `colour` leave it as drawn."""
+    if style == "grey":
+        return markup(t'<g filter="url(#{saturate_id(0)})">{svg}</g>')
+    pal = PALETTES.get(style) if style else None
+    return recoloured(svg, pal, KEYLINES.get(style)) if pal and style else svg
+
+
+def benday_defs(svg: Markup) -> Markup:
+    """The Ben-Day dot pattern, if `svg` uses it: red dots on the sitter's skin yellow, on a grid turned 45°. It
+    lives in scene units, so the dots grow with the camera's zoom, as the print does."""
+    if BENDAY not in svg:
+        return ""
+    return (f'<pattern id="benday" width="{DOT_STEP}" height="{DOT_STEP}" patternUnits="userSpaceOnUse" '
+            f'patternTransform="rotate(45)">' + E("rect", width=DOT_STEP, height=DOT_STEP, fill=SKIN)
+            + E("circle", cx=DOT_STEP/2, cy=DOT_STEP/2, r=f"{.3*DOT_STEP:.2f}", fill=DOT) + "</pattern>")

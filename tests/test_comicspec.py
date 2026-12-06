@@ -6013,6 +6013,79 @@ def test_a_framed_print_holds_a_collage_and_a_sitter_inside_its_frame():
             assert 225 - .05 <= x <= 375 + .05 and 100 - .05 <= y <= 300 + .05
 
 
+def test_a_framed_print_with_dots_prints_the_sitters_skin_in_ben_day_dots():
+    from comicspec.collage import BENDAY, SKIN, framed
+    assert BENDAY not in framed(seed=4) and SKIN in framed(seed=4)
+    dotted = framed(seed=4, dots=True)
+    assert dotted.count(BENDAY) == 3                                    # face, chest and the hand on top
+    assert BENDAY not in framed(seed=4, dots=True, sitter=False)
+
+
+def _print_spec(**print_keys):
+    return {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "mobile": {"tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [310, 200, 1], "under": [{"type": "framed", "x": 310, "y": 200, **print_keys}]}]}
+
+
+def test_the_ben_day_pattern_is_defined_only_where_a_print_uses_it():
+    assert to_svg(_print_spec(dots=True)).count('<pattern id="benday"') == 1
+    assert "benday" not in to_svg(_print_spec())
+    assert "benday" not in to_svg(_print_spec(dots=None))               # null keeps the default, no dots
+    phone = to_svg(_print_spec(dots=True), "mobile")
+    assert '<pattern id="m-benday"' in phone and "url(#m-benday)" in phone and "url(#benday)" not in phone
+
+
+@pytest.mark.parametrize("style", ["manga-bw", "noir"])
+def test_a_palette_tones_the_dotted_skin_as_it_tones_the_flat_skin(style):
+    dotted, flat = (to_svg({**_print_spec(dots=d), "page": {"width": 400, "style": style,
+                                                            "tiers": [{"h": 300, "panels": [{"w": 1}]}]}})
+                    for d in (True, False))
+    assert "benday" not in dotted and dotted == flat
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 1, "yes"])
+def test_a_framed_print_refuses_dots_that_arent_true_or_false(bad):
+    from comicspec.collage import framed
+    with pytest.raises(ValueError, match="framed: dots must be true or false"):
+        framed(dots=bad)
+
+
+def test_a_print_takes_every_strip_style_for_its_picture():
+    from typing import get_args
+    from comicspec.collage import PictureStyle
+    from comicspec.spec import STYLES
+    assert get_args(PictureStyle) == tuple(STYLES)
+
+
+def test_a_print_in_manga_bw_keeps_its_frame_and_mount_in_colour():
+    from comicspec.collage import framed
+    colour, bw = framed(seed=4), framed(seed=4, picture_style="manga-bw")
+    assert "#5FA8D8" in colour and "#5FA8D8" not in bw                  # the collage's blue is gone from the picture
+    assert "url(#t1)" in bw and "url(#t1)" not in colour                # and toned in screentone
+    assert all(c in bw for c in ('fill="#D6B47C"', 'fill="#F7F5F0"'))  # the frame and the mount stay
+
+
+def test_a_print_in_grey_greys_its_picture_alone():
+    from comicspec.collage import framed
+    grey = framed(seed=4, picture_style="grey")
+    frame_at, filter_at = grey.index('fill="#D6B47C"'), grey.index('filter="url(#saturate-0)"')
+    assert frame_at < filter_at and grey.count("saturate-0") == 1         # the frame is drawn before the filter starts
+    assert framed(seed=4, picture_style="colour") == framed(seed=4) == framed(seed=4, picture_style=None)
+
+
+def test_a_prints_picture_style_draws_in_a_spec_and_null_keeps_it_as_the_rest():
+    assert "url(#t1)" in to_svg(_print_spec(picture_style="manga-bw"))
+    assert to_svg(_print_spec(picture_style=None)) == to_svg(_print_spec())
+    assert "url(#t1)" in to_svg(_print_spec(picture_style="manga-bw", style="noir"))   # with the print's own style
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, 1, "sepia"])
+def test_a_print_refuses_a_picture_style_it_cant_draw(bad):
+    from comicspec.collage import framed
+    with pytest.raises(ValueError, match="framed: picture_style must be one of colour, grey, manga-bw, noir"):
+        framed(picture_style=bad)
+
+
 def _wave_points(path):
     """The control and end points of a wave's Q commands, in order."""
     nums = [float(v) for v in re.findall(r'-?[\d.]+', path)]
