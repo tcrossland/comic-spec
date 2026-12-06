@@ -122,6 +122,8 @@ It leaves the committed files alone.
 | A painting | No real blocks: choose eight to twelve tones, and expect a posterised reading. Set `key_smooth` so cracked varnish isn't traced as line, and lower `key_threshold`, since a painted edge is softer than a printed one. |
 | A painting in thick paint or in dots | Raise `levelled` and `saturation` before surveying: the smoothing that clears ridges and dots averages neighbouring colours towards grey, and the palette is picked from what is left. Leave `line` out, or the ridges' shadows become it. |
 | A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. |
+| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
+| Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
 | Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. `median: 3` and `mode: 1`, so thin strokes survive. |
 | A photograph of a framed print | `corners` to pull it square, `levelled` to lift the haze glass lays over the blacks, `saturation` to bring the colour back. Work at the photograph's own width (`fills_width`, `key_width`): enlarging adds nothing. Reflections are traced with the picture. |
 | One sheet of several | `region`, a box in the original's pixels, so the sheets share one file and one hash. |
@@ -289,3 +291,46 @@ Sargent's portrait, from the Met's 2,336 px photograph: a black dress and pale s
 - **A graded wall is better as one ink.** With two browns, the boundary between them wandered across the wall in
   blotches that the painting doesn't have. One ink loses the grade and keeps the wall quiet.
 - The red of her hair and ear is too small an area to earn an ink from a survey; it went to the nearest brown.
+
+### Sudden Shower over Shin-Ōhashi Bridge (`sudden-shower`)
+
+Hiroshige's print, from the Met's 1,335 px scan: flat blocks under hundreds of fine dark strokes of rain.
+
+- **The rain is line, so the key block carries it.** Mapped to inks, a stroke two or three pixels wide is gone
+  after the smoothing. Found by local contrast at the scan's own width (`key_width: 1184`), with a narrow window,
+  the strokes come out whole. `layers` can leave the rain off: without `line` it is the print in dry weather,
+  and without its outlines.
+- The scan is small, so the fills are worked at 800 px. Enlarging it would add edges and no detail.
+
+### The Harvesters (`harvesters`)
+
+Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many small figures.
+
+- **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
+  group under the tree survives as shapes in white and brown; no face does, at any level.
+- It is the loosest trace here: `high` drops patches under 150 px and still weighs 297 KB. The next step would
+  be `region`, a trace of the picnic alone.
+- The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
+  smaller than a patch.
+
+### Mäda Primavesi (`mada-primavesi`)
+
+Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a violet wall and a carpet of flowers.
+
+- **A survey doesn't find the pattern's inks.** The roses' red is under one per cent of the picture, so a first
+  palette from `--palette` drew them in mauve, and the leaves in a grey teal. `rose` and `green` were added by
+  hand.
+- **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
+  features vanished. The line layer draws the eyes, the mouth and the hands.
+- The wall's brushwork is three violets in ragged patches, which is where the bytes go. `median: 7` and
+  `mode: 5` calm it, and the levels are loose.
+
+### The Dance Class (`dance-class`)
+
+Degas's painting, from the Met's 3,710 px photograph: white tutus in a grey-green room.
+
+- **White on pale needs two inks a step apart.** With one, the tutus merged with the floor's highlights. `white`
+  and `tulle` keep the skirts' shape, and the line separates the dancers at the back.
+- The room's greens and browns are close in tone, so the photograph's levels and saturation are raised before
+  mapping, as for the Van Gogh.
+- The crowd at the far wall is patches at every level.

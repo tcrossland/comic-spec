@@ -313,6 +313,87 @@ ARTWORKS = {a.name: a for a in (
         key_width=1600, key_smooth=5, key_window=31, key_threshold=6,
         levels=LIKE_A_PRINT,
     ),
+    Artwork(
+        name="sudden-shower",
+        # Hiroshige's *Sudden Shower over Shin-Ōhashi Bridge and Atake*: the rain is the key block's line, found at the
+        # scan's own width, since the strokes are two or three pixels across
+        url="https://images.metmuseum.org/CRDImages/as/original/DP121525.jpg",
+        sha256="94f50331d96a44b6fa522fe40928c61f5a423d60a309f19dcac1c637d1065fde",
+        frame=(400, 605),
+        region=(81, 44, 1265, 1834),
+        palette=(("paper", "#E0BD8F"), ("tan", "#CBA37A"), ("water", "#93A996"), ("wood", "#9E8B72"),
+                 ("brown", "#8C7666"), ("red", "#CB6456"), ("slate", "#6A7678"), ("grey", "#5D6161"),
+                 ("deep", "#314A5E"), ("black", "#3A3B39")),
+        line="#2A2A2C",
+        fills_width=800, key_width=1184, key_window=15,
+        levels=LIKE_A_PRINT,
+    ),
+    Artwork(
+        name="harvesters",
+        # Bruegel's *The Harvesters*: a panorama of small figures. Thirteen inks and loose levels to fit it
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
+        sha256="3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49",
+        frame=(800, 587),
+        region=(20, 20, 3791, 2789),
+        levelled=(2, 88), saturation=120,
+        palette=(("sky", "#F5DFC7"), ("haze", "#EAD2B5"), ("grey", "#BFAC96"), ("wheat", "#DFA251"),
+                 ("gold", "#DD932E"), ("straw", "#A08D67"), ("tan", "#B88438"), ("sage", "#7B8460"),
+                 ("ochre", "#A35E14"), ("olive", "#6C684D"), ("brown", "#5F4F2C"), ("umber", "#573210"),
+                 ("dark", "#2C1F0B")),
+        line="#2C1F0B",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        levels={
+            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
+            "low": dict(grid=1, tolerance=4.5, min_area=260, key_tolerance=5.5, key_min_area=390),
+            "medium": dict(tolerance=3.8, min_area=190, key_tolerance=4.8, key_min_area=285),
+            "high": dict(tolerance=3.4, min_area=150, key_tolerance=4.4, key_min_area=225),
+        },
+    ),
+    Artwork(
+        name="mada-primavesi",
+        # Klimt's *Mäda Primavesi*: pattern, in high-key colour. The flowers' inks (`rose`, `green`) are added by
+        # hand, being too small for a survey to find; the line gives the face its features
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP243354.jpg",
+        sha256="708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42",
+        frame=(400, 543),
+        region=(40, 40, 2840, 3840),
+        levelled=(4, 92), saturation=140,
+        palette=(("white", "#EFE9E0"), ("cream", "#E8D2AC"), ("pale", "#DCDAD8"), ("skin", "#E6C2AE"),
+                 ("mint", "#ACC7B7"), ("blush", "#D0A6A6"), ("pink", "#CB91CC"), ("lilac", "#B098C9"),
+                 ("green", "#3FA878"), ("rose", "#E0607A"), ("violet", "#B272B6"), ("brown", "#856C5D"),
+                 ("blue", "#5463A3"), ("hair", "#5A3A2C")),
+        line="#5A3A2C",
+        fills_width=1200, median=7, mode=5,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
+        levels={
+            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
+            "low": dict(grid=1, tolerance=5, min_area=300, key_tolerance=6, key_min_area=450),
+            "medium": dict(tolerance=4, min_area=200, key_tolerance=5, key_min_area=300),
+            "high": dict(tolerance=3, min_area=120, key_tolerance=4, key_min_area=180),
+        },
+    ),
+    Artwork(
+        name="dance-class",
+        # Degas's *The Dance Class*: white on pale. The tutus are two inks a step apart (`white`, `tulle`)
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP-20101-001.jpg",
+        sha256="10059dd5a1da4ea6bf30e778c0d1a334e1ea104018415a93e4c79525a73bdeaf",
+        frame=(400, 441),
+        region=(110, 100, 3580, 3930),
+        levelled=(4, 78), saturation=140,
+        palette=(("white", "#DAD8C4"), ("tulle", "#BEBA93"), ("skin", "#D0A15B"), ("floor", "#988F62"),
+                 ("wall", "#6A8755"), ("tan", "#8C764A"), ("wood", "#8B6937"), ("sage", "#68714E"),
+                 ("red", "#B44717"), ("brown", "#6A5833"), ("umber", "#4C391B"), ("dark", "#281C0D")),
+        line="#281C0D",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
+            "low": dict(grid=1, tolerance=3.8, min_area=150, key_tolerance=4.8, key_min_area=225),
+            "medium": dict(tolerance=2.8, min_area=80, key_tolerance=3.8, key_min_area=120),
+            "high": dict(tolerance=2, min_area=48, key_tolerance=3, key_min_area=72),
+        },
+    ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
 

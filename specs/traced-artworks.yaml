@@ -15,14 +15,17 @@
 # Seurat's study for A Sunday on La Grande Jatte (1884), dots; Dürer's Rhinoceros (1515), line alone.
 # Seventh row: Vermeer's Study of a Young Woman (c. 1665-67), soft tone on a dark ground; Sargent's Madame X
 # (1883-84), a few large shapes, in colour and in `noir`; and the rhinoceros again at `detail: rough`.
+# Eighth row: Hiroshige's Sudden Shower over Shin-Ōhashi Bridge and Atake (1857), its rain in line; Bruegel's
+# The Harvesters (1565), small figures; Klimt's Mäda Primavesi (1912-13), pattern; Degas's The Dance Class (1874),
+# white on pale.
 # References:
 # - The red reprint nods to another print of the same series, Fine Wind, Clear Morning, known as Red Fuji.
 # - The pop print hangs under the portrait it parodies: sunglasses and a cigar on the most copied face in art.
 # - The Mona Lisa in flat tones is how a screen printer would cut her: pop art has been doing it since the 1960s.
 title: Traced Artworks
-subtitle: Nine masterpieces and a pop print as flat vector shapes
+subtitle: Thirteen masterpieces and a pop print as flat vector shapes
 lang: en
-alt: "Twenty-eight small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles. Fifth row: the three sheets of a Japanese print of a giant skeleton, each framed on its own: a princess reading a scroll, a skull leaning over two warriors, and a ribcage; then the skull again in black and white with screentone. Sixth row, four framed pictures: a red mountain under a blue sky ribbed with white cloud; a yellow wheat field under a swirling sky, with a dark cypress; a riverside park of small stiff figures in flat patches of green, ochre and red; and a woodcut of an armoured rhinoceros in black line and grey. Seventh row: a girl's pale face and blue-grey wrap against black; a woman in a black evening dress standing in profile by a small table, in colour and then in greys; and the rhinoceros once more, coarser, its hatching gone to blots."
+alt: "Thirty-two small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles. Fifth row: the three sheets of a Japanese print of a giant skeleton, each framed on its own: a princess reading a scroll, a skull leaning over two warriors, and a ribcage; then the skull again in black and white with screentone. Sixth row, four framed pictures: a red mountain under a blue sky ribbed with white cloud; a yellow wheat field under a swirling sky, with a dark cypress; a riverside park of small stiff figures in flat patches of green, ochre and red; and a woodcut of an armoured rhinoceros in black line and grey. Seventh row: a girl's pale face and blue-grey wrap against black; a woman in a black evening dress standing in profile by a small table, in colour and then in greys; and the rhinoceros once more, coarser, its hatching gone to blots. Eighth row: travellers running across a wooden bridge in slanting rain; reapers resting under a tree beside a field of ripe wheat; a girl in a white dress standing against a violet wall on a flowered carpet; and ballet dancers in white tutus in a green rehearsal room."
 
 page:
   width: 1216
@@ -30,6 +33,8 @@ page:
   gutter_y: 16
   background: "#141418"
   tiers:
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
     - h: 196
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
     - h: 196
@@ -174,3 +179,23 @@ panels:
     background: {type: plain, color: "#B9A98F"}
     over: [{type: painting, x: 310, y: 218, w: 196, work: rhinoceros, detail: rough}]
     captions: [{text: "ROUGH", at: bottom-left, size: 9, width: 62}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 220, w: 104, work: sudden-shower, detail: medium}]
+    captions: [{text: "HIROSHIGE", at: bottom-left, size: 9, width: 88}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 218, w: 196, work: harvesters, detail: medium}]
+    captions: [{text: "BRUEGEL", at: bottom-left, size: 9, width: 76}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 220, w: 112, work: mada-primavesi, detail: medium}]
+    captions: [{text: "KLIMT", at: bottom-left, size: 9, width: 60}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 218, w: 130, work: dance-class, detail: medium}]
+    captions: [{text: "DEGAS", at: bottom-left, size: 9, width: 62}]
