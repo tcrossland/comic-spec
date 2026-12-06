@@ -7319,29 +7319,86 @@ def test_comicspec_schema_writes_both_files(tmp_path):
     assert json.loads((tmp_path / "cast.schema.json").read_text()) == CAST_SCHEMA
 
 
-def _null_sweep():
-    """Each key a spec part or cast member takes, set to null where it sits in KEYED_SPEC."""
-    from comicspec.spec import PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS
-    from comicspec.ai import AI_DEF
-    places = [(lambda s: s["page"], PAGE_KEYS), (lambda s: s["panels"][0], PANEL_KEYS),
-              (lambda s: s["panels"][0]["balloons"][0], BALLOON_KEYS),
-              (lambda s: s["panels"][0]["captions"][0], CAPTION_KEYS),
-              (lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS),
-              (lambda s: s["cast"]["ana"], DEF), (lambda s: s["cast"]["olga"], CEPH_DEF),
-              (lambda s: s["cast"]["claudia"], AI_DEF)]
-    return [(where, k) for where, keys in places for k in keys]
+
+def _null_places():
+    """Each key of each part of a spec and each kind of cast member, with where it sits in a small spec (and the
+    spec it sits in, if not KEYED_SPEC), and whether the schema must agree with the render both ways or need only
+    take what it draws (a panel figure is typed for every kind at once)."""
+    from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
+                                INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS)
+    from comicspec.figure import PERSON_KEYS
+    from comicspec.cephalopod import CEPH_KEYS
+    from comicspec.ai import AI_KEYS
+    extra = set(FIGURE_KEYS) - {"saturate"}
+    inset = lambda s: s["panels"][0].setdefault("inset", {"at": "top-right", "camera": [300, 250, .5]})
+    layer = lambda s: s["page"].setdefault("layers", {"l": {"z": 15, "items": [{"type": "chair", "x": 200}]}})
+    screen = SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)
+    places = [
+        ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
+        ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
+        ("tier panel", lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS, None, True),
+        ("panel", lambda s: s["panels"][0], PANEL_KEYS, None, True),
+        ("balloon", lambda s: s["panels"][0]["balloons"][0], set(BALLOON_KEYS) - {"text"}, None, True),
+        ("caption", lambda s: s["panels"][0]["captions"][0], set(CAPTION_KEYS) - {"text"}, None, True),
+        ("inset", lambda s: inset(s), INSET_KEYS, None, True),
+        ("layer", lambda s: layer(s)["l"], LAYER_KEYS, None, True),
+        ("screen", lambda s: s["panels"][0]["screen"], set(SCREEN_KEYS) - {"device", "who"}, screen, True),
+        ("person", lambda s: s["cast"]["ana"], PERSON_KEYS | extra, None, True),
+        ("cephalopod", lambda s: s["cast"]["olga"], (CEPH_KEYS | extra) - {"screen", "pose", "legs", "kind"}, None, True),
+        ("ai", lambda s: s["cast"]["claudia"], (AI_KEYS | extra) - {"moods", "pose", "legs", "kind"}, None, True),
+        ("panel person", lambda s: s["panels"][0]["figures"][0], PERSON_KEYS | extra, None, False),
+        ("panel cephalopod", lambda s: s["panels"][0]["figures"][1], CEPH_KEYS | extra, None, False),
+        ("panel ai", lambda s: s["panels"][0]["figures"][2], AI_KEYS | extra, None, False),
+    ]
+    return [pytest.param(where, k, base, both, id=f"{name}.{k}") for name, where, keys, base, both in places
+            for k in sorted(keys)]
 
 
-
-@pytest.mark.parametrize("where, key", _null_sweep(), ids=lambda v: v if isinstance(v, str) else "")
-def test_the_schema_takes_null_wherever_the_render_does(where, key):
-    def change(s):
-        where(s)[key] = None
+def _rendered(where, key, base, value):
+    """The spec rendered with `key` set to `value` where `where` points, or left out for `...`; None if refused."""
+    spec = yaml.safe_load(base or KEYED_SPEC)
+    d = where(spec)
+    if value is ...:
+        d.pop(key, None)
+    else:
+        d[key] = value
     try:
-        to_svg(_keyed(change))
-    except Exception:
-        return   # the render refuses it too, so the schema may
-    assert _schema_errors(change) == []
+        return spec, to_svg(spec)
+    except Exception:          # refused, or a crash: either way null isn't drawn
+        return spec, None
+
+
+def _null_draws(where, key, base):
+    """The spec with `key` set to null, and whether the render draws that null rightly: it renders, and no value
+    in the drawing reads `None`."""
+    _, unset = _rendered(where, key, base, ...)
+    spec, nulled = _rendered(where, key, base, None)
+    leaks = lambda svg: len(re.findall(r"\bNone\b", svg or ""))
+    return spec, nulled is not None and leaks(nulled) == leaks(unset)
+
+
+@pytest.mark.parametrize("where, key, base, both", _null_places())
+def test_the_schema_takes_null_just_where_the_render_draws_it(where, key, base, both):
+    spec, draws = _null_draws(where, key, base)
+    takes = not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))
+    assert takes == draws if both else takes or not draws
+
+
+@pytest.mark.parametrize("table, name, key", [
+    pytest.param(t, n, k, id=f"{n}.{k}") for t in ("PROPS", "BACKGROUNDS")
+    for n, fn in getattr(__import__("comicspec.scenes", fromlist=[t]), t).items()
+    for k in __import__("inspect").signature(fn).parameters])
+def test_a_props_or_backgrounds_null_meets_the_schema_just_where_the_render_draws_it(table, name, key):
+    """The drawer's annotation is its contract: where it admits no `None` (and the default isn't true or false), a
+    null that happens to draw (`ticket.rot`, read as no turn) is still refused."""
+    import inspect, types, typing
+    p = inspect.signature(getattr(__import__("comicspec.scenes", fromlist=[table]), table)[name]).parameters[key]
+    admits = isinstance(p.default, bool) or p.annotation in (object, type(None)) or (
+        typing.get_origin(p.annotation) in (types.UnionType, typing.Union) and type(None) in typing.get_args(p.annotation))
+    where = (lambda s: s["panels"][0].update(over=[{"type": name}]) or s["panels"][0]["over"][0]) if table == "PROPS" \
+        else (lambda s: s["panels"][0].update(background={"type": name}) or s["panels"][0]["background"])
+    spec, draws = _null_draws(where, key, None)
+    assert (not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))) == (draws and admits)
 
 
 def test_null_resets_a_true_or_false_key_over_a_moods_value_too():

@@ -82,9 +82,8 @@ def nullable(s: Schema) -> Schema:
 
 
 def obj(props: Mapping[str, Schema], required: tuple[str, ...] = ()) -> Schema:
-    """A mapping of exactly these keys; a colour key takes either spelling, not both. A key that isn't required
-    takes `null` too: the render reads it as left out (an empty `under:` in YAML is `null`)."""
-    props = {k: v if k in required else nullable(v) for k, v in props.items()}
+    """A mapping of exactly these keys; a colour key takes either spelling, not both."""
+    props = dict(props)
     both = []
     for uk, us in SPELLINGS:
         if uk in props or us in props:
@@ -101,11 +100,25 @@ def obj(props: Mapping[str, Schema], required: tuple[str, ...] = ()) -> Schema:
 
 def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], required: tuple[str, ...] = ()) -> Schema:
     """A mapping of `keys`, typed by `types_`, which must type each key and no other (a key added to a list needs a
-    type here)."""
+    type here); the keys `NULLS` names for `name` take `null` too."""
     if set(keys) != set(types_):
         raise ValueError(f"schema: {name}: untyped {sorted(set(keys) - set(types_))}, "
                          f"typed but not a key {sorted(set(types_) - set(keys))}")
-    return obj({k: types_[k] for k in keys}, required)
+    return obj({k: nullable(types_[k]) if k in NULLS.get(name, ()) else types_[k] for k in keys}, required)
+
+
+# The keys on which `null` renders as if the key were left out, beyond those whose type takes `null` already (a
+# `None` default, a true-or-false key). Elsewhere the render refuses `null`, or draws it wrongly, so the schema
+# refuses it; tests/test_comicspec.py checks this table against the render both ways.
+NULLS: dict[str | None, tuple[str, ...]] = {
+    "spec": ("title", "subtitle", "alt", "lang", "$schema"), "page": ("layers",), "tier panel": ("slant",),
+    "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
+    "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
+    None: ("hairstyle", "line", "seed", "kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon",
+           "screen"),
+    "cephalopod": ("line", "seed", "id", "mood", "moods", "card", "balloon"),
+    "ai": ("kind", "id", "mood", "card", "balloon"),
+}
 
 
 CORNER = enum(*(f"{y}-{x}" for y in CORNER_Y for x in CORNER_X))
@@ -142,12 +155,11 @@ TYPES: dict[str, Schema] = {
     "hold": opt(either(HOLD_ONE, arr(HOLD_ONE))),
     "thinking": opt(either({"type": "boolean"}, THINKING_KEYS)),
     "emit": either(NULL, {"const": False}, EMIT_ONE, arr(EMIT_ONE)),
-    # a cephalopod's
-    "species": enum(*SPECIES), "skin": opt(COLOUR), "arms": opt({"type": "object"}), "pattern": opt(enum(*PATTERNS)),
-    "pattern_colours": opt(arr(COLOUR)),
     # an AI's
     "device": enum(*DEVICES), "state": enum(*STATES), "corner": NUM,
 }
+CEPH_TYPES = {"species": enum(*SPECIES), "skin": opt(COLOUR), "arms": opt({"type": "object"}),
+              "pattern": opt(enum(*PATTERNS)), "pattern_colours": opt(arr(COLOUR))}   # a person's `skin` is a str
 AI_TYPES = {"eyes": enum(*AI_EYES), "mouth": opt(enum(*AI_MOUTHS)), "emit": TYPES["emit"]}
 # what any cast member takes beyond its drawer's keys (`spec.FIGURE_KEYS`), and `kind`, `id` and `screen`
 EXTRA: dict[str, Schema] = {
@@ -172,9 +184,10 @@ def from_default(v: object) -> Schema:
     raise ValueError(f"schema: no type for a default of {v!r}")
 
 
-def member(defaults: Mapping[str, object], keys: frozenset[str] | set[str], own: Mapping[str, Schema] = {}) \
-        -> dict[str, Schema]:
-    """A cast member's keys and their types: its drawer's, then the keys every member takes."""
+def member(kind: str | None, defaults: Mapping[str, object], keys: frozenset[str] | set[str],
+           own: Mapping[str, Schema] = {}) -> dict[str, Schema]:
+    """A cast member's keys and their types: its drawer's, then the keys every member takes; those `NULLS` names
+    for its kind take `null` too."""
     out = {}
     for k in sorted(keys):
         if k in own:
@@ -187,6 +200,8 @@ def member(defaults: Mapping[str, object], keys: frozenset[str] | set[str], own:
             out[k] = from_default(defaults[k])
         else:
             raise ValueError(f"schema: no type for {k}")
+        if k in NULLS[kind]:
+            out[k] = nullable(out[k])
     return out
 
 
@@ -199,9 +214,10 @@ def members() -> dict[str | None, dict[str, Schema]]:
     person's `pose` and `legs` on other kinds are left out: the render refuses them with messages of their own."""
     extra = {k for k in FIGURE_KEYS if k != "saturate"}
     moods = {"moods": {"type": "object", "additionalProperties": mood_keys()}}
-    return {None: member(DEF, PERSON_KEYS | extra, moods),
-            "ai": member(AI_DEF, AI_KEYS | extra - {"moods", "pose", "legs"}, AI_TYPES),   # an AI's moods are fixed
-            "cephalopod": member(CEPH_DEF, (CEPH_KEYS | extra) - {"screen", "pose", "legs"}, moods)}
+    return {None: member(None, DEF, PERSON_KEYS | extra, moods),
+            "ai": member("ai", AI_DEF, AI_KEYS | extra - {"moods", "pose", "legs"}, AI_TYPES),   # its moods are fixed
+            "cephalopod": member("cephalopod", CEPH_DEF, (CEPH_KEYS | extra) - {"screen", "pose", "legs"},
+                                    {**moods, **CEPH_TYPES})}
 
 
 def union(kinds: Mapping[str | None, Mapping[str, Schema]]) -> dict[str, Schema]:
@@ -229,13 +245,13 @@ def by_kind(kinds: Mapping[str | None, Mapping[str, Schema]], extra: Mapping[str
 def from_annotation(a: object, default: object) -> Schema:
     """The type a prop's or background's parameter is annotated with; `null` too where its default is a bool."""
     s = _annotated(a)
-    return either(s, NULL) if isinstance(default, bool) and s != BOOL else s
+    return nullable(s) if isinstance(default, bool) else s
 
 
 def _annotated(a: object) -> Schema:
     origin, args = typing.get_origin(a), typing.get_args(a)
     if a is bool:
-        return BOOL
+        return {"type": "boolean"}       # `null` comes from the default, in from_annotation
     if a in (int, float):
         return NUM
     if a is str:
@@ -277,11 +293,13 @@ def build() -> tuple[Schema, Schema]:
     """The schema for a spec and the schema for a cast file."""
     kinds = members()
     defs: dict[str, Schema] = {"prop": items(PROPS), "background": items(BACKGROUNDS),
-                               "figure": obj({**union(kinds), "who": STR}, ("who",))}   # any kind's keys: its kind
-    prop, background, figure = ref("prop"), ref("background"), ref("figure")          # is the cast entry's
+                               "figure": obj({**union(kinds), "who": nullable(STR),     # any kind's keys: its kind
+                                              "speaks": nullable(EXTRA["speaks"])})}   # is the cast entry's
+    prop, background, figure = ref("prop"), ref("background"), ref("figure")
+    named = {"allOf": [figure], "required": ["who"]}   # a layer's figure is known by its `who`
     scene_bg = either(enum(*BACKGROUNDS), NULL, background)
     defs["layer"] = keyed("layer", LAYER_KEYS, {
-        "z": NUM, "items": either(arr(either(figure, prop, background)), {"type": "object"}),
+        "z": NUM, "items": either(arr(either(named, prop, background)), {"type": "object"}),
         "visible": {"type": "boolean"}, "panels": arr(INT), "style": STYLE, "saturate": NUM, "degrade": NUM,
         "opacity": NUM, "clip": arr(ANY), "blend": enum(*BLENDS), "parallax": NUM, "anchor": opt(POINT)})
     layers = {"type": "object", "additionalProperties": ref("layer")}
