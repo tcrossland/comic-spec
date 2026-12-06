@@ -14,6 +14,7 @@ from .geometry import E, P, Markup, f, poly, markup
 HANDS = ("A", "B", "both", "back")
 KEYCAPS, PACK, POCKET, STRAP = "#E4E4E8", "#2F5F8A", "#264E72", "#1B3A57"
 TEA, COFFEE, MATCHA, FOAM, STEAM = "#C69A6B", "#24150E", "#7FAE3E", "#B5D67A", "#B8B8B8"
+TICKET, TICKET_BAND = "#F7F1DE", "#C8372D"   # a lottery ticket's paper and its stub
 
 
 def mug(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
@@ -235,6 +236,17 @@ def balloon(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
                 stroke="none", sw=0))
 
 
+def lottery_ticket(x: float, y: float, d: int, lc: str, mark: str | None) -> Markup:
+    """A lottery ticket held by its lower edge and leaning back a little: paper with a coloured stub, its number a
+    dark bar too small to read. The `lottery_ticket` prop draws one large, with its number."""
+    cx, cy = x + 4*d, y - 8
+    slip = (E("rect", x=f(cx - 12), y=f(cy - 6), width=24, height=12, rx=1, fill=TICKET, stroke=lc, stroke_width=1.2)
+            + E("rect", x=f(cx - 11.2), y=f(cy - 5.2), width=5.6, height=10.4, fill=TICKET_BAND)
+            + P(f"M{f(cx - 3)} {f(cy - 1.5)} H{f(cx + 9)}", stroke=lc, sw=1.8)
+            + P(f"M{f(cx - 3)} {f(cy + 2.5)} H{f(cx + 6)}", stroke="#B9B2A0", sw=.9))
+    return markup(t'<g transform="rotate({f(-10*d)} {f(x)} {f(y)})">{slip}</g>')
+
+
 def _pack(x: float, top: float, w: float, lc: str) -> Markup:
     """A school backpack's body, `w` wide, its top at `top`: a rounded bag with a flap and a front pocket."""
     return (E("rect", x=f(x-w/2), y=f(top), width=f(w), height=34, rx=7, fill=PACK, stroke=lc, stroke_width=1.6)
@@ -264,7 +276,7 @@ def worn_backpack(chest: float, sY: float, cY: float, sw_: float, ww: float, lc:
 
 HELD: frozendict[str, Callable[..., Markup]] = frozendict(mug=mug, tea=tea, coffee=coffee, matcha=matcha, glass=glass, cigarette=cigarette, rollup=rollup, tequeno=tequeno, phone=phone, keyboard=keyboard,
                                                      laptop=laptop, wand=wand, magnifier=magnifier, console=console, keys=keys, handbag=handbag,
-                                                     backpack=backpack, pencil=pencil, brush=brush, ruler=ruler, balloon=balloon)
+                                                     backpack=backpack, pencil=pencil, brush=brush, ruler=ruler, balloon=balloon, lottery_ticket=lottery_ticket)
 WORN = frozendict(backpack=worn_backpack)
 HANGS = frozenset({"keys", "handbag", "backpack"})   # hang below the hand, so they go in front of the near leg
 

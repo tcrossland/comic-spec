@@ -1005,7 +1005,8 @@
             "left",
             "right",
             "up",
-            "down"
+            "down",
+            "reader"
            ]
           },
           {
@@ -1070,6 +1071,7 @@
                   "brush",
                   "ruler",
                   "balloon",
+                  "lottery_ticket",
                   "backpack"
                  ]
                 },
@@ -1118,6 +1120,7 @@
                   "brush",
                   "ruler",
                   "balloon",
+                  "lottery_ticket",
                   "backpack"
                  ]
                 },
@@ -1175,6 +1178,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -1223,6 +1227,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -1449,7 +1454,8 @@
                "left",
                "right",
                "up",
-               "down"
+               "down",
+               "reader"
               ]
              },
              {
@@ -2819,7 +2825,8 @@
              "left",
              "right",
              "up",
-             "down"
+             "down",
+             "reader"
             ]
            },
            {
@@ -2965,6 +2972,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -3013,6 +3021,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -3070,6 +3079,7 @@
                     "brush",
                     "ruler",
                     "balloon",
+                    "lottery_ticket",
                     "backpack"
                    ]
                   },
@@ -3118,6 +3128,7 @@
                     "brush",
                     "ruler",
                     "balloon",
+                    "lottery_ticket",
                     "backpack"
                    ]
                   },
@@ -3525,7 +3536,8 @@
                 "left",
                 "right",
                 "up",
-                "down"
+                "down",
+                "reader"
                ]
               },
               {
@@ -4968,7 +4980,8 @@
              "left",
              "right",
              "up",
-             "down"
+             "down",
+             "reader"
             ]
            },
            {
@@ -5114,6 +5127,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -5162,6 +5176,7 @@
                    "brush",
                    "ruler",
                    "balloon",
+                   "lottery_ticket",
                    "backpack"
                   ]
                  },
@@ -5219,6 +5234,7 @@
                     "brush",
                     "ruler",
                     "balloon",
+                    "lottery_ticket",
                     "backpack"
                    ]
                   },
@@ -5267,6 +5283,7 @@
                     "brush",
                     "ruler",
                     "balloon",
+                    "lottery_ticket",
                     "backpack"
                    ]
                   },
@@ -5652,7 +5669,8 @@
                 "left",
                 "right",
                 "up",
-                "down"
+                "down",
+                "reader"
                ]
               },
               {
@@ -7431,7 +7449,10 @@
       "note",
       "lunchbox",
       "skeleton",
-      "scroll"
+      "scroll",
+      "lottery_ticket",
+      "kiosk",
+      "television"
      ]
     }
    },
@@ -10470,6 +10491,221 @@
        "type"
       ]
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "lottery_ticket"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "rot": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "lottery_ticket"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "kiosk"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "sign": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "color": {
+        "type": "string"
+       },
+       "awning": {
+        "type": "string"
+       },
+       "type": {
+        "const": "kiosk"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "television"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "screen": {
+        "type": "string"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": {
+        "const": "television"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
     }
    ]
   },
@@ -12176,7 +12412,8 @@
         "left",
         "right",
         "up",
-        "down"
+        "down",
+        "reader"
        ]
       },
       {
@@ -12322,6 +12559,7 @@
               "brush",
               "ruler",
               "balloon",
+              "lottery_ticket",
               "backpack"
              ]
             },
@@ -12370,6 +12608,7 @@
               "brush",
               "ruler",
               "balloon",
+              "lottery_ticket",
               "backpack"
              ]
             },
@@ -12427,6 +12666,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -12475,6 +12715,7 @@
                "brush",
                "ruler",
                "balloon",
+               "lottery_ticket",
                "backpack"
               ]
              },
@@ -12882,7 +13123,8 @@
            "left",
            "right",
            "up",
-           "down"
+           "down",
+           "reader"
           ]
          },
          {
