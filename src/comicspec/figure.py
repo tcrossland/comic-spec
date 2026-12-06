@@ -17,7 +17,7 @@ import random
 import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
-from .keys import null_kept, refuse_unknown
+from .keys import null_default, refuse_unknown
 from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
@@ -895,7 +895,7 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
     return dict(p, y=p["ground"] - low*p["s"])
 
 def figure(**kw: Any) -> Markup:
-    p = dict(DEF); p.update(shaped(null_kept(kw, DEF)))
+    p = dict(DEF); p.update(shaped(null_default(kw, DEF)))
     p = grounded(checked(p))
     Y, lc = p["yaw"], p["lc"]
     match p["cutout"]:

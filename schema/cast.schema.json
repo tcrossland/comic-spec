@@ -75,7 +75,10 @@
       "additionalProperties": false
      },
      "corner": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "device": {
       "enum": [
@@ -83,7 +86,8 @@
        "tablet",
        "laptop",
        "monitor",
-       "ether"
+       "ether",
+       null
       ]
      },
      "emit": {
@@ -280,7 +284,8 @@
        "round",
        "narrow",
        "glint",
-       "closed"
+       "closed",
+       null
       ]
      },
      "id": {
@@ -303,10 +308,16 @@
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "mark": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "mood": {
       "type": [
@@ -328,7 +339,10 @@
       ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "speaks": {
       "anyOf": [
@@ -348,7 +362,8 @@
        "idle",
        "thinking",
        "answering",
-       "confident"
+       "confident",
+       null
       ]
      },
      "style": {
@@ -363,10 +378,16 @@
       "type": "string"
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
       "type": "string"
@@ -461,6 +482,9 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -724,6 +748,9 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -994,7 +1021,10 @@
       ]
      },
      "iris": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "kind": {
       "enum": [
@@ -1003,7 +1033,10 @@
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "line": {
       "enum": [
@@ -1589,7 +1622,8 @@
        "pout",
        "grawlix",
        "leer",
-       "smirk"
+       "smirk",
+       null
       ]
      },
      "pattern": {
@@ -1618,10 +1652,16 @@
       ]
      },
      "pattern_opacity": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "seed": {
       "type": [
@@ -1662,7 +1702,8 @@
       "enum": [
        "octopus",
        "squid",
-       "cuttlefish"
+       "cuttlefish",
+       null
       ]
      },
      "style": {
@@ -1814,19 +1855,31 @@
       ]
      },
      "tilt": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "who": {
       "type": "string"
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "yaw": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
       "type": "string"
@@ -1870,7 +1923,10 @@
     "type": "object",
     "properties": {
      "armA": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "prefixItems": [
        {
         "type": "number"
@@ -1883,7 +1939,10 @@
       "maxItems": 2
      },
      "armB": {
-      "type": "array",
+      "type": [
+       "array",
+       "null"
+      ],
       "prefixItems": [
        {
         "type": "number"
@@ -1929,7 +1988,10 @@
       ]
      },
      "bottom": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "brows": {
       "anyOf": [
@@ -1966,11 +2028,17 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
      "bust": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "card": {
       "type": [
@@ -2007,7 +2075,10 @@
       ]
      },
      "degrade": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "emit": {
       "anyOf": [
@@ -2248,6 +2319,9 @@
         ],
         "minItems": 2,
         "maxItems": 2
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -2298,7 +2372,10 @@
       ]
      },
      "hair": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "hairstyle": {
       "enum": [
@@ -2364,7 +2441,10 @@
       ]
      },
      "hips": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "hivis": {
       "type": [
@@ -2609,7 +2689,10 @@
       ]
      },
      "iris": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "kind": {
       "enum": [
@@ -2619,10 +2702,16 @@
       ]
      },
      "lc": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "lean": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "legA": {
       "anyOf": [
@@ -2684,6 +2773,9 @@
          }
         },
         "additionalProperties": false
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -2747,6 +2839,9 @@
          }
         },
         "additionalProperties": false
+       },
+       {
+        "type": "null"
        }
       ]
      },
@@ -3344,11 +3439,15 @@
        "pout",
        "grawlix",
        "leer",
-       "smirk"
+       "smirk",
+       null
       ]
      },
      "pitch": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "pocket": {
       "anyOf": [
@@ -3376,7 +3475,10 @@
       ]
      },
      "s": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "screen": {
       "type": [
@@ -3385,7 +3487,10 @@
       ]
      },
      "seat": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "seed": {
       "type": [
@@ -3414,13 +3519,22 @@
       ]
      },
      "shoes": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "shoulders": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "skin": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "skirt": {
       "type": [
@@ -3590,13 +3704,22 @@
       ]
      },
      "tilt": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "top": {
-      "type": "string"
+      "type": [
+       "string",
+       "null"
+      ]
      },
      "waist": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "who": {
       "type": [
@@ -3605,13 +3728,22 @@
       ]
      },
      "x": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "y": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "yaw": {
-      "type": "number"
+      "type": [
+       "number",
+       "null"
+      ]
      },
      "$schema": {
       "type": "string"
