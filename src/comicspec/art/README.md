@@ -151,3 +151,223 @@ naming its source and licence; a test fails on a file without one. How a trace i
   - `takiyasha-right.high.trace.json`: 222,270 bytes, SHA-256 `afef7d0798cc267237fef9c9cb625f83c19c1dc2dfc76fbc862adf782e269bd3`
 
   Layers, bottom up: `sky`, `red`, `rust`, `gold`, `straw`, `peach`, `mist`, `bone`, `paper`, `black`, `dusk`, `shade`, `grey`, `ash`, `line`.
+
+## red-fuji.*.trace.json
+
+- **Work:** Katsushika Hokusai, *South Wind, Clear Sky (Gaifū kaisei)*, also known as *Red Fuji*, from the series
+  *Thirty-six Views of Mount Fuji*, c. 1830–32, woodblock print.
+- **Source:** The Metropolitan Museum of Art, object 36490 (JP9),
+  <https://www.metmuseum.org/art/collection/search/36490>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/as/original/DP141062.jpg>
+  (3865 × 2665, 3,158,200 bytes, SHA-256 `93bfb76167159d101f3cba62c3dda63e0668faca3e91f5f62afcb74e735afbb3`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py red-fuji`, with the settings its `red-fuji` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `red-fuji.rough.trace.json`: 68,976 bytes, SHA-256 `e30a55dc7c837157baa7b1dd7fc2973732a6de69a3cf8fdd25ecdbe04337ff06`
+  - `red-fuji.low.trace.json`: 135,813 bytes, SHA-256 `f71d67d134e625f9ac4519a0ea4e855a8f61ee7a0e2d073a4a368449274d0e0a`
+  - `red-fuji.medium.trace.json`: 219,876 bytes, SHA-256 `7303d26c7468cb242734589251d4e54974201fd7811a0ea99edebe0462d28416`
+  - `red-fuji.high.trace.json`: 281,084 bytes, SHA-256 `6381d2866eeb32ad7dda2407828373fc64e629830fe962827c81b4ed2da008be`
+
+  Eleven layers, bottom up: the paper, nine inks from lightest to darkest (`pale`, `haze`, `rose`, `red`, `teal`,
+  `blue`, `peak`, `forest`, `deep`), each also covering the darker ones, and `line`, the key block. The sheet's
+  margins are cropped away. The sky and the slope are printed graded and come out as bands.
+
+## young-woman.*.trace.json
+
+- **Work:** Johannes Vermeer, *Study of a Young Woman*, c. 1665–67, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 437879,
+  <https://www.metmuseum.org/art/collection/search/437879>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP353256.jpg>
+  (3454 × 3866, 3,111,487 bytes, SHA-256 `e36184c22ef6b2719c76185328722899c03d8fba95171962da7d6625898d2fd4`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py young-woman`, with the settings its `young-woman` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `young-woman.rough.trace.json`: 33,923 bytes, SHA-256 `d991d619a3a714897f78dc34977e65647002354de4d3920dc9449f64c33dfd0b`
+  - `young-woman.low.trace.json`: 44,726 bytes, SHA-256 `46f66371558e69ecf4b51f4f59bbe3dc21942341a4d17b2ce3636ae9365c135b`
+  - `young-woman.medium.trace.json`: 54,750 bytes, SHA-256 `6959c1dd7290153411b4e1b115d17d15e0866db74efd70c16b023f6a7bc114b9`
+  - `young-woman.high.trace.json`: 78,549 bytes, SHA-256 `c47adcf26917bc45c719754908945711bdc6d2c790e0b92ef1476189064b1956`
+
+  Twelve layers, bottom up: eleven of the painting's tones from lightest to darkest (`light`, `silk`, `flesh`,
+  `clay`, `fold`, `tan`, `grey`, `brown`, `slate`, `umber`, `dark`), each also covering the darker ones, and
+  `line`, the marks darker than their surroundings. A posterised reading of the painting, not a copy; the
+  photograph's edge, where the canvas ends, is cropped away.
+
+## wheat-field.*.trace.json
+
+- **Work:** Vincent van Gogh, *Wheat Field with Cypresses*, 1889, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 436535,
+  <https://www.metmuseum.org/art/collection/search/436535>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg>
+  (4000 × 3184, 8,291,194 bytes, SHA-256 `b46d02a42fd3bb13b022cefc5beaa997b1d7a28cd7b53e4413d940aa0dc4014d`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py wheat-field`, with the settings its `wheat-field` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `wheat-field.rough.trace.json`: 115,090 bytes, SHA-256 `acec9fb5a6fe0df4fc0a55e803dacc9cb5d6bb2b60e1eafd1fb1969bf7dfa6ad`
+  - `wheat-field.low.trace.json`: 166,984 bytes, SHA-256 `c0da64c9a19f386c6aef5d107cb67d2f0ffcf202bbe1b6df1c8c87b3e916df05`
+  - `wheat-field.medium.trace.json`: 216,244 bytes, SHA-256 `478ed0a35a17e2bd6cadc493b77ee3e15caa0d619bede24000b4f50fc3827900`
+  - `wheat-field.high.trace.json`: 283,887 bytes, SHA-256 `ab57f180dfd32bba5742cbeb2f6d185a72dc8ea650f51b7ed6f4fc89c106a76d`
+
+  Fourteen layers, bottom up: fourteen of the painting's colours from lightest to darkest (`cream`, `cloud`,
+  `mint`, `sky`, `haze`, `straw`, `blue`, `teal`, `gold`, `leaf`, `ochre`, `deep`, `cypress`, `dark`), each also
+  covering the darker ones; no line. The photograph's levels and saturation are raised before its colours are
+  mapped, so the inks are brighter than the photograph. A posterised reading of the painting, not a copy; the
+  canvas's edges are cropped away.
+
+## grande-jatte-study.*.trace.json
+
+- **Work:** Georges Seurat, *Study for "A Sunday on La Grande Jatte"*, 1884, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 437658,
+  <https://www.metmuseum.org/art/collection/search/437658>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP259921.jpg>
+  (1959 × 1332, 2,472,624 bytes, SHA-256 `8a29dffca27e38032e364ca47542759da3e5943be9836311e07e9a5a708c55b0`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py grande-jatte-study`, with the settings its `grande-jatte-study` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `grande-jatte-study.rough.trace.json`: 129,831 bytes, SHA-256 `fdcb1cdc79947cfc8b052eddefa7ae94e482e0d0e79bfcf15ddb376a81b2e3b6`
+  - `grande-jatte-study.low.trace.json`: 181,936 bytes, SHA-256 `83d492c412b9809f2393785a839c21c96c670f891c9ea70a7e799d1885f280c9`
+  - `grande-jatte-study.medium.trace.json`: 238,292 bytes, SHA-256 `3450c895d92d92be6c6a21d777ef584a49967862373551d5eedd309f062de393`
+  - `grande-jatte-study.high.trace.json`: 282,114 bytes, SHA-256 `2a9e0f71f75c595ba8d57f108c16afc526995bab2f64155d0054b0d50be22434`
+
+  Fifteen layers, bottom up: fifteen colours from lightest to darkest (`cream`, `grey`, `sand`, `lime`, `grass`,
+  `leaf`, `moss`, `water`, `rose`, `green`, `red`, `olive`, `mauve`, `pine`, `dark`), each also covering the
+  darker ones; no line. The painting's dots are not traced: each ink is what the dots of an area mix to, after
+  the photograph's levels and saturation are raised. Seurat's painted border is cropped away.
+
+## rhinoceros.*.trace.json
+
+- **Work:** Albrecht Dürer, *The Rhinoceros*, 1515, woodcut.
+- **Source:** The Metropolitan Museum of Art, object 356497,
+  <https://www.metmuseum.org/art/collection/search/356497>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/dp/original/DT241450.jpg>
+  (3811 × 3049, 3,384,443 bytes, SHA-256 `0ef189016f40f7edd267b263ca1984d1deeb5e586ff3d9d45cc91f82e7f62988`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py rhinoceros`, with the settings its `rhinoceros` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `rhinoceros.rough.trace.json`: 102,869 bytes, SHA-256 `2ebda5786747e486b7b9230b010487ef05fa6fa3543ed3cd8db963b0051e1b52`
+  - `rhinoceros.low.trace.json`: 171,177 bytes, SHA-256 `f89e4f1b8d3986d2f3bf70732283cc4a410a9faa09d3e12c8d8cc5b389ca8ea7`
+  - `rhinoceros.medium.trace.json`: 231,467 bytes, SHA-256 `0c15aa382a2af418cbef5ff1733af2a26539daed32b05ab46a4c2c5c1b4d0167`
+  - `rhinoceros.high.trace.json`: 291,669 bytes, SHA-256 `12c77f984cfdf0501f5dae736c7883ed29de7272fc75990d2399009ab318e983`
+
+  Three layers, bottom up: `paper`, `tone` (a grey where the hatching is too close to draw line by line) and
+  `ink` (the line). The five lines of letterpress above the animal are cropped away; the date, the title and
+  Dürer's monogram stay.
+
+## madame-x.*.trace.json
+
+- **Work:** John Singer Sargent, *Madame X (Virginie Amélie Avegno Gautreau)*, 1883–84, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 12127,
+  <https://www.metmuseum.org/art/collection/search/12127>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg>
+  (2336 × 4000, 1,574,173 bytes, SHA-256 `ecab5a2ec286266f190149823b54cbbfb591f8fad7066c1ab86ef21f94fb9aeb`), fetched 2026-12-06.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py madame-x`, with the settings its `madame-x` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `madame-x.rough.trace.json`: 39,125 bytes, SHA-256 `80cae689c22b7325a010383d73ee10405fa225ba8d05c6eb49b75b5b97cee14d`
+  - `madame-x.low.trace.json`: 59,017 bytes, SHA-256 `23fb81db01086b210600fdc71e3e35959a8f82dbb293f9bb40196062c95a1f7c`
+  - `madame-x.medium.trace.json`: 75,343 bytes, SHA-256 `a406900d716bd3be0935bd6e1b3a623ababca3313338a06007890f4cd6545593`
+  - `madame-x.high.trace.json`: 104,887 bytes, SHA-256 `deb0184164d6ebdaa31f45c4aeac2b307bcf3aa18a95be0d743b71be03858c35`
+
+  Eleven layers, bottom up: ten of the painting's tones from lightest to darkest (`light`, `flesh`, `shade`,
+  `taupe`, `table`, `wall`, `rust`, `umber`, `sheen`, `black`), each also covering the darker ones, and `line`,
+  the marks darker than their surroundings. A posterised reading of the painting, not a copy; the photograph's
+  black surround is cropped away.
+
+## sudden-shower.*.trace.json
+
+- **Work:** Utagawa Hiroshige, *Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi)*, from the
+  series *One Hundred Famous Views of Edo*, 1857, woodblock print.
+- **Source:** The Metropolitan Museum of Art, object 36461 (JP643),
+  <https://www.metmuseum.org/art/collection/search/36461>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/as/original/DP121525.jpg>
+  (1335 × 1908, 2,401,764 bytes, SHA-256 `94f50331d96a44b6fa522fe40928c61f5a423d60a309f19dcac1c637d1065fde`), fetched 2026-12-07.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-07) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py sudden-shower`, with the settings its `sudden-shower` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `sudden-shower.rough.trace.json`: 84,589 bytes, SHA-256 `3bfdae68ed777153c283d53fa13fdc054531a01894a8627ffa4c4457ad9d74a9`
+  - `sudden-shower.low.trace.json`: 161,599 bytes, SHA-256 `c152e57eeb743a6e602158a466a8aaf4b16f7b0dba31dbd70ac5032c40d4951f`
+  - `sudden-shower.medium.trace.json`: 203,469 bytes, SHA-256 `73c226f99fe87c16775eaefb1508331b008319460d67b47af2d9fc5ed2f4c3bc`
+  - `sudden-shower.high.trace.json`: 256,634 bytes, SHA-256 `167b481b7849f8bcd2d4ada6c118e5c8114796b98ff2fcba396927a8e62086a0`
+
+  Eleven layers, bottom up: the paper, nine inks from lightest to darkest (`tan`, `water`, `wood`, `brown`, `red`,
+  `slate`, `grey`, `deep`, `black`), each also covering the darker ones, and `line`, the key block, which
+  carries the rain. The sheet's margins are cropped away.
+
+## harvesters.*.trace.json
+
+- **Work:** Pieter Bruegel the Elder, *The Harvesters*, 1565, oil on oak.
+- **Source:** The Metropolitan Museum of Art, object 435809,
+  <https://www.metmuseum.org/art/collection/search/435809>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg>
+  (3811 × 2809, 3,030,733 bytes, SHA-256 `3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49`), fetched 2026-12-07.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-07) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py harvesters`, with the settings its `harvesters` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `harvesters.rough.trace.json`: 160,988 bytes, SHA-256 `651baa5c07960f6a5ec89f8be3035c926e2c006c65b1aa82ebadb841d33fc9e9`
+  - `harvesters.low.trace.json`: 236,112 bytes, SHA-256 `2084f4a01f46b69dac742d8f6d516b94301f30f2cea1a915dd17a1cc1f2896d3`
+  - `harvesters.medium.trace.json`: 278,192 bytes, SHA-256 `d370eb8726f17276617a4ddb52ac7bf10273509845069906ecedebed554122b8`
+  - `harvesters.high.trace.json`: 296,553 bytes, SHA-256 `a3214425ebd7402c96c748f8f9dc67c1ad01043cac5f0a3805236d413b994a04`
+
+  Fourteen layers, bottom up: thirteen of the painting's tones from lightest to darkest (`sky`, `haze`, `grey`,
+  `wheat`, `gold`, `straw`, `tan`, `sage`, `ochre`, `olive`, `brown`, `umber`, `dark`), each also covering the
+  darker ones, and `line`, the marks darker than their surroundings. The photograph's levels and saturation are
+  raised a little before its colours are mapped. A posterised reading of the painting, not a copy.
+
+## mada-primavesi.*.trace.json
+
+- **Work:** Gustav Klimt, *Mäda Primavesi (1903–2000)*, 1912–13, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 436819,
+  <https://www.metmuseum.org/art/collection/search/436819>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP243354.jpg>
+  (2876 × 3877, 3,740,645 bytes, SHA-256 `708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42`), fetched 2026-12-07.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-07) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py mada-primavesi`, with the settings its `mada-primavesi` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `mada-primavesi.rough.trace.json`: 109,244 bytes, SHA-256 `56ee9e93462f6a216a7f071071c2df15cd03350dd9ebb1985b36dc571c0bac36`
+  - `mada-primavesi.low.trace.json`: 187,646 bytes, SHA-256 `1c14e5b9212b694309aa638edcbdad316e5033e9f0f5e630c2c81685f6cb8d33`
+  - `mada-primavesi.medium.trace.json`: 238,930 bytes, SHA-256 `35970d8faf912777a486a31f3d287d0ed077163df64152759aaa706bef254d72`
+  - `mada-primavesi.high.trace.json`: 291,704 bytes, SHA-256 `968ab7f92dd83d313610b9df4c02ea101feeec5fb76c2ba23fc17c9e49bb8f11`
+
+  Fifteen layers, bottom up: fourteen colours from lightest to darkest (`white`, `pale`, `cream`, `skin`, `mint`,
+  `blush`, `pink`, `lilac`, `green`, `violet`, `rose`, `brown`, `blue`, `hair`), each also covering the darker
+  ones, and `line`, which is empty at `rough`. The photograph's levels and saturation are raised before its
+  colours are mapped. A posterised reading of the painting, not a copy.
+
+## dance-class.*.trace.json
+
+- **Work:** Edgar Degas, *The Dance Class*, 1874, oil on canvas.
+- **Source:** The Metropolitan Museum of Art, object 438817,
+  <https://www.metmuseum.org/art/collection/search/438817>.
+- **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP-20101-001.jpg>
+  (3710 × 4000, 5,207,233 bytes, SHA-256 `10059dd5a1da4ea6bf30e778c0d1a334e1ea104018415a93e4c79525a73bdeaf`), fetched 2026-12-07.
+  The original isn't kept here.
+- **Licence:** Public Domain, as the Met's collection page (read 2026-12-07) and its collection API
+  (`isPublicDomain: true`) state it, under the Met's Open Access programme.
+- **Traced:** 2026-12-07 by `scripts/trace_art.py dance-class`, with the settings its `dance-class` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `dance-class.rough.trace.json`: 133,382 bytes, SHA-256 `be1b20e0048dbc30c63b627dcf186293aaa64a560178dae560deebe99165ef7b`
+  - `dance-class.low.trace.json`: 194,957 bytes, SHA-256 `e4cfc5f0e2b26ae9e04005262c9b21e4c7af5c22099afd98e22e13e77d9c5db9`
+  - `dance-class.medium.trace.json`: 238,962 bytes, SHA-256 `3494452920b84194bd3703475fd2f706f34b99ebe32fa9c25a88459721a0eb84`
+  - `dance-class.high.trace.json`: 284,943 bytes, SHA-256 `1f2ac3974d6588632f24036d8e9b89c50fc2e4d8be36e22697c402997f710362`
+
+  Thirteen layers, bottom up: twelve of the painting's tones from lightest to darkest (`white`, `tulle`, `skin`,
+  `floor`, `wall`, `tan`, `wood`, `sage`, `red`, `brown`, `umber`, `dark`), each also covering the darker ones,
+  and `line`. The photograph's levels and saturation are raised before its colours are mapped. A posterised
+  reading of the painting, not a copy; the canvas's edges are cropped away.

@@ -299,7 +299,8 @@ def test_rough_is_looser_than_low_for_every_artwork():
     for work in tracer.ARTWORKS.values():
         rough, low = tracer.at_level(work, "rough"), tracer.at_level(work, "low")
         assert rough.tolerance > low.tolerance and rough.min_area > low.min_area
-        assert rough.key_tolerance > low.key_tolerance and rough.key_min_area > low.key_min_area
+        if work.line:   # a work with no line has no settings for one
+            assert rough.key_tolerance > low.key_tolerance and rough.key_min_area > low.key_min_area
 
 
 @pytest.mark.parametrize("flags", [["--check", "--palette", "8"], ["--stages", "x", "--check"], ["--palette", "1"],

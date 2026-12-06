@@ -86,11 +86,28 @@ MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "s
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
-EMPTY = {("takiyasha-left", "rough"): {"sky"}}   # blocks with no patch big enough at that level of detail
+EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
-LAYERS = {"great-wave": WAVE, "mona-lisa": MONA, "pop-mona": POP,
-          **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)}}
+FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]
+WOMAN = ["light", "silk", "flesh", "clay", "fold", "tan", "grey", "brown", "slate", "umber", "dark", "line"]
+WHEAT = ["cream", "cloud", "mint", "sky", "haze", "straw", "blue", "teal", "gold", "leaf", "ochre", "deep", "cypress",
+         "dark"]
+JATTE = ["cream", "grey", "sand", "lime", "grass", "leaf", "moss", "water", "rose", "green", "red", "olive", "mauve",
+         "pine", "dark"]
+RHINO = ["paper", "tone", "ink"]
+MADAME = ["light", "flesh", "shade", "taupe", "table", "wall", "rust", "umber", "sheen", "black", "line"]
+SHOWER = ["paper", "tan", "water", "wood", "brown", "red", "slate", "grey", "deep", "black", "line"]
+HARVEST = ["sky", "haze", "grey", "wheat", "gold", "straw", "tan", "sage", "ochre", "olive", "brown", "umber", "dark",
+           "line"]
+MADA = ["white", "pale", "cream", "skin", "mint", "blush", "pink", "lilac", "green", "violet", "rose", "brown", "blue",
+        "hair", "line"]
+DANCE = ["white", "tulle", "skin", "floor", "wall", "tan", "wood", "sage", "red", "brown", "umber", "dark", "line"]
+LAYERS = {"dance-class": DANCE, "grande-jatte-study": JATTE, "great-wave": WAVE, "harvesters": HARVEST,
+          "mada-primavesi": MADA, "madame-x": MADAME, "mona-lisa": MONA, "pop-mona": POP,
+          "red-fuji": FUJI, "rhinoceros": RHINO, "sudden-shower": SHOWER,
+          **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)},
+          "wheat-field": WHEAT, "young-woman": WOMAN}
 BUDGETS = {name: 450_000 for name in LAYERS if name.startswith("takiyasha-")}   # a sheet of sixteen inks
 EVERY = [(name, detail) for name in LAYERS for detail in art.DETAILS]
 

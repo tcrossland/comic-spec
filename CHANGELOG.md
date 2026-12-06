@@ -4,6 +4,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `painting` hangs ten more traced works, among them `red-fuji`, `wheat-field`, `rhinoceros`, `madame-x`, `sudden-shower` and `harvesters`; `docs/spec-format.md` lists them and `docs/tracing.md` says what each taught the tracer.
+- Example strips *De cerca* (Lucía and Octavia in a gallery of the traced works, with Claudia as the audio guide) and *Procedencia* (Priya, Ren and Décimo in the next room, checking the paintings' hashes).
+
 ## [0.14.0] - 2026-12-06
 
 ### Added

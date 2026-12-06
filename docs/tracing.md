@@ -28,6 +28,9 @@ Each artwork is traced at four **levels of detail**, a file each, which a spec c
 | `medium` | the default | 224 KB |
 | `high` | the finest line and the smallest marks | 299 KB |
 
+A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 34 KB at `rough` and 79 KB at
+`high`.
+
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
 every panel that hangs one.
 
@@ -117,6 +120,11 @@ It leaves the committed files alone.
 |---|---|
 | A print in flat colours | The defaults. One palette entry per ink. `only` boxes for an ink the scan shows where the print has none (a stain read as a colour). |
 | A painting | No real blocks: choose eight to twelve tones, and expect a posterised reading. Set `key_smooth` so cracked varnish isn't traced as line, and lower `key_threshold`, since a painted edge is softer than a printed one. |
+| A painting in thick paint or in dots | Raise `levelled` and `saturation` before surveying: the smoothing that clears ridges and dots averages neighbouring colours towards grey, and the palette is picked from what is left. Leave `line` out, or the ridges' shadows become it. |
+| A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. |
+| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
+| Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
+| Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. `median: 3` and `mode: 1`, so thin strokes survive. |
 | A photograph of a framed print | `corners` to pull it square, `levelled` to lift the haze glass lays over the blacks, `saturation` to bring the colour back. Work at the photograph's own width (`fills_width`, `key_width`): enlarging adds nothing. Reflections are traced with the picture. |
 | One sheet of several | `region`, a box in the original's pixels, so the sheets share one file and one hash. |
 
@@ -209,3 +217,120 @@ the cartouches' calligraphy at 300 KB.
 - **Choose the source by its licence first.** The largest file of this print is a museum's photograph that the
   museum claims copyright in. This one is half the size and dedicated to the public domain by its holder, and at
   the widths a sheet is worked at, it traces as well.
+
+### Red Fuji (`red-fuji`)
+
+Hokusai's *South Wind, Clear Sky*, from the Met's 3,865 px scan: the great wave's sister print, with the same flat
+blocks and two colours printed graded (*bokashi*), the sky from deep blue down to pale and the slope from brown
+to red.
+
+- **A graded block is bands.** The slope is three inks (`peak`, `red`, `rose`) and the sky three more. The steps
+  show, and where the grade is slow their edges wander.
+- **A narrow `key_window`.** At the default 25 px, the sky under every cloud was darker than a neighbourhood that
+  was mostly cloud, and each cloud got a shadow of line. At 11 px, with a higher `key_threshold`, the line is the
+  mountain's outline, the cartouche and the trees.
+- The trees on the lower slope are hundreds of marks a few pixels across. `high` keeps the nearer ones, and
+  `rough` has none.
+
+### Study of a Young Woman (`young-woman`)
+
+Vermeer's painting, from the Met's 3,454 px photograph: a lit face and a silk wrap on a ground that is nearly
+black.
+
+- **A dark ground should be one ink.** With two near-black inks in the palette, the photograph's noise decided
+  which a pixel went to and the ground came out mottled. One ink made it one shape, and half the picture then
+  costs nothing: the whole trace is 79 KB at `high`.
+- **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
+  ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
+- The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
+
+### Wheat Field with Cypresses (`wheat-field`)
+
+Van Gogh's painting, from the Met's 4,000 px photograph. The paint stands off the canvas, so the photograph shows
+every stroke with a lit edge and a shadow.
+
+- **Lift the colour before mapping it.** The median that clears the ridges also averages a white stroke with the
+  blue beside it. Surveyed as it was, the picture's largest ink was a grey-green and the clouds were lost.
+  `levelled` and `saturation`, first written for a print behind glass, put the colours back apart before the
+  palette is picked, so the inks are brighter than the photograph.
+- **No line.** The darkest thin marks in the picture are the shadows of ridges, and as a line layer they covered
+  the sky in dashes.
+- Brushwork survives as the shape of the patches: the sky's swirls and the cypress's flames are there, and the
+  wheat is specks. Fourteen inks and small patches are dear, so its levels are looser than a print's.
+
+### Study for La Grande Jatte (`grande-jatte-study`)
+
+Seurat's last study for the painting, from the Met's 1,959 px photograph, the lowest-resolution original here.
+
+- **Dots can't be traced at this size.** A dot is three or four pixels at the width worked at, and there are
+  hundreds of thousands. Each ink is what an area's dots mix to at a distance, which is what the painting was
+  made to do; the surface is gone.
+- The mix is mud unless the colour is lifted hard first (`saturation: 160`): neighbouring dots are near
+  complements, and their average is grey.
+- Patches stay ragged where two mixes meet, so this is the dearest trace by area: fifteen inks, and `high` only
+  fits with patches under 80 px dropped.
+- Seurat's painted border is cropped away with `region`. It is all dots.
+
+### The Rhinoceros (`rhinoceros`)
+
+Dürer's woodcut, from the Met's 3,811 px scan, without the letterpress above the animal. It has one ink.
+
+- **The key block alone was the worst reading.** Found by local contrast, as the other prints' line is, the
+  hatching broke into fragments and the file was 570 KB.
+- **Smooth a little and close hatching becomes a tone.** Mapped to three inks after a 3 px median, the lines
+  that stand apart stay `ink` and the hatched flanks and belly average to a grey, `tone`. It reads as the woodcut
+  with a wash, at half the bytes. Draw `layers: [paper, ink]` for the line without it.
+- Every stroke is still an outline with two edges. At `rough` the scales and the text are blots.
+
+### Madame X (`madame-x`)
+
+Sargent's portrait, from the Met's 2,336 px photograph: a black dress and pale skin on a brown wall.
+
+- **A picture of a few large shapes is cheap.** 105 KB at `high`, on the settings the Mona Lisa uses. The
+  likeness is in the silhouette's edge, which a trace keeps at any level.
+- **A graded wall is better as one ink.** With two browns, the boundary between them wandered across the wall in
+  blotches that the painting doesn't have. One ink loses the grade and keeps the wall quiet.
+- The red of her hair and ear is too small an area to earn an ink from a survey; it went to the nearest brown.
+
+### Sudden Shower over Shin-Ōhashi Bridge (`sudden-shower`)
+
+Hiroshige's print, from the Met's 1,335 px scan: flat blocks under hundreds of fine dark strokes of rain.
+
+- **The rain is line, so the key block carries it.** Mapped to inks, a stroke two or three pixels wide is gone
+  after the smoothing. Found by local contrast at the scan's own width (`key_width: 1184`), with a narrow window,
+  the strokes come out whole. `layers` can leave the rain off: without `line` it is the print in dry weather,
+  and without its outlines.
+- The scan is small, so the fills are worked at 800 px. Enlarging it would add edges and no detail.
+
+### The Harvesters (`harvesters`)
+
+Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many small figures.
+
+- **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
+  group under the tree survives as shapes in white and brown; no face does, at any level.
+- It is the loosest trace here: `high` drops patches under 150 px and still weighs 297 KB. The next step would
+  be `region`, a trace of the picnic alone.
+- The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
+  smaller than a patch.
+
+### Mäda Primavesi (`mada-primavesi`)
+
+Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a violet wall and a carpet of flowers.
+
+- **A survey doesn't find the pattern's inks.** The roses' red is under one per cent of the picture, so a first
+  palette from `--palette` drew them in mauve, and the leaves in a grey teal. `rose` and `green` were added by
+  hand.
+- **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
+  features vanished. The line layer draws the eyes, the mouth and the hands.
+- The wall's brushwork is three violets in ragged patches, which is where the bytes go. `median: 7` and
+  `mode: 5` calm it, and the levels are loose.
+
+### The Dance Class (`dance-class`)
+
+Degas's painting, from the Met's 3,710 px photograph: white tutus in a grey-green room.
+
+- **White on pale needs two inks a step apart.** With one, the tutus merged with the floor's highlights. `white`
+  and `tulle` keep the skirts' shape, and the line separates the dancers at the back.
+- The room's greens and browns are close in tone, so the photograph's levels and saturation are raised before
+  mapping, as for the Van Gogh.
+- The crowd at the far wall is patches at every level.

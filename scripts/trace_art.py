@@ -101,6 +101,13 @@ TAKIYASHA = (("paper", "#F7E8D0"), ("bone", "#E9DAC8"), ("mist", "#D5C6B2"), ("s
              ("ash", "#8C766B"), ("red", "#D06845"), ("rust", "#A56F57"), ("grey", "#6D6660"),
              ("blue", "#6591A0"), ("dusk", "#4A382C"), ("deep", "#415B65"), ("black", "#241A14"))
 
+LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
+    "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
+    "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160),
+    "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90),
+    "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50),
+}
+
 ARTWORKS = {a.name: a for a in (
     Artwork(
         name="great-wave",
@@ -196,6 +203,197 @@ ARTWORKS = {a.name: a for a in (
                               "dusk", "black", "rust", "red", "blue", "deep")),
         ("right", 2596, 88, ("sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black",
                              "dusk", "shade", "grey", "ash")))),   # this sheet has no blue or deep
+    Artwork(
+        name="red-fuji",
+        # Hokusai's *South Wind, Clear Sky*: flat blocks, and a sky and a slope printed graded, which come out as
+        # bands. A narrow window keeps the line to the print's own: a wide one read the sky under each cloud as line
+        url="https://images.metmuseum.org/CRDImages/as/original/DP141062.jpg",
+        sha256="93bfb76167159d101f3cba62c3dda63e0668faca3e91f5f62afcb74e735afbb3",
+        frame=(800, 550),
+        region=(140, 90, 3750, 2570),
+        palette=(("paper", "#E8DCC0"), ("pale", "#D7D3C0"), ("haze", "#A0AA9E"), ("rose", "#C98872"),
+                 ("red", "#C07460"), ("teal", "#638A95"), ("blue", "#487990"), ("peak", "#7A5548"),
+                 ("forest", "#3E5E6C"), ("deep", "#224666")),
+        fills_width=1600,
+        line="#1F3A55",
+        key_window=11, key_threshold=12,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
+            "low": dict(grid=1, tolerance=3.5, min_area=100, key_tolerance=4.5, key_min_area=150),
+            "medium": dict(tolerance=2, min_area=40, key_tolerance=3, key_min_area=60),
+            "high": dict(tolerance=1.5, min_area=20, key_tolerance=2.5, key_min_area=30),
+        },
+    ),
+    Artwork(
+        name="young-woman",
+        # Vermeer's *Study of a Young Woman*: soft tone on a dark ground, which is one ink and one shape
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP353256.jpg",
+        sha256="e36184c22ef6b2719c76185328722899c03d8fba95171962da7d6625898d2fd4",
+        frame=(400, 452),
+        region=(66, 44, 3398, 3812),
+        palette=(("light", "#D0AE96"), ("flesh", "#C39476"), ("silk", "#9D9C97"), ("clay", "#AB8468"),
+                 ("fold", "#798486"), ("tan", "#8A6A52"), ("grey", "#5C6162"), ("brown", "#5F4A36"),
+                 ("slate", "#3B4443"), ("umber", "#33291C"), ("dark", "#17120A")),
+        line="#0F0D07",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
+        levels=LIKE_A_PRINT,
+    ),
+    Artwork(
+        name="wheat-field",
+        # Van Gogh's *Wheat Field with Cypresses*: the photograph's colour is lifted before it is mapped, or the
+        # smoothing that clears the brushwork's ridges greys every ink. No line: the ridges' shadows are not drawn
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg",
+        sha256="b46d02a42fd3bb13b022cefc5beaa997b1d7a28cd7b53e4413d940aa0dc4014d",
+        frame=(800, 627),
+        region=(103, 114, 3897, 3086),
+        levelled=(4, 82), saturation=130,
+        palette=(("cream", "#D9D6BA"), ("cloud", "#C1CCC8"), ("mint", "#A2C5B1"), ("sky", "#93B5CB"),
+                 ("haze", "#99B1AA"), ("straw", "#CD9F25"), ("blue", "#6AA4CD"), ("teal", "#69A0A9"),
+                 ("gold", "#AE8E23"), ("leaf", "#668E50"), ("ochre", "#9F751B"), ("deep", "#44769A"),
+                 ("cypress", "#385736"), ("dark", "#1E3A2A")),
+        fills_width=1200, median=7, mode=5,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900),
+            "low": dict(grid=1, tolerance=4, min_area=160),
+            "medium": dict(tolerance=3, min_area=90),
+            "high": dict(tolerance=2, min_area=45),
+        },
+    ),
+    Artwork(
+        name="grande-jatte-study",
+        # Seurat's study for *La Grande Jatte*: dots average to mud, so the colour is lifted hard before it is
+        # mapped, and the inks are what the dots mix to at a distance. Its painted border is left out
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP259921.jpg",
+        sha256="8a29dffca27e38032e364ca47542759da3e5943be9836311e07e9a5a708c55b0",
+        frame=(800, 534),
+        region=(39, 34, 1926, 1293),
+        levelled=(8, 78), saturation=160,
+        palette=(("cream", "#E0D8C0"), ("grey", "#B8B9AD"), ("sand", "#D1A955"), ("lime", "#BEAD3D"),
+                 ("grass", "#A4A153"), ("leaf", "#65913D"), ("moss", "#678D57"), ("water", "#688196"),
+                 ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
+                 ("mauve", "#5C5470"), ("pine", "#3A5F53"), ("dark", "#464B43")),
+        fills_width=1200, median=7, mode=5,
+        levels={
+            "rough": dict(grid=1, tolerance=10, min_area=1200),
+            "low": dict(grid=1, tolerance=4.5, min_area=260),
+            "medium": dict(tolerance=3.2, min_area=130),
+            "high": dict(tolerance=2.5, min_area=80),
+        },
+    ),
+    Artwork(
+        name="rhinoceros",
+        # Dürer's woodcut, without the text above it: line alone. Smoothed a little, close hatching averages to a
+        # grey, which is its own ink (`tone`), and the lines that stand apart stay `ink`
+        url="https://images.metmuseum.org/CRDImages/dp/original/DT241450.jpg",
+        sha256="0ef189016f40f7edd267b263ca1984d1deeb5e586ff3d9d45cc91f82e7f62988",
+        frame=(800, 564),
+        region=(20, 340, 3790, 3000),
+        palette=(("paper", "#EEEEE2"), ("tone", "#B4B4AA"), ("ink", "#2A2C30")),
+        fills_width=1600, median=3, mode=1,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900),
+            "low": dict(grid=1, tolerance=4, min_area=160),
+            "medium": dict(tolerance=3, min_area=80),
+            "high": dict(tolerance=2.1, min_area=44),
+        },
+    ),
+    Artwork(
+        name="madame-x",
+        # Sargent's *Madame X*: a few large shapes, and the wall's graded brown as one ink
+        url="https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg",
+        sha256="ecab5a2ec286266f190149823b54cbbfb591f8fad7066c1ab86ef21f94fb9aeb",
+        frame=(400, 772),
+        region=(230, 172, 2114, 3806),
+        palette=(("light", "#DCC8B4"), ("flesh", "#B6A697"), ("shade", "#907F72"), ("taupe", "#6A6057"),
+                 ("table", "#684A38"), ("wall", "#4C3F30"), ("rust", "#472C1F"), ("umber", "#332D25"),
+                 ("sheen", "#2A2B2E"), ("black", "#131213")),
+        line="#131213",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=6,
+        levels=LIKE_A_PRINT,
+    ),
+    Artwork(
+        name="sudden-shower",
+        # Hiroshige's *Sudden Shower over Shin-Ōhashi Bridge and Atake*: the rain is the key block's line, found at the
+        # scan's own width, since the strokes are two or three pixels across
+        url="https://images.metmuseum.org/CRDImages/as/original/DP121525.jpg",
+        sha256="94f50331d96a44b6fa522fe40928c61f5a423d60a309f19dcac1c637d1065fde",
+        frame=(400, 605),
+        region=(81, 44, 1265, 1834),
+        palette=(("paper", "#E0BD8F"), ("tan", "#CBA37A"), ("water", "#93A996"), ("wood", "#9E8B72"),
+                 ("brown", "#8C7666"), ("red", "#CB6456"), ("slate", "#6A7678"), ("grey", "#5D6161"),
+                 ("deep", "#314A5E"), ("black", "#3A3B39")),
+        line="#2A2A2C",
+        fills_width=800, key_width=1184, key_window=15,
+        levels=LIKE_A_PRINT,
+    ),
+    Artwork(
+        name="harvesters",
+        # Bruegel's *The Harvesters*: a panorama of small figures. Thirteen inks and loose levels to fit it
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
+        sha256="3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49",
+        frame=(800, 587),
+        region=(20, 20, 3791, 2789),
+        levelled=(2, 88), saturation=120,
+        palette=(("sky", "#F5DFC7"), ("haze", "#EAD2B5"), ("grey", "#BFAC96"), ("wheat", "#DFA251"),
+                 ("gold", "#DD932E"), ("straw", "#A08D67"), ("tan", "#B88438"), ("sage", "#7B8460"),
+                 ("ochre", "#A35E14"), ("olive", "#6C684D"), ("brown", "#5F4F2C"), ("umber", "#573210"),
+                 ("dark", "#2C1F0B")),
+        line="#2C1F0B",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        levels={
+            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
+            "low": dict(grid=1, tolerance=4.5, min_area=260, key_tolerance=5.5, key_min_area=390),
+            "medium": dict(tolerance=3.8, min_area=190, key_tolerance=4.8, key_min_area=285),
+            "high": dict(tolerance=3.4, min_area=150, key_tolerance=4.4, key_min_area=225),
+        },
+    ),
+    Artwork(
+        name="mada-primavesi",
+        # Klimt's *Mäda Primavesi*: pattern, in high-key colour. The flowers' inks (`rose`, `green`) are added by
+        # hand, being too small for a survey to find; the line gives the face its features
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP243354.jpg",
+        sha256="708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42",
+        frame=(400, 543),
+        region=(40, 40, 2840, 3840),
+        levelled=(4, 92), saturation=140,
+        palette=(("white", "#EFE9E0"), ("cream", "#E8D2AC"), ("pale", "#DCDAD8"), ("skin", "#E6C2AE"),
+                 ("mint", "#ACC7B7"), ("blush", "#D0A6A6"), ("pink", "#CB91CC"), ("lilac", "#B098C9"),
+                 ("green", "#3FA878"), ("rose", "#E0607A"), ("violet", "#B272B6"), ("brown", "#856C5D"),
+                 ("blue", "#5463A3"), ("hair", "#5A3A2C")),
+        line="#5A3A2C",
+        fills_width=1200, median=7, mode=5,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
+        levels={
+            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
+            "low": dict(grid=1, tolerance=5, min_area=300, key_tolerance=6, key_min_area=450),
+            "medium": dict(tolerance=4, min_area=200, key_tolerance=5, key_min_area=300),
+            "high": dict(tolerance=3, min_area=120, key_tolerance=4, key_min_area=180),
+        },
+    ),
+    Artwork(
+        name="dance-class",
+        # Degas's *The Dance Class*: white on pale. The tutus are two inks a step apart (`white`, `tulle`)
+        url="https://images.metmuseum.org/CRDImages/ep/original/DP-20101-001.jpg",
+        sha256="10059dd5a1da4ea6bf30e778c0d1a334e1ea104018415a93e4c79525a73bdeaf",
+        frame=(400, 441),
+        region=(110, 100, 3580, 3930),
+        levelled=(4, 78), saturation=140,
+        palette=(("white", "#DAD8C4"), ("tulle", "#BEBA93"), ("skin", "#D0A15B"), ("floor", "#988F62"),
+                 ("wall", "#6A8755"), ("tan", "#8C764A"), ("wood", "#8B6937"), ("sage", "#68714E"),
+                 ("red", "#B44717"), ("brown", "#6A5833"), ("umber", "#4C391B"), ("dark", "#281C0D")),
+        line="#281C0D",
+        fills_width=1200, median=5, mode=3,
+        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        levels={
+            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
+            "low": dict(grid=1, tolerance=3.8, min_area=150, key_tolerance=4.8, key_min_area=225),
+            "medium": dict(tolerance=2.8, min_area=80, key_tolerance=3.8, key_min_area=120),
+            "high": dict(tolerance=2, min_area=48, key_tolerance=3, key_min_area=72),
+        },
+    ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
 

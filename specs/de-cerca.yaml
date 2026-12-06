@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# De cerca / Up Close. Lucía and Octavia in a gallery of traced paintings, with Claudia as the audio guide.
+# References:
+# - Dürer never saw a rhinoceros: he cut his from a written description and a sketch sent from Lisbon in 1515,
+#   which is why it wears plate armour.
+# - Seurat painted in dots that mix in the eye from a distance. The painting on the wall is a trace of his study
+#   for A Sunday on La Grande Jatte, and a trace has no dots: up close it is flat patches inside Bézier curves.
+# - The long look into the Seurat, closer at every cut, nods to the museum scene in Ferris Bueller's Day Off (1986).
+# - 282 KB is the size of the trace hung in the last panel, `grande-jatte-study` at `detail: high`: 282,114 bytes.
+#   Claudia's label is wrong for the painting and exact for the file.
+# - The other paintings in the room are Hokusai's Red Fuji, Van Gogh's Wheat Field with Cypresses and Sargent's
+#   Madame X, all `painting` works.
+# Only the close-up and the last panel hang the Seurat at `high`; the others are `low`, to keep the page small.
+# Lucía and Octavia speak Spanish; Claudia answers in the language she is asked in.
+title: De cerca / Up Close
+subtitle: Óleo sobre lienzo
+lang: es
+alt: "Six panels in an art gallery. Lucía and Octavia, an octopus in glasses, walk into a room hung with a red Mount Fuji, a wheat field under a swirling sky and a portrait of a woman in a black dress. In front of a woodcut of an armoured rhinoceros, Octavia asks if Lucía knows that Dürer never saw one; Lucía says it shows. Lucía leans towards a painting of a riverside park: they say that up close it's dots. Closer still, her nose at the canvas, the picture is flat patches of colour with smooth curved edges: curves? She holds up her phone and asks Claudia, the AI on its screen, what this is. Claudia answers, as calmly as ever: Georges Seurat, 1884, oil on canvas, 282 KB."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 320
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+
+cast:
+  lucia: {from: lucia, y: 330}
+  octavia: {from: octavia, s: .8, ground: 425}
+  claudia: {from: claudia}
+
+panels:
+  # the room
+  - camera: [310, 276, 1.17]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - {type: painting, x: 285, y: 215, w: 150, work: red-fuji, detail: low}
+      - {type: painting, x: 445, y: 215, w: 138, work: wheat-field, detail: low}
+      - {type: painting, x: 572, y: 215, w: 62, work: madame-x, detail: low}
+    figures:
+      - {who: lucia, x: 60, yaw: 50, hyaw: 40, eyes: happy, mouth: smile}
+      - {who: octavia, x: 160, yaw: 35, brows: up}
+    captions:
+      - {text: "Sala 3.", at: top-left, width: 90, size: 15}
+
+  # the rhinoceros
+  - camera: [330, 250, .82]
+    background: *room
+    under:
+      - {type: painting, x: 350, y: 262, w: 180, work: rhinoceros, detail: low}
+    figures:
+      - {who: octavia, x: 140, yaw: 40, brows: up, mouth: smile}
+      - {who: lucia, x: 545, yaw: -50, hyaw: -45, brows: [up, neutral], mouth: smirk}
+    balloons:
+      - {text: "¿SABES QUE DURERO *NUNCA* VIO UNO?", speaker: octavia, at: [.27, .16], width: 150}
+      - {text: "SE NOTA.", speaker: lucia, at: [.8, .22], width: 80}
+
+  # the Seurat, from where a visitor stands
+  - camera: [262, 255, .78]
+    background: *room
+    under:
+      - {type: painting, x: 400, y: 215, w: 270, work: grande-jatte-study, detail: low}
+    figures:
+      - {who: lucia, x: 150, yaw: 70, hyaw: 75, lean: 14, brows: up, eyes: narrow}
+    balloons:
+      - {text: "DICEN QUE DE CERCA SON *PUNTOS*...", speaker: lucia, at: [.45, .17], width: 150}
+
+  # and from where she shouldn't: the trace's patches, and her nose
+  - camera: [310, 250, 1]
+    background: {type: plain, color: "#D9D3C4"}
+    under:
+      - {type: painting, x: 444, y: 225, w: 1900, work: grande-jatte-study, detail: high, frame: null}
+    figures:
+      - {who: lucia, x: 160, y: 570, s: 2.6, yaw: 88, hyaw: 88, brows: up, eyes: wide, mouth: o}
+    balloons:
+      - {text: "...¿*CURVAS*?", speaker: lucia, at: [.62, .14], width: 110}
+
+  # she asks the guide
+  - camera: [330, 250, 1.25]
+    background: *room
+    under:
+      - {type: painting, x: 470, y: 215, w: 270, work: grande-jatte-study, detail: low}
+    figures:
+      - {who: lucia, x: 250, yaw: 35, hyaw: 20, armA: [48, 78], hold: [phone, A], screen: claudia, brows: worried, mouth: flat}
+    balloons:
+      - {text: "CLAUDIA, ¿QUÉ ES *ESTO*?", speaker: lucia, at: [.36, .16], width: 130}
+
+  # the label
+  - camera: [330, 240, .82]
+    background: *room
+    under:
+      - {type: painting, x: 330, y: 215, w: 300, work: grande-jatte-study, detail: high}
+    figures:
+      - {who: lucia, x: 185, y: 400, yaw: 40, hyaw: 25, armA: [48, 78], hold: [phone, A], screen: claudia, eyes: half, mouth: flat}
+    balloons:
+      - {text: "Georges Seurat, 1884. Óleo sobre lienzo, 282 KB.", speaker: claudia, at: [.6, .82], width: 185}
