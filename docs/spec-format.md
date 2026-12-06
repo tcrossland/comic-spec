@@ -122,6 +122,9 @@ cast:
 | `legs` | `sit`, `floor`, `crouch`, `cross-legged`, `lotus` | poses both legs at once, apart from `pose`, so a figure can sit and wave: see [Leg poses](#leg-poses) |
 | `hands`, `handA`, `handB` | `open`, `point`, `fist`, `hold`, `thumbs-up`, `frame`, `round` | the shape of both hands, or of one. `handA` or `handB` wins over `hands`. Unset, a hand that holds something takes `hold` and any other `open`. Each shape turns along the forearm with its thumb on the side it should be, pointing the way the figure faces, or in towards the body when the figure faces the reader. A `thumbs-up` points up whatever the forearm's angle, its knuckles the way the figure faces, or, when it faces the reader, outwards on its own shoulder's side. `frame` is half a viewfinder, seen palm out: the index finger along the forearm and the thumb out at a right angle on the other side, so a hand with its forearm up at the bottom left and one pointing left at the top right make the two corners. `round` is a plain circle, the hand every figure had before 0.7.0. A hand in a `pocket` draws no shape, so `handA` or `handB` on it is an error; `hands` still sets the other. `degrade` softens a shape back towards the circle |
 | `line` | `clean` (default), `wobbly` | `wobbly` draws the figure in hand-made line: strokes displaced by low-frequency noise and stroke widths varied |
+| `outline` | `wavering`, or `null` (default) for a steady line | `wavering` makes the whole figure ripple sideways, band by band, as through heat haze, a few times a second for 4.2 s; a PNG shows the first ripple. It goes with `line: wobbly`. In a layer with `opacity` it draws a ghost |
+| `dissolve` | `true`, or `{amount, towards}`; `false` or `null` (default) for none | the figure breaks into dots sampled along its edges, in its own colours, that drift away `towards` (`up`, the default, `down`, `left`, `right`, or screen degrees: 0 down, 90 right, 180 up), each turned a little and at its own speed, while the figure fades. `amount`, from 0 up to 1 (default 0.3), is how far the still has gone, and what a PNG shows; in a browser it runs on to nothing in 4 s and stays gone until the panel is clicked. `seed` sets which dots and how they go |
+| `double` | `true`, or `{rise, colour}`; `false` or `null` (default) for none | a see-through, wavering copy of the figure rises out of its body, `rise` above it (default 70), drawn behind it, its colours taken most of the way to `colour` (default `#8FD3F4`), with glints of the same colour on its edges. In a browser it rises 12 further over 4 s while the glints flicker |
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 | `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
@@ -220,8 +223,22 @@ As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry o
 | `radius` | the ring's radius in head radii, 1.1 to 4 (for a cephalopod, half its mantle's width) | 1.7 |
 | `slope` | degrees we see the ring from above, -60 (from below) to 60 | 18 |
 | `height` | the ring's height above the head's centre, in head radii, -1 to 1.5 | 1 (the forehead) |
+| `move` | `true` for all, or a list of `eyes`, `tap` and `tilt`: the thinker moves while the ring turns (see below) | none |
 
-A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
+A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. Clicking a panel that moves runs its motion again from the start, so a reader who scrolls to a strip after its 5 s can still see it; a panel with no motion doesn't respond. A screen's portrait of a person draws no ring.
+
+`move` sets the thinker moving on the ring's clock, and the motion ends when the ring's does:
+
+- `eyes`: the eyes look up, then aside (the way the head faces), then back, once over the whole run. Eyes drawn without an iris or a pupil (`closed`, `happy`, `narrow`, `dot`) stay as they are.
+- `tilt`: the head tips 6° towards the side it faces and back, once over the whole run; a cephalopod's mantle rocks on its arms.
+- `tap`: the near arm turns 5° at the shoulder, the way that lifts the hand, and back, once a turn, so a hand on a desk or at the chin taps it. If the near hand holds something, is in a pocket, or is by the face (where a tap would cross it), the far arm taps instead, and if that one is busy too, nothing taps. A cephalopod taps the tip of its nearest arm that holds nothing.
+
+The still is the pose as written: a PNG of a figure with `move` is the PNG without it.
+
+```yaml
+- {who: lucia, armA: [15, 115], thinking: {style: orbit, move: [eyes, tilt]}}
+- {who: octavia, thinking: {style: stars, move: true}}
+```
 
 ### Emanations
 
@@ -312,7 +329,7 @@ panels:
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
 | `eyes`, `brows`, `mouth`, `gaze`, `marks`, `shadow`, `blush`, `glasses`, `sweat`, `thinking`, `emit`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it. `emit` is drawn round the whole mantle |
-| `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
+| `line`, `outline`, `dissolve`, `double`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
 
@@ -406,7 +423,7 @@ captions:
 | `headroom` | a number from 0 up to 0.8; default 0.25 in a panel with balloons or captions, else 0 | the space kept clear above the figures for lettering, as a fraction of the panel's height |
 | `zoom` | a number above 0 | replaces the fitted zoom, keeping the framed centre |
 
-A figure's box counts its hair, hands and shoes; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
+A figure's box counts its hair, hands and shoes, and reaches up over a `double`; what it holds and what it gives off (`emit`, `thinking`) aren't counted, nor how far a layer's `parallax` moves it. An inset's camera frames the inset's own figures. `null` on any key but `frame` keeps its default.
 
 ### Layers
 
@@ -581,7 +598,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
-- `office`: `wall`, `floor`, `print_colors` (interview room: window with blinds, a framed abstract print)
+- `office`: `wall`, `floor`, `print_colors`, `print`, `window` (interview room: window with blinds, a framed abstract print; `print: false` leaves the print off, to hang a `framed` print elsewhere, and `window: false` leaves the window off)
 - `airport`: `wall`, `floor`, `sky`, `title` (departures hall: a long window with a plane passing, a departures board headed `title`)
 - `bedroom`: `night`, `wall`, `bed_x`, `bed_w`, `pillow_y` (the bed seen from its foot, with a bedside table and lamp; `night: true` darkens the room and puts a moon in the window. Lay a figure's head on the pillow with its `y` and `tilt`, and tuck it in with a `duvet` in `over`)
 - `port`: `horizon`, `quay_y`, `sky`, `sea`, `quay` (a quay with bollards, open sea and a headland with a lighthouse)
@@ -627,7 +644,7 @@ For a market stall (with the `market` background, or any other):
 - `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
 - `hook`: `x1`, `x2`, `y`, `drop` (a rail at `y` from `x1` to `x2` with one S-hook at its middle, reaching `drop` below it, above 0 and at most 100 (default 18). Hang a cephalopod or anything else from its tip by drawing it there among the `figures`)
-- `framed`: `x`, `y`, `w`, `h`, `seed`, `frame`, `mount`, `sitter`, `glasses`, `iris` (a framed print hung on a wall, centred on (`x`, `y`), each from -10000 to 10000, and `w` by `h` overall, each from 1 to 10000: a wooden `frame`, a white `mount` and a small `collage` laid out by `seed`, with, unless `sitter: false`, a pop-art remix of a Renaissance portrait over it: a three-quarter bust with long, wavy, centre-parted hair with a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in yellow, orange and brown, in gold-rimmed aviators with a cigar. With `glasses: false` she has no aviators, and her eyes are a cartoon figure's, with an `iris` colour (default #6B4A2E): give her a cast member's `iris` and she has that character's eyes. The print's collage is darker and drippier than the `collage` background's default; the glass catches the light in one corner)
+- `framed`: `x`, `y`, `w`, `h`, `seed`, `frame`, `mount`, `sitter`, `glasses`, `iris`, `dots`, `picture_style` (a framed print hung on a wall, centred on (`x`, `y`), each from -10000 to 10000, and `w` by `h` overall, each from 1 to 10000: a wooden `frame`, a white `mount` and a small `collage` laid out by `seed`, with, unless `sitter: false`, a pop-art remix of a Renaissance portrait over it: a three-quarter bust with long, wavy, centre-parted hair with a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in yellow, orange and brown, in gold-rimmed aviators with a cigar. With `glasses: false` she has no aviators, and her eyes are a cartoon figure's, with an `iris` colour (default #6B4A2E): give her a cast member's `iris` and she has that character's eyes. `dots: true` prints her lightest skin in red Ben-Day dots, the halftone of a pop-art comic panel, which grow with the camera's zoom as the print does; `style: grey` greys them, and `manga-bw` and `noir` tone her skin as they tone any other colour, without the dots. `picture_style` (`colour`, `grey`, `manga-bw` or `noir`) draws the picture alone, the collage and the sitter, in that strip style, and leaves the frame, the mount and the glare as the print's own `style` draws them, so a colour frame can hold a black-and-white picture; `null` draws the picture as the rest. The print's collage is darker and drippier than the `collage` background's default; the glass catches the light in one corner)
 - `tequenos`: `x`, `y`, `n`, `s`, `sauce` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand)
 - `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`; `null` or `""` for none) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P S U`; any other character is an error. The display widens to fit its label and number)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)

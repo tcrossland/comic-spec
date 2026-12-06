@@ -5,6 +5,7 @@ import colorsys
 import re
 from collections.abc import Callable
 
+from .collage import BENDAY, SKIN
 from .geometry import INK, Markup
 from .street import LAMP, LIT
 
@@ -77,7 +78,8 @@ KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E"}
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:
     """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; pattern fills, `none` and
-    colours given any other way are left as they are. A limb, an outline stroked with a narrower fill stroke over
+    colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
+    colour for the skin they print. A limb, an outline stroked with a narrower fill stroke over
     it along the same path, takes its fill stroke's colour as a fill's. With a `keyline`, a shape or a limb
     whose fill and outline both come out ink is outlined in the keyline's colour instead, unless its fill was one
     of the colours in `keep` (a figure's hair, whose outline stays ink)."""
@@ -106,4 +108,5 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
         return t
     # with no `keep`, the palettes map their own colours to themselves, so twice is once; with one, the kept
     # outlines come out keylined on a second pass, so a `keep` set must not be reapplied
+    svg = svg.replace(f'fill="{BENDAY}"', f'fill="{SKIN}"')
     return TAG.sub(tag, LIMB.sub(pair, svg))

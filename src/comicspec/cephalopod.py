@@ -21,7 +21,9 @@ from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_m
 from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
-from .thinking import ring, thinking_checked
+from . import motion
+from .thinking import TILT, ring, run, tap, thinking_checked
+from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how
@@ -33,7 +35,7 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
                       eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None, shadow=False,
-                      arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
+                      arms=None, hold=None, ground=None, line="clean", outline=None, dissolve=None, double=None, seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
                       thinking=None, emit=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
@@ -53,6 +55,10 @@ def ceph_checked(p: Params) -> dict[str, Any]:
     expression_checked(p)
     thinking_checked(p.get("thinking"))
     emit_checked(p.get("emit"))
+    outline_checked(p.get("outline"))
+    seed_checked(p["seed"])
+    dissolve_checked(p.get("dissolve"))
+    double_checked(p.get("double"))
     if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):
         raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}, or left out, not {p['pattern']!r}")
     o = p["pattern_opacity"]
@@ -277,14 +283,21 @@ def cephalopod(**kw: Any) -> Markup:
     if "flush" in marks_of(p):   # flushed all over, as a cephalopod changes colour
         col = mix(col, FLUSH, .55)
     holds = {n: (obj, deg) for obj, n, deg in entries(p["hold"], arms=arm_count(p["species"]))}
+    arms = sorted(_arms(p), key=lambda a: a["z"])
+    th = thinking_checked(p["thinking"])
+    moves = th["move"] if th is not None else ()
+    # with `tap`, the nearest arm holding nothing taps its tip
+    tapping = next((a["k"] for a in reversed(arms) if a["k"] not in holds), None) if "tap" in moves else None
     # each arm, then what it holds, so a far arm's object stays behind the mantle
     def with_held(a: Params, near: bool) -> Markup:
         x, y = a["pts"][-2]
         d = 1 if x >= 0 else -1
         kind, deg = holds.get(a["k"], (None, 0))
         obj = turned(kind, x, y, deg, d, lc, None) if kind else ""
-        return _draw_arm(a, col if near else shade(col), lc, near) + obj
-    arms = sorted(_arms(p), key=lambda a: a["z"])
+        drawn = _draw_arm(a, col if near else shade(col), lc, near)
+        if th is not None and a["k"] == tapping:
+            drawn = markup(t'<g>{drawn}{tap(th, a["pts"][0], a["pts"][-1], sn(H))}</g>')
+        return drawn + obj
     far = "".join(with_held(a, False) for a in arms if a["z"] < 0)
     near = "".join(with_held(a, True) for a in arms if a["z"] >= 0)
     behind, body = _mantle(p["species"], H, col, lc)
@@ -312,10 +325,16 @@ def cephalopod(**kw: Any) -> Markup:
         back, over = emanations(es, rx, ry, H, unit=min(2, max(1, rx/R)))   # glyphs grow with a wider mantle
         behind = markup(t'<g transform="translate({f(cx)} {f(cy)})">{back}</g>') + behind
         look += markup(t'<g transform="translate({f(cx)} {f(cy)})">{over}</g>')
-    mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>')
+    rock = ""
+    if th is not None and "tilt" in moves:   # about the mantle's foot, where the arms join it
+        a = TILT*(1 if sn(H) >= 0 else -1)
+        rock = motion.transform("rotate", ("0 0 0", f"{a:g} 0 0", "0 0 0"), run(th), add=True)
+    mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{rock}{behind}{body}{look}</g>')
     body = far + mantle + near
     if p["line"] == "wobbly":
         body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
+    body = outlined(body, p["outline"])
+    body = doubled(body, p["double"], p["seed"]) + dissolved(body, p["dissolve"], p["seed"])
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 

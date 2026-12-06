@@ -24,11 +24,12 @@ from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
+from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
 from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
                    PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
-from .thinking import DEFAULTS as THINKING, STYLES as THINKING_STYLES
+from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 type Schema = dict[str, Any]
@@ -143,7 +144,8 @@ HOLD_ONE = either(tup(enum(*HELD, *WORN), either(enum(*HANDS), INT)),
                   tup(enum(*HELD, *WORN), either(enum(*HANDS), INT), NUM))
 EMIT_ONE = either(enum(*EMIT_KINDS), obj({"kind": enum(*EMIT_KINDS), "colour": opt(COLOUR), "size": opt(NUM),
                                           "tune": opt(enum(*TUNES))}, ("kind",)))
-THINKING_KEYS = obj({k: opt(enum(*THINKING_STYLES) if k == "style" else STR if k == "colour" else NUM)
+THINKING_KEYS = obj({k: opt(enum(*THINKING_STYLES) if k == "style" else STR if k == "colour"
+                         else either(BOOL, arr(enum(*THINKING_MOVES))) if k == "move" else NUM)
                      for k in THINKING})
 
 # a cast member's keys whose default doesn't say their type
@@ -152,7 +154,9 @@ TYPES: dict[str, Schema] = {
     "eyes": face(EYES), "brows": face(BROWS), "mouth": enum(*MOUTHS),
     "marks": opt(one_or_list(enum(*MARKS))), "cutout": opt(enum("edge", "back")), "pocket": opt(enum("A", "B", "both")),
     "shape": opt(enum(*SHAPES)), "hands": opt(enum(*HAND_SHAPES)), "handA": opt(enum(*HAND_SHAPES)),
-    "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "line": enum("clean", "wobbly"),
+    "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "line": enum("clean", "wobbly"), "outline": opt(enum(*OUTLINES)),
+    "dissolve": opt(either(BOOL, obj({"amount": opt(NUM), "towards": opt(either(enum(*DIRECTIONS), NUM))}))),
+    "double": opt(either(BOOL, obj({"rise": opt(NUM), "colour": opt(COLOUR)}))),
     "glasses": either(BOOL, enum("aviator")), "seed": INT,
     "armA": tup(NUM, NUM), "armB": tup(NUM, NUM),
     "legA": either(tup(NUM, NUM), obj({k: opt(NUM) for k in LEG_KEYS})),

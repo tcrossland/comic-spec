@@ -51,6 +51,8 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Styles
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More strip styles: `pop-art`, `risograph`, `sunday` and `cyberpunk` on the strip styles core — feat — value: M, effort: M — why now: Nueve wants `cyberpunk`; the others wait on a strip that needs them.
+- [ ] Recolour any item: `recolour: {"#F2C230": "#5FA8D8", …}` on a figure, a prop, a background or a layer maps its hex fills and strokes after drawing, as the strip styles do — feat — value: M, effort: L — why now: a `framed` print's sitter can't be recoloured, so a wall of colour-swapped variants can't be drawn, and the styles' pass already does the work.
+- [ ] Effects on any item or layer: `effect: halftone | posterise | outline`, generalising the `framed` print's `dots` — feat — value: M, effort: M — why now: Ben-Day dots exist on one prop only, and the `pop-art` style above would draw with them; dots in scene units vanish below about zoom 1.5, so settle their size with Screentone at one dot size.
 - [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
 - [ ] A lettering font per strip style, once a style needs one (the strip styles core left it out) — feat — value: L, effort: L — why now: none yet.
 - [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
@@ -70,6 +72,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] SFX anchored to its source: `near:` a figure's or a prop's `id`, with an offset, in place of scene `x`, `y` — feat — value: L, effort: L — why now: an SFX is placed in scene space and is left behind when its source moves.
 
 #### Generated pictures
+- [ ] A `shape` prop: a path or polygon with `fill`, `stroke`, `width` and `opacity`, for one-off art drawn in the spec — feat — value: M, effort: L — why now: any picture not yet in `scenes.py` needs Python; `motion` draws one stroked path and nothing filled.
 - [ ] Traced render: a small ray tracer in comicspec (spheres, a checkerboard, one light) at `resolution`, `palette: ega | vga` dithered, written as merged `<rect>` runs; `rendered:` draws it part-done, the reveal on the animation helper; a key sets its shadow wrong (blocks Trazado de rayos) — feat — value: M, effort: M — why now: the strip's first panel is the render.
 - [ ] Maths diagrams: a `plot` prop with `vectors`, `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: linear algebra, optimisation and quant trading have nothing to draw them with.
 
@@ -82,6 +85,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Yama's house: a cast file for Yama from temple and painted tradition (red, crown, noose and staff), a doorway and a sacrificial fire; never the butt of a joke (blocks Katha) — feat — value: M, effort: M — why now: the strip needs them.
 
 #### Page layout
+- [ ] Vignettes: an inset placed anywhere (`at: [fx, fy]`), shaped `rect`, `round` or `cloud`, with an optional trail or pointer to a figure or a scene point, and balloons of its own — feat — value: H, effort: H — why now: a dream bubble, a thought with a picture in it, a magnified detail with a pointer and a framed picture with its own camera all need a scene inside a shape anywhere in a panel; an inset is a corner rectangle with no lettering.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
 #### Tooling and writing
