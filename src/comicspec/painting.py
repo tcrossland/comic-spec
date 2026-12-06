@@ -15,7 +15,8 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str = "mona-l
              detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None) -> Markup:
     """A traced artwork hung on a wall, centred on (x, y) and `w` wide overall, as tall as the work's shape makes
-    it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, or `takiyasha-left`, `-centre` or `-right`); `detail` (`rough`, `low`,
+    it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or another
+    of `art.traces()`); `detail` (`rough`, `low`,
     `medium`, the default, or `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture. `layers`
     names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)

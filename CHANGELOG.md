@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `painting` hangs six more traced works: `red-fuji`, `young-woman`, `wheat-field`, `grande-jatte-study`, `rhinoceros` and `madame-x`; `docs/tracing.md` says what each taught the tracer.
+
 ## [0.14.0] - 2026-12-06
 
 ### Added
