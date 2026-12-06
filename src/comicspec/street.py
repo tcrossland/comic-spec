@@ -226,7 +226,8 @@ def _bike(color: str) -> Markup:
     frame = P(tube, stroke=INK, sw=6) + P(tube, stroke=color, sw=3.6)
     parts = (P(f"M{seat[0]} {seat[1]} L{seat[0] - 4} {seat[1] - 14}", sw=3)
              + P(f"M{seat[0] - 18} {seat[1] - 16} h26 q4 0 2 4 h-26z", fill=INK, sw=1.6)   # the saddle
-             + P(f"M{head_t[0]} {head_t[1]} l-2 -16 h-12", sw=3.4)                     # stem and bars
+             + P(f"M{head_t[0]} {head_t[1]} l-2 -16 h-12", sw=6)                       # stem and bars, outlined
+             + P(f"M{head_t[0]} {head_t[1]} l-2 -16 h-12", stroke=color, sw=3.6)       # in the frame's colour
              + P(f"M{head_t[0] - 14} {head_t[1] - 16} h-8", sw=5.4)                    # a grip
              + E("circle", cx=bb[0], cy=bb[1], r=11, fill="none", stroke=INK, stroke_width=2.4)
              + P(f"M{bb[0]} {bb[1]} l10 16 M{bb[0] + 4} {bb[1] + 16} h12", sw=3))     # a crank and its pedal
@@ -260,6 +261,7 @@ R_WHEEL = 46
 FRONT_WIN = [(140, -142), (64, -188), (16, -188), (16, -142)]
 REAR_WIN = [(4, -142), (4, -188), (-122, -188), (-122, -142)]
 BACK_WIN = [(-136, -142), (-136, -188), (-228, -186), (-248, -146)]
+BLANKET_END = -128   # a blanket over a bicycle stops behind the pillar between the back and rear windows
 CLADDING = "#2B2B2E"
 SILL, R_ARCH = -30, 56   # the body's lower edge, about a quarter of a metre up, and the wheel arches' radius
 
@@ -315,12 +317,11 @@ def _interior(load: str, blanket: bool, bike_color: str) -> Markup:
         s += _placed(_bike(bike_color), -128, -50, 1, .9)   # upright, its front wheel turned in to fit
     if blanket:
         plaid = "#7A4A6A"
-        if load == "bicycle":   # draped over the bicycle, one handlebar grip poking out of it
-            s += (P("M-246 -146 Q-236 -180 -200 -178 Q-176 -196 -150 -182 Q-120 -200 -96 -180 Q-80 -186 -72 -146Z",
+        if load == "bicycle":   # draped over the bicycle's back half: the handlebars show past the pillar
+            s += (P(f"M-246 -146 Q-236 -180 -200 -178 Q-176 -196 -150 -182 Q-134 -190 {BLANKET_END} -146Z",
                     fill=plaid, sw=1.8)
-                  + P("M-226 -170 L-214 -150 M-190 -180 L-176 -150 M-150 -182 L-140 -150 M-112 -186 L-104 -150",
-                      stroke=shade(plaid, .75), sw=1.4)
-                  + P("M-90 -176 h-8", sw=5))
+                  + P("M-226 -170 L-214 -150 M-190 -180 L-176 -150 M-150 -182 L-142 -150",
+                      stroke=shade(plaid, .75), sw=1.4))
         else:   # left lying over the folded seats
             s += (P("M-246 -146 Q-200 -156 -150 -150 Q-110 -158 -60 -146Z", fill=plaid, sw=1.8)
                   + P("M-210 -152 L-206 -146 M-160 -151 L-156 -146 M-110 -154 L-106 -146", stroke=shade(plaid, .75),

@@ -6509,6 +6509,16 @@ def test_a_car_carries_a_bicycle_under_a_blanket_or_leaves_the_blanket_flat():
     assert "#123456" in car(load="bicycle", bike="#123456")
 
 
+def test_a_blanket_over_a_bicycle_leaves_its_handlebars_in_sight():
+    from comicspec.street import BACK_WIN, REAR_WIN
+    drape = re.search(r'<path d="(M-246 -146 [^"]+)"[^>]*fill="#7A4A6A"', car(load="bicycle", blanket=True))
+    assert drape
+    xs = [float(v) for v in re.findall(r"(-?[\d.]+) -?[\d.]+", drape[1])]
+    back_edge, rear_edge = max(x for x, _ in BACK_WIN), min(x for x, _ in REAR_WIN)
+    assert max(xs) < rear_edge   # it stops before the rear door's window, where the handlebars show
+    assert max(xs) > back_edge - 10   # and reaches the pillar, so the back window is covered
+
+
 def test_a_car_packed_with_clutter_shows_boxes_of_books_and_a_keyboard():
     packed, empty = car(load="clutter"), car()
     assert "#C49A6C" in packed and "#F2F0EA" in packed   # the boxes' card and the keyboard's keys
