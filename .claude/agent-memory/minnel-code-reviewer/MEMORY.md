@@ -16,3 +16,4 @@
 - [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z
 - [comicspec palette and style checks](comicspec-palette-style-checks.md) — recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
 - [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested
+- [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
