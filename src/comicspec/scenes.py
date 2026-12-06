@@ -128,16 +128,24 @@ def beach(sun_x: float = 430, horizon: float = 290, shore: float = 365, sky: str
 
 
 def office(wall: str = "#E6E2D8", floor: str = "#B9B3A6",
-           print_colors: Sequence[str] = ("#3C6FB0", "#E0453A", "#E8C04A")) -> Markup:
-    """Interview room: plain wall, a window with blinds, a framed abstract print, skirting and floor."""
+           print_colors: Sequence[str] = ("#3C6FB0", "#E0453A", "#E8C04A"), print: bool = True,
+           window: bool = True) -> Markup:
+    """Interview room: plain wall, a window with blinds, a framed abstract print, skirting and floor. `print: false`
+    leaves the print off, for a panel that hangs its own picture (a `framed` prop) or needs the wall; `window: false`
+    leaves the window off."""
+    for key, v in (("print", print), ("window", window)):
+        if not isinstance(v, bool):
+            raise ValueError(f"office: {key} must be true or false, not {v!r}")
     s = [E("rect", x=-400, y=-200, width=SW + 800, height=GROUND + 200, fill=wall)]
-    s.append(E("rect", x=40, y=110, width=150, height=170, fill="#D6E7F0", stroke=INK, stroke_width=2.2)
-             + "".join(P(f"M40 {y} H190", sw=1.2, stroke="#8C9AA2") for y in range(122, 280, 12))
-             + P("M115 110 V280", sw=1.4))
+    if window:
+        s.append(E("rect", x=40, y=110, width=150, height=170, fill="#D6E7F0", stroke=INK, stroke_width=2.2)
+                 + "".join(P(f"M40 {y} H190", sw=1.2, stroke="#8C9AA2") for y in range(122, 280, 12))
+                 + P("M115 110 V280", sw=1.4))
     a, b, c = print_colors
-    s.append(E("rect", x=420, y=130, width=120, height=90, fill="#FBF8F0", stroke=INK, stroke_width=2.6)
-             + E("circle", cx=460, cy=168, r=20, fill=a) + E("rect", x=482, y=150, width=40, height=40, fill=b)
-             + P("M432 205 Q470 185 528 205", stroke=c, sw=6))
+    if print:
+        s.append(E("rect", x=420, y=130, width=120, height=90, fill="#FBF8F0", stroke=INK, stroke_width=2.6)
+                 + E("circle", cx=460, cy=168, r=20, fill=a) + E("rect", x=482, y=150, width=40, height=40, fill=b)
+                 + P("M432 205 Q470 185 528 205", stroke=c, sw=6))
     s.append(E("rect", x=-400, y=GROUND - 10, width=SW + 800, height=10, fill="#FBF8F0", stroke=INK, stroke_width=1.6)
              + E("rect", x=-400, y=GROUND, width=SW + 800, height=300, fill=floor)
              + P(f"M-400 {GROUND} H{SW + 400}", sw=2.2))

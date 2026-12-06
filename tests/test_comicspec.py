@@ -473,6 +473,46 @@ def test_mono_cafe_uses_only_ink_white_and_screentone():
     assert "url(#t2)" in paints and INK in paints
 
 
+def test_office_print_can_be_left_off():
+    from comicspec.scenes import office
+    print_frame = 'x="420" y="130" width="120" height="90"'
+    assert print_frame in office() and print_frame not in office(print=False)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 1, "no"])
+def test_office_refuses_a_print_that_isnt_true_or_false(bad):
+    from comicspec.scenes import office
+    with pytest.raises(ValueError, match="office: print must be true or false"):
+        office(print=bad)
+
+
+def test_office_print_null_keeps_the_print():
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [480, 175, 1], "background": {"type": "office", "print": None}}]}
+    assert 'width="120" height="90"' in to_svg(spec)
+
+
+def test_office_window_can_be_left_off():
+    from comicspec.scenes import office
+    window = 'x="40" y="110" width="150" height="170"', "M40 122 H190", "M115 110 V280"
+    assert all(w in office() for w in window)
+    assert not any(w in office(window=False) for w in window)
+    assert 'width="120" height="90"' in office(window=False)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 1, "no"])
+def test_office_refuses_a_window_that_isnt_true_or_false(bad):
+    from comicspec.scenes import office
+    with pytest.raises(ValueError, match="office: window must be true or false"):
+        office(window=bad)
+
+
+def test_office_window_null_keeps_the_window():
+    spec = {"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+            "panels": [{"camera": [115, 195, 1], "background": {"type": "office", "window": None}}]}
+    assert 'width="150" height="170"' in to_svg(spec)
+
+
 def test_cafe_clock_can_be_left_off():
     from comicspec.scenes import cafe
     assert 'cx="520" cy="190"' in cafe()

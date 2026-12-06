@@ -9493,6 +9493,18 @@
          "type": "string"
         }
        },
+       "print": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "window": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
        "type": {
         "const": "office"
        },

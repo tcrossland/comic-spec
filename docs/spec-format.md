@@ -581,7 +581,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `stage`: `spot_x`, `wall`
 - `plain`: `color`
 - `beach`: `sun_x`, `horizon`, `shore`, `sky`, `glow`, `sun`, `sea`, `sand` (a sunset; drawn wide enough for very wide panels)
-- `office`: `wall`, `floor`, `print_colors` (interview room: window with blinds, a framed abstract print)
+- `office`: `wall`, `floor`, `print_colors`, `print`, `window` (interview room: window with blinds, a framed abstract print; `print: false` leaves the print off, to hang a `framed` print elsewhere, and `window: false` leaves the window off)
 - `airport`: `wall`, `floor`, `sky`, `title` (departures hall: a long window with a plane passing, a departures board headed `title`)
 - `bedroom`: `night`, `wall`, `bed_x`, `bed_w`, `pillow_y` (the bed seen from its foot, with a bedside table and lamp; `night: true` darkens the room and puts a moon in the window. Lay a figure's head on the pillow with its `y` and `tilt`, and tuck it in with a `duvet` in `over`)
 - `port`: `horizon`, `quay_y`, `sky`, `sea`, `quay` (a quay with bollards, open sea and a headland with a lighthouse)
