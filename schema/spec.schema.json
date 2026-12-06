@@ -6530,6 +6530,7 @@
       "anyOf": [
        {
         "enum": [
+         "ruin",
          "cafe",
          "stage",
          "plain",
@@ -6896,6 +6897,7 @@
         "anyOf": [
          {
           "enum": [
+           "ruin",
            "cafe",
            "stage",
            "plain",
@@ -7427,7 +7429,9 @@
       "clock",
       "fridge",
       "note",
-      "lunchbox"
+      "lunchbox",
+      "skeleton",
+      "scroll"
      ]
     }
    },
@@ -10354,6 +10358,117 @@
        }
       ]
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "skeleton"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "bone": {
+        "type": "string"
+       },
+       "lanyard": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "skeleton"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "scroll"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "length": {
+        "type": "number"
+       },
+       "paper": {
+        "type": "string"
+       },
+       "type": {
+        "const": "scroll"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
     }
    ]
   },
@@ -10365,6 +10480,7 @@
    "properties": {
     "type": {
      "enum": [
+      "ruin",
       "cafe",
       "stage",
       "plain",
@@ -10384,6 +10500,66 @@
     }
    },
    "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "ruin"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "wall": {
+        "type": "string"
+       },
+       "floor": {
+        "type": "string"
+       },
+       "blind": {
+        "type": "string"
+       },
+       "racks": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "blinds": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "ruin"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
+    },
     {
      "if": {
       "properties": {

@@ -20,6 +20,7 @@ from .street import bicycle, car, street
 from .market import MARKET_PROPS, market
 from .kitchen import KITCHEN_PROPS
 from .painting import painting
+from .spectre import SPECTRE_PROPS, ruin
 from .watch import watch
 from .lettering import sfx as _sfx
 from .figure import figure as _figure
@@ -453,7 +454,7 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
     return "".join(out), markup(t'<g>{seep}{drift}</g>')
 
 
-BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
+BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(ruin=ruin, cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
                          bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, collage=collage,
                          street=street, greatwave=greatwave,
                          none=lambda: "")
@@ -848,4 +849,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=fo
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
-                   bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS)
+                   bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS)

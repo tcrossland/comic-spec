@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Git Blame. A parody of Utagawa Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844, public
+# domain). In the print, Princess Takiyasha reads a spell from a scroll in the ruins of her father's palace, and a
+# giant skeleton tears through the blinds over the warrior Mitsukuni. Here the palace is a dead machine room at
+# three in the morning, the spell is a command, and what it raises is the author of the code.
+# References:
+# - The print is three sheets with one scene across them: the three panels frame one hall, and the skeleton
+#   spans the centre and right sheets as Kuniyoshi's does.
+# - `git blame` names who last touched each line of a file: here it is the summoning spell.
+# - `legacy/billing.pl`: Perl, and billing. Nobody alive admits to either.
+# - The scroll is green-bar fanfold listing paper, sprocket holes and all.
+# - 03:00 is the on-call hour.
+# - Kuniyoshi's skeleton is famous for its anatomy, drawn from a Dutch medical book. Ours keeps its office pass.
+# - "It worked on my machine" is the oldest defence in the trade.
+# - The page is printed in `ukiyo-e`, the inks of Hokusai's great wave: Prussian blue was the colour of the decade.
+# Lucía speaks Spanish and the command stays as typed; Tom and the skeleton speak English.
+title: Git Blame
+subtitle: Lucía la bruja y el espectro esqueleto
+lang: es
+alt: "Three tall panels, one dark ruined machine room across all three, printed in the blues and creams of a Japanese woodblock print. Left: Lucía reads a command aloud from a long printout that unrolls to the floor, between dead server racks. Centre: Tom braces with a keyboard held like a sword, looking up, as bony fingers hook over a torn blind above him. Right: a giant skeleton with an office pass round its neck leans in through the torn blinds, its arm reaching back across the centre panel, and says it worked on its machine."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 16
+  background: "#141418"
+  style: ukiyo-e
+  tiers:
+    - h: 560
+      panels: [{w: .333}, {w: .334}, {w: .333}]
+
+cast:
+  lucia: {from: lucia, x: 20, ground: 425, yaw: 60, hyaw: 55, armA: [62, 55], armB: [48, 60], eyes: half, mouth: open}
+  tom: {from: tom, x: 268, ground: 425, yaw: 55, hyaw: 60, pitch: -18, armB: [125, 20], hold: [keyboard, B], armA: [-25, -15],
+        legA: [-14, 0], legB: [16, 0], eyes: wide, mouth: open}
+
+panels:
+  # 1. The left sheet: the witch and her scroll
+  - camera: [40, 247, 1.5]
+    background: {type: ruin}
+    under: [{type: skeleton, x: 585, y: 170}]
+    figures: [{who: lucia}, {who: tom}]
+    over: [{type: scroll, x: 88, y: 272, length: 146}]
+    captions: [{text: "PRODUCCIÓN, 03:00.", at: top-left, width: 150}]
+    balloons:
+      - {text: "GIT BLAME LEGACY/BILLING.PL...", at: [.6, .3], width: 120, speaker: lucia}
+
+  # 2. The centre sheet: the warrior, and the fingers on the blind
+  - camera: [310, 247, 1.5]
+    background: {type: ruin}
+    under: [{type: skeleton, x: 585, y: 170}]
+    figures: [{who: lucia}, {who: tom}]
+    over:
+      - {type: scroll, x: 88, y: 272, length: 146}
+      - {type: sfx, text: crrrk, x: 330, y: 170, size: 20, rot: -8, fill: "#F4F2EA"}
+    balloons:
+      - {text: "LUCÍA, WHO *WROTE* THIS?", at: [.6, .64], width: 96, speaker: tom}
+
+  # 3. The right sheet: the spectre
+  - camera: [580, 247, 1.5]
+    background: {type: ruin}
+    under: [{type: skeleton, x: 585, y: 170}]
+    figures: [{who: lucia}, {who: tom}]
+    balloons:
+      - {text: "IT WORKED ON *MY* MACHINE.", at: [.72, .86], width: 120, tail_to: [592, 262]}

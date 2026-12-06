@@ -38,6 +38,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/street.py`: the `street` background and the `car` and `bicycle` props, registered in `scenes.py`.
 - `src/comicspec/kitchen.py`: an office kitchen's props, `fridge`, `note` (a sticky note) and `lunchbox`, registered in `scenes.py`.
+- `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`.
 - `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads (a dev tool; needs ImageMagick 7).
