@@ -1,0 +1,94 @@
+# Plan: Siete / Seven   (approved 2026-12-06)
+
+**Status:** not started — Stage 1 of 3
+
+## Goal
+A new example strip, `specs/siete.yaml`, that parodies the film Se7en (1995): seven panels, Monday to Sunday,
+in which someone raids the office fridge and leaves one of the seven deadly sins on a red sticky note each day.
+It needs three props the renderer doesn't have: a fridge, a sticky note and a lunchbox.
+
+## Script
+
+The office at night, in `noir`, so the red notes are the only colour. Lucía, a week from retiring, speaks
+Spanish; Tom, her impatient new partner, English; Claudia does forensics on a laptop and answers in the
+language she's asked in; Octavia is the culprit.
+
+| # | What we see | Lines |
+|---|---|---|
+| 1 (wide) | Caption *LUNES.* The office at night, the fridge open, an empty yoghurt pot. A red note on the door: GULA. Lucía, arms folded; Tom points at the pot. | Lucía: "ME QUEDAN SIETE DÍAS PARA JUBILARME. NO ME CUENTES NADA." · Tom: "SOMEONE ATE MY YOGHURT. AND LEFT A *NOTE*." |
+| 2 | Caption *MARTES. MIÉRCOLES. JUEVES. VIERNES.* Close on the fridge door, covered in red notes: GULA, AVARICIA, PEREZA, LUJURIA, SOBERBIA. | Lucía: "CINCO PECADOS. FALTAN DOS." |
+| 3 | Claudia on the laptop; Tom leans in. | Tom: "CLAUDIA, THE KITCHEN CAMERA?" · Claudia (chat): "Footage reviewed. Nobody entered the kitchen all week." |
+| 4 | Caption *SÁBADO.* Tom holds up a sealed lunchbox, TOM on the lid. | Tom (burst): "WHAT'S IN THE BOX?!" |
+| 5 | Lucía, a hand on Tom's arm. | Lucía: "TOM. NO LO ABRAS. ES LO QUE QUIERE." |
+| 6 | The lunchbox open: Octavia folded inside it, full, the lunch gone, the clips locked from inside. | Octavia: "ENVIDIABA TU TÁPER." |
+| 7 (gag) | Caption *DOMINGO.* Tom red-faced, steam rising; Lucía, leaving, sticks the last red note, IRA, on his chest. | Lucía: "Y CON ESTO, SIETE. ME JUBILO." |
+
+The gag: the film's last two sins are envy (the killer) and wrath (the detective). Here envy is an octopus who
+wanted Tom's lunch, and wrath is Tom, so the strip completes the set of seven.
+
+References, for the comment at the top of the spec:
+- Seven panels, captioned by day from Monday to Sunday.
+- The veteran detective a week from retirement.
+- The film left each sin's name at its scene; here, red sticky notes.
+- "WHAT'S IN THE BOX?!": the one line quoted from the film.
+- "Es lo que quiere": our own nod to the partner begging the detective not to give the killer what he wants.
+- Octopuses squeeze through any gap wider than their beak and open jars from inside; Octavia breaks anything
+  with a lock.
+- Claudia's answer is literally true: nobody entered the kitchen, because Octavia never left it. Said in her
+  usual calm chat balloon.
+- It echoes Retirada (*Retired*).
+
+## Layout
+- Tier 1 (h 330): panel 1 (w .6), panel 2 (w .4).
+- Tier 2 (h 300): panels 3, 4 and 5, a third each.
+- Tier 3 (h 330): panels 6 and 7, a half each.
+- `mobile:` one panel a row.
+
+## Out of scope
+- Rain. The weather props are a backlog item of their own; the strip doesn't caption or draw rain.
+- Long coats or hats for the detectives (the clothes and headwear items in the backlog).
+- Anything from the film's look: no coats, no stills, no desert ending.
+
+---
+
+## Stage 1 — kitchen props   [not started]
+- [ ] A module `kitchen.py`, registered in `scenes.py` as `market.py` and `foundry.py` are — files:
+      `src/comicspec/kitchen.py`, `src/comicspec/scenes.py`
+- [ ] `fridge`: an office fridge standing on the floor at `x`, `open: true` swinging the door aside on lit
+      shelves; its door takes `note` props drawn over it
+- [ ] `note`: a sticky note centred on (`x`, `y`), turned by `rot`, with handwritten `text` (Kalam) in `ink`
+      (default a strong red, which `noir` keeps) on `color` paper
+- [ ] `lunchbox`: a plastic box with a clip-down lid, `open: true` lifting the lid off, `label` written on the
+      lid, and `part: back` / `part: front` so a figure drawn between them sits inside it, as `car` does
+- [ ] Every new key checked as `.claude/rules/spec-inputs.md` says, with tests probing `.nan`, `.inf`, `true`,
+      `null` and a string — files: `tests/`
+- [ ] `docs/spec-format.md` (Props), `CLAUDE.md` (Layout of the code), `comicspec schema -o schema`
+- Acceptance: each prop renders alone in a scratch spec, looked at at 2x in colour and `noir`; tests, mypy and
+  ruff pass; every existing example re-renders byte-identical.
+
+## Stage 2 — the strip   [not started]
+- [ ] `specs/siete.yaml`: cast from `cast/`, the page and tiers, then each panel's poses and lettering in turn,
+      rendered and cropped at 2x after each panel
+- [ ] References commented at the top of the spec; title, subtitle and alt text match what it shows
+- [ ] `mobile:` block, checked on its own render
+- Acceptance: the render shows no lint warnings; each panel passes the visual checks in the Definition of Done.
+
+## Stage 3 — examples, changelog, review   [not started]
+- [ ] `examples/siete.{svg,html,png}` and `examples/siete.mobile.{svg,png}`; the examples test updated if it
+      lists strips
+- [ ] CHANGELOG Unreleased: the new example strip and the three props
+- [ ] Remove the strip from `docs/roadmap.md` and its props from `docs/backlog.md`
+- [ ] Definition of Done; `minnel:code-reviewer` (model sonnet) on the branch diff before merge
+- Acceptance: the Definition of Done holds.
+
+---
+
+## Deviations
+
+## Decisions
+- 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÁPER in the dialogue, the spelling FundéuRAE
+  recommends — because the other spelling is a trade name.
+- 2026-12-06 — The three props live in their own module, `kitchen.py` — because `scenes.py` already registers
+  each scene's props from its own module (`market.py`, `foundry.py`, `street.py`).
+
+## Corrections
