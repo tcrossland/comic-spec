@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Procedencia / Provenance. Priya, Ren and Décimo in the next room of the gallery of traced works.
+# References:
+# - Provenance is a work's chain of custody, how a museum knows a picture is what its label says.
+# - A SHA-256 is a file's fingerprint. Every trace here names its original's hash, which the tracer checks before
+#   it traces (`sha256` in scripts/trace_art.py). That match is what Décimo checked, and the only thing a gallery
+#   of traces can check.
+# - Hiroshige's Sudden Shower over Shin-Ōhashi Bridge and Atake (1857) is a woodblock print, a grabado: its rain
+#   was cut as lines in a block. Van Gogh copied it in oils in 1887.
+# - Priya's card says she has never met a backtest she believed. Décimo's says he breaks the encryption before
+#   his tea goes cold.
+# - The other paintings are Bruegel's The Harvesters, Klimt's Mäda Primavesi and Degas's The Dance Class.
+# - A companion to De cerca, where the label was true of the file; here the file is all there is.
+# Priya and Décimo speak English; Ren switches between Spanish and English mid-line.
+title: Procedencia / Provenance
+subtitle: It's all file
+lang: en
+alt: "Six panels in an art gallery. Priya, Ren and Décimo, a squid with a mug of tea, stand in a room hung with a print of a bridge in the rain, a painting of a wheat harvest and a portrait of a girl in white. Priya holds a magnifying glass to the rain: these lines are too clean. Ren shrugs: it's a woodblock print, it's supposed to be clean. Décimo, in front of a painting of ballet dancers, says it has the same hash as the Met's; he checked. Priya narrows her eyes: he checked the file. Décimo raises his tea, eyes closed: it's all file."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 320
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+
+cast:
+  priya: {from: priya, y: 330}
+  ren: {from: ren, y: 330}
+  decimo: {from: decimo, s: .8, ground: 425}
+
+panels:
+  # the next room
+  - camera: [320, 276, 1.12]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - {type: painting, x: 372, y: 215, w: 74, work: sudden-shower, detail: low}
+      - {type: painting, x: 484, y: 215, w: 120, work: harvesters, detail: low}
+      - {type: painting, x: 598, y: 215, w: 76, work: mada-primavesi, detail: low}
+    figures:
+      - {who: priya, x: 45, yaw: 50, hyaw: 40, brows: up}
+      - {who: ren, x: 125, yaw: 45, hyaw: 35, eyes: happy, mouth: smile}
+      - {who: decimo, x: 235, yaw: 30, hold: [tea, 9], arms: {9: [60, 40]}}
+    captions:
+      - {text: "Sala 4.", at: top-left, width: 90, size: 15}
+
+  # the rain, under glass
+  - camera: [350, 250, .95]
+    background: *room
+    under:
+      - {type: painting, x: 455, y: 225, w: 160, work: sudden-shower, detail: medium}
+    figures:
+      - {who: priya, x: 262, yaw: 60, hyaw: 65, armA: [95, 25], hold: [magnifier, A], brows: angry, eyes: narrow, mouth: flat}
+    balloons:
+      - {text: "THESE LINES ARE *TOO* CLEAN.", speaker: priya, at: [.26, .17], width: 120}
+
+  # Ren
+  - camera: [310, 228, .95]
+    background: *room
+    under:
+      - {type: painting, x: 500, y: 235, w: 160, work: sudden-shower, detail: low}
+    figures:
+      - {who: ren, x: 260, yaw: -25, hyaw: -30, pose: shrug, brows: up, mouth: smile}
+    balloons:
+      - {text: "ES UN GRABADO. IT'S *SUPPOSED* TO BE CLEAN.", speaker: ren, at: [.44, .17], width: 150}
+
+  # Décimo has done the checking
+  - camera: [320, 236, .95]
+    background: *room
+    under:
+      - {type: painting, x: 478, y: 250, w: 150, work: dance-class, detail: medium}
+    figures:
+      - {who: decimo, x: 230, yaw: 30, eyes: half, mouth: flat, hold: [tea, 9], arms: {9: [60, 40]}}
+    balloons:
+      - {text: "SAME HASH AS THE MET'S. I *CHECKED*.", speaker: decimo, at: [.38, .17], width: 150}
+
+  # Priya isn't having it
+  - camera: [335, 235, 1.4]
+    background: *room
+    figures:
+      - {who: priya, x: 320, yaw: 35, hyaw: 30, armB: [92, 45], hold: [magnifier, B], brows: sly, eyes: narrow, mouth: flat}
+    balloons:
+      - {text: "YOU CHECKED THE *FILE*.", speaker: priya, at: [.42, .14], width: 130}
+
+  # tea
+  - camera: [310, 240, 1.3]
+    background: *room
+    figures:
+      - {who: decimo, x: 300, yaw: -25, eyes: closed, mouth: smile, hold: [tea, 9], arms: {9: [88, 105]}}
+    balloons:
+      - {text: "IT'S *ALL* FILE.", speaker: decimo, at: [.3, .14], width: 110}
