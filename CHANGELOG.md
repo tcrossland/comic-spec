@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Fixed
+
+- `null` no longer draws the word `None` or crashes: on a cast member's key it sets the default (`hair: null`), and elsewhere, as on `page.width` or a prop's `x`, it is an error naming the key.
+
 ## [0.11.0] - 2026-12-06
 
 ### Added

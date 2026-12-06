@@ -2,6 +2,8 @@
 lazy from collections.abc import Collection, Iterable, Mapping
 lazy from typing import Any
 import difflib
+import types
+import typing
 
 DOCS = "docs/spec-format.md"
 LISTED = 16      # name every known key when there are this many or fewer; else point to the docs
@@ -52,3 +54,22 @@ def null_kept[T](d: Mapping[str, T], defaults: Mapping[str, object]) -> dict[str
     """d with `null` on a key whose default is true or false read as that default, the renderer's and not a cast
     entry's or a mood's: a panel's `blush: null` draws the blush that a cast entry's `blush: false` took away."""
     return {k: defaults[k] if v is None and isinstance(defaults.get(k), bool) else v for k, v in d.items()}
+
+
+def null_default[T](d: Mapping[str, T], defaults: Mapping[str, object]) -> dict[str, Any]:
+    """d with `null` on any key that has a default read as that default, the renderer's and not a cast entry's or a
+    mood's: a cast member's `hair: null` draws the default hair. A key whose default is `None` keeps its `null`."""
+    return {k: defaults[k] if v is None and defaults.get(k) is not None else v for k, v in d.items()}
+
+
+def refuse_null(what: str, d: Mapping[str, object], keys: Iterable[str]) -> None:
+    """Raise a ValueError if `d` gives `null` for one of `keys`: `page: width can't be null; give it a value`."""
+    bad = sorted(k for k in keys if k in d and d[k] is None)
+    if bad:
+        raise ValueError(f"{what}: {', '.join(bad)} can't be null; give it a value")
+
+
+def admits_none(annotation: object) -> bool:
+    """Whether a drawer's parameter annotation takes `None`: `None`, `object`, or a union with `None` in it."""
+    return annotation in (object, type(None)) or (
+        typing.get_origin(annotation) in (types.UnionType, typing.Union) and type(None) in typing.get_args(annotation))

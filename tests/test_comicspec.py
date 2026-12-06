@@ -3819,7 +3819,7 @@ def test_a_nodding_face_is_kept_inside_its_head():
     assert "clipPath" not in figure() and "clipPath" not in figure(yaw=90, hyaw=90, pitch=30)
 
 
-@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", None, 41, -41, 10**400])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", 41, -41, 10**400])   # null: its default
 def test_pitch_takes_only_degrees_from_minus_40_to_40(value):
     with pytest.raises(ValueError, match="pitch must be a number of degrees from -40"):
         figure(pitch=value)
@@ -4797,7 +4797,7 @@ def test_a_cephalopod_refuses_a_pattern_it_doesnt_draw(bad):
         cephalopod(pattern=bad)
 
 
-@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, ".3", 0, 1.5])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, ".3", 0, 1.5])   # null: its default
 def test_a_cephalopod_refuses_a_pattern_opacity_out_of_range(bad):
     from comicspec.cephalopod import cephalopod
     with pytest.raises(ValueError, match="pattern_opacity must be a number above 0 and at most 1"):
@@ -6173,7 +6173,7 @@ def test_a_posed_leg_names_an_unknown_key():
         figure(legA={"hip": 90})
 
 
-@pytest.mark.parametrize("bad", [None, True, "sit", "ab", 90, [90], [90, 0, 0], [90, math.nan], [math.inf, 0], [True, 0], ["a", 0]])
+@pytest.mark.parametrize("bad", [True, "sit", "ab", 90, [90], [90, 0, 0], [90, math.nan], [math.inf, 0], [True, 0], ["a", 0]])
 def test_a_leg_must_be_two_screen_angles_or_a_mapping(bad):
     with pytest.raises(ValueError, match="^legA must be \\[upper, bend\\]"):
         figure(legA=bad)
@@ -7029,7 +7029,7 @@ def test_every_ai_eye_and_mouth_draws_differently():
 
 
 @pytest.mark.parametrize("key, bad, msg", [("eyes", "half", "eyes must be one of round, narrow"),
-                                           ("eyes", None, "eyes must be one of"), ("eyes", True, "eyes must be one of"),
+                                           ("eyes", True, "eyes must be one of"),
                                            ("mouth", "frown", "mouth must be grin or smirk"),
                                            ("mouth", float("nan"), "mouth must be grin or smirk"),
                                            ("mouth", 3, "mouth must be grin or smirk")])
@@ -7208,13 +7208,64 @@ def test_both_spellings_together_are_refused(change, msg):
 
 
 # ---------------- null keeps a true-or-false key's default ----------------
-from comicspec.keys import null_kept
+from comicspec.keys import null_default, null_kept, refuse_null
 from comicspec.ai import ai_figure as _ai_figure
 
 
 def test_null_kept_reads_null_on_a_true_or_false_key_as_its_default():
     assert null_kept({"blush": None, "hold": None, "x": 3}, {"blush": True, "hold": None, "x": 0}) == \
         {"blush": True, "hold": None, "x": 3}   # only a bool default is put back
+
+
+def test_null_default_reads_null_on_any_key_with_a_default_as_that_default():
+    assert null_default({"blush": None, "hold": None, "hair": None, "x": 3, "new": None},
+                        {"blush": True, "hold": None, "hair": "#000", "x": 0}) == \
+        {"blush": True, "hold": None, "hair": "#000", "x": 3, "new": None}
+
+
+def test_refuse_null_names_the_item_and_the_keys():
+    refuse_null("page", {"width": 600, "font": None}, ("width",))   # a null not listed is left to the render
+    with pytest.raises(ValueError, match=r"^page: border, width can't be null; give it a value$"):
+        refuse_null("page", {"width": None, "border": None}, ("width", "border", "gutter_x"))
+
+
+@pytest.mark.parametrize("draw, key", [(figure, "pitch"), (figure, "legA"), (figure, "hair"), (figure, "skin"),
+                                       (figure, "top"), (figure, "x"), (figure, "armA"), (cephalopod, "s"),
+                                       (cephalopod, "tilt"), (cephalopod, "iris"), (cephalopod, "lc"),
+                                       (_ai_figure, "s"), (_ai_figure, "mark"), (_ai_figure, "lc"), (_ai_figure, "eyes")])
+def test_null_on_a_cast_members_key_draws_its_default(draw, key):
+    assert draw(**{key: None}) == draw()
+
+
+def test_a_panels_null_brings_back_the_default_hair_its_cast_entry_changed():
+    dyed = _keyed(lambda s: s["cast"]["ana"].update(hair="#C33"))
+    back = _keyed(lambda s: (s["cast"]["ana"].update(hair="#C33"), s["panels"][0]["figures"][0].update(hair=None)))
+    assert to_svg(back) == to_svg(_keyed(lambda s: None)) != to_svg(dyed)
+
+
+@pytest.mark.parametrize("change, msg", [
+    (lambda s: s["page"].update(background=None), r"^page: background can't be null"),
+    (lambda s: s["page"].update(border_width=None), r"^page: border_width can't be null"),
+    (lambda s: s["page"]["tiers"][0]["panels"][0].update(w=None), r"^page: tier 1, panel 1: w can't be null"),
+    (lambda s: s["panels"][0].update(figures=None), r"^panel 1: figures can't be null"),
+    (lambda s: s["panels"][0]["balloons"][0].update(size=None), r"^panel 1, balloon 1 .Hola\..: size can't be null"),
+    (lambda s: s["panels"][0]["captions"][0].update(fill=None), r"^panel 1, caption 1 .Arriba\..: fill can't be null"),
+    (lambda s: s.update(cast=None), r"^the spec: cast can't be null"),
+    (lambda s: s["panels"][0].update(inset={"at": "top-right", "camera": [300, 250, .5], "figures": None}),
+     r"^panel 1 inset: figures can't be null"),
+    (lambda s: s["panels"][0].update(background={"type": "beach", "sky": None}), r"^panel 1, beach: sky can't be null"),
+    (lambda s: s["panels"][0]["over"].append({"type": "stall", "color": None}), r"^panel 1, stall: color can't be null"),
+    (lambda s: s["panels"][0]["over"].append({"type": "clock", "hour": None}), r"^panel 1, clock: hour can't be null"),
+    (lambda s: s["panels"][0]["over"].append({"type": "ticket", "rot": None}), r"^panel 1, ticket: rot can't be null"),
+])
+def test_a_null_the_render_cant_read_is_refused_by_item_and_key(change, msg):
+    with pytest.raises(ValueError, match=msg):
+        to_svg(_keyed(change))
+
+
+def test_a_drawers_own_check_names_what_a_nulled_key_takes():
+    with pytest.raises(ValueError, match="show must be one of"):
+        to_svg(_keyed(lambda s: s["panels"][0]["over"].append({"type": "screen", "show": None})))
 
 
 @pytest.mark.parametrize("draw, key", [(figure, "glasses"), (figure, "hivis"), (figure, "shadow"), (figure, "blush"),
@@ -7399,6 +7450,34 @@ def test_a_props_or_backgrounds_null_meets_the_schema_just_where_the_render_draw
         else (lambda s: s["panels"][0].update(background={"type": name}) or s["panels"][0]["background"])
     spec, draws = _null_draws(where, key, None)
     assert (not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))) == (draws and admits)
+
+
+def _every_null():
+    """Every key of every part of a spec, cast member, prop and background, with where it sits and its base spec."""
+    for p in _null_places():
+        where, key, base, _ = p.values
+        yield pytest.param(where, key, base, id=p.id)
+    from comicspec.scenes import PROPS, BACKGROUNDS
+    import inspect
+    for table, slot in ((PROPS, "over"), (BACKGROUNDS, "background")):
+        for name, fn in table.items():
+            for key in inspect.signature(fn).parameters:
+                where = (lambda s, n=name: s["panels"][0].update(over=[{"type": n}]) or s["panels"][0]["over"][0]) \
+                    if slot == "over" else \
+                    (lambda s, n=name: s["panels"][0].update(background={"type": n}) or s["panels"][0]["background"])
+                yield pytest.param(where, key, None, id=f"{name}.{key}")
+
+
+@pytest.mark.parametrize("where, key, base", list(_every_null()))
+def test_no_null_draws_none_or_crashes_with_anything_but_a_value_error(where, key, base):
+    _, unset = _rendered(where, key, base, ...)
+    spec = yaml.safe_load(base or KEYED_SPEC)
+    where(spec)[key] = None
+    try:
+        svg = to_svg(spec)
+    except ValueError:
+        return
+    assert len(re.findall(r"\bNone\b", svg)) == len(re.findall(r"\bNone\b", unset or ""))
 
 
 def test_null_resets_a_true_or_false_key_over_a_moods_value_too():

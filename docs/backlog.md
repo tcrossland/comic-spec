@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.11.1
-- [ ] `null` drawn as the word None: about 20 keys (the page's `background`, a caption's `fill`, a person's `hair`, the beach's `sky`) write `None` into the SVG or crash; the render should read `null` as the default or refuse it — fix — value: M, effort: L — why now: 0.11.0's schema refuses these nulls, but the render still draws them wrong.
-
 ### 0.12.0
 - [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
 - [ ] Camera framing: `camera: {frame: [lucia, ren], margin: .1}` computes the centre and zoom from the named figures' head-to-foot boxes, with `zoom` or `shot: close | medium | wide` to override; a list `camera` still wins — feat — value: M, effort: L — why now: every `camera` is tuned by hand and goes stale when a figure moves.

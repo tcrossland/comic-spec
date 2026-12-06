@@ -108,15 +108,15 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 
 
 # The keys on which `null` renders as if the key were left out, beyond those whose type takes `null` already (a
-# `None` default, a true-or-false key). Elsewhere the render refuses `null`, or draws it wrongly, so the schema
-# refuses it; tests/test_comicspec.py checks this table against the render both ways.
+# `None` default, a true-or-false key) and a cast member's keys with a default, which `null` reads as that default
+# (`keys.null_default`). Elsewhere the render refuses `null`, so the schema refuses it; tests/test_comicspec.py
+# checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
     "spec": ("title", "subtitle", "alt", "lang", "$schema"), "page": ("layers",), "tier panel": ("slant",),
     "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
-    None: ("hairstyle", "line", "seed", "kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon",
-           "screen"),
-    "cephalopod": ("line", "seed", "id", "mood", "moods", "card", "balloon"),
+    None: ("kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon", "screen"),
+    "cephalopod": ("id", "mood", "moods", "card", "balloon"),
     "ai": ("kind", "id", "mood", "card", "balloon"),
 }
 
@@ -186,8 +186,8 @@ def from_default(v: object) -> Schema:
 
 def member(kind: str | None, defaults: Mapping[str, object], keys: frozenset[str] | set[str],
            own: Mapping[str, Schema] = {}) -> dict[str, Schema]:
-    """A cast member's keys and their types: its drawer's, then the keys every member takes; those `NULLS` names
-    for its kind take `null` too."""
+    """A cast member's keys and their types: its drawer's, then the keys every member takes; those with a default
+    and those `NULLS` names for its kind take `null` too."""
     out = {}
     for k in sorted(keys):
         if k in own:
@@ -200,7 +200,7 @@ def member(kind: str | None, defaults: Mapping[str, object], keys: frozenset[str
             out[k] = from_default(defaults[k])
         else:
             raise ValueError(f"schema: no type for {k}")
-        if k in NULLS[kind]:
+        if k in NULLS[kind] or defaults.get(k) is not None:
             out[k] = nullable(out[k])
     return out
 

@@ -19,9 +19,13 @@ A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, 
 `pattern_colors`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
-`null` on a key that is true or false sets it to the renderer's default. On a panel figure that default wins
+`null` on a key that is true or false sets it to the renderer's default, and so does `null` on any key of a
+person, a cephalopod or an AI that has a default (`hair`, `x`, `s`, `eyes`). On a panel figure that default wins
 over the cast entry's value and the mood's: `blush: null` draws the blush that a cast entry's `blush: false` took
-away, and `sweat: null` takes away the sweat that `mood: worried` adds.
+away, `sweat: null` takes away the sweat that `mood: worried` adds, and `hair: null` undoes a cast entry's dye.
+Where a key's `null` means something of its own (a watch's `label: null`, a screen's `meter: null`), its entry
+below says so. Anywhere else `null` is an error naming the item and the key: `page: width can't be null; give it
+a value`.
 
 ## Checking a spec in an editor
 

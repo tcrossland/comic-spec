@@ -14,7 +14,7 @@ from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, look, 
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, mantle_outline
 from .figure import DEF, PERSON_KEYS, PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
-from .keys import colour_spelled, null_kept, refuse_unknown
+from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import layout, compose, anchor, camera, even_lines, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
@@ -55,6 +55,10 @@ CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill"
 CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
 FIGURE_KEYS = ("who", "pose", "legs", *NOT_DRAWN)   # what any cast member takes beyond its drawer's keys
 REFUSED_LATER = ("saturate", "screen")   # keys refused further on, each with a message of its own
+# the keys of each part of a spec whose `null` is refused: it would draw as `None` or crash (`keys.refuse_null`)
+NOT_NULL = frozendict({"spec": ("cast",), "page": ("width", "gutter_x", "gutter_y", "background", "border", "border_width"),
+                       "tier panel": ("w",), "panel": ("figures", "balloons", "captions"), "balloon": ("width", "size"),
+                       "caption": ("width", "size", "fill"), "inset": ("figures",)})
 
 
 def _read(p: Path) -> Any:
@@ -129,7 +133,7 @@ def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
 def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
     """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
     key a cast member of their kind doesn't take is refused, before moods and poses are resolved, and `null` on a
-    true-or-false key reads as its default (`keys.null_kept`). An unknown `kind` is left to `_kind`."""
+    key with a default reads as that default (`keys.null_default`). An unknown `kind` is left to `_kind`."""
     known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
     kind = {**entry, **own}.get("kind")
     if not isinstance(kind, (str, type(None))) or kind not in known:
@@ -137,7 +141,7 @@ def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any],
     noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
     docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
     defaults = {None: DEF, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
-    e, o = (null_kept(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
+    e, o = (null_default(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
     merged: dict[str, Any] = {**e, **o}
     refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)
     return e, o
@@ -146,23 +150,29 @@ def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any],
 def _spec_checked(spec: Params) -> None:
     """Refuse a key the spec's top level, page, tiers, panels, balloons or captions don't take."""
     refuse_unknown("the spec", spec, TOP_KEYS)
+    refuse_null("the spec", spec, NOT_NULL["spec"])
     page = spec.get("page")
     if isinstance(page, dict):
         refuse_unknown("page", page, PAGE_KEYS, "page")
+        refuse_null("page", page, NOT_NULL["page"])
         for i, t in enumerate(page.get("tiers") or [], 1):
             if isinstance(t, dict):
                 refuse_unknown(f"page: tier {i}", t, TIER_KEYS, "page")
                 for j, tp in enumerate(t.get("panels") or [], 1):
                     if isinstance(tp, dict):
                         refuse_unknown(f"page: tier {i}, panel {j}", tp, TIER_PANEL_KEYS, "page")
+                        refuse_null(f"page: tier {i}, panel {j}", tp, NOT_NULL["tier panel"])
     for n, ps in enumerate(spec.get("panels") or [], 1):
         if not isinstance(ps, dict):
             continue
         refuse_unknown(f"panel {n}", ps, PANEL_KEYS, "panels")
+        refuse_null(f"panel {n}", ps, NOT_NULL["panel"])
         for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
             for i, b in enumerate(ps.get(key) or [], 1):
                 if isinstance(b, dict):
-                    refuse_unknown(f"panel {n}, {key[:-1]} {i}{_quoted(b)}", b, keys, "panels")
+                    what = f"panel {n}, {key[:-1]} {i}{_quoted(b)}"
+                    refuse_unknown(what, b, keys, "panels")
+                    refuse_null(what, b, NOT_NULL[key[:-1]])
 
 
 def _quoted(b: Params) -> str:
@@ -312,7 +322,15 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     item = null_kept(colour_spelled(f"{where}{kind}", item, takes), {k: v.default for k, v in takes.items()})
     refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "degrade", "saturate"),
                    "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
-    return _styled(_degraded(draw(**item), d), st, s)
+    nulls = [k for k, p in takes.items() if k in item and item[k] is None and not admits_none(p.annotation)]
+    try:
+        art = draw(**item)
+    except Exception as e:   # a drawer's own check names what the key takes; a crash on a null names the key
+        if not isinstance(e, ValueError):
+            refuse_null(f"{where}{kind}", item, nulls)
+        raise
+    refuse_null(f"{where}{kind}", item, nulls)   # a null its annotation doesn't take, even one that drew
+    return _styled(_degraded(art, d), st, s)
 
 
 def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
@@ -746,7 +764,7 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
         state = s.get("state", ai.get("state", AI_DEF["state"]))
         if state not in STATES:
             raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")
-        q = ai_checked({**AI_DEF, **null_kept({k: v for k, v in ai.items() if k not in NOT_DRAWN}, AI_DEF), "state": state})
+        q = ai_checked({**AI_DEF, **null_default({k: v for k, v in ai.items() if k not in NOT_DRAWN}, AI_DEF), "state": state})
         face, face_w, lc = mark(state, q["mark"], q["lc"], **look(q)), 30, q["lc"]
     meter, battery, banner = s.get("meter"), s.get("battery"), s.get("banner")
     for key, v in (("meter", meter), ("battery", battery)):
@@ -881,6 +899,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
         if k == "inset":
             raise ValueError(f"{where} inset can't hold an inset of its own")
     refuse_unknown(f"{where} inset", ins, INSET_KEYS, "insets")
+    refuse_null(f"{where} inset", ins, NOT_NULL["inset"])
     return inset_panel(pn, ins.get("at", "top-right"), ins.get("w", .3), ins.get("h", .3), ins.get("margin", 10),
                        True if ins.get("border") is None else ins["border"], f"{where} inset"), ins
 
