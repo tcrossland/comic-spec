@@ -325,9 +325,10 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     nulls = [k for k, p in takes.items() if k in item and item[k] is None and not admits_none(p.annotation)]
     try:
         art = draw(**item)
-    except Exception as e:   # a drawer's own check names what the key takes; a crash on a null names the key
-        if not isinstance(e, ValueError):
-            refuse_null(f"{where}{kind}", item, nulls)
+    except ValueError:       # a drawer's own check names what the key takes
+        raise
+    except Exception:        # a crash on a null names the key instead
+        refuse_null(f"{where}{kind}", item, nulls)
         raise
     refuse_null(f"{where}{kind}", item, nulls)   # a null its annotation doesn't take, even one that drew
     return _styled(_degraded(art, d), st, s)
