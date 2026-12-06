@@ -8,6 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - Thought balloons, `kind: thought`: a cloud with a trail of shrinking circles towards the thinker's head.
 - `italic: true` on a balloon letters it in italics, for a thought, a whisper or a voice over the radio.
+- Clicking a panel that moves in an SVG or HTML page runs its motion again, for a reader who arrives after the 5 s.
 - `thinking: {move: [eyes, tap, tilt]}` sets a thinker moving while the ring turns: the eyes look up and aside, a hand taps, the head tips.
 - `camera: {frame: [lucia, tom]}` frames the named figures, with `shot`, `margin`, `headroom` and `zoom` to adjust it.
 - `mobile:` lays a strip's panels out again for a phone: the HTML page shows that copy on a narrow screen, and `--layout mobile` renders it to SVG or PNG. `Bucle`, `Te presento a Claudia` and `Cargando` have one.

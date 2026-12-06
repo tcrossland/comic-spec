@@ -2,7 +2,7 @@
 stops within WCAG 2.2.2's 5 s. The still is what an element draws with no animation, and what a PNG shows. An
 animation's first value is that still, so its first frame matches it: the caller draws the element at the first
 value it passes here (a transform's first value is the identity unless the element is drawn with that
-transform)."""
+transform). `replay` makes a panel's motion run again when the panel is clicked, each run within the 5 s."""
 import math
 import re
 from html import escape, unescape
@@ -17,6 +17,8 @@ MODES = ("linear", "discrete")
 
 TAG = re.compile(r'<(/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(/?)>')   # a tag: its closing slash, name, attributes and self-closing slash
 ATTR = re.compile(r'([\w:-]+)="([^"]*)"')
+ANIMATION = re.compile(r'<animate(?:Transform)? [^>]*/>')
+BEGIN = re.compile(r' begin="([\d.]+)s"')
 
 
 def _element(tag: str, head: dict[str, str], values: Sequence[str], period: float, count: int, begin: float,
@@ -115,3 +117,16 @@ def tween(frames: Sequence[Markup], period: float, count: int = 1, *, begin: flo
             out.append(f"<{name}{raw}>{moves}")
     return "".join(out)
 
+
+def replay(svg: Markup, on: str) -> Markup:
+    """svg with each animation in it also starting when the element with id `on` is clicked, at its own offset
+    after the click, as it starts after the page loads. Clicking again, mid-run or after, starts it over."""
+    def again(m: re.Match[str]) -> str:
+        el = m.group(0)
+        b = BEGIN.search(el)
+        offset = b.group(1) if b else "0"
+        click = f"{on}.click" + (f"+{offset}s" if b else "")
+        if b:
+            return el.replace(b.group(0), f' begin="{offset}s;{click}"')
+        return el.replace(' dur="', f' begin="0s;{click}" dur="', 1)
+    return ANIMATION.sub(again, svg)

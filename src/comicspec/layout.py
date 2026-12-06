@@ -4,7 +4,8 @@ import re
 lazy from collections.abc import Callable, Collection, Sequence
 lazy from typing import Any
 
-from .geometry import PAIR, Box, Markup, Params, Point, f, P, poly, markup
+from . import motion
+from .geometry import PAIR, Box, E, Markup, Params, Point, f, P, poly, markup
 
 
 def layout(tiers: Sequence[Params], width: float = 1216, gx: float = 14,
@@ -148,7 +149,13 @@ def compose(panels: Sequence[Params], shots: Sequence[Params], border: str = "#F
         clips.append(markup(t'<clipPath id="cp{i}"><path d="{poly(pn["poly"])}"></path></clipPath>'))
         clips.append(sh.get("clips", ""))   # its layers' clip paths, named cp{i}-<layer>
         scene = markup(t'<g transform="{tf}">{sh["scene"]}</g>')
-        if sh.get("isolate"):   # a blended layer mixes with its own panel, not the page beneath (librsvg needs it)
+        style = "isolation:isolate" if sh.get("isolate") else None   # a blended layer mixes with its own panel, not
+        # the page beneath (librsvg needs it)
+        if "<animate" in scene:   # a panel that moves takes an id and replays its motion when clicked
+            scene = motion.replay(scene, f"panel{i}")
+            art.append(E("g", scene, clip_path=f"url(#cp{i})", id=f"panel{i}", cursor="pointer", style=style)
+                       if style else E("g", scene, clip_path=f"url(#cp{i})", id=f"panel{i}", cursor="pointer"))
+        elif style:
             art.append(markup(t'<g clip-path="url(#cp{i})" style="isolation:isolate">{scene}</g>'))
         else:
             art.append(markup(t'<g clip-path="url(#cp{i})">{scene}</g>'))

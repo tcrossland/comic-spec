@@ -20,6 +20,7 @@ ROOT = Path(__file__).parent.parent
 SVG = "{http://www.w3.org/2000/svg}"
 NUMBERS = re.compile(r"[\s,]+")
 SECONDS = re.compile(r"(\d+(?:\.\d+)?)s")
+CLICK = re.compile(r"([\w-]+)\.click(?:\+(\d+(?:\.\d+)?)s)?")
 
 
 def _numbers(v: str) -> list[float]:
@@ -54,6 +55,7 @@ def problems(svg: str) -> list[str]:
     """Every animation in an SVG that runs past 5 s, can't be timed, or whose first value isn't the still."""
     root = ET.fromstring(svg)
     parent = {child: el for el in root.iter() for child in el}
+    ids = {el.get("id") for el in root.iter()}
     out = []
     for el in root.iter():
         tag = el.tag.removeprefix(SVG)
@@ -63,12 +65,19 @@ def problems(svg: str) -> list[str]:
         if tag not in ("animate", "animateTransform"):
             continue
         name = f'<{tag} {el.get("attributeName")}>'
-        times = [SECONDS.fullmatch(el.get(k, d)) for k, d in (("dur", ""), ("begin", "0s"))]
+        # a begin is an offset after the page loads, then, for a panel's replay, the same offset after a click on
+        # an element the SVG holds
+        first, *again = el.get("begin", "0s").split(";")
+        times = [SECONDS.fullmatch(el.get("dur", "")), SECONDS.fullmatch(first)]
+        clicks = [CLICK.fullmatch(b) for b in again]
         count = el.get("repeatCount", "1")
         if not all(times) or not count.isdigit() or el.get("repeatDur") or el.get("end"):
             out.append(f"{name}: no end in seconds (dur {el.get('dur')}, begin {el.get('begin')}, repeat {count})")
             continue
         dur, begin = (float(m.group(1)) for m in times if m)
+        for b, m in zip(again, clicks):
+            if m is None or m.group(1) not in ids or float(m.group(2) or 0) != begin:
+                out.append(f"{name}: begin {b!r} isn't a click on an element here, at the load's offset {begin:g} s")
         if begin + dur*int(count) > motion.LIMIT:
             out.append(f"{name}: runs to {begin + dur*int(count):g} s, past {motion.LIMIT} s")
         values = el.get("values")
@@ -169,6 +178,15 @@ def test_the_check_refuses_a_first_frame_that_isnt_the_still():
     assert "isn't the still" in problems(scaled)[0]
 
 
+def test_the_check_refuses_a_replay_on_a_missing_element_or_at_another_offset():
+    missing = _page('<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" '
+                    'begin="0s;panel7.click" dur="1s"/></g>')
+    assert "isn't a click on an element here" in problems(missing)[0]
+    late = _page('<g id="panel1"><animate attributeName="opacity" values="1;0" begin="0.5s;panel1.click+1s" '
+                 'dur="1s"/></g>')
+    assert "at the load's offset 0.5 s" in problems(late)[0]
+
+
 def test_the_check_passes_motion_that_starts_at_the_still():
     page = _page('<g transform="scale(1.35)"><animateTransform attributeName="transform" type="scale" '
                  'values="1.35;.6;1.35" dur="1s" repeatCount="5"/></g>'
@@ -224,6 +242,32 @@ def test_the_helper_refuses_bad_values_kinds_and_modes():
         motion.transform("skewX", ("0", "10"), 1)
     with pytest.raises(ValueError, match="motion: mode"):
         motion.animate("opacity", ("1", "0"), 1, mode="spline")
+
+
+def test_a_replay_starts_each_animation_on_a_click_at_its_own_offset():
+    page = ('<g><animate attributeName="opacity" values="1;0" dur="1s"/>'
+            '<animate attributeName="x" values="1;0" begin="0.5s" dur="1s"/></g>')
+    assert motion.replay(page, "panel2") == (
+        '<g><animate attributeName="opacity" values="1;0" begin="0s;panel2.click" dur="1s"/>'
+        '<animate attributeName="x" values="1;0" begin="0.5s;panel2.click+0.5s" dur="1s"/></g>')
+    assert motion.replay("<g></g>", "panel2") == "<g></g>"
+
+
+def test_a_moving_panel_replays_on_a_click_and_a_still_one_takes_no_id():
+    svg = to_svg(yaml.safe_load(SCRATCH))
+    for i in range(3):
+        assert f'id="panel{i}" cursor="pointer"' in svg
+    assert svg.count('begin="0s;panel0.click"') > 0 and problems(svg) == []
+    still = to_svg({"page": {"width": 400, "tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+                    "panels": [{"camera": [310, 250, 1], "background": {"type": "office"}}]})
+    assert 'id="panel' not in still and "begin=" not in still
+
+
+def test_the_mobile_copy_replays_on_its_own_panels():
+    svg = to_svg(load(ROOT / "specs" / "cargando.yaml"), "mobile")
+    begins = set(re.findall(r'begin="([^"]+)"', svg))
+    assert begins and all(re.fullmatch(r"0s;mpanel\d\.click", b) for b in begins)   # no hyphen: browsers miss one
+    assert problems(svg) == []
 
 
 def test_a_value_is_escaped():

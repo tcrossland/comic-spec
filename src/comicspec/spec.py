@@ -1202,12 +1202,18 @@ def _mobile(spec: Params) -> dict[str, Any]:
 
 
 def _prefixed(svg: Markup, prefix: str) -> Markup:
-    """svg with `prefix` on each id it defines and on each reference to one (`url(#…)`, `href="#…"`), looked for
-    only inside tags, so lettering that reads `url(#t1)` stays as written."""
+    """svg with `prefix` on each id it defines and on each reference to one (`url(#…)`, `href="#…"`, an
+    animation's `begin` on a click), looked for only inside tags, so lettering that reads `url(#t1)` stays as
+    written. An id an animation begins on takes the prefix without its hyphens: browsers don't find
+    `m-panel2.click`, escaped or not."""
     ids = set(re.findall(r'<[^<>]*?\sid="([^"]+)"', svg))
-    ref = re.compile(r'(\sid="|url\(#|href="#)([^")]+)')
-    return re.sub(r"<[^<>]*>", lambda tag: ref.sub(lambda r: r[1] + prefix + r[2] if r[2] in ids else r[0], tag[0]),
-                  svg)
+    clicked = set(re.findall(r';([\w]+)\.click', svg))
+    ref = re.compile(r'(\sid="|url\(#|href="#|;)([^")\s;.+]+)')
+    def one(r: re.Match[str]) -> str:
+        if r[2] not in ids:
+            return r[0]
+        return r[1] + (prefix.replace("-", "") if r[2] in clicked else prefix) + r[2]
+    return re.sub(r"<[^<>]*>", lambda tag: ref.sub(one, tag[0]), svg)
 
 
 def _view(view: str) -> str:

@@ -222,7 +222,7 @@ As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry o
 | `height` | the ring's height above the head's centre, in head radii, -1 to 1.5 | 1 (the forehead) |
 | `move` | `true` for all, or a list of `eyes`, `tap` and `tilt`: the thinker moves while the ring turns (see below) | none |
 
-A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
+A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. Clicking a panel that moves runs its motion again from the start, so a reader who scrolls to a strip after its 5 s can still see it; a panel with no motion doesn't respond. A screen's portrait of a person draws no ring.
 
 `move` sets the thinker moving on the ring's clock, and the motion ends when the ring's does:
 
