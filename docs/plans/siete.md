@@ -1,6 +1,6 @@
 # Plan: Siete / Seven   (approved 2026-12-06)
 
-**Status:** in progress — Stage 2 of 3
+**Status:** in progress — Stage 3 of 3
 
 ## Goal
 A new example strip, `specs/siete.yaml`, that parodies the film Se7en (1995): seven panels, Monday to Sunday,
@@ -20,7 +20,7 @@ language she's asked in; Octavia is the culprit.
 | 3 | Claudia on the laptop; Tom leans in. | Tom: "CLAUDIA, THE KITCHEN CAMERA?" · Claudia (chat): "Footage reviewed. Nobody entered the kitchen all week." |
 | 4 | Caption *SÁBADO.* Tom holds up a sealed lunchbox, TOM on the lid. | Tom (burst): "WHAT'S IN THE BOX?!" |
 | 5 | Lucía, a hand on Tom's arm. | Lucía: "TOM. NO LO ABRAS. ES LO QUE QUIERE." |
-| 6 | The lunchbox open: Octavia folded inside it, full, the lunch gone, the clips locked from inside. | Octavia: "ENVIDIABA TU TÁPER." |
+| 6 | The lunchbox open: Octavia folded inside it, full, the lunch gone, the clips locked from inside. | Octavia: "ENVIDIABA TU TÚPER." |
 | 7 (gag) | Caption *DOMINGO.* Tom red-faced, steam rising; Lucía, leaving, sticks the last red note, IRA, on his chest. | Lucía: "Y CON ESTO, SIETE. ME JUBILO." |
 
 The gag: the film's last two sins are envy (the killer) and wrath (the detective). Here envy is an octopus who
@@ -66,13 +66,13 @@ References, for the comment at the top of the spec:
 - Acceptance: each prop renders alone in a scratch spec, looked at at 2x in colour and `noir`; tests, mypy and
   ruff pass; every existing example re-renders byte-identical.
 
-## Stage 2 — the strip   [not started]
-- [ ] `specs/siete.yaml`: cast from `cast/`, the page and tiers, then each panel's poses and lettering in turn,
+## Stage 2 — the strip   [done]
+- [x] `specs/siete.yaml`: cast from `cast/`, the page and tiers, then each panel's poses and lettering in turn,
       rendered and cropped at 2x after each panel
-- [ ] References commented at the top of the spec; title, subtitle and alt text match what it shows
-- [ ] `mobile:` block, checked on its own render
-- [ ] Octavia's skin is a strong red, which `noir` keeps as its red (seen in Stage 1's scratch render): decide
-      whether panel 6 gives her a `skin` that greys, so the notes stay the only colour
+- [x] References commented at the top of the spec; title, subtitle and alt text match what it shows
+- [x] `mobile:` block, checked on its own render
+- [x] Octavia's skin is a strong red, which `noir` keeps as its red (seen in Stage 1's scratch render): decide
+      whether panel 6 gives her a `skin` that greys, so the notes stay the only colour (kept red; see Decisions)
 - Acceptance: the render shows no lint warnings; each panel passes the visual checks in the Definition of Done.
 
 ## Stage 3 — examples, changelog, review   [not started]
@@ -89,11 +89,17 @@ References, for the comment at the top of the spec:
 - 2026-12-06 — Stage 1: the props' changelog line went in with the props, not in Stage 3, since CLAUDE.md asks
   for each user-facing change's line in the same commit. The props also take keys the plan didn't list: `s` and
   `color` on the fridge, `w` on the note, and `w` and `color` (the lid's) on the lunchbox.
+- 2026-12-06 — Stage 2: panel 1 has no yoghurt pot; Tom points at the fridge's bare, lit shelves. In panel 7
+  the IRA note is already on Tom's chest and Lucía waves on her way out, rather than being drawn sticking it on.
 
 ## Decisions
-- 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÁPER in the dialogue, the spelling FundéuRAE
-  recommends — because the other spelling is a trade name.
+- 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÚPER in the dialogue, the trade name spelt the way
+  Spanish says it.
 - 2026-12-06 — The three props live in their own module, `kitchen.py` — because `scenes.py` already registers
   each scene's props from its own module (`market.py`, `foundry.py`, `street.py`).
+- 2026-12-06 — Octavia stays red in `noir`, and the strip's rule becomes "everything red is a sin": the notes,
+  Octavia (envy) and Tom's flush (wrath) — because she is a sin herself. Lucía's red top is overridden to a grey
+  and the office's framed print is turned off, so no other red reaches the page.
 
 ## Corrections
+- 2026-12-06 — Octavia's line said TÁPER, the spelling FundéuRAE recommends; the user chose TÚPER.

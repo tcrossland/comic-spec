@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - Office kitchen props: a `fridge` that opens on lit shelves, a sticky `note` with handwritten text, and a `lunchbox` with a clip-down lid that a figure can sit inside (`part: back` and `front`).
+- Siete / Seven, a nineteenth example strip, in `noir`: a sin on the office fridge each day for a week.
 
 ## [0.12.0] - 2026-12-06
 
