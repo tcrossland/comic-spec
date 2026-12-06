@@ -75,11 +75,12 @@ References, for the comment at the top of the spec:
       whether panel 6 gives her a `skin` that greys, so the notes stay the only colour (kept red; see Decisions)
 - Acceptance: the render shows no lint warnings; each panel passes the visual checks in the Definition of Done.
 
-## Stage 3 — examples, changelog, review   [not started]
-- [ ] `examples/siete.{svg,html,png}` and `examples/siete.mobile.{svg,png}`; the examples test updated if it
-      lists strips
-- [ ] CHANGELOG Unreleased: the new example strip (the three props' line went in with Stage 1)
-- [ ] Remove the strip from `docs/roadmap.md` and its props from `docs/backlog.md`
+## Stage 3 — examples, changelog, review   [in progress]
+- [x] `examples/siete.{svg,html,png}` and `examples/siete.mobile.{svg,png}`; the examples test updated if it
+      lists strips (it globs `examples/`, so nothing to update)
+- [x] CHANGELOG Unreleased: the new example strip (the three props' line went in with Stage 1; the strip's
+      with Stage 2)
+- [x] Remove the strip from `docs/roadmap.md` and its props from `docs/backlog.md`
 - [ ] Definition of Done; `minnel:code-reviewer` (model sonnet) on the branch diff before merge
 - Acceptance: the Definition of Done holds.
 
