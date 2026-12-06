@@ -6532,6 +6532,12 @@ def test_a_cars_lights_go_on():
     assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
 
 
+def test_a_car_flashes_its_tail_lights_alone_when_it_is_locked():
+    tail, both, off = car(lights="tail"), car(lights=True), car()
+    assert "#E2402E" in tail and "#E2402E" in both and "#E2402E" not in off   # the tail lights lit
+    assert street_mod.LAMP not in tail   # no headlights, no beam
+
+
 def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_out():
     shut, open_ = car(), car(tailgate="open")
     assert open_.startswith(shut[:-4]) and len(open_) > len(shut)   # the same car with the tailgate drawn last
@@ -6557,8 +6563,8 @@ def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_ou
     *[({"tailgate": bad}, f"tailgate must be one of closed, open, not {bad!r}")
       for bad in (float("nan"), float("inf"), True, None, "up")],
     ({"blanket": "yes"}, "blanket must be true or false, not 'yes'"),
-    ({"lights": None}, "lights must be true or false, not None"),
-    ({"lights": float("nan")}, "lights must be true or false, not nan"),
+    *[({"lights": bad}, f"lights must be true, false or tail, not {bad!r}")
+      for bad in (float("nan"), float("inf"), None, "head", 1)],
 ])
 def test_a_car_refuses_what_it_cant_draw(kw, msg):
     with pytest.raises(ValueError, match=rf"^car: {re.escape(msg)}"):

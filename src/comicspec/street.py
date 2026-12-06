@@ -364,7 +364,7 @@ def _tailgate(color: str) -> Markup:
             + P(f"M{f(ex + 2*nx)} {f(ey + 2*ny)} l{f(10*nx)} {f(10*ny)}", stroke="#8A2A22", sw=4))
 
 
-def _body(color: str, window: str, lights: bool, tailgate: str = "closed") -> Markup:
+def _body(color: str, window: str, lights: bool | str, tailgate: str = "closed") -> Markup:
     """The car's body with its windows cut out of it, glass over them, the cladding, door lines, mirror, lights,
     roof rails and wheels, and the tailgate if it is open."""
     wins = (FRONT_WIN, REAR_WIN, BACK_WIN)
@@ -388,9 +388,10 @@ def _body(color: str, window: str, lights: bool, tailgate: str = "closed") -> Ma
     handles = "".join(E("rect", x=x, y=-128, width=18, height=4, rx=2, fill=shade(color, .7)) for x in (110, -30))
     rails = P("M-236 -206 H40", sw=4) + P("M-226 -206 v8 M30 -206 v10", sw=2.4)
     mirror = P("M136 -150 l14 -4 l4 14 l-12 4z", fill=color, sw=1.6)
-    head = P("M262 -120 L280 -114 L282 -104 L262 -108Z", fill=LAMP if lights else "#DCDDD8", sw=1.4)
+    head_on = lights is True   # `tail` flashes the tail lights alone, as a car does when it is locked
+    head = P("M262 -120 L280 -114 L282 -104 L262 -108Z", fill=LAMP if head_on else "#DCDDD8", sw=1.4)
     tail = P("M-276 -150 L-282 -146 L-284 -126 L-276 -126Z", fill="#E2402E" if lights else "#8A2A22", sw=1.4)
-    beam = (P("M282 -110 L520 -150 L520 -40Z", fill=LAMP, stroke="none", sw=0, opacity=".18") if lights else "")
+    beam = (P("M282 -110 L520 -150 L520 -40Z", fill=LAMP, stroke="none", sw=0, opacity=".18") if head_on else "")
     wells = "".join(P(f"M{f(cx - ARCH_HALF)} {SILL} A{R_ARCH} {R_ARCH} 0 1 1 {f(cx + ARCH_HALF)} {SILL}Z", fill="#141619",
                       stroke="none", sw=0)
                     for cx in WHEELS)
@@ -407,13 +408,13 @@ def _body(color: str, window: str, lights: bool, tailgate: str = "closed") -> Ma
 
 
 def car(x: float = 310, y: float = GROUND, facing: str = "right", color: str = "#A7ACB2", window: str = "whole",
-        load: str = "none", blanket: bool = False, lights: bool = False, part: str = "whole", s: float = 1,
+        load: str = "none", blanket: bool = False, lights: bool | str = False, part: str = "whole", s: float = 1,
         bike: str = "#2F7DBE", tailgate: str = "closed") -> Markup:
     """An estate car seen side on, on a raised cross-country stance with roof rails and black cladding over its
     wheel arches, centred on x with its wheels on the ground at `y`, its front the way it faces, `s` its scale.
     `window: broken` smashes the rear door's window, shards on the ground below it. `load: bicycle` puts a bicycle
     (of colour `bike`) in the back, seen through the rear windows, and `load: clutter` boxes of books and a
-    keyboard; `blanket` covers a bicycle, or lies over the folded seats otherwise. `lights` lights the head and tail lights. `tailgate: open` swings the tailgate up
+    keyboard; `blanket` covers a bicycle, or lies over the folded seats otherwise. `lights: true` lights the head and tail lights, `lights: tail` the tail lights alone. `tailgate: open` swings the tailgate up
     behind the roof. `part: inside` draws only what is seen
     through the windows and `part: body` only the body, so a figure put between them, in a panel's `under` and
     `over`, sits in the car."""
@@ -425,9 +426,10 @@ def car(x: float = 310, y: float = GROUND, facing: str = "right", color: str = "
                                 ("tailgate", tailgate, TAILGATES)):
         if not isinstance(v, str) or v not in allowed:
             raise ValueError(f"car: {key} must be one of {', '.join(allowed)}, not {v!r}")
-    for key, flag in (("blanket", blanket), ("lights", lights)):
-        if not isinstance(flag, bool):
-            raise ValueError(f"car: {key} must be true or false, not {flag!r}")
+    if not isinstance(blanket, bool):
+        raise ValueError(f"car: blanket must be true or false, not {blanket!r}")
+    if not (isinstance(lights, bool) or lights == "tail"):
+        raise ValueError(f"car: lights must be true, false or tail, not {lights!r}")
     inside = _interior(load, blanket, bike) if part != "body" else ""
     body = _body(color, window, lights, tailgate) if part != "inside" else ""
     return _placed(inside + body, x, y, d, k*SIZE)
