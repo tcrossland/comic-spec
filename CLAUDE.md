@@ -1,10 +1,10 @@
 # comicspec
 
-Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line is vector geometry we control.
+Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line we draw is vector geometry we control.
 
 ## Invariants
 
-- **Output** is plain SVG: no `<foreignObject>`, no external images, no scripts. SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame, and a click on its panel replays it. Write it with `motion.py`. Fonts are Google Fonts loaded by URL.
+- **Output** is plain SVG: no `<foreignObject>`, no scripts, nothing fetched from a URL. Drawings are vector; the one raster allowed is a scan of a public-domain artwork a strip quotes, embedded as a data URI from `src/comicspec/art/` with its source and licence in that folder's README (ADR 0001). SMIL animation is allowed if it stops within 5 s (WCAG 2.2.2); PNGs show its first frame, and a click on its panel replays it. Write it with `motion.py`. Fonts are Google Fonts loaded by URL.
 - **Private stays private** (`private/`, see Layout). Never copy a private character, strip or render into a tracked file or `examples/`, and don't commit inside `private/` without asking. One exception, only when the user asks for it: a public character may take a private character's look. Copy only the keys that set how the figure is drawn (`hairstyle`, `hair`, `skin`, `iris`, `top`, `bottom`, `skirt`, `glasses` and the like) into a new `cast/` file under a new name, plus the language the character speaks if the user agrees, since strips need it. Nothing else comes across: not the name, not the file's other comments or notes, and no word in any tracked file of whom the look comes from.
 - **Originality.** Comics quote and parody freely; draw our own version. Styles may evoke a genre (kodomo manga, 80s noir, pastoral watercolour). A public-domain work (old masters, myths, folk tales) may be named, quoted and redrawn. A work still in copyright, or a trademark, may be named and alluded to (a pose, a situation, one short quoted line) for parody, homage or commentary. It is never reproduced: no copied character designs, logos, signature costumes, trade dress or lifted panels.
 
@@ -38,6 +38,9 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/street.py`: the `street` background and the `car` and `bicycle` props, registered in `scenes.py`.
 - `src/comicspec/kitchen.py`: an office kitchen's props, `fridge`, `note` (a sticky note) and `lunchbox`, registered in `scenes.py`.
+- `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
+- `src/comicspec/art.py`: embedded artwork scans (`scan`), the files and their sources in `src/comicspec/art/`.
+- `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, or the scan of it (`source: scan`), registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.

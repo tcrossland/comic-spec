@@ -26,6 +26,9 @@ comicspec = "comicspec.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+comicspec = ["art/*"]
+
 [tool.mypy]
 python_version = "3.15"
 files = ["src/comicspec", "scripts"]
