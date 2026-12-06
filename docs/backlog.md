@@ -13,13 +13,9 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- [0.10.0](plans/0-10-0.md): emanations and temperaments
+- (none — no active plan)
 
 ## Next
-
-### 0.10.0
-- [ ] Emanations: `emit:` on a figure or an AI's mark (`gloom`, `love`, `peace` first; then `anger`, `sparkle`, `sleep`, `music` with `tune: sweet` or `sour`), drawn round it and scaled with it. Makes the glow line that links and spirits reuse — feat — value: H, effort: M — why now: `marks: [gloom]` is the only mood that follows a figure, and Detrás places its `gloom` prop by hand (panel 4); decide whether `emit: gloom` replaces the mark.
-- [ ] Temperaments as moods: `sinister`, `smug`, `menacing` and `saintly` added to `MOODS`, with the face keys they need (a shadow across the upper face, glinting eyes, a thin wide grin), and the same for an AI's mark (narrowed eyes, a sharp grin) — feat — value: M, effort: M — why now: a figure can look sinister only through `brows: angry` and `eyes: narrow`, which read as cross. Lighting from below is Lighting's, under Effects.
 
 ### Unscheduled
 
