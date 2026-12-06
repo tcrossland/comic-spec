@@ -9,6 +9,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Office kitchen props: a `fridge` that opens on lit shelves, a sticky `note` with handwritten text, and a `lunchbox` with a clip-down lid that a figure can sit inside (`part: back` and `front`).
 - Siete / Seven, a nineteenth example strip, in `noir`: a sin on the office fridge each day for a week.
 
+### Changed
+
+- A speaker's tail stops 8 px short of their head as drawn, hair included, instead of touching the hair; a few example strips' balloons moved to make room.
+- The lettering lint measures to the head as drawn, and flags a tail that stops within 8 px of a head.
+
 ## [0.12.0] - 2026-12-06
 
 ### Added

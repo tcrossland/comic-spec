@@ -73,7 +73,7 @@ panels:
     captions:
       - {text: "layout.py", at: top-left, size: 15, italic: false, width: 84}
     balloons:
-      - {text: "TRES FILAS, DOS VIÑETAS POR FILA. Y AIRE ENTRE ELLAS.", at: [.24, .23], width: 150, speaker: lucia}
+      - {text: "TRES FILAS, DOS VIÑETAS POR FILA. Y AIRE ENTRE ELLAS.", at: [.18, .25], width: 150, speaker: lucia}
 
   # 3. camera: Mika frames the shot with her hands and calls out Maravillas's first camera
   - camera: [292, 236, 1.6]

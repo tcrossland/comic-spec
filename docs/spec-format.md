@@ -391,7 +391,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
 
 The camera's zoom scales the drawing but not its ink: an ink line is as wide on the page in a close-up as in a wide shot. Ink is a stroke in the ink colour, or in a figure's own `lc` (degraded, too). A limb keeps its thickness, and only its outline thins. Strokes in other colours zoom with the drawing, as fills do, and so does a shape stroked in its own colour, such as ink-coloured hair. The one exception is the band of skin under a brow drawn over a fringe, which thins with the brow. A camera's three values must be finite numbers, with a zoom above 0.
 
-`comicspec render` warns on stderr about a balloon whose tail ends on a head or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
+`comicspec render` warns on stderr about a balloon whose tail ends on a head, stops within 8 px of one or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
 
 `kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays bold italic, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, as its `*word*` emphasis is.
 
