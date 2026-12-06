@@ -6831,3 +6831,82 @@ def test_colour_and_grey_draw_as_before_with_no_palette():
 def test_the_page_loads_fraunces_bold_italic_for_caption_emphasis():
     from comicspec.spec import FONTS_CSS
     assert "1,9..144,700" in FONTS_CSS   # without it a browser fakes the bold of *word* in a caption
+
+
+# --- emanations ---
+
+from comicspec import emanations as em  # noqa: E402
+
+
+def test_emit_takes_a_kind_a_mapping_or_a_list_and_null_keeps_a_default():
+    love = {"kind": "love", "colour": em.COLOURS["love"], "size": 1}
+    assert em.emit_checked("love") == (love,)
+    assert em.emit_checked({"kind": "love", "colour": None, "size": None}) == (love,)
+    assert em.emit_checked(["gloom", {"kind": "love", "size": 1.5}])[1]["size"] == 1.5
+    assert em.emit_checked(None) == em.emit_checked(False) == em.emit_checked([]) == ()
+
+
+@pytest.mark.parametrize("v, msg", [
+    ("joy", "kind must be one of gloom, love"), ({"kind": None}, "kind must be one of"), (3, "emit takes a kind"),
+    (True, "emit takes a kind"), ({"kind": "love", "speed": 2}, "emit has no speed"),
+    (["love", {"kind": "love"}], "emit names love more than once"),
+    ({"kind": "love", "colour": "red"}, "love's colour must be a hex colour"),
+    ({"kind": "love", "colour": True}, "love's colour must be a hex colour"),
+    ({"kind": "love", "colour": float("nan")}, "love's colour must be a hex colour"),
+])
+def test_emit_refuses_what_it_cannot_draw(v, msg):
+    with pytest.raises(ValueError, match=msg):
+        em.emit_checked(v)
+
+
+@pytest.mark.parametrize("size", [float("nan"), float("inf"), True, "big", .4, 2.5])
+def test_emit_takes_only_a_finite_size_in_range(size):
+    with pytest.raises(ValueError, match="love's size must be a number from 0.5 to 2"):
+        em.emit_checked({"kind": "love", "size": size})
+
+
+@pytest.mark.parametrize("kind", em.KINDS)
+def test_each_kind_draws_round_a_person_in_its_colour(kind):
+    plain, svg = figure(x=100, y=300), figure(x=100, y=300, emit=kind)
+    assert svg != plain and em.COLOURS[kind] in svg and em.COLOURS[kind] not in plain
+
+
+def test_peace_glows_behind_the_body_and_love_floats_over_the_head():
+    svg = figure(top="#123456", emit=["peace", {"kind": "love", "colour": "#ABCDEF"}])
+    assert svg.index(em.COLOURS["peace"]) < svg.index("#123456") < svg.index("#ABCDEF")
+
+
+def test_an_emanation_scales_with_its_figure():
+    assert figure(s=.5, emit="love") == figure(s=1.0, emit="love").replace("scale(1.0)", "scale(0.5)", 1)
+
+
+def test_love_drifts_towards_the_side_the_head_faces():
+    xs = lambda svg: [float(x) for x in re.findall(r'translate\((-?[\d.]+) -?[\d.]+\) rotate', svg)]
+    right, left = xs(em.emanations(em.emit_checked("love"), 24, 24, 90)[1]), xs(em.emanations(em.emit_checked("love"), 24, 24, -90)[1])
+    assert right == [-x for x in left] and sum(right) > 0
+
+
+def test_emanations_fade_as_a_figure_degrades_and_a_portrait_has_none():
+    assert em.COLOURS["love"] not in figure(emit="love", degrade=.5)
+    from comicspec.figure import portrait
+    assert portrait(emit="love") == portrait()
+
+
+def test_a_cephalopod_and_an_ai_take_emit():
+    assert em.COLOURS["love"] in cephalopod(emit="love") and em.COLOURS["love"] not in cephalopod()
+    assert em.COLOURS["gloom"] in ai_figure(emit="gloom") and em.COLOURS["gloom"] not in ai_figure()
+    with pytest.raises(ValueError, match="emit: kind must be one of"):
+        ai_figure(emit="joy")
+    with pytest.raises(ValueError, match="emit: kind must be one of"):
+        cephalopod(emit="joy")
+
+
+def test_a_mood_may_set_emit():
+    assert "emit" in MOOD_KEYS
+    posed = _pose({"ana": {"x": 0, "moods": {"smitten": {"emit": "love"}}}}, {"who": "ana", "mood": "smitten"})
+    assert posed["emit"] == "love"
+
+
+def test_the_glow_line_strokes_one_path_three_times():
+    g = em.glow("M0 0 L10 0", "#F2C94C", 2)
+    assert g.count('d="M0 0 L10 0"') == 3 and "filter" not in g

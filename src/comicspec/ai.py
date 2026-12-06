@@ -5,13 +5,15 @@ people. The mark has no state for a mistake: an AI's blunders look exactly like 
 import math
 lazy from typing import Any
 
+from .emanations import emanations, emit_checked
 from .geometry import INK, E, P, Markup, Params, Point, f, markup
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
 AI_DEF: frozendict[str, Any] = frozendict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
-                                         corner=9)
+                                         corner=9, emit=None)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
+MARK_UNIT = 15/24   # the mark's half-width against a person's head radius, for glyphs drawn round it
 MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
 TABLET_SCREEN = (-35, -104, 70, 92)      # the same for a tablet propped on its stand
 
@@ -36,6 +38,7 @@ def ai_checked[T: Params](p: T) -> T:
     for k in ("lashes", "bow"):
         if not isinstance(p[k], bool):
             raise ValueError(f"{k} must be true or false, not {p[k]!r}")
+    emit_checked(p["emit"])
     c = p["corner"]
     if isinstance(c, bool) or not isinstance(c, (int, float)) or not 0 <= c <= 15:
         raise ValueError(f"corner must be a number from 0 to 15 (the mark's corner radius), not {c!r}")
@@ -112,8 +115,9 @@ def ai_figure(**kw: Any) -> Markup:
         rings = "".join(E("circle", cx=0, cy=0, r=r, fill="none", stroke=p["mark"], stroke_width=2, opacity=o)
                         for r, o in ((34, ".35"), (46, ".22"), (58, ".12")))
     spin = spinner(p["mark"]) if p["state"] == "thinking" else ""
+    back, over = emanations(emit_checked(p["emit"]), 15, 15, unit=MARK_UNIT)   # round the mark, 30 across
     body = (_device(p["device"], p["lc"]) + rings
-            + markup(t'<g transform="translate({dx} {dy}) scale({k})">{spin}{mark(p["state"], p["mark"], p["lc"], **look(p))}</g>'))
+            + markup(t'<g transform="translate({dx} {dy}) scale({k})">{back}{spin}{mark(p["state"], p["mark"], p["lc"], **look(p))}{over}</g>'))
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 

@@ -19,6 +19,7 @@ lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
+from .emanations import emanations, emit_checked
 from .thinking import ring, thinking_checked
 from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
@@ -29,7 +30,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
                                        blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
-                                       bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None,
+                                       bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None)
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
@@ -480,6 +481,10 @@ def head(p: Params) -> tuple[Markup, Markup]:
         behind, over = ring(t, R, H, pf)
         out_back.insert(0, behind)
         out.append(over)
+    if es := emit_checked(p.get("emit")):   # round the head: a glow behind it, hearts and clouds over it
+        behind, over = emanations(es, R, R, H)
+        out_back.insert(0, fade(behind, keep(.05, .4)))
+        out.append(fade(over, keep(.05, .4)))
     return "".join(out_back), "".join(out)
 
 def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str) -> tuple[Markup, Point]:
@@ -815,6 +820,7 @@ def checked[T: Params](p: T) -> T:
             raise ValueError(f"hand{w}: hand {w} is in a pocket, so it has no shape")
     expression_checked(p)
     thinking_checked(p.get("thinking"))
+    emit_checked(p.get("emit"))
     for key in ("legA", "legB"):
         leg_checked(key, p.get(key, DEF[key]))
     for obj, hand in pairs(p.get("hold")):
@@ -970,9 +976,9 @@ def figure(**kw: Any) -> Markup:
 def portrait(**kw: Any) -> Markup:
     """A person's head alone, hair and face, centred on the origin as `head` draws it: about 2.2R (51) across at
     the hair cap, with long hair hanging lower. An avatar beside the person's lines on a screen, so it is drawn
-    plainly: no body, no tilt, drift, wobble, degrade or thinking ring, though it keeps the head's turn (`yaw`,
+    plainly: no body, no tilt, drift, wobble, degrade, thinking ring or emanations, though it keeps the head's turn (`yaw`,
     `hyaw`)."""
-    p = checked({**DEF, **shaped(kw), "degrade": 0, "thinking": None})
+    p = checked({**DEF, **shaped(kw), "degrade": 0, "thinking": None, "emit": None})
     back, front = head(p)
     return back + front
 

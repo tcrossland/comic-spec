@@ -87,6 +87,7 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 | `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
+| `emit` | a kind, a mapping of its keys, or a list of them | what the figure gives off, drawn round its head: see [Emanations](#emanations). A mood may set it |
 
 ### Moods
 
@@ -184,6 +185,24 @@ As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry o
 
 A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
 
+### Emanations
+
+`emit` draws what a figure gives off round its head: a person's head, a cephalopod's mantle or an AI's mark. It scales with the figure, turns to the side the head faces where a kind drifts, and fades as `degrade` rises, as the marks do. Emanations are still: they draw no animation.
+
+```yaml
+- {who: tom, emit: gloom}
+- {who: lucia, emit: [love, peace]}
+- {who: claudia, emit: {kind: love, colour: "#D97757", size: 1.4}}
+```
+
+| Kind | Draws | Colour |
+|---|---|---|
+| `gloom` | a raincloud over the head, ragged rain falling from it: onto the hair over the head, to the eyes beside it. `marks: [gloom]` is something else, lines shading the upper face; the two combine | `#2E2A4A` |
+| `love` | five hearts of two sizes floating round the top of the head, drifting to the side it faces | `#E0457B` |
+| `peace` | a soft glowing ring behind the head and the tops of the shoulders, over a faint wash | `#F2C94C` |
+
+A mapping takes `kind`, `colour` (a hex colour) and `size` (0.5 to 2, default 1: how big the glyphs are and, for `peace`, how far the glow reaches). `null` keeps a key's default. A list may name each kind once.
+
 ### How a cast member speaks
 
 Any cast entry, a person, an AI or a cephalopod, can say which languages it speaks and how its balloons look by default. These keys belong in a cast file, so each character carries them into every strip:
@@ -219,6 +238,7 @@ panels:
 | `bow` | `true`, `false` (default) | a bow at the mark's top right |
 | `corner` | 0 to 15 (default 9) | the corner radius of the mark, 30 px across: 0 is square, 15 round |
 | `device` | `phone`, `tablet`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `emit` | as for a person | drawn round the mark, in proportion to it: see [Emanations](#emanations) |
 | `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
@@ -246,7 +266,7 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `thinking`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
+| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `thinking`, `emit`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it. `emit` is drawn round the whole mantle |
 | `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
