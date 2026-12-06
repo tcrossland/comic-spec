@@ -533,7 +533,7 @@ over: [{type: tequenos}]
 | Style | Fills | Strokes |
 |---|---|---|
 | `manga-bw` | white from 0.8 up, the light screentone from 0.45, the dark one from 0.2, ink below | white from 0.75 up, ink below |
-| `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red | as fills |
+| `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
 
 A shape whose fill and outline both come out ink is outlined in white (`manga-bw`) or mid grey (`noir`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
 

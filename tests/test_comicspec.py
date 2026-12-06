@@ -6677,6 +6677,14 @@ def test_noir_keeps_strong_reds_as_its_one_accent(c, red):
     assert (noir(c, "fill") == NOIR_RED) == red
 
 
+def test_noir_keeps_lamplight_warm_but_greys_other_yellows():
+    from comicspec.street import LAMP, LIT, FRONTS
+    assert noir(LIT, "fill") == LIT and noir(LAMP, "fill") == LAMP and noir(LIT.lower(), "fill") == LIT.lower()
+    assert noir("#EFC66B", "fill") in {to for _, to in NOIR_BANDS} and "#EFC66B" in FRONTS   # a house painted yellow goes grey
+    night = recoloured(street(night=True), noir)
+    assert f'fill="{LIT}"' in night and f'fill="{LAMP}"' in night
+
+
 @pytest.mark.parametrize("palette", [manga_bw, noir])
 def test_a_palette_maps_its_own_colours_to_themselves(palette):
     for c in {palette(_grey(v), attr) for v in range(0, 256, 5) for attr in ("fill", "stroke")} - {T1, T2}:

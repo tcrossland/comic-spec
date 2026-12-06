@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable
 
 from .geometry import INK, Markup
+from .street import LAMP, LIT
 
 type Palette = Callable[[str, str], str]
 
@@ -23,6 +24,7 @@ MANGA_STROKE_WHITE = .75   # a stroke this light or lighter stays white (a glint
 # noir: four greys weighted towards black, ink the darkest, and one red kept as its accent
 NOIR_BANDS = ((.8, "#D9D7D2"), (.5, "#8A8A8E"), (.2, "#45454A"))
 NOIR_RED = "#B8282A"
+NOIR_LIGHTS = frozenset({LIT, LAMP})   # lit windows, streetlamps and headlights keep their incandescent warmth
 
 
 def rgb(c: str) -> tuple[float, float, float]:
@@ -61,7 +63,10 @@ def strong_red(c: str) -> bool:
 
 
 def noir(c: str, attr: str) -> str:
-    """Four greys weighted towards black, ink the darkest, with strong reds kept as one red accent."""
+    """Four greys weighted towards black, ink the darkest, with strong reds kept as one red accent and lamplight
+    (the colours `NOIR_LIGHTS` names) kept as it is."""
+    if c.upper() in NOIR_LIGHTS:
+        return c
     return NOIR_RED if strong_red(c) else banded(c, NOIR_BANDS, INK)
 
 
