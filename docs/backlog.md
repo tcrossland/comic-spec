@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/0-12-0.md`
 
 ## Next
 
@@ -21,8 +21,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
 - [ ] Camera framing: `camera: {frame: [lucia, ren], margin: .1}` computes the centre and zoom from the named figures' head-to-foot boxes, with `zoom` or `shot: close | medium | wide` to override; a list `camera` still wins — feat — value: M, effort: L — why now: every `camera` is tuned by hand and goes stale when a figure moves.
 - [ ] Thought balloons: `kind: thought`, a cloud with a trail of bubbles — feat — value: M, effort: L — why now: nothing shows what a character thinks.
-
-### 0.13.0
 - [ ] One animation helper: SMIL that ends within 5 s and whose first frame is the still a PNG shows, with a test that checks both; built with the first animated item (cephalopod skin, the thinking figure, the pinwheel, the dazed birds, `dissolve`, the traced reveal) — debt — value: H, effort: L — why now: four modules each write their own SMIL and 5 s stop, and six planned items animate.
 - [ ] Spirits: `outline: wavering` on a figure; with a layer's `opacity` it makes a ghost, a muse behind someone, or a double rising from a body (its energy points on the emanations' glow line); `dissolve:` lets an outline drift apart into particles. No deity or sacred image used as a prop in a gag — feat — value: M, effort: L — why now: layers' `opacity` already draws a see-through figure; only the wavering edge and the particles are missing.
 - [ ] Thinking beyond the ring: a figure in thought moves while its `thinking` ring runs (eyes drifting up and aside, a finger tapping the chin or the desk, a slow tilt of the head), on the animation helper — feat — value: M, effort: M — why now: `thinking` rings a head with a spinner, but the figure inside it stays still.
