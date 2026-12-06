@@ -93,3 +93,61 @@ naming its source and licence; a test fails on a file without one. How a trace i
   `yellow`, `sky`, `ochre`, `orange`, `green`, `grey`, `blue`, `red`, `brown`, `slate`, `umber`, `black`), each
   also covering the darker ones, and `line`, the marks darker than their surroundings. A window reflected in the
   glass is traced with the picture: a grey patch over the left lens and the hair beside it.
+
+## takiyasha-left.*.trace.json
+
+- **Work:** Utagawa Kuniyoshi, *Takiyasha the Witch and the Skeleton Spectre* (*Sōma no furudairi*), c. 1844,
+  colour woodblock print, a triptych. Each of its three sheets is traced apart: `takiyasha-left` (Princess
+  Takiyasha reading her scroll), `takiyasha-centre` (the skull over Mitsukuni and his retainer) and
+  `takiyasha-right` (the spectre's ribcage).
+- **Source:** RISD Museum, Providence, object 13.2336, *Takiyasha Summons a Skeleton to confront Mitsukuni in the
+  Sōma Castle*, bequest of Isaac C. Bates,
+  <https://risdmuseum.org/art-design/collection/takiyasha-summons-skeleton-confront-mitsukuni-soma-castle-132336>.
+- **File:** traced from the museum's image at full size, <https://iiif.micr.io/mveAK/full/max/0/default.jpg>
+  (3912 × 1993, 2,156,862 bytes, SHA-256 `87b0418e4177ffc07b0d721594da71a520bd45fb062537d35c2f06085d45e13b`),
+  fetched 2026-12-06. The original isn't kept here. The image server makes the file on request; if it ever
+  encodes it differently the hash will differ, and the sheets must be traced again from the new file. The sheets
+  are its regions of 1230 × 1845 from (80, 88), (1336, 88) and (2596, 88).
+- **Licence:** CC0 1.0, as the museum's page for the object states it (read 2026-12-06): "This object is in the
+  Public Domain and available under a CC0 1.0 Universal (CC0 1.0) Public Domain Dedication".
+- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-left`, with the settings its `takiyasha-left` entry
+  holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `takiyasha-left.rough.trace.json`: 129,027 bytes, SHA-256 `e322ab5b9b20282139a7097333a3fc8092ae8273f420600a64bd0ed56c1875e7`
+  - `takiyasha-left.low.trace.json`: 247,519 bytes, SHA-256 `0218ff2decc1663bf05adc2d51db001f7d5f53851855966a76d5cfdbebdffcc4`
+  - `takiyasha-left.medium.trace.json`: 333,725 bytes, SHA-256 `52ff8a6adb037a4183149fa96b54b62850330a390d78791de9e1d47ef1c0e654`
+  - `takiyasha-left.high.trace.json`: 425,469 bytes, SHA-256 `9f7a1b3da3ade7f1d210e8271ec8112d305f85c45142fc327a3d66c0c1136f92`
+
+  Sixteen inks and `line`, the key block; the right sheet has fourteen. The inks are laid in an order chosen to
+  redraw few edges, not from light to dark, and each layer covers every later one. A layer is empty where its
+  ink has no patch big enough for that level: `sky` in this sheet's `rough`. These traces are larger than the
+  others here: up to 450 KB, against 300 KB. Layers, bottom up: `paper`, `red`, `bone`, `peach`, `straw`, `gold`, `rust`, `shade`, `mist`, `ash`, `grey`, `black`, `dusk`, `blue`, `deep`, `sky`, `line`.
+
+## takiyasha-centre.*.trace.json
+
+- **Work:** the centre sheet of Kuniyoshi's triptych, the skull over Mitsukuni and his retainer; see
+  `takiyasha-left.*.trace.json` above.
+- **Source:** the same object and the same file as `takiyasha-left.*.trace.json`, above.
+- **Licence:** CC0 1.0, as for `takiyasha-left.*.trace.json`.
+- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-centre`, with the settings its `takiyasha-centre`
+  entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `takiyasha-centre.rough.trace.json`: 141,659 bytes, SHA-256 `07b91d9a336039b1cbe0023eb03c2bbec9a5b32d5c7c655d8f724a2802b0bf41`
+  - `takiyasha-centre.low.trace.json`: 256,718 bytes, SHA-256 `ff3a5ce3783f7975e45b520278ce12aa625075c7bcc633853d9769fccf55597a`
+  - `takiyasha-centre.medium.trace.json`: 318,048 bytes, SHA-256 `29c650efd17cfeabaec9f191ab44dd30234d80670a8080eec848f19a9ed8d569`
+  - `takiyasha-centre.high.trace.json`: 371,477 bytes, SHA-256 `c7827b271493a3059e74a6706c6da99ab2153db0d1f088e218272d23e96af542`
+
+  Layers, bottom up: `sky`, `peach`, `straw`, `paper`, `bone`, `mist`, `gold`, `shade`, `ash`, `grey`, `dusk`, `black`, `rust`, `red`, `blue`, `deep`, `line`.
+
+## takiyasha-right.*.trace.json
+
+- **Work:** the right sheet of Kuniyoshi's triptych, the spectre's ribcage; see `takiyasha-left.*.trace.json`
+  above.
+- **Source:** the same object and the same file as `takiyasha-left.*.trace.json`, above.
+- **Licence:** CC0 1.0, as for `takiyasha-left.*.trace.json`.
+- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-right`, with the settings its `takiyasha-right` entry
+  holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `takiyasha-right.rough.trace.json`: 78,635 bytes, SHA-256 `c15e867f2f3738426bb3f699909eb63b1e3b21d429e2b50fabd60d781e003e48`
+  - `takiyasha-right.low.trace.json`: 149,212 bytes, SHA-256 `239defc465fd81b2b61ae308c62d2a99ee9ea33cb0d8c1c3e3c967aa9b2724cb`
+  - `takiyasha-right.medium.trace.json`: 186,161 bytes, SHA-256 `47515c5fee0f76dcd00ae875e6d396a825f67141c2a504468d25d256c0cdeaa8`
+  - `takiyasha-right.high.trace.json`: 222,270 bytes, SHA-256 `afef7d0798cc267237fef9c9cb625f83c19c1dc2dfc76fbc862adf782e269bd3`
+
+  Layers, bottom up: `sky`, `red`, `rust`, `gold`, `straw`, `peach`, `mist`, `bone`, `paper`, `black`, `dusk`, `shade`, `grey`, `ash`, `line`.

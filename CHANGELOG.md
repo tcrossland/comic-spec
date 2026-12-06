@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Example strip *Git Blame*, a triptych after Kuniyoshi's skeleton spectre, with a `ruin` background and `skeleton` and `scroll` props.
 - `ukiyo-e` strip style: any item printed in the traced great wave's inks, with its blue-black line.
 - `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
+- `painting` hangs Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* a sheet at a time: `work: takiyasha-left`, `takiyasha-centre` or `takiyasha-right`.
 - `detail: rough` on `greatwave` and `painting`: a fourth level, the shapes an artwork is made of.
 - Traced Artworks, an example sheet of the traced artworks in each strip style.
 - `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at four levels of detail or to a size (`--budget`); `--stages` writes each stage's picture, `--palette` suggests inks and `--order` an order to lay them in (`docs/tracing.md`).

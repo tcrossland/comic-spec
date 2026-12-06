@@ -83,9 +83,15 @@ NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
 SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chv](?: ?{NUMBER})+)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
 MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "shadow", "dark", "line"]
+SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
+          "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
+          "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
+EMPTY = {("takiyasha-left", "rough"): {"sky"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
-LAYERS = {"great-wave": WAVE, "mona-lisa": MONA, "pop-mona": POP}
+LAYERS = {"great-wave": WAVE, "mona-lisa": MONA, "pop-mona": POP,
+          **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)}}
+BUDGETS = {name: 450_000 for name in LAYERS if name.startswith("takiyasha-")}   # a sheet of sixteen inks
 EVERY = [(name, detail) for name in LAYERS for detail in art.DETAILS]
 
 
@@ -107,13 +113,14 @@ def test_every_trace_names_its_source_licence_and_hash():
 @pytest.mark.parametrize("name, detail", EVERY)
 def test_a_trace_is_named_layers_of_closed_paths_in_hex_colours_within_its_budget(name, detail):
     path = art.trace_file(name, detail)
-    assert path.stat().st_size <= BUDGET
+    assert path.stat().st_size <= BUDGETS.get(name, BUDGET)
     data = json.loads(path.read_text())
     assert set(data) == {"width", "height", "layers"} and data["width"] > 0 and data["height"] > 0
     assert [v["name"] for v in data["layers"]] == LAYERS[name]
     for v in data["layers"]:
         assert set(v) == {"name", "fill", "d"} and HEX.fullmatch(v["fill"])
-        assert re.fullmatch(rf"(?:{SUBPATH})+", v["d"]), v["name"]
+        assert re.fullmatch(rf"(?:{SUBPATH})*", v["d"]), v["name"]
+    assert {v["name"] for v in data["layers"] if not v["d"]} == EMPTY.get((name, detail), set())
     trace = art.traced(name, detail)
     assert (trace.width, trace.height) == (data["width"], data["height"])
     assert [(v.name, v.fill, v.d) for v in trace.layers] == [(v["name"], v["fill"], v["d"]) for v in data["layers"]]
@@ -124,9 +131,10 @@ def test_a_trace_is_named_layers_of_closed_paths_in_hex_colours_within_its_budge
 
 @pytest.mark.parametrize("name", list(LAYERS))
 def test_more_detail_is_more_path_data_in_the_same_colours(name):
-    low, medium, high = (art.traced(name, d) for d in art.DETAILS)
+    rough, low, medium, high = (art.traced(name, d) for d in art.DETAILS)
     size = lambda trace: sum(len(v.d) for v in trace.layers)
-    assert size(low) < size(medium) < size(high)
+    assert size(rough) < size(low) < size(medium) < size(high)
+    assert [(v.name, v.fill) for v in rough.layers] == [(v.name, v.fill) for v in high.layers]
     assert [(v.name, v.fill) for v in low.layers] == [(v.name, v.fill) for v in high.layers]
     assert low.width/low.height == pytest.approx(high.width/high.height, rel=.01)
     assert art.traced(name) is medium
@@ -134,7 +142,7 @@ def test_more_detail_is_more_path_data_in_the_same_colours(name):
 
 @pytest.mark.parametrize("name", ["nope", "great-wave.trace.json", "great-wave.low", "../art", "great-wave.jpg", None, 1])
 def test_only_a_vendored_trace_can_be_drawn(name):
-    with pytest.raises(ValueError, match=r"^no traced artwork .*; there are great-wave, mona-lisa, pop-mona$"):
+    with pytest.raises(ValueError, match=rf"^no traced artwork .*; there are {', '.join(LAYERS)}$"):
         art.traced(name)
 
 
@@ -149,8 +157,8 @@ def test_the_great_wave_trace_is_paths_in_the_print_frame_and_no_image():
 
 
 def test_detail_picks_how_finely_the_great_wave_is_traced():
-    low, medium, high = (greatwave(source="trace", detail=d) for d in art.DETAILS)
-    assert len(low) < len(medium) < len(high)
+    rough, low, medium, high = (greatwave(source="trace", detail=d) for d in art.DETAILS)
+    assert len(rough) < len(low) < len(medium) < len(high)
     assert greatwave(source="trace") == greatwave(source="trace", detail=None) == medium
     assert low.startswith('<g transform="translate(-90.0 -37.5)"><g transform="scale(1 1)">')
 
@@ -177,7 +185,7 @@ def test_colours_gives_a_layer_another_colour():
     ({"colours": {"dep": "#000000"}}, "colours has no dep; did you mean deep?"),
     *[({"colours": {"deep": bad}}, "colours: deep must be a hex colour such as #284462, or null for the artwork's own, not ")
       for bad in (*BAD[:3], "red", "#12345", ["#000000"])],
-    *[({"detail": bad}, f"detail must be one of low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2, ["low"])],
+    *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2, ["low"])],
 ])
 def test_a_trace_refuses_layers_colours_and_detail_it_cant_read(kw, msg):
     with pytest.raises(ValueError, match=rf"^greatwave: {re.escape(msg)}"):
@@ -221,15 +229,15 @@ def test_a_painting_hangs_either_work_and_takes_a_traces_keys():
     assert wave.count("<path") == 2 and 'fill="#112233"' in wave
     frame = rects(wave)[0]
     assert frame[2] > frame[3]   # a landscape print
-    assert len(painting(detail="low")) < len(painting()) < len(painting(detail="high"))
+    assert len(painting(detail="rough")) < len(painting(detail="low")) < len(painting()) < len(painting(detail="high"))
     assert painting(frame="#222222").count("#222222") == 1
 
 
 @pytest.mark.parametrize("kw, msg", [
     *[({key: bad}, f"{key} must be a number from ") for key in ("x", "y", "w") for bad in (*BAD, "12")],
     ({"w": 0}, "w must be a number from 1 to 10000, not 0"),
-    *[({"work": bad}, f"work must be one of great-wave, mona-lisa, pop-mona, not {bad!r}") for bad in (*BAD, "mona lisa")],
-    *[({"detail": bad}, f"detail must be one of low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine")],
+    *[({"work": bad}, f"work must be one of {', '.join(LAYERS)}, not {bad!r}") for bad in (*BAD, "mona lisa")],
+    *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine")],
     *[({"frame": bad}, f"frame must be a hex colour such as #E9DFC9, not {bad!r}") for bad in (*BAD[:3], "wood")],
     ({"layers": ["lien"]}, "layers has no lien"),
     ({"work": "great-wave", "colours": {"deep": "blue"}}, "colours: deep must be a hex colour"),
@@ -287,3 +295,12 @@ def test_ukiyo_e_outlines_a_dark_shape_in_mid_blue_so_it_reads_on_dark():
     assert f'stroke="{PRINT["line"]}"' in kept
     for style in ("manga-bw", "noir"):   # the styles before it keyline as they did
         assert f'stroke="{KEYLINES[style]}"' in recoloured(shape, PALETTES[style], KEYLINES[style])
+
+
+def test_an_empty_layer_is_left_out_of_the_drawing():
+    trace = art.Trace(10, 10, (art.Layer("paper", "#FFFFFF", "M0 0h10v10h-10z"), art.Layer("sky", "#7C9BA6", ""),
+                               art.Layer("line", "#000000", "M1 1h2v2h-2z")))
+    drawn = art.laid("painting", trace, 10, 10)
+    assert drawn.count("<path") == 2 and "#7C9BA6" not in drawn
+    assert art.laid("painting", trace, 10, 10, layers=["sky"]).count("<path") == 0
+    assert [v.name for v in art.traced("takiyasha-left", "rough").layers if not v.d] == ["sky"]
