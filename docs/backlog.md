@@ -73,6 +73,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Multilingual strips: any rendered text as a map (`{es: …, en: …}`), picked by `--lang` — feat — value: M, effort: M — why now: translating a strip means copying its spec.
 - [ ] Mathematics: `$…$` typeset as SVG paths, measured as boxes, `\$` for a dollar — feat — value: M, effort: M — why now: no formula can be drawn; no spec uses `$` yet.
 - [ ] Balloon connectors: expose the connectors `letter()` draws — feat — value: L, effort: L — why now: only the spec key is missing.
+- [ ] SFX anchored to its source: `near:` a figure's or a prop's `id`, with an offset, in place of scene `x`, `y` — feat — value: L, effort: L — why now: an SFX is placed in scene space and is left behind when its source moves.
 
 #### Generated pictures
 - [ ] Traced render: a small ray tracer in comicspec (spheres, a checkerboard, one light) at `resolution`, `palette: ega | vga` dithered, written as merged `<rect>` runs; `rendered:` draws it part-done, the reveal on the animation helper; a key sets its shadow wrong (blocks Trazado de rayos) — feat — value: M, effort: M — why now: the strip's first panel is the render.
@@ -88,6 +89,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Page layout
 - [ ] Mobile layout: a `mobile:` block with its own width, tiers and positions, both in the HTML behind a media query, `--layout mobile` for SVG and PNG — feat — value: H, effort: M — why now: at 375 px a 1216 px page shrinks lettering to about 3.3 px.
+- [ ] Camera framing: `camera: {frame: [lucia, ren], margin: .1}` computes the centre and zoom from the named figures' head-to-foot boxes, with `zoom` or `shot: close | medium | wide` to override; a list `camera` still wins — feat — value: M, effort: L — why now: every `camera` is tuned by hand and goes stale when a figure moves.
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
 #### Tooling and writing
@@ -98,7 +100,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws.
 
 ## Later / maybe
-- Auto-placement of balloons — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on a balloon, placed in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
+- Auto-placement of balloons, captions and insets — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on an inset, a caption or a balloon, placed in that order (insets are art the others avoid; a caption scores as a balloon without a speaker, with a small pull to the top left), balloons in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
 - Ears in near-profile — fix — scale them down as the head nears 90°.
 - PDF export — feat — a multi-page PDF of one or more strips.
 - Scene library — feat — each built when a strip needs it, generic, with no real logo, livery, insignia or profile:
