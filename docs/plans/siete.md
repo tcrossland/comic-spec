@@ -92,6 +92,9 @@ References, for the comment at the top of the spec:
   `color` on the fridge, `w` on the note, and `w` and `color` (the lid's) on the lunchbox.
 - 2026-12-06 — Stage 2: panel 1 has no yoghurt pot; Tom points at the fridge's bare, lit shelves. In panel 7
   the IRA note is already on Tom's chest and Lucía waves on her way out, rather than being drawn sticking it on.
+- 2026-12-06 — Stage 3: in panel 5 Lucía reaches for Tom's arm rather than holding it; the alt text says so. The
+  review moved three balloons off borders and the caption (desktop panels 1 and 3, mobile panel 1) and put
+  Lucía's mobile balloon above Tom's so it reads first.
 
 ## Decisions
 - 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÚPER in the dialogue, the trade name spelt the way

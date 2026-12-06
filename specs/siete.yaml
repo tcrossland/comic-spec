@@ -19,7 +19,7 @@
 title: Siete / Seven
 subtitle: Siete días, siete pecados, una nevera
 lang: es
-alt: "Seven panels in black and greys, the only colour red. Monday: the office after hours, the fridge open on bare, lit shelves, a red sticky note on the freezer reading GULA. Lucía, arms crossed, says she has seven days left before she retires and doesn't want to hear it; Tom points at the fridge: someone ate his yoghurt and left a note. Tuesday to Friday: the fridge door covered in notes, GULA, AVARICIA, PEREZA, LUJURIA and SOBERBIA, and Lucía, off-panel: five sins, two to go. Tom asks Claudia, on a laptop, about the kitchen camera, and she answers that nobody entered the kitchen all week. Saturday: Tom holds up his lunchbox, TOM on the lid, shouting to know what's in the box. Lucía, a hand on his arm, begs him not to open it: it's what it wants. In the open box sits Octavia the octopus, red, in her glasses, smiling and full: she envied his lunchbox. Sunday: Tom, red-faced and steaming, with a note reading IRA stuck on his chest, while Lucía waves on her way out: and with that, seven. She's retiring."
+alt: "Seven panels in black and greys, the only colour red. Monday: the office after hours, the fridge open on bare, lit shelves, a red sticky note on the freezer reading GULA. Lucía, arms crossed, says she has seven days left before she retires and doesn't want to hear it; Tom points at the fridge: someone ate his yoghurt and left a note. Tuesday to Friday: the fridge door covered in notes, GULA, AVARICIA, PEREZA, LUJURIA and SOBERBIA, and Lucía, off-panel: five sins, two to go. Tom asks Claudia, on a laptop, about the kitchen camera, and she answers that nobody entered the kitchen all week. Saturday: Tom holds up his lunchbox, TOM on the lid, shouting to know what's in the box. Lucía, reaching for his arm, begs him not to open it: it's what it wants. In the open box sits Octavia the octopus, red, in her glasses, smiling and full: she envied his lunchbox. Sunday: Tom, red-faced and steaming, with a note reading IRA stuck on his chest, while Lucía waves on her way out: and with that, seven. She's retiring."
 
 page:
   width: 1216
@@ -48,7 +48,7 @@ mobile:
   panels:
     1:
       camera: [370, 140, .7]   # the three of them, with the lettering above their heads
-      balloons: [{at: [.31, .32], width: 160}, {at: [.71, .13], width: 140}]
+      balloons: [{at: [.3, .2], width: 150}, {at: [.72, .365], width: 130}]
     2: {balloons: [{at: [.24, .5], width: 90}]}
     3:
       camera: [360, 200, 1.1]   # Tom further in from the edge, room beside him for his line
@@ -77,7 +77,7 @@ panels:
       - {type: note, x: 482, y: 192, text: GULA, rot: -6}
     balloons:
       - {text: "Me quedan siete días para jubilarme. No me cuentes nada.", at: [.2, .26], width: 185, speaker: lucia}
-      - {text: "Someone ate my yoghurt. And left a *note*.", at: [.5, .15], width: 140, speaker: tom}
+      - {text: "Someone ate my yoghurt. And left a *note*.", at: [.5, .18], width: 140, speaker: tom}
     captions:
       - {text: "Lunes.", at: top-left}
 
@@ -106,7 +106,7 @@ panels:
     over:
       - {type: desk, x1: 330, x2: 620}
     balloons:
-      - {text: "Claudia, the kitchen camera?", at: [.24, .16], width: 105, speaker: tom}
+      - {text: "Claudia, the kitchen camera?", at: [.22, .185], width: 105, speaker: tom}
       - {text: "Footage reviewed. Nobody entered the kitchen all week.", at: [.66, .2], width: 120, speaker: claudia}
 
   # 4. Saturday: what's in the box?
