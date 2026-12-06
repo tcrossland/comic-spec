@@ -1,6 +1,6 @@
 # Plan: Bajo la ola, a strip at the beach   (approved 2026-12-06)
 
-**Status:** in progress — Stage 5 of 5
+**Status:** done (2026-12-06); `feat/bajo-la-ola` (Stages 1–5) merged into main
 
 ## Goal
 A six-panel strip, `specs/bajo-la-ola.yaml`: Kai, a boy who surfs, watches surfers wait for waves on a grey
@@ -44,11 +44,11 @@ Kanagawa".
 - [x] Tests: data URI, refusals, a README entry per scan, no example image outside a data URI
 - Acceptance: existing examples byte-identical; panel 3 checked at 2x.
 
-## Stage 5 — the strip   [in progress]
+## Stage 5 — the strip   [done]
 - [x] `cast/kai.yaml`: the look keys only, under the new name
 - [x] `specs/bajo-la-ola.yaml`, rendered and each panel looked at at 2x
 - [x] Docs, schema, examples, CHANGELOG, README gallery
-- Acceptance: Definition of Done. The code review is the one item left, run on the branch before merge.
+- Acceptance: Definition of Done, met on 4a2b997; the review and its re-run found nothing outstanding.
 - Deviation: the roadmap had no entry for this strip, so it has nothing to tick; README's gallery gains the strip.
 - Deviation: Kai's bare feet are `shoes` in a skin colour, as there is no bare-feet key.
 - Review (2026-12-06): no Critical findings. Fixed: panel 5's tail touched Kai's hair; the CHANGELOG lacked the
