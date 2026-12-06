@@ -633,6 +633,124 @@
          },
          "additionalProperties": false
         },
+        "dissolve": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "type": [
+              "boolean",
+              "null"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "amount": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "towards": {
+               "anyOf": [
+                {
+                 "anyOf": [
+                  {
+                   "enum": [
+                    "down",
+                    "right",
+                    "up",
+                    "left"
+                   ]
+                  },
+                  {
+                   "type": "number"
+                  }
+                 ]
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "double": {
+         "anyOf": [
+          {
+           "anyOf": [
+            {
+             "type": [
+              "boolean",
+              "null"
+             ]
+            },
+            {
+             "type": "object",
+             "properties": {
+              "rise": {
+               "anyOf": [
+                {
+                 "type": "number"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "colour": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "color": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "additionalProperties": false,
+             "allOf": [
+              {
+               "not": {
+                "required": [
+                 "colour",
+                 "color"
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "emit": {
          "anyOf": [
           {
@@ -1777,6 +1895,18 @@
           null
          ]
         },
+        "outline": {
+         "anyOf": [
+          {
+           "enum": [
+            "wavering"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "pattern": {
          "anyOf": [
           {
@@ -2295,6 +2425,124 @@
            "monitor",
            "ether",
            null
+          ]
+         },
+         "dissolve": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": [
+               "boolean",
+               "null"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "amount": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "towards": {
+                "anyOf": [
+                 {
+                  "anyOf": [
+                   {
+                    "enum": [
+                     "down",
+                     "right",
+                     "up",
+                     "left"
+                    ]
+                   },
+                   {
+                    "type": "number"
+                   }
+                  ]
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "double": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": [
+               "boolean",
+               "null"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "rise": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "colour": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "color": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false,
+              "allOf": [
+               {
+                "not": {
+                 "required": [
+                  "colour",
+                  "color"
+                 ]
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "emit": {
@@ -3739,6 +3987,18 @@
            }
           ]
          },
+         "outline": {
+          "anyOf": [
+           {
+            "enum": [
+             "wavering"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "pattern": {
           "anyOf": [
            {
@@ -4326,6 +4586,124 @@
           "type": [
            "number",
            "null"
+          ]
+         },
+         "dissolve": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": [
+               "boolean",
+               "null"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "amount": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "towards": {
+                "anyOf": [
+                 {
+                  "anyOf": [
+                   {
+                    "enum": [
+                     "down",
+                     "right",
+                     "up",
+                     "left"
+                    ]
+                   },
+                   {
+                    "type": "number"
+                   }
+                  ]
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "double": {
+          "anyOf": [
+           {
+            "anyOf": [
+             {
+              "type": [
+               "boolean",
+               "null"
+              ]
+             },
+             {
+              "type": "object",
+              "properties": {
+               "rise": {
+                "anyOf": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "colour": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "color": {
+                "anyOf": [
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "additionalProperties": false,
+              "allOf": [
+               {
+                "not": {
+                 "required": [
+                  "colour",
+                  "color"
+                 ]
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "emit": {
@@ -5716,6 +6094,18 @@
            "leer",
            "smirk",
            null
+          ]
+         },
+         "outline": {
+          "anyOf": [
+           {
+            "enum": [
+             "wavering"
+            ]
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "pitch": {
@@ -10454,6 +10844,124 @@
       null
      ]
     },
+    "dissolve": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "amount": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "towards": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "enum": [
+                "down",
+                "right",
+                "up",
+                "left"
+               ]
+              },
+              {
+               "type": "number"
+              }
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "double": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "rise": {
+           "anyOf": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "colour": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "color": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "additionalProperties": false,
+         "allOf": [
+          {
+           "not": {
+            "required": [
+             "colour",
+             "color"
+            ]
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "emit": {
      "anyOf": [
       {
@@ -11893,6 +12401,18 @@
          "type": "null"
         }
        ]
+      }
+     ]
+    },
+    "outline": {
+     "anyOf": [
+      {
+       "enum": [
+        "wavering"
+       ]
+      },
+      {
+       "type": "null"
       }
      ]
     },

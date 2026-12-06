@@ -17,6 +17,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `picture_style` on a `framed` print draws its picture in a strip style, such as `manga-bw`, inside a frame left in colour.
 - `print: false` on the `office` background leaves its abstract print off the wall, so a panel can hang its own.
 - `window: false` on the `office` background leaves its window off the wall.
+- `outline: wavering` makes a person's or cephalopod's lines ripple; in a layer with `opacity` it draws a ghost.
+- `dissolve: {amount, towards}` breaks a figure into dots that drift away while it fades.
+- `double: {rise, colour}` raises a see-through, glinting copy of a figure out of its body.
 
 ## [0.11.1] - 2026-12-06
 

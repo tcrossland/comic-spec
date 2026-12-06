@@ -23,6 +23,7 @@ from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
 from .thinking import TILT, ring, run, tap, thinking_checked
+from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined
 from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
 
 R = 24  # head radius
@@ -31,7 +32,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-                                       blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+                                       blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", outline=None, dissolve=None, double=None, seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None)
 PERSON_KEYS = frozenset(DEF) | {"kind", "id", "screen"}   # what a person takes; any other key is refused
@@ -867,6 +868,9 @@ def checked[T: Params](p: T) -> T:
     expression_checked(p)
     thinking_checked(p.get("thinking"))
     emit_checked(p.get("emit"))
+    outline_checked(p.get("outline"))
+    dissolve_checked(p.get("dissolve"))
+    double_checked(p.get("double"))
     for key in ("legA", "legB"):
         leg_checked(key, p.get(key, DEF[key]))
     for obj, hand in pairs(p.get("hold")):
@@ -1037,8 +1041,10 @@ def figure(**kw: Any) -> Markup:
     body = back + farL + upper + nearL + (markup(t'<g transform="rotate({p["lean"]} 0 0)">{low}</g>') if low else "")
     if p["line"] == "wobbly":
         body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
+    body = outlined(body, p["outline"])
     if dg:
         body = markup(t'<g filter="url(#{degrade_id("fig", dg)})">{flatten(body, dg)}</g>')
+    body = doubled(body, p["double"], p["seed"]) + dissolved(body, p["dissolve"], p["seed"])
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">') + body + "</g>"
 
 

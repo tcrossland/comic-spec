@@ -23,6 +23,7 @@ from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
 from . import motion
 from .thinking import TILT, ring, run, tap, thinking_checked
+from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
 # leave from, the tentacles (length, width) if any, the skin, the face's centre and scale on the mantle, and how
@@ -34,7 +35,7 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
                       eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None, shadow=False,
-                      arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
+                      arms=None, hold=None, ground=None, line="clean", outline=None, dissolve=None, double=None, seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
                       thinking=None, emit=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
@@ -54,6 +55,9 @@ def ceph_checked(p: Params) -> dict[str, Any]:
     expression_checked(p)
     thinking_checked(p.get("thinking"))
     emit_checked(p.get("emit"))
+    outline_checked(p.get("outline"))
+    dissolve_checked(p.get("dissolve"))
+    double_checked(p.get("double"))
     if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):
         raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}, or left out, not {p['pattern']!r}")
     o = p["pattern_opacity"]
@@ -328,6 +332,8 @@ def cephalopod(**kw: Any) -> Markup:
     body = far + mantle + near
     if p["line"] == "wobbly":
         body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
+    body = outlined(body, p["outline"])
+    body = doubled(body, p["double"], p["seed"]) + dissolved(body, p["dissolve"], p["seed"])
     return markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">{body}</g>')
 
 

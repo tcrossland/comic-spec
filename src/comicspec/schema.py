@@ -24,6 +24,7 @@ from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
+from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
 from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
@@ -153,7 +154,9 @@ TYPES: dict[str, Schema] = {
     "eyes": face(EYES), "brows": face(BROWS), "mouth": enum(*MOUTHS),
     "marks": opt(one_or_list(enum(*MARKS))), "cutout": opt(enum("edge", "back")), "pocket": opt(enum("A", "B", "both")),
     "shape": opt(enum(*SHAPES)), "hands": opt(enum(*HAND_SHAPES)), "handA": opt(enum(*HAND_SHAPES)),
-    "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "line": enum("clean", "wobbly"),
+    "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "line": enum("clean", "wobbly"), "outline": opt(enum(*OUTLINES)),
+    "dissolve": opt(either(BOOL, obj({"amount": opt(NUM), "towards": opt(either(enum(*DIRECTIONS), NUM))}))),
+    "double": opt(either(BOOL, obj({"rise": opt(NUM), "colour": opt(COLOUR)}))),
     "glasses": either(BOOL, enum("aviator")), "seed": INT,
     "armA": tup(NUM, NUM), "armB": tup(NUM, NUM),
     "legA": either(tup(NUM, NUM), obj({k: opt(NUM) for k in LEG_KEYS})),

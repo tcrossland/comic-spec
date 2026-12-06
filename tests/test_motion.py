@@ -94,7 +94,7 @@ def problems(svg: str) -> list[str]:
             kind = None
             attr = el.get("attributeName", "")
             drawn = holder.get(attr, "1" if attr == "opacity" else None)
-            if attr == "d":   # a path's outline: the same text
+            if attr in ("d", "filter"):   # a path's outline, a filter's url: the same text
                 if first != drawn:
                     out.append(f"{name}: first value {first!r} isn't the still {drawn!r}")
                 continue

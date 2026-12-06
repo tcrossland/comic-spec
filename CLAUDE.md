@@ -48,6 +48,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/png.py`: PNG output, drawn by `rsvg-convert` with the fonts in `fonts/`.
 - `src/comicspec/ai.py`: AI cast members (`kind: ai`), drawn as a mark on a device or in the ether.
 - `src/comicspec/motion.py`: SMIL animation (`animate`, `transform`, `tween` between frames of the same markup, and `replay` on a click), the one place that writes it: refuses motion past 5 s and takes its first value as the still.
+- `src/comicspec/spirits.py`: figures drawn as less than solid: `outline: wavering` (a ripple stepped through page-level filters), `dissolve` (dots sampled along the figure's edges, `edge_points`) and `double`.
 - `src/comicspec/thinking.py`: the `thinking` ring, a loading spinner of dots round a person's head or a cephalopod's mantle, and the thinker's `move` (eyes, tap, tilt).
 - `src/comicspec/emanations.py`: `emit`, what a cast member gives off round its head (`love`, `sleep`, `music` and the rest), and `glow`, the glow line.
 - `src/comicspec/cephalopod.py`: cephalopod cast members (`kind: cephalopod`): a mantle carrying `figure.face`, and numbered arms that pose and hold.
