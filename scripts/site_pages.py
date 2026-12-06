@@ -164,6 +164,14 @@ def cast_page(name: str, cast: Params, size: tuple[str, str], mobile: tuple[str,
     ] if p]) + "\n"
 
 
+def steps(before: tuple[str, str] | None, after: tuple[str, str] | None) -> str:
+    """The links at the foot of a page to the pages before and after it in its index, each a (name, title), or
+    None at either end: `rel="prev"` and `rel="next"`, which the site's script also follows on ← and →."""
+    links = ([f"[← {heading_text(before[1])}](../{before[0]}/index.md){{ rel=prev }}"] if before else []) + \
+            ([f"[{heading_text(after[1])} →](../{after[0]}/index.md){{ rel=next }}"] if after else [])
+    return " ".join(links) + "\n{: .steps }\n" if links else ""
+
+
 type Entry = tuple[str, str, str, tuple[int, int]]   # name, title, alt text, the thumbnail's width and height
 
 
@@ -192,12 +200,15 @@ def collect(sources: Path, rendered: Path) -> list[Item]:
 def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any, tuple[str, str], tuple[str, str] | None], str], title: str,
                   intro: str, label: Callable[[str, Any], tuple[str, str]]) -> int:
     """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
-    `label(name, data)` and shown by a thumbnail of its first panel. An item with a mobile layout rendered beside it
-    (`<name>.mobile.svg` and `.png`) shows that too, on a phone."""
+    `label(name, data)` and shown by a thumbnail of its first panel. Each page ends with links to the pages either
+    side of it in the index (`steps`). An item with a mobile layout rendered beside it (`<name>.mobile.svg` and
+    `.png`) shows that too, on a phone."""
     if folder.exists():
         shutil.rmtree(folder)
+    items = list(items)
+    titles = [(name, label(name, data)[0]) for name, data, _, _ in items]
     entries = []
-    for name, data, svg, png in items:
+    for i, (name, data, svg, png) in enumerate(items):
         here = folder / name
         here.mkdir(parents=True)
         shutil.copyfile(svg, here / svg.name)
@@ -207,7 +218,8 @@ def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any,
             shutil.copyfile(m_svg, here / m_svg.name)
             shutil.copyfile(m_svg.with_suffix(".png"), here / f"{name}.mobile.png")
             mobile = svg_size(m_svg.read_text())
-        (here / "index.md").write_text(page(name, data, svg_size(svg.read_text()), mobile))
+        side = steps(titles[i - 1] if i else None, titles[i + 1] if i + 1 < len(titles) else None)
+        (here / "index.md").write_text(page(name, data, svg_size(svg.read_text()), mobile) + (side and "\n" + side))
         entries.append((name, *label(name, data), write_thumb(here / svg.name, here / THUMB)))
     (folder / "index.md").write_text(index_page(title, intro, entries))
     return len(entries)
