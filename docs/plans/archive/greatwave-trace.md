@@ -1,6 +1,6 @@
 # Plan: greatwave with source: trace   (approved 2026-12-06)
 
-**Status:** in progress — Stage 2 of 2, scope frozen and reviewed 2026-12-06, awaiting merge
+**Status:** done (2026-12-06)
 
 ## Goal
 Public-domain artworks traced to vector paths, and what grew from the first of them. It began as a third source
@@ -51,7 +51,7 @@ The lines marked "Added" in Stage 2 record each.
 - Acceptance: pytest, mypy and ruff pass; the data file is under 300 KB; 2x crops of the crest, of Fuji and of a
   boat each read as the print beside the scan.
 
-## Stage 2 — source: trace, the strip, docs   [current]
+## Stage 2 — source: trace, the strip, docs   [done]
 - [x] `art.traced`, the `greatwave` branch, `SOURCES`, `layers` and `colours` — files: `src/comicspec/art.py`,
       `src/comicspec/greatwave.py`
 - [x] Tests: no `<image`, the same `translate`, a `title`, `fuji`/`boats`/`seed` refused; `source`, `layers` and
