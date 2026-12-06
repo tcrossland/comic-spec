@@ -6,12 +6,21 @@ import math
 lazy from typing import Any
 
 from .emanations import emanations, emit_checked
-from .geometry import INK, E, P, Markup, Params, Point, f, markup
+from .geometry import INK, E, P, Markup, Params, Point, cs, f, markup, sn
 
 DEVICES = ("phone", "tablet", "laptop", "monitor", "ether")
 STATES = ("idle", "thinking", "answering", "confident")
+AI_EYES = ("round", "narrow", "glint", "closed")
+AI_MOUTHS = ("grin", "smirk")   # beside the state's own mouth, which `mouth: null` keeps
+# the temperaments as an AI's mark shows them; `mood` picks one, and the entry's or panel's own keys win over it
+AI_MOODS: frozendict[str, frozendict[str, Any]] = frozendict({
+    "sinister": frozendict(eyes="glint", mouth="smirk"),
+    "smug": frozendict(eyes="closed", mouth="smirk"),
+    "menacing": frozendict(eyes="narrow", mouth="grin"),
+    "saintly": frozendict(eyes="closed", emit="peace"),
+})
 AI_DEF: frozendict[str, Any] = frozendict(x=310, y=330, s=1.0, device="ether", state="idle", mark="#4F7FD9", lc=INK, lashes=False, bow=False,
-                                         corner=9, emit=None)
+                                         corner=9, emit=None, eyes="round", mouth=None)
 SCREEN, BEZEL, KEYS = "#EAF4FB", "#22262C", "#B9BEC4"
 MARK_UNIT = 15/24   # the mark's half-width against a person's head radius, for glyphs drawn round it
 MONITOR_SCREEN = (-70, -144, 140, 102)   # x, y, width, height of the monitor's screen, from the foot of its stand
@@ -39,6 +48,11 @@ def ai_checked[T: Params](p: T) -> T:
         if not isinstance(p[k], bool):
             raise ValueError(f"{k} must be true or false, not {p[k]!r}")
     emit_checked(p["emit"])
+    if p["eyes"] not in AI_EYES:
+        raise ValueError(f"eyes must be one of {', '.join(AI_EYES)} on an AI's mark, not {p['eyes']!r}")
+    if p["mouth"] is not None and p["mouth"] not in AI_MOUTHS:
+        raise ValueError(f"mouth must be {' or '.join(AI_MOUTHS)} on an AI's mark, or null for its state's, "
+                         f"not {p['mouth']!r}")
     c = p["corner"]
     if isinstance(c, bool) or not isinstance(c, (int, float)) or not 0 <= c <= 15:
         raise ValueError(f"corner must be a number from 0 to 15 (the mark's corner radius), not {c!r}")
@@ -47,29 +61,67 @@ def ai_checked[T: Params](p: T) -> T:
 
 def look(p: Params) -> dict[str, Any]:
     """The keys that change how an AI's mark is drawn, for `mark`."""
-    return {k: p[k] for k in ("lashes", "bow", "corner")}
+    return {k: p[k] for k in ("lashes", "bow", "corner", "eyes", "mouth")}
 
 
-def mark(state: str, colour: str, lc: str = INK, lashes: bool = False, bow: bool = False, corner: float = 9) -> Markup:
+def with_ai_mood(who: str, entry: Params, own: Params) -> dict[str, Any]:
+    """An AI's keys: its cast entry's, then its mood's, then the panel's, as a person's are. The mood is one of
+    `AI_MOODS`, the panel's over the entry's."""
+    if "moods" in entry or "moods" in own:
+        raise ValueError(f"{who}: an AI takes a mood of {', '.join(AI_MOODS)}, not moods of its own: set eyes "
+                         f"and mouth")
+    name = own.get("mood", entry.get("mood"))
+    keys = {k: v for k, v in {**entry, **own}.items() if k != "mood"}
+    if name is None:
+        return keys
+    if not isinstance(name, str) or name not in AI_MOODS:
+        raise ValueError(f"{who}: no mood {name!r} for an AI: use {', '.join(AI_MOODS)}")
+    return {**{k: v for k, v in entry.items() if k != "mood"}, **AI_MOODS[name],
+            **{k: v for k, v in own.items() if k != "mood"}}
+
+
+def _ai_eyes(eyes: str) -> Markup:
+    """The mark's two eyes, white on its colour: round dots, slits sloping down to the middle, the same slits with
+    a point of light, or closed arcs."""
+    match eyes:
+        case "narrow" | "glint":
+            slits = "".join(P(f"M{d*9} -5 L{d*3} -2", stroke="#fff", sw=2.6) for d in (-1, 1))
+            gx, gy, r = -9.5, -11, 2.4   # a glint off the outer corner of the reader's left eye
+            star = " ".join(f"Q{gx} {gy} {f(gx + r*sn(a))} {f(gy - r*cs(a))}" for a in (90, 180, 270, 0))
+            return slits + (P(f"M{gx} {f(gy - r)} {star}Z", fill="#fff", stroke="#fff", sw=.4) if eyes == "glint" else "")
+        case "closed":
+            return "".join(P(f"M{d*6 - 3} -3 Q{d*6} 0 {d*6 + 3} -3", stroke="#fff", sw=2) for d in (-1, 1))
+        case _:
+            return "".join(E("circle", cx=d, cy=-3, r=2.8, fill="#fff") for d in (-6, 6))
+
+
+def mark(state: str, colour: str, lc: str = INK, lashes: bool = False, bow: bool = False, corner: float = 9,
+         eyes: str = "round", mouth: str | None = None) -> Markup:
     """The mark centred on (0, 0), 30 across: a rounded square with two eyes and a mouth for its state, and if
-    asked for, two lashes at each eye's outer corner, a bow at the top right, and rounder corners."""
+    asked for, two lashes at each eye's outer corner, a bow at the top right, and rounder corners. `eyes` and
+    `mouth` change its look for a mood: a `grin` of sharp teeth or a `smirk` in place of the state's mouth."""
     face = E("rect", x=-15, y=-15, width=30, height=30, rx=corner, fill=colour, stroke=lc, stroke_width=2)
-    eyes = "".join(E("circle", cx=d, cy=-3, r=2.8, fill="#fff") for d in (-6, 6))
-    mouth = {
+    look = _ai_eyes(eyes)
+    teeth = " ".join(f"L{-6 + i*1.5:g} {5.6 + 2.4*(i % 2):g}" for i in range(1, 8))
+    drawn = {
         "idle": P("M-6 7 H6", stroke="#fff", sw=2.2),
         "thinking": "".join(E("circle", cx=d, cy=7, r=1.7, fill="#fff") for d in (-6, 0, 6)),
         "answering": P("M-6 5 Q0 13 6 5Z", fill="#fff", stroke="#fff", sw=1.2),
         "confident": P("M-7 5 Q0 11 7 5", stroke="#fff", sw=2.2),
-    }[state]
+        "grin": P("M-8 4 Q0 13 8 4 Q0 7 -8 4Z", fill="#fff", stroke="#fff", sw=1) + P(f"M-7.5 5.2 {teeth}", stroke=colour, sw=.9),
+        "smirk": P("M-6 7.5 Q1 9 7 3", stroke="#fff", sw=2.2) + P("M8.4 1.6 q.9 1.4 .2 2.8", stroke="#fff", sw=1.2),
+    }
+    mouth_drawn = drawn[mouth or state]
     extra = ""
-    if lashes:
-        extra += "".join(P(f"M{f(ex + o*a)} {f(-3 + b)} l{f(o*c)} {f(d)}", stroke="#fff", sw=1.4)
-                         for ex, o in ((-6, -1), (6, 1)) for a, b, c, d in ((2.4, -1.4, 1.8, -1), (2.7, -.2, 2.2, -.2)))
+    if lashes:   # at each eye's outer corner: a round eye's edge, or a slit's or a closed eye's end
+        ex, ey = {"round": (6, -3), "narrow": (6.8, -4.2), "glint": (6.8, -4.2), "closed": (6.4, -2.2)}[eyes]
+        extra += "".join(P(f"M{f(o*ex + o*a)} {f(ey + b)} l{f(o*c)} {f(d)}", stroke="#fff", sw=1.4)
+                         for o in (-1, 1) for a, b, c, d in ((2.4, -1.4, 1.8, -1), (2.7, -.2, 2.2, -.2)))
     if bow:
         extra += (P("M8 -15 L3 -20 L3 -12Z", fill="#fff", stroke=lc, sw=1.4)
                   + P("M8 -15 L13 -20 L13 -12Z", fill="#fff", stroke=lc, sw=1.4)
                   + E("circle", cx=8, cy=-15.5, r=2, fill="#fff", stroke=lc, stroke_width=1.4))
-    return face + eyes + mouth + extra
+    return face + look + mouth_drawn + extra
 
 
 def spinner(colour: str, r: float = 22, n: int = 8) -> Markup:

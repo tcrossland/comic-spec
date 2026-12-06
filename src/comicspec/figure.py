@@ -17,7 +17,7 @@ import random
 import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
-from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, poly, hull, shade, mix, ramp, degrade_id, markup
+from .geometry import INK, PAIR, Markup, Params, Point, sn, cs, f, E, P, above, poly, hull, shade, mix, ramp, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from .thinking import ring, thinking_checked
@@ -29,7 +29,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-                                       blush=True, sweat=False, gaze=None, marks=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
+                                       blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None)
 
@@ -45,9 +45,15 @@ DRAWN: frozendict[str, Mapping[str, float]] = frozendict({"hourglass": frozendic
 BUST_DEPTH, BUST_TURN = 12, .5   # the bust's depth at bust 1 in profile, and how soon it shows as the figure turns
 SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as the bust does
 
-EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half")
-BROWS = ("neutral", "up", "angry", "worried")
-MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix")
+EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half", "glint")
+BROWS = ("neutral", "up", "angry", "worried", "sly")
+MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
+SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
+
+
+def shadow(outline: Sequence[Point], y0: float) -> Markup:
+    """`shadow`'s ink over the part of a head's outline above y0."""
+    return P(poly(above(outline, y0)), fill=INK, stroke="none", sw=0, opacity=f"{SHADOW:.2f}")
 GAZES = ("left", "right", "up", "down")
 MARKS = ("vein", "blush-lines", "shock", "gloom", "flush")
 FLUSH = "#D8392E"   # the red a face goes with `marks: [flush]`
@@ -99,6 +105,8 @@ def expression_checked[T: Params](p: T) -> T:
         raise ValueError(f"gaze: no {g!r}; use one of {', '.join(GAZES)}")
     if not any(p.get("glasses", False) is v if isinstance(v, bool) else p.get("glasses") == v for v in GLASSES):
         raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
+    if not isinstance(p.get("shadow", False), bool):
+        raise ValueError(f"shadow must be true or false, not {p.get('shadow')!r}")
     return p
 
 
@@ -117,17 +125,28 @@ def _nodded_x(x: float, H: float, z: float, k: float) -> float:
     return x if k == 1 else x + z*R*sn(H)*(k - 1)
 
 
-def _brow(p: Params, k: int, q: float, ex: float, halo: bool = False, pf: float = 0) -> Markup:
+def _near(H: float) -> int:
+    """The eye nearer the reader on a head turned to H: -1 the reader's left, 1 the right; the left facing us."""
+    return 1 if sn(H) < 0 else -1
+
+
+def _brow(p: Params, k: int, q: float, ex: float, halo: bool = False, pf: float = 0, H: float = 0) -> Markup:
     """The brow over eye k (-1 the reader's left, 1 right), foreshortened by q, at x = ex; it fades first as
-    `degrade` rises. With halo, a band of skin colour under it keeps it readable over dark hair."""
+    `degrade` rises. With halo, a band of skin colour under it keeps it readable over dark hair. A `sly` brow is
+    raised and arched over the eye nearer the reader (H says which) and drawn low over the other."""
     o = 1 - ramp(p.get("degrade", 0), .05, .4)
     if o <= 0:
         return ""
     b = _side(p["brows"], k)
-    by, _ = nod(-.2*R if b != "up" else -.34*R, .88, pf)
+    if b == "sly":
+        b = "arched" if k == _near(H) else "low"
+    by, _ = nod(-.2*R if b not in ("up", "arched") else -.27*R if b == "arched" else -.34*R, .88, pf)   # an arch peaks clear of a fringe
+    if b == "low":
+        by += 1.5
     bl = .26*R*q
-    tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k}[b]   # angry: inner ends down
-    d = f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}"
+    tilt = {"neutral": 0, "up": -1, "angry": -4*k, "worried": 4*k, "arched": 0, "low": -2*k}[b]   # angry: inner ends down
+    d = (f"M{f(ex-bl)} {f(by+1.5)} Q{f(ex)} {f(by-4)} {f(ex+bl)} {f(by+1)}" if b == "arched"
+         else f"M{f(ex-bl)} {f(by-tilt)} L{f(ex+bl)} {f(by+tilt)}")
     svg = (P(d, stroke=p["skin"], sw=3.4) if halo else "") + P(d, stroke=p["lc"], sw=1.8)
     return svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
 
@@ -189,7 +208,7 @@ def _eyes_nodded(H: float, pf: float) -> Iterator[tuple[int, float, float]]:
 def over_fringe(p: Params, H: float, pf: float = 0) -> Markup:
     """What a fringe would hide, drawn after it: each brow on a band of skin colour, then the glasses. A blank
     face (no eyes) gets no brows. pf tips the face down (see `nod`)."""
-    out = "" if p["eyes"] == "none" else "".join(_brow(p, k, q, ex, True, pf) for k, q, ex in _eyes_nodded(H, pf))
+    out = "" if p["eyes"] == "none" else "".join(_brow(p, k, q, ex, True, pf, H) for k, q, ex in _eyes_nodded(H, pf))
     if p["glasses"]:
         out += "".join(_lens(p, q, ex, k, pf) for k, q, ex in _eyes_nodded(H, pf)) + _frame(p, H, pf)
     return out
@@ -272,9 +291,18 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
             case "narrow":
                 feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.4), fill="#2A1E18")
                     + P(f"M{f(ex-rx*1.4)} {f(ey-2)} L{f(ex+rx*1.4)} {f(ey-3)}", stroke=lc, sw=2.8))
+            case "glint":   # narrowed under a lid that slopes down to the nose, a hard point of light on the iris
+                out_x, in_x = ex + k*rx*1.4, ex - k*rx*1.4
+                r = max(.9, 1.7*q)
+                gxx, gyy = ex - k*rx*.15 + gx*rx*.2, ey - ry*.02
+                star = " ".join(f"Q{f(gxx)} {f(gyy)} {f(gxx+r*sn(a))} {f(gyy-r*cs(a))}" for a in (90, 180, 270, 0))
+                feat.append(E("ellipse", cx=f(ex), cy=f(ey+1), rx=f(rx), ry=f(ry*.42), fill="#2A1E18")
+                    + E("ellipse", cx=f(ex+gx*rx*.15), cy=f(ey+1.2), rx=f(rx*.55), ry=f(ry*.3), fill=p["iris"])
+                    + P(f"M{f(gxx)} {f(gyy-r)} {star}Z", fill="#fff", stroke="none", sw=0)
+                    + P(f"M{f(out_x)} {f(ey-ry*.55)} L{f(in_x)} {f(ey-ry*.05)}", stroke=lc, sw=2.8))
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
         if not fringe:
-            feat.append(_brow(p, k, q, ex, pf=pf))
+            feat.append(_brow(p, k, q, ex, pf=pf, H=H))
         cheek = nod(.45*R, .8, pf)[0]
         if p["blush"]:
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(cheek), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
@@ -326,6 +354,16 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
             # drawn on a band 20 wide, squeezed to the band's width so a turned head keeps them on it
             feat.append(E("rect", x=f(mx-w), y=f(my-h/2), width=f(2*w), height=f(h), rx=1.6, fill=lc, stroke=lc, stroke_width=1)
                         + markup(t'<g transform="translate({f(mx-w)} {f(my)}) scale({2*w/20:.3f} 1)">{P(sym, stroke="#fff", sw=.8)}</g>'))
+        case "leer":   # a thin, wide grin, its corners drawn up sharp, a sliver of teeth between the lips
+            w = mw*1.55
+            edge = f"M{f(mx-w)} {f(my-3)} Q{f(mx)} {f(my+5)} {f(mx+w)} {f(my-3)} Q{f(mx)} {f(my+2)} {f(mx-w)} {f(my-3)}Z"
+            feat.append(P(edge, fill="#fff", stroke=lc, sw=1.5)
+                        + P(f"M{f(mx-w*.8)} {f(my-.6)} Q{f(mx)} {f(my+3.6)} {f(mx+w*.8)} {f(my-.6)}", stroke=lc, sw=.8))
+        case "smirk":   # one corner drawn up, on the side the head turns to, with a crease beside it
+            s = -1 if sn(H) < -.1 else 1
+            crease = P(f"M{f(mx+s*(mw+1.5))} {f(my-4.5)} q{f(s*1.2)} 1.6 {f(s*.4)} 3.4", stroke=lc, sw=1.1)
+            feat.append(P(f"M{f(mx-s*mw)} {f(my+.5)} Q{f(mx+s*mw*.2)} {f(my+2)} {f(mx+s*mw)} {f(my-3)}", stroke=lc, sw=1.7)
+                        + (crease if abs(sn(H)) < .5 else ""))   # turned away, the crease would leave the face
         case "pout":   # small and pushed out: a short pursed top lip over a rounded lower one
             w = mw*.5
             feat.append(P(f"M{f(mx-w)} {f(my+1)} Q{f(mx)} {f(my-2.5)} {f(mx+w)} {f(my+1)}", stroke=lc, sw=1.6)
@@ -410,6 +448,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
     flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
     if flush > 0:   # the whole face gone red, its outline kept
         out.append(P(outline, fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
+    if p.get("shadow"):   # ink over the face from the crown to below the eyes, which glint through it
+        out.append(fade(shadow(hull(pts), nod(SHADOW_TO*R, .85, pf)[0]), keep(.05, .4)))
     if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
         clip = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
         out.append(markup(t'<clipPath id="{clip}"><path d="{outline}"></path></clipPath>'))
@@ -424,7 +464,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     for L in (H-90, H+90):
         if cs(L) > .25:
             ex = R*.95*sn(L)
-            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(p["skin"], FLUSH, flush), stroke=lc, stroke_width=1.6), keep(.3, .7)))
+            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") else 0), stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
         out.append(inside(face(p, H, fringe=p["fringe"], pf=pf)))
     # top cap + bangs

@@ -140,6 +140,17 @@ def hull(pts: Sequence[Point]) -> list[Point]:
     return lo[:-1] + up[:-1]
 
 
+def above(polygon: Sequence[Point], y0: float) -> list[Point]:
+    """The part of a convex polygon at or above the line y = y0 (y runs down the page)."""
+    out: list[Point] = []
+    for (ax, ay), (bx, by) in zip(polygon, [*polygon[1:], *polygon[:1]]):
+        if ay <= y0:
+            out.append((ax, ay))
+        if (ay <= y0) != (by <= y0):
+            out.append((ax + (y0 - ay)/(by - ay)*(bx - ax), y0))
+    return out
+
+
 def inside(pt: Point, polygon: Sequence[Point]) -> bool:
     """Is pt inside the polygon (a list of points, either winding)? Ray casting."""
     x, y = pt

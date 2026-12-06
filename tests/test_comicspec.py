@@ -2793,8 +2793,8 @@ def test_brows_stay_under_the_bangs_without_a_fringe():
 # ---------------- faces ----------------
 from comicspec.figure import EYES, MOUTHS, MARKS, face_marks  # noqa: E402
 
-NEW_EYES = ("sparkle", "tearful", "half")
-NEW_MOUTHS = ("grin", "gritted", "wavy", "pout")
+NEW_EYES = ("sparkle", "tearful", "half", "glint")
+NEW_MOUTHS = ("grin", "gritted", "wavy", "pout", "leer", "smirk")
 
 
 @pytest.mark.parametrize("eyes", NEW_EYES)
@@ -2858,7 +2858,7 @@ def test_every_mouth_draws_differently():
     assert len({figure(mouth=m) for m in MOUTHS}) == len(MOUTHS)
 
 
-@pytest.mark.parametrize("mouth", ["grin", "gritted"])
+@pytest.mark.parametrize("mouth", ["grin", "gritted", "leer"])
 def test_a_grin_and_gritted_teeth_show_teeth(mouth):
     assert 'fill="#fff"' in face({**DEF, "eyes": "closed", "mouth": mouth}, 0)
     assert 'fill="#fff"' not in face({**DEF, "eyes": "closed", "mouth": "smile"}, 0)
@@ -4727,9 +4727,9 @@ def test_a_mood_draws_as_its_keys_would():
 
 
 def test_an_unknown_mood_is_refused_naming_those_available():
-    with pytest.raises(ValueError, match=r"ana: no mood 'smug': use sly, neutral, happy, surprised, angry, worried, "
-                                         r"embarrassed, cursing$"):
-        _pose({"ana": {"moods": {"sly": {"eyes": "half"}}}}, {"who": "ana", "mood": "smug"})
+    with pytest.raises(ValueError, match=r"ana: no mood 'gleeful': use sly, neutral, happy, surprised, angry, worried, "
+                                         r"embarrassed, cursing, sinister, smug, menacing, saintly$"):
+        _pose({"ana": {"moods": {"sly": {"eyes": "half"}}}}, {"who": "ana", "mood": "gleeful"})
 
 
 @pytest.mark.parametrize("moods, msg", [
@@ -4827,9 +4827,13 @@ def test_a_cephalopod_refuses_pattern_colours_that_arent_hex(bad):
         cephalopod(pattern="rorschach", pattern_colours=bad)
 
 
-@pytest.mark.parametrize("key, value", [("mood", "happy"), ("moods", {"smug": {"eyes": "half"}})])
-def test_an_ai_refuses_moods(key, value):
-    with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):
+@pytest.mark.parametrize("key, value, msg", [
+    ("mood", "happy", r"claudia: no mood 'happy' for an AI: use sinister, smug, menacing, saintly"),
+    ("mood", True, r"claudia: no mood True for an AI"),
+    ("moods", {"smug": {"eyes": "half"}}, r"claudia: an AI takes a mood of sinister, smug, menacing, saintly, not moods of its own"),
+])
+def test_an_ai_takes_only_its_own_moods(key, value, msg):
+    with pytest.raises(ValueError, match=msg):
         _pose({"claudia": {"kind": "ai", key: value}}, {"who": "claudia"})
 
 
@@ -4889,12 +4893,20 @@ def test_a_cast_files_own_mood_on_its_rest_pose_reaches_a_sheet():
         ET.fromstring(to_svg(sheet_spec("ana", look)))
 
 
-@pytest.mark.parametrize("key", ["mood: happy", "moods: {smug: {eyes: half}}"])
-def test_an_ai_on_a_screen_refuses_moods(key):
+@pytest.mark.parametrize("key, msg", [("mood: happy", r"claudia: no mood 'happy' for an AI"),
+                                      ("moods: {smug: {eyes: half}}", r"claudia: an AI takes a mood of")])
+def test_an_ai_on_a_screen_takes_only_its_own_moods(key, msg):
     spec = yaml.safe_load(SCREEN_SPEC.replace('mark: "#4F7FD9"}', f'mark: "#4F7FD9", {key}}}')
                           % ("{device: phone, who: claudia}", ROWS))
-    with pytest.raises(ValueError, match=r"claudia: an AI shows a state, not a mood"):
+    with pytest.raises(ValueError, match=msg):
         to_svg(spec)
+
+
+def test_an_ai_on_a_screen_shows_its_mood():
+    plain = to_svg(yaml.safe_load(SCREEN_SPEC % ("{device: phone, who: claudia}", ROWS)))
+    smug = to_svg(yaml.safe_load(SCREEN_SPEC.replace('mark: "#4F7FD9"}', 'mark: "#4F7FD9", mood: smug}')
+                                 % ("{device: phone, who: claudia}", ROWS)))
+    assert smug != plain
 
 
 def test_a_panels_moods_add_to_its_cast_entrys():
@@ -6951,3 +6963,85 @@ def test_sleep_and_music_trail_off_the_side_the_head_faces():
         at = lambda svg: [float(x) for x in re.findall(r'translate\((-?[\d.]+)', svg) or re.findall(r'd="M(-?[\d.]+)', svg)]
         xr, xl = at(right), at(left)   # each note's place, or each Z's start
         assert min(xr) > 0 > max(xl)
+
+
+
+# --- temperaments ---
+
+from comicspec.figure import BROWS, SHADOW  # noqa: E402
+from comicspec.ai import AI_EYES, AI_MOODS, AI_MOUTHS, mark, with_ai_mood  # noqa: E402
+
+
+def test_every_brow_draws_differently():
+    assert len({figure(brows=b) for b in BROWS}) == len(BROWS)
+
+
+@pytest.mark.parametrize("yaw, raised", [(0, -1), (40, -1), (-40, 1)])
+def test_a_sly_brow_is_raised_over_the_eye_nearer_the_reader(yaw, raised):
+    from comicspec.figure import _brow
+    arched = lambda k: "Q" in _brow({**DEF, "brows": "sly"}, k, 1, 0, H=yaw)
+    assert arched(raised) and not arched(-raised)
+
+
+def test_a_glinting_eye_has_a_point_of_light_and_a_lid_sloping_to_the_nose():
+    svg = face({**DEF, "eyes": "glint", "mouth": "flat"}, 0)
+    assert svg.count('fill="#fff"') == 2 and svg != face({**DEF, "eyes": "narrow", "mouth": "flat"}, 0)
+
+
+def test_a_smirk_lifts_the_corner_the_head_turns_to():
+    corner = lambda yaw: float(re.search(r'Q[-\d.]+ [-\d.]+ ([-\d.]+) [-\d.]+"', face({**DEF, "eyes": "closed", "mouth": "smirk"}, yaw)).group(1))
+    assert corner(30) > 0 > corner(-30)
+
+
+def test_shadow_lays_ink_over_the_upper_face_under_the_eyes():
+    svg = figure(shadow=True, iris="#ABCDEF")
+    dark = f'opacity="{SHADOW:.2f}"'
+    assert dark in svg and dark not in figure(iris="#ABCDEF")
+    assert svg.index(dark) < svg.index("#ABCDEF")   # the eyes are drawn over it
+    assert dark not in figure(shadow=True, degrade=.5)   # it fades as the brows do
+    assert dark in cephalopod(shadow=True) and dark not in cephalopod()
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), None, "yes", 1])
+def test_shadow_is_true_or_false(bad):
+    with pytest.raises(ValueError, match="shadow must be true or false"):
+        figure(shadow=bad)
+    with pytest.raises(ValueError, match="shadow must be true or false"):
+        cephalopod(shadow=bad)
+
+
+@pytest.mark.parametrize("mood", ["sinister", "smug", "menacing", "saintly"])
+def test_each_temperament_is_a_mood_any_figure_can_take(mood):
+    assert mood in MORE_MOODS and mood not in MOODS   # not drawn on a character sheet
+    posed = _pose({"ana": {"x": 0}}, {"who": "ana", "mood": mood})
+    assert {k: posed[k] for k in MORE_MOODS[mood]} == dict(MORE_MOODS[mood])
+    assert figure(**posed) != figure(x=0) and cephalopod(**{k: v for k, v in posed.items() if k != "mood"}) != cephalopod()
+
+
+def test_a_saintly_figure_glows_with_peace():
+    assert MORE_MOODS["saintly"]["emit"] == "peace" and "shadow" in MOOD_KEYS
+
+
+def test_every_ai_eye_and_mouth_draws_differently():
+    assert len({mark("idle", "#4F7FD9", eyes=e) for e in AI_EYES}) == len(AI_EYES)
+    assert len({mark("idle", "#4F7FD9", mouth=m) for m in (None, *AI_MOUTHS)}) == len(AI_MOUTHS) + 1
+    assert mark("thinking", "#4F7FD9", mouth="grin") == mark("idle", "#4F7FD9", mouth="grin")   # over the state's
+
+
+@pytest.mark.parametrize("key, bad, msg", [("eyes", "half", "eyes must be one of round, narrow"),
+                                           ("eyes", None, "eyes must be one of"), ("eyes", True, "eyes must be one of"),
+                                           ("mouth", "frown", "mouth must be grin or smirk"),
+                                           ("mouth", float("nan"), "mouth must be grin or smirk"),
+                                           ("mouth", 3, "mouth must be grin or smirk")])
+def test_an_ais_eyes_and_mouth_are_its_own(key, bad, msg):
+    with pytest.raises(ValueError, match=msg):
+        ai_figure(**{key: bad})
+
+
+def test_an_ais_mood_sits_between_its_cast_entry_and_the_panel():
+    assert with_ai_mood("c", {"kind": "ai", "mood": "sinister"}, {}) == {"kind": "ai", **AI_MOODS["sinister"]}
+    assert with_ai_mood("c", {"kind": "ai", "mood": "sinister"}, {"eyes": "round"})["eyes"] == "round"
+    assert with_ai_mood("c", {"kind": "ai", "eyes": "closed", "mood": "menacing"}, {})["eyes"] == "narrow"
+    assert with_ai_mood("c", {"kind": "ai", "mood": "smug"}, {"mood": "saintly"})["emit"] == "peace"
+    posed = _pose({"c": {"kind": "ai", "mood": "menacing"}}, {"who": "c"})
+    assert "mood" not in posed and ai_figure(**{k: v for k, v in posed.items() if k != "kind"}) != ai_figure()
