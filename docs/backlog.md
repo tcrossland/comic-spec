@@ -98,7 +98,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
 
 ## Later / maybe
-- Auto-placement of balloons — feat — in reading order, in the largest empty region above the speaker, checking for tangents.
+- Auto-placement of balloons — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on a balloon, placed in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
 - Ears in near-profile — fix — scale them down as the head nears 90°.
 - PDF export — feat — a multi-page PDF of one or more strips.
 - Scene library — feat — each built when a strip needs it, generic, with no real logo, livery, insignia or profile:
