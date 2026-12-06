@@ -16,9 +16,10 @@ import random
 lazy from collections.abc import Sequence
 lazy from typing import Any
 
-from .figure import FLUSH, R, SHOCK, expression_checked, face, face_marks, marks_of, wobble
+from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, wobble
 from .geometry import HEX, INK, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
+from .emanations import emanations, emit_checked
 from .thinking import ring, thinking_checked
 
 # per species: arm count and length, the width where an arm leaves the mantle, the radius of the ring the arms
@@ -30,9 +31,9 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
     "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6), marks=.9),
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
-                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None,
+                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None, shadow=False,
                       arms=None, hold=None, ground=None, line="clean", seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
-                      thinking=None)
+                      thinking=None, emit=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
 STEPS = 16   # points along an arm's centre line
 PATTERNS = ("rorschach",)
@@ -52,6 +53,7 @@ def ceph_checked(p: Params) -> dict[str, Any]:
         raise ValueError(f"species must be one of {', '.join(SPECIES)}, not {p['species']!r}")
     expression_checked(p)
     thinking_checked(p.get("thinking"))
+    emit_checked(p.get("emit"))
     if p["pattern"] is not None and (not isinstance(p["pattern"], str) or p["pattern"] not in PATTERNS):
         raise ValueError(f"pattern must be one of {', '.join(PATTERNS)}, or left out, not {p['pattern']!r}")
     o = p["pattern_opacity"]
@@ -293,7 +295,8 @@ def cephalopod(**kw: Any) -> Markup:
     look = ""
     if cs(H) > -.25:
         marks = face_marks(p, H, wide=sp["marks"], shock=False)
-        look = markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{marks}</g>')
+        dark = shadow(_body(p["species"], p["yaw"]), fy + k*SHADOW_TO*R) if p["shadow"] else ""   # under the face
+        look = dark + markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{marks}</g>')
         if "shock" in marks_of(p):
             look += _shock(p["species"], H, lc)
     if p["sweat"]:
@@ -302,6 +305,12 @@ def cephalopod(**kw: Any) -> Markup:
     if (th := thinking_checked(p["thinking"])) is not None:   # round the mantle's middle, as wide as the mantle
         (cx, cy), pts = _shape(p["species"], H)
         back, over = ring(th, max(abs(x - cx) for x, _ in pts), H)
+        behind = markup(t'<g transform="translate({f(cx)} {f(cy)})">{back}</g>') + behind
+        look += markup(t'<g transform="translate({f(cx)} {f(cy)})">{over}</g>')
+    if es := emit_checked(p["emit"]):   # round the whole mantle, fins and frill included
+        (cx, cy), pts = _shape(p["species"], H)
+        rx, ry = max(abs(x - cx) for x, _ in pts), max(abs(y - cy) for _, y in pts)
+        back, over = emanations(es, rx, ry, H, unit=min(2, max(1, rx/R)))   # glyphs grow with a wider mantle
         behind = markup(t'<g transform="translate({f(cx)} {f(cy)})">{back}</g>') + behind
         look += markup(t'<g transform="translate({f(cx)} {f(cy)})">{over}</g>')
     mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{behind}{body}{look}</g>')
@@ -348,9 +357,14 @@ def mantle_outline(p: Params) -> list[Point]:
     lint. The hull of the ellipse `_mantle` builds each species' body round and the face's bulge side-on, without
     the arms' ring."""
     q = _grounded(ceph_checked({**CEPH_DEF, **p}))
-    sY = sn(q["yaw"])
-    cx, cy, rx, ry = {"octopus": (-6*sY, -66, 40, 52), "squid": (0, -72, 26, 72),
-                      "cuttlefish": (0, -46, 40 + 12*abs(sY), 40)}[q["species"]]
     t, s = math.radians(q["tilt"]), q["s"]
     return [(q["x"] + s*(x*math.cos(t) - y*math.sin(t)), q["y"] + s*(x*math.sin(t) + y*math.cos(t)))
-            for x, y in hull(_ellipse(cx, cy, rx, ry, 10) + _face_side(q["species"], q["yaw"]))]
+            for x, y in _body(q["species"], q["yaw"])]
+
+
+def _body(species: str, yaw: float) -> list[Point]:
+    """The hull round a species' mantle body, unrolled, and the face's bulge side-on, without fins or arms."""
+    sY = sn(yaw)
+    cx, cy, rx, ry = {"octopus": (-6*sY, -66, 40, 52), "squid": (0, -72, 26, 72),
+                      "cuttlefish": (0, -46, 40 + 12*abs(sY), 40)}[species]
+    return hull(_ellipse(cx, cy, rx, ry, 10) + _face_side(species, yaw))

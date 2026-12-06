@@ -17,8 +17,13 @@ MOODS: frozendict[str, frozendict[str, Any]] = frozendict({   # drawn on a chara
 # moods every figure can take that a character sheet doesn't draw
 MORE_MOODS: frozendict[str, frozendict[str, Any]] = frozendict({
     "cursing": frozendict(eyes="narrow", brows="angry", mouth="grawlix", marks=["flush"]),
+    # temperaments: what a figure is like rather than what it feels
+    "sinister": frozendict(eyes="glint", brows="sly", mouth="leer", shadow=True),
+    "smug": frozendict(eyes="half", brows="sly", mouth="smirk"),
+    "menacing": frozendict(eyes="glint", brows="angry", mouth="gritted", shadow=True),
+    "saintly": frozendict(eyes="closed", brows="up", mouth="smile", emit="peace"),
 })
-MOOD_KEYS = ("eyes", "brows", "mouth", "gaze", "blush", "sweat", "marks", "tilt", "pitch", "lean", "hyaw", "thinking")
+MOOD_KEYS = ("eyes", "brows", "mouth", "gaze", "blush", "sweat", "marks", "tilt", "pitch", "lean", "hyaw", "thinking", "emit", "shadow")
 CAST_KEYS = ("mood", "moods")   # what a cast entry or a figure says about moods; no drawer sees them
 
 

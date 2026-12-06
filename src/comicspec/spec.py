@@ -9,7 +9,7 @@ lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
-from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look, mark
+from .ai import AI_DEF, STATES, ai_checked, ai_figure, ai_voice, look, mark, with_ai_mood
 from .cephalopod import cephalopod, ceph_voice, mantle_outline
 from .figure import PORTRAIT_W, degraded_lc, figure, head_outline, held, mouth, portrait
 from .held import phone_hand
@@ -90,9 +90,7 @@ def _pose(cast: Params, fig: Params) -> dict[str, Any]:
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
     if {**entry, **own}.get("kind") == "ai":
-        if any(k in entry or k in own for k in MOOD_CAST_KEYS):
-            raise ValueError(f"{name}: an AI shows a state, not a mood: set state")
-        d = {**entry, **own}
+        d = with_ai_mood(name, entry, own)
     else:
         d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
     d = with_legs(name, entry, own, with_pose(name, entry, own, d))
@@ -678,8 +676,7 @@ def _screen(cast: Params, ps: Params) -> dict[str, Any] | None:
         pose = _pose(cast, {"who": who})
         face, face_w, lc, state = portrait(**pose), PORTRAIT_W, pose.get("lc", INK), None
     else:
-        if any(k in ai for k in MOOD_CAST_KEYS):
-            raise ValueError(f"{who}: an AI shows a state, not a mood: set state")
+        ai = with_ai_mood(who, ai, {})
         state = s.get("state", ai.get("state", AI_DEF["state"]))
         if state not in STATES:
             raise ValueError(f"screen: state must be one of {', '.join(STATES)}, not {state!r}")

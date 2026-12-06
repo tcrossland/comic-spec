@@ -22,3 +22,5 @@ Checks for the AI-cast, chat-balloon and sheet code (first noted 2026-12-04, bra
 Related: [[comicspec-review-checks]]
 
 - SMIL nesting (2026-12-05, thinking.py stars): an animateTransform on a child of a static `<g transform>` multiplies with it, so the first frame differs from the still. Print the markup and check each animated attribute against its wrapper.
+
+- 2026-12-06 (feat/0-10-0, emit and temperaments): reviewed clean. Quick probe recipe that worked: loop bad values (bool, nan, ±inf, None, str, [], {}, 0, -1, nested) through `figure(emit=…)`, `cephalopod(shadow=…)`, `ai_figure(eyes=…)` under `python -I` and print only the ones not refused; every non-refusal must be a documented null. `emit: false`, `[]`, `null` mean none. `with_ai_mood` is a mood-beats-entry, panel-beats-mood merge like a person's; probe it through `spec.to_svg` with a dict spec (`panels`, `page.tiers`, `cast`), including `screen:`. `emit` strokes are coloured, so `even_lines` (INK only) skips them; `glow`'s three stacked strokes are paired by `wobble` as pair + single (cosmetic). Lint ignores emanations (hearts or cloud can sit under a balloon unwarned).

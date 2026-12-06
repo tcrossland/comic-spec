@@ -72,11 +72,12 @@ cast:
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
-| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, or a pair `[left, right]` | `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
+| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, or a pair `[left, right]` | `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down` | where the pupils look, left and right as the reader sees them, whichever way the head turns. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
-| `brows` | `neutral`, `up`, `angry`, `worried`, or a pair `[left, right]` | a pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |
-| `mouth` | `smile`, `open`, `o`, `flat`, `frown`, `grin`, `gritted`, `wavy`, `pout`, `grawlix` | `grin` is wide open with a band of upper teeth; `gritted` clenched teeth; `wavy` a flustered, wobbling line; `pout` small, pursed lips; `grawlix` a black band over the mouth with the symbols comics print for curses |
+| `brows` | `neutral`, `up`, `angry`, `worried`, `sly`, or a pair `[left, right]` | `sly` arches the brow over the eye nearer the reader and lowers the other. A pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |
+| `mouth` | `smile`, `open`, `o`, `flat`, `frown`, `grin`, `gritted`, `wavy`, `pout`, `grawlix`, `leer`, `smirk` | `grin` is wide open with a band of upper teeth; `gritted` clenched teeth; `wavy` a flustered, wobbling line; `pout` small, pursed lips; `grawlix` a black band over the mouth with the symbols comics print for curses; `leer` a thin, wide grin with sharp corners and a sliver of teeth; `smirk` one corner drawn up, on the side the head turns to |
 | `marks` | a list of `vein`, `blush-lines`, `shock`, `gloom`, `flush`, or one of them | drawn on or round the head: `vein` an anger mark at the temple nearer the reader, `blush-lines` hatching across the cheeks, `shock` lines radiating round the head, `gloom` vertical lines hanging over the upper face, `flush` the face and ears gone red (a cephalopod reddens all over). Each but `shock` turns with the head, and all fade early as `degrade` rises. Shock lines lie outside the head's outline, so the lint doesn't warn when a balloon or tail covers them |
+| `shadow` | `true`, `false` (default) | ink laid over the face from the crown to just below the eyes, which glint through it: the shadow a brim or a frown casts on a sinister face. It fades as the brows do |
 | `hold` | `[object, hand]` or `[object, hand, turn]`, a list of them, or `null` | objects: `mug`, `tea` (a bigger mug, of tea with milk), `coffee` (a small cup of black coffee), `matcha` (a bowl of it), `glass`, `cigarette`, `rollup` (hand-rolled), `tequeno` (held as a cigar, steaming), `phone`, `keyboard`, `laptop`, `wand`, `magnifier`, `console`, `keys`, `handbag`, `backpack`, `pencil`, `brush` (an ink brush), `ruler`, `balloon` (a blank speech balloon, held up by its tail; it is art, so the lint doesn't read it). Hands: `A`, `B`, `both` (the object drawn between the two hands; pose the arms to meet it) or `back` (a `backpack` worn on the back, its straps showing from the front). `hold: [[keys, B], [phone, A]]` holds two things. A pencil's or a brush's point slants down the way the figure faces, and a ruler reaches level that way. Cigarettes, tequeños, wands and magnifiers point the way the figure faces; keys, handbags and backpacks hang from the hand in front of the legs, whichever hand holds them. A phone is held upright with its screen lit, in hand `A` or `B` only, one phone per figure. A third value turns the object that many degrees about the hand, from -180 to 180: positive tips its top the way the figure faces, so `[mug, A, 38]` tips a mug forward. Steam and smoke still rise straight up, a drink turned 90° or more shows no steam, and `tea`, `coffee` and `matcha` turned 20° or more spill from the lower edge of the rim. A phone takes no turn, and nor do `keys`, a `handbag` or a `backpack`, which hang straight down. Any other object, hand or turn is an error, and so is a hand that is also in a `pocket` |
 | `cutout` | `edge`, `back` | paper-thin profile; flat cardboard back with a stand |
 | `pocket` | `A`, `B`, `both` | that hand in a pocket: the arm bends to the hip and the hand is hidden; overrides `armA`/`armB` |
@@ -87,10 +88,11 @@ cast:
 | `seed` | integer | which stroke-width variation a `wobbly` figure gets: change it between panels and the line weights re-vary. The wobble of the line itself comes from one filter shared by the page, so the same pose wobbles the same way in every panel. Also sets which way a `degrade`d figure drifts |
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 | `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
+| `emit` | a kind, a mapping of its keys, or a list of them | what the figure gives off, drawn round its head: see [Emanations](#emanations). A mood may set it |
 
 ### Moods
 
-A mood is a named face: `mood: angry` sets the eyes, brows and mouth together. Six come with every character: `neutral` (sets nothing), `happy`, `surprised`, `angry`, `worried` and `embarrassed`. Every character can also take `cursing` (narrowed eyes, angry brows, a `grawlix` mouth and `marks: [flush]`), which character sheets don't draw. A cast entry or cast file adds its own with `moods:`, or overrides one of these whole:
+A mood is a named face: `mood: angry` sets the eyes, brows and mouth together. Six come with every character: `neutral` (sets nothing), `happy`, `surprised`, `angry`, `worried` and `embarrassed`. Every character can also take `cursing` (narrowed eyes, angry brows, a `grawlix` mouth and `marks: [flush]`) and four temperaments, which character sheets don't draw: `sinister` (`glint` eyes, `sly` brows, a `leer` and `shadow`), `smug` (`half` eyes, `sly` brows, a `smirk`), `menacing` (`glint` eyes, `angry` brows, `gritted` teeth and `shadow`) and `saintly` (closed eyes, raised brows, a smile and `emit: peace`). A cast entry or cast file adds its own with `moods:`, or overrides one of these whole:
 
 ```yaml
 # cast/nuria.yaml
@@ -103,7 +105,7 @@ figures:
   - {who: nuria, hyaw: -40, mood: unimpressed}   # mood: on a figure, or on a cast entry
 ```
 
-A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `pitch`, `lean` and `hyaw`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn, lean or nod, so its moods can't set `hyaw`, `lean` or `pitch`. An AI shows a `state`, not a mood, so `mood` and `moods` on one are errors.
+A figure's keys resolve in three layers, each over the one before: its cast entry's, its mood's, then the panel's own. So `{who: nuria, mood: unimpressed, mouth: frown}` frowns. A mood sets only `eyes`, `brows`, `mouth`, `gaze`, `blush`, `sweat`, `marks`, `tilt`, `pitch`, `lean`, `hyaw`, `thinking`, `emit` and `shadow`; any other key in a mood is an error, as is a mood the figure doesn't have, and the error names those it has. A spec's cast entry with `moods:` adds to its cast file's moods, and a figure's `moods:` adds to its cast entry's; a mood of the same name replaces the earlier one whole. A cephalopod's head doesn't turn, lean or nod, so its moods can't set `hyaw`, `lean` or `pitch`. An AI takes only the four temperaments as a `mood` (see [AI cast members](#ai-cast-members)), and `moods` on one is an error.
 
 ### Poses
 
@@ -184,6 +186,28 @@ As with `pose`, a `legA` or `legB` given beside `legs` (in the same cast entry o
 
 A key given as `null` keeps its default. The motion is an SVG animation, with no script: `period` × `turns` must stay within 5 s, as WCAG 2.2.2 asks of motion that can't be paused. A PNG shows the first frame, which is the still the page shows once the motion stops. A screen's portrait of a person draws no ring.
 
+### Emanations
+
+`emit` draws what a figure gives off round its head: a person's head, a cephalopod's mantle or an AI's mark. It scales with the figure, turns to the side the head faces where a kind drifts, and on a person fades as `degrade` rises, as the marks do. Emanations are still: they draw no animation. The lettering lint doesn't read them, so check by eye that no balloon or tail covers a cloud or a heart.
+
+```yaml
+- {who: tom, emit: gloom}
+- {who: lucia, emit: [love, peace]}
+- {who: claudia, emit: {kind: love, colour: "#D97757", size: 1.4}}
+```
+
+| Kind | Draws | Colour |
+|---|---|---|
+| `gloom` | a raincloud over the head, ragged rain falling from it: onto the hair over the head, to the eyes beside it. `marks: [gloom]` is something else, lines shading the upper face; the two combine | `#2E2A4A` |
+| `love` | five hearts of two sizes floating round the top of the head, drifting to the side it faces | `#E0457B` |
+| `peace` | a soft glowing ring behind the head and the tops of the shoulders, over a faint wash | `#F2C94C` |
+| `anger` | a boiling scribble over the head, a little to the side it faces, and a puff of steam at each temple. The `vein` mark stays a mark | `#D23A2E` |
+| `sparkle` | sparkles and small flowers scattered behind the head and the tops of the shoulders, a romance comic's backdrop, pale in the colour given | `#E879AE` |
+| `sleep` | three Zs rising and growing from the temple on the side the head faces | `#4A5FA8` |
+| `music` | notes rising from the side of the mouth along a dashed path. `tune: sweet` (default) draws round quavers on a smooth curve, `tune: sour` crooked notes on a jagged line | `#33335C` |
+
+A mapping takes `kind`, `colour` (a hex colour), `size` (0.5 to 2, default 1: how big the glyphs are and, for `peace`, how far the glow reaches) and, for `music` only, `tune`. `null` keeps a key's default. A list may name each kind once; `sleep` and `music` share the side the head faces, the Zs above the notes.
+
 ### How a cast member speaks
 
 Any cast entry, a person, an AI or a cephalopod, can say which languages it speaks and how its balloons look by default. These keys belong in a cast file, so each character carries them into every strip:
@@ -219,6 +243,10 @@ panels:
 | `bow` | `true`, `false` (default) | a bow at the mark's top right |
 | `corner` | 0 to 15 (default 9) | the corner radius of the mark, 30 px across: 0 is square, 15 round |
 | `device` | `phone`, `tablet`, `laptop`, `monitor`, `ether` (default) | a device stands on the surface at `y`; in the ether, `y` is the mark's centre, ringed by faint circles |
+| `emit` | as for a person | drawn round the mark, in proportion to it: see [Emanations](#emanations). Claudia never shows a blunder, so her strips give her no `gloom`, `anger` or `sleep` |
+| `eyes` | `round` (default), `narrow`, `glint`, `closed` | `narrow`: slits sloping down to the middle; `glint`: the slits with a point of light off the outer corner; `closed`: calm arcs |
+| `mouth` | `null` (default), `grin`, `smirk` | `null` keeps the state's mouth; `grin` is a crescent of sharp teeth, `smirk` one corner up |
+| `mood` | `sinister`, `smug`, `menacing`, `saintly` | the temperaments as the mark shows them: `sinister` glinting eyes and a smirk, `smug` closed eyes and a smirk, `menacing` slits and a grin, `saintly` closed eyes and `emit: peace`. The cast entry's keys, then the mood's, then the panel's, as for a person. None of them is a state, and none marks a mistake |
 | `state` | `idle` (default), `thinking`, `answering`, `confident` | the mark's face. `thinking` adds a spinner: a ring of dots fading round the mark, which browsers also turn with an SVG animation (a PNG shows it still). There is no state for a mistake: an AI's blunders look like its answers |
 | `x`, `y`, `s` | numbers | position and scale, as for a person |
 
@@ -246,7 +274,7 @@ panels:
 | `arms` | `{n: [angle, curl]}` or `{n: [angle, curl, length]}` | poses arm `n`. Arms 1 to 8 run round the base: facing the reader, 1 is at the back on the reader's left, 4 and 5 are the front pair, 8 is at the back on the right. A squid's or cuttlefish's tentacles are 9 and 10, between arms 3 and 4 and between 5 and 6. `angle` is the screen direction the arm leaves the mantle in (0 down, 90 right, 180 up), `curl` how far it turns by the tip (positive turns it from down towards right), `length` scales it from 0.3 to 2. Arms left out fan out like a skirt, their tips curling outwards. Arms behind the mantle are drawn behind it, shaded; those in front are drawn over it, with suckers |
 | `hold` | `[object, n]` or `[object, n, turn]`, or a list of them | any object a person can hold, at the tip of arm `n`, one per arm, and turned as a person turns it, except that a positive turn tips the object's top away from the mantle, towards whichever side the arm's tip is on. A phone may go in any arm, but shows no AI: `screen:` on a cephalopod is an error |
 | `skin`, `iris` | colour | default per species: an orange-red octopus, a pale pink squid, a sandy cuttlefish; amber eyes |
-| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `blush`, `glasses`, `sweat`, `thinking`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it |
+| `eyes`, `brows`, `mouth`, `gaze`, `marks`, `shadow`, `blush`, `glasses`, `sweat`, `thinking`, `emit`, `mood`, `moods` | as for a person | drawn larger, on the mantle; there is no nose. `blush` is off unless set, where a person's is on. `shock` lines radiate round the whole mantle, fins and frill included, and `vein` and `gloom` narrow to fit it. `emit` is drawn round the whole mantle |
 | `line`, `seed` | as for a person | `seed` also places the blots of a `pattern` |
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |

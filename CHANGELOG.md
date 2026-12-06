@@ -4,6 +4,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `emit` on a person, a cephalopod or an AI: what it gives off, drawn round its head: `gloom`, `love`, `peace`, `anger`, `sparkle`, `sleep`, and `music` with a sweet or sour `tune`.
+- Four temperaments as moods, `sinister`, `smug`, `menacing` and `saintly`, on a person, a cephalopod or an AI's mark.
+- `eyes: glint`, `brows: sly`, `mouth: leer` and `smirk`, and `shadow: true` over the upper face.
+- An AI's mark takes `eyes`, `mouth` and `mood`.
+
 ## [0.9.0] - 2026-12-06
 
 ### Added

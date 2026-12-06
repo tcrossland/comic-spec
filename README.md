@@ -40,7 +40,7 @@ panels:
 
 ## What it does
 
-- **Posable figures** that turn in pseudo-3D, bend, change expression and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
+- **Posable figures** that turn in pseudo-3D, bend, change expression and temperament, give off hearts, gloom or sleep, and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
 - **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone (`manga-bw`), or in `noir` greys with a red accent.
 - **Page layout** in tiers, with slanted gutters and borderless panels. Each panel is a camera onto a wider scene.
 - **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and SFX.
