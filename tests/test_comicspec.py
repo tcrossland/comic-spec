@@ -1203,6 +1203,10 @@ def test_a_page_loads_the_font_its_signs_are_lettered_in():
     assert CHAT_CSS in fonts_css(page("atkinson")) and WATCH_CSS not in fonts_css(page("atkinson"))
     assert WATCH_CSS in fonts_css(page("encode")) and CHAT_CSS not in fonts_css(page("encode"))
     assert CHAT_CSS not in fonts_css(page("bangers")) and WATCH_CSS not in fonts_css(page("bangers"))
+    layered = {"page": {"tiers": [{"h": 100, "panels": [{"w": 1}]}],
+                        "layers": {"board": {"z": 5, "items": [{"type": "sign", "font": "encode"}]}}},
+               "panels": [{}]}
+    assert WATCH_CSS in fonts_css(layered)   # a sign in a page layer counts too
 
 
 def test_suitcase_stands_on_the_ground():
