@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-07
+
 ### Added
 
 - `painting` hangs ten more traced works, among them `red-fuji`, `wheat-field`, `rhinoceros`, `madame-x`, `sudden-shower` and `harvesters`; `docs/spec-format.md` lists them and `docs/tracing.md` says what each taught the tracer.

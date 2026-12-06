@@ -17,7 +17,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.15.0
+### 0.16.0
 - [ ] A `shape` prop: a path or polygon with `fill`, `stroke`, `width` and `opacity`, for one-off art drawn in the spec (blocks Edición limitada) — feat — value: M, effort: L — why now: any picture not yet in `scenes.py` needs Python; `motion` draws one stroked path and nothing filled.
 - [ ] Recolour any item: `recolour: {"#F2C230": "#5FA8D8", …}` on a figure, a prop, a background or a layer maps its hex fills and strokes after drawing, as the strip styles do (blocks Edición limitada) — feat — value: M, effort: L — why now: a `framed` print's sitter can't be recoloured, so a wall of colour-swapped variants can't be drawn, and the styles' pass already does the work.
 - [ ] Single-panel cartoon: a caption typeset beneath the frame, outside the border, the page growing to hold it (blocks Edición limitada) — feat — value: M, effort: L — why now: a caption is placed inside a panel (`at`, `width`), so the single-panel gag format can't be lettered.
