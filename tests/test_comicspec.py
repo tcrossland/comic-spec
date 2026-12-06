@@ -10,7 +10,7 @@ import yaml
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec import lettering
 from comicspec.geometry import markup
-from comicspec.lettering import letter, wrap
+from comicspec.lettering import letter, tspans, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
 CAST = sorted(Path(__file__).parent.parent.joinpath("cast").glob("*.yaml"))
@@ -198,6 +198,31 @@ def test_caption_emphasis_is_bold_italic():
     from comicspec.lettering import caption
     svg = caption("not *that* happy", 0, 0, 200)
     assert '<tspan font-style="italic" font-weight="700">that</tspan>' in svg and "*" not in svg
+
+
+@pytest.mark.parametrize("font, family", [("fraunces", "Fraunces"), ("kalam", "Kalam"), ("comic", "Comic Neue")])
+def test_a_caption_is_lettered_in_the_font_it_names(font, family):
+    from comicspec.lettering import caption
+    g = next(e for e in ET.fromstring(f"<svg>{caption('LA NOCHE ANTES.', 0, 0, 200, font=font)}</svg>").iter("g"))
+    assert family in g.get("font-family") and g.get("font-style") == "italic"
+    assert (g.get("font-weight") == "700") == (font != "fraunces")   # the balloons' hand at the balloons' weight
+
+
+def test_a_caption_in_the_balloons_hand_wraps_by_its_own_width():
+    from comicspec.lettering import caption_layout
+    text = "EL BARCO NO ESPERA A NADIE, Y EL AÑO TAMPOCO."
+    assert len(caption_layout(text, 200, font="kalam")[1]) > len(caption_layout(text, 200)[1])   # Kalam is wider
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "bangers"])
+def test_a_caption_refuses_a_font_it_has_not(bad):
+    with pytest.raises(ValueError, match=f"caption: font must be one of fraunces, kalam, comic, not {re.escape(repr(bad))}"):
+        to_svg(_one_panel_spec(font=bad))
+
+
+def test_a_page_loads_comic_neue_for_a_caption_lettered_in_it():
+    from comicspec.spec import COMIC_CSS, fonts_css
+    assert COMIC_CSS in fonts_css(_one_panel_spec(font="comic")) and COMIC_CSS not in fonts_css(_one_panel_spec())
 
 
 def _one_panel_spec(**cap):
@@ -605,6 +630,17 @@ def test_a_lone_asterisk_is_literal(text, maxc):
 
 def test_emphasis_after_punctuation_survives_a_line_break():
     assert wrap("IT'S JUST A BIT...*VERY HUMAN*.", 16) == ["IT'S JUST A", "BIT...*VERY*", "*HUMAN*."]
+
+
+@pytest.mark.parametrize("text, maxc, lines", [
+    ("*BRISTOL. LA NOCHE ANTES.*\nEL COCHE, SIN CERRAR.", 40, ["*BRISTOL. LA NOCHE ANTES.*", "EL COCHE, SIN CERRAR."]),
+    ("*WAIT FOR IT!* NOW", 13, ["*WAIT FOR IT!*", "NOW"]),
+    ("*¡NO, NO!* VALE", 6, ["*¡NO,*", "*NO!*", "VALE"]),
+])
+def test_emphasis_ends_after_punctuation_and_starts_before_inverted_marks(text, maxc, lines):
+    assert wrap(text, maxc) == lines
+    svg = tspans(lines[-1], 0, 0, 12)
+    assert ("font-weight" in svg) == lines[-1].startswith("*")
 
 
 @pytest.mark.parametrize("name, kw", [("airport", {}), ("bedroom", {}), ("bedroom", {"night": False}), ("port", {})])
@@ -1143,6 +1179,34 @@ def test_sign_widens_to_its_longest_line():
     board = lambda svg: next(r for r in ET.fromstring(f"<svg>{svg}</svg>").iter("rect"))
     assert float(board(PROPS["sign"](lines=["HI"], w=100)).get("width")) == 100
     assert float(board(PROPS["sign"](lines=["A MUCH LONGER LINE OF TEXT"], w=100)).get("width")) > 150
+
+
+@pytest.mark.parametrize("font, family", [("bangers", "Bangers"), ("atkinson", "Atkinson Hyperlegible Next"),
+                                          ("encode", "Encode Sans Expanded")])
+def test_a_sign_is_lettered_in_the_font_it_names(font, family):
+    from comicspec.scenes import PROPS
+    text = next(ET.fromstring(f"<svg>{PROPS['sign'](lines=['Hi'], font=font)}</svg>").iter("text"))
+    assert family in text.get("font-family")
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, None, "comic"])
+def test_a_sign_refuses_a_font_it_has_not(bad):
+    from comicspec.scenes import PROPS
+    with pytest.raises(ValueError, match=f"sign: font must be one of bangers, atkinson, encode, not {re.escape(repr(bad))}"):
+        PROPS["sign"](font=bad)
+
+
+def test_a_page_loads_the_font_its_signs_are_lettered_in():
+    from comicspec.spec import CHAT_CSS, WATCH_CSS, fonts_css
+    page = lambda font: {"page": {"tiers": [{"h": 100, "panels": [{"w": 1}]}]},   # noqa: E731
+                         "panels": [{"inset": {"over": [{"type": "sign", "font": font}]}}]}
+    assert CHAT_CSS in fonts_css(page("atkinson")) and WATCH_CSS not in fonts_css(page("atkinson"))
+    assert WATCH_CSS in fonts_css(page("encode")) and CHAT_CSS not in fonts_css(page("encode"))
+    assert CHAT_CSS not in fonts_css(page("bangers")) and WATCH_CSS not in fonts_css(page("bangers"))
+    layered = {"page": {"tiers": [{"h": 100, "panels": [{"w": 1}]}],
+                        "layers": {"board": {"z": 5, "items": [{"type": "sign", "font": "encode"}]}}},
+               "panels": [{}]}
+    assert WATCH_CSS in fonts_css(layered)   # a sign in a page layer counts too
 
 
 def test_suitcase_stands_on_the_ground():
@@ -6509,6 +6573,16 @@ def test_a_car_carries_a_bicycle_under_a_blanket_or_leaves_the_blanket_flat():
     assert "#123456" in car(load="bicycle", bike="#123456")
 
 
+def test_a_blanket_over_a_bicycle_leaves_its_handlebars_in_sight():
+    from comicspec.street import BACK_WIN, REAR_WIN
+    drape = re.search(r'<path d="(M-246 -146 [^"]+)"[^>]*fill="#7A4A6A"', car(load="bicycle", blanket=True))
+    assert drape
+    xs = [float(v) for v in re.findall(r"(-?[\d.]+) -?[\d.]+", drape[1])]
+    back_edge, rear_edge = max(x for x, _ in BACK_WIN), min(x for x, _ in REAR_WIN)
+    assert max(xs) < rear_edge   # it stops before the rear door's window, where the handlebars show
+    assert max(xs) > back_edge - 10   # and reaches the pillar, so the back window is covered
+
+
 def test_a_car_packed_with_clutter_shows_boxes_of_books_and_a_keyboard():
     packed, empty = car(load="clutter"), car()
     assert "#C49A6C" in packed and "#F2F0EA" in packed   # the boxes' card and the keyboard's keys
@@ -6520,6 +6594,12 @@ def test_a_car_packed_with_clutter_shows_boxes_of_books_and_a_keyboard():
 
 def test_a_cars_lights_go_on():
     assert street_mod.LAMP in car(lights=True) and street_mod.LAMP not in car()
+
+
+def test_a_car_flashes_its_tail_lights_alone_when_it_is_locked():
+    tail, both, off = car(lights="tail"), car(lights=True), car()
+    assert "#E2402E" in tail and "#E2402E" in both and "#E2402E" not in off   # the tail lights lit
+    assert street_mod.LAMP not in tail   # no headlights, no beam
 
 
 def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_out():
@@ -6547,8 +6627,8 @@ def test_an_open_tailgate_rises_behind_the_roof_and_the_inside_part_leaves_it_ou
     *[({"tailgate": bad}, f"tailgate must be one of closed, open, not {bad!r}")
       for bad in (float("nan"), float("inf"), True, None, "up")],
     ({"blanket": "yes"}, "blanket must be true or false, not 'yes'"),
-    ({"lights": None}, "lights must be true or false, not None"),
-    ({"lights": float("nan")}, "lights must be true or false, not nan"),
+    *[({"lights": bad}, f"lights must be true, false or tail, not {bad!r}")
+      for bad in (float("nan"), float("inf"), None, "head", 1)],
 ])
 def test_a_car_refuses_what_it_cant_draw(kw, msg):
     with pytest.raises(ValueError, match=rf"^car: {re.escape(msg)}"):
@@ -6667,6 +6747,14 @@ def test_noir_keeps_strong_reds_as_its_one_accent(c, red):
     assert (noir(c, "fill") == NOIR_RED) == red
 
 
+def test_noir_keeps_lamplight_warm_but_greys_other_yellows():
+    from comicspec.street import LAMP, LIT, FRONTS
+    assert noir(LIT, "fill") == LIT and noir(LAMP, "fill") == LAMP and noir(LIT.lower(), "fill") == LIT.lower()
+    assert noir("#EFC66B", "fill") in {to for _, to in NOIR_BANDS} and "#EFC66B" in FRONTS   # a house painted yellow goes grey
+    night = recoloured(street(night=True), noir)
+    assert f'fill="{LIT}"' in night and f'fill="{LAMP}"' in night
+
+
 @pytest.mark.parametrize("palette", [manga_bw, noir])
 def test_a_palette_maps_its_own_colours_to_themselves(palette):
     for c in {palette(_grey(v), attr) for v in range(0, 256, 5) for attr in ("fill", "stroke")} - {T1, T2}:
@@ -6738,3 +6826,8 @@ def test_a_layer_and_an_inset_take_a_palette_style():
 
 def test_colour_and_grey_draw_as_before_with_no_palette():
     assert "url(#t" not in to_svg(_styled()) and "url(#t" not in to_svg(_styled(page="grey"))
+
+
+def test_the_page_loads_fraunces_bold_italic_for_caption_emphasis():
+    from comicspec.spec import FONTS_CSS
+    assert "1,9..144,700" in FONTS_CSS   # without it a browser fakes the bold of *word* in a caption

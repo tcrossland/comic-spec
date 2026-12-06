@@ -46,16 +46,23 @@ def wrap(text: str, maxc: int) -> list[str]:
     return out
 
 
+EMPHASIS_OPENERS = "¡¿"       # an asterisk before these opens emphasis, as before a letter: `*¡NO!*`
+EMPHASIS_CLOSERS = ".,;:!?…"   # and one after these closes it, as after a letter: `*BRISTOL.*`
+
+
 def emphasis_open(line: str) -> bool:
-    """Is *emphasis* still open at the end of `line`? An asterisk before a word opens it and one after a word
-    closes it; one between two non-letters (the `*` of a `#@*%!` grawlix) is literal and changes nothing."""
+    """Is *emphasis* still open at the end of `line`? An asterisk before a word (or `¡`, `¿`) opens it, and one
+    after a word or the punctuation that ends one closes it; one between two other non-letters (the `*` of a
+    `#@*%!` grawlix) is literal and changes nothing."""
     open_ = False
     for i, c in enumerate(line):
         if c != "*": continue
-        before = i > 0 and line[i-1].isalnum()
-        after = i + 1 < len(line) and line[i+1].isalnum()
-        if after and not before: open_ = True
-        elif before and not after: open_ = False
+        b = line[i-1] if i > 0 else ""
+        a = line[i+1] if i + 1 < len(line) else ""
+        opens = bool(a) and (a.isalnum() or a in EMPHASIS_OPENERS) and not b.isalnum()
+        closes = bool(b) and (b.isalnum() or b in EMPHASIS_CLOSERS) and not a.isalnum()
+        if opens and not open_: open_ = True
+        elif closes and open_: open_ = False
     return open_
 
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle") -> Markup:
@@ -223,17 +230,30 @@ def letter(*bs: Params, connectors: Iterable[tuple[float, float, float, float]] 
     return "".join(out)
 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
+# a caption's lettering: (font-family, font-weight or None for the regular, average glyph width over size).
+# Fraunces is the typeset default; kalam and comic letter it in the balloons' hand, as a narrator's caption was.
+CAPTION_FONTS = frozendict({"fraunces": ("Fraunces, serif", None, CAPTION_CW),
+                            "kalam": ("Kalam, cursive", "700", CW),
+                            "comic": ("'Comic Neue', cursive", "700", LETTERING["comic"][1])})
+
+
+def caption_font(font: object) -> tuple[str, str | None, float]:
+    """A caption's `font`, checked: its family, weight and glyph width."""
+    if not isinstance(font, str) or font not in CAPTION_FONTS:
+        raise ValueError(f"caption: font must be one of {', '.join(CAPTION_FONTS)}, not {font!r}")
+    return CAPTION_FONTS[font]
 
 
 def caption_layout(text: str, w: float, size: float = 12, height: float | None = None,
-                   fit: bool = False) -> tuple[float, list[str], float]:
+                   fit: bool = False, font: str = "fraunces") -> tuple[float, list[str], float]:
     """(size, lines, box height) for a caption w wide. `height` is the box's maximum height: the box hugs
     its text up to that height. With fit, text that would be taller shrinks (down to size 5) until it fits.
     Text that still doesn't fit raises a ValueError rather than running out of the box."""
     if height is not None and height <= 0:
         raise ValueError(f"caption height must be more than 0, not {height!r}")
+    cw = caption_font(font)[2]
     def lay(s: float) -> tuple[list[str], float]:
-        lines = wrap(text, max(8, int((w-16)/(s*CAPTION_CW))))
+        lines = wrap(text, max(8, int((w-16)/(s*cw))))
         return lines, len(lines)*s*1.3 + 12
     lines, h = lay(size)
     while fit and height and h > height and size > 5:
@@ -246,12 +266,19 @@ def caption_layout(text: str, w: float, size: float = 12, height: float | None =
 
 
 def caption(text: str, x: float, y: float, w: float, italic: bool = True, fill: str = "#F3D9A4", size: float = 12,
-            lc: str = INK, quote: bool = False, height: float | None = None, fit: bool = False) -> Markup:
-    """Caption box with its top-left corner at (x, y). *word* is bold italic, as in balloons."""
-    size, lines, h = caption_layout(text, w, size, height, fit)
+            lc: str = INK, quote: bool = False, height: float | None = None, fit: bool = False,
+            font: str = "fraunces") -> Markup:
+    """Caption box with its top-left corner at (x, y). *word* is bold italic, as in balloons. `font` is
+    `fraunces` (typeset, the default), or `kalam` or `comic`, the balloons' hand."""
+    family, weight, _ = caption_font(font)
+    size, lines, h = caption_layout(text, w, size, height, fit, font)
     t = "".join(tspans(l, x+8, y+8+size+i*size*1.3, size, anchor="start") for i, l in enumerate(lines))
-    g = (markup(t'<g font-family="Fraunces, serif" fill="{lc}" font-style="italic">{t}</g>') if italic
-         else markup(t'<g font-family="Fraunces, serif" fill="{lc}">{t}</g>'))
+    if weight:   # the balloons' hand, at the weight balloons are lettered in
+        slant = "italic" if italic else "normal"
+        g = markup(t'<g font-family="{family}" fill="{lc}" font-style="{slant}" font-weight="{weight}">{t}</g>')
+    else:
+        g = (markup(t'<g font-family="{family}" fill="{lc}" font-style="italic">{t}</g>') if italic
+             else markup(t'<g font-family="{family}" fill="{lc}">{t}</g>'))
     return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + g
 
 def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A",

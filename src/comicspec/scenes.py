@@ -572,18 +572,29 @@ def suitcase(x: float = 310, color: str = "#3C6FB0", handle: bool = True) -> Mar
     return s
 
 
+# a sign's lettering: (font-family, font-weight, letter-spacing, average glyph width as a fraction of its size)
+SIGN_FONTS = {"bangers": ("Bangers, Kalam, cursive", "400", "1", .62),
+              "atkinson": ("'Atkinson Hyperlegible Next', sans-serif", "600", "0", .58),   # screen text
+              "encode": ("'Encode Sans Expanded', sans-serif", "700", "0", .78)}            # a departures board
+
+
 def sign(x: float = 310, y: float = 250, lines: str | Sequence[str] = ("SIGN",), w: float = 130, h: float | None = None,
-         post: bool = True, color: str = "#F4F1EC", ink: str = INK, size: float = 13) -> Markup:
+         post: bool = True, color: str = "#F4F1EC", ink: str = INK, size: float = 13, font: str = "bangers") -> Markup:
     """A sign board centred on (x, y) with one or more lines of text, on a post down to the ground. The board
-    widens past `w` to fit its longest line."""
+    widens past `w` to fit its longest line. `font` letters it in Bangers (the default), `atkinson` (the chat
+    sans, for a screen) or `encode` (Encode Sans Expanded, for a departures board)."""
+    if not isinstance(font, str) or font not in SIGN_FONTS:
+        raise ValueError(f"sign: font must be one of {', '.join(SIGN_FONTS)}, not {font!r}")
+    family, weight, spacing, cw = SIGN_FONTS[font]
     lines = [lines] if isinstance(lines, str) else list(lines)
-    w = max(w, 20 + size*.62*max(len(l) for l in lines))   # never narrower than its longest line
+    w = max(w, 20 + size*cw*max(len(l) for l in lines))   # never narrower than its longest line
     h = h or 14 + size*1.25*len(lines)
     s = P(f"M{f(x)} {f(y + h/2)} V{GROUND}", sw=5) if post else ""
     s += E("rect", x=f(x - w/2), y=f(y - h/2), width=f(w), height=f(h), rx=4, fill=color, stroke=INK, stroke_width=2.4)
     top = y - size*1.25*len(lines)/2
     s += "".join(E("text", _html.escape(l), x=f(x), y=f(top + size*(1.25*i + 1)), fill=ink, font_size=size,
-                   text_anchor="middle", font_family="Bangers, Kalam, cursive", letter_spacing="1")
+                   text_anchor="middle", font_family=family, letter_spacing=spacing,
+                   **({"font_weight": weight} if font != "bangers" else {}))
                  for i, l in enumerate(lines))
     return s
 

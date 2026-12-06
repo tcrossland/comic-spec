@@ -25,7 +25,7 @@ from .palette import KEYLINES, PALETTES, recoloured
 from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
-             "0,9..144,800;1,9..144,400&family=Kalam:wght@400;700&family=Bangers&display=swap")
+             "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
 COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
 CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
 WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
@@ -508,14 +508,16 @@ def _caption(pn: Params, c: Params) -> Markup:
     hh = hh * bh if hh is not None and hh <= 1 else hh
     x, y = anchor(pn, c.get("at", "top-left"))
     corner = c.get("at", "top-left") if isinstance(c.get("at"), str) else "top-left"
-    size, _, h = caption_layout(c["text"], w, size, hh, c.get("fit", False))
+    font = c.get("font", "fraunces")
+    size, _, h = caption_layout(c["text"], w, size, hh, c.get("fit", False), font)
     if corner.endswith("right"):
         x -= w
     if corner.endswith("center"):
         x -= w / 2
     if corner.startswith("bottom"):
         y -= h
-    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h)
+    return caption(c["text"], x, y, w, italic=c.get("italic", True), fill=c.get("fill", "#FBF6EC"), size=size, height=h,
+                   font=font)
 
 
 def _font(page: Params, panel: Params, balloon: Params) -> str:
@@ -592,14 +594,19 @@ def wrong_language(cast: Params, ps: Params, b: Params, shared: Shared | None = 
             "set lang: on the balloon if the guess is wrong")
 
 
+def _scenery(ps: Params, shared: Shared | None = None, where: str = "panel") -> Iterator[str | Params]:
+    """Each background and prop a panel draws, the page's layers' (`shared`) and its inset's included: a string
+    background as its name, the rest as their mappings."""
+    for _, _, items, _ in _layers(ps, shared, where):
+        yield from (item for kind, item in items if kind != "figure")
+    if isinstance(ps.get("inset"), dict):
+        yield from _scenery(ps["inset"], where=f"{where} inset")
+
+
 def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> Iterator[str]:
     """The type of each background and prop a panel draws, the page's layers' (`shared`) and its inset's
     included."""
-    for _, _, items, _ in _layers(ps, shared, where):
-        yield from (item if isinstance(item, str) else str(item.get("type")) for kind, item in items
-                    if kind != "figure")
-    if isinstance(ps.get("inset"), dict):
-        yield from _types(ps["inset"], where=f"{where} inset")
+    yield from (item if isinstance(item, str) else str(item.get("type")) for item in _scenery(ps, shared, where))
 
 
 def _screen_lettered(s: object) -> bool:
@@ -615,12 +622,15 @@ def fonts_css(spec: Params) -> str:
     spec = resolve_voices(spec)
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
-    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) else "") \
-        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
-           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) else "")
     count = len(spec["panels"])
-    types = [t for n, ps in enumerate(spec["panels"], 1) for t in _types(ps, _shared(page, n, count), f"panel {n}")]
-    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) else ""
+    items = [i for n, ps in enumerate(spec["panels"], 1) for i in _scenery(ps, _shared(page, n, count), f"panel {n}")]
+    types = [i if isinstance(i, str) else str(i.get("type")) for i in items]
+    sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
+    comic_captions = any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
+    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
+        + (CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
+           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
+    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""
     return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
 
 
