@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
 ### Added
 
 - `emit` on a person, a cephalopod or an AI: what it gives off, drawn round its head: `gloom`, `love`, `peace`, `anger`, `sparkle`, `sleep`, and `music` with a sweet or sour `tune`.

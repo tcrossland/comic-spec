@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comicspec"
-version = "0.9.0"
+version = "0.10.0"
 description = "Posable figures, comic lettering and panel layout, rendered from a YAML spec to SVG/HTML."
 readme = "README.md"
 license = "MIT"
