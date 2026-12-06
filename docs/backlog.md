@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.13.0
-- [ ] A `mobile:` block for Prompt Engineering (`specs/prompts.yaml`) — chore — value: M, effort: L — why now: on a phone its four tiers shrink to fit the screen; a `mobile:` block gives it one panel to a row.
-
 ### Unscheduled
 
 #### Figures: pose

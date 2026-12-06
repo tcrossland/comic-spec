@@ -13,6 +13,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Bajo la ola / Under the Wave, a nineteenth example strip, and Kai (`cast/kai.yaml`), who surfs.
 - Office kitchen props: a `fridge` that opens on lit shelves, a sticky `note` with handwritten text, and a `lunchbox` with a clip-down lid that a figure can sit inside (`part: back` and `front`).
 - Siete / Seven, a twentieth example strip, in `noir`: a sin on the office fridge each day for a week.
+- Prompt Engineering has a `mobile:` layout: on a phone, one panel to a row, the prompt growing over a beach Lucía shrinks into.
 
 ### Changed
 
