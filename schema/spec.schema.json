@@ -7411,7 +7411,10 @@
       "tequenos",
       "turno",
       "ticket",
-      "clock"
+      "clock",
+      "fridge",
+      "note",
+      "lunchbox"
      ]
     }
    },
@@ -9743,6 +9746,236 @@
       "additionalProperties": false,
       "required": [
        "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "fridge"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "open": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "fridge"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "note"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "rot": {
+        "type": "number"
+       },
+       "text": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "ink": {
+        "type": "string"
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "note"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "lunchbox"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "open": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "color": {
+        "type": "string"
+       },
+       "part": {
+        "type": "string"
+       },
+       "type": {
+        "const": "lunchbox"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir"
+        ]
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
       ]
      }
     }

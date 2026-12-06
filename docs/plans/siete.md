@@ -1,6 +1,6 @@
 # Plan: Siete / Seven   (approved 2026-12-06)
 
-**Status:** not started — Stage 1 of 3
+**Status:** in progress — Stage 2 of 3
 
 ## Goal
 A new example strip, `specs/siete.yaml`, that parodies the film Se7en (1995): seven panels, Monday to Sunday,
@@ -51,18 +51,18 @@ References, for the comment at the top of the spec:
 
 ---
 
-## Stage 1 — kitchen props   [not started]
-- [ ] A module `kitchen.py`, registered in `scenes.py` as `market.py` and `foundry.py` are — files:
+## Stage 1 — kitchen props   [done]
+- [x] A module `kitchen.py`, registered in `scenes.py` as `market.py` and `foundry.py` are — files:
       `src/comicspec/kitchen.py`, `src/comicspec/scenes.py`
-- [ ] `fridge`: an office fridge standing on the floor at `x`, `open: true` swinging the door aside on lit
+- [x] `fridge`: an office fridge standing on the floor at `x`, `open: true` swinging the door aside on lit
       shelves; its door takes `note` props drawn over it
-- [ ] `note`: a sticky note centred on (`x`, `y`), turned by `rot`, with handwritten `text` (Kalam) in `ink`
+- [x] `note`: a sticky note centred on (`x`, `y`), turned by `rot`, with handwritten `text` (Kalam) in `ink`
       (default a strong red, which `noir` keeps) on `color` paper
-- [ ] `lunchbox`: a plastic box with a clip-down lid, `open: true` lifting the lid off, `label` written on the
+- [x] `lunchbox`: a plastic box with a clip-down lid, `open: true` lifting the lid off, `label` written on the
       lid, and `part: back` / `part: front` so a figure drawn between them sits inside it, as `car` does
-- [ ] Every new key checked as `.claude/rules/spec-inputs.md` says, with tests probing `.nan`, `.inf`, `true`,
+- [x] Every new key checked as `.claude/rules/spec-inputs.md` says, with tests probing `.nan`, `.inf`, `true`,
       `null` and a string — files: `tests/`
-- [ ] `docs/spec-format.md` (Props), `CLAUDE.md` (Layout of the code), `comicspec schema -o schema`
+- [x] `docs/spec-format.md` (Props), `CLAUDE.md` (Layout of the code), `comicspec schema -o schema`
 - Acceptance: each prop renders alone in a scratch spec, looked at at 2x in colour and `noir`; tests, mypy and
   ruff pass; every existing example re-renders byte-identical.
 
@@ -71,12 +71,14 @@ References, for the comment at the top of the spec:
       rendered and cropped at 2x after each panel
 - [ ] References commented at the top of the spec; title, subtitle and alt text match what it shows
 - [ ] `mobile:` block, checked on its own render
+- [ ] Octavia's skin is a strong red, which `noir` keeps as its red (seen in Stage 1's scratch render): decide
+      whether panel 6 gives her a `skin` that greys, so the notes stay the only colour
 - Acceptance: the render shows no lint warnings; each panel passes the visual checks in the Definition of Done.
 
 ## Stage 3 — examples, changelog, review   [not started]
 - [ ] `examples/siete.{svg,html,png}` and `examples/siete.mobile.{svg,png}`; the examples test updated if it
       lists strips
-- [ ] CHANGELOG Unreleased: the new example strip and the three props
+- [ ] CHANGELOG Unreleased: the new example strip (the three props' line went in with Stage 1)
 - [ ] Remove the strip from `docs/roadmap.md` and its props from `docs/backlog.md`
 - [ ] Definition of Done; `minnel:code-reviewer` (model sonnet) on the branch diff before merge
 - Acceptance: the Definition of Done holds.
@@ -84,6 +86,9 @@ References, for the comment at the top of the spec:
 ---
 
 ## Deviations
+- 2026-12-06 — Stage 1: the props' changelog line went in with the props, not in Stage 3, since CLAUDE.md asks
+  for each user-facing change's line in the same commit. The props also take keys the plan didn't list: `s` and
+  `color` on the fridge, `w` on the note, and `w` and `color` (the lid's) on the lunchbox.
 
 ## Decisions
 - 2026-12-06 — The lunchbox is `lunchbox` in the spec and TÁPER in the dialogue, the spelling FundéuRAE

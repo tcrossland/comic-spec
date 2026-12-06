@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Office kitchen props: a `fridge` that opens on lit shelves, a sticky `note` with handwritten text, and a `lunchbox` with a clip-down lid that a figure can sit inside (`part: back` and `front`).
+
 ## [0.12.0] - 2026-12-06
 
 ### Added

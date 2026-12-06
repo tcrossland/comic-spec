@@ -37,6 +37,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/collage.py`: the `collage` background, a pop-art street collage generated from a seed, and the `framed` print prop, registered in `scenes.py`.
 - `src/comicspec/foundry.py`: the `foundry` background and the `molten` prop, registered in `scenes.py`.
 - `src/comicspec/street.py`: the `street` background and the `car` and `bicycle` props, registered in `scenes.py`.
+- `src/comicspec/kitchen.py`: an office kitchen's props, `fridge`, `note` (a sticky note) and `lunchbox`, registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
