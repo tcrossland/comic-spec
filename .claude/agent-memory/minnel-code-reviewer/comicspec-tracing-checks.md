@@ -11,7 +11,7 @@ First noted 2026-12-06 (feat/tracing-pipeline, uncommitted working tree). Re-che
 
 **`redrawn`/`arrange`/`edges`.** Verified `redrawn` equals a direct count of layer-boundary pixel pairs on random grids (layer k = blocks at position >= k). `arrange` matched brute force on 39 of 40 random 3-7 block matrices (local search, documented as "not always the best"). Recipe: load the script with `importlib.util.spec_from_file_location`, `sys.modules` entry set first (dataclasses need it).
 
-**Empty layers.** `test_art` allows an empty `d` when the trace has more than 12 layers: that also loosens pop-mona (15 layers), which had none. As of 2026-12-06 the empties are centre low and rough (`peach`), left rough and right rough (`blue`). Prefer an explicit expected-empty table.
+**Empty layers.** Since 2026-12-07 `test_art` compares the empty set exactly with the `EMPTY` table (no more `> 12 layers` slack): a new empty layer needs an `EMPTY` entry (mada-primavesi rough `line`, takiyasha-left rough `sky`). Verify by listing `[l['name'] for l in layers if not l['d']]` per trace (layers are dicts with `name` and `d`).
 
 **Stale size ranges.** Adding a level (`rough`) left ADR 0002's "155 to 300 KB for the Great Wave, 155 to 250 KB for the Mona Lisa" at the old floor, while `docs/spec-format.md` and the greatwave docstring were updated. After adding a level or a cap, grep `155` across `docs/`, ADRs and docstrings.
 
@@ -20,3 +20,5 @@ First noted 2026-12-06 (feat/tracing-pipeline, uncommitted working tree). Re-che
 **Not tested:** `staged()`, `surveyed()`, the `--order`/`--palette` branches of `main` (all need ImageMagick; the other tests avoid it).
 
 **Adding more sample works (checked 2026-12-07, feat/sample-traces).** Cheap checks that paid off: `sha256` of every `*.trace.json` against README lines (one shasum loop), layer names from `json.load(...)['layers']` (a list of names) against README prose and `tests/test_art.py` lists, `Artwork` fields (`key_window`, `saturation`, `median`, `mode`, `min_area`) against the guide's quoted numbers. Typical drift: a sheet spec's "Last row" wording left in the header and alt after rows were added; "smallest original" claims (compare area and width, the Mona Lisa is narrower). Traces add ~3.5 MB per six works to the wheel (`package-data = art/*`).
+
+**Second batch (2026-12-07, four Met works + a gallery strip).** Met API (`collectionapi.metmuseum.org/public/collection/v1/objects/<id>`) gives isPublicDomain, title, date, medium, accession, primaryImage: compare to README entries. Cephalopod speakers in a strip: balloon and tail land on the mantle/fin tip; crop at 2x and check the fin is not covered. A balloon beside a hung painting can touch its frame (tangent).
