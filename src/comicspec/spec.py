@@ -42,7 +42,8 @@ NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's ca
 STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
                                                              grey=frozendict(saturate=0),
                                                              **{"manga-bw": frozendict(saturate=1.0),
-                                                                "noir": frozendict(saturate=1.0)})
+                                                                "noir": frozendict(saturate=1.0),
+                                                                "ukiyo-e": frozendict(saturate=1.0)})
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")

@@ -237,3 +237,53 @@ def test_a_painting_hangs_either_work_and_takes_a_traces_keys():
 def test_a_painting_refuses_what_it_cant_read(kw, msg):
     with pytest.raises(ValueError, match=rf"^painting: {re.escape(msg)}"):
         painting(**kw)
+
+
+# ---------------- the ukiyo-e style: a traced print's inks ----------------
+
+def test_ukiyo_e_prints_fills_in_the_great_waves_blocks_and_lines_in_its_key_block():
+    from comicspec.palette import PRINT, PRINT_BLOCKS, PRINT_LINE, PRINT_PAPER, ukiyo_e
+    wave = {v.name: v.fill for v in art.traced("great-wave").layers}
+    assert PRINT == wave and PRINT_LINE == wave["line"] and PRINT_PAPER == wave["paper"]
+    assert set(PRINT_BLOCKS) == set(wave.values()) - {wave["line"]}
+    for ink in PRINT_BLOCKS:
+        assert ukiyo_e(ink, "fill") == ink   # the print's own colours stay as they are
+    assert ukiyo_e("#FFFFFF", "fill") == wave["paper"] and ukiyo_e("#1E1A16", "fill") == wave["deep"]
+    assert ukiyo_e("#1F3A6E", "fill") == wave["deep"] and ukiyo_e("#E2B48C", "fill") == wave["wood"]
+    assert ukiyo_e("#3E7D3A", "fill") in PRINT_BLOCKS and ukiyo_e("#F2C230", "fill") in PRINT_BLOCKS
+    assert ukiyo_e(wave["line"], "fill") == wave["line"]   # a fill already in the key block's ink keeps it
+    assert ukiyo_e("#1E1A16", "stroke") == ukiyo_e("#B8282A", "stroke") == wave["line"]
+    assert ukiyo_e("#FFFFFF", "stroke") == wave["paper"]
+
+
+def test_ukiyo_e_leaves_the_traced_wave_as_it_is_and_reinks_everything_else():
+    page = greatwave(source="trace")
+    assert recoloured(page, PALETTES["ukiyo-e"]) == page
+    inks = set(v.fill for v in art.traced("great-wave").layers)
+    drawn = recoloured(greatwave(), PALETTES["ukiyo-e"])
+    assert set(re.findall(r'(?:fill|stroke)="(#[0-9A-Fa-f]{6})"', drawn)) <= inks
+    mona = recoloured(painting(), PALETTES["ukiyo-e"])
+    assert set(re.findall(r'(?:fill|stroke)="(#[0-9A-Fa-f]{6})"', mona)) <= inks
+
+
+def test_ukiyo_e_inks_a_limb_as_a_fill_not_as_a_line():
+    from comicspec.palette import PRINT
+    limb = ('<path d="M0 0 L9 9" fill="none" stroke="#1E1A16" stroke-width="13.4"></path>'
+            '<path d="M0 0 L9 9" fill="none" stroke="#C0453A" stroke-width="11"></path>')
+    out = recoloured(limb, PALETTES["ukiyo-e"])
+    assert re.findall(r'stroke="(#\w+)"', out) == [PRINT["line"], PALETTES["ukiyo-e"]("#C0453A", "fill")]
+    assert PALETTES["ukiyo-e"]("#C0453A", "fill") != PRINT["line"]
+    assert recoloured(out, PALETTES["ukiyo-e"]) == out
+
+
+def test_ukiyo_e_outlines_a_dark_shape_in_mid_blue_so_it_reads_on_dark():
+    from comicspec.palette import KEYLINES, PRINT
+    shape = '<path d="M0 0h9v9z" fill="#1E1A16" stroke="#1E1A16" stroke-width="2"></path>'
+    out = recoloured(shape, PALETTES["ukiyo-e"], KEYLINES["ukiyo-e"])
+    assert f'fill="{PRINT["deep"]}"' in out and f'stroke="{PRINT["mid"]}"' in out
+    light = recoloured(shape.replace('fill="#1E1A16"', 'fill="#FFFFFF"'), PALETTES["ukiyo-e"], KEYLINES["ukiyo-e"])
+    assert f'stroke="{PRINT["line"]}"' in light
+    kept = recoloured(shape, PALETTES["ukiyo-e"], KEYLINES["ukiyo-e"], keep=frozenset({"#1E1A16"}))
+    assert f'stroke="{PRINT["line"]}"' in kept
+    for style in ("manga-bw", "noir"):   # the styles before it keyline as they did
+        assert f'stroke="{KEYLINES[style]}"' in recoloured(shape, PALETTES[style], KEYLINES[style])

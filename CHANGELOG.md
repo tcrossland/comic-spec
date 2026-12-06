@@ -7,7 +7,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `greatwave` takes `source: trace`: the print traced to vector paths, sharp at any zoom and recoloured by `manga-bw` and `noir`; `layers` picks its layers, `colours` re-inks them and `detail` (`low`, `medium`, `high`) sets how finely it is traced.
+- `ukiyo-e` strip style: any item printed in the traced great wave's inks, with its blue-black line.
 - `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
+- Traced Artworks, an example sheet of the traced artworks in each strip style.
 - `scripts/trace_art.py` traces a public-domain artwork's scan to layers of paths, at three levels of detail or to a size (`--budget`).
 
 ### Changed

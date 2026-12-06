@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Traced Artworks. Not a strip but a sheet of the public-domain artworks traced to vector paths (ADRs 0002, 0003).
+# Top two rows: the `greatwave` background with `source: trace`, Hokusai's Under the Wave off Kanagawa (c. 1831),
+# a layer of paths for each colour block with the key block's line and the spray over them. First in each strip
+# style; then the key block alone (`layers`), the blocks reprinted in other inks (`colours`), and for comparison
+# the hand redraw (`source: drawn`) and the scan (`source: scan`).
+# Third row: the `painting` prop, Leonardo's Mona Lisa (c. 1503-19) traced as ten flat tones and a line, in a
+# strip style, the last of them `ukiyo-e`: the painting printed in the wave's own inks.
+# Bottom row: `painting` with `work: pop-mona`, an AI-generated pop-art print after the Mona Lisa, traced from a
+# photograph of it as fourteen flat inks and a line, in the same four styles.
+# References:
+# - The red reprint nods to another print of the same series, Fine Wind, Clear Morning, known as Red Fuji.
+# - The pop print hangs under the portrait it parodies: sunglasses and a cigar on the most copied face in art.
+# - The Mona Lisa in flat tones is how a screen printer would cut her: pop art has been doing it since the 1960s.
+title: Traced Artworks
+subtitle: Two masterpieces and a pop print as flat vector shapes
+lang: en
+alt: "Sixteen small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 16
+  background: "#141418"
+  tiers:
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 196
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+
+panels:
+  - camera: [310, 231.5, .365]
+    background: {type: greatwave, source: trace, detail: low}
+    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
+  - camera: [310, 231.5, .365]
+    style: grey
+    background: {type: greatwave, source: trace, detail: low}
+    captions: [{text: "GREY", at: bottom-left, size: 9, width: 56}]
+  - camera: [310, 231.5, .365]
+    style: manga-bw
+    background: {type: greatwave, source: trace, detail: low}
+    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+  - camera: [310, 231.5, .365]
+    style: noir
+    background: {type: greatwave, source: trace, detail: low}
+    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
+  - camera: [310, 231.5, .365]
+    background: {type: greatwave, source: trace, detail: low, layers: [paper, line]}
+    captions: [{text: "LAYERS: PAPER, LINE", at: bottom-left, size: 9, width: 150}]
+  - camera: [310, 231.5, .365]
+    background: {type: greatwave, source: trace, detail: low,
+                 colours: {deep: "#8C2B23", mid: "#C4604E", pale: "#F0CDB4", line: "#4A1814"}}
+    captions: [{text: "COLOURS: RED INKS", at: bottom-left, size: 9, width: 140}]
+  - camera: [310, 231.5, .365]
+    background: {type: greatwave}
+    captions: [{text: "SOURCE: DRAWN", at: bottom-left, size: 9, width: 118}]
+  - camera: [310, 231.5, .365]
+    background: {type: greatwave, source: scan}
+    captions: [{text: "SOURCE: SCAN", at: bottom-left, size: 9, width: 110}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
+    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
+  - camera: [310, 230, 1]
+    style: manga-bw
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
+    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+  - camera: [310, 230, 1]
+    style: noir
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
+    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
+  - camera: [310, 230, 1]
+    style: ukiyo-e
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
+    captions: [{text: "UKIYO-E", at: bottom-left, size: 9, width: 80}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
+    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
+  - camera: [310, 230, 1]
+    style: manga-bw
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
+    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+  - camera: [310, 230, 1]
+    style: noir
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
+    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
+  - camera: [310, 230, 1]
+    style: ukiyo-e
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
+    captions: [{text: "UKIYO-E", at: bottom-left, size: 9, width: 80}]

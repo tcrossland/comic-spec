@@ -60,7 +60,7 @@ page:
   border: "#F4F1EC"      # panel border colour
   border_width: 3
   font: kalam            # balloon lettering: kalam (default) or comic (Comic Neue)
-  style: colour          # strip style: colour (default), grey, manga-bw or noir; see Strip styles
+  style: colour          # strip style: colour (default), grey, manga-bw, noir or ukiyo-e; see Strip styles
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -105,7 +105,7 @@ cast:
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
 | `hairstyle` | `short`, `long`, `pony`, `spiky` | |
-| `style` | `colour`, `grey`, `manga-bw`, `noir` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
+| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
@@ -458,7 +458,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 |---|---|---|
 | `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
-| `style` | `colour`, `grey`, `manga-bw` or `noir` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
+| `style` | `colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
@@ -658,7 +658,7 @@ For a market stall (with the `market` background, or any other):
 - `meat`: `x`, `y`, `w`, `s` (a glass case of steaks, sausages and chops on trays, centred on `x` and standing on `y`)
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
 - `hook`: `x1`, `x2`, `y`, `drop` (a rail at `y` from `x1` to `x2` with one S-hook at its middle, reaching `drop` below it, above 0 and at most 100 (default 18). Hang a cephalopod or anything else from its tip by drawing it there among the `figures`)
-- `framed`: `x`, `y`, `w`, `h`, `seed`, `frame`, `mount`, `sitter`, `glasses`, `iris`, `dots`, `picture_style` (a framed print hung on a wall, centred on (`x`, `y`), each from -10000 to 10000, and `w` by `h` overall, each from 1 to 10000: a wooden `frame`, a white `mount` and a small `collage` laid out by `seed`, with, unless `sitter: false`, a pop-art remix of a Renaissance portrait over it: a three-quarter bust with long, wavy, centre-parted hair with a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in yellow, orange and brown, in gold-rimmed aviators with a cigar. With `glasses: false` she has no aviators, and her eyes are a cartoon figure's, with an `iris` colour (default #6B4A2E): give her a cast member's `iris` and she has that character's eyes. `dots: true` prints her lightest skin in red Ben-Day dots, the halftone of a pop-art comic panel, which grow with the camera's zoom as the print does; `style: grey` greys them, and `manga-bw` and `noir` tone her skin as they tone any other colour, without the dots. `picture_style` (`colour`, `grey`, `manga-bw` or `noir`) draws the picture alone, the collage and the sitter, in that strip style, and leaves the frame, the mount and the glare as the print's own `style` draws them, so a colour frame can hold a black-and-white picture; `null` draws the picture as the rest. The print's collage is darker and drippier than the `collage` background's default; the glass catches the light in one corner)
+- `framed`: `x`, `y`, `w`, `h`, `seed`, `frame`, `mount`, `sitter`, `glasses`, `iris`, `dots`, `picture_style` (a framed print hung on a wall, centred on (`x`, `y`), each from -10000 to 10000, and `w` by `h` overall, each from 1 to 10000: a wooden `frame`, a white `mount` and a small `collage` laid out by `seed`, with, unless `sitter: false`, a pop-art remix of a Renaissance portrait over it: a three-quarter bust with long, wavy, centre-parted hair with a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in yellow, orange and brown, in gold-rimmed aviators with a cigar. With `glasses: false` she has no aviators, and her eyes are a cartoon figure's, with an `iris` colour (default #6B4A2E): give her a cast member's `iris` and she has that character's eyes. `dots: true` prints her lightest skin in red Ben-Day dots, the halftone of a pop-art comic panel, which grow with the camera's zoom as the print does; `style: grey` greys them, and `manga-bw` and `noir` tone her skin as they tone any other colour, without the dots. `picture_style` (`colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e`) draws the picture alone, the collage and the sitter, in that strip style, and leaves the frame, the mount and the glare as the print's own `style` draws them, so a colour frame can hold a black-and-white picture; `null` draws the picture as the rest. The print's collage is darker and drippier than the `collage` background's default; the glass catches the light in one corner)
 - `tequenos`: `x`, `y`, `n`, `s`, `sauce` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand)
 - `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`; `null` or `""` for none) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P S U`; any other character is an error. The display widens to fit its label and number)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
@@ -710,7 +710,7 @@ over: [{type: tequenos}]
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw` or `noir`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop.
 
 `manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
@@ -719,7 +719,9 @@ over: [{type: tequenos}]
 | `manga-bw` | white from 0.8 up, the light screentone from 0.45, the dark one from 0.2, ink below | white from 0.75 up, ink below |
 | `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
 
-A shape whose fill and outline both come out ink is outlined in white (`manga-bw`) or mid grey (`noir`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
+`ukiyo-e` prints an item in the inks of a woodblock print, the ones the traced great wave is drawn in (`greatwave` with `source: trace`): a cream paper, a warmer sky, a pale blue-grey, a wood pink, three greys, and a mid and a deep Prussian blue. A fill takes the ink nearest its colour, lightness counting twice as much as hue, so a green jumper and a brown one of the same lightness come out the same ink. A stroke takes the key block's blue-black, or the paper's cream if it is light (luma 0.75 or more). A figure drawn in it sits in the print as if cut on the same blocks, and the traced wave itself is unchanged by it.
+
+A shape whose fill and outline both come out ink is outlined in white (`manga-bw`), mid grey (`noir`) or the print's mid blue (`ukiyo-e`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
 
 Each item is drawn with the most specific setting it has:
 

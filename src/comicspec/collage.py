@@ -133,7 +133,7 @@ def _number(name: str, key: str, v: object, lo: float, hi: float) -> float:
 SKIN, SKIN_MID, SKIN_SHADE, SKIN_LIGHT = "#F2C230", "#E0862A", "#6E3B1E", "#FBE07A"
 BENDAY = "url(#benday)"   # the sitter's light skin under Ben-Day dots, defined by `benday_defs`
 DOT, DOT_STEP = "#D8402E", 2.2   # the dots' red, and how far apart they sit in scene px
-PictureStyle = Literal["colour", "grey", "manga-bw", "noir"]   # spec.STYLES' names; a test keeps them in step
+PictureStyle = Literal["colour", "grey", "manga-bw", "noir", "ukiyo-e"]   # spec.STYLES' names; a test keeps them in step
 HAIR, DRESS, DRAPE, PLEAT = "#241812", "#2E1C14", "#8A4A22", "#C77A35"
 RIM, LENS, GLINT, CIGAR, ASH = "#D9A93A", "#1E2328", "#5D7488", "#7A4524", "#B8B0A6"
 PRINT_PALETTE = ("#D8402E", "#5FA8D8", "#F2C230", "#E0862A", "#D8402E", "#5FA8D8", "#8A8682", "#EDE3D0")
