@@ -10,7 +10,7 @@ import yaml
 from comicspec import figure, mouth, balloon, layout, load, to_svg, to_html
 from comicspec import lettering
 from comicspec.geometry import markup
-from comicspec.lettering import letter, wrap
+from comicspec.lettering import letter, tspans, wrap
 
 SPECS = sorted(Path(__file__).parent.parent.joinpath("specs").glob("*.yaml"))
 CAST = sorted(Path(__file__).parent.parent.joinpath("cast").glob("*.yaml"))
@@ -605,6 +605,17 @@ def test_a_lone_asterisk_is_literal(text, maxc):
 
 def test_emphasis_after_punctuation_survives_a_line_break():
     assert wrap("IT'S JUST A BIT...*VERY HUMAN*.", 16) == ["IT'S JUST A", "BIT...*VERY*", "*HUMAN*."]
+
+
+@pytest.mark.parametrize("text, maxc, lines", [
+    ("*BRISTOL. LA NOCHE ANTES.*\nEL COCHE, SIN CERRAR.", 40, ["*BRISTOL. LA NOCHE ANTES.*", "EL COCHE, SIN CERRAR."]),
+    ("*WAIT FOR IT!* NOW", 13, ["*WAIT FOR IT!*", "NOW"]),
+    ("*¡NO, NO!* VALE", 6, ["*¡NO,*", "*NO!*", "VALE"]),
+])
+def test_emphasis_ends_after_punctuation_and_starts_before_inverted_marks(text, maxc, lines):
+    assert wrap(text, maxc) == lines
+    svg = tspans(lines[-1], 0, 0, 12)
+    assert ("font-weight" in svg) == lines[-1].startswith("*")
 
 
 @pytest.mark.parametrize("name, kw", [("airport", {}), ("bedroom", {}), ("bedroom", {"night": False}), ("port", {})])

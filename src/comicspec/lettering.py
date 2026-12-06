@@ -46,16 +46,23 @@ def wrap(text: str, maxc: int) -> list[str]:
     return out
 
 
+EMPHASIS_OPENERS = "¡¿"       # an asterisk before these opens emphasis, as before a letter: `*¡NO!*`
+EMPHASIS_CLOSERS = ".,;:!?…"   # and one after these closes it, as after a letter: `*BRISTOL.*`
+
+
 def emphasis_open(line: str) -> bool:
-    """Is *emphasis* still open at the end of `line`? An asterisk before a word opens it and one after a word
-    closes it; one between two non-letters (the `*` of a `#@*%!` grawlix) is literal and changes nothing."""
+    """Is *emphasis* still open at the end of `line`? An asterisk before a word (or `¡`, `¿`) opens it, and one
+    after a word or the punctuation that ends one closes it; one between two other non-letters (the `*` of a
+    `#@*%!` grawlix) is literal and changes nothing."""
     open_ = False
     for i, c in enumerate(line):
         if c != "*": continue
-        before = i > 0 and line[i-1].isalnum()
-        after = i + 1 < len(line) and line[i+1].isalnum()
-        if after and not before: open_ = True
-        elif before and not after: open_ = False
+        b = line[i-1] if i > 0 else ""
+        a = line[i+1] if i + 1 < len(line) else ""
+        opens = bool(a) and (a.isalnum() or a in EMPHASIS_OPENERS) and not b.isalnum()
+        closes = bool(b) and (b.isalnum() or b in EMPHASIS_CLOSERS) and not a.isalnum()
+        if opens and not open_: open_ = True
+        elif closes and open_: open_ = False
     return open_
 
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle") -> Markup:

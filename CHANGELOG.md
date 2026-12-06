@@ -20,6 +20,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Fixed
 
 - `label: null` on a `watch` or a `turno` draws no label, not the word "None".
+- Emphasis closed after punctuation (`*BRISTOL.*`) ends there, rather than running on into the next line.
 
 ## [0.8.0] - 2026-12-05
 
