@@ -12,6 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` prop: a traced artwork in a frame: the `mona-lisa`, the `great-wave` or `pop-mona`, a pop-art print after the Mona Lisa.
 - `painting` hangs Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* a sheet at a time: `work: takiyasha-left`, `takiyasha-centre` or `takiyasha-right`.
 - `detail: rough` on `greatwave` and `painting`: a fourth level, the shapes an artwork is made of.
+- Example strip *Diez*: a squid, ten lottery tickets and the Christmas draw.
 - Example strip *Baja definición*, the traced triptych losing detail panel by panel.
 - `lottery_ticket`, `kiosk` and `television` props, the television's screen showing a lottery draw with its `number`; `hold` takes `lottery_ticket`, one in each of a squid's ten limbs.
 - `gaze: reader`: the pupils look out of the page whichever way the head is turned.
