@@ -54,14 +54,14 @@ names another.
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
 | `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, `corners`, `levelled`, `saturation` |
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark | `--palette N` |
-| `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `only` |
+| `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
-| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--originals` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -173,6 +173,11 @@ way for 17, the other way for none, and didn't move at all for 15: every one of 
 pixels wider, which halves to the same odd window (5 and 7 both become 3). A quarter-size draft missed 18 and
 got one backwards. So use `--draft 0.5` for a change to the tracer's code or to the key block's settings, tune
 `median` and `mode` at full size, and confirm at full size before keeping anything.
+
+`--set SETTING=VALUE` changes one setting of every artwork for the run, for `--bench`, `--score` and `--stages`:
+`--set space=Oklab`, `--set median=5`, and more than one if given again. It takes a number or `space`, and none
+of the settings a level of detail sets itself (the tolerances and least areas). A bench with it and a bench
+without are the two sides of a comparison; a trace that is kept is made from its entry.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. A file there that
@@ -321,6 +326,14 @@ and the tracer refuses to write its traces into the package or to `--check` it. 
 is ready and in the public domain.
 
 ## Which settings suit which picture
+
+`space` is the colour space a pixel's nearest ink is found in. `sRGB`, the default, measures by the picture's own
+numbers. `Oklab` measures nearer to how different two colours look, so a tone between two inks goes to the one it
+resembles. On the bench of twenty-five pictures, traced with `--set space=Oklab` on 2026-12-07, it suited
+paintings and not prints: `colour` fell by more than the 0.2 that separates two builds on five paintings
+(`young-woman` and `grande-jatte-study` among the vendored ones), no painting got worse by as much, and all three
+sheets of Kuniyoshi's triptych got worse, the centre one beyond that bar in both scores. Its inks were picked for flat blocks, and
+in Oklab the bone's shading goes to straw and a lilac robe to grey. Try it on a painting; leave a print in sRGB.
 
 | Picture | What helps |
 |---|---|

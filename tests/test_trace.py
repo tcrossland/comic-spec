@@ -182,6 +182,21 @@ def test_pixels_are_labelled_by_their_colour_and_a_stray_colour_refused():
         tracer.labels(2, 2, pixels, ["#FFFFFF"])
 
 
+def test_a_colour_in_oklab_is_where_that_space_puts_it():
+    white, black = bytes.fromhex("FFFFFF"), bytes.fromhex("000000")
+    assert tracer.in_oklab(white) == pytest.approx((1, 0, 0), abs=1e-3) and tracer.in_oklab(black) == pytest.approx((0, 0, 0))
+    assert tracer.in_oklab(bytes.fromhex("FF0000")) == pytest.approx((.628, .225, .126), abs=2e-3)
+
+
+def test_the_nearest_ink_is_found_exactly_in_oklab():
+    # a spring green between a lime and a deeper green: nearer the deeper by sRGB's numbers (63 against 181),
+    # nearer the lime in Oklab (0.074 against 0.181)
+    spring, inks = bytes.fromhex("00FF80"), ["#80FF00", "#00C080"]
+    pixels = spring + bytes.fromhex("00C080") + bytes.fromhex("80FF00") + spring
+    assert tracer.nearest(2, 2, pixels, inks) == [bytearray([0, 1]), bytearray([0, 0])]
+    assert tracer.nearest(1, 1, bytes.fromhex("808080"), ["#808080", "#808080"]) == [bytearray([0])]   # a tie
+
+
 def test_blocks_are_laid_paper_first_then_light_to_dark():
     order = tracer.by_darkness((("paper", "#808080"), ("deep", "#000000"), ("pale", "#EEEEEE"), ("mid", "#555555")))
     assert [name for name, _ in order] == ["paper", "pale", "mid", "deep"]
@@ -549,6 +564,34 @@ def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys):
     assert len((out / "4-rough.svg").read_text()) < len(low)
 
 
+def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
+    """A picture of one colour, and an artwork of two inks to map it to: a lime paper and a deeper green."""
+    data = b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16)
+    path = tmp_path / "flat.ppm"
+    path.write_bytes(data)
+    return tracer.Artwork(name="flat", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
+                          palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=1, mode=1,
+                          **settings), path
+
+
+@needs_magick
+def test_a_pixel_goes_to_the_ink_nearest_in_the_artworks_space(tmp_path):
+    # a spring green: nearer the deeper green by sRGB's numbers, nearer the lime to the eye (Oklab)
+    art, path = flat(tmp_path, "#00FF80")
+    blocks = lambda a: {v for row in tracer.quantise(a, path)[1] for v in row}
+    assert blocks(art) == {1}                                                       # sRGB, as before: the green
+    assert blocks(dataclasses.replace(art, space="Oklab")) == {0}                   # Oklab: the paper
+
+
+@needs_magick
+def test_srgb_is_mapped_as_it_was_before_there_were_other_spaces(toy, monkeypatch):
+    calls = []
+    real = tracer.magick
+    monkeypatch.setattr(tracer, "magick", lambda *args, **kw: calls.append(args) or real(*args, **kw))
+    tracer.quantise(tracer.ARTWORKS["toy"], toy)
+    assert calls and not any("-colorspace" in args for args in calls)
+
+
 @needs_magick
 def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
@@ -811,6 +854,11 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
     (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
     (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: levelled must be a number, not inf"),
+    (("median = 5", 'space = "oklab"'), "sketch: space must be one of sRGB, Oklab, not 'oklab'"),
+    (("median = 5", "space = nan"), "sketch: space must be one of sRGB, Oklab, not nan"),
+    (("median = 5", "space = inf"), "sketch: space must be one of sRGB, Oklab, not inf"),
+    (("median = 5", "space = true"), "sketch: space must be one of sRGB, Oklab, not True"),
+    (("median = 5", "space = 3"), "sketch: space must be one of sRGB, Oklab, not 3"),
 ])
 def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change, said):
     assert change[0] in ENTRY
@@ -978,6 +1026,18 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--draft", "1.5"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--bench", "--draft", "nan"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+    (["great-wave", "--set", "space=Oklab"], "--set goes with --bench, --score or --stages"),
+    (["great-wave", "--check", "--set", "space=Oklab"], "--set goes with --bench, --score or --stages"),
+    (["great-wave", "--bench", "--set", "space"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "palette=3"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "tolerance=3"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "space=oklab"], "--set space must be one of sRGB, Oklab, not 'oklab'"),
+    (["great-wave", "--bench", "--set", "space="], "--set space must be one of sRGB, Oklab, not ''"),
+    (["great-wave", "--bench", "--set", "median=nan"], "--set median must be a number, not nan"),
+    (["great-wave", "--bench", "--set", "median=inf"], "--set median must be a number, not inf"),
+    (["great-wave", "--bench", "--set", "median=true"], "--set median must be a number, not 'true'"),
+    (["great-wave", "--bench", "--set", "median="], "--set median must be a number, not ''"),
+    (["great-wave", "--bench", "--set", "median=5.5"], "--set median must be a whole number, not 5.5"),
     (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
 ])
 def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
@@ -1016,6 +1076,26 @@ def test_a_draft_scales_every_setting_counted_in_pixels_its_own_and_each_levels(
 @pytest.mark.parametrize("size, odd", [(.2, 1), (1, 1), (1.9, 1), (2.1, 3), (3.5, 3), (4.1, 5), (15.5, 15), (16.5, 17)])
 def test_a_window_is_the_nearest_odd_number(size, odd):
     assert tracer._odd(size) == odd
+
+
+def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():
+    assert tracer.setting("space=Oklab") == ("space", "Oklab")
+    assert tracer.setting("median=5") == ("median", 5) and tracer.setting("median=5.0") == ("median", 5)
+    assert tracer.setting("key_threshold=7.5") == ("key_threshold", 7.5)
+    assert "tolerance" not in tracer.SETTABLE and "space" in tracer.SETTABLE      # a level sets its own tolerance
+
+
+@needs_magick
+@needs_rsvg
+def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_path, monkeypatch, capsys):
+    art, path = flat(tmp_path, "#00FF80", levels={"low": dict(tolerance=1, min_area=1)})
+    monkeypatch.setitem(tracer.ARTWORKS, "flat", art)
+    said = lambda *more: (tracer.main(["flat", "--source", str(path), "--score", *more]), capsys.readouterr().out)[1]
+    as_green, as_paper = said(), said("--set", "space=Oklab")
+    assert as_green != as_paper and said("--set", "space=sRGB") == as_green
+    assert monkeypatch is not None and tracer.ARTWORKS["flat"].space == "sRGB"    # the entry itself is as it was
+    colour = lambda line: float(re.search(r"colour ([\d.]+)%", line).group(1))
+    assert colour(as_paper) < colour(as_green)                                     # drawn lime, it is nearer the picture
 
 
 @needs_magick

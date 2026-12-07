@@ -98,6 +98,7 @@ class Artwork:
     spray_over: tuple[str, ...] = ()              # the blocks a fleck may lie on
     levels: Mapping[str, Mapping[str, float]] = field(default_factory=dict)   # each level of detail's settings
     only: Mapping[str, tuple[Box, ...]] = field(default_factory=dict)   # a block kept to these boxes
+    space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
     median: int = 7                               # the smoothing before the colours are mapped, in pixels
@@ -451,6 +452,10 @@ ARTWORKS = {a.name: a for a in (
     ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
+# The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own, mapped by ImageMagick. In
+# Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
+# it looks like: on the bench that suits a painting's tones and not a print's flat inks
+SPACES = ("sRGB", "Oklab")
 
 
 # ---------------- entries from a file ----------------
@@ -495,6 +500,12 @@ def _ink(what: str, value: object) -> str:
     return value
 
 
+def _space(what: str, value: object) -> str:
+    if not isinstance(value, str) or value not in SPACES:
+        raise ValueError(f"{what} must be one of {', '.join(SPACES)}, not {value!r}")
+    return value
+
+
 def _names(what: str, value: object) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise ValueError(f"{what} must be a list of ink names, not {value!r}")
@@ -527,6 +538,8 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             out[key] = _finite(what, value)
         elif key in ("line", "spray"):
             out[key] = _ink(what, value)
+        elif key == "space":
+            out[key] = _space(what, value)
         elif key in ("url", "sha256", "style", "path"):
             if not isinstance(value, str):
                 raise ValueError(f"{what} must be text, not {value!r}")
@@ -588,6 +601,27 @@ def entries(path: Path) -> dict[str, Artwork]:
         except ValueError as e:
             raise ValueError(f"{path.name}: {e}") from None
     return out
+
+
+# The settings `--set` may change for a run: a number or the space, and none that a level of detail sets itself
+SETTABLE = (NUMBERS | {"space"}) - LEVEL_SETTINGS
+
+
+def setting(given: str) -> tuple[str, Any]:
+    """A setting and its value from `SETTING=VALUE`, checked as an entries file's would be."""
+    key, parted, text = given.partition("=")
+    if not parted or key not in SETTABLE:
+        raise ValueError(f"--set takes SETTING=VALUE, the setting one of {', '.join(sorted(SETTABLE))}, not {given!r}")
+    if key == "space":
+        return key, _space(f"--set {key}", text)
+    try:
+        value: int | float = int(text)
+    except ValueError:
+        try:
+            value = float(text)
+        except ValueError:
+            raise ValueError(f"--set {key} must be a number, not {text!r}") from None
+    return key, _whole(f"--set {key}", value) if key in WHOLE else _finite(f"--set {key}", value)
 
 
 # ---------------- stage 7, budget: how fine a trace is ----------------
@@ -970,6 +1004,39 @@ def labels(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytear
     return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
 
 
+def _linear(v: int) -> float:
+    u = v/255
+    return u/12.92 if u <= .04045 else ((u + .055)/1.055)**2.4
+
+
+def in_oklab(rgb: bytes) -> tuple[float, float, float]:
+    """An sRGB colour in Oklab (Ottosson, 2020)."""
+    r, g, b = (_linear(v) for v in rgb)
+    l, m, s = ((.4122214708*r + .5363325363*g + .0514459929*b)**(1/3),
+               (.2119034982*r + .6806995451*g + .1073969566*b)**(1/3),
+               (.0883024619*r + .2817188376*g + .6299787005*b)**(1/3))
+    return (.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s,
+            .0259040371*l + .7827717662*m - .8086757660*s)
+
+
+def nearest(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytearray]:
+    """Each pixel as the index of the colour in `colours` it is nearest in Oklab, a row at a time: an exact
+    search, the first colour winning a tie. ImageMagick's `-remap` in another colour space isn't one: on three
+    artworks it gave 22% to 40% of pixels to another ink than the nearest in Lab."""
+    inks = [in_oklab(_hex(c)) for c in colours]
+    found: dict[bytes, int] = {}
+    flat = bytearray(w*h)
+    for k in range(w*h):
+        pixel = pixels[3*k:3*k + 3]
+        at = found.get(pixel)
+        if at is None:
+            x, y, z = in_oklab(pixel)
+            at = found[pixel] = min(range(len(inks)), key=lambda i: (x - inks[i][0])**2 + (y - inks[i][1])**2
+                                    + (z - inks[i][2])**2)
+        flat[k] = at
+    return [flat[y*w:(y + 1)*w] for y in range(h)]
+
+
 def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     """The palette with the paper first and the other blocks from lightest to darkest, the order they are laid."""
     luma = lambda c: .2126*int(c[1:3], 16) + .7152*int(c[3:5], 16) + .0722*int(c[5:7], 16)
@@ -1025,15 +1092,23 @@ def surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
 # ---------------- stage 4, quantise: every pixel given to a block ----------------
 
 def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence[str]) -> list[bytearray]:
-    """The original at `size`, smoothed and mapped to `colours`, as labels."""
-    swatches = [f"xc:{c}" for c in colours]
-    remap = ["+dither", "-remap", "mpr:palette"]
-    data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
-                  *rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
-                  "-statistic", "median", f"{art.median}x{art.median}",
-                  *remap, "-statistic", "mode", f"{art.mode}x{art.mode}", *remap, "-depth", "8", "ppm:-")
-    w, h, pixels = read_ppm(data)
-    return labels(w, h, pixels, colours)
+    """The original at `size`, smoothed and mapped to `colours`, as labels: each pixel to its nearest colour in
+    the artwork's `space`, the fringes that leaves cleared, and what the clearing left mapped again."""
+    smoothed = [*rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
+                "-statistic", "median", f"{art.median}x{art.median}"]
+    cleared = ["-statistic", "mode", f"{art.mode}x{art.mode}"]
+    if art.space == "sRGB":
+        swatches = [f"xc:{c}" for c in colours]
+        remap = ["+dither", "-remap", "mpr:palette"]
+        data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
+                      *smoothed, *remap, *cleared, *remap, "-depth", "8", "ppm:-")
+        w, h, pixels = read_ppm(data)
+        return labels(w, h, pixels, colours)
+    w, h, pixels = read_ppm(magick(*smoothed, "-depth", "8", "ppm:-"))
+    mapped = nearest(w, h, pixels, colours)
+    # the mode is taken a channel at a time, so it can leave a colour that is no ink: those are mapped again
+    w, h, pixels = read_ppm(magick("ppm:-", *cleared, "-depth", "8", "ppm:-", given=ppm(mapped, colours)))
+    return nearest(w, h, pixels, colours)
 
 
 def laying(art: Artwork) -> list[tuple[str, str]]:
@@ -1624,6 +1699,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--draft", type=float, metavar="F",
                         help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
                              "rougher, for --bench, --score and --stages")
+    parser.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", dest="settings",
+                        help="change a setting of every artwork for this run, such as space=Oklab or median=5, for "
+                             "--bench, --score and --stages; may be given more than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
@@ -1667,6 +1745,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(f"-o {args.output} can't be written: it must be a file in a folder that is there")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if args.settings:
+        if not (args.bench or args.score or args.stages is not None):
+            parser.error("--set goes with --bench, --score or --stages: a trace that is kept is made from its entry")
+        try:
+            changes = dict(setting(given) for given in args.settings)
+        except ValueError as e:
+            parser.error(str(e))
+        known = {name: dataclasses.replace(a, **changes) for name, a in known.items()}   # before a draft scales them
+        art = known[names[0]]
     if args.draft is not None:
         if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
             parser.error("--draft takes from 0.1 to 1")

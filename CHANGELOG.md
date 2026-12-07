@@ -11,6 +11,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
+- `scripts/trace_art.py` entries take `space: Oklab`, to give each pixel the ink it looks nearest; `sRGB` stays the default.
+- `scripts/trace_art.py --set SETTING=VALUE` changes a setting of every artwork for one `--bench`, `--score` or `--stages`.
 - `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
 - `scripts/trace_art.py --bench` traces and scores every artwork named, or every entry, and `-o` writes the table as CSV; `--budget KB` adds a trace fitted to one size; `--jobs N` works on N at once; `--originals DIR` keeps downloaded originals.
 - `scripts/trace_art.py --config FILE` reads more artworks from a TOML file, to try a picture out without an entry in the script.

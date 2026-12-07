@@ -97,7 +97,8 @@ Changes that should leave the pixels alone, judged by bytes at an unchanged scor
 ## Stage 3 — Better inks and settings   [current]
 The quantise stage decides most of the colour score. Iterate on how inks are chosen and mapped.
 
-- [ ] Map pixels to inks in a perceptual space, not sRGB, and bench it
+- [x] Map pixels to inks in a perceptual space, not sRGB, and bench it (kept as a setting, `space: Oklab`; see
+  Iterations)
 - [ ] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
   against a curve, not guessed
 - [ ] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
@@ -245,6 +246,27 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   segments), saves 0.25% of the JSON and costs 0.2% gzipped, since it breaks the runs of `c`. Dropped.
 - 2026-12-07 — Stage 2: merging collinear lines and leaving the closing line to `z` save 0.2% between them.
   Dropped: not worth the code.
+- 2026-12-07 — Stage 3: `--set SETTING=VALUE`, to bench with a setting changed on every picture. Not a change to
+  a trace; the means of every iteration after it.
+- 2026-12-07 — Stage 3: inks mapped by ImageMagick's `-remap` with the picture and palette taken to Lab, Luv or
+  Oklab. Headline at half size, twenty-five pictures, mean 0.1981 → 0.2041, 0.2008, 0.2054; none better beyond
+  the bar, 7, 3 and 12 worse; level rows 9%, 4% and 13% larger. Dropped, and not a fair test: that remap isn't a
+  nearest-colour search off sRGB. On three artworks it gave 22% to 40% of pixels to another ink than the nearest
+  in Lab, and left more Lab error (7.68, 5.29, 12.21) than its sRGB mapping (7.23, 4.49, 11.60), where an exact
+  search leaves less (6.49, 4.27, 9.81). (`-quantize SPACE` changes nothing in a remap on this build.)
+- 2026-12-07 — Stage 3: inks mapped by an exact nearest-ink search in Lab. Headline at half size 0.1981 → 0.2015,
+  five pictures worse beyond the bar, none better, `colour` up 0.04 on the level rows. Dropped: Lab's lightness
+  outweighs hue between dark inks, and the palettes were picked under sRGB.
+- 2026-12-07 — Stage 3: the same search in Oklab, `space: Oklab`. At full size the headline's mean goes 0.1971 →
+  0.1964 and `colour` 5.29 → 5.20. `colour` is better by over 0.2 on five paintings (young-woman 2.42 → 2.21,
+  grande-jatte-study 5.65 → 5.35, and three test pictures by 0.23 to 0.36), and `structure` beyond the bar on
+  one of those three (0.0980 → 0.0894). Worst elsewhere: takiyasha-centre,
+  `structure` 0.2051 → 0.2133 and `colour` 7.46 → 7.71, both beyond the bar, with the other two sheets worse
+  within it. Level rows: bytes −0.3% on average, −15% to +17%. Looked at: in dance-class the floor loses its
+  stray green patches; in takiyasha-centre the skull's grey shading takes straw and the lilac robe goes
+  grey-brown. Kept as a setting with sRGB the default: it helps paintings and hurts that print, so it is for the
+  `painting` and `impasto` styles to take when their settings are derived again, not for every entry. No entry
+  uses it yet. Sorting a picture takes about half a second longer at half size with it.
 
 ## Deviations
 - 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
