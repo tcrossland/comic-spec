@@ -61,8 +61,9 @@ names another.
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
 ImageMagick 7 don't map every pixel to the same ink, so a trace made on another machine moves an edge here and
-drops a small patch there: the two artworks measured came out 0.25% to 0.72% apart between 7.1.2-18 on Linux and
-7.1.2-36 on macOS. The distance is the larger of two shares, the path data whose length differs, layer by layer,
+drops a small patch there: between 7.1.2-18 on Linux and 7.1.2-36 on macOS the fifteen artworks with a
+published original came out at most 1.91% apart (`wheat-field` at `rough`), and twelve of them under 0.7% at
+every level. The distance is the larger of two shares, the path data whose length differs, layer by layer,
 and the sub-paths whose number does. Up to 3% passes; more than that, another frame or other inks fails. It
 measures sizes and counts, not coordinates, so a check that passes as close can still hide a small change to a
 setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork with a published original each week.
