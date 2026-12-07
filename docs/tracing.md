@@ -53,7 +53,7 @@ names another.
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
 | `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, `corners`, `levelled`, `saturation` |
-| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI` |
+| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
@@ -289,6 +289,21 @@ gives as public domain.
    It prints each suggested ink as hex with its share of the picture. Name the ones worth keeping and put them in
    `palette`, the paper first. Close colours that the print used as one ink should be one entry; an ink that
    covers little but matters (a red seal, a face) may need adding by hand, since a survey favours area.
+
+   `--accents` with `--palette` favours area less. The plain survey returns the colours that cover the most of
+   the picture, so a ground that grades takes most of them. With `--accents` the picture is reduced to 64
+   colours, and the inks are chosen from those one at a time: the commonest, then whichever is both common and
+   far in colour from every ink chosen so far. A colour under 0.2% of the picture is taken for a speck and left
+   out. The share printed beside each ink is its share among the 64, so the shares no longer add up to 100%.
+
+   Klimt's *Mäda Primavesi* shows the difference. Twelve inks surveyed plainly hold no red for the roses, which
+   are under one per cent of the picture, and score 4.21. With `--accents` the twelve include a rose red
+   (`#D96368`, 0.5%) and two blues, and score 3.90. Over the sixteen artworks and 22 test pictures, at each
+   entry's own count of inks, `--accents` scored better by more than 0.05 on 25, worse on 6 and the same on 7
+   (the mean from 3.67 to 3.55). It was worse on a picture of few inks (the three of Dürer's *Rhinoceros*, 3.63
+   to 3.93) and on two crowded with small strokes. Look at the picture mapped to either palette (`--stages`,
+   `2-quantise.png`) before keeping it: `colour` is a mean over the frame, and can prefer a palette with no ink
+   for a shape a person would name first.
 
    How many inks to ask for is read off a curve. With a range, `--palette 4-16`, it lists no inks and prints the
    `colour` the picture would score mapped to each count of surveyed inks, and the change from the count before:
@@ -650,7 +665,7 @@ Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a viole
 
 - **A survey doesn't find the pattern's inks.** The roses' red is under one per cent of the picture, so a first
   palette from `--palette` drew them in mauve, and the leaves in a grey teal. `rose` and `green` were added by
-  hand.
+  hand. `--palette 12 --accents`, added since, finds a rose red.
 - **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
   features vanished. The line layer draws the eyes, the mouth and the hands.
 - The wall's brushwork is three violets in ragged patches, which is where the bytes go. `median: 7` and

@@ -632,6 +632,60 @@ def test_a_picture_mapped_to_its_own_colours_scores_better_than_to_others(tmp_pa
     assert tracer.mapped_colour(wrong, path) > 10
 
 
+GROUND = [("#F0E8D8", .30), ("#E0D8C8", .25), ("#D0C8B8", .20), ("#C0B8A8", .15), ("#B0A898", .09)]
+
+def test_inks_far_apart_keep_an_accent_a_graded_ground_would_take():
+    found = [*GROUND[:2], ("#C02020", .008), *GROUND[2:], ("#101010", .001)]
+    chosen = tracer.far_apart(found, 3)
+    # the commonest, the red disc though it is under a hundredth of the picture, and the ground's other end
+    assert chosen == [("#F0E8D8", .30), ("#C02020", .008), ("#B0A898", .09)]      # lightest first, shares kept
+    assert ("#101010", .001) not in tracer.far_apart(found, 7)                    # a speck is no accent
+    assert tracer.far_apart(found, 7) == found[:-1] and tracer.far_apart(found, 64) == found[:-1]
+    assert tracer.far_apart(found, 1) == [("#F0E8D8", .30)]
+
+
+def test_inks_far_apart_of_few_colours_or_none():
+    assert tracer.far_apart([], 4) == []
+    specks = [("#FFFFFF", .001), ("#000000", .001)]
+    assert tracer.far_apart(specks, 4) == specks                                  # nothing but specks: all are kept
+    level = [("#808080", .5), ("#C02020", .25), ("#2020C0", .25)]
+    assert [c for c, _ in tracer.far_apart(level, 1)] == ["#808080"]
+    tied = [("#404040", .5), ("#C0C0C0", .5)]
+    assert tracer.far_apart(tied, 1) == [("#404040", .5)]                         # the earlier wins a tie
+
+
+@needs_magick
+def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_path):
+    path = tmp_path / "disc.png"
+    # a ground grading between four dull corners, and a disc a two-hundredth of the picture
+    tracer.magick("-size", "400x400", "xc:", "-sparse-color", "Bilinear",
+                  "0,0 #F0E8D8 399,0 #A8B0A8 0,399 #C8B090 399,399 #605850",
+                  "-fill", "#C02020", "-draw", "circle 300,100 300,116", str(path))
+    art = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400), palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
+    red = lambda inks: [c for c, _ in inks if int(c[1:3], 16) > int(c[3:5], 16) + 80]
+    plain, kept = tracer.surveyed(art, path, 5), tracer.surveyed(art, path, 5, accents=True)
+    assert len(plain) == len(kept) == 5 and not red(plain) and len(red(kept)) == 1
+    lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in kept)]
+    assert lightness == sorted(lightness, reverse=True)                           # lightest first, the red among them
+    tried = lambda inks: dataclasses.replace(art, palette=tuple((f"i{k}", c) for k, (c, _) in enumerate(inks)))
+    assert tracer.mapped_colour(tried(kept), path) < tracer.mapped_colour(tried(plain), path) + .5
+
+
+@needs_magick
+def test_palette_with_accents_lists_and_scores_the_inks_far_apart(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "3", "--accents"]) == 0
+    *inks, scored, own = capsys.readouterr().out.splitlines()
+    assert len(inks) == 3 and scored.startswith("3 inks: colour ") and own.startswith("the entry's 3 inks: colour ")
+    colours = [line.split()[0] for line in inks]
+    assert any(near(c, "#F0E8D0") for c in colours) and any(near(c, "#2F5F9F") for c in colours)
+
+
+def test_accents_goes_with_palette(capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--accents"])
+    assert "--accents goes with --palette" in capsys.readouterr().err
+
+
 def test_the_counts_of_inks_a_palette_is_asked_for():
     assert tracer.ink_counts("12") == [12] and tracer.ink_counts("4-7") == [4, 5, 6, 7] and tracer.ink_counts("2-2") == [2]
     for bad in ("1", "65", "0", "8-4", "1-5", "4-65", "nan", "inf", "true", "", "4-", "-4", "4.5", "four", "4-6-8"):

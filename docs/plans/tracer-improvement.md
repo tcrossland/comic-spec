@@ -109,7 +109,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 - [x] Review by eye the eight test pictures' styles and palettes, which Stage 1 took as `--style` and
   `--palette 12` gave them: the steps below are judged on them (the styles stand; the palettes and the line
   don't: Iterations)
-- [ ] A survey that keeps a picture's accents. `--palette N` asks ImageMagick for the N colours that cover the
+- [x] A survey that keeps a picture's accents (`--palette N --accents`; Iterations). `--palette N` asks ImageMagick for the N colours that cover the
   most pixels, so a ground that grades takes most of them and a small saturated shape gets none: a red disc is
   traced brown, a blue sky grey. Weigh a colour by how far it is from the inks already chosen as well as by its
   area, behind a setting, and judge it by eye first: `colour` can't see the fault (Iterations)
@@ -374,6 +374,18 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   original has no line to find. And two originals carry their frame or the wall into the trace, which spends
   inks and bytes on it: a capture setting the entries lack. The low-light photograph traces as one dark shape,
   its face gone, as Stage 7 expects; its hand-set eight inks score 4.98 where eight surveyed score 2.63.
+
+- 2026-12-07 — Stage 3: `--palette N --accents`, a survey that chooses its inks from 64 surveyed colours: the
+  commonest, then each time the one whose share (to the power 0.5) times its squared distance in Oklab from the
+  nearest ink chosen is greatest, with a colour under 0.2% left out. The plain survey is the default, as before.
+  Scored as `--palette` scores (the picture mapped to the inks, nothing traced) on the sixteen and the 22 test
+  pictures, at each entry's own count: better by over 0.05 on 25, worse on 6, mean 3.670 → 3.545. Worst:
+  rhinoceros, three inks, 3.63 → 3.93, and two test pictures crowded with small strokes, + 0.31 and + 0.20. By
+  eye on the pictures the review named: the straight-edges picture gets its red, violet and black, the graded
+  sky its blue, the dots their blue water and violet dress; four of the first's small coloured discs and the
+  second's orange sun are still lost at twelve inks. With the share's power at 0.35 the mean is 3.612, at 0.7
+  it is 3.512: 0.5 was kept as the value looked at, and 0.7 not looked at. No entry's palette is changed by
+  this, vendored or test: that is the re-derive step's, with the entries' frames and lines.
 
 ## Deviations
 - 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on

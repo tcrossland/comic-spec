@@ -1082,13 +1082,36 @@ def survey(pixels: bytes) -> list[tuple[str, float]]:
     return [("#" + c.hex().upper(), n/total) for c, n in sorted(counts.items(), key=lambda cn: (-luma(cn[0]), cn[0]))]
 
 
-def surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
+POOL = 64      # the colours a survey that keeps accents chooses among
+LIFT = .5      # the power a colour's share is raised to in that choice: under 1, so a small shape counts for more
+LEAST = .002   # the share of the picture under which a colour is a speck, not an accent
+
+def far_apart(found: Sequence[tuple[str, float]], inks: int) -> list[tuple[str, float]]:
+    """At most `inks` of the surveyed colours, chosen to keep a picture's accents: the commonest first, then each
+    time the one whose share (raised to `LIFT`) times its squared distance in Oklab from the nearest colour
+    already chosen is greatest. A ground that grades takes few of them, since its tones are near each other, and
+    a small saturated shape takes one. A colour under `LEAST` of the picture is left out, unless that leaves
+    none. The earlier colour wins a tie. Lightest first, as they were given."""
+    pool = [cs for cs in found if cs[1] >= LEAST] or list(found)
+    at = {c: in_oklab(_hex(c)) for c, _ in pool}
+    far = lambda c, chosen: min(sum((a - b)**2 for a, b in zip(at[c], at[k])) for k in chosen)
+    chosen = [max(pool, key=lambda cs: cs[1])[0]] if pool else []
+    while len(chosen) < min(inks, len(pool)):
+        chosen.append(max((cs for cs in pool if cs[0] not in chosen), key=lambda cs: cs[1]**LIFT * far(cs[0], chosen))[0])
+    return [cs for cs in pool if cs[0] in chosen]
+
+
+def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> list[tuple[str, float]]:
     """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
-    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name."""
+    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name.
+    Reduced so, the colours are the ones that cover the most of the picture. With `accents` the picture is
+    reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the pool's picture:
+    the pixels it would take from the colours left out aren't counted."""
     h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
     data = magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median", "3x3",
-                  "+dither", "-colors", str(inks), "-depth", "8", "ppm:-")
-    return survey(read_ppm(data)[2])
+                  "+dither", "-colors", str(max(POOL, inks) if accents else inks), "-depth", "8", "ppm:-")
+    found = survey(read_ppm(data)[2])
+    return far_apart(found, inks) if accents else found
 
 
 def mapped_colour(art: Artwork, source: Path) -> float:
@@ -1105,12 +1128,13 @@ def mapped_colour(art: Artwork, source: Path) -> float:
                             given=ppm(grid, [c for _, c in order])))
 
 
-def palette_scores(art: Artwork, source: Path, counts: Sequence[int]) -> list[tuple[int, float]]:
+def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
+                   accents: bool = False) -> list[tuple[int, float]]:
     """For each count of inks, how many the survey found (it may find fewer) and the colour the picture would
     have mapped to them: the curve a palette's size is chosen against."""
     out = []
     for count in counts:
-        inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count)))
+        inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count, accents)))
         tried = dataclasses.replace(art, palette=inks, laid=(), only={}, spray_over=())
         out.append((len(inks), mapped_colour(tried, source)))
     return out
@@ -1807,6 +1831,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--palette", metavar="N",
                         help="suggest N inks for a new artwork and say what colour score they would give; with a "
                              "range, 4-16, say it for each count; trace nothing")
+    parser.add_argument("--accents", action="store_true",
+                        help="with --palette, choose inks far apart in colour as well as common, so a small "
+                             "saturated shape keeps an ink a graded ground would take")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
@@ -1902,6 +1929,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                          "full size")
         known = {name: drafted(a, args.draft) for name, a in known.items()}
         art = known[names[0]]
+    if args.accents and args.palette is None:
+        parser.error("--accents goes with --palette")
     if args.jobs < 1 or (args.jobs > 1 and not fits):
         parser.error("--jobs takes 1 or more, and goes with --bench or --tune")
     counts: list[int] = []
@@ -1969,10 +1998,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         if args.palette is not None:
             if len(counts) == 1:
-                for ink, share in surveyed(art, original, counts[0]):
+                for ink, share in surveyed(art, original, counts[0], args.accents):
                     print(f"{ink}  {share:6.1%}")
             before = None
-            for found, colour in palette_scores(art, original, counts):
+            for found, colour in palette_scores(art, original, counts, args.accents):
                 # `or 0`: a change that rounds to nothing is +0.00, not -0.00
                 print(f"{found} inks: colour {colour:.2f}%"
                       + ("" if before is None else f", {round(colour - before, 2) or 0:+.2f}"))
