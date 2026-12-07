@@ -474,6 +474,11 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
 
 
+BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
+# The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
+AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1}
+
+
 def _finite(what: str, value: object) -> float:
     """A number an entry gives: TOML has `nan`, `inf` and booleans, and none of them is a size."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or abs(value) > BIGGEST or not math.isfinite(value):
@@ -481,9 +486,6 @@ def _finite(what: str, value: object) -> float:
         raise ValueError(f"{what} must be a number, not {shown}")
     return value
 
-
-BIGGEST = 1e9                                  # no setting is near it; past 1e308 a whole number isn't a float at all
-AT_LEAST = {"fills_width": 1, "key_width": 1}   # a width in pixels; every other number may be 0, and none less
 
 
 def _setting(what: str, key: str, value: object) -> int | float:
@@ -596,7 +598,7 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             _known(what, value, set(LEVELS))
             for level, settings in value.items():
                 _known(f"{what}: {level}", settings, LEVEL_SETTINGS)
-            out[key] = {level: {k: _finite(f"{what}: {level}: {k}", v) for k, v in settings.items()}
+            out[key] = {level: {k: _setting(f"{what}: {level}: {k}", k, v) for k, v in settings.items()}
                         for level, settings in value.items()}
     inks = {ink for ink, _ in out["palette"]}
     for key in ("laid", "spray_over", "only"):
