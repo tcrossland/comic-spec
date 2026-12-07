@@ -873,21 +873,48 @@ def _joined(numbers: Sequence[str]) -> str:
     return "".join(n if i == 0 or n.startswith("-") else " " + n for i, n in enumerate(numbers))
 
 
+def _straight(x1: int, y1: int, x2: int, y2: int, x: int, y: int) -> bool:
+    """Whether a cubic from the origin, its control points and end given in whole units, draws the line to its
+    end exactly: both control points on the chord, in order along it."""
+    if x1*y - y1*x or x2*y - y2*x:
+        return False
+    if not x and not y:   # back where it began: a point if its control points are there too, a loop if not
+        return not (x1 or y1 or x2 or y2)
+    return 0 <= x1*x + y1*y <= x2*x + y2*y <= x*x + y*y
+
+
 def path_data(curves: Sequence[Cubic], sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
-    """One closed subpath, `M` then relative `c` segments then `z`, scaled by (sx, sy) and rounded to
-    `decimals` places. Each segment starts where the last one's rounded end fell, so rounding doesn't drift."""
+    """One closed subpath, `M` then relative segments then `z`, scaled by (sx, sy) and rounded to `decimals`
+    places. Each segment starts where the last one's rounded end fell, so rounding doesn't drift. A segment that
+    is exactly a line once rounded is written as `h`, `v` or `l`, the rest as `c`; one that goes nowhere is left
+    out, and a command's letter is written once for a run of it. Nothing is left of a subpath that never leaves
+    its start."""
     k = 10**decimals
     snap = lambda p: (round(p[0]*sx*k), round(p[1]*sy*k))
     x, y = snap(curves[0][0])
     out = ["M" + _joined([_number(x, decimals), _number(y, decimals)])]
+    last = "M"
     for c in curves:
-        nums = []
-        for p in c[1:]:
-            px, py = snap(p)
-            nums += [_number(px - x, decimals), _number(py - y, decimals)]
-        x, y = snap(c[3])
-        out.append("c" + _joined(nums))
-    return "".join(out) + "z"
+        (x1, y1), (x2, y2), (x3, y3) = (snap(p) for p in c[1:])
+        units = (x1 - x, y1 - y, x2 - x, y2 - y, x3 - x, y3 - y)
+        x, y = x3, y3
+        dx, dy = units[4:]
+        written: tuple[int, ...]
+        if not _straight(*units):
+            command, written = "c", units
+        elif not dx and not dy:
+            continue
+        elif not dy:
+            command, written = "h", (dx,)
+        elif not dx:
+            command, written = "v", (dy,)
+        else:
+            command, written = "l", (dx, dy)
+        numbers = _joined([_number(u, decimals) for u in written])
+        # a letter again only when the command changes; after `M` more numbers would be absolute line-tos
+        out.append(command + numbers if command != last else numbers if numbers.startswith("-") else " " + numbers)
+        last = command
+    return "".join(out) + "z" if last != "M" else ""
 
 
 def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float = 1, sy: float = 1,

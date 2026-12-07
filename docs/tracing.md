@@ -19,16 +19,19 @@ artwork's own order, [where it has one](#many-inks-on-a-dark-ground-lay-them-in-
 and `spray` for a work with light flecks over its darks. Each layer also covers every later one, so no gap opens
 where two fitted edges meet. A spec can pick layers (`layers`) and re-ink them (`colours`).
 
+A layer's paths are relative SVG path data in whole units: `c` for a curve, and `h`, `v` or `l` for a segment
+that is exactly a line once rounded, with a command's letter written once for a run of it.
+
 Each artwork is traced at four **levels of detail**, a file each, which a spec chooses between with `detail`:
 
 | Level | What it keeps | Great Wave |
 |---|---|---|
-| `rough` | the shapes the picture is made of, and little of its line | 73 KB |
-| `low` | enough to read as the artwork in a small panel | 156 KB |
-| `medium` | the default | 224 KB |
-| `high` | the finest line and the smallest marks | 299 KB |
+| `rough` | the shapes the picture is made of, and little of its line | 63 KB |
+| `low` | enough to read as the artwork in a small panel | 128 KB |
+| `medium` | the default | 202 KB |
+| `high` | the finest line and the smallest marks | 269 KB |
 
-A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 34 KB at `rough` and 79 KB at
+A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 27 KB at `rough` and 70 KB at
 `high`.
 
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
@@ -219,12 +222,12 @@ inks named in `spray_over`.
 
 ![The print redrawn in broad flat shapes with a few heavy lines](img/tracing/4-rough.png)
 
-`4-rough.svg`: the trace at `rough`, 73 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
+`4-rough.svg`: the trace at `rough`, 63 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
 patches are dropped.
 
 ![The print redrawn with its fine line, the foam's fingers and the lettering in the cartouche](img/tracing/4-high.png)
 
-`4-high.svg`: the trace at `high`, 299 KB before it is gzipped.
+`4-high.svg`: the trace at `high`, 269 KB before it is gzipped.
 
 The print is Katsushika Hokusai's *Under the Wave off Kanagawa*, c. 1830–32, from the Metropolitan Museum of
 Art's [Open Access image of object 45434](https://www.metmuseum.org/art/collection/search/45434), which the Met
@@ -494,7 +497,7 @@ black.
 
 - **A dark ground should be one ink.** With two near-black inks in the palette, the photograph's noise decided
   which a pixel went to and the ground came out mottled. One ink made it one shape, and half the picture then
-  costs nothing: the whole trace is 79 KB at `high`.
+  costs nothing: the whole trace is 70 KB at `high`.
 - **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
   ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
@@ -541,7 +544,7 @@ Dürer's woodcut, from the Met's 3,811 px scan, without the letterpress above th
 
 Sargent's portrait, from the Met's 2,336 px photograph: a black dress and pale skin on a brown wall.
 
-- **A picture of a few large shapes is cheap.** 105 KB at `high`, on the settings the Mona Lisa uses. The
+- **A picture of a few large shapes is cheap.** 94 KB at `high`, on the settings the Mona Lisa uses. The
   likeness is in the silhouette's edge, which a trace keeps at any level.
 - **A graded wall is better as one ink.** With two browns, the boundary between them wandered across the wall in
   blotches that the painting doesn't have. One ink loses the grade and keeps the wall quiet.
@@ -563,7 +566,7 @@ Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many 
 
 - **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
   group under the tree survives as shapes in white and brown; no face does, at any level.
-- It is the loosest trace here: `high` drops patches under 150 px and still weighs 297 KB. The next step would
+- It is the loosest trace here: `high` drops patches under 150 px and still weighs 274 KB. The next step would
   be `region`, a trace of the picnic alone.
 - The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
   smaller than a patch.

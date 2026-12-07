@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- Traced artworks are 6 to 27% smaller in the page and draw the same: `scripts/trace_art.py` writes straight segments as `h`, `v` and `l`, and a command's letter once for a run.
+
 ### Added
 
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).

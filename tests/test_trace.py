@@ -23,6 +23,9 @@ def mask(*rows: str) -> list[bytes]:
     return [bytes(1 if ch == "#" else 0 for ch in row) for row in rows]
 
 
+NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive: no backtracking into a number
+
+
 def disc(size: int, r: float, hole: float = 0) -> list[bytes]:
     c = size/2
     return [bytes(1 if hole <= math.hypot(x + .5 - c, y + .5 - c) <= r else 0 for x in range(size))
@@ -104,24 +107,62 @@ def test_tracing_is_deterministic():
     assert tracer.trace(rows, 1, 1.5, 12) == tracer.trace(rows, 1, 1.5, 12)
 
 
+def curves_in(d):
+    """How many cubics a path draws: the numbers after each `c`, six to a curve."""
+    return sum(len(re.findall(NUMBER, run))//6 for run in re.findall(r"c([^a-zA-Z]*)", d))
+
+
 def test_a_looser_tolerance_takes_fewer_curves():
     rows = [bytes(1 if math.hypot(x - 100, (y - 60)*2) < 80 + 6*math.sin(x/5) else 0 for x in range(200))
             for y in range(120)]
-    assert tracer.trace(rows, 1, 4.0, 12).count("c") < tracer.trace(rows, 1, .7, 12).count("c")
+    assert curves_in(tracer.trace(rows, 1, 4.0, 12)) < curves_in(tracer.trace(rows, 1, .7, 12))
 
 
 def test_path_data_is_relative_scaled_and_rounded_without_drift():
-    curves = [((0, 0), (1, 0), (2, 0), (3.3, 0)), ((3.3, 0), (3.3, 1), (3.3, 2), (3.3, 3.3)),
-              ((3.3, 3.3), (2, 3.3), (1, 3.3), (0, 0))]
-    assert tracer.path_data(curves, decimals=0) == "M0 0c1 0 2 0 3 0c0 1 0 2 0 3c-1 0-2 0-3-3z"
-    assert tracer.path_data(curves, 2, 2, decimals=0) == "M0 0c2 0 4 0 7 0c0 2 0 4 0 7c-3 0-5 0-7-7z"
+    curves = [((0, 0), (1, 1), (2, 0), (3.3, 0)), ((3.3, 0), (4, 1), (3.3, 2), (3.3, 3.3)),
+              ((3.3, 3.3), (2, 3.3), (1, 2), (0, 0))]
+    assert tracer.path_data(curves, decimals=0) == "M0 0c1 1 2 0 3 0 1 1 0 2 0 3-1 0-2-1-3-3z"
+    assert tracer.path_data(curves, 2, 2, decimals=0) == "M0 0c2 2 4 0 7 0 1 2 0 4 0 7-3 0-5-3-7-7z"
     assert tracer.path_data([((.26, -.5), (.5, 0), (10, 0), (12.5, .04))], decimals=1) == "M.3-.5c.2 .5 9.7 .5 12.2 .5z"
+
+
+def test_a_segment_that_is_a_line_once_rounded_is_written_as_one():
+    square = [((0, 0), (1, 0), (2, 0), (3, 0)), ((3, 0), (3, 0), (3, 4), (3, 4)), ((3, 4), (2, 4), (1, 4), (0, 4)),
+              ((0, 4), (0, 3), (0, 1), (0, 0))]
+    assert tracer.path_data(square, decimals=0) == "M0 0h3v4h-3v-4z"
+    slanted = [((0, 0), (1, 2), (2, 4), (3, 6)), ((3, 6), (3, 6), (5, 5), (5, 5)), ((5, 5), (5, 5), (0, 0), (0, 0))]
+    assert tracer.path_data(slanted, decimals=0) == "M0 0l3 6 2-1-5-5z"   # the letter once for the run
+    # a control point off the chord by less than the rounding is on it once rounded
+    assert tracer.path_data([((0, 0), (1, .04), (2, -.04), (3, 0)), ((3, 0), (2, 3), (1, 3), (0, 0))],
+                            decimals=1) == "M0 0h3c-1 3-2 3-3 0z"
+
+
+@pytest.mark.parametrize("cubic", [
+    ((0, 0), (1, 1), (2, 0), (3, 0)),      # a control point off the chord
+    ((0, 0), (-1, 0), (2, 0), (3, 0)),     # on its line, but behind the start: the curve doubles back
+    ((0, 0), (2, 0), (1, 0), (3, 0)),      # on the chord, out of order
+    ((0, 0), (1, 0), (4, 0), (3, 0)),      # past the end
+    ((0, 0), (3, 1), (3, -1), (0, 0)),     # a loop back to its start
+], ids=["off the chord", "behind the start", "out of order", "past the end", "a loop"])
+def test_a_curve_that_only_looks_like_a_line_stays_a_curve(cubic):
+    d = tracer.path_data([cubic, (cubic[3], (5, 5), (5, 6), cubic[0])], decimals=0)
+    assert d.startswith("M0 0c") and curves_in(d) == 2
+
+
+def test_a_segment_that_goes_nowhere_is_left_out_and_so_is_a_subpath_of_them():
+    still = ((3, 0), (3, 0), (3, 0), (3, 0))
+    assert tracer.path_data([((0, 0), (1, 1), (2, 0), (3, 0)), still, ((3, 0), (2, 3), (1, 3), (0, 0))],
+                            decimals=0) == "M0 0c1 1 2 0 3 0-1 3-2 3-3 0z"
+    assert tracer.path_data([((.1, .1), (.1, .1), (.2, .2), (.2, .2)), ((.2, .2), (.2, .2), (.1, .1), (.1, .1))],
+                            decimals=0) == ""
 
 
 def test_path_data_is_valid_svg_path_syntax():
     d = tracer.trace(disc(60, 25, hole=8), 1, 1.0, 12, .5, .5, 1)
-    number = r"-?(?:\d+\.?\d*|\.\d+)"
-    assert re.fullmatch(rf"(?:M{number} ?{number}(?:c(?: ?{number}){{6}})+z)+", d)
+    more = rf"(?: ?{NUMBER})"
+    segments = rf"(?:c{more}{{6}}(?:{more}{{6}})*|l{more}{{2}}(?:{more}{{2}})*|[hv]{more}+)"
+    assert re.fullmatch(rf"(?:M{NUMBER} ?{NUMBER}{segments}+z)+", d)
+    assert not re.search(r"([clhv])[^a-zA-Z]*\1", d)   # no letter twice running
 
 
 def test_a_ppm_is_read_and_anything_else_refused():
@@ -999,7 +1040,7 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
 @needs_rsvg
 def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     out = tmp_path / "bench.csv"
-    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(out)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(out)]) == 0
     lines = capsys.readouterr().out.splitlines()
     fitted = [v for v in lines if v.startswith("toy fit:")]
     assert len(fitted) == 1 and re.search(r", [\d.]+ times as coarse as its finest level, [\d.]+ s$", fitted[0])
@@ -1007,7 +1048,7 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     assert [r[1] for r in rows] == ["rough", "low", "fit"]
     rough, low, fit = rows
     assert rough[6] == low[6] == "" and .25 <= float(fit[6]) <= 8          # only the fitted row says how coarse
-    assert int(fit[2]) <= 2500                                             # it fits the budget,
+    assert int(fit[2]) <= 1500                                             # it fits the budget,
     assert 0 < float(fit[5]) < 1                                           # and is scored like the levels
 
 
@@ -1015,7 +1056,7 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
 @needs_rsvg
 def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
     small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
-    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(small_)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(small_)]) == 0
     assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "500", "-o", str(large)]) == 0
     capsys.readouterr()
     last = lambda path: path.read_text().splitlines()[-1].split(",")

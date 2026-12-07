@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 2 of 6
+**Status:** in progress — Stage 3 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -81,18 +81,20 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
 - Acceptance: one command benches every entry and finishes in a time worth waiting for (record it); a second run
   gives the same table; the noise bar and the headline number are written under Decisions.
 
-## Stage 2 — Smaller paths, the same picture   [current]
+## Stage 2 — Smaller paths, the same picture   [done 2026-12-07]
 Changes that should leave the pixels alone, judged by bytes at an unchanged score.
 
-- [ ] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
+- [x] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
   takes two, and writes a tiny loop as degenerate cubics
-- [ ] Smooth joins as `s` where a segment's first control point mirrors the last one's second
-- [ ] Count what each saves gzipped as well as raw, since the files are gzipped and the page budget is on the JSON
-- [ ] Decide whether the 300 KB cap should be raised in detail, not lowered in bytes: spend the saving on `high`
+- [x] ~~Smooth joins as `s` where a segment's first control point mirrors the last one's second~~ Measured and
+  left out: see Iterations
+- [x] Count what each saves gzipped as well as raw, since the files are gzipped and the page budget is on the JSON
+- [x] Decide whether the 300 KB cap should be raised in detail, not lowered in bytes: spend the saving on `high`
+  (decided: not in this stage, see Decisions)
 - Acceptance: bytes fall on every benched picture; `colour` and `structure` move by less than the noise bar; the
   renderer draws old and new traces alike (`tests/test_art.py`).
 
-## Stage 3 — Better inks and settings   [not started]
+## Stage 3 — Better inks and settings   [current]
 The quantise stage decides most of the colour score. Iterate on how inks are chosen and mapped.
 
 - [ ] Map pixels to inks in a perceptual space, not sRGB, and bench it
@@ -158,6 +160,7 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 422 s | | | `--budget 200`: the fits alone sum to 1,704 s over the workers |
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 168 s | | | `--budget 200 --draft 0.5` |
 | 2026-12-07 | the vendored 16, 80 traces | 8 | 268 s | | | `--budget 200`: the committed baseline |
+| 2026-12-07 | the vendored 16, 80 traces | 8 | 274 s | | | the same, with Stage 2's path writer |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
 
@@ -182,7 +185,36 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
 <!-- One line per iteration: date, stage, the change, headline before → after on the pictures it was for,
      the worst regression elsewhere, kept or dropped. -->
 
+Stage 2's savings were first counted on the 64 committed traces by rewriting their path data, without tracing
+again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
+
+| Change, each added to the one above | JSON | Gzipped | Kept |
+|---|---|---|---|
+| a segment that is exactly a line as `h`, `v` or `l` (134,399 of 859,317 segments) | −10.4% | −4.4% | yes |
+| a segment that goes nowhere left out (4,011) | −10.4% | −4.5% | yes |
+| a command's letter once for a run | −12.5% | −8.7% | yes |
+| a mirrored first control point as `s` (8,239 segments) | −12.7% | −8.5% | no |
+| collinear lines merged into one | −12.5% | −8.7% | no |
+| the closing line left to `z` | −12.7% | −8.9% | no |
+
+- 2026-12-07 — Stage 2: `path_data` writes exact lines as `h`, `v` and `l`, leaves out a segment that goes
+  nowhere, and writes a command's letter once for a run. Bench of the vendored sixteen at `--budget 200`: every
+  level row has the same `colour` and `structure` to the last digit printed, at 12.5% fewer bytes over all (5.7%
+  to 26.9% a trace) and 8.7% fewer gzipped (5.8% to 23.1%). The headline, `structure` on the `fit` row, falls on
+  all sixteen, mean 0.2049 → 0.1995, most on rhinoceros (0.2280 → 0.2132) and least on madame-x (0.0491 →
+  0.0490); the fits are 1.1 to 1.4 times finer for the same 200 KB. With the test pictures, twenty-five in all, the
+  same holds: no level's score moves, every trace is 5.7% to 26.9% smaller, and the headline's mean falls from
+  0.2014 to 0.1971, rising on none. One rendered example's PNG differs, by one step of 255 in one channel. Kept,
+  with no setting: the committed baseline is the run with it off.
+- 2026-12-07 — Stage 2: `s` for a mirrored control point. An exact mirror is rare after rounding (1% of
+  segments), saves 0.25% of the JSON and costs 0.2% gzipped, since it breaks the runs of `c`. Dropped.
+- 2026-12-07 — Stage 2: merging collinear lines and leaving the closing line to `z` save 0.2% between them.
+  Dropped: not worth the code.
+
 ## Deviations
+- 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
+  that defaults to the old behaviour". The change is exact, so there is nothing to choose between, and two
+  writers would both need keeping.
 - 2026-12-07 — Stage 1: the CSV that `--bench -o` writes leaves the seconds out, so a second run writes the same
   file; they are printed only.
 - 2026-12-07 — Stage 1: `--originals DIR` was added with `--bench`. Without a folder that keeps originals a bench
@@ -193,6 +225,10 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   side cut the bench from 634 s to 149 s with the same table.
 
 ## Decisions
+- 2026-12-07 — the 300 KB cap stays, and Stage 2's saving isn't spent on `high` yet — because spending it means
+  setting each artwork's levels again, and Stage 3 changes the inks and settings those levels rest on: tuning
+  them twice is waste. Until then the saving is a smaller page (the largest `high` is 274 KB, a Kuniyoshi sheet
+  373 KB). The fitted rows show what it buys when spent: Stage 3 sets `high` against the cap.
 - 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because
   of five metrics tried on committed traces these ranked `low`, `medium` and `high` in order and the perceptual
   hash did not. With `rough` included, `colour` no longer ranks pop-mona's levels; Stage 1 tests the score

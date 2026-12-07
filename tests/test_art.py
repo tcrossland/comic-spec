@@ -80,8 +80,8 @@ def test_no_example_reaches_outside_itself(path):
 
 BUDGET = 300_000   # bytes of JSON: a traced artwork is in every page that draws it
 FOLDER = 4_000_000   # bytes on disk: the whole art folder, traces gzipped, in every checkout and install
-NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
-SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chv](?: ?{NUMBER})+)+z"
+NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive, so path data that doesn't match is refused at once
+SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chvl](?: ?{NUMBER})++)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
 MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "shadow", "dark", "line"]
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
