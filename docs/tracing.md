@@ -113,6 +113,16 @@ bytes, the bytes gzipped, the two scores and the seconds to trace, draw and comp
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
+The score has been tested against thirteen mistakes this guide records under
+[What each artwork taught](#what-each-artwork-taught), each traced beside its fix. It ranks the fix nearer in
+about two of three, and every other comparison tried (smaller, blurred, grey, edges alone) does no better. It
+is right when the mistake is a way of spending bytes, such as the order the inks are laid in, as long as the two
+traces are fitted to the same size with `--budget`: a trace three times the size scores nearer for that alone.
+It is blind to a small thing that matters (a rose's red, a face's line), it prefers a thin line left out to
+one drawn a pixel off (the rain in `sudden-shower` costs two points of `colour`), and it rewards a mottled ground
+that is nearer a photograph's noise. Use it to compare sizes and settings, and look at `--stages` before
+believing it about anything drawn.
+
 Two runs on one machine write the same table, so a difference between two runs there comes from what was
 changed. Another build of ImageMagick and `rsvg-convert` moves every row a little: between 7.1.2-36 on macOS
 and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003 at the median and 0.0062 at

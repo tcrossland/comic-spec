@@ -65,9 +65,12 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
 - [x] Measure the noise: the bench twice on one machine (it should be nil), and the vendored sixteen on the second
   ImageMagick build the weekly check uses. The larger difference is the bar a change must clear. Nil on one
   machine; the bar between builds is under Decisions
-- [ ] Test the score against the eye: take pairs of traces where one plainly reads better (two levels of one
+- [x] Test the score against the eye: take pairs of traces where one plainly reads better (two levels of one
   artwork; a setting the guide records as a mistake against its fix) and check `structure` ranks each pair the
-  same way. Where it doesn't, try the comparison at a lower resolution or on edges only, and record what was kept
+  same way. Where it doesn't, try the comparison at a lower resolution or on edges only, and record what was kept.
+  Done 2026-12-07: the levels rank in order for all sixteen; of thirteen mistakes rebuilt, `structure` ranks the
+  fix nearer in seven or eight. Nothing tried does better, so the score stays as it is and its limits are under
+  Decisions
 - [ ] One headline number per picture: `structure` at a fixed size, found with `--budget`, so a change that saves
   bytes and a change that adds detail are judged on one scale
 - [ ] Commit the baseline table for the vendored sixteen — files: `docs/tracing.md` or a CSV beside the script
@@ -219,5 +222,34 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   Without `young-woman` no `structure` differs by more than 0.0020: an offset that is the same at every level
   is in the picture a trace is scored against, not in the trace. The container was arm64, as the laptop is;
   GitHub's runner is x86-64, which this didn't measure.
+
+- 2026-12-07 — the score decides a change to how a picture is spent on bytes, and only advises on a change to
+  what is drawn — because of thirteen mistakes the guide records, each rebuilt by undoing one setting of a
+  committed entry and traced at `high` beside the committed trace, at its own size and with both fitted to the
+  smaller's bytes:
+
+  | Measure | Own size: fix nearer | clears the bar | Equal bytes: fix nearer | clears the bar |
+  |---|---|---|---|---|
+  | `structure` | 8 of 13 | 1 | 7 of 13 | 2 |
+  | `colour` | 9 | 5 | 9 | 5 |
+  | `structure` at half size | 8 | 1 | 7 | 4 |
+  | `structure` at quarter size | 9 | 2 | 8 | 4 |
+  | `structure`, blurred | 9 | 3 | 8 | 4 |
+  | `structure`, grey | 9 | 2 | 7 | 2 |
+  | edges only | 8 | | 8 | |
+
+  No other comparison is better than the two `--score` has, so they stay. Where they were right and clear, the
+  mistake was a way of spending bytes: `takiyasha-left` laid light to dark (0.029 nearer in the committed order
+  at equal bytes), `rhinoceros` as a key block alone (0.065 nearer than the committed trace at its own 730 KB,
+  0.072 further at equal bytes), `red-fuji`'s wide key window. Where they were wrong, the mistake was one of
+  three kinds the score can't see. A small thing that matters: `mada-primavesi`'s roses without their red, her
+  face without the line, the great wave's stain, each a few pixels in a hundred. A thin line: `sudden-shower`
+  without its rain scores 2.2 points nearer in colour, a stroke a pixel off costing more than a stroke left
+  out, and at equal bytes nearer in structure too. The original's noise: `young-woman`'s mottled ground is
+  nearer the photograph than one flat ink. So: Stage 2 is judged by the score alone at fixed size; Stages 3
+  to 5 need the eye on every kept change, as the iteration steps say; and Stage 6's weighted score is what
+  would let the bench see a face or a small ink.
+- 2026-12-07 — a pair of traces is compared at equal bytes, never each at its own size — because at their own
+  sizes two of the thirteen mistakes scored far nearer only by spending three times the bytes.
 
 ## Corrections
