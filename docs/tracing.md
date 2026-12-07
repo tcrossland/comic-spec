@@ -176,7 +176,8 @@ got one backwards. So use `--draft 0.5` for a change to the tracer's code or to 
 
 `--set SETTING=VALUE` changes one setting of every artwork for the run, for `--bench`, `--score` and `--stages`:
 `--set space=Oklab`, `--set median=5`, and more than one if given again. It takes a number or `space`, and none
-of the settings a level of detail sets itself (the tolerances and least areas). A bench with it and a bench
+of the settings a level of detail sets itself (the tolerances and least areas). `--set line=none` traces an
+artwork without its line, to see what the line costs and what it draws. A bench with it and a bench
 without are the two sides of a comparison; a trace that is kept is made from its entry.
 
 `--tune SETTING` tries one setting of one artwork at its own value and a few either side, traces and scores
@@ -489,7 +490,7 @@ showed:
   fresco, hard-edged or dense with detail, and `print` scored best or within the noise on each.
 - On most pictures the styles differ by less than the noise at equal bytes, so a wrong suggestion costs little.
 - `woodcut`, which draws no line of its own, gave a smooth painting a `colour` score up to 1.1 better than
-  `painting` did at the same size. Try a painting without its `line` before settling its entry.
+  `painting` did at the same size. Try a painting without its `line` (`--set line=none`) before settling its entry.
 - That gain is the line's, not the smoothing's. Nine smooth paintings were traced with and without their `line`
   on 2026-12-07, each fitted to 200 KB: without it `colour` was better on all nine, by 0.04 to 1.24, `structure`
   was never worse beyond the noise, and the files were smaller. A lighter or heavier `median` on top changed

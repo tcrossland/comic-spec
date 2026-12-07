@@ -536,6 +536,16 @@ def toy(tmp_path, monkeypatch):
     return path
 
 
+@needs_magick
+def test_set_line_none_traces_an_artwork_without_its_line(toy, tmp_path, capsys):
+    out = tmp_path / "stages"
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--set", "line=none"]) == 0
+    names = {Path(line).name for line in capsys.readouterr().out.split()}
+    assert "3-key.png" not in names and {"2-quantise.png", "4-low.svg"} <= names
+    assert "#141210" not in (out / "4-low.svg").read_text()   # the line's own layer is gone; the blocks are still drawn
+    assert tracer.ARTWORKS["toy"].line == "#141210"           # for the run only
+
+
 def near(a: str, b: str, by: int = 24) -> bool:
     return all(abs(int(a[k:k + 2], 16) - int(b[k:k + 2], 16)) <= by for k in (1, 3, 5))
 
@@ -1126,6 +1136,13 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--set", "palette=3"], "--set takes SETTING=VALUE, the setting one of "),
     (["great-wave", "--bench", "--set", "tolerance=3"], "--set takes SETTING=VALUE, the setting one of "),
     (["great-wave", "--bench", "--set", "space=oklab"], "--set space must be one of sRGB, Oklab, not 'oklab'"),
+    (["great-wave", "--bench", "--set", "line"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "line="], "--set line takes none, to trace an artwork without its line, not ''"),
+    (["great-wave", "--bench", "--set", "line=None"], "--set line takes none, to trace an artwork without its line, not 'None'"),
+    (["great-wave", "--bench", "--set", "line=#000000"], "--set line takes none, to trace an artwork without its line, not '#000000'"),
+    (["great-wave", "--bench", "--set", "line=true"], "--set line takes none, to trace an artwork without its line, not 'true'"),
+    (["great-wave", "--bench", "--set", "line=nan"], "--set line takes none, to trace an artwork without its line, not 'nan'"),
+    (["great-wave", "--tune", "line"], "--tune takes one of "),
     (["great-wave", "--bench", "--set", "space="], "--set space must be one of sRGB, Oklab, not ''"),
     (["great-wave", "--bench", "--set", "median=nan"], "--set median must be a number, not nan"),
     (["great-wave", "--bench", "--set", "median=inf"], "--set median must be a number, not inf"),
@@ -1275,6 +1292,7 @@ def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():
     assert tracer.setting("median=5") == ("median", 5) and tracer.setting("median=5.0") == ("median", 5)
     assert tracer.setting("key_threshold=7.5") == ("key_threshold", 7.5)
     assert "tolerance" not in tracer.SETTABLE and "space" in tracer.SETTABLE      # a level sets its own tolerance
+    assert tracer.setting("line=none") == ("line", None)                           # taken away, never recoloured
 
 
 @needs_magick

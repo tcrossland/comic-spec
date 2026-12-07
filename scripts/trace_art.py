@@ -617,8 +617,13 @@ SETTABLE = (NUMBERS | {"space"}) - LEVEL_SETTINGS
 def setting(given: str) -> tuple[str, Any]:
     """A setting and its value from `SETTING=VALUE`, checked as an entries file's would be."""
     key, parted, text = given.partition("=")
+    if key == "line" and parted:   # only taken away: a line's colour is the entry's, with the inks
+        if text != "none":
+            raise ValueError(f"--set line takes none, to trace an artwork without its line, not {text!r}")
+        return key, None
     if not parted or key not in SETTABLE:
-        raise ValueError(f"--set takes SETTING=VALUE, the setting one of {', '.join(sorted(SETTABLE))}, not {given!r}")
+        raise ValueError(f"--set takes SETTING=VALUE, the setting one of {', '.join(sorted(SETTABLE))}, or line=none, "
+                         f"not {given!r}")
     if key == "space":
         return key, _space(f"--set {key}", text)
     try:
@@ -1865,8 +1870,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
                              "rougher, for --bench, --score and --stages")
     parser.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", dest="settings",
-                        help="change a setting of every artwork for this run, such as space=Oklab or median=5, for "
-                             "--bench, --score and --stages; may be given more than once")
+                        help="change a setting of every artwork for this run, such as space=Oklab or median=5, or "
+                             "line=none to leave the line out, for --bench, --score and --stages; may be given more "
+                             "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
