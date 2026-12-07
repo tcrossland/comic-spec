@@ -51,10 +51,38 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install ImageMagick
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+        # rsvg-convert draws the stage pictures a failed comparison keeps
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
       - name: Check ImageMagick is version 7
         run: magick -version | grep -q '^Version. ImageMagick 7[.]'
       - name: Trace the artwork from its original and compare
+        id: check
         env:
           NAME: ${{ matrix.name }}
         run: python scripts/trace_art.py "$NAME" --check
+      # what a failed comparison leaves to look at: the traces this runner makes, written over the checkout's, with
+      # a list of the ones that changed, and the pictures of each stage. Each run fetches the original again.
+      - name: Keep this runner's traces
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fresh/traces"
+          magick -version | head -n 1 > "$RUNNER_TEMP/fresh/imagemagick.txt"
+          python scripts/trace_art.py "$NAME"
+          git status --short -- src/comicspec/art > "$RUNNER_TEMP/fresh/changed.txt"
+          cp src/comicspec/art/"$NAME".*.trace.json.gz "$RUNNER_TEMP/fresh/traces/"
+      - name: Keep the pictures of each stage
+        if: failure() && steps.check.outcome == 'failure'
+        continue-on-error: true
+        env:
+          NAME: ${{ matrix.name }}
+        run: python scripts/trace_art.py "$NAME" --stages "$RUNNER_TEMP/fresh/stages"
+      - name: Upload them, for a week
+        if: failure() && steps.check.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fresh-${{ matrix.name }}
+          path: ${{ runner.temp }}/fresh
+          if-no-files-found: warn
+          retention-days: 7
