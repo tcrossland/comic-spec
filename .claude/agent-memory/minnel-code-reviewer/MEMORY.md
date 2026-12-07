@@ -15,6 +15,6 @@
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
 - [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z
 - [comicspec palette and style checks](comicspec-palette-style-checks.md) — ukiyo-e and tracer checks, recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
-- [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested
+- [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested; recolour, sheet drops NOT_DRAWN, fonts compare
 - [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
 - [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py: source() allow-list probes, redrawn/arrange brute force, empty-layer test slack, stale size ranges, Commons licence via API
