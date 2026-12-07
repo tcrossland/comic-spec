@@ -1,8 +1,9 @@
 """Seven-segment characters, as a digital watch's or a queue board's display draws them: the bars of one character,
 and a string of them laid out with the unlit bars faint behind the lit ones."""
 from .geometry import Markup, P, poly
+from .lettering import family
 
-WATCH_FONT = "'Encode Sans Expanded', Bangers, cursive"   # the lettering beside a digital display
+WATCH_FONT = family("encode", "bangers", "cursive")   # the lettering beside a digital display
 
 # which of the seven bars each character lights: `a` the top bar, then clockwise `b` to `f`, and `g` the middle bar
 SEGMENTS: frozendict[str, str] = frozendict({

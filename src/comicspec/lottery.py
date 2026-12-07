@@ -9,10 +9,10 @@ from .collage import _hex, _number
 from .geometry import INK, Markup, E, P, f, poly, shade
 from .held import TICKET, TICKET_BAND
 from .kitchen import _words
+from .lettering import DISPLAY, SERIF
 
 GROUND = 425
 GOLD, RULE = "#E2B33C", "#B9B2A0"   # a ticket's star, and its printed rules
-SERIF, DISPLAY = "Fraunces, serif", "Bangers, Kalam, cursive"
 DIGIT_W = .62   # a Fraunces digit's width against its size, a little over, so a number stays in its box
 MOST_DIGITS = 5
 # the kiosk's own colours: its body and its awning's stripe by default, its sign board, glass and hatch

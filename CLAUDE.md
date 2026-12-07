@@ -30,7 +30,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, `cutout` gags.
 - `src/comicspec/held.py`: the objects a figure holds (`hold`), one function each, and the hands they go in.
 - `src/comicspec/hands.py`: the shape drawn at the end of each arm (`hands`, `handA`, `handB`), turned along the forearm.
-- `src/comicspec/lettering.py`: balloons, tails, captions, SFX.
+- `src/comicspec/lettering.py`: balloons, tails, captions, SFX; and `FONTS`, the one table of each font's family and Google Fonts fragment (`family`, `fonts_url`).
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/market.py`: the `market` background and a market stall's props, registered in `scenes.py`.

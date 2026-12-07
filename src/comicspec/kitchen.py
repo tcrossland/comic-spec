@@ -6,6 +6,7 @@ lazy from collections.abc import Callable
 
 from .collage import _hex, _number
 from .geometry import INK, Markup, E, P, f, poly, shade
+from .lettering import family
 from .street import LAMP
 
 GROUND = 425
@@ -18,7 +19,7 @@ FRIDGE, LINER, DOOR_LINER, GASKET, GLASS, PLINTH = "#E4E2DC", LAMP, "#EEF0EC", "
 PAPER, RED_INK = "#F6E27A", "#D8262B"
 # the lunchbox's plastic tub, and its lid and clips by default; the label's marker
 TUB, LID, MARKER = "#EEF1F3", "#3E8ED0", "#2A2A30"
-KALAM = "Kalam, cursive"
+KALAM = family("kalam", "cursive")
 KALAM_CW = .6   # Kalam Bold's caps run about .53 of the size wide; a little more keeps a handwritten line inside
 
 

@@ -13,6 +13,8 @@ from .ai import BEZEL, SCREEN
 from .geometry import INK, E, Markup, P, Params, f, markup
 from .lettering import CHAT, balloon, chat_box, letter
 
+CHAT_FAMILY = f"{CHAT[0]}, sans-serif"   # unquoted, as the balloons write it
+
 SCREEN_DEVICES = ("phone", "tablet", "laptop")
 # the bezel's width inside the panel, left, top, right, bottom; and the screen's corner radius
 BEZELS = frozendict({"phone": ((12, 34, 12, 30), 14), "tablet": ((26, 26, 26, 26), 8), "laptop": ((18, 18, 18, 40), 3)})
@@ -86,7 +88,7 @@ def _meter(x: float, cy: float, pct: float, track: str, ink: str, lc: str, batte
         out += E("rect", x=f(x), y=f(cy - 4), width=f(w), height=8, rx=f(min(r, w/2)), fill=fill, stroke=lc,
                  stroke_width=.8)
     return out + E("text", f"{pct:.0f}%", x=f(x + METER_W), y=f(cy + 4), text_anchor="end",
-                   font_family=f"{CHAT[0]}, sans-serif", font_size=11, font_weight=600, fill=ink)
+                   font_family=CHAT_FAMILY, font_size=11, font_weight=600, fill=ink)
 
 
 def _banner(x0: float, y: float, x1: float, text: str, rx: float = 0) -> Markup:
@@ -99,7 +101,7 @@ def _banner(x0: float, y: float, x1: float, text: str, rx: float = 0) -> Markup:
     return (P(f"M{f(x0)} {f(y1)} L{f(x0)} {f(y + rx)} Q{f(x0)} {f(y)} {f(x0 + rx)} {f(y)} L{f(x1 - rx)} {f(y)} "
               f"Q{f(x1)} {f(y)} {f(x1)} {f(y + rx)} L{f(x1)} {f(y1)}Z", fill=BANNER_RED, stroke="none")
             + E("text", escape(text), x=f((x0 + x1)/2), y=f(y + BANNER/2 + 4), text_anchor="middle",
-                font_family=f"{CHAT[0]}, sans-serif", font_size=BANNER_SIZE, font_weight=600, fill="#FFFFFF"))
+                font_family=CHAT_FAMILY, font_size=BANNER_SIZE, font_weight=600, fill="#FFFFFF"))
 
 
 def screen_rect(bbox: Box, device: str) -> tuple[float, float, float, float]:
@@ -127,7 +129,7 @@ def _title_bar(x0: float, y0: float, x1: float, rx: float, window: Params, lc: s
             raise ValueError(f'window title "{window["title"]}": it doesn\'t fit between the title bar\'s buttons and '
                              'icons; shorten it or give the panel more room')
         out += E("text", escape(window["title"]), x=f((x0 + x1)/2), y=f(cy + 4.5), text_anchor="middle",
-                 font_family=f"{CHAT[0]}, sans-serif", font_size=TITLE_SIZE, font_weight=600, fill=ink)
+                 font_family=CHAT_FAMILY, font_size=TITLE_SIZE, font_weight=600, fill=ink)
     sx = x1 - 52   # a sidebar: a box with a bar down its left
     out += (E("rect", x=f(sx), y=f(cy - 6), width=16, height=12, rx=2, fill="none", stroke=icon, stroke_width=1.5)
             + P(f"M{f(sx + 5)} {f(cy - 6)} L{f(sx + 5)} {f(cy + 6)}", stroke=icon, sw=1.5)

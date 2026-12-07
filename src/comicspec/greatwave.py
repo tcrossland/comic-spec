@@ -13,6 +13,7 @@ from typing import Literal
 from .art import detailed, laid, scan, traced
 from .collage import _seed
 from .geometry import Markup, Point, E, P, cubic, f
+from .lettering import SERIF
 from .shore import flag
 
 PRINT_W, PRINT_H, ORIGIN = 800, 538, (-90, -37.5)
@@ -235,7 +236,7 @@ def _cartouche(title: str) -> Markup:
         for j, ch in enumerate(col):
             if ch != " ":
                 s.append(E("text", escape(ch), x=f(x0 + 5 + cw*i + cw/2), y=f(y0 + 6 + step*(j + 1) - 2),
-                           text_anchor="middle", font_family="Fraunces, serif", font_size=13, font_weight=600,
+                           text_anchor="middle", font_family=SERIF, font_size=13, font_weight=600,
                            fill=LINE))
     return "".join(s)
 

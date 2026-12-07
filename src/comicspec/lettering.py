@@ -16,18 +16,63 @@
 import math
 import re
 import html as _html
+from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterable, Sequence
 lazy from typing import Any
 
 from .geometry import INK, Markup, Params, Point, f, E, P, clearance, inside, poly, markup
 
+@dataclass(frozen=True)
+class Font:
+    """A font a page may be lettered in: the name CSS calls it by, its Google Fonts fragment (what follows
+    `family=`), the fragment to load instead when a page also sets its regular weight in italics, and whether
+    every page loads it."""
+    family: str
+    css: str
+    italic: str = ""
+    always: bool = False
+
+
+# every font the drawers name, in the order a page's Google Fonts URL lists them. The files for PNG renders are in
+# fonts/; a font added here needs its files there too.
+FONTS = frozendict({
+    "fraunces": Font("Fraunces", "Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,400;1,9..144,700",
+                     always=True),                                # captions, titles, a serif in the art
+    "kalam": Font("Kalam", "Kalam:wght@400;700", always=True),    # balloons, handwriting
+    "bangers": Font("Bangers", "Bangers", always=True),           # sound effects, signs
+    "comic": Font("Comic Neue", "Comic+Neue:ital,wght@0,700;1,700"),   # `font: comic`
+    "atkinson": Font("Atkinson Hyperlegible Next", "Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700",
+                     italic="Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,400;1,700"),   # screen text
+    "encode": Font("Encode Sans Expanded", "Encode+Sans+Expanded:wght@400;700"),   # a digital display's lettering
+})
+GOOGLE_FONTS = "https://fonts.googleapis.com/css2?"
+
+
+def family(*names: str) -> str:
+    """A `font-family` value: each name a key of FONTS, or a family the reader's system supplies (`Georgia`,
+    `serif`), in order of preference; a family of several words is quoted."""
+    stack = (FONTS[n].family if n in FONTS else n for n in names)
+    return ", ".join(f"'{n}'" if " " in n else n for n in stack)
+
+
+def fonts_url(used: Iterable[str] = (), italic: Iterable[str] = ()) -> str:
+    """The Google Fonts URL for a page lettered in the fonts every page loads and those named in `used`; one named
+    in `italic` is loaded with its regular italic as well."""
+    italic = frozenset(italic)
+    wanted = frozenset(used) | italic
+    return GOOGLE_FONTS + "&".join(f"family={font.italic if name in italic and font.italic else font.css}"
+                                   for name, font in FONTS.items() if font.always or name in wanted) + "&display=swap"
+
+
 CW = 0.64  # wrap width per caps glyph, as a fraction of font size: tuned by eye; Kalam Bold averages about 0.53
 # lettering fonts: name -> (family, avg caps width / font size). Comic Neue Bold's caps measure 0.99 of
 # Kalam Bold's on dialogue text (advance widths from the fonts in fonts/).
-LETTERING = frozendict({"kalam": ("Kalam", CW), "comic": ("Comic Neue", 0.635)})
+LETTERING = frozendict({"kalam": (FONTS["kalam"].family, CW), "comic": (FONTS["comic"].family, 0.635)})
 # chat balloons: screen text in sentence case. Atkinson Hyperlegible Next Regular measures 0.437 em per character on
 # sentence-case dialogue; 0.48 leaves a margin.
-CHAT = ("Atkinson Hyperlegible Next", 0.48)
+CHAT = (FONTS["atkinson"].family, 0.48)
+DISPLAY = family("bangers", "kalam", "cursive")   # sound effects and painted signs
+SERIF = family("fraunces", "serif")
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "thought", "chat")
 
 def wrap(text: str, maxc: int) -> list[str]:
@@ -331,7 +376,7 @@ def letter(*bs: Params, connectors: Iterable[tuple[float, float, float, float]] 
         out += [E("path", d=d, fill=fill) for d in b["shapes"]]
     for b in bs:
         generic = "sans-serif" if b["kind"] == "chat" else "cursive"
-        family, weight = f'{font or b.get("family", "Kalam")}, {generic}', b.get("weight", 700)
+        family, weight = f'{font or b.get("family", LETTERING["kalam"][0])}, {generic}', b.get("weight", 700)
         if b.get("italic"):
             out.append(markup(t'<g font-family="{family}" font-weight="{weight}" font-style="italic" fill="{lc}">{b["text"]}</g>'))
         else:
@@ -341,9 +386,9 @@ def letter(*bs: Params, connectors: Iterable[tuple[float, float, float, float]] 
 CAPTION_CW = 0.56  # avg glyph width / font size (Fraunces)
 # a caption's lettering: (font-family, font-weight or None for the regular, average glyph width over size).
 # Fraunces is the typeset default; kalam and comic letter it in the balloons' hand, as a narrator's caption was.
-CAPTION_FONTS = frozendict({"fraunces": ("Fraunces, serif", None, CAPTION_CW),
-                            "kalam": ("Kalam, cursive", "700", CW),
-                            "comic": ("'Comic Neue', cursive", "700", LETTERING["comic"][1])})
+CAPTION_FONTS = frozendict({"fraunces": (family("fraunces", "serif"), None, CAPTION_CW),
+                            "kalam": (family("kalam", "cursive"), "700", CW),
+                            "comic": (family("comic", "cursive"), "700", LETTERING["comic"][1])})
 
 
 def caption_font(font: object) -> tuple[str, str | None, float]:
@@ -412,5 +457,5 @@ def beneath(text: str, width: float, size: float = 22, font: str = "fraunces", i
 
 def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A",
         lc: str = INK) -> Markup:
-    return (markup(t'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
+    return (markup(t'<text x="{x}" y="{y}" font-family="{DISPLAY}" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '
                    t'fill="{fill}" stroke="{lc}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{text:text}</text>'))

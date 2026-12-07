@@ -17,7 +17,7 @@ from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
-from .lettering import BALLOON_KINDS, balloon, beneath, letter, caption, caption_layout
+from .lettering import BALLOON_KINDS, FONTS, SERIF, balloon, beneath, fonts_url, letter, caption, caption_layout
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -28,12 +28,12 @@ from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, sc
 from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
 from .geometry import HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
 
-FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
-             "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
-COMIC_CSS = "&family=Comic+Neue:ital,wght@0,700;1,700"   # added only for pages lettered in `font: comic`
-CHAT_CSS = "&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,600;0,700;1,700"   # for chat balloons and window titles
-CHAT_ITALIC_CSS = CHAT_CSS.replace("1,700", "1,400;1,700")   # and for an italic chat balloon
-WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of a digital watch and a queue board
+# the Google Fonts URL every page loads, and what a page adds to it, all read from `lettering.FONTS`
+FONTS_CSS = fonts_url()
+COMIC_CSS = f"&family={FONTS['comic'].css}"   # added only for pages lettered in `font: comic`
+CHAT_CSS = f"&family={FONTS['atkinson'].css}"   # for chat balloons and window titles
+CHAT_ITALIC_CSS = f"&family={FONTS['atkinson'].italic}"   # and for an italic chat balloon
+WATCH_CSS = f"&family={FONTS['encode'].css}"   # for the lettering of a digital watch and a queue board
 WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
@@ -773,12 +773,12 @@ def fonts_css(spec: Params) -> str:
     under = spec.get("caption")
     comic_captions = (any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
                       or (isinstance(under, dict) and under.get("font") == "comic"))
-    extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
-        + (CHAT_ITALIC_CSS if any(b.get("kind") == "chat" and b.get("italic") for _, b in bs)
-           else CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
-           or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) or "atkinson" in sign_fonts else "")
-    extra += WATCH_CSS if any(t in WATCH_TYPES for t in types) or "encode" in sign_fonts else ""
-    return FONTS_CSS.replace("&display=swap", extra + "&display=swap")
+    chats = [b for _, b in bs if b.get("kind") == "chat"]
+    used = ({f for f in sign_fonts if isinstance(f, str) and f in FONTS}
+            | ({"comic"} if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else set())
+            | ({"atkinson"} if chats or any(_screen_lettered(ps.get("screen")) for ps in spec["panels"]) else set())
+            | ({"encode"} if any(t in WATCH_TYPES for t in types) else set()))
+    return fonts_url(used, italic={"atkinson"} if any(b.get("italic") for b in chats) else ())
 
 
 MANTLE_INK = 1.0   # half the stroke round a cephalopod's mantle, at s=1
@@ -1396,7 +1396,7 @@ def to_html(spec: Params) -> Markup:
 <title>{title:text}</title>
 <link rel="stylesheet" href="{fonts_css(spec)}">
 <style>
-body {{ margin: 0; background: {bg:text}; color: #F4F1EC; font-family: Fraunces, serif; }}
+body {{ margin: 0; background: {bg:text}; color: #F4F1EC; font-family: {SERIF}; }}
 main {{ max-width: {w + 64}px; margin: 0 auto; padding: 28px 32px; }}
 h1 {{ margin: 0 0 4px; font-weight: 600; font-size: 34px; }}
 p.sub {{ margin: 0 0 18px; font-style: italic; color: #B8AFA2; }}

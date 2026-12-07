@@ -9,6 +9,7 @@ import re
 
 from .geometry import INK, Markup, E, P, f, poly, sn, cs
 from . import segments
+from .lettering import family
 from .segments import WATCH_FONT
 
 TIME = re.compile(r"(\d{1,2}):(\d{2})")
@@ -16,7 +17,7 @@ FACES = ("digital", "roman", "arabic")
 DIGITAL_ONLY = ("day", "date", "pm", "legends", "bezel", "trim", "lcd", "digits")
 ROMAN = ("XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI")   # IIII, as watch dials have it
 # per face: the numerals' font, size (in hundredths of the watch's width), weight and radius; and the default colours
-NUMERALS = {"roman": ("Fraunces, Georgia, serif", 5.6, 600, 23), "arabic": (WATCH_FONT, 5.4, 400, 24)}
+NUMERALS = {"roman": (family("fraunces", "Georgia", "serif"), 5.6, 600, 23), "arabic": (WATCH_FONT, 5.4, 400, 24)}
 ANALOGUE = {"roman": {"case": "#C9A84A", "strap": "#6B4428", "dial": "#F3EBD3"},
             "arabic": {"case": "#B4B8BE", "strap": "#2A2A2A", "dial": "#FAFAF6"}}
 SECONDS_HAND = "#B83A2E"
