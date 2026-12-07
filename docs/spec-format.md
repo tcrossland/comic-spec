@@ -745,6 +745,21 @@ under:
   - {type: launch_tower, x: 250, ship: coming, drop: 90, catch: true}
 ```
 
+For a stage piano, of our own design, with no maker's name or logo, in a palette of its own:
+
+- `stage_piano`: `x`, `y`, `s`, `color`, `stand` (a stage piano on its stand, seen from the player's side and a little above: the keys' near corner at `x` (default 330), the floor under it at `y` (default 425), and its length running away up and to the right, so its top shows, with the keys, a lit screen, buttons and knobs. It is drawn to a figure's size at `s` 1 (from 0.05 to 10): a figure sitting on a `chair` about 80 to its left, facing right, has the keys under its hands. `color` is its case, a hex colour; `stand: false` leaves the stand out)
+- `pedals`: `x`, `y`, `s`, `color`, `metal` (a three-pedal unit lying on the floor in the same view: a low bar running away up and to the right, its near corner on the player's side at (`x`, `y`), by default (340, 425), and three pedals reaching left towards the player, the nearest the right foot's. `color` is the bar and `metal` the pedals, brass by default. Put it after the `stage_piano` in `under`, so it draws over the stand)
+- `stage_panel`: `x`, `y`, `w`, `color`, `tile` (the piano's control panel seen from above, to fill a panel: `w` wide (default 420, from 20) and .62 of that tall, centred on `x` with its top edge at `y`. A screen of eight tiles, four to a row, with `tile` (a whole number from 1 to 8, default 1) the one picked out; knobs and lit buttons either side of it; the keys along the bottom edge)
+
+```yaml
+under:
+  - {type: chair, x: 250}
+  - {type: stage_piano, x: 326}
+  - {type: pedals, x: 360, s: 1.4}
+figures:
+  - {who: tom, x: 250, ground: 425, legs: sit, yaw: 70, armA: [68, 30], armB: [62, 36]}   # hands on the keys
+```
+
 `s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml

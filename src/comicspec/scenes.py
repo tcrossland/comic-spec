@@ -22,6 +22,7 @@ from .kitchen import KITCHEN_PROPS
 from .launch import LAUNCH_PROPS
 from .lottery import LOTTERY_PROPS
 from .painting import painting
+from .piano import PIANO_PROPS
 from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
 from .watch import watch
@@ -853,4 +854,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=ta
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS, **LOTTERY_PROPS,
-                   **LAUNCH_PROPS)
+                   **LAUNCH_PROPS, **PIANO_PROPS)

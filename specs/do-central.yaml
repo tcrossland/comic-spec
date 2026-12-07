@@ -1,0 +1,125 @@
+# Do central / Middle C. Tom buys a stage piano to get good at piano. Forty days on he knows every knob, has
+# built a sound of four layers, and can play one note. It is a very good note.
+# The instrument is a Roland V-STAGE 76 with an RPU-3 pedal unit; the strip draws a generic stage piano of its own,
+# with no maker's name or logo, in a palette of its own.
+# References:
+# - The middle pedal is the sostenuto: it holds only the notes already down when it is pressed. It is rarely
+#   used and a mystery to beginners, so Tom leaves it "for later".
+# - A "scene" is what stage pianos call a saved setup of sounds, splits and effects; the screen's grid of tiles
+#   in panel 2 is a page of them.
+# - A tonewheel organ is the electromechanical kind; a "split" gives the keys below a chosen note one sound and
+#   those above it another.
+# - Middle C (do central) is the first note a piano method teaches.
+# - Captions count the days, as a diary or a prison wall does.
+# Tom speaks English and Lucía Spanish; the captions are Spanish.
+title: Do central / Middle C
+subtitle: Forty days at a stage piano
+lang: es
+alt: "Five panels at home. Day 1: Tom stands, delighted, before a new stage piano on its stand, a three-pedal unit on the floor: four sound engines, seventy-six keys, three pedals, this is the year he gets good at piano. Day 9: the control panel from above, a screen of tiles, knobs and lit buttons, his finger on a button below the screen: first, a quick look at the sounds. Day 23: seated, he looks down at the pedals, a foot hovering: the right one is sustain, the left one soft, the middle one is for later. Day 40: Lucía, with a coffee, asks whether he can play anything yet; he turns from the keys, proud: he has built a scene, grand piano, strings on top, tonewheel organ below the split, cathedral reverb. Play, she says. He presses one key with one finger, eyes closed, and a huge DOOOOOOM fills the room and jolts her coffee out of its cup. One note, she says. Middle C, he says: but listen to it."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 350
+      panels: [{w: .44}, {w: .28}, {w: .28}]
+    - h: 400
+      panels: [{w: .44}, {w: .56}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 360, panels: [{w: 1}]}
+  panels:   # a plain background runs from y -100 to 600, so no camera here looks past either
+    1: {camera: [270, 215, .62], balloons: [{at: [.53, .19]}, {at: [.72, .41]}]}
+    4: {camera: [235, 176, .8], balloons: [{at: [.28, .19], width: 110}, {at: [.685, .37], width: 150}, {at: [.34, .62]}]}
+    5: {camera: [324, 250, .52], balloons: [{at: [.2, .13]}, {at: [.36, .31], width: 90}]}
+
+cast:
+  tom: {from: tom, top: "#7C93AE", x: 250, ground: 425, legs: sit, yaw: 70, hyaw: 60, armA: [68, 30], armB: [62, 36]}
+  lucia: {from: lucia, x: 90, y: 330, yaw: 55, hyaw: 50, legA: [6, 0], legB: [-6, 0]}
+
+panels:
+  # 1. Day 1: the new instrument, and a resolution
+  - camera: [310, 262, .9]
+    background: {type: plain, color: "#E9DFC9"}
+    under:
+      - {type: chair, x: 250}
+      - {type: stage_piano, x: 326}
+      - {type: pedals, x: 360, s: 1.4}
+    figures:
+      - {who: tom, x: 110, y: 330, ground: null, legs: null, legA: [6, 0], legB: [-6, 0], yaw: 55, hyaw: 45,
+         armA: [80, 70], armB: [150, 20], mood: happy}
+    captions:
+      - {text: "*DÍA 1.*", at: top-left, width: 96, fill: "#F2D04E"}
+    balloons:
+      - {text: "FOUR SOUND ENGINES. SEVENTY-SIX KEYS. THREE PEDALS.", at: [.5, .2], width: 170, speaker: tom}
+      - {text: "THIS IS THE YEAR I GET *GOOD* AT PIANO.", at: [.77, .42], width: 120, speaker: tom}
+
+  # 2. Day 9: the control panel from above, and a finger on a button
+  - camera: [310, 250, 1.15]
+    background: {type: plain, color: "#C9BFA9"}
+    under:
+      - {type: stage_panel, x: 330, y: 150, w: 400, tile: 3}
+    figures:
+      - {who: tom, x: 108, y: 566, s: 2.2, ground: null, legs: null, yaw: 0, hyaw: 0, armB: [139, 0], handB: point}
+    captions:
+      - {text: "*DÍA 9.*", at: top-left, width: 96, fill: "#F2D04E"}
+    balloons:
+      - {text: "FIRST, A QUICK LOOK AT THE SOUNDS.", offpanel: [.55, 1], at: [.68, .8], width: 120}
+
+  # 3. Day 23: three pedals, two of them understood
+  - camera: [330, 345, 1.35]
+    background: {type: plain, color: "#E9DFC9"}
+    under:
+      - {type: chair, x: 250}
+      - {type: stage_piano, x: 326}
+      - {type: pedals, x: 360, s: 1.4}
+    figures:
+      - {who: tom, hyaw: 70, pitch: 30, brows: worried, mouth: flat, armA: [15, 40], armB: [10, 45],
+         legA: {forward: 100, knee: 55}}
+    captions:
+      - {text: "*DÍA 23.*", at: top-left, width: 96, fill: "#F2D04E"}
+    balloons:
+      - {text: "RIGHT ONE'S SUSTAIN. LEFT ONE'S SOFT. THE MIDDLE ONE...", at: [.63, .21], width: 120, speaker: tom}
+      - {text: "...IS FOR *LATER*.", at: [.82, .44], width: 80}   # no tail: it overlaps the first, a joined pair
+
+  # 4. Day 40: Lucía asks the obvious question
+  - camera: [245, 262, .93]
+    background: {type: plain, color: "#E9DFC9"}
+    under:
+      - {type: chair, x: 250}
+      - {type: stage_piano, x: 326}
+      - {type: pedals, x: 360, s: 1.4}
+    figures:
+      - {who: lucia, x: 60, armA: [50, 70], hold: [coffee, A]}
+      - {who: tom, hyaw: -40, mood: smug}
+    captions:
+      - {text: "*DÍA 40.*", at: top-left, width: 96, fill: "#F2D04E"}
+    balloons:
+      - {text: "¿QUÉ TAL?\n¿YA TOCAS ALGO?", at: [.26, .21], width: 170, speaker: lucia}
+      - {text: "I'VE BUILT A *SCENE*. GRAND PIANO, STRINGS ON TOP, TONEWHEEL ORGAN BELOW THE SPLIT, CATHEDRAL REVERB.", at: [.72, .2], width: 200, speaker: tom}
+      - {text: "TOCA.", at: [.36, .46], width: 50, speaker: lucia}
+
+  # 5. One finger, one note, and all of it at once
+  - camera: [300, 270, .9]
+    background: {type: plain, color: "#E9DFC9"}
+    under:
+      - {type: chair, x: 250}
+      - {type: stage_piano, x: 326}
+      - {type: pedals, x: 360, s: 1.4}
+      - {type: focus, cx: 345, cy: 325}
+    figures:
+      - {who: lucia, x: 46, lean: -8, eyes: wide, mouth: o, brows: up, armA: [50, 70], hold: [coffee, A, 30]}
+      - {who: tom, armA: [62, 40], handA: point, armB: [15, 40], eyes: closed, mouth: smile, brows: up}
+    over:
+      - {type: sfx, text: DOOOOOOM, x: 350, y: 170, size: 72, rot: -6, fill: "#E0453A"}
+    balloons:
+      - {text: "...UNA NOTA.", at: [.12, .12], width: 80, kind: small, speaker: lucia}
+      - {text: "MIDDLE C. BUT *LISTEN* TO IT.", at: [.29, .36], width: 110, speaker: tom}

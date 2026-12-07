@@ -121,7 +121,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
   - conflict: cameras, drones, a robot arm, a flip-cover `button`, a missile and mushroom cloud, a cut cable, a troll farm's phones, a jamming mast;
   - sea: a trawler and bycatch, a sea thermometer, litter, `bleached` coral;
   - life and death: a headstone (`sign` with `shape: headstone`), a candle, an hourglass, a lotus from mud, and Death as a hooded costume with a scythe;
-  - practice and music: a cushion, incense, a singing bowl, an ensō; a piano, drum kit, cello and double bass, sheet music on a stand.
+  - practice and music: a cushion, incense, a singing bowl, an ensō; a piano (the `stage_piano` prop is built), drum kit, cello and double bass, sheet music on a stand.
 - Don Anselmo — feat — a retired fisherman at the port who speaks Spanish and Galician, once age and build exist.
 
 ## Parked (with reason)
