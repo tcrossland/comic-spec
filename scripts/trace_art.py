@@ -23,6 +23,8 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
+    .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
+    .venv/bin/python scripts/trace_art.py great-wave --tune median --budget 200   # median's values either side, scored
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
     .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
@@ -98,6 +100,7 @@ class Artwork:
     spray_over: tuple[str, ...] = ()              # the blocks a fleck may lie on
     levels: Mapping[str, Mapping[str, float]] = field(default_factory=dict)   # each level of detail's settings
     only: Mapping[str, tuple[Box, ...]] = field(default_factory=dict)   # a block kept to these boxes
+    space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
     median: int = 7                               # the smoothing before the colours are mapped, in pixels
@@ -136,11 +139,12 @@ LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
 STYLES: Mapping[str, Mapping[str, Any]] = {
     # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
     "print": dict(levels=LIKE_A_PRINT),
-    # a painting: tones, not blocks, and a soft edge. Smoothed before the line is looked for, as varnish cracks
-    "painting": dict(fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
+    # a painting: tones, not blocks, and a soft edge, its inks mapped in Oklab, which suits tones that grade. Smoothed
+    # before the line is looked for, as varnish cracks; give the entry a `line` only if the picture has one
+    "painting": dict(space="Oklab", fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
                      key_threshold=7, levels=LIKE_A_PRINT),
     # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
-    "impasto": dict(fills_width=1200, median=7, mode=5, levels={
+    "impasto": dict(space="Oklab", fills_width=1200, median=7, mode=5, levels={
         "rough": dict(grid=1, tolerance=9, min_area=900),
         "low": dict(grid=1, tolerance=4, min_area=160),
         "medium": dict(tolerance=3, min_area=90),
@@ -243,7 +247,8 @@ ARTWORKS = {a.name: a for a in (
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
-        fills_width=800, median=5, mode=5,
+        # a median of 7, not 5: the line is a layer of its own, so smoothing the fills clears only its remains
+        fills_width=800, median=7, mode=5,
         key_width=1230, key_window=15, key_threshold=9,
         levels={
             "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
@@ -290,7 +295,9 @@ ARTWORKS = {a.name: a for a in (
                  ("fold", "#798486"), ("tan", "#8A6A52"), ("grey", "#5C6162"), ("brown", "#5F4A36"),
                  ("slate", "#3B4443"), ("umber", "#33291C"), ("dark", "#17120A")),
         line="#0F0D07",
-        fills_width=1200, median=5, mode=3,
+        # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
+        # goes to the silk's grey, so the inks stay mapped in sRGB
+        fills_width=1200, median=7, mode=3,
         key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
         levels=LIKE_A_PRINT,
     ),
@@ -328,6 +335,7 @@ ARTWORKS = {a.name: a for a in (
                  ("grass", "#A4A153"), ("leaf", "#65913D"), ("moss", "#678D57"), ("water", "#688196"),
                  ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
                  ("mauve", "#5C5470"), ("pine", "#3A5F53"), ("dark", "#464B43")),
+        space="Oklab",   # dots of two colours side by side: the ink a mixture resembles, not the nearest by number
         fills_width=1200, median=7, mode=5,
         levels={
             "rough": dict(grid=1, tolerance=10, min_area=1200),
@@ -451,6 +459,10 @@ ARTWORKS = {a.name: a for a in (
     ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
+# The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own, mapped by ImageMagick. In
+# Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
+# it looks like: on the bench that suits a painting's tones and not a print's flat inks
+SPACES = ("sRGB", "Oklab")
 
 
 # ---------------- entries from a file ----------------
@@ -462,11 +474,27 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
 
 
+BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
+# The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
+AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1}
+
+
 def _finite(what: str, value: object) -> float:
     """A number an entry gives: TOML has `nan`, `inf` and booleans, and none of them is a size."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{what} must be a number, not {value!r}")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or abs(value) > BIGGEST or not math.isfinite(value):
+        shown = repr(value) if len(repr(value)) <= 40 else repr(value)[:37] + "..."   # a 400-digit whole number
+        raise ValueError(f"{what} must be a number, not {shown}")
     return value
+
+
+
+def _setting(what: str, key: str, value: object) -> int | float:
+    """A numeric setting an entry or `--set` gives: a number, whole where it counts pixels, and not below the
+    least that means anything, so a wrong one is refused here by name and not by ImageMagick later."""
+    number = _whole(what, value) if key in WHOLE else _finite(what, value)
+    if number < AT_LEAST.get(key, 0):
+        raise ValueError(f"{what} must be {AT_LEAST.get(key, 0)} or more, not {number!r}")
+    return number
 
 
 def _whole(what: str, value: object) -> int:
@@ -492,6 +520,12 @@ def _wholes(what: str, value: object, count: int) -> tuple[int, ...]:
 def _ink(what: str, value: object) -> str:
     if not isinstance(value, str) or not HEX_INK.fullmatch(value):
         raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
+    return value
+
+
+def _space(what: str, value: object) -> str:
+    if not isinstance(value, str) or value not in SPACES:
+        raise ValueError(f"{what} must be one of {', '.join(SPACES)}, not {value!r}")
     return value
 
 
@@ -521,12 +555,12 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     out: dict[str, Any] = {"name": name, "url": ""}
     for key, value in given.items():
         what = f"{name}: {key}"
-        if key in WHOLE:
-            out[key] = _whole(what, value)
-        elif key in NUMBERS:
-            out[key] = _finite(what, value)
+        if key in NUMBERS:
+            out[key] = _setting(what, key, value)
         elif key in ("line", "spray"):
             out[key] = _ink(what, value)
+        elif key == "space":
+            out[key] = _space(what, value)
         elif key in ("url", "sha256", "style", "path"):
             if not isinstance(value, str):
                 raise ValueError(f"{what} must be text, not {value!r}")
@@ -564,7 +598,7 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             _known(what, value, set(LEVELS))
             for level, settings in value.items():
                 _known(f"{what}: {level}", settings, LEVEL_SETTINGS)
-            out[key] = {level: {k: _finite(f"{what}: {level}: {k}", v) for k, v in settings.items()}
+            out[key] = {level: {k: _setting(f"{what}: {level}: {k}", k, v) for k, v in settings.items()}
                         for level, settings in value.items()}
     inks = {ink for ink, _ in out["palette"]}
     for key in ("laid", "spray_over", "only"):
@@ -588,6 +622,32 @@ def entries(path: Path) -> dict[str, Artwork]:
         except ValueError as e:
             raise ValueError(f"{path.name}: {e}") from None
     return out
+
+
+# The settings `--set` may change for a run: a number or the space, and none that a level of detail sets itself
+SETTABLE = (NUMBERS | {"space"}) - LEVEL_SETTINGS
+
+
+def setting(given: str) -> tuple[str, Any]:
+    """A setting and its value from `SETTING=VALUE`, checked as an entries file's would be."""
+    key, parted, text = given.partition("=")
+    if key == "line" and parted:   # only taken away: a line's colour is the entry's, with the inks
+        if text != "none":
+            raise ValueError(f"--set line takes none, to trace an artwork without its line, not {text!r}")
+        return key, None
+    if not parted or key not in SETTABLE:
+        raise ValueError(f"--set takes SETTING=VALUE, the setting one of {', '.join(sorted(SETTABLE))}, or line=none, "
+                         f"not {given!r}")
+    if key == "space":
+        return key, _space(f"--set {key}", text)
+    try:
+        value: int | float = int(text)
+    except ValueError:
+        try:
+            value = float(text)
+        except ValueError:
+            raise ValueError(f"--set {key} must be a number, not {text!r}") from None
+    return key, _setting(f"--set {key}", key, value)
 
 
 # ---------------- stage 7, budget: how fine a trace is ----------------
@@ -873,21 +933,48 @@ def _joined(numbers: Sequence[str]) -> str:
     return "".join(n if i == 0 or n.startswith("-") else " " + n for i, n in enumerate(numbers))
 
 
+def _straight(x1: int, y1: int, x2: int, y2: int, x: int, y: int) -> bool:
+    """Whether a cubic from the origin, its control points and end given in whole units, draws the line to its
+    end exactly: both control points on the chord, in order along it."""
+    if x1*y - y1*x or x2*y - y2*x:
+        return False
+    if not x and not y:   # back where it began: a point if its control points are there too, a loop if not
+        return not (x1 or y1 or x2 or y2)
+    return 0 <= x1*x + y1*y <= x2*x + y2*y <= x*x + y*y
+
+
 def path_data(curves: Sequence[Cubic], sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
-    """One closed subpath, `M` then relative `c` segments then `z`, scaled by (sx, sy) and rounded to
-    `decimals` places. Each segment starts where the last one's rounded end fell, so rounding doesn't drift."""
+    """One closed subpath, `M` then relative segments then `z`, scaled by (sx, sy) and rounded to `decimals`
+    places. Each segment starts where the last one's rounded end fell, so rounding doesn't drift. A segment that
+    is exactly a line once rounded is written as `h`, `v` or `l`, the rest as `c`; one that goes nowhere is left
+    out, and a command's letter is written once for a run of it. Nothing is left of a subpath that never leaves
+    its start."""
     k = 10**decimals
     snap = lambda p: (round(p[0]*sx*k), round(p[1]*sy*k))
     x, y = snap(curves[0][0])
     out = ["M" + _joined([_number(x, decimals), _number(y, decimals)])]
+    last = "M"
     for c in curves:
-        nums = []
-        for p in c[1:]:
-            px, py = snap(p)
-            nums += [_number(px - x, decimals), _number(py - y, decimals)]
-        x, y = snap(c[3])
-        out.append("c" + _joined(nums))
-    return "".join(out) + "z"
+        (x1, y1), (x2, y2), (x3, y3) = (snap(p) for p in c[1:])
+        units = (x1 - x, y1 - y, x2 - x, y2 - y, x3 - x, y3 - y)
+        x, y = x3, y3
+        dx, dy = units[4:]
+        written: tuple[int, ...]
+        if not _straight(*units):
+            command, written = "c", units
+        elif not dx and not dy:
+            continue
+        elif not dy:
+            command, written = "h", (dx,)
+        elif not dx:
+            command, written = "v", (dy,)
+        else:
+            command, written = "l", (dx, dy)
+        numbers = _joined([_number(u, decimals) for u in written])
+        # a letter again only when the command changes; after `M` more numbers would be absolute line-tos
+        out.append(command + numbers if command != last else numbers if numbers.startswith("-") else " " + numbers)
+        last = command
+    return "".join(out) + "z" if last != "M" else ""
 
 
 def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float = 1, sy: float = 1,
@@ -943,6 +1030,39 @@ def labels(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytear
     return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
 
 
+def _linear(v: int) -> float:
+    u = v/255
+    return u/12.92 if u <= .04045 else ((u + .055)/1.055)**2.4
+
+
+def in_oklab(rgb: bytes) -> tuple[float, float, float]:
+    """An sRGB colour in Oklab (Ottosson, 2020)."""
+    r, g, b = (_linear(v) for v in rgb)
+    l, m, s = ((.4122214708*r + .5363325363*g + .0514459929*b)**(1/3),
+               (.2119034982*r + .6806995451*g + .1073969566*b)**(1/3),
+               (.0883024619*r + .2817188376*g + .6299787005*b)**(1/3))
+    return (.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s,
+            .0259040371*l + .7827717662*m - .8086757660*s)
+
+
+def nearest(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytearray]:
+    """Each pixel as the index of the colour in `colours` it is nearest in Oklab, a row at a time: an exact
+    search, the first colour winning a tie. ImageMagick's `-remap` in another colour space isn't one: on three
+    artworks it gave 22% to 40% of pixels to another ink than the nearest in Lab."""
+    inks = [in_oklab(_hex(c)) for c in colours]
+    found: dict[bytes, int] = {}
+    flat = bytearray(w*h)
+    for k in range(w*h):
+        pixel = pixels[3*k:3*k + 3]
+        at = found.get(pixel)
+        if at is None:
+            x, y, z = in_oklab(pixel)
+            at = found[pixel] = min(range(len(inks)), key=lambda i: (x - inks[i][0])**2 + (y - inks[i][1])**2
+                                    + (z - inks[i][2])**2)
+        flat[k] = at
+    return [flat[y*w:(y + 1)*w] for y in range(h)]
+
+
 def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     """The palette with the paper first and the other blocks from lightest to darkest, the order they are laid."""
     luma = lambda c: .2126*int(c[1:3], 16) + .7152*int(c[3:5], 16) + .0722*int(c[5:7], 16)
@@ -986,27 +1106,93 @@ def survey(pixels: bytes) -> list[tuple[str, float]]:
     return [("#" + c.hex().upper(), n/total) for c, n in sorted(counts.items(), key=lambda cn: (-luma(cn[0]), cn[0]))]
 
 
-def surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
+POOL = 64      # the colours a survey that keeps accents chooses among
+LIFT = .5      # the power a colour's share is raised to in that choice: under 1, so a small shape counts for more
+LEAST = .002   # the share of the picture under which a colour is a speck, not an accent
+
+def far_apart(found: Sequence[tuple[str, float]], inks: int) -> list[tuple[str, float]]:
+    """At most `inks` of the surveyed colours, chosen to keep a picture's accents: the commonest first, then each
+    time the one whose share (raised to `LIFT`) times its squared distance in Oklab from the nearest colour
+    already chosen is greatest. A ground that grades takes few of them, since its tones are near each other, and
+    a small saturated shape takes one. A colour under `LEAST` of the picture is left out, unless that leaves
+    none. The earlier colour wins a tie. Lightest first, as they were given."""
+    pool = [cs for cs in found if cs[1] >= LEAST] or list(found)
+    at = {c: in_oklab(_hex(c)) for c, _ in pool}
+    far = lambda c, chosen: min(sum((a - b)**2 for a, b in zip(at[c], at[k])) for k in chosen)
+    chosen = [max(pool, key=lambda cs: cs[1])[0]] if pool else []
+    while len(chosen) < min(inks, len(pool)):
+        chosen.append(max((cs for cs in pool if cs[0] not in chosen), key=lambda cs: cs[1]**LIFT * far(cs[0], chosen))[0])
+    return [cs for cs in pool if cs[0] in chosen]
+
+
+def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> list[tuple[str, float]]:
     """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
-    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name."""
+    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name.
+    Reduced so, the colours are the ones that cover the most of the picture. With `accents` the picture is
+    reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the pool's picture:
+    the pixels it would take from the colours left out aren't counted."""
     h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
     data = magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median", "3x3",
-                  "+dither", "-colors", str(inks), "-depth", "8", "ppm:-")
-    return survey(read_ppm(data)[2])
+                  "+dither", "-colors", str(max(POOL, inks) if accents else inks), "-depth", "8", "ppm:-")
+    found = survey(read_ppm(data)[2])
+    return far_apart(found, inks) if accents else found
+
+
+def mapped_colour(art: Artwork, source: Path) -> float:
+    """How far the picture mapped to the artwork's palette is from the picture itself, as `--score` measures
+    colour: found at the survey's width with the settings scaled to it, and with nothing traced. It is what the
+    inks and the smoothing cost before a line is laid or a curve fitted, so it compares palettes for one picture.
+    It isn't a trace's score: a trace loses small patches, the more of them the more inks there are, and gains
+    its line."""
+    small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
+    order, grid = quantise(small, source)
+    size = f"{len(grid[0])}x{len(grid)}!"
+    return 100*float(magick("(", *rectify(art, source), "-resize", size, ")", "ppm:-", "-alpha", "off",
+                            "-colorspace", "Lab", "-metric", "RMSE", "-compare", "-format", "%[distortion]", "info:",
+                            given=ppm(grid, [c for _, c in order])))
+
+
+def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
+                   accents: bool = False) -> list[tuple[int, float]]:
+    """For each count of inks, how many the survey found (it may find fewer) and the colour the picture would
+    have mapped to them: the curve a palette's size is chosen against."""
+    out = []
+    for count in counts:
+        inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count, accents)))
+        tried = dataclasses.replace(art, palette=inks, laid=(), only={}, spray_over=())
+        out.append((len(inks), mapped_colour(tried, source)))
+    return out
+
+
+def ink_counts(given: str) -> list[int]:
+    """The counts of inks `--palette` is asked for: `12`, or `4-16` for each from 4 to 16."""
+    found = re.fullmatch(r"(\d+)(?:-(\d+))?", given)
+    lo, hi = (int(found[1]), int(found[2] or found[1])) if found else (0, 0)
+    if not 2 <= lo <= hi <= 64:
+        raise ValueError("--palette takes a count of inks from 2 to 64, or a range of them such as 4-16")
+    return list(range(lo, hi + 1))
 
 
 # ---------------- stage 4, quantise: every pixel given to a block ----------------
 
 def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence[str]) -> list[bytearray]:
-    """The original at `size`, smoothed and mapped to `colours`, as labels."""
-    swatches = [f"xc:{c}" for c in colours]
-    remap = ["+dither", "-remap", "mpr:palette"]
-    data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
-                  *rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
-                  "-statistic", "median", f"{art.median}x{art.median}",
-                  *remap, "-statistic", "mode", f"{art.mode}x{art.mode}", *remap, "-depth", "8", "ppm:-")
-    w, h, pixels = read_ppm(data)
-    return labels(w, h, pixels, colours)
+    """The original at `size`, smoothed and mapped to `colours`, as labels: each pixel to its nearest colour in
+    the artwork's `space`, the fringes that leaves cleared, and what the clearing left mapped again."""
+    smoothed = [*rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
+                "-statistic", "median", f"{art.median}x{art.median}"]
+    cleared = ["-statistic", "mode", f"{art.mode}x{art.mode}"]
+    if art.space == "sRGB":
+        swatches = [f"xc:{c}" for c in colours]
+        remap = ["+dither", "-remap", "mpr:palette"]
+        data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
+                      *smoothed, *remap, *cleared, *remap, "-depth", "8", "ppm:-")
+        w, h, pixels = read_ppm(data)
+        return labels(w, h, pixels, colours)
+    w, h, pixels = read_ppm(magick(*smoothed, "-depth", "8", "ppm:-"))
+    mapped = nearest(w, h, pixels, colours)
+    # the mode is taken a channel at a time, so it can leave a colour that is no ink: those are mapped again
+    w, h, pixels = read_ppm(magick("ppm:-", *cleared, "-depth", "8", "ppm:-", given=ppm(mapped, colours)))
+    return nearest(w, h, pixels, colours)
 
 
 def laying(art: Artwork) -> list[tuple[str, str]]:
@@ -1453,9 +1639,12 @@ def suggestion(m: Measures) -> str:
 class Score:
     """How far a drawn trace is from the rectified original, both 0 for the same picture. `colour` is the root
     mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
-    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost."""
+    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is
+    `colour` over the original's most saturated hundredth alone: what a small bright shape cost, which a mean
+    over the frame hides."""
     colour: float
     structure: float
+    accents: float
 
 
 def reference(art: Artwork, original: Path, png: Path) -> None:
@@ -1472,11 +1661,43 @@ def drawn(art: Artwork, text: str, png: Path) -> None:
                    capture_output=True, input=svg(text).encode())
 
 
+ACCENTS = .01   # the share of a picture, its most saturated pixels, that `accents` is scored over
+
+
+def most_saturated(w: int, h: int, pixels: bytes, share: float = ACCENTS) -> bytes:
+    """A mask of a picture's pixels, a byte each: 255 for the `share` of them with the most chroma in Oklab, the
+    earlier first among equals, and 0 for the rest."""
+    chroma = [a*a + b*b for _, a, b in (in_oklab(pixels[k:k + 3]) for k in range(0, 3*w*h, 3))]
+    kept = sorted(range(w*h), key=lambda k: -chroma[k])[:max(1, round(w*h*share))]
+    mask = bytearray(w*h)
+    for k in kept:
+        mask[k] = 255
+    return bytes(mask)
+
+
+def saturated(picture: Path) -> Path:
+    """The mask of a picture's accents, a file beside it, made if it isn't there: its most saturated hundredth,
+    found after a light median so a speck of the photograph's noise isn't taken for one. A mask that is there is
+    taken as this picture's, so a folder holds one picture's reference and no other's under the same name."""
+    mask = picture.with_name(picture.stem + ".accents.png")
+    if not mask.is_file():
+        w, h, px = read_ppm(magick(str(picture), "-alpha", "off", "-statistic", "median", "3x3", "-depth", "8", "ppm:-"))
+        magick("pgm:-", str(mask), given=b"P5\n%d %d\n255\n" % (w, h) + most_saturated(w, h, px))
+    return mask
+
+
 def difference(a: Path, b: Path) -> Score:
     """How far picture `b` is from picture `a`, which must be the same size."""
     def measured(*metric: str) -> float:
         return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
-    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"))
+    # the mean square difference in Lab where the mask is, as RMSE takes it over the frame, and the mask's share
+    in_lab = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Lab", "-set", "colorspace", "sRGB", ")")
+    mask = ("(", str(saturated(a)), "-alpha", "off", "-set", "colorspace", "sRGB", ")")
+    within, share = (float(v) for v in magick(
+        *in_lab(a), *in_lab(b), "-compose", "difference", "-composite", "-evaluate", "Pow", "2",
+        *mask, "-compose", "multiply", "-composite", *mask, "-format", "%[fx:mean]\n", "info:").split())
+    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"),
+                 accents=100*math.sqrt(within/share))
 
 
 def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
@@ -1487,7 +1708,8 @@ def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
 
 
 def scored(path: Path, text: str, s: Score) -> str:
-    return f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}"
+    return (f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}, "
+            f"accents {s.accents:.2f}%")
 
 
 # ---------------- stage 10, bench: every entry traced and scored ----------------
@@ -1501,6 +1723,7 @@ class Benched:
     packed: int        # bytes gzipped, what the repository carries
     colour: float
     structure: float
+    accents: float
     seconds: float     # to trace, draw and compare this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
 
@@ -1525,7 +1748,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             start = time.perf_counter()
             text = document(at_level(art, level), px)
             s = score(art, text, against, tmp)
-            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure,
+            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start))
     finest = [level for level in LEVELS if level in art.levels][-1:]
     if budget is not None and finest:
@@ -1536,7 +1759,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             print(e, file=sys.stderr)
         else:
             s = score(art, text, against, tmp)
-            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure,
+            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, by))
     return sorting, rows
 
@@ -1552,16 +1775,108 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[flo
         return benched(art, original, Path(tmp), budget)
 
 
+# ---------------- tune: one setting's values either side of the entry's ----------------
+
+WINDOWS = frozenset({"median", "mode", "key_smooth", "key_window"})   # odd sizes in pixels; 0 is none
+# How far the scores move between two builds of ImageMagick: a smaller change is noise
+STRUCTURE_BAR, COLOUR_BAR = .007, .2
+
+
+def either_side(key: str, value: Any) -> list[Any]:
+    """Values of a setting to try round the one an entry has: for a window, odd sizes a step or two each way, the
+    step a quarter of the window; for the space, each there is; for another number, from half to half as much
+    again. The entry's own is among them. Nothing but it comes back where there is nothing to step from (a 0
+    that isn't a window): those values are given by hand."""
+    if key == "space":
+        return list(SPACES)
+    if key in WINDOWS:
+        if not value:
+            return [0, 3, 5]
+        step = max(2, 2*round(value/8))
+        return sorted({v for v in (value + k*step for k in (-2, -1, 0, 1, 2)) if v >= 1})
+    scaled = [value*k for k in (.5, .75, 1, 1.25, 1.5)]
+    return sorted({round(v) if key in WHOLE else round(v, 6) for v in scaled})
+
+
+def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
+    """The setting `--tune` names and the values to try: those given, `median=3,5,9`, with the entry's own
+    added, or the ones either side of it."""
+    key, parted, listed = given.partition("=")
+    if key not in SETTABLE:
+        raise ValueError(f"--tune takes one of {', '.join(sorted(SETTABLE))}, with values if you like "
+                         f"(median=3,5,9), not {given!r}")
+    own = getattr(art, key)
+    if not parted:
+        values = either_side(key, own)
+    else:
+        try:
+            values = [setting(f"{key}={text}")[1] for text in listed.split(",")]
+        except ValueError as e:
+            raise ValueError(str(e).replace("--set", "--tune")) from None
+    values = sorted({*values, own}, key=lambda v: (isinstance(v, str), v))
+    if len(values) < 2:
+        raise ValueError(f"--tune {key}: nothing either side of {own!r} to try; give values, {key}=A,B")
+    return key, values
+
+
+def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
+    """`benched` in a folder of its own, so several values can be tried at once."""
+    with tempfile.TemporaryDirectory() as tmp:
+        return benched(art, original, Path(tmp), budget)[1]
+
+
+# Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
+# no stroke. On nine lined prints a smaller `key_window` scored better in colour on eight and drew a broken line
+LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold"})
+LINE_CAVEAT = ("{key} sets the line, and both scores reward a line that is thinner or left out: look at --stages' "
+               "3-key.png before taking a value from this")
+
+
+def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
+    """One value's result: its finest level's size and scores, and its fitted trace's if it has one."""
+    levels = [r for r in rows if r.level != FIT]
+    fits = [r for r in rows if r.level == FIT]
+    scores = lambda r: f"colour {r.colour:.2f}%, structure {r.structure:.4f}, accents {r.accents:.2f}%"
+    said = [f"{r.level} {r.size:,} bytes, {scores(r)}" for r in levels[-1:]]
+    said += [f"fit {scores(r)}, {r.coarser:.2f} times as coarse" for r in fits]
+    return f"{key} {value}: " + "; ".join(said or ["no trace"]) + (" (as entered)" if own else "")
+
+
+def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benched]]], fitted: bool) -> str:
+    """Which value to prefer to the entry's, if any: one that is better by more than two builds differ in
+    `structure` or in `colour`, and not worse by that much in the other; of several, the best by structure. The
+    fitted traces are compared if there are any, the finest level's if not. It suggests; the entry is edited by
+    hand."""
+    def judged(rows: Sequence[Benched]) -> Benched | None:
+        mine = [r for r in rows if (r.level == FIT) == fitted]
+        return mine[-1] if mine else None
+    scores = {value: r for value, rows in results if (r := judged(rows)) is not None}
+    where = "fitted to one size" if fitted else "at the finest level, where sizes differ: give --budget to compare at one"
+    bars = f"structure {STRUCTURE_BAR}, colour {COLOUR_BAR}"
+    if own not in scores:
+        return f"{key} {own}, as entered, has no trace to compare with"
+    mine = scores[own]
+    better = [v for v, r in scores.items()
+              if (mine.structure - r.structure > STRUCTURE_BAR or mine.colour - r.colour > COLOUR_BAR)
+              and r.structure - mine.structure <= STRUCTURE_BAR and r.colour - mine.colour <= COLOUR_BAR]
+    if not better:
+        return f"none of these beats {key} {own}, as entered, by more than two builds differ ({bars}), {where}"
+    best = scores[min(better, key=lambda v: scores[v].structure)]
+    value = next(v for v in better if scores[v] is best)
+    return (f"{key} {value} does better than {own}, as entered, {where}: structure {best.structure:.4f} against "
+            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (two builds differ by {bars})")
+
+
 def bench_line(row: Benched) -> str:
     fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
-            f"structure {row.structure:.4f}{fitted}, {row.seconds:.1f} s")
+            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{fitted}, {row.seconds:.1f} s")
 
 
 def bench_csv(rows: Sequence[Benched]) -> str:
     """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
-    lines = ["artwork,level,bytes,gzipped,colour,structure,coarser"]
-    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},"
+    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser"]
+    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},{r.accents:.3f},"
               + ("" if r.coarser is None else f"{r.coarser:.3f}") for r in rows]
     return "\n".join(lines) + "\n"
 
@@ -1582,7 +1897,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
     parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace, or --bench its table as CSV")
-    parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
+    parser.add_argument("--palette", metavar="N",
+                        help="suggest N inks for a new artwork and say what colour score they would give; with a "
+                             "range, 4-16, say it for each count; trace nothing")
+    parser.add_argument("--accents", action="store_true",
+                        help="with --palette, choose inks far apart in colour as well as common, so a small "
+                             "saturated shape keeps an ink a graded ground would take")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
@@ -1594,9 +1914,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--bench", action="store_true",
                         help="trace and score every artwork named, or every entry: each level's size, score and "
                              "seconds; write no trace")
+    parser.add_argument("--tune", metavar="SETTING",
+                        help="trace and score one artwork with a setting's values either side of its own, or with "
+                             "those given (median=3,5,9), and say which does best; with --budget, each fitted to that "
+                             "size; write nothing")
     parser.add_argument("--draft", type=float, metavar="F",
                         help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
                              "rougher, for --bench, --score and --stages")
+    parser.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", dest="settings",
+                        help="change a setting of every artwork for this run, such as space=Oklab or median=5, or "
+                             "line=none to leave the line out, for --bench, --score and --stages; may be given more "
+                             "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
@@ -1618,20 +1946,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     art = known[names[0]]
     if not args.bench and names[0] in tried and (args.check or not any(
             (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
-             args.style))):
+             args.style, args.tune is not None))):
         parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench or "
-                     "--budget with -o")
-    if args.budget is not None and args.output is None and not args.bench:
+                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench, "
+                     "--tune or --budget with -o")
+    fits = args.bench or args.tune is not None   # the two that take --budget as a size to fit a trace to
+    if args.budget is not None and args.output is None and not fits:
         parser.error("--budget needs -o")
     if args.budget is not None and not 1 <= args.budget <= 100_000:   # a nan is refused here too
         parser.error("--budget takes kilobytes, from 1 to 100000")
-    if args.output is not None and args.budget is None and not args.bench:
+    if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
-    if sum(v is not None and v is not False for v in (None if args.bench else args.budget, args.palette, args.stages,
+    if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.score, args.style,
-                                                           args.bench)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
+                                                           args.bench, args.tune)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages, --score, --style, --bench and --tune are one "
+                     "at a time")
     if args.bench and args.output is not None:
         folder = args.output.expanduser().resolve().parent   # found out now, not after minutes of tracing
         there = args.output.exists()
@@ -1640,17 +1970,45 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(f"-o {args.output} can't be written: it must be a file in a folder that is there")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if args.settings:
+        if not (args.bench or args.score or args.stages is not None or args.tune is not None):
+            parser.error("--set goes with --bench, --score, --stages or --tune: a trace that is kept is made from "
+                         "its entry")
+        try:
+            changes = dict(setting(given) for given in args.settings)
+        except ValueError as e:
+            parser.error(str(e))
+        known = {name: dataclasses.replace(a, **changes) for name, a in known.items()}   # before a draft scales them
+        art = known[names[0]]
+    tried_values: list[tuple[Any, Artwork]] = []
+    if args.tune is not None:
+        try:
+            tuned, values = tuning(art, args.tune)
+        except ValueError as e:
+            parser.error(str(e))
+        # each value goes in before a draft scales the settings, as --set's do
+        entered_value = getattr(art, tuned)
+        tried_values = [(v, dataclasses.replace(art, **{tuned: v})) for v in values]
+        if args.draft is not None and .1 <= args.draft <= 1:
+            tried_values = [(v, drafted(a, args.draft)) for v, a in tried_values]
     if args.draft is not None:
         if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
             parser.error("--draft takes from 0.1 to 1")
-        if not (args.bench or args.score or args.stages is not None):
-            parser.error("--draft goes with --bench, --score or --stages: a trace that is kept is made at full size")
+        if not (args.bench or args.score or args.stages is not None or args.tune is not None):
+            parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
+                         "full size")
         known = {name: drafted(a, args.draft) for name, a in known.items()}
         art = known[names[0]]
-    if args.jobs < 1 or (args.jobs > 1 and not args.bench):
-        parser.error("--jobs takes 1 or more, and goes with --bench")
-    if args.palette is not None and not 2 <= args.palette <= 64:
-        parser.error("--palette takes from 2 to 64 inks")
+    if args.accents and args.palette is None:
+        parser.error("--accents goes with --palette")
+    if args.jobs < 1 or (args.jobs > 1 and not fits):
+        parser.error("--jobs takes 1 or more, and goes with --bench or --tune")
+    counts: list[int] = []
+    if args.palette is not None:
+        try:
+            counts = ink_counts(args.palette)
+        except ValueError as e:
+            parser.error(str(e))
     with tempfile.TemporaryDirectory() as tmp:
         cache = Path(tmp)
         if args.originals is not None:
@@ -1687,9 +2045,40 @@ def main(argv: Sequence[str] | None = None) -> int:
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
         original = source(art, args.source, cache)
+        if args.tune is not None:
+            budget = None if args.budget is None else round(args.budget*1000)
+            sys.path.insert(0, str(Path(__file__).resolve().parent))   # as for --bench: workers import this script
+            try:
+                with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
+                    arts = [a for _, a in tried_values]
+                    traced = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts)) if pool
+                              else (tune_one(a, original, budget) for a in arts))
+                    outcomes = []
+                    for (value, _), rows in zip(tried_values, traced):
+                        print(tuned_line(tuned, value, rows, value == entered_value))
+                        sys.stdout.flush()
+                        outcomes.append((value, rows))
+            finally:
+                sys.path.pop(0)
+            print(tuned_verdict(tuned, entered_value, outcomes, fitted=budget is not None))
+            if tuned in LINE_SETTINGS:
+                print(LINE_CAVEAT.format(key=tuned))
+            same = [(v, w) for i, (v, a) in enumerate(tried_values) for w, b in tried_values[i + 1:] if a == b]
+            if same:   # a draft rounds a small window to the nearest odd size, and two values can land on one
+                print("at this draft " + ", ".join(f"{v} and {w}" for v, w in same)
+                      + f" are one setting: tune {tuned} at full size")
+            return 0
         if args.palette is not None:
-            for colour, share in surveyed(art, original, args.palette):
-                print(f"{colour}  {share:6.1%}")
+            if len(counts) == 1:
+                for ink, share in surveyed(art, original, counts[0], args.accents):
+                    print(f"{ink}  {share:6.1%}")
+            before = None
+            for found, colour in palette_scores(art, original, counts, args.accents):
+                # `or 0`: a change that rounds to nothing is +0.00, not -0.00
+                print(f"{found} inks: colour {colour:.2f}%"
+                      + ("" if before is None else f", {round(colour - before, 2) or 0:+.2f}"))
+                before = colour
+            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%")
             return 0
         if args.style:
             print(suggestion(measured(art, original)))

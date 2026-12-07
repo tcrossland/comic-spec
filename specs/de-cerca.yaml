@@ -6,7 +6,7 @@
 # - Seurat painted in dots that mix in the eye from a distance. The painting on the wall is a trace of his study
 #   for A Sunday on La Grande Jatte, and a trace has no dots: up close it is flat patches inside Bézier curves.
 # - The long look into the Seurat, closer at every cut, nods to the museum scene in Ferris Bueller's Day Off (1986).
-# - 282 KB is the size of the trace hung in the last panel, `grande-jatte-study` at `detail: high`: 282,114 bytes.
+# - 229 KB is the size of the trace hung in the last panel, `grande-jatte-study` at `detail: high`: 229,223 bytes.
 #   Claudia's label is wrong for the painting and exact for the file.
 # - The other paintings in the room are Hokusai's Red Fuji, Van Gogh's Wheat Field with Cypresses and Sargent's
 #   Madame X, all `painting` works.
@@ -110,4 +110,4 @@ panels:
     figures:
       - {who: lucia, x: 185, y: 400, yaw: 40, hyaw: 25, armA: [48, 78], hold: [phone, A], screen: claudia, eyes: half, mouth: flat}
     balloons:
-      - {text: "Georges Seurat, 1884. Óleo sobre lienzo, 282 KB.", speaker: claudia, at: [.6, .82], width: 185}
+      - {text: "Georges Seurat, 1884. Óleo sobre lienzo, 229 KB.", speaker: claudia, at: [.6, .82], width: 185}

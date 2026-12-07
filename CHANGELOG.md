@@ -4,6 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- Traced artworks are 6 to 27% smaller in the page and draw the same: `scripts/trace_art.py` writes straight segments as `h`, `v` and `l`, and a command's letter once for a run.
+- `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.
+- `scripts/trace_art.py`'s `painting` and `impasto` styles map inks in Oklab.
+
+### Fixed
+
+- `scripts/trace_art.py` refuses a setting below 0 (a width below 1) or absurdly large by name, from `--set`, `--tune` and a `--config` file, where it failed later inside ImageMagick or with a traceback.
+
 ### Added
 
 - `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its three-pedal unit, and its control panel seen from above.
@@ -12,6 +22,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Example strip *La captura / The Catch*, a parody of the first tower catch of a Starship upper stage.
 - P = PH, a twenty-first example strip: Claudia proves that the polynomial hierarchy collapses, twice.
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
+- `scripts/trace_art.py` entries take `space: Oklab`, to give each pixel the ink it looks nearest; `sRGB` stays the default.
+- `scripts/trace_art.py --tune SETTING` traces and scores an artwork at a setting's values either side of its own, or at those given, and says which to prefer.
+- `scripts/trace_art.py --palette N` also says what colour score N inks would give, and `--palette 4-16` says it for each count.
+- `scripts/trace_art.py --score`, `--bench` and `--tune` give a third score, `accents`: the colour error over the original's most saturated hundredth, which sees a small bright shape that `colour` averages away.
+- `scripts/trace_art.py --tune` warns that its scores can't judge a setting of the line (`key_window`, `key_threshold`): they reward a thinner one.
+- `scripts/trace_art.py --palette N --accents` suggests inks far apart in colour as well as common, so a small saturated shape keeps one.
+- `scripts/trace_art.py --set SETTING=VALUE` changes a setting of every artwork for one `--bench`, `--score` or `--stages`; `--set line=none` leaves the line out.
 - `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
 - `scripts/trace_art.py --bench` traces and scores every artwork named, or every entry, and `-o` writes the table as CSV; `--budget KB` adds a trace fitted to one size; `--jobs N` works on N at once; `--originals DIR` keeps downloaded originals.
 - `scripts/trace_art.py --config FILE` reads more artworks from a TOML file, to try a picture out without an entry in the script.

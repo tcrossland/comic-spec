@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 2 of 6
+**Status:** in progress — Stage 3 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -81,62 +81,174 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
 - Acceptance: one command benches every entry and finishes in a time worth waiting for (record it); a second run
   gives the same table; the noise bar and the headline number are written under Decisions.
 
-## Stage 2 — Smaller paths, the same picture   [current]
+## Stage 2 — Smaller paths, the same picture   [done 2026-12-07]
 Changes that should leave the pixels alone, judged by bytes at an unchanged score.
 
-- [ ] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
+- [x] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
   takes two, and writes a tiny loop as degenerate cubics
-- [ ] Smooth joins as `s` where a segment's first control point mirrors the last one's second
-- [ ] Count what each saves gzipped as well as raw, since the files are gzipped and the page budget is on the JSON
-- [ ] Decide whether the 300 KB cap should be raised in detail, not lowered in bytes: spend the saving on `high`
+- [x] ~~Smooth joins as `s` where a segment's first control point mirrors the last one's second~~ Measured and
+  left out: see Iterations
+- [x] Count what each saves gzipped as well as raw, since the files are gzipped and the page budget is on the JSON
+- [x] Decide whether the 300 KB cap should be raised in detail, not lowered in bytes: spend the saving on `high`
+  (decided: not in this stage, see Decisions)
 - Acceptance: bytes fall on every benched picture; `colour` and `structure` move by less than the noise bar; the
   renderer draws old and new traces alike (`tests/test_art.py`).
 
-## Stage 3 — Better inks and settings   [not started]
+## Stage 3 — Better inks and settings   [current]
 The quantise stage decides most of the colour score. Iterate on how inks are chosen and mapped.
 
-- [ ] Map pixels to inks in a perceptual space, not sRGB, and bench it
-- [ ] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
+- [x] Map pixels to inks in a perceptual space, not sRGB, and bench it (kept as a setting, `space: Oklab`; see
+  Iterations)
+- [x] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
   against a curve, not guessed
-- [ ] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
+- [x] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
   `key_window`) and print the score and size of each. It suggests; the entry is edited by hand
-- [ ] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
+- [x] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
   it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
   pictures needs settings no style has
-- [ ] Re-derive each style's settings from the bench: where `--tune` moves most pictures of a style the same way,
-  move the style
+- [x] Review by eye the eight test pictures' styles and palettes, which Stage 1 took as `--style` and
+  `--palette 12` gave them: the steps below are judged on them (the styles stand; the palettes and the line
+  don't: Iterations)
+- [x] A survey that keeps a picture's accents (`--palette N --accents`; Iterations). `--palette N` asks ImageMagick for the N colours that cover the
+  most pixels, so a ground that grades takes most of them and a small saturated shape gets none: a red disc is
+  traced brown, a blue sky grey. Weigh a colour by how far it is from the inks already chosen as well as by its
+  area, behind a setting, and judge it by eye first: `colour` can't see the fault (Iterations)
+- [x] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
+  the line's width (for `key_window` and `key_width`), haze (for `levelled`), the original's resolution against
+  the frame. A measure is kept only if its suggestion is within one step of the value `--tune` picks, at full
+  size, on most of the bench; one that isn't is dropped and logged. None was kept (Iterations): `median`
+  follows the `line` measure the styles already rest on, `--tune` can't judge the line's settings and now says
+  so, a picture's darkest and lightest tones don't give its `levelled`, and no benched original is narrower
+  than its working width
+- [x] Re-derive each style's settings that aren't levels (`median`, `mode`, `space`, and whether it draws a
+  line): where `--tune` moves most pictures of a style the same way, move the style, and where a measure above
+  predicts a setting, the style stops holding it. A style is judged at full size (the half-size run had two
+  the wrong way round: Iterations). The level blocks wait for Stage 4's byte budgets, so nothing is set twice.
+  Known cases:
+  - `painting`'s `colour` on smooth paintings doesn't improve from `rough` to `high`, and `woodcut`'s settings
+    beat it by up to 1.1 at equal bytes. Separate the line from the smoothing, then fix the one that costs
+  - `space: Oklab` for `painting` and `impasto`, which it helped, and not for the prints, which it hurt
+  - `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB against 70 KB), once
+    `rough`, `low` and `medium` have been scored and looked at with it
+- [x] A score that sees a small saturated shape (`accents`; Iterations), or a note beside `colour` that it doesn't: the mean over the
+  frame prefers twelve inks spent on the ground to six spent on the shapes a person names first
+- [x] Decide how a picture whose texture is removed on purpose is scored (as every other, and read against itself: Decisions). The headline's worst are brushwork and
+  dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
+  or say here that the mean isn't expected to move on them
+- [x] Review: the code review on Stage 2's and this stage's branches, one diff since the second holds the first
+  (2026-12-07: no Critical; two Warnings on unchecked settings, and two more on its re-run, all fixed)
+- [ ] Merge, before Stage 4 starts
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
-## Stage 4 — Graded tone   [not started]
+## Stage 4 — The shape of the settings   [not started]
+Changes to where a setting lives, not to what a trace looks like. Each step but the byte budgets leaves every
+committed trace byte-identical, and a difference that can't be avoided is explained in Iterations.
+
+- [ ] Keep the capture apart from the kind: scan or photograph owns `corners`, `levelled` and `saturation`,
+  whatever the picture is. Denoising before a dark photograph is lifted is a capture setting too, added here
+  behind its own setting and benched on the portraits
+- [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
+  painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels) and a
+  **treatment** (how the trace looks; faithful, the default, is what the kind implies). Both are presets laid in
+  one order: defaults, capture, kind, treatment, the entry's own, the level's
+  - The kinds are today's four (`print`, `woodcut`, `painting`, `impasto`). Another (engraving, drawing) is
+    added only when a benched picture needs settings none of them has
+  - The one treatment built here is **as another kind**: that kind's quantise and line settings with this
+    picture's capture settings, so an oil painting is traced as a woodcut. The others are Stage 8
+- [ ] Take the kind from the entry or the command line, with `--style`'s measures as the fallback and its
+  `a close call` as how sure it is. A kind is written into the entry before it is used, as a suggestion is now,
+  so a trace stays reproducible
+- [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
+  areas), so `drafted` rescales nothing. A draft still can't judge a small window, since a window of 3 pixels
+  has no half: the Decision that `median` and `mode` are tuned at full size stands
+- [ ] Levels as byte budgets, the one step here that changes traces. An entry says what each level may weigh and
+  `within` finds its coarseness, in place of four blocks of hand-set tolerances; this is where Stage 2's saving
+  is spent on `high`
+  - A stopping rule as well as a ceiling: a level stops short of its budget once a finer trace improves
+    `structure` by less than the bar, so a simple picture doesn't spend bytes for nothing
+  - A busy picture that can't meet a budget is reported with the size its coarsest trace has, as `--budget` does
+    now, and its entry says what to give up
+  - The coarseness found is written beside the entry (or into the baseline), so a retrace doesn't search again:
+    four searches a picture is about four times the bench's fitting time (Timings)
+- Acceptance: every committed trace is byte-identical after each step but the last; after the last, each level is
+  within its budget, `high` is no worse on any vendored artwork, and an entry holds no level block of its own
+  unless it says why.
+
+## Stage 5 — Graded tone   [not started]
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
+- [ ] First, layers as a list. `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
+  outlines. Make each layer an extractor, a mask and how it is traced, so a graded layer here and a stroked one in
+  Stage 6 are added to a list and not written into both functions. Traces are byte-identical after it
+- [ ] A format version in a trace's file, which has none now (`width`, `height`, `layers`): this stage and the
+  next both change what a file holds, and `art.traced` should refuse a file newer than it reads by saying so
+- [ ] Decide how palette styles and `colours` re-ink a graded layer, before the file's shape is fixed. A
+  gradient's stops name inks and hold no colours of their own, or neither can reach them
 - [ ] Find graded regions: neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
 - [ ] Fit one linear gradient to the region and write it as a layer the renderer draws (`art.laid`, a
   `<linearGradient>` in plain SVG) — files: `scripts/trace_art.py`, `src/comicspec/art.py`, `schema/` if a key
   changes
-- [ ] Decide how palette styles and `colours` re-ink a graded layer
 - Acceptance: on the bench's graded pictures the bands are gone at `high` for fewer bytes than the banded trace;
   flat pictures are byte-identical with the setting off.
 
-## Stage 5 — Thin line   [not started]
+## Stage 6 — Thin line   [not started]
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
 middle, half the edges of a filled outline.
 
+- [ ] First, a score for line: how much of the original's line mask a trace's line covers, and how much of the
+  trace's line isn't in the original. `structure` over the whole frame barely sees a lattice lost
 - [ ] Thin the key mask to a skeleton and fit curves to its branches, with a width for each
 - [ ] Choose per stroke between centreline and outline: a line that swells stays an outline
 - [ ] Draw stroked layers in the renderer, and decide what `layers` and `colours` mean for them
-- Acceptance: on the bench's line pictures, lettering, hatching and lattices survive one level lower than they do
-  now, at no more bytes.
+- Acceptance: on the bench's line pictures the line score at each level is at least what the level above has
+  now, at no more bytes; and lettering, hatching and lattices are looked at one level lower than they survive
+  today.
 
-## Stage 6 — Detail where it matters   [not started]
+## Stage 7 — Detail where it matters   [not started]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
-- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink
+- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink. Boxes given
+  by a person, and no weight map: one measured for a face needs a detector, which is a model's weights (Out of
+  scope)
 - [ ] A score weighted by the same boxes, so the bench sees a face improve
-- [ ] Denoise before a dark photograph is lifted, as its own rectify setting
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
+
+## Stage 8 — Treatments   [not started]
+Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
+judged by eye in a strip that uses it, and one is built only when a strip asks for it. After Stages 5 and 6,
+because tonal wants gradients and the line treatments want centrelines.
+
+- [ ] A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a
+  ramp or a named palette), **line** (none, with the fills, alone) and **edge** (curved or straight, how smooth).
+  An entry may set an axis itself without a new name
+- [ ] Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
+  (the line over three or four lightened tints); **tonal** (quantised on lightness alone, the steps mapped to a
+  ramp: sepia, grisaille, blueprint); **silhouette** (one threshold, the largest shapes, no line); **cut paper**
+  (poster's inks, `fit` kept to straight lines)
+- [ ] Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a
+  given palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in
+  the spec
+- [ ] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
+- A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
+  combination. How small a picture is shown is the level's business, not a treatment's.
+- Acceptance: each treatment built is in a committed strip, looked at panel by panel, and its files are within
+  the page budget.
+
+## Later, not in a stage
+Settings a person or the tracer could use, noted on 2026-12-07 and not yet given a stage.
+
+- The size a trace is shown at, so a spec's panel picks the level: a painting hung 100 px wide needs `rough`.
+- One dial for abstraction, moving smoothing and least area together.
+- A kind from a classifier outside the tracer, passed on the command line. A wrong style cost less than the noise
+  on 20 of 22 test pictures, so it buys little; and the tracer ships no model (Out of scope).
+- A weight map in place of Stage 7's boxes, if a measure without a model proves good enough to draw one.
+- A **halftone** treatment: tone steps as dots, drawn as an SVG `<pattern>` fill and not a path a dot. The one
+  treatment that changes what a trace's file holds.
+- A palette from one of four places: the entry's own, surveyed to N inks, a named one, one given.
+- `Artwork` as a record per stage, each stage's result kept by a hash of what it read. Worth it only with the
+  rectified picture kept too, and decoding and rectifying are a few percent of a trace (Timings).
 
 ---
 
@@ -158,6 +270,7 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 422 s | | | `--budget 200`: the fits alone sum to 1,704 s over the workers |
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 168 s | | | `--budget 200 --draft 0.5` |
 | 2026-12-07 | the vendored 16, 80 traces | 8 | 268 s | | | `--budget 200`: the committed baseline |
+| 2026-12-07 | the vendored 16, 80 traces | 8 | 274 s | | | the same, with Stage 2's path writer |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
 
@@ -182,7 +295,182 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
 <!-- One line per iteration: date, stage, the change, headline before → after on the pictures it was for,
      the worst regression elsewhere, kept or dropped. -->
 
+Stage 2's savings were first counted on the 64 committed traces by rewriting their path data, without tracing
+again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
+
+| Change, each added to the one above | JSON | Gzipped | Kept |
+|---|---|---|---|
+| a segment that is exactly a line as `h`, `v` or `l` (134,399 of 859,317 segments) | −10.4% | −4.4% | yes |
+| a segment that goes nowhere left out (4,011) | −10.4% | −4.5% | yes |
+| a command's letter once for a run | −12.5% | −8.7% | yes |
+| a mirrored first control point as `s` (8,239 segments) | −12.7% | −8.5% | no |
+| collinear lines merged into one | −12.5% | −8.7% | no |
+| the closing line left to `z` | −12.7% | −8.9% | no |
+
+- 2026-12-07 — Stage 2: `path_data` writes exact lines as `h`, `v` and `l`, leaves out a segment that goes
+  nowhere, and writes a command's letter once for a run. Bench of the vendored sixteen at `--budget 200`: every
+  level row has the same `colour` and `structure` to the last digit printed, at 12.5% fewer bytes over all (5.7%
+  to 26.9% a trace) and 8.7% fewer gzipped (5.8% to 23.1%). The headline, `structure` on the `fit` row, falls on
+  all sixteen, mean 0.2049 → 0.1995, most on rhinoceros (0.2280 → 0.2132) and least on madame-x (0.0491 →
+  0.0490); the fits are 1.1 to 1.4 times finer for the same 200 KB. With the test pictures, twenty-five in all, the
+  same holds: no level's score moves, every trace is 5.7% to 26.9% smaller, and the headline's mean falls from
+  0.2014 to 0.1971, rising on none. One rendered example's PNG differs, by one step of 255 in one channel. Kept,
+  with no setting: the committed baseline is the run with it off.
+- 2026-12-07 — Stage 2: `s` for a mirrored control point. An exact mirror is rare after rounding (1% of
+  segments), saves 0.25% of the JSON and costs 0.2% gzipped, since it breaks the runs of `c`. Dropped.
+- 2026-12-07 — Stage 2: merging collinear lines and leaving the closing line to `z` save 0.2% between them.
+  Dropped: not worth the code.
+- 2026-12-07 — Stage 3: `--set SETTING=VALUE`, to bench with a setting changed on every picture. Not a change to
+  a trace; the means of every iteration after it.
+- 2026-12-07 — Stage 3: inks mapped by ImageMagick's `-remap` with the picture and palette taken to Lab, Luv or
+  Oklab. Headline at half size, twenty-five pictures, mean 0.1981 → 0.2041, 0.2008, 0.2054; none better beyond
+  the bar, 7, 3 and 12 worse; level rows 9%, 4% and 13% larger. Dropped, and not a fair test: that remap isn't a
+  nearest-colour search off sRGB. On three artworks it gave 22% to 40% of pixels to another ink than the nearest
+  in Lab, and left more Lab error (7.68, 5.29, 12.21) than its sRGB mapping (7.23, 4.49, 11.60), where an exact
+  search leaves less (6.49, 4.27, 9.81). (`-quantize SPACE` changes nothing in a remap on this build.)
+- 2026-12-07 — Stage 3: inks mapped by an exact nearest-ink search in Lab. Headline at half size 0.1981 → 0.2015,
+  five pictures worse beyond the bar, none better, `colour` up 0.04 on the level rows. Dropped: Lab's lightness
+  outweighs hue between dark inks, and the palettes were picked under sRGB.
+- 2026-12-07 — Stage 3: the same search in Oklab, `space: Oklab`. At full size the headline's mean goes 0.1971 →
+  0.1964 and `colour` 5.29 → 5.20. `colour` is better by over 0.2 on five paintings (young-woman 2.42 → 2.21,
+  grande-jatte-study 5.65 → 5.35, and three test pictures by 0.23 to 0.36), and `structure` beyond the bar on
+  one of those three (0.0980 → 0.0894). Worst elsewhere: takiyasha-centre,
+  `structure` 0.2051 → 0.2133 and `colour` 7.46 → 7.71, both beyond the bar, with the other two sheets worse
+  within it. Level rows: bytes −0.3% on average, −15% to +17%. Looked at: in dance-class the floor loses its
+  stray green patches; in takiyasha-centre the skull's grey shading takes straw and the lilac robe goes
+  grey-brown. Kept as a setting with sRGB the default: it helps paintings and hurts that print, so it is for the
+  `painting` and `impasto` styles to take when their settings are derived again, not for every entry. No entry
+  uses it yet. Sorting a picture takes about half a second longer at half size with it.
+- 2026-12-07 — Stage 3: `--palette N` scores its inks and `--palette LO-HI` scores each count (`mapped_colour`:
+  the smoothed picture mapped to the inks at the survey's width, against the picture, nothing traced; 8 s for
+  thirteen counts of the Great Wave). Not a change to a trace. Checked against traces at half size, `high`, on
+  mona-lisa, red-fuji, takiyasha-centre and dance-class with 4, 6, 9, 12 and 16 surveyed inks: the quick score
+  and the trace's `colour` rank the palettes alike in 15 of 16 steps (red-fuji from 12 to 16 inks: 2.31 → 2.07
+  mapped, 3.45 → 3.56 traced). The gap between the two grows with the inks (mona-lisa 0.0 at 4, 0.26 at 16;
+  red-fuji 0.3 at 4, 1.5 at 16), which is the small patches a level drops. Across the sixteen vendored
+  artworks, their own palettes' quick scores against their `high` traces': rank correlation 0.86. What the
+  curves say of the entries: the Great Wave's nine inks score 5.39 where nine surveyed score 5.26 and the floor
+  is 5.18 from eleven; the Mona Lisa's ten hand-picked inks score what sixteen surveyed do (2.69). `structure`
+  doesn't follow the count: red-fuji's is best at six inks (0.1435) and worse at sixteen (0.1573).
+- 2026-12-07 — Stage 3: `--tune SETTING`, for any setting `--set` takes, with `--budget` to compare the values at
+  equal bytes, as the Decisions ask. Not a change to a trace. It prefers a value only when it beats the entry's
+  by more than the noise bar in `structure` or `colour` and isn't worse by the bar in the other. First run,
+  young-woman's `median` at 1, 3, 5, 7 and 9 fitted to 60 KB, full size, 65 s at five jobs: the entry's 5 stands
+  (fit `structure` 0.1470, 0.1441, 0.1441, 0.1453 for 3, 5, 7, 9; 1 can't be fitted). At `high` the lighter
+  medians score better by 0.002 and weigh up to 75% more, which is the case for comparing at one size. At half
+  size 1 and 3 are one window, as are 5 and 7; the command says so.
+- 2026-12-07 — Stage 3: `--style`'s thresholds checked on 22 test pictures they weren't set from, each traced
+  under all four styles at `--draft 0.5` with a 200 KB fit (88 traces; `woodcut` couldn't be fitted on 13). The
+  suggested style's `structure` was within the bar of the best style's on 20, and the best outright on 14. The
+  two misses at full size: one reversed (suggested `print` 0.2612, `painting` 0.2767), one within the bar
+  (suggested `painting` 0.1148, `woodcut` 0.1115) with `colour` 1.06 worse. No threshold moved, no style added.
+  For the re-derive step: `painting`'s `colour` barely changes from `rough` to `high` on smooth paintings (3.86
+  to 3.85 on one) while `woodcut`'s falls (3.06 to 2.38), so its fixed cost is the line or the smoothing, not
+  the bytes; and the half-size run had the two misses the wrong way round, so a style is judged at full size.
+
+- 2026-12-07 — Stage 3: the eight test pictures looked at, original beside `high` and `rough` and the line alone
+  (`--stages`). Not a change to the tracer. The styles stand: the one `print` among paintings has a clean line,
+  the `impasto` reads as the picture. Three faults the scores hadn't shown. The surveyed palettes hold no
+  accents: on five of the eight the ground's tones take the inks, and the straight-edges picture's red, blue,
+  violet, yellow and green shapes are all traced brown or grey, the graded sky's blue and orange a grey. With six
+  of its twelve inks picked by hand from those shapes the same picture reads truer and scores worse at `high`
+  (`colour` 4.83 → 5.53, `structure` 0.1078 → 0.1231, 217 KB → 180 KB), so `colour` can't be what chooses a
+  palette alone. The `painting` style's line is specks on four of the five paintings that have it, where the
+  original has no line to find. And two originals carry their frame or the wall into the trace, which spends
+  inks and bytes on it: a capture setting the entries lack. The low-light photograph traces as one dark shape,
+  its face gone, as Stage 7 expects; its hand-set eight inks score 4.98 where eight surveyed score 2.63.
+
+- 2026-12-07 — Stage 3: `--palette N --accents`, a survey that chooses its inks from 64 surveyed colours: the
+  commonest, then each time the one whose share (to the power 0.5) times its squared distance in Oklab from the
+  nearest ink chosen is greatest, with a colour under 0.2% left out. The plain survey is the default, as before.
+  Scored as `--palette` scores (the picture mapped to the inks, nothing traced) on the sixteen and the 22 test
+  pictures, at each entry's own count: better by over 0.05 on 25, worse on 6, mean 3.670 → 3.545. Worst:
+  rhinoceros, three inks, 3.63 → 3.93, and two test pictures crowded with small strokes, + 0.31 and + 0.20. By
+  eye on the pictures the review named: the straight-edges picture gets its red, violet and black, the graded
+  sky its blue, the dots their blue water and violet dress; four of the first's small coloured discs and the
+  second's orange sun are still lost at twelve inks. With the share's power at 0.35 the mean is 3.612, at 0.7
+  it is 3.512: 0.5 was kept as the value looked at, and 0.7 not looked at. No entry's palette is changed by
+  this, vendored or test: that is the re-derive step's, with the entries' frames and lines.
+
+- 2026-12-07 — Stage 3: a measure of grain for `median`, tried and dropped. The 24 bench pictures were traced
+  with `median` 1, 3, 5, 7 and 9, each fitted to 200 KB at full size (120 jobs, 40 min at eight jobs). At equal
+  bytes `median` matters little: the entry's own is within the bar of the best `structure` on 22 of 24, and six
+  pictures score within the bar at all five. Grain, the middle pixel's change under a median of 3 at the fills'
+  width (0.01 to 6.2 of 255), doesn't predict the least `median` a picture needs: a picture of 0.95 needs 7 and
+  one of 6.15 is content with 3. Divided by the gap between the palette's inks it does no better. What does
+  predict it is the `line` measure `--style` already takes: under 0.01 any `median` does (the Mona Lisa excepted, which
+  has no fit at 1), from 0.01 to 0.07 the least is 3 or 5 (`pop-mona` excepted, content with any up to 7), a
+  lined print of 0.08 or more needs 7 (six of eight; the other two are content with less), and the woodcut
+  needs 3 and nothing else. The styles' own medians (print 7, painting 5, impasto 7, woodcut 3) are
+  within the bar of the best on all 24, so no new measure is added for `median`. For the re-derive step:
+  `--tune` prefers 7 or 9 to the 5 two Kuniyoshi sheets have, and 9 to the Great Wave's 7. Six paintings worked
+  all over, and no print, have no 200 KB trace at `median` 1: their `rough` alone is over 200 KB.
+- 2026-12-07 — Stage 3: the styles' settings that aren't levels, re-derived. The line against the smoothing:
+  nine smooth paintings (four vendored, five test) traced with and without `line`, and at lighter and heavier
+  smoothing, each fitted to 200 KB at full size. Without the line `colour` is better on all nine (0.04 to 1.24,
+  over the 0.2 bar on five), `structure` never worse beyond the bar, and the file smaller; a change of `median`
+  or `mode` on top is mixed and within the bar. So the cost was the line. The `painting` style keeps its `key_*`
+  settings, since a style sets no `line` and they apply only when an entry gives one; the guide now says to
+  give one only when `3-key.png` shows it drawing features, by eye, as the `line` measure doesn't separate the
+  cases (`mada-primavesi` needs its line at 0.028, a test painting doesn't at 0.020). Five test entries lost
+  their line; looked at, one is plainly cleaner without it. `dance-class` is mixed (its line draws the cane, the
+  stand and the window's bars, and specks as well) and keeps its line until someone decides. `space`: Oklab
+  went into `painting` and `impasto`. Vendored entries, each looked at side by side at every level before its
+  retrace: the three Kuniyoshi sheets' `median` 5 → 7 (`high` 373 → 327, 327 → 279 and 194 → 168 KB, `structure`
+  within the bar); `young-woman`'s `median` 5 → 7 (`high` 70 → 58 KB) but not Oklab, where `colour` improved
+  2.45 → 2.25 and a strand of hair turned the silk's grey, the small-shape blindness the next step is about;
+  `grande-jatte-study` to Oklab (`colour` 5.48 → 5.26, `high` 265 → 229 KB). Left alone, as their gains were
+  within the bar: `great-wave` (`--tune` leans to `median` 9), `mona-lisa`, `madame-x`, `harvesters`,
+  `mada-primavesi`, `wheat-field`. No measure predicted a setting well enough for a style to stop holding it
+  (the entries above). `mode` was not tuned on its own. Baseline written again (80 traces of 16 artworks,
+  348 s at six jobs).
+- 2026-12-07 — Stage 3: `accents`, a third score: `colour`'s Lab RMSE over the hundredth of the original's
+  pixels with the most chroma in Oklab (after a 3 × 3 median), in `--score`, `--bench`, its CSV and `--tune`'s
+  lines. Three candidates were tried first on pictures mapped to a palette and not traced: `colour` weighted by
+  chroma, the error over the most chromatic hundredth, and the mean shift of the worst hundredth of 8 px cells.
+  The last two both told a plain survey's palette from an accent survey's where `colour` barely did (11.2
+  against 8.3 on `mada-primavesi`, `colour` 3.84 against 3.75); the hundredth was kept as the one that says
+  what the step asked for. On traces fitted to 200 KB it held: `mada-primavesi` 10.1 against 8.6 (`colour` 4.50
+  against 4.41), the straight-edges picture 8.0 against 5.9 (5.24 against 4.62). On the sunset it went the
+  other way, the plain survey 3.3 against the accent survey's 4.4 with `colour` tied, so the test entry's
+  accent palette wants another look. It does not see `young-woman`'s strand of hair going grey in Oklab (3.41
+  in sRGB, 2.61 in Oklab): the strand is small and not saturated, and the guide says to look. It shares
+  `colour`'s bias to a line left out (`pop-mona` 8.5 at `rough`, 15.3 above). No noise bar was measured for it,
+  so `--tune`'s verdict doesn't weigh it. Baseline written again with the column (80 traces, 332 s at six jobs).
+
+- 2026-12-07 — Stage 3: `key_window` tuned on the nine lined prints of the bench, seven or eight values each
+  fitted to 200 KB at full size (66 jobs, 31 min at eight jobs). A smaller window scores better in `colour` on eight of nine, and in `structure` on seven: the Great
+  Wave's 25 → 13 moves `colour` 5.62 → 5.23 and `structure` 0.1336 → 0.1286, a Kuniyoshi sheet's 15 → 7 moves
+  `colour` 7.46 → 6.13. Looked at, the smaller window draws a thinner, broken line (the wave's edge a row of
+  dots, the sheet's lettering thinned) and the entries' windows stand: this is the bias the Decisions record, a
+  stroke a pixel off costing more than no stroke. So `--tune` can't judge a setting of the line; it now says so
+  for `key_window`, `key_threshold`, `key_smooth`, `key_width` and `spray_threshold`, and the guide does. Stage
+  6's score for line is what would let it.
+- 2026-12-07 — Stage 3: two more measures tried and dropped, and one put off. The line's width (of a mask taken
+  at a window of 37, the width nine in ten of its pixels' strokes fall under): twice that and one is within a
+  step of the hand-set `key_window` on five of seven vendored prints (red-fuji's 11 against 35, where the mask
+  takes in dark patches) — not most, and with no score to check it against it waits for Stage 6. Haze: a
+  picture's darkest and lightest hundredths don't give its `levelled`. `pop-mona`'s black point is 14 where its
+  darkest hundredth is 0.8, `mada-primavesi`'s is 4 where it is 33, and the Great Wave has none at 20: the
+  setting says what the print's black should be, which the photograph doesn't hold. Resolution: every benched
+  original is wider than its `fills_width` (the least 853 against 800), so there is nothing to test a warning on.
+
 ## Deviations
+- 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
+  changed, not all five. The headline (`structure` fitted to 200 KB, before the stage → after): `takiyasha-centre`
+  0.2051 → 0.1948, `takiyasha-right` 0.1245 → 0.1189 with `colour` 6.92 → 6.71, `grande-jatte-study` 0.3256 →
+  0.3193 with `colour` 5.65 → 5.35. `takiyasha-left` (0.2752 → 0.2764) and `young-woman` (0.1416 → 0.1434) moved
+  inside the noise bar: their `median` 5 → 7 was for bytes, 12% and 17 to 28% smaller at a picture that looks the
+  same, and the line as written asks for a better headline. No artwork is worse beyond the bar, and the eleven
+  left alone are identical. Accepted as it stands, not reverted.
+- 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on
+  inks and settings; its structural steps (capture and kind apart, relative sizes, levels as byte budgets) became
+  Stage 4, with byte-identical traces as their test; graded tone, thin line and detail moved to 5, 6 and 7; and
+  the treatments became Stage 8, after the tracers two of them need. The two Decisions that named a later stage
+  were renumbered with it.
+- 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
+  that defaults to the old behaviour". The change is exact, so there is nothing to choose between, and two
+  writers would both need keeping.
 - 2026-12-07 — Stage 1: the CSV that `--bench -o` writes leaves the seconds out, so a second run writes the same
   file; they are printed only.
 - 2026-12-07 — Stage 1: `--originals DIR` was added with `--bench`. Without a folder that keeps originals a bench
@@ -193,6 +481,10 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   side cut the bench from 634 s to 149 s with the same table.
 
 ## Decisions
+- 2026-12-07 — the 300 KB cap stays, and Stage 2's saving isn't spent on `high` yet — because spending it means
+  setting each artwork's levels again, and Stage 3 changes the inks and settings those levels rest on: tuning
+  them twice is waste. Until then the saving is a smaller page (the largest `high` is 274 KB, a Kuniyoshi sheet
+  373 KB). The fitted rows show what it buys when spent: Stage 4's byte budgets set `high` against the cap.
 - 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because
   of five metrics tried on committed traces these ranked `low`, `medium` and `high` in order and the perceptual
   hash did not. With `rough` included, `colour` no longer ranks pop-mona's levels; Stage 1 tests the score
@@ -254,7 +546,7 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   without its rain scores 2.2 points nearer in colour, a stroke a pixel off costing more than a stroke left
   out, and at equal bytes nearer in structure too. The original's noise: `young-woman`'s mottled ground is
   nearer the photograph than one flat ink. So: Stage 2 is judged by the score alone at fixed size; Stages 3
-  to 5 need the eye on every kept change, as the iteration steps say; and Stage 6's weighted score is what
+  to 6 need the eye on every kept change, as the iteration steps say; and Stage 7's weighted score is what
   would let the bench see a face or a small ink.
 - 2026-12-07 — a pair of traces is compared at equal bytes, never each at its own size — because at their own
   sizes two of the thirteen mistakes scored far nearer only by spending three times the bytes.
@@ -269,5 +561,18 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   0.0491): what limits them is the inks, not the curves, which is Stage 3's ground. At half size the fitted
   rows rank as at full size (rank correlation 0.983, the furthest 0.020 apart), so the loop reads the headline
   from `--draft 0.5` and confirms at full size.
+- 2026-12-07 — a picture whose texture is removed on purpose (`wheat-field`, `grande-jatte-study`) is scored
+  against its original like every other, and the headline's mean isn't expected to move on it — because a
+  smoothed original can't be a score for all pictures, and for these two it depends on a number nothing fixes.
+  Seven vendored artworks' levels were scored against the original and against it smoothed by a median of 3, 5
+  and 9 px at the frame's size. Against a median of 5 the two fall from the bench's worst `structure` (0.348 and
+  0.315 at `high`) to 0.185 and 0.190, among the others, and their levels keep their order: the floor is the
+  brushwork and the dots, not shapes lost. But the answer is the window's: 0.249 at 3, 0.185 at 5, and at 9
+  `rough` scores best. And on a picture with a line or fine detail the smoothed original ranks the levels
+  backwards (the Great Wave at 5: 0.135, 0.133, 0.132, 0.137 from `rough` to `high`; the rhinoceros at 9:
+  `rough` best), since it has lost what the finer trace keeps. So no second reference. These pictures are read
+  against themselves, a change judged by whether their own `structure` moves, and when the mean is quoted for a
+  change that doesn't aim at them it may be quoted without them. Stage 8's treatments meet this again: a
+  treatment departs on purpose and wants a look, not a score.
 
 ## Corrections

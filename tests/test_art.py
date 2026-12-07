@@ -80,14 +80,14 @@ def test_no_example_reaches_outside_itself(path):
 
 BUDGET = 300_000   # bytes of JSON: a traced artwork is in every page that draws it
 FOLDER = 4_000_000   # bytes on disk: the whole art folder, traces gzipped, in every checkout and install
-NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
-SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chv](?: ?{NUMBER})+)+z"
+NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive, so path data that doesn't match is refused at once
+SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chvl](?: ?{NUMBER})++)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
 MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "shadow", "dark", "line"]
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
-EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
+EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
 FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]

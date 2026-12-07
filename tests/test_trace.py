@@ -23,6 +23,9 @@ def mask(*rows: str) -> list[bytes]:
     return [bytes(1 if ch == "#" else 0 for ch in row) for row in rows]
 
 
+NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive: no backtracking into a number
+
+
 def disc(size: int, r: float, hole: float = 0) -> list[bytes]:
     c = size/2
     return [bytes(1 if hole <= math.hypot(x + .5 - c, y + .5 - c) <= r else 0 for x in range(size))
@@ -104,24 +107,62 @@ def test_tracing_is_deterministic():
     assert tracer.trace(rows, 1, 1.5, 12) == tracer.trace(rows, 1, 1.5, 12)
 
 
+def curves_in(d):
+    """How many cubics a path draws: the numbers after each `c`, six to a curve."""
+    return sum(len(re.findall(NUMBER, run))//6 for run in re.findall(r"c([^a-zA-Z]*)", d))
+
+
 def test_a_looser_tolerance_takes_fewer_curves():
     rows = [bytes(1 if math.hypot(x - 100, (y - 60)*2) < 80 + 6*math.sin(x/5) else 0 for x in range(200))
             for y in range(120)]
-    assert tracer.trace(rows, 1, 4.0, 12).count("c") < tracer.trace(rows, 1, .7, 12).count("c")
+    assert curves_in(tracer.trace(rows, 1, 4.0, 12)) < curves_in(tracer.trace(rows, 1, .7, 12))
 
 
 def test_path_data_is_relative_scaled_and_rounded_without_drift():
-    curves = [((0, 0), (1, 0), (2, 0), (3.3, 0)), ((3.3, 0), (3.3, 1), (3.3, 2), (3.3, 3.3)),
-              ((3.3, 3.3), (2, 3.3), (1, 3.3), (0, 0))]
-    assert tracer.path_data(curves, decimals=0) == "M0 0c1 0 2 0 3 0c0 1 0 2 0 3c-1 0-2 0-3-3z"
-    assert tracer.path_data(curves, 2, 2, decimals=0) == "M0 0c2 0 4 0 7 0c0 2 0 4 0 7c-3 0-5 0-7-7z"
+    curves = [((0, 0), (1, 1), (2, 0), (3.3, 0)), ((3.3, 0), (4, 1), (3.3, 2), (3.3, 3.3)),
+              ((3.3, 3.3), (2, 3.3), (1, 2), (0, 0))]
+    assert tracer.path_data(curves, decimals=0) == "M0 0c1 1 2 0 3 0 1 1 0 2 0 3-1 0-2-1-3-3z"
+    assert tracer.path_data(curves, 2, 2, decimals=0) == "M0 0c2 2 4 0 7 0 1 2 0 4 0 7-3 0-5-3-7-7z"
     assert tracer.path_data([((.26, -.5), (.5, 0), (10, 0), (12.5, .04))], decimals=1) == "M.3-.5c.2 .5 9.7 .5 12.2 .5z"
+
+
+def test_a_segment_that_is_a_line_once_rounded_is_written_as_one():
+    square = [((0, 0), (1, 0), (2, 0), (3, 0)), ((3, 0), (3, 0), (3, 4), (3, 4)), ((3, 4), (2, 4), (1, 4), (0, 4)),
+              ((0, 4), (0, 3), (0, 1), (0, 0))]
+    assert tracer.path_data(square, decimals=0) == "M0 0h3v4h-3v-4z"
+    slanted = [((0, 0), (1, 2), (2, 4), (3, 6)), ((3, 6), (3, 6), (5, 5), (5, 5)), ((5, 5), (5, 5), (0, 0), (0, 0))]
+    assert tracer.path_data(slanted, decimals=0) == "M0 0l3 6 2-1-5-5z"   # the letter once for the run
+    # a control point off the chord by less than the rounding is on it once rounded
+    assert tracer.path_data([((0, 0), (1, .04), (2, -.04), (3, 0)), ((3, 0), (2, 3), (1, 3), (0, 0))],
+                            decimals=1) == "M0 0h3c-1 3-2 3-3 0z"
+
+
+@pytest.mark.parametrize("cubic", [
+    ((0, 0), (1, 1), (2, 0), (3, 0)),      # a control point off the chord
+    ((0, 0), (-1, 0), (2, 0), (3, 0)),     # on its line, but behind the start: the curve doubles back
+    ((0, 0), (2, 0), (1, 0), (3, 0)),      # on the chord, out of order
+    ((0, 0), (1, 0), (4, 0), (3, 0)),      # past the end
+    ((0, 0), (3, 1), (3, -1), (0, 0)),     # a loop back to its start
+], ids=["off the chord", "behind the start", "out of order", "past the end", "a loop"])
+def test_a_curve_that_only_looks_like_a_line_stays_a_curve(cubic):
+    d = tracer.path_data([cubic, (cubic[3], (5, 5), (5, 6), cubic[0])], decimals=0)
+    assert d.startswith("M0 0c") and curves_in(d) == 2
+
+
+def test_a_segment_that_goes_nowhere_is_left_out_and_so_is_a_subpath_of_them():
+    still = ((3, 0), (3, 0), (3, 0), (3, 0))
+    assert tracer.path_data([((0, 0), (1, 1), (2, 0), (3, 0)), still, ((3, 0), (2, 3), (1, 3), (0, 0))],
+                            decimals=0) == "M0 0c1 1 2 0 3 0-1 3-2 3-3 0z"
+    assert tracer.path_data([((.1, .1), (.1, .1), (.2, .2), (.2, .2)), ((.2, .2), (.2, .2), (.1, .1), (.1, .1))],
+                            decimals=0) == ""
 
 
 def test_path_data_is_valid_svg_path_syntax():
     d = tracer.trace(disc(60, 25, hole=8), 1, 1.0, 12, .5, .5, 1)
-    number = r"-?(?:\d+\.?\d*|\.\d+)"
-    assert re.fullmatch(rf"(?:M{number} ?{number}(?:c(?: ?{number}){{6}})+z)+", d)
+    more = rf"(?: ?{NUMBER})"
+    segments = rf"(?:c{more}{{6}}(?:{more}{{6}})*|l{more}{{2}}(?:{more}{{2}})*|[hv]{more}+)"
+    assert re.fullmatch(rf"(?:M{NUMBER} ?{NUMBER}{segments}+z)+", d)
+    assert not re.search(r"([clhv])[^a-zA-Z]*\1", d)   # no letter twice running
 
 
 def test_a_ppm_is_read_and_anything_else_refused():
@@ -139,6 +180,21 @@ def test_pixels_are_labelled_by_their_colour_and_a_stray_colour_refused():
     assert tracer.labels(2, 2, pixels, ["#FFFFFF", "#000000"]) == [bytearray([0, 1]), bytearray([1, 0])]
     with pytest.raises(ValueError, match="#000000 isn't in the palette"):
         tracer.labels(2, 2, pixels, ["#FFFFFF"])
+
+
+def test_a_colour_in_oklab_is_where_that_space_puts_it():
+    white, black = bytes.fromhex("FFFFFF"), bytes.fromhex("000000")
+    assert tracer.in_oklab(white) == pytest.approx((1, 0, 0), abs=1e-3) and tracer.in_oklab(black) == pytest.approx((0, 0, 0))
+    assert tracer.in_oklab(bytes.fromhex("FF0000")) == pytest.approx((.628, .225, .126), abs=2e-3)
+
+
+def test_the_nearest_ink_is_found_exactly_in_oklab():
+    # a spring green between a lime and a deeper green: nearer the deeper by sRGB's numbers (63 against 181),
+    # nearer the lime in Oklab (0.074 against 0.181)
+    spring, inks = bytes.fromhex("00FF80"), ["#80FF00", "#00C080"]
+    pixels = spring + bytes.fromhex("00C080") + bytes.fromhex("80FF00") + spring
+    assert tracer.nearest(2, 2, pixels, inks) == [bytearray([0, 1]), bytearray([0, 0])]
+    assert tracer.nearest(1, 1, bytes.fromhex("808080"), ["#808080", "#808080"]) == [bytearray([0])]   # a tie
 
 
 def test_blocks_are_laid_paper_first_then_light_to_dark():
@@ -480,6 +536,16 @@ def toy(tmp_path, monkeypatch):
     return path
 
 
+@needs_magick
+def test_set_line_none_traces_an_artwork_without_its_line(toy, tmp_path, capsys):
+    out = tmp_path / "stages"
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--set", "line=none"]) == 0
+    names = {Path(line).name for line in capsys.readouterr().out.split()}
+    assert "3-key.png" not in names and {"2-quantise.png", "4-low.svg"} <= names
+    assert "#141210" not in (out / "4-low.svg").read_text()   # the line's own layer is gone; the blocks are still drawn
+    assert tracer.ARTWORKS["toy"].line == "#141210"           # for the run only
+
+
 def near(a: str, b: str, by: int = 24) -> bool:
     return all(abs(int(a[k:k + 2], 16) - int(b[k:k + 2], 16)) <= by for k in (1, 3, 5))
 
@@ -508,12 +574,45 @@ def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys):
     assert len((out / "4-rough.svg").read_text()) < len(low)
 
 
+def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
+    """A picture of one colour, and an artwork of two inks to map it to: a lime paper and a deeper green."""
+    data = b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16)
+    path = tmp_path / "flat.ppm"
+    path.write_bytes(data)
+    return tracer.Artwork(name="flat", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
+                          palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=1, mode=1,
+                          **settings), path
+
+
+@needs_magick
+def test_a_pixel_goes_to_the_ink_nearest_in_the_artworks_space(tmp_path):
+    # a spring green: nearer the deeper green by sRGB's numbers, nearer the lime to the eye (Oklab)
+    art, path = flat(tmp_path, "#00FF80")
+    blocks = lambda a: {v for row in tracer.quantise(a, path)[1] for v in row}
+    assert blocks(art) == {1}                                                       # sRGB, as before: the green
+    assert blocks(dataclasses.replace(art, space="Oklab")) == {0}                   # Oklab: the paper
+
+
+@needs_magick
+def test_srgb_is_mapped_as_it_was_before_there_were_other_spaces(toy, monkeypatch):
+    calls = []
+    real = tracer.magick
+    monkeypatch.setattr(tracer, "magick", lambda *args, **kw: calls.append(args) or real(*args, **kw))
+    tracer.quantise(tracer.ARTWORKS["toy"], toy)
+    assert calls and not any("-colorspace" in args for args in calls)
+
+
 @needs_magick
 def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--palette", "4"]) == 0
-    rows = [line.split() for line in capsys.readouterr().out.splitlines()]
+    *inks, scored, own = capsys.readouterr().out.splitlines()
+    rows = [line.split() for line in inks]
     assert 3 <= len(rows) <= 4 and sorted(tmp_path.iterdir()) == before
+    # then what those inks would score, and what the entry's own do: the same picture, so much the same
+    found, colour = re.fullmatch(r"(\d) inks: colour ([\d.]+)%", scored).groups()
+    mine = re.fullmatch(r"the entry's 3 inks: colour ([\d.]+)%", own).group(1)
+    assert int(found) == len(rows) and 0 < float(colour) < 12 and 0 < float(mine) < 12
     colours, shares = [r[0] for r in rows], [float(r[1].rstrip("%")) for r in rows]
     assert sum(shares) == pytest.approx(100, abs=.5)
     assert any(near(c, "#F0E8D0") for c in colours) and any(near(c, "#2F5F9F") for c in colours)
@@ -521,6 +620,87 @@ def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_
     assert len(red) == 1                                           # the disc, darkened by the line round it
     lightness = [int(c[1:3], 16)*.2126 + int(c[3:5], 16)*.7152 + int(c[5:7], 16)*.0722 for c in colours]
     assert lightness == sorted(lightness, reverse=True) and near(colours[0], "#F0E8D0")   # lightest first: the paper
+
+
+@needs_magick
+def test_palette_with_a_range_scores_each_count_of_inks_and_lists_none(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "2-4"]) == 0
+    *curve, own = capsys.readouterr().out.splitlines()
+    assert len(curve) == 3 and own.startswith("the entry's 3 inks: colour ")
+    read = [re.fullmatch(r"(\d) inks: colour ([\d.]+)%(?:, ([+-][\d.]+))?", line).groups() for line in curve]
+    counts, colours = [int(r[0]) for r in read], [float(r[1]) for r in read]
+    assert counts[0] == 2 and counts == sorted(counts)
+    assert colours[-1] < colours[0]                              # two inks can't hold a picture of three colours
+    assert read[0][2] is None and float(read[1][2]) == pytest.approx(colours[1] - colours[0], abs=.011)
+
+
+@needs_magick
+def test_a_picture_mapped_to_its_own_colours_scores_better_than_to_others(tmp_path):
+    art, path = flat(tmp_path, "#00C080")                        # the picture is the green ink itself
+    assert tracer.mapped_colour(art, path) == pytest.approx(0, abs=.01)
+    wrong = dataclasses.replace(art, palette=(("paper", "#80FF00"), ("red", "#C02020")))
+    assert tracer.mapped_colour(wrong, path) > 10
+
+
+GROUND = [("#F0E8D8", .30), ("#E0D8C8", .25), ("#D0C8B8", .20), ("#C0B8A8", .15), ("#B0A898", .09)]
+
+def test_inks_far_apart_keep_an_accent_a_graded_ground_would_take():
+    found = [*GROUND[:2], ("#C02020", .008), *GROUND[2:], ("#101010", .001)]
+    chosen = tracer.far_apart(found, 3)
+    # the commonest, the red disc though it is under a hundredth of the picture, and the ground's other end
+    assert chosen == [("#F0E8D8", .30), ("#C02020", .008), ("#B0A898", .09)]      # lightest first, shares kept
+    assert ("#101010", .001) not in tracer.far_apart(found, 7)                    # a speck is no accent
+    assert tracer.far_apart(found, 7) == found[:-1] and tracer.far_apart(found, 64) == found[:-1]
+    assert tracer.far_apart(found, 1) == [("#F0E8D8", .30)]
+
+
+def test_inks_far_apart_of_few_colours_or_none():
+    assert tracer.far_apart([], 4) == []
+    specks = [("#FFFFFF", .001), ("#000000", .001)]
+    assert tracer.far_apart(specks, 4) == specks                                  # nothing but specks: all are kept
+    level = [("#808080", .5), ("#C02020", .25), ("#2020C0", .25)]
+    assert [c for c, _ in tracer.far_apart(level, 1)] == ["#808080"]
+    tied = [("#404040", .5), ("#C0C0C0", .5)]
+    assert tracer.far_apart(tied, 1) == [("#404040", .5)]                         # the earlier wins a tie
+
+
+@needs_magick
+def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_path):
+    path = tmp_path / "disc.png"
+    # a ground grading between four dull corners, and a disc a two-hundredth of the picture
+    tracer.magick("-size", "400x400", "xc:", "-sparse-color", "Bilinear",
+                  "0,0 #F0E8D8 399,0 #A8B0A8 0,399 #C8B090 399,399 #605850",
+                  "-fill", "#C02020", "-draw", "circle 300,100 300,116", str(path))
+    art = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400), palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
+    red = lambda inks: [c for c, _ in inks if int(c[1:3], 16) > int(c[3:5], 16) + 80]
+    plain, kept = tracer.surveyed(art, path, 5), tracer.surveyed(art, path, 5, accents=True)
+    assert len(plain) == len(kept) == 5 and not red(plain) and len(red(kept)) == 1
+    lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in kept)]
+    assert lightness == sorted(lightness, reverse=True)                           # lightest first, the red among them
+    tried = lambda inks: dataclasses.replace(art, palette=tuple((f"i{k}", c) for k, (c, _) in enumerate(inks)))
+    assert tracer.mapped_colour(tried(kept), path) < tracer.mapped_colour(tried(plain), path) + .5
+
+
+@needs_magick
+def test_palette_with_accents_lists_and_scores_the_inks_far_apart(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "3", "--accents"]) == 0
+    *inks, scored, own = capsys.readouterr().out.splitlines()
+    assert len(inks) == 3 and scored.startswith("3 inks: colour ") and own.startswith("the entry's 3 inks: colour ")
+    colours = [line.split()[0] for line in inks]
+    assert any(near(c, "#F0E8D0") for c in colours) and any(near(c, "#2F5F9F") for c in colours)
+
+
+def test_accents_goes_with_palette(capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--accents"])
+    assert "--accents goes with --palette" in capsys.readouterr().err
+
+
+def test_the_counts_of_inks_a_palette_is_asked_for():
+    assert tracer.ink_counts("12") == [12] and tracer.ink_counts("4-7") == [4, 5, 6, 7] and tracer.ink_counts("2-2") == [2]
+    for bad in ("1", "65", "0", "8-4", "1-5", "4-65", "nan", "inf", "true", "", "4-", "-4", "4.5", "four", "4-6-8"):
+        with pytest.raises(ValueError, match="--palette takes a count of inks from 2 to 64, or a range"):
+            tracer.ink_counts(bad)
 
 
 @needs_magick
@@ -548,7 +728,31 @@ needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="ne
 
 @needs_magick
 def test_a_picture_is_no_distance_from_itself(toy):
-    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0)
+    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0, accents=0)
+
+
+def test_the_most_saturated_pixels_are_a_share_of_the_picture_the_earlier_first_among_equals():
+    grey, red, pink = bytes([128, 128, 128]), bytes([255, 0, 0]), bytes([230, 180, 180])
+    px = grey*5 + pink + grey*3 + red                       # ten pixels: one saturated, one a little
+    assert tracer.most_saturated(10, 1, px, .1) == bytes([0]*9 + [255])
+    assert tracer.most_saturated(10, 1, px, .2) == bytes([0]*5 + [255] + [0]*3 + [255])
+    assert tracer.most_saturated(10, 1, px, .01) == bytes([0]*9 + [255])   # never none: a pixel at least
+    assert tracer.most_saturated(5, 2, grey*10, .2) == bytes([255, 255] + [0]*8)   # no colour: the first ones
+
+
+@needs_magick
+def test_accents_sees_a_small_saturated_shape_lost_where_colour_barely_does(tmp_path):
+    """A red disc a hundredth of a grey picture: painted out, the mean over the frame moves a little and the
+    score over the most saturated hundredth a lot; a ground a shade off moves both alike."""
+    disc, bare, dull = tmp_path / "disc.png", tmp_path / "bare.png", tmp_path / "dull.png"
+    tracer.magick("-size", "200x200", "xc:#808080", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(disc))
+    tracer.magick("-size", "200x200", "xc:#808080", str(bare))
+    tracer.magick("-size", "200x200", "xc:#868686", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(dull))
+    lost, shaded = tracer.difference(disc, bare), tracer.difference(disc, dull)
+    assert lost.accents > 8*lost.colour and lost.accents > 15
+    assert shaded.accents < 1 and shaded.accents < lost.accents/20
+    assert (tmp_path / "disc.accents.png").is_file()        # the mask, kept beside the picture it is of
+    assert tracer.difference(disc, bare) == lost             # and used again
 
 
 @needs_magick
@@ -557,7 +761,8 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+)", v)
+    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+), "
+                          r"accents [\d.]+%", v)
              for v in lines]
     assert all(found) and [m.group(1) for m in found] == ["rough", "low"]   # only the levels it has
     (rough_size, rough_colour, rough_structure), (low_size, low_colour, low_structure) = (
@@ -568,8 +773,8 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
 
 
 def test_a_score_is_reported_with_the_traces_size():
-    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056))
-    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906"
+    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056, accents=12.345))
+    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906, accents 12.35%"
 
 
 def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
@@ -582,7 +787,7 @@ def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch
 def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
-    assert "--stages, --score, --style and --bench are one at a time" in capsys.readouterr().err
+    assert "--stages, --score, --style, --bench and --tune are one" in capsys.readouterr().err
 
 
 # ---------------- styles: where a kind of picture's settings start ----------------
@@ -591,12 +796,20 @@ def entry(**kw) -> dict:
     return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
 
 
+@pytest.mark.parametrize("style, space", [("print", "sRGB"), ("painting", "Oklab"), ("impasto", "Oklab"), ("woodcut", "sRGB")])
+def test_a_painting_maps_its_inks_in_oklab_and_a_print_in_srgb(style, space):
+    assert tracer.styled(style, **entry()).space == space
+    assert tracer.styled(style, **entry(space="sRGB")).space == "sRGB"   # the entry's own goes over the style's
+
+
 @pytest.mark.parametrize("style, like, levels_like", [
     ("print", "great-wave", "sudden-shower"), ("painting", "dance-class", "madame-x"),
     ("impasto", "wheat-field", "wheat-field"), ("woodcut", "rhinoceros", "rhinoceros")])
 def test_a_styles_settings_are_those_of_an_artwork_of_its_kind_already_traced(style, like, levels_like):
     art = tracer.styled(style, **entry())
-    given = set(tracer.STYLES[style]) - {"levels"}
+    # `space` is the bench's finding for a kind of picture, not one artwork's setting: a style may map in Oklab
+    # where the artwork its other settings come from was traced in sRGB
+    given = set(tracer.STYLES[style]) - {"levels", "space"}
     assert {k: getattr(art, k) for k in given} == {k: getattr(tracer.ARTWORKS[like], k) for k in given}
     assert art.levels == tracer.ARTWORKS[levels_like].levels and set(art.levels) == set(tracer.LEVELS)
     plain = tracer.Artwork(**entry())
@@ -770,6 +983,22 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
     (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
     (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: levelled must be a number, not inf"),
+    (("median = 5", 'space = "oklab"'), "sketch: space must be one of sRGB, Oklab, not 'oklab'"),
+    (("median = 5", "space = nan"), "sketch: space must be one of sRGB, Oklab, not nan"),
+    (("median = 5", "median = -5"), "sketch: median must be 0 or more, not -5"),
+    (("median = 5", "grid = 0"), "sketch: grid must be 1 or more, not 0"),
+    (("tolerance = 1.2", "tolerance = -2"), "sketch: levels: high: tolerance must be 0 or more, not -2"),
+    (("tolerance = 1.2", "grid = 0"), "sketch: levels: high: grid must be 1 or more, not 0"),
+    (("tolerance = 1.2", "grid = 1.5"), "sketch: levels: high: grid must be a whole number, not 1.5"),
+    (("tolerance = 1.2", "min_area = nan"), "sketch: levels: high: min_area must be a number, not nan"),
+    (("tolerance = 1.2", "min_area = true"), "sketch: levels: high: min_area must be a number, not True"),
+    (("tolerance = 1.2", 'min_area = "9"'), "sketch: levels: high: min_area must be a number, not '9'"),
+    (("median = 5", "fills_width = 0"), "sketch: fills_width must be 1 or more, not 0"),
+    (("median = 5", "saturation = -1.5"), "sketch: saturation must be 0 or more, not -1.5"),
+    (("median = 5", "key_threshold = 1e300"), "sketch: key_threshold must be a number, not 1e+300"),
+    (("median = 5", "space = inf"), "sketch: space must be one of sRGB, Oklab, not inf"),
+    (("median = 5", "space = true"), "sketch: space must be one of sRGB, Oklab, not True"),
+    (("median = 5", "space = 3"), "sketch: space must be one of sRGB, Oklab, not 3"),
 ])
 def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change, said):
     assert change[0] in ENTRY
@@ -855,7 +1084,7 @@ def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_
 # ---------------- the bench: every entry traced and scored ----------------
 
 BENCH_LINE = (r"(\w+) (\w+): ([\d,]+) bytes, ([\d,]+) gzipped, colour ([\d.]+)%, structure ([\d.]+), "
-              r"[\d.]+ s")
+              r"accents [\d.]+%, [\d.]+ s")
 
 
 @pytest.fixture
@@ -880,7 +1109,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
     assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
     assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
     table = out.read_text().splitlines()
-    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,coarser" and len(table) == 4
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser" and len(table) == 4
     rough, low = (v.split(",") for v in table[1:3])
     assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
     assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
@@ -917,9 +1146,11 @@ def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_ent
 
 
 def test_a_benchs_table_leaves_out_the_seconds():
-    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
-    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure,coarser\ndisc,low,1234,321,7.939,0.29056,\n"
-    assert tracer.bench_line(rows[0]) == "disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, 1.5 s"
+    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 12.3456, 1.5)]
+    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser\n"
+                                      "disc,low,1234,321,7.939,0.29056,12.346,\n")
+    assert tracer.bench_line(rows[0]) == ("disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, "
+                                          "accents 12.35%, 1.5 s")
 
 
 @pytest.mark.parametrize("args, said", [
@@ -936,8 +1167,50 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--draft", "0"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--bench", "--draft", "1.5"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--bench", "--draft", "nan"], "--draft takes from 0.1 to 1"),
-    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
-    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--set", "space=Oklab"], "--set goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--check", "--set", "space=Oklab"], "--set goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--bench", "--set", "space"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "palette=3"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "tolerance=3"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "space=oklab"], "--set space must be one of sRGB, Oklab, not 'oklab'"),
+    (["great-wave", "--bench", "--set", "line"], "--set takes SETTING=VALUE, the setting one of "),
+    (["great-wave", "--bench", "--set", "line="], "--set line takes none, to trace an artwork without its line, not ''"),
+    (["great-wave", "--bench", "--set", "line=None"], "--set line takes none, to trace an artwork without its line, not 'None'"),
+    (["great-wave", "--bench", "--set", "line=#000000"], "--set line takes none, to trace an artwork without its line, not '#000000'"),
+    (["great-wave", "--bench", "--set", "line=true"], "--set line takes none, to trace an artwork without its line, not 'true'"),
+    (["great-wave", "--bench", "--set", "line=nan"], "--set line takes none, to trace an artwork without its line, not 'nan'"),
+    (["great-wave", "--tune", "line"], "--tune takes one of "),
+    (["great-wave", "--bench", "--set", "space="], "--set space must be one of sRGB, Oklab, not ''"),
+    (["great-wave", "--bench", "--set", "median=nan"], "--set median must be a number, not nan"),
+    (["great-wave", "--bench", "--set", "median=inf"], "--set median must be a number, not inf"),
+    (["great-wave", "--bench", "--set", "median=true"], "--set median must be a number, not 'true'"),
+    (["great-wave", "--bench", "--set", "median="], "--set median must be a number, not ''"),
+    (["great-wave", "--bench", "--set", "median=5.5"], "--set median must be a whole number, not 5.5"),
+    (["great-wave", "--bench", "--set", "median=-5"], "--set median must be 0 or more, not -5"),
+    (["great-wave", "--bench", "--set", "key_threshold=-0.5"], "--set key_threshold must be 0 or more, not -0.5"),
+    (["great-wave", "--bench", "--set", "fills_width=0"], "--set fills_width must be 1 or more, not 0"),
+    (["great-wave", "--bench", "--set", "key_width=-2400"], "--set key_width must be 1 or more, not -2400"),
+    (["great-wave", "--bench", "--set", "median=" + "9"*400], "--set median must be a number, not 9999999999999999999999999999999999999..."),
+    (["great-wave", "--bench", "--set", "median=1e12"], "--set median must be a number, not 1000000000000.0"),
+    (["great-wave", "--tune", "median=-3,5"], "--tune median must be 0 or more, not -3"),
+    (["great-wave", "--tune", "median=" + "9"*400], "--tune median must be a number, not 9999999999999999999999999999999999999..."),
+    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--tune", "palette"], "--tune takes one of "),
+    (["great-wave", "--tune", "tolerance"], "--tune takes one of "),
+    (["great-wave", "--tune", ""], "--tune takes one of "),
+    (["great-wave", "--tune", "median=3,nan"], "--tune median must be a number, not nan"),
+    (["great-wave", "--tune", "median=inf"], "--tune median must be a number, not inf"),
+    (["great-wave", "--tune", "median=true"], "--tune median must be a number, not 'true'"),
+    (["great-wave", "--tune", "median="], "--tune median must be a number, not ''"),
+    (["great-wave", "--tune", "median=5.5"], "--tune median must be a whole number, not 5.5"),
+    (["great-wave", "--tune", "space=lab"], "--tune space must be one of sRGB, Oklab, not 'lab'"),
+    (["great-wave", "--tune", "median=7"], "--tune median: nothing either side of 7 to try; give values, median=A,B"),
+    (["great-wave", "--tune", "decimals"], "--tune decimals: nothing either side of 0 to try"),
+    (["great-wave", "--tune", "median", "--check"], "--bench and --tune are one"),
+    (["great-wave", "--tune", "median", "--bench"], "--bench and --tune are one"),
+    (["great-wave", "--tune", "median", "-o", "x.csv"], "-o goes with --budget or --bench"),
+    (["great-wave", "mona-lisa", "--tune", "median"], "name one artwork"),
 ])
 def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
     with pytest.raises(SystemExit):
@@ -977,6 +1250,110 @@ def test_a_window_is_the_nearest_odd_number(size, odd):
     assert tracer._odd(size) == odd
 
 
+def test_the_values_tried_either_side_of_a_setting_are_steps_that_suit_it():
+    assert tracer.either_side("median", 7) == [3, 5, 7, 9, 11]
+    assert tracer.either_side("median", 3) == [1, 3, 5, 7]                 # never under one pixel, always odd
+    assert tracer.either_side("key_window", 25) == [13, 19, 25, 31, 37]    # a wide window takes wider steps
+    assert tracer.either_side("key_smooth", 0) == [0, 3, 5]                # none, then the smallest two
+    assert tracer.either_side("key_threshold", 9) == [4.5, 6.75, 9, 11.25, 13.5]
+    assert tracer.either_side("fills_width", 1200) == [600, 900, 1200, 1500, 1800]
+    assert tracer.either_side("space", "sRGB") == ["sRGB", "Oklab"]
+    assert tracer.either_side("decimals", 0) == [0]
+
+
+def test_tuning_takes_a_setting_alone_or_with_values_and_always_tries_the_entrys_own():
+    art = tracer.ARTWORKS["great-wave"]
+    assert tracer.tuning(art, "median") == ("median", tracer.either_side("median", art.median))
+    key, values = tracer.tuning(art, "median=11,3")
+    assert key == "median" and values == sorted({3, 11, art.median})
+    assert tracer.tuning(art, "space=Oklab") == ("space", ["Oklab", "sRGB"])
+
+
+def row(level: str, colour: float, structure: float) -> "tracer.Benched":
+    return tracer.Benched("x", level, 1000, 300, colour, structure, 2*colour, 1.0, 1.5 if level == "fit" else None)
+
+
+def test_a_tuned_value_is_suggested_only_when_it_beats_the_entrys_by_more_than_noise():
+    as_entered = [row("high", 5.0, .200), row("fit", 5.0, .210)]
+    def verdict(*others, fitted=True):
+        results = [(5, as_entered), *[(v, [row("high", c, s), row("fit", c, s)]) for v, c, s in others]]
+        return tracer.tuned_verdict("median", 5, results, fitted)
+    assert verdict((3, 5.0, .206), (7, 5.1, .212)).startswith("none of these beats median 5, as entered")   # 0.004 is noise
+    assert verdict((3, 5.0, .200)).startswith("median 3 does better than 5, as entered, fitted to one size: "
+                                              "structure 0.2000 against 0.2100, colour 5.00% against 5.00%")
+    assert verdict((3, 4.7, .212)).startswith("median 3 does better")       # colour alone, by over 0.2
+    assert verdict((3, 5.3, .190)).startswith("none of these beats")        # better structure, colour worse by over 0.2
+    assert verdict((3, 4.7, .220)).startswith("none of these beats")        # and the other way round
+    assert verdict((3, 5.0, .200), (7, 5.0, .190)).startswith("median 7 does better")    # of two, the better
+    # with no fitted traces the finest level's are compared, and it says sizes differ
+    assert "at the finest level, where sizes differ" in verdict((3, 5.0, .180), fitted=False)
+    assert tracer.tuned_verdict("median", 5, [(3, as_entered)], True) == "median 5, as entered, has no trace to compare with"
+
+
+def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
+    line = tracer.tuned_line("median", 5, [row("low", 6.0, .3), row("high", 5.0, .2), row("fit", 5.5, .25)], own=True)
+    assert line == ("median 5: high 1,000 bytes, colour 5.00%, structure 0.2000, accents 10.00%; "
+                    "fit colour 5.50%, structure 0.2500, accents 11.00%, 1.50 times as coarse (as entered)")
+    assert tracer.tuned_line("median", 3, [], own=False) == "median 3: no trace"
+
+
+@needs_magick
+@needs_rsvg
+def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    *lines, said = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0] for line in lines] == ["median 1", "median 3", "median 5"]     # the entry's 3 among them
+    assert lines[1].endswith("(as entered)") and all(re.search(r": low [\d,]+ bytes, colour [\d.]+%, structure [\d.]+", v) for v in lines)
+    assert "median" in said and "as entered" in said and sorted(tmp_path.iterdir()) == before   # nothing written
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--budget", "1.5", "--jobs", "2"]) == 0
+    *fitted, said = capsys.readouterr().out.splitlines()
+    assert all("; fit colour " in v and v.split(";")[0] == w.split(";")[0].removesuffix(" (as entered)")
+               for v, w in zip(fitted, lines))                                                 # the same levels, and a fit each
+    assert "fitted to one size" in said
+
+
+@needs_magick
+@needs_rsvg
+def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "key_threshold=7,11"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1].startswith("key_threshold sets the line, and both scores reward a line that is thinner or left out")
+    assert "3-key.png" in out[-1]
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    assert "sets the line" not in capsys.readouterr().out                     # a setting of the fills is judged
+    assert tracer.LINE_SETTINGS <= tracer.SETTABLE
+
+
+@needs_magick
+@needs_rsvg
+def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--draft", "0.5"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1] == "at this draft 1 and 3 are one setting: tune median at full size"
+
+
+def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():
+    assert tracer.setting("space=Oklab") == ("space", "Oklab")
+    assert tracer.setting("median=5") == ("median", 5) and tracer.setting("median=5.0") == ("median", 5)
+    assert tracer.setting("key_threshold=7.5") == ("key_threshold", 7.5)
+    assert "tolerance" not in tracer.SETTABLE and "space" in tracer.SETTABLE      # a level sets its own tolerance
+    assert tracer.setting("line=none") == ("line", None)                           # taken away, never recoloured
+
+
+@needs_magick
+@needs_rsvg
+def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_path, monkeypatch, capsys):
+    art, path = flat(tmp_path, "#00FF80", levels={"low": dict(tolerance=1, min_area=1)})
+    monkeypatch.setitem(tracer.ARTWORKS, "flat", art)
+    said = lambda *more: (tracer.main(["flat", "--source", str(path), "--score", *more]), capsys.readouterr().out)[1]
+    as_green, as_paper = said(), said("--set", "space=Oklab")
+    assert as_green != as_paper and said("--set", "space=sRGB") == as_green
+    assert monkeypatch is not None and tracer.ARTWORKS["flat"].space == "sRGB"    # the entry itself is as it was
+    colour = lambda line: float(re.search(r"colour ([\d.]+)%", line).group(1))
+    assert colour(as_paper) < colour(as_green)                                     # drawn lime, it is nearer the picture
+
+
 @needs_magick
 @needs_rsvg
 def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
@@ -984,7 +1361,7 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
     full = capsys.readouterr().out.splitlines()
     assert tracer.main(["toy", "--source", str(toy), "--score", "--draft", "0.5"]) == 0
     draft = capsys.readouterr().out.splitlines()
-    structure = lambda line: float(line.rsplit(" ", 1)[1])
+    structure = lambda line: float(re.search(r"structure ([\d.]+)", line).group(1))
     assert len(draft) == len(full) == 2
     assert all(0 < structure(d) < 2.5*structure(f) + .1 for d, f in zip(draft, full))   # rougher, the same picture
     out = tmp_path / "stages"
@@ -999,15 +1376,15 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
 @needs_rsvg
 def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     out = tmp_path / "bench.csv"
-    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(out)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(out)]) == 0
     lines = capsys.readouterr().out.splitlines()
     fitted = [v for v in lines if v.startswith("toy fit:")]
     assert len(fitted) == 1 and re.search(r", [\d.]+ times as coarse as its finest level, [\d.]+ s$", fitted[0])
     rows = [v.split(",") for v in out.read_text().splitlines()[1:]]
     assert [r[1] for r in rows] == ["rough", "low", "fit"]
     rough, low, fit = rows
-    assert rough[6] == low[6] == "" and .25 <= float(fit[6]) <= 8          # only the fitted row says how coarse
-    assert int(fit[2]) <= 2500                                             # it fits the budget,
+    assert rough[7] == low[7] == "" and .25 <= float(fit[7]) <= 8          # only the fitted row says how coarse
+    assert int(fit[2]) <= 1500                                             # it fits the budget,
     assert 0 < float(fit[5]) < 1                                           # and is scored like the levels
 
 
@@ -1015,13 +1392,13 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
 @needs_rsvg
 def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
     small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
-    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(small_)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(small_)]) == 0
     assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "500", "-o", str(large)]) == 0
     capsys.readouterr()
     last = lambda path: path.read_text().splitlines()[-1].split(",")
     low = large.read_text().splitlines()[2].split(",")
-    assert float(last(large)[6]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
-    assert float(last(small_)[6]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
+    assert float(last(large)[7]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
+    assert float(last(small_)[7]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
     assert float(last(large)[5]) <= float(last(small_)[5])                         # and the finer is nearer
 
 
@@ -1054,8 +1431,9 @@ def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committ
     rows = [v.split(",") for v in lines[1:]]
     assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
                                            for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
-    for name, level, size, packed, colour, structure, coarser in rows:
+    for name, level, size, packed, colour, structure, accents, coarser in rows:
         assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
+        assert 0 < float(accents) < 100
         if level == tracer.FIT:
             assert int(size) <= 200_000 and tracer.FINER <= float(coarser) <= 8
         else:

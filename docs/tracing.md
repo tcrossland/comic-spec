@@ -19,16 +19,19 @@ artwork's own order, [where it has one](#many-inks-on-a-dark-ground-lay-them-in-
 and `spray` for a work with light flecks over its darks. Each layer also covers every later one, so no gap opens
 where two fitted edges meet. A spec can pick layers (`layers`) and re-ink them (`colours`).
 
+A layer's paths are relative SVG path data in whole units: `c` for a curve, and `h`, `v` or `l` for a segment
+that is exactly a line once rounded, with a command's letter written once for a run of it.
+
 Each artwork is traced at four **levels of detail**, a file each, which a spec chooses between with `detail`:
 
 | Level | What it keeps | Great Wave |
 |---|---|---|
-| `rough` | the shapes the picture is made of, and little of its line | 73 KB |
-| `low` | enough to read as the artwork in a small panel | 156 KB |
-| `medium` | the default | 224 KB |
-| `high` | the finest line and the smallest marks | 299 KB |
+| `rough` | the shapes the picture is made of, and little of its line | 63 KB |
+| `low` | enough to read as the artwork in a small panel | 128 KB |
+| `medium` | the default | 202 KB |
+| `high` | the finest line and the smallest marks | 269 KB |
 
-A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 34 KB at `rough` and 79 KB at
+A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 20 KB at `rough` and 58 KB at
 `high`.
 
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
@@ -50,15 +53,15 @@ names another.
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
 | `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, `corners`, `levelled`, `saturation` |
-| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark | `--palette N` |
-| `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `only` |
+| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
+| `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
-| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--originals` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -78,18 +81,45 @@ rectified original, so a change to a setting can be judged by number as well as 
 ```
 
 ```text
-pop-mona.rough.trace.json.gz: 79,758 bytes, colour 7.79%, structure 0.3244
-pop-mona.low.trace.json.gz: 138,592 bytes, colour 7.94%, structure 0.2906
-pop-mona.medium.trace.json.gz: 190,848 bytes, colour 7.87%, structure 0.2771
-pop-mona.high.trace.json.gz: 258,815 bytes, colour 7.79%, structure 0.2681
+pop-mona.rough.trace.json.gz: 69,297 bytes, colour 7.79%, structure 0.3244, accents 8.54%
+pop-mona.low.trace.json.gz: 120,590 bytes, colour 7.94%, structure 0.2906, accents 15.26%
+pop-mona.medium.trace.json.gz: 175,191 bytes, colour 7.87%, structure 0.2771, accents 15.33%
+pop-mona.high.trace.json.gz: 237,746 bytes, colour 7.79%, structure 0.2681, accents 15.32%
 ```
 
-Both numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference of
-the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is ImageMagick's
-structural dissimilarity (DSSIM): what the lost edges and patches cost. The bytes are the JSON's, before it is
-gzipped. The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
+All three numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference
+of the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is
+ImageMagick's structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is `colour` again,
+taken over the hundredth of the original's pixels with the most saturated colour and nowhere else. The bytes are
+the JSON's, before it is gzipped.
+
+`accents` is there because `colour` is a mean over the frame, and a mean can't see a small shape. A red disc a
+hundredth of the picture, painted out, moves `colour` by a tenth of what it moves `accents`. So a palette that
+spends its inks on a ground's tones and has none for a sash or a sun can score better in `colour` than one that
+keeps them. On a trial on 2026-12-07, two pictures traced at 200 KB with inks from `--palette N` and from
+`--palette N --accents` differed by 0.09 and 0.62 in `colour`, and by 1.5 and 2.1 in `accents`. On a third, a
+sunset, the two palettes tied in `colour` and the plain survey's was better in `accents` by 1.1: inks far apart
+are not always the ones a picture's brightest part needs, and this is the number that says so. Read it beside
+`colour` when choosing inks or a `space`. It has limits:
+
+- It knows saturation and nothing else. A small shape that isn't saturated (a strand of hair, a tooth, a
+  signature) is in neither number: look at `--stages`.
+- On a picture with almost no colour, a woodcut, its hundredth is whichever pixels the paper tints most, and
+  the number says little.
+- Like `colour`, it rewards a line left out: `pop-mona` scores 8.5 at `rough`, where little of its line is drawn
+  over the bright inks, and 15.3 at every finer level.
+- It was not compared between two builds of ImageMagick, so it has no noise bar, and `--tune` prints it without
+  weighing it.
+
+The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
 levels, since they share a palette.
+
+A picture whose surface is left out on purpose, thick paint or dots (the `impasto` style), has a high `structure`
+that barely moves: `wheat-field` is 0.375 at `rough` and 0.348 at `high`, where the Great Wave goes from 0.225 to
+0.112. Most of that is the brushwork, not shapes lost. Against the original smoothed by a 5 px median the same
+traces score 0.209 to 0.185. The tracer doesn't score that way, because a smoothed original ranks a print's
+levels backwards and the number follows the window chosen. Judge such a picture by whether its own score moves.
 
 `--bench` does the same for many artworks at once, so a change to the tracer itself can be judged on all of them.
 It takes several names, or none for every entry, the script's and those of a `--config` file:
@@ -99,17 +129,17 @@ It takes several names, or none for every entry, the script's and those of a `--
 ```
 
 ```text
-great-wave: pixels sorted in 34.6 s
-great-wave rough: 73,111 bytes, 19,415 gzipped, colour 8.20%, structure 0.2248, 3.1 s
-great-wave low: 155,782 bytes, 41,339 gzipped, colour 6.59%, structure 0.1614, 4.0 s
-great-wave medium: 224,284 bytes, 66,960 gzipped, colour 5.59%, structure 0.1322, 4.4 s
-great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+great-wave: pixels sorted in 47.0 s
+great-wave rough: 63,322 bytes, 17,817 gzipped, colour 8.20%, structure 0.2248, accents 4.70%, 5.5 s
+great-wave low: 127,994 bytes, 37,594 gzipped, colour 6.59%, structure 0.1614, accents 4.12%, 5.9 s
+great-wave medium: 201,781 bytes, 62,642 gzipped, colour 5.59%, structure 0.1322, accents 4.01%, 6.7 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
 mona-lisa: pixels sorted in 12.3 s
 ...
 ```
 
 For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
-bytes, the bytes gzipped, the two scores and the seconds to trace, draw and compare it. `-o` writes the table as
+bytes, the bytes gzipped, the three scores and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
@@ -119,8 +149,8 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
-great-wave fit: 197,576 bytes, 59,212 gzipped, colour 5.85%, structure 0.1415, 1.66 times as coarse as its finest level, 79.9 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
+great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, 1.49 times as coarse as its finest level, 46.3 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
@@ -171,6 +201,49 @@ pixels wider, which halves to the same odd window (5 and 7 both become 3). A qua
 got one backwards. So use `--draft 0.5` for a change to the tracer's code or to the key block's settings, tune
 `median` and `mode` at full size, and confirm at full size before keeping anything.
 
+`--set SETTING=VALUE` changes one setting of every artwork for the run, for `--bench`, `--score` and `--stages`:
+`--set space=Oklab`, `--set median=5`, and more than one if given again. It takes a number or `space`, and none
+of the settings a level of detail sets itself (the tolerances and least areas). `--set line=none` traces an
+artwork without its line, to see what the line costs and what it draws. A bench with it and a bench
+without are the two sides of a comparison; a trace that is kept is made from its entry.
+
+`--tune SETTING` tries one setting of one artwork at its own value and a few either side, traces and scores
+each, and says which to prefer. It takes the settings `--set` takes. A window (`median`, `mode`, `key_smooth`,
+`key_window`) is stepped by odd sizes, a number from half to half as much again, `space` through each there is;
+`--tune median=3,5,9` tries the values given, with the entry's own. Give `--budget KB` as well and each value's
+trace is fitted to that size, so they are compared at equal bytes; without it the finest level's are compared
+and their sizes differ. `--jobs N` tries N values at once.
+
+It judges a setting of the fills (`median`, `mode`, `space`). It can't judge a setting of the line (`key_window`,
+`key_threshold`, `key_smooth`, `key_width`, `spray_threshold`), and says so when asked to: both scores reward a
+line that is thinner or left out, since a stroke a pixel off costs more than no stroke. On nine prints with a
+line, a `key_window` smaller than the entry's scored better in `colour` on eight (the Great Wave's 5.62 at 25, 5.23
+at 13) and drew the wave's edge as a row of dots. Set the line by looking at `--stages`' `3-key.png`.
+
+What `median` a picture wants follows its line more than its grain. Tried at 1, 3, 5, 7 and 9 on 24 pictures,
+each fitted to 200 KB: a print with a line (`--style`'s `line` of 0.08 or more) does best at 7 or more, because
+its line is drawn by a layer of its own and smoothing the fills only clears the line's remains from them; a
+woodcut at 3 and nothing else; a painting at 5, or at anything when it is a figure on a plain ground. The
+styles' medians are those. A painting worked all over has no 200 KB trace at `median` 1 at all.
+
+```text
+$ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
+median 3: high 96,905 bytes, colour 2.42%, structure 0.1419, accents 3.39%; fit colour 2.52%, structure 0.1470, accents 3.49%, 4.18 times as coarse
+median 5: high 70,483 bytes, colour 2.44%, structure 0.1436, accents 3.46%; fit colour 2.45%, structure 0.1441, accents 3.52%, 1.24 times as coarse
+median 7: high 58,238 bytes, colour 2.45%, structure 0.1442, accents 3.53%; fit colour 2.45%, structure 0.1441, accents 3.51%, 0.97 times as coarse (as entered)
+median 9: high 50,810 bytes, colour 2.47%, structure 0.1454, accents 3.51%; fit colour 2.46%, structure 0.1453, accents 3.59%, 0.82 times as coarse
+median 11: high 44,721 bytes, colour 2.48%, structure 0.1464, accents 3.51%; fit colour 2.47%, structure 0.1460, accents 3.57%, 0.72 times as coarse
+none of these beats median 7, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
+```
+
+Read the two halves of a line together. At `high` a lighter median scores a little better and weighs far more
+(97 KB at 3 against 58 KB at 7); fitted to 60 KB it scores no better, and at 3 worse. The last line prefers a
+value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
+in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
+hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
+is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value:
+a minute for these five at five jobs.
+
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. A file there that
 isn't the original (a download cut short) is passed over and replaced by a fresh download, and a download is
@@ -219,12 +292,12 @@ inks named in `spray_over`.
 
 ![The print redrawn in broad flat shapes with a few heavy lines](img/tracing/4-rough.png)
 
-`4-rough.svg`: the trace at `rough`, 73 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
+`4-rough.svg`: the trace at `rough`, 63 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
 patches are dropped.
 
 ![The print redrawn with its fine line, the foam's fingers and the lettering in the cartouche](img/tracing/4-high.png)
 
-`4-high.svg`: the trace at `high`, 299 KB before it is gzipped.
+`4-high.svg`: the trace at `high`, 269 KB before it is gzipped.
 
 The print is Katsushika Hokusai's *Under the Wave off Kanagawa*, c. 1830–32, from the Metropolitan Museum of
 Art's [Open Access image of object 45434](https://www.metmuseum.org/art/collection/search/45434), which the Met
@@ -255,9 +328,46 @@ gives as public domain.
    It prints each suggested ink as hex with its share of the picture. Name the ones worth keeping and put them in
    `palette`, the paper first. Close colours that the print used as one ink should be one entry; an ink that
    covers little but matters (a red seal, a face) may need adding by hand, since a survey favours area.
+
+   `--accents` with `--palette` favours area less. The plain survey returns the colours that cover the most of
+   the picture, so a ground that grades takes most of them. With `--accents` the picture is reduced to 64
+   colours, and the inks are chosen from those one at a time: the commonest, then whichever is both common and
+   far in colour from every ink chosen so far. A colour under 0.2% of the picture is taken for a speck and left
+   out. The share printed beside each ink is its share among the 64, so the shares no longer add up to 100%.
+
+   Klimt's *Mäda Primavesi* shows the difference. Twelve inks surveyed plainly hold no red for the roses, which
+   are under one per cent of the picture, and score 4.21. With `--accents` the twelve include a rose red
+   (`#D96368`, 0.5%) and two blues, and score 3.90. Over the sixteen artworks and 22 test pictures, at each
+   entry's own count of inks, `--accents` scored better by more than 0.05 on 25, worse on 6 and the same on 7
+   (the mean from 3.67 to 3.55). It was worse on a picture of few inks (the three of Dürer's *Rhinoceros*, 3.63
+   to 3.93) and on two crowded with small strokes. Look at the picture mapped to either palette (`--stages`,
+   `2-quantise.png`) before keeping it: `colour` is a mean over the frame, and can prefer a palette with no ink
+   for a shape a person would name first.
+
+   How many inks to ask for is read off a curve. With a range, `--palette 4-16`, it lists no inks and prints the
+   `colour` the picture would score mapped to each count of surveyed inks, and the change from the count before:
+
+    ```text
+    4 inks: colour 5.67%
+    5 inks: colour 5.65%, -0.02
+    6 inks: colour 5.47%, -0.18
+    ...
+    10 inks: colour 5.20%, -0.06
+    11 inks: colour 5.18%, -0.01
+    ...
+    the entry's 9 inks: colour 5.39%
+    ```
+
+   That is the Great Wave: past ten inks another buys nothing. The last line scores the entry's own palette the
+   same way, and a single count prints both lines after its inks. The score is of the smoothed picture mapped to
+   the inks at the survey's width, with no line and no curves, so it compares palettes of one picture and takes
+   seconds; it isn't what `--score` will say of the trace. Tried on four artworks at five sizes each, it ranked
+   the palettes as their traces' `colour` did but for one pair, where sixteen inks scored better mapped and
+   worse traced than twelve: each extra ink makes small patches, and a level drops them.
 5. **Look at each stage** with `--stages`, and adjust. The usual order: `2-quantise.png` until the inks sit where
    the artwork has them, `3-key.png` until the line is the artwork's line and not its paper grain, then the
-   levels.
+   levels. `--tune SETTING` scores a setting's values either side of the entry's, where the pictures alone
+   don't settle it.
 6. **Set the four levels** in `levels`. `tolerance` is how far a curve may stray from the pixels' edge and
    `min_area` the smallest patch kept, both in pixels of the width worked at. `high` must stay under 300 KB.
 7. **Write the files**, then add a README entry in `src/comicspec/art/` naming the work, the source, the file and
@@ -319,6 +429,17 @@ is ready and in the public domain.
 
 ## Which settings suit which picture
 
+`space` is the colour space a pixel's nearest ink is found in. `sRGB`, the default, measures by the picture's own
+numbers. `Oklab` measures nearer to how different two colours look, so a tone between two inks goes to the one it
+resembles. On the bench of twenty-five pictures, traced with `--set space=Oklab` on 2026-12-07, it suited
+paintings and not prints: `colour` fell by more than the 0.2 that separates two builds on five paintings
+(`young-woman` and `grande-jatte-study` among the vendored ones), no painting got worse by as much, and all three
+sheets of Kuniyoshi's triptych got worse, the centre one beyond that bar in both scores. Its inks were picked for flat blocks, and
+in Oklab the bone's shading goes to straw and a lilac robe to grey. So the `painting` and `impasto`
+[styles](#styles-a-place-to-start) map in Oklab and a print stays in sRGB. Look before keeping it, since the
+score is a mean over the picture: `grande-jatte-study` is traced in Oklab, and `young-woman` is not, because a
+strand of her hair went to the silk's grey while her `colour` improved.
+
 | Picture | What helps |
 |---|---|
 | A print in flat colours | The defaults. One palette entry per ink. `only` boxes for an ink the scan shows where the print has none (a stain read as a colour). |
@@ -343,8 +464,8 @@ itself goes over the style's. This is the tracer's own `style`, not a strip's.
 | Style | For | What it sets | Taken from |
 |---|---|---|---|
 | `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
-| `painting` | A painting: tones and soft edges | `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
-| `impasto` | Thick paint or dots | `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
+| `painting` | A painting: tones and soft edges | `space` (Oklab), `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
+| `impasto` | Thick paint or dots | `space` (Oklab), `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
 | `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
 
 A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
@@ -385,6 +506,24 @@ sixteen the style its settings were written for, which shows the rules fit those
 hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--style` marks such a
 suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
 one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
+
+They were then checked, on the same day, on 22 test pictures they weren't set from. Each was traced under all
+four styles at half size (`--draft 0.5`) and fitted to 200 KB, and the suggested style's `structure` was within
+the noise (0.007) of the best style's on 20 of them. Traced again at full size, one of the other two scored best
+under its suggested style and the other came within the noise. No threshold was moved. Three things the check
+showed:
+
+- A style names settings, not a medium. Six of the 22 were suggested `print`, all of them oil paintings or a
+  fresco, hard-edged or dense with detail, and `print` scored best or within the noise on each.
+- On most pictures the styles differ by less than the noise at equal bytes, so a wrong suggestion costs little.
+- `woodcut`, which draws no line of its own, gave a smooth painting a `colour` score up to 1.1 better than
+  `painting` did at the same size. Try a painting without its `line` (`--set line=none`) before settling its entry.
+- That gain is the line's, not the smoothing's. Nine smooth paintings were traced with and without their `line`
+  on 2026-12-07, each fitted to 200 KB: without it `colour` was better on all nine, by 0.04 to 1.24, `structure`
+  was never worse beyond the noise, and the files were smaller. A lighter or heavier `median` on top changed
+  little. On a painting the line is mostly specks along soft edges. Give an entry a `line` only when
+  `3-key.png` shows it drawing things the fills lose (a cane, a window's bars, the pattern of a dress), and
+  judge that by eye: the `line` measure doesn't tell the two cases apart.
 
 ### Many inks on a dark ground: lay them in another order
 
@@ -466,6 +605,8 @@ the cartouches' calligraphy at 300 KB.
   dark brown with the paper's grain in it. Setting the black point higher made it one ink and one shape.
 - More grey inks (`mist`, `shade`, `ash`, `grey`, `dusk`) soften the graded shading on the skull into steps. It is
   still steps.
+- **`median`** is 7, as a lined print's should be: the line is a layer of its own, so smoothing the fills harder
+  only clears what it left in them. Against 5 the sheets look the same and are 12 to 18% lighter.
 - The sheets keep a cap of their own, 450 KB. The lattice behind the princess comes out as dots at every level.
 - An ink too small on a sheet to leave a patch at a coarse level gives an empty layer, which the renderer skips.
   An ink a sheet doesn't have at all is left out of that sheet's `laid`: the right sheet has fourteen inks.
@@ -494,10 +635,12 @@ black.
 
 - **A dark ground should be one ink.** With two near-black inks in the palette, the photograph's noise decided
   which a pixel went to and the ground came out mottled. One ink made it one shape, and half the picture then
-  costs nothing: the whole trace is 79 KB at `high`.
+  costs nothing: the whole trace is 58 KB at `high`.
 - **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
   ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
+- **`median`** is 7, not the `painting` style's 5. Side by side the two read the same at every level, and 7 is
+  17 to 28% lighter: large plain shapes lose nothing to more smoothing.
 
 ### Wheat Field with Cypresses (`wheat-field`)
 
@@ -525,6 +668,8 @@ Seurat's last study for the painting, from the Met's 1,959 px photograph, the lo
 - Patches stay ragged where two mixes meet, so this is the dearest trace by area: fifteen inks, and `high` only
   fits with patches under 80 px dropped.
 - Seurat's painted border is cropped away with `region`. It is all dots.
+- **`space: Oklab`**: a mix of two dots is a colour between two inks, and in Oklab it goes to the one it looks
+  like. `colour` at `high` went from 5.48 to 5.26 and the file from 265 KB to 229 KB.
 
 ### The Rhinoceros (`rhinoceros`)
 
@@ -541,7 +686,7 @@ Dürer's woodcut, from the Met's 3,811 px scan, without the letterpress above th
 
 Sargent's portrait, from the Met's 2,336 px photograph: a black dress and pale skin on a brown wall.
 
-- **A picture of a few large shapes is cheap.** 105 KB at `high`, on the settings the Mona Lisa uses. The
+- **A picture of a few large shapes is cheap.** 94 KB at `high`, on the settings the Mona Lisa uses. The
   likeness is in the silhouette's edge, which a trace keeps at any level.
 - **A graded wall is better as one ink.** With two browns, the boundary between them wandered across the wall in
   blotches that the painting doesn't have. One ink loses the grade and keeps the wall quiet.
@@ -563,7 +708,7 @@ Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many 
 
 - **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
   group under the tree survives as shapes in white and brown; no face does, at any level.
-- It is the loosest trace here: `high` drops patches under 150 px and still weighs 297 KB. The next step would
+- It is the loosest trace here: `high` drops patches under 150 px and still weighs 274 KB. The next step would
   be `region`, a trace of the picnic alone.
 - The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
   smaller than a patch.
@@ -574,7 +719,7 @@ Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a viole
 
 - **A survey doesn't find the pattern's inks.** The roses' red is under one per cent of the picture, so a first
   palette from `--palette` drew them in mauve, and the leaves in a grey teal. `rose` and `green` were added by
-  hand.
+  hand. `--palette 12 --accents`, added since, finds a rose red.
 - **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
   features vanished. The line layer draws the eyes, the mouth and the hands.
 - The wall's brushwork is three violets in ragged patches, which is where the bytes go. `median: 7` and
