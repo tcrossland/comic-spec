@@ -9583,6 +9583,9 @@
           "type": "string"
          },
          {
+          "type": "boolean"
+         },
+         {
           "type": "null"
          }
         ]
@@ -9631,6 +9634,39 @@
         "anyOf": [
          {
           "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "melt": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "over": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "hands": {
+        "anyOf": [
+         {
+          "enum": [
+           "limp",
+           "straight"
+          ]
          },
          {
           "type": "null"

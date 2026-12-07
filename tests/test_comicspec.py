@@ -1171,6 +1171,203 @@ def test_a_watch_keeps_each_faces_keys_to_it(kw, msg):
         watch(**kw)
 
 
+def _ys(markup: str) -> list[float]:
+    """Every y a watch's paths and text are drawn at."""
+    paths = [float(y) for d in re.findall(r' d="([^"]+)"', markup) for y in re.findall(r"[ML]-?[\d.]+ (-?[\d.]+)", d)]
+    return paths + [float(y) for y in re.findall(r'matrix\([^)]* (-?[\d.]+)\)', markup)]
+
+
+@pytest.mark.parametrize("face", ["roman", "arabic"])
+def test_a_watch_with_no_melt_draws_as_it_always_has(face):
+    from comicspec.watch import watch
+    rigid = watch(face=face, seconds=20, label="ACME")
+    assert watch(face=face, seconds=20, label="ACME", melt=0) == rigid
+    assert watch(face=face, seconds=20, label="ACME", melt=None) == rigid   # null is no melt
+    assert watch(melt=0) == watch() and watch(melt=None) == watch()         # a digital face takes none, too
+    assert "<circle" in rigid and "matrix(" not in rigid
+
+
+def _parts(markup: str) -> list[tuple[tuple[str | None, ...], str | None, tuple[float, float, float, float]]]:
+    """Each element a watch draws: its inks (fill, stroke, width, opacity), its text and its box."""
+    import xml.etree.ElementTree as ET
+    out = []
+    for e in ET.fromstring(f"<svg>{markup}</svg>"):
+        g = lambda k: float(e.get(k, 0))
+        if e.tag == "rect":
+            box = (g("x"), g("y"), g("x") + g("width"), g("y") + g("height"))
+        elif e.tag == "circle":
+            box = (g("cx") - g("r"), g("cy") - g("r"), g("cx") + g("r"), g("cy") + g("r"))
+        elif e.tag == "text" and e.get("transform"):
+            a, b, c, d, x, y = (float(v) for v in e.get("transform")[7:-1].split())
+            assert (a, b, c, d) == pytest.approx((1, 0, 0, 1), abs=1e-6)   # an unbent surface turns no text
+            box = (x, y, x, y)
+        elif e.tag == "text":
+            box = (g("x"), g("y"), g("x"), g("y"))
+        else:
+            steps = re.findall(r"([MLH]) ?(-?[\d.]+)(?: (-?[\d.]+))?", e.get("d"))
+            xs = [float(v) for _, v, _ in steps]
+            ys = [float(v) for cmd, _, v in steps if cmd != "H"]
+            box = (min(xs), min(ys), max(xs), max(ys))
+        inks = (e.get("fill"), e.get("stroke"), e.get("stroke-width"), e.get("opacity"))
+        out.append((inks, e.text, box))
+    return out
+
+
+@pytest.mark.parametrize("bare", [False, True])
+@pytest.mark.parametrize("face, seconds, label", [("roman", 35, "SOFT"), ("arabic", None, ""), ("arabic", 0, "A")])
+def test_a_soft_watch_that_hasnt_melted_is_the_rigid_one_part_for_part(face, seconds, label, bare):
+    from comicspec.watch import ANALOGUE, _analogue, _soft
+    c = ANALOGUE[face]
+    args = (300, 200, 200, 10, 10, seconds, label, face, c["case"], c["strap"], c["dial"], bare)
+    rigid, soft = _parts(_analogue(*args)), _parts(_soft(*args, 0.0, None))
+    assert len(rigid) == len(soft)
+    for (inks, text, box), (inks2, text2, box2) in zip(rigid, soft):
+        assert (inks[0] or "none", inks[1], float(inks[2] or 0), inks[3]) == (inks2[0] or "none", inks2[1], float(inks2[2] or 0), inks2[3])
+        assert text == text2
+        assert box2 == pytest.approx(box, abs=.35)   # a circle sampled every 2 degrees falls a hair short
+
+
+@pytest.mark.parametrize("melt", [.01, .5, 1])
+@pytest.mark.parametrize("over", [None, -10000, 80, 200, 330, 900, 2000, 10000])
+def test_a_melting_watchs_text_is_never_flattened_or_turned_inside_out(melt, over):
+    from comicspec.watch import watch
+    soft = watch(y=200, w=200, face="roman", label="SOFT", melt=melt, over=over)
+    assert "nan" not in soft and "inf" not in soft
+    for m in re.findall(r"matrix\(([^)]*)\)", soft):
+        a, b, c, d, _, _ = (float(v) for v in m.split())
+        assert math.isfinite(a*d - b*c) and a*d - b*c > .15
+
+
+@pytest.mark.parametrize("face", ["roman", "arabic"])
+def test_a_melting_watch_runs_further_the_more_it_melts_and_its_top_holds(face):
+    from comicspec.watch import watch
+    foot = lambda melt: max(_ys(watch(y=200, w=200, face=face, strap=False, melt=melt)))
+    assert 200 + 84 < foot(.3) < foot(.6) < foot(1)                # the rigid case's foot is at y + 84
+    assert foot(1) > 200 + 84 + 100
+    for strap in (None, False):                                    # the top stays where it hangs, strap or none
+        top = lambda melt: min(_ys(watch(y=200, w=200, face=face, strap=strap, melt=melt)))
+        assert top(1) == pytest.approx(top(.3), abs=.05) == pytest.approx(200 - (84 if strap is False else 124), abs=.2)
+
+
+def test_the_top_third_of_a_melting_watch_is_as_the_rigid_one():
+    from comicspec.watch import watch
+    soft = watch(y=200, w=200, face="roman", melt=1)
+    twelve = re.search(r'matrix\(([^)]*)\)[^>]*>XII<', soft)[1].split()
+    assert [float(v) for v in twelve[:4]] == [1, 0, 0, 1]          # neither turned nor stretched
+    rigid = re.search(r'<text x="([\d.]+)" y="([\d.]+)"[^>]*>XII<', watch(y=200, w=200, face="roman"))
+    assert twelve[4:] == [rigid[1], rigid[2]]
+
+
+def test_a_melting_watch_bends_every_part_and_keeps_its_numerals_as_text():
+    from comicspec.watch import watch
+    soft = watch(face="roman", time="10:10", seconds=35, label="SOFT", melt=.6)
+    assert "<circle" not in soft and "<rect" not in soft          # outlines, sampled and bent
+    assert soft.count("<text") == 13 and soft.count("matrix(") == 13   # twelve numerals and the label
+    for name in ("XII", "IIII", "SOFT"):
+        assert f">{name}</text>" in soft
+    assert soft.count('stroke="#B83A2E"') == 1                    # the seconds hand, a bent line
+    assert "nan" not in soft and "inf" not in soft
+    assert watch(face="roman", melt=.6).count("<path") == soft.count("<path") - 1   # and none without seconds
+
+
+def test_a_melting_watch_shows_its_side_under_it_and_light_on_its_rim():
+    from comicspec.geometry import shade
+    from comicspec.watch import watch
+    soft, rigid = watch(face="roman", melt=.6), watch(face="roman")
+    assert f'fill="{shade(shade("#C9A84A"))}"' in soft and f'fill="{shade(shade("#C9A84A"))}"' not in rigid
+    assert soft.count('stroke="#FFFFFF"') == 1 and 'opacity="0.06"' in soft   # the light, and the shade pooled below
+    assert f'fill="{shade(shade("#112233"))}"' in watch(face="roman", melt=.6, case="#112233")   # in its own case's colour
+
+
+def test_the_lower_numerals_slide_loose_and_turn():
+    from comicspec.watch import watch
+    six = lambda melt: [float(v) for v in re.search(r'matrix\(([^)]*)\)[^>]*>VI<', watch(y=200, w=200, face="roman", melt=melt))[1].split()]
+    assert six(1)[5] > six(.6)[5] > six(.3)[5] > 200 + 46          # it starts 46 below the centre
+    assert six(1)[1] != 0 and abs(six(1)[1]) > abs(six(.3)[1])     # turned, and more the further it has melted
+    three = [float(v) for v in re.search(r'matrix\(([^)]*)\)[^>]*>III<', watch(y=200, w=200, face="roman", melt=1))[1].split()]
+    assert three[1] == pytest.approx(0, abs=.02)                   # one level with the centre keeps its footing
+
+
+def test_a_melting_watchs_hands_reach_their_marks_and_only_their_ends_go_limp():
+    from comicspec.watch import _limp, watch
+    _, mid = _limp((0, 0), 90, 100, 2, 1, 10)
+    assert all(y == pytest.approx(0, abs=.01) for _, y in mid[:11])   # straight for three fifths of its length
+    assert mid[-1][1] > 5                                             # and its end turned down
+    limp, straight = (watch(face="roman", time="9:15", melt=1, hands=h) for h in ("limp", "straight"))
+    assert limp != straight and watch(face="roman", time="9:15", melt=1) == limp   # limp unless told otherwise
+    assert limp.count("<path") == straight.count("<path")
+    long = watch(y=200, w=200, face="roman", time="6:30", melt=1, hands="straight")   # both hands hang to the six
+    minute = re.findall(r' d="([^"]+)"', long.split("</text>")[-1])[1]                 # after the hour hand's path
+    assert max(float(y) for y in re.findall(r"[ML]-?[\d.]+ (-?[\d.]+)", minute)) > 200 + 2*27 + 15   # past a rigid hand's 27 units
+
+
+def test_a_limp_hand_droops_towards_six_from_either_side():
+    from comicspec.watch import _limp
+    tip = lambda droop: _limp((0, 0), 90, 100, 2, droop, 10)[1][-1]
+    assert tip(0) == pytest.approx((100, 0), abs=.01)              # a straight hand at three o'clock
+    assert 0 < tip(.45)[1] < tip(.9)[1] and tip(.9)[0] < tip(.45)[0] < 100   # drooping towards six
+    assert _limp((0, 0), 270, 100, 2, .9, 10)[1][-1] == pytest.approx((-tip(.9)[0], tip(.9)[1]), abs=.01)   # and from nine, the other way round
+    assert _limp((0, 0), 180, 100, 2, 1, 10)[1][-1] == pytest.approx((0, 100), abs=.01)   # one at six already hangs
+    outline, _ = _limp((0, 0), 90, 100, 2, 0, 10)
+    assert outline[0] == pytest.approx((-10, 0), abs=.01) and max(abs(y) for _, y in outline) == pytest.approx(2, abs=.2)
+
+
+@pytest.mark.parametrize("face", ["roman", "arabic"])
+def test_a_watch_with_no_strap_is_a_bare_case(face):
+    from comicspec.watch import watch
+    whole, bare = watch(face=face), watch(face=face, strap=False)
+    assert whole.count("<rect") == 5 and "<rect" not in bare       # four lugs and a crown
+    assert whole.count("<path") - bare.count("<path") == 2 and bare in whole   # the two halves of the strap
+    assert watch(face=face, strap=True) == whole == watch(face=face, strap=None)
+    soft = watch(face=face, strap=False, melt=.5)
+    assert watch(face=face, melt=.5).count("<path") - soft.count("<path") == 7
+
+
+def test_a_melting_watchs_outline_doesnt_step_where_it_turns_the_edge():
+    from comicspec.watch import _melting
+    bend = _melting(.8, 300, 200, 90, 245)
+    for px in (215, 260, 340, 390):                               # either side of the edge, a hair apart
+        ys = [200 + k*.01 for k in range(0, 12000)]
+        pts = [bend((px, v)) for v in ys]
+        assert max(abs(b[0] - a[0]) for a, b in zip(pts, pts[1:])) < .05
+        assert all(b[1] >= a[1] for a, b in zip(pts, pts[1:]))    # and nothing folds back on itself
+
+
+def test_a_melting_watch_lies_across_an_edge():
+    from comicspec.watch import watch
+    free = _ys(watch(y=200, w=200, face="arabic", strap=False, melt=1))
+    over = watch(y=200, w=200, face="arabic", strap=False, melt=1, over=230)
+    lain = _ys(over)[:-2]                                         # all but the crease's two ends
+    assert min(lain) == pytest.approx(230 - .34*(230 - min(free)), abs=.2)   # on the top: squeezed towards the edge
+    assert max(lain) == pytest.approx(max(free), abs=.2)          # what hangs, hangs as far as it would have
+    assert 'opacity=".2"' in over and 'opacity=".45"' in over     # its shadow on the front, and the crease
+    clear = watch(y=200, w=200, face="arabic", strap=False, melt=1, over=900)   # an edge below it all: the whole watch lies on the top, and nothing hangs
+    assert 'opacity=".2"' not in clear and 'opacity=".45"' not in clear
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({"face": "roman", "melt": bad}, f"melt must be a number from 0 to 1, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, False, "0.5", -.1, 1.1, [1])],
+    *[({"face": "roman", "melt": .5, "over": bad}, f"over must be a number from -10000 to 10000, not {bad!r}")
+      for bad in (float("nan"), float("inf"), -float("inf"), True, "260", 1e9, [260])],
+    ({"melt": .5}, "melt is for a roman or arabic face only, not a digital one"),
+    ({"strap": False}, "strap: false is for a roman or arabic face only; a digital face keeps its strap"),
+    *[({"face": "roman", "melt": .5, "hands": bad}, f"hands must be limp or straight, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, 3, "bent", ["limp"])],
+    ({"face": "roman", "hands": "straight"}, "hands is how a melting watch's hands are drawn; give a melt above 0 too"),
+    ({"hands": "limp"}, "hands is how a melting watch's hands are drawn; give a melt above 0 too"),
+    ({"strap": False, "melt": None}, "strap: false is for a roman or arabic face only"),
+    *[({"face": face, "strap": bad}, f"strap must be a colour, or false for no strap, not {bad!r}")
+      for face in ("digital", "roman") for bad in (float("nan"), float("inf"), 3, ["#222222"])],
+    ({"face": "roman", "over": 260}, "over is the edge a melting watch lies across; give a melt above 0 too"),
+    ({"face": "roman", "melt": 0, "over": 260}, "over is the edge a melting watch lies across; give a melt above 0 too"),
+    ({"over": 260}, "over is the edge a melting watch lies across; give a melt above 0 too")])
+def test_a_watch_refuses_a_melt_it_cant_draw(kw, msg):
+    from comicspec.watch import watch
+    with pytest.raises(ValueError, match=rf"^watch: {re.escape(msg)}"):
+        watch(**kw)
+
+
 def test_turno_widens_for_a_long_label():
     import re
     from comicspec.market import turno
