@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 3 of 6
+**Status:** in progress — Stage 3 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -106,88 +106,132 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 - [x] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
   it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
   pictures needs settings no style has
-- [ ] Re-derive each style's settings from the bench: where `--tune` moves most pictures of a style the same way,
-  move the style. Carried here: `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB
-  against 70 KB), once `rough`, `low` and `medium` have been scored and looked at with it
-- [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
-  painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels: print, woodcut,
-  engraving, painting, impasto, drawing) and a **treatment** (how the trace looks: faithful, the default, which is
-  what the kind implies; then poster, line only, two inks, a given palette). Settings resolve in one order:
-  defaults, kind, treatment, the entry's own, the level's. A treatment belongs in the tracer only where it changes
-  shapes (how many inks, how much smoothing, the line's weight); recolouring and leaving layers out stay with the
-  renderer's `palette`, `layers` and `colours`
-  - A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a ramp
-    or a named palette), **line** (none, with the fills, alone) and **edge** (curved or straight, how smooth). An
-    entry may set an axis itself without a new name
-  - Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
-    (the line over three or four lightened tints); **tonal** (quantised on lightness alone, the steps mapped to a
-    ramp: sepia, grisaille, blueprint); **silhouette** (one threshold, the largest shapes, no line); **cut paper**
-    (poster's inks, `fit` kept to straight lines); **as another kind** (that kind's quantise and line settings,
-    this picture's capture settings, so an oil painting is traced as a woodcut). Build *as another kind* first: it
-    needs no new stage once kind and capture are apart
-  - Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a given
-    palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in the
-    spec
-  - A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
-    combination
-  - How small a picture is shown is the level's business, not a treatment's
-- [ ] Take the kind from whoever knows it: the entry, a person on the command line, or a classifier, with
-  `--style`'s measures as the fallback. `--style` says how sure it is. A kind is written into the entry before it
-  is used, as a suggestion is now, so a trace stays reproducible
-- [ ] Keep the capture apart from the kind: scan or photograph owns `corners`, `levelled` and `saturation`,
-  whatever the picture is
-- [ ] Levels as byte budgets. An entry says what each level may weigh and `within` finds its coarseness, in place
-  of four blocks of hand-set tolerances; this is also where Stage 2's saving is spent on `high`
-- [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
-  areas), so a draft needs no rescaling and sees a small window change. Every entry is set again in this stage
-  anyway
+- [ ] Review by eye the eight test pictures' styles and palettes, which Stage 1 took as `--style` and
+  `--palette 12` gave them: the steps below are judged on them
 - [ ] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
   the line's width (for `key_window` and `key_width`), haze (for `levelled`), the original's resolution against
-  the frame
+  the frame. A measure is kept only if its suggestion is within one step of the value `--tune` picks, at full
+  size, on most of the bench; one that isn't is dropped and logged
+- [ ] Re-derive each style's settings that aren't levels (`median`, `mode`, `space`, and whether it draws a
+  line): where `--tune` moves most pictures of a style the same way, move the style, and where a measure above
+  predicts a setting, the style stops holding it. A style is judged at full size (the half-size run had two
+  the wrong way round: Iterations). The level blocks wait for Stage 4's byte budgets, so nothing is set twice.
+  Known cases:
+  - `painting`'s `colour` on smooth paintings doesn't improve from `rough` to `high`, and `woodcut`'s settings
+    beat it by up to 1.1 at equal bytes. Separate the line from the smoothing, then fix the one that costs
+  - `space: Oklab` for `painting` and `impasto`, which it helped, and not for the prints, which it hurt
+  - `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB against 70 KB), once
+    `rough`, `low` and `medium` have been scored and looked at with it
+- [ ] Decide how a picture whose texture is removed on purpose is scored. The headline's worst are brushwork and
+  dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
+  or say here that the mean isn't expected to move on them
+- [ ] Review and merge: the code review on Stage 2's and this stage's branches, before Stage 4 starts
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
-## Stage 4 — Graded tone   [not started]
+## Stage 4 — The shape of the settings   [not started]
+Changes to where a setting lives, not to what a trace looks like. Each step but the byte budgets leaves every
+committed trace byte-identical, and a difference that can't be avoided is explained in Iterations.
+
+- [ ] Keep the capture apart from the kind: scan or photograph owns `corners`, `levelled` and `saturation`,
+  whatever the picture is. Denoising before a dark photograph is lifted is a capture setting too, added here
+  behind its own setting and benched on the portraits
+- [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
+  painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels) and a
+  **treatment** (how the trace looks; faithful, the default, is what the kind implies). Both are presets laid in
+  one order: defaults, capture, kind, treatment, the entry's own, the level's
+  - The kinds are today's four (`print`, `woodcut`, `painting`, `impasto`). Another (engraving, drawing) is
+    added only when a benched picture needs settings none of them has
+  - The one treatment built here is **as another kind**: that kind's quantise and line settings with this
+    picture's capture settings, so an oil painting is traced as a woodcut. The others are Stage 8
+- [ ] Take the kind from the entry or the command line, with `--style`'s measures as the fallback and its
+  `a close call` as how sure it is. A kind is written into the entry before it is used, as a suggestion is now,
+  so a trace stays reproducible
+- [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
+  areas), so `drafted` rescales nothing. A draft still can't judge a small window, since a window of 3 pixels
+  has no half: the Decision that `median` and `mode` are tuned at full size stands
+- [ ] Levels as byte budgets, the one step here that changes traces. An entry says what each level may weigh and
+  `within` finds its coarseness, in place of four blocks of hand-set tolerances; this is where Stage 2's saving
+  is spent on `high`
+  - A stopping rule as well as a ceiling: a level stops short of its budget once a finer trace improves
+    `structure` by less than the bar, so a simple picture doesn't spend bytes for nothing
+  - A busy picture that can't meet a budget is reported with the size its coarsest trace has, as `--budget` does
+    now, and its entry says what to give up
+  - The coarseness found is written beside the entry (or into the baseline), so a retrace doesn't search again:
+    four searches a picture is about four times the bench's fitting time (Timings)
+- Acceptance: every committed trace is byte-identical after each step but the last; after the last, each level is
+  within its budget, `high` is no worse on any vendored artwork, and an entry holds no level block of its own
+  unless it says why.
+
+## Stage 5 — Graded tone   [not started]
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
 - [ ] First, layers as a list. `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
   outlines. Make each layer an extractor, a mask and how it is traced, so a graded layer here and a stroked one in
-  Stage 5 are added to a list and not written into both functions. Traces are byte-identical after it
+  Stage 6 are added to a list and not written into both functions. Traces are byte-identical after it
+- [ ] A format version in a trace's file, which has none now (`width`, `height`, `layers`): this stage and the
+  next both change what a file holds, and `art.traced` should refuse a file newer than it reads by saying so
+- [ ] Decide how palette styles and `colours` re-ink a graded layer, before the file's shape is fixed. A
+  gradient's stops name inks and hold no colours of their own, or neither can reach them
 - [ ] Find graded regions: neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
 - [ ] Fit one linear gradient to the region and write it as a layer the renderer draws (`art.laid`, a
   `<linearGradient>` in plain SVG) — files: `scripts/trace_art.py`, `src/comicspec/art.py`, `schema/` if a key
   changes
-- [ ] Decide how palette styles and `colours` re-ink a graded layer
 - Acceptance: on the bench's graded pictures the bands are gone at `high` for fewer bytes than the banded trace;
   flat pictures are byte-identical with the setting off.
 
-## Stage 5 — Thin line   [not started]
+## Stage 6 — Thin line   [not started]
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
 middle, half the edges of a filled outline.
 
+- [ ] First, a score for line: how much of the original's line mask a trace's line covers, and how much of the
+  trace's line isn't in the original. `structure` over the whole frame barely sees a lattice lost
 - [ ] Thin the key mask to a skeleton and fit curves to its branches, with a width for each
 - [ ] Choose per stroke between centreline and outline: a line that swells stays an outline
 - [ ] Draw stroked layers in the renderer, and decide what `layers` and `colours` mean for them
-- Acceptance: on the bench's line pictures, lettering, hatching and lattices survive one level lower than they do
-  now, at no more bytes.
+- Acceptance: on the bench's line pictures the line score at each level is at least what the level above has
+  now, at no more bytes; and lettering, hatching and lattices are looked at one level lower than they survive
+  today.
 
-## Stage 6 — Detail where it matters   [not started]
+## Stage 7 — Detail where it matters   [not started]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
-- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink
-- [ ] Or a weight map in place of boxes, given by a person or measured (saliency), which the fit and the score
-  both read. Choose between the two before building either
+- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink. Boxes given
+  by a person, and no weight map: one measured for a face needs a detector, which is a model's weights (Out of
+  scope)
 - [ ] A score weighted by the same boxes, so the bench sees a face improve
-- [ ] Denoise before a dark photograph is lifted, as its own rectify setting
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
+
+## Stage 8 — Treatments   [not started]
+Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
+judged by eye in a strip that uses it, and one is built only when a strip asks for it. After Stages 5 and 6,
+because tonal wants gradients and the line treatments want centrelines.
+
+- [ ] A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a
+  ramp or a named palette), **line** (none, with the fills, alone) and **edge** (curved or straight, how smooth).
+  An entry may set an axis itself without a new name
+- [ ] Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
+  (the line over three or four lightened tints); **tonal** (quantised on lightness alone, the steps mapped to a
+  ramp: sepia, grisaille, blueprint); **silhouette** (one threshold, the largest shapes, no line); **cut paper**
+  (poster's inks, `fit` kept to straight lines)
+- [ ] Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a
+  given palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in
+  the spec
+- [ ] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
+- A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
+  combination. How small a picture is shown is the level's business, not a treatment's.
+- Acceptance: each treatment built is in a committed strip, looked at panel by panel, and its files are within
+  the page budget.
 
 ## Later, not in a stage
 Settings a person or the tracer could use, noted on 2026-12-07 and not yet given a stage.
 
 - The size a trace is shown at, so a spec's panel picks the level: a painting hung 100 px wide needs `rough`.
 - One dial for abstraction, moving smoothing and least area together.
-- A score to stop at, in place of a byte budget: the smallest trace within a given `structure`.
+- A kind from a classifier outside the tracer, passed on the command line. A wrong style cost less than the noise
+  on 20 of 22 test pictures, so it buys little; and the tracer ships no model (Out of scope).
+- A weight map in place of Stage 7's boxes, if a measure without a model proves good enough to draw one.
 - A **halftone** treatment: tone steps as dots, drawn as an SVG `<pattern>` fill and not a path a dot. The one
   treatment that changes what a trace's file holds.
 - A palette from one of four places: the entry's own, surveyed to N inks, a named one, one given.
@@ -313,6 +357,11 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   the bytes; and the half-size run had the two misses the wrong way round, so a style is judged at full size.
 
 ## Deviations
+- 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on
+  inks and settings; its structural steps (capture and kind apart, relative sizes, levels as byte budgets) became
+  Stage 4, with byte-identical traces as their test; graded tone, thin line and detail moved to 5, 6 and 7; and
+  the treatments became Stage 8, after the tracers two of them need. The two Decisions that named a later stage
+  were renumbered with it.
 - 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
   that defaults to the old behaviour". The change is exact, so there is nothing to choose between, and two
   writers would both need keeping.
@@ -329,7 +378,7 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 - 2026-12-07 — the 300 KB cap stays, and Stage 2's saving isn't spent on `high` yet — because spending it means
   setting each artwork's levels again, and Stage 3 changes the inks and settings those levels rest on: tuning
   them twice is waste. Until then the saving is a smaller page (the largest `high` is 274 KB, a Kuniyoshi sheet
-  373 KB). The fitted rows show what it buys when spent: Stage 3 sets `high` against the cap.
+  373 KB). The fitted rows show what it buys when spent: Stage 4's byte budgets set `high` against the cap.
 - 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because
   of five metrics tried on committed traces these ranked `low`, `medium` and `high` in order and the perceptual
   hash did not. With `rough` included, `colour` no longer ranks pop-mona's levels; Stage 1 tests the score
@@ -391,7 +440,7 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   without its rain scores 2.2 points nearer in colour, a stroke a pixel off costing more than a stroke left
   out, and at equal bytes nearer in structure too. The original's noise: `young-woman`'s mottled ground is
   nearer the photograph than one flat ink. So: Stage 2 is judged by the score alone at fixed size; Stages 3
-  to 5 need the eye on every kept change, as the iteration steps say; and Stage 6's weighted score is what
+  to 6 need the eye on every kept change, as the iteration steps say; and Stage 7's weighted score is what
   would let the bench see a face or a small ink.
 - 2026-12-07 — a pair of traces is compared at equal bytes, never each at its own size — because at their own
   sizes two of the thirteen mistakes scored far nearer only by spending three times the bytes.
