@@ -80,6 +80,17 @@ type Region = tuple[int, int, int, int]           # x0, y0, x1, y1, in the origi
 
 
 @dataclass(frozen=True)
+class Capture:
+    """How a picture reached us, whatever it is a picture of: what a scan or a photograph did to it, undone
+    before anything is measured or traced (`rectify`). No kind of picture sets any of it."""
+    corners: tuple[Point, Point, Point, Point] | None = None   # a photograph taken at an angle: the picture's
+    #                                               corners in it (in its region, if it has one), clockwise from
+    #                                               the top left
+    levelled: tuple[float, float] | None = None   # a photograph through glass: its black and white points, in percent
+    saturation: float = 100                       # and its colour brought back up, in percent
+
+
+@dataclass(frozen=True)
 class Artwork:
     """What to trace and how. Sizes named `*_width` are the widths the original is worked at, in pixels; boxes
     are in the frame the paths are written in."""
@@ -91,11 +102,7 @@ class Artwork:
     line: str | None = None                       # the key block's colour; None for a work with no line
     laid: tuple[str, ...] = ()                    # the blocks' names in the order they are laid, if not light to dark
     region: Region | None = None                  # the part of the original that is this artwork: one sheet of three
-    corners: tuple[Point, Point, Point, Point] | None = None   # a photograph taken at an angle: the picture's
-    #                                               corners in it (in its region, if it has one), clockwise from
-    #                                               the top left
-    levelled: tuple[float, float] | None = None   # a photograph through glass: its black and white points, in percent
-    saturation: float = 100                       # and its colour brought back up, in percent
+    capture: Capture = Capture()                  # what the scan or photograph did to it
     spray: str | None = None                      # the colour of the light flecks laid over the dark blocks
     spray_over: tuple[str, ...] = ()              # the blocks a fleck may lie on
     levels: Mapping[str, Mapping[str, float]] = field(default_factory=dict)   # each level of detail's settings
@@ -218,8 +225,8 @@ ARTWORKS = {a.name: a for a in (
         url="",
         sha256="f853146df19f1cf656dacfea0743bac6f48bf25d7563b9c62125609aa45c3252",
         frame=(400, 510),
-        corners=((198, 301), (971, 292), (976, 1285), (200, 1287)),
-        levelled=(14, 90), saturation=135,   # the glass lays a haze over the print's blacks
+        capture=Capture(corners=((198, 301), (971, 292), (976, 1285), (200, 1287)),
+                        levelled=(14, 90), saturation=135),   # the glass lays a haze over the print's blacks
         # a print in flat colours over a collage: fourteen of its inks, and the black line on top
         palette=(("paper", "#E8CFA8"), ("pale", "#C9C6BC"), ("yellow", "#F2C81E"), ("ochre", "#C99A4A"),
                  ("sky", "#6FB4D6"), ("orange", "#E08A2A"), ("grey", "#8A857C"), ("green", "#5E9A58"),
@@ -243,7 +250,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="87b0418e4177ffc07b0d721594da71a520bd45fb062537d35c2f06085d45e13b",
         frame=(400, 600),
         region=(x, y, x + 1230, y + 1845),
-        levelled=(12, 100),   # the ground is black ink, which the photograph shows as dark brown
+        capture=Capture(levelled=(12, 100)),   # the ground is black ink, which the photograph shows as dark brown
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
@@ -309,7 +316,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="b46d02a42fd3bb13b022cefc5beaa997b1d7a28cd7b53e4413d940aa0dc4014d",
         frame=(800, 627),
         region=(103, 114, 3897, 3086),
-        levelled=(4, 82), saturation=130,
+        capture=Capture(levelled=(4, 82), saturation=130),
         palette=(("cream", "#D9D6BA"), ("cloud", "#C1CCC8"), ("mint", "#A2C5B1"), ("sky", "#93B5CB"),
                  ("haze", "#99B1AA"), ("straw", "#CD9F25"), ("blue", "#6AA4CD"), ("teal", "#69A0A9"),
                  ("gold", "#AE8E23"), ("leaf", "#668E50"), ("ochre", "#9F751B"), ("deep", "#44769A"),
@@ -330,7 +337,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="8a29dffca27e38032e364ca47542759da3e5943be9836311e07e9a5a708c55b0",
         frame=(800, 534),
         region=(39, 34, 1926, 1293),
-        levelled=(8, 78), saturation=160,
+        capture=Capture(levelled=(8, 78), saturation=160),
         palette=(("cream", "#E0D8C0"), ("grey", "#B8B9AD"), ("sand", "#D1A955"), ("lime", "#BEAD3D"),
                  ("grass", "#A4A153"), ("leaf", "#65913D"), ("moss", "#678D57"), ("water", "#688196"),
                  ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
@@ -398,7 +405,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49",
         frame=(800, 587),
         region=(20, 20, 3791, 2789),
-        levelled=(2, 88), saturation=120,
+        capture=Capture(levelled=(2, 88), saturation=120),
         palette=(("sky", "#F5DFC7"), ("haze", "#EAD2B5"), ("grey", "#BFAC96"), ("wheat", "#DFA251"),
                  ("gold", "#DD932E"), ("straw", "#A08D67"), ("tan", "#B88438"), ("sage", "#7B8460"),
                  ("ochre", "#A35E14"), ("olive", "#6C684D"), ("brown", "#5F4F2C"), ("umber", "#573210"),
@@ -421,7 +428,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42",
         frame=(400, 543),
         region=(40, 40, 2840, 3840),
-        levelled=(4, 92), saturation=140,
+        capture=Capture(levelled=(4, 92), saturation=140),
         palette=(("white", "#EFE9E0"), ("cream", "#E8D2AC"), ("pale", "#DCDAD8"), ("skin", "#E6C2AE"),
                  ("mint", "#ACC7B7"), ("blush", "#D0A6A6"), ("pink", "#CB91CC"), ("lilac", "#B098C9"),
                  ("green", "#3FA878"), ("rose", "#E0607A"), ("violet", "#B272B6"), ("brown", "#856C5D"),
@@ -443,7 +450,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="10059dd5a1da4ea6bf30e778c0d1a334e1ea104018415a93e4c79525a73bdeaf",
         frame=(400, 441),
         region=(110, 100, 3580, 3930),
-        levelled=(4, 78), saturation=140,
+        capture=Capture(levelled=(4, 78), saturation=140),
         palette=(("white", "#DAD8C4"), ("tulle", "#BEBA93"), ("skin", "#D0A15B"), ("floor", "#988F62"),
                  ("wall", "#6A8755"), ("tan", "#8C764A"), ("wood", "#8B6937"), ("sage", "#68714E"),
                  ("red", "#B44717"), ("brown", "#6A5833"), ("umber", "#4C391B"), ("dark", "#281C0D")),
@@ -468,8 +475,24 @@ SPACES = ("sRGB", "Oklab")
 # ---------------- entries from a file ----------------
 
 HEX_INK = re.compile(r"#[0-9A-Fa-f]{6}")
-NUMBERS = frozenset(f.name for f in dataclasses.fields(Artwork) if f.type in (int, float, "int", "float"))
-WHOLE = frozenset(f.name for f in dataclasses.fields(Artwork) if f.type in (int, "int"))   # counted in pixels or units
+CAPTURED = frozenset(f.name for f in dataclasses.fields(Capture))   # the settings an artwork's capture holds
+_FIELDS = (*dataclasses.fields(Artwork), *dataclasses.fields(Capture))
+NUMBERS = frozenset(f.name for f in _FIELDS if f.type in (int, float, "int", "float"))
+WHOLE = frozenset(f.name for f in _FIELDS if f.type in (int, "int"))   # counted in pixels or units
+
+
+def held(art: Artwork, key: str) -> Any:
+    """A setting's value, from whichever of the artwork's records holds it."""
+    return getattr(art.capture if key in CAPTURED else art, key)
+
+
+def altered(art: Artwork, **changes: Any) -> Artwork:
+    """The artwork with settings changed, each in the record that holds it."""
+    mine: dict[str, Any] = {k: v for k, v in changes.items() if k not in CAPTURED}
+    captured = {k: v for k, v in changes.items() if k in CAPTURED}
+    if captured:
+        mine["capture"] = dataclasses.replace(art.capture, **captured)
+    return dataclasses.replace(art, **mine)
 SHA256 = re.compile(r"[0-9a-f]{64}")
 LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
 
@@ -542,12 +565,35 @@ def _known(what: str, given: Mapping[str, object], known: frozenset[str] | set[s
             raise ValueError(f"{what}: unknown key {key!r}" + (f"; did you mean {near[0]!r}?" if near else ""))
 
 
+def _captured(what: str, value: object) -> Capture:
+    """An entry's `capture` table: `corners`, `levelled` and `saturation`, each checked as it is read."""
+    if not isinstance(value, Mapping):
+        raise ValueError(f"{what} must be a table of {', '.join(sorted(CAPTURED))}, not {value!r}")
+    _known(what, value, CAPTURED)
+    out: dict[str, Any] = {}
+    for key, given in value.items():
+        mine = f"{what}: {key}"
+        if key == "levelled":
+            out[key] = _numbers(mine, given, 2)
+        elif key == "corners":
+            if not isinstance(given, list) or len(given) != 4:
+                raise ValueError(f"{mine} must be four points, clockwise from the top left, not {given!r}")
+            out[key] = tuple(_numbers(mine, v, 2) for v in given)
+        else:
+            out[key] = _setting(mine, key, given)
+    return Capture(**out)
+
+
 def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     """One artwork from its table in an entries file: an `Artwork`'s settings under their own names, `palette` a
     table of ink names to colours in the order they are written, `path` the original's file (read from `folder`
-    if it isn't absolute) and `style` a style to start from."""
+    if it isn't absolute), `style` a style to start from and `capture` a table of what its scan or photograph
+    needs undone (`Capture`)."""
     if not isinstance(given, Mapping):
         raise ValueError(f"{name} must be a table of settings, not {given!r}")
+    for key in given:
+        if key in CAPTURED:   # what the scan or photograph did is kept apart from what the picture is
+            raise ValueError(f"{name}: {key} goes in the table [{name}.capture]")
     _known(name, given, {f.name for f in dataclasses.fields(Artwork)} - {"name"})
     for needed in ("sha256", "frame", "palette"):
         if needed not in given:
@@ -580,12 +626,8 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             if not (0 <= x0 < x1 and 0 <= y0 < y1):
                 raise ValueError(f"{what} must be a box in the original's pixels, left, top, right, bottom, "
                                  f"not {value!r}")
-        elif key == "levelled":
-            out[key] = _numbers(what, value, 2)
-        elif key == "corners":
-            if not isinstance(value, list) or len(value) != 4:
-                raise ValueError(f"{what} must be four points, clockwise from the top left, not {value!r}")
-            out[key] = tuple(_numbers(what, v, 2) for v in value)
+        elif key == "capture":
+            out[key] = _captured(what, value)
         elif key in ("laid", "spray_over"):
             out[key] = _names(what, value)
         elif key == "only":
@@ -1073,22 +1115,24 @@ def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
 
 def rectify(art: Artwork, source: Path) -> list[str]:
     """ImageMagick's arguments that read the original as the flat picture: its `region` cropped out first, then a
-    photograph's `corners` pulled square and cropped to them, its haze levelled out and its colour brought back."""
+    photograph's `corners` pulled square and cropped to them, its haze levelled out and its colour brought back.
+    It reads the artwork's region, frame and capture, and nothing of how it is traced."""
+    shot = art.capture
     args = [str(source)]
     if art.region is not None:
         rx0, ry0, rx1, ry1 = art.region
         args += ["-crop", f"{rx1 - rx0}x{ry1 - ry0}+{rx0}+{ry0}", "+repage"]
-    if art.corners is not None:
-        (x0, y0), (x1, y1), *_ = art.corners
+    if shot.corners is not None:
+        (x0, y0), (x1, y1), *_ = shot.corners
         w = round(math.hypot(x1 - x0, y1 - y0))
         h = round(w*art.frame[1]/art.frame[0])
         to = ((0, 0), (w, 0), (w, h), (0, h))
-        pairs = "  ".join(f"{a:g},{b:g} {c},{d}" for (a, b), (c, d) in zip(art.corners, to))
+        pairs = "  ".join(f"{a:g},{b:g} {c},{d}" for (a, b), (c, d) in zip(shot.corners, to))
         args += ["-virtual-pixel", "edge", "-distort", "Perspective", pairs, "-crop", f"{w}x{h}+0+0", "+repage"]
-    if art.levelled is not None:
-        args += ["-level", f"{art.levelled[0]:g}%,{art.levelled[1]:g}%"]
-    if art.saturation != 100:
-        args += ["-modulate", f"100,{art.saturation:g}"]
+    if shot.levelled is not None:
+        args += ["-level", f"{shot.levelled[0]:g}%,{shot.levelled[1]:g}%"]
+    if shot.saturation != 100:
+        args += ["-modulate", f"100,{shot.saturation:g}"]
     return args
 
 
@@ -1588,7 +1632,7 @@ def gradient(w: int, h: int, grey: bytes) -> tuple[float, float, float]:
 
 def measured(art: Artwork, source: Path) -> Measures:
     """The original's measures, at `MEASURE_WIDTH`."""
-    bare = dataclasses.replace(art, levelled=None, saturation=100)
+    bare = altered(art, levelled=None, saturation=100)
     w = MEASURE_WIDTH
     h = round(w*art.frame[1]/art.frame[0])
     flat = [*rectify(bare, source), "-resize", f"{w}x{h}!", "-alpha", "off"]
@@ -1805,7 +1849,7 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     if key not in SETTABLE:
         raise ValueError(f"--tune takes one of {', '.join(sorted(SETTABLE))}, with values if you like "
                          f"(median=3,5,9), not {given!r}")
-    own = getattr(art, key)
+    own = held(art, key)
     if not parted:
         values = either_side(key, own)
     else:
@@ -1978,7 +2022,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             changes = dict(setting(given) for given in args.settings)
         except ValueError as e:
             parser.error(str(e))
-        known = {name: dataclasses.replace(a, **changes) for name, a in known.items()}   # before a draft scales them
+        known = {name: altered(a, **changes) for name, a in known.items()}   # before a draft scales them
         art = known[names[0]]
     tried_values: list[tuple[Any, Artwork]] = []
     if args.tune is not None:
@@ -1987,8 +2031,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ValueError as e:
             parser.error(str(e))
         # each value goes in before a draft scales the settings, as --set's do
-        entered_value = getattr(art, tuned)
-        tried_values = [(v, dataclasses.replace(art, **{tuned: v})) for v in values]
+        entered_value = held(art, tuned)
+        tried_values = [(v, altered(art, **{tuned: v})) for v in values]
         if args.draft is not None and .1 <= args.draft <= 1:
             tried_values = [(v, drafted(a, args.draft)) for v, a in tried_values]
     if args.draft is not None:

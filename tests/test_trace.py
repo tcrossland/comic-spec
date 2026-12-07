@@ -276,7 +276,8 @@ def test_an_original_that_isnt_published_must_be_given(tmp_path):
 def test_a_photograph_is_pulled_square_levelled_and_resaturated_before_it_is_traced(tmp_path):
     src = tmp_path / "photo.jpg"
     assert tracer.rectify(small(), src) == [str(src)]
-    art = small(corners=((10, 20), (110, 20), (112, 140), (8, 142)), levelled=(14, 90), saturation=135)
+    art = small(capture=tracer.Capture(corners=((10, 20), (110, 20), (112, 140), (8, 142)), levelled=(14, 90),
+                                       saturation=135))
     assert tracer.rectify(art, src) == [
         str(src), "-virtual-pixel", "edge", "-distort", "Perspective",
         "10,20 0,0  110,20 100,0  112,140 100,100  8,142 0,100", "-crop", "100x100+0+0", "+repage",
@@ -286,7 +287,8 @@ def test_a_photograph_is_pulled_square_levelled_and_resaturated_before_it_is_tra
 def test_a_region_is_cropped_out_of_the_original_before_anything_else(tmp_path):
     src = tmp_path / "triptych.jpg"
     assert tracer.rectify(small(region=(100, 20, 400, 520)), src) == [str(src), "-crop", "300x500+100+20", "+repage"]
-    art = small(region=(100, 20, 400, 520), corners=((0, 0), (100, 0), (100, 100), (0, 100)), levelled=(5, 95))
+    art = small(region=(100, 20, 400, 520),
+                capture=tracer.Capture(corners=((0, 0), (100, 0), (100, 100), (0, 100)), levelled=(5, 95)))
     assert tracer.rectify(art, src)[:5] == [str(src), "-crop", "300x500+100+20", "+repage", "-virtual-pixel"]
     assert tracer.rectify(art, src)[-2:] == ["-level", "5%,95%"]
 
@@ -904,10 +906,20 @@ def test_style_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_l
     assert sorted(tmp_path.iterdir()) == before
 
 
+def test_a_setting_is_read_and_changed_in_the_record_that_holds_it():
+    art = small(median=5, capture=tracer.Capture(levelled=(4, 90), saturation=120))
+    assert (tracer.held(art, "median"), tracer.held(art, "saturation")) == (5, 120)
+    changed = tracer.altered(art, median=3, saturation=140)
+    assert (changed.median, changed.capture) == (3, tracer.Capture(levelled=(4, 90), saturation=140))
+    assert tracer.altered(art, median=3).capture is art.capture and art.capture.saturation == 120   # the entry as it was
+    assert tracer.CAPTURED == {"corners", "levelled", "saturation"} and "saturation" in tracer.SETTABLE
+    assert not tracer.CAPTURED & {f.name for f in dataclasses.fields(tracer.Artwork)}             # held once
+
+
 @needs_magick
 def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
     art = tracer.ARTWORKS["toy"]
-    lifted = dataclasses.replace(art, levelled=(10, 70), saturation=160)
+    lifted = tracer.altered(art, levelled=(10, 70), saturation=160)
     assert tracer.measured(lifted, toy) == tracer.measured(art, toy)
 
 
@@ -920,9 +932,7 @@ path = "sketch.ppm"
 sha256 = "abababababababababababababababababababababababababababababababab"
 frame = [120, 80]
 median = 5
-levelled = [4, 90.5]
 region = [0, 0, 240, 160]
-corners = [[0, 0], [240, 0], [240, 160], [0, 160]]
 laid = ["paper", "ink", "tone"]
 [sketch.palette]
 paper = "#F0E8D0"
@@ -932,6 +942,9 @@ ink = "#141210"
 tone = [[0, 0, 60, 80]]
 [sketch.levels.high]
 tolerance = 1.2
+[sketch.capture]
+levelled = [4, 90.5]
+corners = [[0, 0], [240, 0], [240, 160], [0, 160]]
 '''
 
 
@@ -951,8 +964,11 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
     assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
     assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the style's
-    assert (art.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
-    assert art.corners == ((0, 0), (240, 0), (240, 160), (0, 160)) and art.only == {"tone": ((0, 0, 60, 80),)}
+    assert (art.capture.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
+    assert art.capture == tracer.Capture(corners=((0, 0), (240, 0), (240, 160), (0, 160)), levelled=(4, 90.5))
+    assert art.only == {"tone": ((0, 0, 60, 80),)}
+    bare = entries_of(tmp_path, ENTRY[:ENTRY.index("[sketch.capture]")])["sketch"]
+    assert bare.capture == tracer.Capture() and tracer.rectify(bare, Path("x"))[1:2] == ["-crop"]   # a scan: only its region
     assert art.levels == {"high": {"tolerance": 1.2}}                     # its own levels go over the style's whole
     assert art.path == str(tmp_path.resolve() / "sketch.ppm")             # beside the file that names it
 
@@ -982,7 +998,20 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("tolerance = 1.2", "median = 3"), "sketch: levels: high: unknown key 'median'"),
     (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
     (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
-    (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: levelled must be a number, not inf"),
+    (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: capture: levelled must be a number, not inf"),
+    (("levelled = [4, 90.5]", "levelled = [4, nan]"), "sketch: capture: levelled must be a number, not nan"),
+    (("levelled = [4, 90.5]", "levelled = [4, true]"), "sketch: capture: levelled must be a number, not True"),
+    (("levelled = [4, 90.5]", 'levelled = "4"'), "sketch: capture: levelled must be 2 numbers, not '4'"),
+    (("levelled = [4, 90.5]", "saturation = -1.5"), "sketch: capture: saturation must be 0 or more, not -1.5"),
+    (("levelled = [4, 90.5]", "saturation = nan"), "sketch: capture: saturation must be a number, not nan"),
+    (("levelled = [4, 90.5]", "saturation = inf"), "sketch: capture: saturation must be a number, not inf"),
+    (("levelled = [4, 90.5]", "saturation = true"), "sketch: capture: saturation must be a number, not True"),
+    (("levelled = [4, 90.5]", 'saturation = "140"'), "sketch: capture: saturation must be a number, not '140'"),
+    (("levelled = [4, 90.5]", "level = [4, 90]"), "sketch: capture: unknown key 'level'; did you mean 'levelled'?"),
+    (("levelled = [4, 90.5]", "median = 3"), "sketch: capture: unknown key 'median'"),
+    (("corners = [[0, 0], [240, 0], [240, 160], [0, 160]]", "corners = [[0, 0], [240, 0]]"),
+     "sketch: capture: corners must be four points, clockwise from the top left"),
+    (("median = 5", "levelled = [4, 90]"), "sketch: levelled goes in the table [sketch.capture]"),
     (("median = 5", 'space = "oklab"'), "sketch: space must be one of sRGB, Oklab, not 'oklab'"),
     (("median = 5", "space = nan"), "sketch: space must be one of sRGB, Oklab, not nan"),
     (("median = 5", "median = -5"), "sketch: median must be 0 or more, not -5"),
@@ -994,7 +1023,7 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("tolerance = 1.2", "min_area = true"), "sketch: levels: high: min_area must be a number, not True"),
     (("tolerance = 1.2", 'min_area = "9"'), "sketch: levels: high: min_area must be a number, not '9'"),
     (("median = 5", "fills_width = 0"), "sketch: fills_width must be 1 or more, not 0"),
-    (("median = 5", "saturation = -1.5"), "sketch: saturation must be 0 or more, not -1.5"),
+    (("median = 5", "saturation = 140"), "sketch: saturation goes in the table [sketch.capture]"),
     (("median = 5", "key_threshold = 1e300"), "sketch: key_threshold must be a number, not 1e+300"),
     (("median = 5", "space = inf"), "sketch: space must be one of sRGB, Oklab, not inf"),
     (("median = 5", "space = true"), "sketch: space must be one of sRGB, Oklab, not True"),
@@ -1004,6 +1033,13 @@ def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change
     assert change[0] in ENTRY
     with pytest.raises(ValueError, match=re.escape("entries.toml: " + said)):
         entries_of(tmp_path, ENTRY.replace(*change))
+
+
+@pytest.mark.parametrize("given, shown", [("3", "3"), ("true", "True"), ('"photo"', "'photo'"), ("[4, 90]", "[4, 90]")])
+def test_a_capture_that_isnt_a_table_is_refused(tmp_path, given, shown):
+    text = ENTRY[:ENTRY.index("[sketch.capture]")].replace("median = 5", f"median = 5\ncapture = {given}")
+    with pytest.raises(ValueError, match=re.escape(f"sketch: capture must be a table of corners, levelled, saturation, not {shown}")):
+        entries_of(tmp_path, text)
 
 
 def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):

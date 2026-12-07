@@ -52,7 +52,7 @@ names another.
 | Stage | What it does | Settings that steer it |
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
-| `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, `corners`, `levelled`, `saturation` |
+| `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `levelled`, `saturation` |
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
@@ -411,6 +411,10 @@ deep = "#284462"
 [my-print.levels.high]
 tolerance = 1.5
 min_area = 30
+
+[my-print.capture]                # what the photograph did, undone first: see below
+levelled = [14, 90]
+saturation = 135
 ```
 
 ```bash
@@ -418,7 +422,10 @@ min_area = 30
 ```
 
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
-each a list of boxes, and `corners` a list of four points. A key it doesn't know, a number that is `nan`, `inf`
+each a list of boxes. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
+in the script (`capture=Capture(...)`): `corners`, a list of four points, `levelled` and `saturation`. It holds
+what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
+nothing to do with what kind of picture it is; one of the three written outside that table is refused. A key it doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
 key. An entry from a
@@ -469,8 +476,8 @@ itself goes over the style's. This is the tracer's own `style`, not a strip's.
 | `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
 
 A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
-`woodcut` are meant without a line. It doesn't set `levelled`, `saturation`, `corners` or `region` either, which
-depend on the photograph. The artworks already traced keep their own entries, so no committed trace changes.
+`woodcut` are meant without a line. It doesn't set `region` or anything in the entry's `capture` (`levelled`,
+`saturation`, `corners`) either: those depend on the photograph, and a style can't reach them. The artworks already traced keep their own entries, so no committed trace changes.
 `--score` compares two settings within a style; a style that departs from the original on purpose scores further
 from it.
 

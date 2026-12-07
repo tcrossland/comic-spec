@@ -145,9 +145,10 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 Changes to where a setting lives, not to what a trace looks like. Each step but the byte budgets leaves every
 committed trace byte-identical, and a difference that can't be avoided is explained in Iterations.
 
-- [ ] Keep the capture apart from the kind: scan or photograph owns `corners`, `levelled` and `saturation`,
-  whatever the picture is. Denoising before a dark photograph is lifted is a capture setting too, added here
-  behind its own setting and benched on the portraits
+- [x] Keep the capture apart from the kind (a `Capture` record in an entry; Iterations): scan or photograph owns `corners`, `levelled` and `saturation`,
+  whatever the picture is
+- [ ] Denoising before a dark photograph is lifted is a capture setting too, added here behind its own setting
+  and benched on the portraits
 - [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
   painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels) and a
   **treatment** (how the trace looks; faithful, the default, is what the kind implies). Both are presets laid in
@@ -454,6 +455,14 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   darkest hundredth is 0.8, `mada-primavesi`'s is 4 where it is 33, and the Great Wave has none at 20: the
   setting says what the print's black should be, which the photograph doesn't hold. Resolution: every benched
   original is wider than its `fills_width` (the least 853 against 800), so there is nothing to test a warning on.
+- 2026-12-07 — Stage 4: the capture is a record of its own. `corners`, `levelled` and `saturation` moved from
+  `Artwork` into `Capture`, held in an entry's `capture` (`[name.capture]` in an entries file, where one of the
+  three written outside it is refused by name). `rectify` reads the region, the frame and the capture; `held`
+  and `altered` read and change a setting in whichever record holds it, so `--set saturation=` and `--tune`
+  work as before. Checked two ways: every vendored entry resolves to the settings it had (a dump before and
+  after, equal), and all 16 artworks traced afresh are byte-identical to the committed files at every level
+  (103 s at six jobs). The baseline was not written again: with identical traces and an identical reference it
+  can't differ.
 
 ## Deviations
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
