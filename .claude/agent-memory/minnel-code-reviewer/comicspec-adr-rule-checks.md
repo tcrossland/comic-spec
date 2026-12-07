@@ -1,0 +1,18 @@
+---
+name: comicspec-adr-rule-checks
+description: Reviewing ADRs and CLAUDE.md invariants (e.g. ADR 0004 real people): summary line vs ADR drift, claims about tests not yet written, plan files addressed to the user
+metadata:
+  type: feedback
+---
+
+Checked 2026-12-07 on the caricature-rule branch (docs only).
+
+- A CLAUDE.md invariant that summarises an ADR drops clauses; check each dropped clause and each word that is
+  stronger than the ADR's (ADR 0004: "named by first name" lost "in a strip"; "no private individual" clashed with
+  "appears as themselves in a published work").
+- An ADR sentence "tests keep X out" when the tests are a later plan stage: verify with grep; the globs
+  (`scripts/site_pages.py` collect, `tests/test_site.py`, the examples loop) are non-recursive, so the claim is true by
+  construction but no test pins it. Reword to what is true now.
+- Plan files in `docs/plans/` are tracked: look for "for you to edit", "your word", "decided in chat" (private
+  context addressed to the user) and a drafted Decision that duplicates the ADR and will drift.
+- Roadmap outlines: check each trait-gag (eyes, brows) against a "no joke about a body" clause.

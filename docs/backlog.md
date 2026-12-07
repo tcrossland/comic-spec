@@ -13,15 +13,14 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/0-17-0.md`
 
 ## Next
 
 ### 0.17.0
-- [ ] A rule for caricatures of real people: an ADR and a line in `CLAUDE.md`'s invariants saying when a strip may draw one and within what limits (satire of a public figure, gags from the public record or a published work, our own lines, no children, no invented private fact), since Originality covers works and trademarks only (blocks Se ve todo) — chore — value: H, effort: L — why now: the strip draws three real people, and no rule says how.
 - [ ] Hair, faces and head shapes, a first batch: `hairstyle: wavy` worn long and loose, hair going grey through a darker colour, stubble and a short beard in a colour of its own, a heavier brow, freckles, and head shapes (round, long, square-jawed), each turning with `hyaw` and fading with `degrade` (blocks Se ve todo) — feat — value: M, effort: L — why now: four hairstyles and no head-shape key, and the strip's three figures must read apart in close-ups, where hair and head are most of what shows.
 - [ ] Headphones: `headphones` on a figure, a band over the hair and a cup at each ear, turning with `hyaw`; a key of its own, so a figure can wear a hat as well (blocks Se ve todo) — feat — value: L, effort: L — why now: nothing is worn on the ears, and they are what marks the strip's film-maker.
-- [ ] Public figures: cast files in `cast/public/`, built from hair, head shapes and what a figure wears; the three for Se ve todo first, within the caricature rule, with the folder named in `CLAUDE.md`'s Layout (blocks Se ve todo) — feat — value: M, effort: L — why now: the strip waits on them; `cast/` holds only invented characters.
+- [ ] Public figures: cast files in `cast/public/`, built from hair, head shapes and what a figure wears; the three for Se ve todo first, within ADR 0004 (no character sheet, no cast page), with the folder named in `CLAUDE.md`'s Layout (blocks Se ve todo) — feat — value: M, effort: L — why now: the strip waits on them; `cast/` holds only invented characters.
 - [ ] `melt` on `watch`: 0 to 1, the case and dial sagging from the top and running down, then folding over an edge at `over` (a scene y), its hands and numerals bent with it (blocks Plazo blando) — feat — value: M, effort: M — why now: the strip is the clock melting panel by panel, and `watch` only draws a rigid face.
 - [ ] Hang several sheets as one: `painting` with `work` as a list draws the sheets side by side in one frame, at one `detail` — feat — value: M, effort: L — why now: a triptych in one panel takes three `painting` props placed by hand, as the Traced Artworks sheet does.
 - [ ] The tracer in CI: ImageMagick installed there, so the tests of `--stages`, `--palette` and `--order` run, and `--check` for each artwork whose original is published, weekly — debt — value: M, effort: L — why now: those three paths are tested only by hand, and a source that serves a regenerated file (the triptych's does, on request) would change its hash unnoticed.
