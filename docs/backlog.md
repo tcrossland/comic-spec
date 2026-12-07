@@ -79,7 +79,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Generated pictures
 - [ ] Traced render: a small ray tracer in comicspec (spheres, a checkerboard, one light) at `resolution`, `palette: ega | vga` dithered, written as merged `<rect>` runs; `rendered:` draws it part-done, the reveal on the animation helper; a key sets its shadow wrong (blocks Trazado de rayos) — feat — value: M, effort: M — why now: the strip's first panel is the render.
-- [ ] Maths diagrams: a `plot` prop with `vectors`, `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: linear algebra, optimisation and quant trading have nothing to draw them with.
+- [ ] Maths diagrams: a `plot` prop with `transform` (eigenvectors), `landscape` (gradient descent) and `pairs` (a spread) — feat — value: M, effort: M — why now: `lattice`, `arrow` and `span` already draw vector pictures, but a matrix acting on the plane, an optimiser's descent and quant trading's spreads have nothing to draw them with.
 
 #### Scenes a strip waits on
 - [ ] Impossible staircase: a `stairwell` background of one flight and a landing seen from above and to one side, and a `whole: true` view that joins four flights in a square, each drawn going up (the Penroses' figure, in our own geometry); figures stand on a flight at a given step (blocks Sube) — feat — value: M, effort: H — why now: no background has stairs, and the strip is the staircase.
