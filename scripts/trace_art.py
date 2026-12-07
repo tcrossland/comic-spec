@@ -16,6 +16,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
     budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
     check      how far the committed files are from a fresh trace                             `check`, `apart`
+    score      how far each level's trace is from the rectified original                       `score`, `difference`
 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
@@ -23,30 +24,47 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
+    .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
+    .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
+
+A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
+to the package.
+
+A new artwork's entry can start from a style's settings (`STYLES`, `styled`): `print`, `painting`, `impasto` or
+`woodcut`, each taken from an artwork of that kind already traced. `--style` suggests which, from five measures
+of the original (`measured`, `suggested`).
 
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
 It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
 original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
-with `rsvg-convert`, and leaves them out without it.
+with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
+import concurrent.futures
+import contextlib
 import dataclasses
+import difflib
 import gzip
 import hashlib
 import json
 import math
+import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import tomllib
 import urllib.request
 import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "src" / "comicspec" / "art"
@@ -95,6 +113,8 @@ class Artwork:
     spray_min_area: float = 24
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
+    style: str | None = None                      # the style its settings started from (`styled`), if any
+    path: str | None = None                       # the original's file, for an entry that names one (`entries`)
 
 
 # Kuniyoshi's inks, as his triptych's three sheets share them
@@ -109,6 +129,39 @@ LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
     "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90),
     "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50),
 }
+
+# A style is where a kind of picture's settings start: the ones that suited the artworks of that kind traced so
+# far, for a new entry to take whole and then change. The inks stay the entry's own, as a `line` does: `impasto`
+# and `woodcut` are meant without one, and their levels have no settings for it.
+STYLES: Mapping[str, Mapping[str, Any]] = {
+    # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
+    "print": dict(levels=LIKE_A_PRINT),
+    # a painting: tones, not blocks, and a soft edge. Smoothed before the line is looked for, as varnish cracks
+    "painting": dict(fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
+                     key_threshold=7, levels=LIKE_A_PRINT),
+    # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
+    "impasto": dict(fills_width=1200, median=7, mode=5, levels={
+        "rough": dict(grid=1, tolerance=9, min_area=900),
+        "low": dict(grid=1, tolerance=4, min_area=160),
+        "medium": dict(tolerance=3, min_area=90),
+        "high": dict(tolerance=2, min_area=45),
+    }),
+    # line alone, a woodcut or an engraving: smoothed little, so thin strokes survive, and no line of its own
+    "woodcut": dict(fills_width=1600, median=3, mode=1, levels={
+        "rough": dict(grid=1, tolerance=9, min_area=900),
+        "low": dict(grid=1, tolerance=4, min_area=160),
+        "medium": dict(tolerance=3, min_area=80),
+        "high": dict(tolerance=2.1, min_area=44),
+    }),
+}
+
+
+def styled(style: str, **settings: Any) -> Artwork:
+    """An artwork whose settings start from a style's: the style's first, then the entry's own over them."""
+    if not isinstance(style, str) or style not in STYLES:
+        raise ValueError(f"no style {style!r}; there are {', '.join(STYLES)}")
+    return Artwork(**{**STYLES[style], **settings, "style": style})
+
 
 ARTWORKS = {a.name: a for a in (
     Artwork(
@@ -400,6 +453,143 @@ ARTWORKS = {a.name: a for a in (
 LEVELS = ("rough", "low", "medium", "high")
 
 
+# ---------------- entries from a file ----------------
+
+HEX_INK = re.compile(r"#[0-9A-Fa-f]{6}")
+NUMBERS = frozenset(f.name for f in dataclasses.fields(Artwork) if f.type in (int, float, "int", "float"))
+WHOLE = frozenset(f.name for f in dataclasses.fields(Artwork) if f.type in (int, "int"))   # counted in pixels or units
+SHA256 = re.compile(r"[0-9a-f]{64}")
+LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
+
+
+def _finite(what: str, value: object) -> float:
+    """A number an entry gives: TOML has `nan`, `inf` and booleans, and none of them is a size."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{what} must be a number, not {value!r}")
+    return value
+
+
+def _whole(what: str, value: object) -> int:
+    """A whole number an entry gives: 400.0 is one, and 400.7 isn't cut down to one."""
+    number = _finite(what, value)
+    if number != int(number):
+        raise ValueError(f"{what} must be a whole number, not {value!r}")
+    return int(number)
+
+
+def _numbers(what: str, value: object, count: int) -> tuple[float, ...]:
+    if not isinstance(value, list) or len(value) != count:
+        raise ValueError(f"{what} must be {count} numbers, not {value!r}")
+    return tuple(_finite(what, v) for v in value)
+
+
+def _wholes(what: str, value: object, count: int) -> tuple[int, ...]:
+    if not isinstance(value, list) or len(value) != count:
+        raise ValueError(f"{what} must be {count} whole numbers, not {value!r}")
+    return tuple(_whole(what, v) for v in value)
+
+
+def _ink(what: str, value: object) -> str:
+    if not isinstance(value, str) or not HEX_INK.fullmatch(value):
+        raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
+    return value
+
+
+def _names(what: str, value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"{what} must be a list of ink names, not {value!r}")
+    return tuple(value)
+
+
+def _known(what: str, given: Mapping[str, object], known: frozenset[str] | set[str]) -> None:
+    for key in given:
+        if key not in known:
+            near = difflib.get_close_matches(key, sorted(known), 1)
+            raise ValueError(f"{what}: unknown key {key!r}" + (f"; did you mean {near[0]!r}?" if near else ""))
+
+
+def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
+    """One artwork from its table in an entries file: an `Artwork`'s settings under their own names, `palette` a
+    table of ink names to colours in the order they are written, `path` the original's file (read from `folder`
+    if it isn't absolute) and `style` a style to start from."""
+    if not isinstance(given, Mapping):
+        raise ValueError(f"{name} must be a table of settings, not {given!r}")
+    _known(name, given, {f.name for f in dataclasses.fields(Artwork)} - {"name"})
+    for needed in ("sha256", "frame", "palette"):
+        if needed not in given:
+            raise ValueError(f"{name}: {needed} is missing")
+    out: dict[str, Any] = {"name": name, "url": ""}
+    for key, value in given.items():
+        what = f"{name}: {key}"
+        if key in WHOLE:
+            out[key] = _whole(what, value)
+        elif key in NUMBERS:
+            out[key] = _finite(what, value)
+        elif key in ("line", "spray"):
+            out[key] = _ink(what, value)
+        elif key in ("url", "sha256", "style", "path"):
+            if not isinstance(value, str):
+                raise ValueError(f"{what} must be text, not {value!r}")
+            if key == "sha256" and not SHA256.fullmatch(value):
+                raise ValueError(f"{what} must be the original's SHA-256, 64 characters of 0-9 and a-f, not {value!r}")
+            out[key] = str(folder / Path(value).expanduser()) if key == "path" else value
+        elif key == "palette":
+            if not isinstance(value, Mapping) or len(value) < 2:
+                raise ValueError(f"{what} must be a table of two or more ink names and their colours, not {value!r}")
+            out[key] = tuple((ink, _ink(f"{what}: {ink}", colour)) for ink, colour in value.items())
+        elif key == "frame":
+            out[key] = _wholes(what, value, 2)
+            if min(out[key]) <= 0:
+                raise ValueError(f"{what} must be a width and a height over 0, not {value!r}")
+        elif key == "region":
+            out[key] = x0, y0, x1, y1 = _wholes(what, value, 4)
+            if not (0 <= x0 < x1 and 0 <= y0 < y1):
+                raise ValueError(f"{what} must be a box in the original's pixels, left, top, right, bottom, "
+                                 f"not {value!r}")
+        elif key == "levelled":
+            out[key] = _numbers(what, value, 2)
+        elif key == "corners":
+            if not isinstance(value, list) or len(value) != 4:
+                raise ValueError(f"{what} must be four points, clockwise from the top left, not {value!r}")
+            out[key] = tuple(_numbers(what, v, 2) for v in value)
+        elif key in ("laid", "spray_over"):
+            out[key] = _names(what, value)
+        elif key == "only":
+            if not isinstance(value, Mapping) or not all(isinstance(v, list) for v in value.values()):
+                raise ValueError(f"{what} must be a table of ink names, each a list of boxes, not {value!r}")
+            out[key] = {ink: tuple(_numbers(f"{what}: {ink}", box, 4) for box in boxes) for ink, boxes in value.items()}
+        elif key == "levels":
+            if not isinstance(value, Mapping) or not all(isinstance(v, Mapping) for v in value.values()):
+                raise ValueError(f"{what} must be a table of levels, each a table of settings, not {value!r}")
+            _known(what, value, set(LEVELS))
+            for level, settings in value.items():
+                _known(f"{what}: {level}", settings, LEVEL_SETTINGS)
+            out[key] = {level: {k: _finite(f"{what}: {level}: {k}", v) for k, v in settings.items()}
+                        for level, settings in value.items()}
+    inks = {ink for ink, _ in out["palette"]}
+    for key in ("laid", "spray_over", "only"):
+        if stray := sorted(set(out.get(key, ())) - inks):
+            raise ValueError(f"{name}: {key} names {', '.join(stray)}, which the palette doesn't have")
+    style = out.pop("style", None)
+    return Artwork(**out) if style is None else styled(style, **out)
+
+
+def entries(path: Path) -> dict[str, Artwork]:
+    """The artworks a TOML file enters, a table each under its name. They are for trying a picture out: nothing
+    here is vendored, so `main` writes no trace of one into the package."""
+    try:
+        tables = tomllib.loads(path.read_text())
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise ValueError(f"{path} can't be read as entries: {e}") from None
+    out = {}
+    for name, given in tables.items():
+        try:
+            out[name] = entered(name, given, path.resolve().parent)
+        except ValueError as e:
+            raise ValueError(f"{path.name}: {e}") from None
+    return out
+
+
 # ---------------- stage 7, budget: how fine a trace is ----------------
 
 def at_level(art: Artwork, level: str) -> Artwork:
@@ -413,6 +603,37 @@ def coarser(art: Artwork, by: float) -> Artwork:
     return dataclasses.replace(
         art, tolerance=art.tolerance*by, key_tolerance=art.key_tolerance*by, min_area=art.min_area*by*by,
         key_min_area=art.key_min_area*by*by, spray_min_area=art.spray_min_area*by*by)
+
+
+def _odd(size: float) -> int:
+    """The odd whole number nearest `size`, 1 at least: a window ImageMagick's statistics take."""
+    return max(1, 2*round((size - 1)/2) + 1)
+
+
+def _drafted(settings: Mapping[str, Any], by: float) -> dict[str, Any]:
+    out = dict(settings)
+    for key in ("fills_width", "key_width"):
+        if key in out:
+            out[key] = max(1, round(out[key]*by))
+    for key in ("median", "mode", "key_smooth", "key_window"):
+        if out.get(key):   # a smoothing of 0 is none, at any size
+            out[key] = _odd(out[key]*by)
+    for key in ("tolerance", "key_tolerance"):
+        if key in out:
+            out[key] = out[key]*by
+    for key in ("min_area", "key_min_area", "spray_min_area"):
+        if key in out:
+            out[key] = out[key]*by*by
+    return out
+
+
+def drafted(art: Artwork, by: float) -> Artwork:
+    """The artwork worked at `by` times its widths, a draft: every setting counted in the working pixels scaled
+    with them, its own and each level's, so the trace is the same picture from fewer pixels. The frame and the
+    path units stay, so a draft is scored and drawn like the full trace. A curve's corners and tangents are still
+    found over the same count of pixels (`corners`, `TANGENT`), which a draft doesn't scale."""
+    mine = _drafted({f.name: getattr(art, f.name) for f in dataclasses.fields(art)}, by)
+    return dataclasses.replace(art, **{**mine, "levels": {k: _drafted(v, by) for k, v in art.levels.items()}})
 
 
 # ---------------- stage 6, trace: outlines, the boundary of a set of pixels ----------------
@@ -934,14 +1155,15 @@ def document(art: Artwork, px: Pixels) -> str:
     return json.dumps(data, separators=(",", ":")) + "\n"
 
 
-def within(art: Artwork, px: Pixels, budget: int, steps: int = 7) -> tuple[str, float]:
+def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float = 1.0) -> tuple[str, float]:
     """The finest trace of at most `budget` bytes, and how many times coarser than the artwork's own settings it
-    is: found by halving the range from as fine as those settings to eight times coarser."""
-    lo, hi = 1.0, 8.0
+    is: found by halving the range from `finest` times those settings (as fine as they are, unless told finer)
+    to eight times coarser."""
+    lo, hi = finest, 8.0
     best = document(coarser(art, hi), px)
     if len(best) > budget:
         raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {len(best)}")
-    text = document(art, px)
+    text = document(coarser(art, lo), px) if lo != 1 else document(art, px)
     if len(text) <= budget:
         return text, lo
     by = hi
@@ -1043,27 +1265,50 @@ def check(art: Artwork, px: Pixels) -> list[tuple[Path, float | None]]:
 PLAIN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-+ ")
 
 def source(art: Artwork, given: Path | None, cache: Path) -> Path:
-    """The original's file, the one given or one downloaded into `cache`, refused unless its SHA-256 matches.
+    """The original's file, the one given, one already in `cache` (named by the first sixteen characters of its
+    SHA-256) or one downloaded into it, refused unless its SHA-256 matches. A file in `cache` that doesn't match
+    is passed over, and replaced by the download if it has the download's name.
     `given` is a path and nothing else: one whose name ImageMagick could read as more than a file (a coder such as
     `msl:`, a frame such as `[0]`) is copied into `cache` under a plain name first."""
-    if given is None and not art.url:
-        raise SystemExit(f"{art.name}'s original isn't published: give its file with --source")
-    if given is None:
-        suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
-        path = cache / f"{art.sha256[:16]}{suffix}"
-        if not path.exists():
-            print(f"downloading {art.url}", file=sys.stderr)
-            request = urllib.request.Request(art.url, headers={"User-Agent": "comicspec-trace-art"})
-            with urllib.request.urlopen(request, timeout=120) as response:
-                path.write_bytes(response.read())
-    else:
+    if given is None and art.path:
+        given = Path(art.path)
+    sha = lambda data: hashlib.sha256(data).hexdigest()
+    if given is not None:
         path = given.expanduser().resolve()
         if not path.is_file():
             raise SystemExit(f"{given} isn't a file: --source takes the original's path")
-    data = path.read_bytes()
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != art.sha256:
-        raise SystemExit(f"{path} isn't {art.name}'s original: its SHA-256 is {digest}, not {art.sha256}")
+        data = path.read_bytes()
+        if sha(data) != art.sha256:
+            raise SystemExit(f"{path} isn't {art.name}'s original: its SHA-256 is {sha(data)}, not {art.sha256}")
+    else:
+        # a file kept under the hash's first characters is used if it is the original: one that isn't (a download
+        # cut short, a copy of something else) is passed over, and a fresh download takes its place
+        kept = [p for p in sorted(cache.glob(f"{art.sha256[:16]}*")) if p.is_file()] if len(art.sha256) == 64 else []
+        found = next(((p, d) for p, d in ((p, p.read_bytes()) for p in kept) if sha(d) == art.sha256), None)
+        if found:
+            path, data = found
+        elif not art.url:
+            if kept:
+                raise SystemExit(f"{kept[0]} isn't {art.name}'s original: its SHA-256 is {sha(kept[0].read_bytes())}, "
+                                 f"not {art.sha256}")
+            raise SystemExit(f"{art.name}'s original isn't published: give its file with --source, or keep it in the "
+                             f"--originals folder under a name that starts {art.sha256[:16]}")
+        else:
+            suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
+            path = cache / f"{art.sha256[:16]}{suffix}"
+            print(f"downloading {art.url}", file=sys.stderr)
+            request = urllib.request.Request(art.url, headers={"User-Agent": "comicspec-trace-art"})
+            with urllib.request.urlopen(request, timeout=120) as response:
+                data = response.read()
+            if sha(data) != art.sha256:   # checked before it is kept: a wrong file never lands in the folder
+                raise SystemExit(f"{art.url} isn't {art.name}'s original: its SHA-256 is {sha(data)}, not {art.sha256}")
+            # written whole, then moved: two runs at once may want one file, and neither reads half of it
+            part = cache / f".{path.name}.{os.getpid()}.part"
+            try:
+                part.write_bytes(data)
+                part.replace(path)
+            finally:
+                part.unlink(missing_ok=True)
     if not set(str(path)) <= PLAIN:
         suffix = path.suffix if path.suffix[1:].isalnum() else ""
         path = cache / f"{art.sha256[:16]}{suffix}"
@@ -1128,32 +1373,326 @@ def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     return written
 
 
+# ---------------- which style: a picture measured ----------------
+
+MEASURE_WIDTH = 600   # the width a picture is measured at: the thresholds below were set at it
+
+@dataclass(frozen=True)
+class Measures:
+    """What tells one kind of picture from another, each from 0 to 1, measured on the rectified original before
+    it is levelled or resaturated."""
+    colour: float    # the middle pixel's chroma: next to none in a woodcut
+    line: float      # the share of pixels darker than their neighbourhood: a key block's line, a woodcut's strokes
+    edge: float      # the gradient that one pixel in ten exceeds: high where flat inks meet at hard edges
+    texture: float   # the middle pixel's gradient: high where paint stands in ridges or dots all over
+    spread: float    # the share of all gradient in the steepest tenth of pixels: low where texture is everywhere
+
+
+def gradient(w: int, h: int, grey: bytes) -> tuple[float, float, float]:
+    """A grey picture's `edge`, `texture` and `spread`: of its pixels' gradients, by central differences and as a
+    share of full scale, the one that nine in ten fall under, the middle one, and the steepest tenth's share of
+    their sum."""
+    mags = sorted(math.hypot(grey[i + 1] - grey[i - 1], grey[i + w] - grey[i - w])/510
+                  for y in range(1, h - 1) for i in range(y*w + 1, y*w + w - 1))
+    if not mags:
+        return 0.0, 0.0, 0.0
+    n, total = len(mags), sum(mags)
+    return mags[n*9//10], mags[n//2], sum(mags[n*9//10:])/total if total else 0.0
+
+
+def measured(art: Artwork, source: Path) -> Measures:
+    """The original's measures, at `MEASURE_WIDTH`."""
+    bare = dataclasses.replace(art, levelled=None, saturation=100)
+    w = MEASURE_WIDTH
+    h = round(w*art.frame[1]/art.frame[0])
+    flat = [*rectify(bare, source), "-resize", f"{w}x{h}!", "-alpha", "off"]
+    colour = float(magick(*flat, "-colorspace", "HCL", "-channel", "1", "-separate", "-format", "%[fx:median]", "info:"))
+    line = float(magick(*flat, "-colorspace", "Gray", "(", "+clone", "-statistic", "median", "9x9", ")", "+swap",
+                        "-compose", "MinusSrc", "-composite", "-threshold", "9%", "-format", "%[fx:mean]", "info:"))
+    pw, ph, pixels = read_ppm(magick(*flat, "-statistic", "median", "3x3", "-colorspace", "Gray", "-type", "TrueColor",
+                                     "-depth", "8", "ppm:-"))
+    edge, texture, spread = gradient(pw, ph, pixels[0::3])
+    return Measures(colour=colour, line=line, edge=edge, texture=texture, spread=spread)
+
+
+# The thresholds between styles, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
+# a picture unlike them may fall on the wrong side
+GREY, STROKES = .05, .15        # a woodcut has less colour than this and more line
+LINED, EDGED = .075, .075       # a print has this much line, or edges this hard,
+FLAT = .75                      # or, clean and sparse, this much of its gradient in a tenth of its pixels
+RIDGED, EVEN = .012, .35        # thick paint has this much texture, spread this evenly
+NEAR = .15                      # a measure within this share of its threshold makes the call a close one
+
+
+def suggested(m: Measures) -> tuple[str, bool]:
+    """The style a picture's measures suggest, and whether a measure that decided it was near its threshold."""
+    compared: list[tuple[float, float]] = []
+    def over(value: float, threshold: float) -> bool:
+        compared.append((value, threshold))
+        return value >= threshold
+    if not over(m.colour, GREY) and over(m.line, STROKES):
+        style = "woodcut"
+    elif over(m.line, LINED) or over(m.edge, EDGED) or over(m.spread, FLAT):
+        style = "print"
+    elif over(m.texture, RIDGED) and not over(m.spread, EVEN):
+        style = "impasto"
+    else:
+        style = "painting"
+    return style, any(abs(value/threshold - 1) < NEAR for value, threshold in compared)
+
+
+def suggestion(m: Measures) -> str:
+    style, close = suggested(m)
+    return (f"colour {m.colour:.3f}, line {m.line:.3f}, edge {m.edge:.3f}, texture {m.texture:.3f}, "
+            f"spread {m.spread:.3f}\nstyle: {style}" + (", a close call: look at --stages before keeping it" if close else ""))
+
+
+# ---------------- stage 9, score ----------------
+
+@dataclass(frozen=True)
+class Score:
+    """How far a drawn trace is from the rectified original, both 0 for the same picture. `colour` is the root
+    mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
+    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost."""
+    colour: float
+    structure: float
+
+
+def reference(art: Artwork, original: Path, png: Path) -> None:
+    """Write the picture a trace is scored against: the rectified original at the frame's size."""
+    magick(*rectify(art, original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
+
+
+def drawn(art: Artwork, text: str, png: Path) -> None:
+    """Draw a trace's JSON text to a PNG at the frame's size, with rsvg-convert."""
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
+    subprocess.run([rsvg, "-w", str(art.frame[0]), "-h", str(art.frame[1]), "-o", str(png)], check=True,
+                   capture_output=True, input=svg(text).encode())
+
+
+def difference(a: Path, b: Path) -> Score:
+    """How far picture `b` is from picture `a`, which must be the same size."""
+    def measured(*metric: str) -> float:
+        return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
+    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"))
+
+
+def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
+    """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
+    png = tmp / "trace.png"
+    drawn(art, text, png)
+    return difference(against, png)
+
+
+def scored(path: Path, text: str, s: Score) -> str:
+    return f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}"
+
+
+# ---------------- stage 10, bench: every entry traced and scored ----------------
+
+@dataclass(frozen=True)
+class Benched:
+    """One level of one artwork, traced and scored."""
+    name: str
+    level: str
+    size: int          # bytes of JSON, what a page carries
+    packed: int        # bytes gzipped, what the repository carries
+    colour: float
+    structure: float
+    seconds: float     # to trace, draw and compare this level, the pixels already sorted
+    coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
+
+
+FIT = "fit"     # the name a bench gives the trace fitted to a size, where a level's name goes
+FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
+
+
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) -> tuple[float, list[Benched]]:
+    """The seconds ImageMagick took to sort an artwork's pixels and write the picture it is scored against, and
+    each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
+    a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
+    on one scale. An artwork that can't be traced that small has no such row."""
+    start = time.perf_counter()
+    px = pixels(art, original)
+    against = tmp / "reference.png"
+    reference(art, original, against)
+    sorting = time.perf_counter() - start
+    rows = []
+    for level in LEVELS:
+        if level in art.levels:
+            start = time.perf_counter()
+            text = document(at_level(art, level), px)
+            s = score(art, text, against, tmp)
+            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure,
+                                time.perf_counter() - start))
+    finest = [level for level in LEVELS if level in art.levels][-1:]
+    if budget is not None and finest:
+        start = time.perf_counter()
+        try:
+            text, by = within(at_level(art, finest[0]), px, budget, finest=FINER)
+        except SystemExit as e:
+            print(e, file=sys.stderr)
+        else:
+            s = score(art, text, against, tmp)
+            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure,
+                                time.perf_counter() - start, by))
+    return sorting, rows
+
+
+def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[float, list[Benched]] | str:
+    """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
+    run at once; or why its original can't be had."""
+    try:
+        original = source(art, None, cache)
+    except (SystemExit, OSError) as e:   # no original to hand, or its download failed
+        return str(e)
+    with tempfile.TemporaryDirectory() as tmp:
+        return benched(art, original, Path(tmp), budget)
+
+
+def bench_line(row: Benched) -> str:
+    fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
+    return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
+            f"structure {row.structure:.4f}{fitted}, {row.seconds:.1f} s")
+
+
+def bench_csv(rows: Sequence[Benched]) -> str:
+    """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
+    lines = ["artwork,level,bytes,gzipped,colour,structure,coarser"]
+    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},"
+              + ("" if r.coarser is None else f"{r.coarser:.3f}") for r in rows]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
-    parser.add_argument("name", choices=sorted(ARTWORKS))
+    parser.add_argument("name", nargs="*",
+                        help="an artwork entered in this script, or in the file --config names; --bench takes "
+                             "several, or none for every entry")
+    parser.add_argument("--config", type=Path, metavar="FILE",
+                        help="a TOML file of more entries, to try pictures out; no trace of one is written to the package")
     parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
+    parser.add_argument("--originals", type=Path, metavar="DIR",
+                        help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass if close; write nothing")
-    parser.add_argument("--budget", type=float, help="trace once, as fine as fits this many kilobytes; needs -o")
-    parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace")
+    parser.add_argument("--budget", type=float,
+                        help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
+                             "trace to each artwork's rows")
+    parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace, or --bench its table as CSV")
     parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
                         help="write each stage's picture into DIR; leave the committed files alone")
+    parser.add_argument("--style", action="store_true",
+                        help="suggest a style for a new artwork from the original's measures; trace nothing")
+    parser.add_argument("--score", action="store_true",
+                        help="say how far each level's trace is from the original; write nothing")
+    parser.add_argument("--bench", action="store_true",
+                        help="trace and score every artwork named, or every entry: each level's size, score and "
+                             "seconds; write no trace")
+    parser.add_argument("--draft", type=float, metavar="F",
+                        help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
+                             "rougher, for --bench, --score and --stages")
+    parser.add_argument("--jobs", type=int, default=1, metavar="N",
+                        help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
-    art = ARTWORKS[args.name]
-    if (args.budget is None) != (args.output is None):
-        parser.error("--budget and -o go together")
-    if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order)) > 1:
-        parser.error("--check, --budget, --palette, --order and --stages are one at a time")
+    tried: dict[str, Artwork] = {}
+    if args.config is not None:
+        try:
+            tried = entries(args.config)
+        except ValueError as e:
+            parser.error(str(e))
+        if clash := sorted(set(tried) & set(ARTWORKS)):
+            parser.error(f"{args.config.name} enters {', '.join(clash)}, which this script already has")
+    known = {**ARTWORKS, **tried}
+    names: list[str] = list(dict.fromkeys(args.name)) or (list(known) if args.bench else [])
+    for name in names:
+        if name not in known:
+            parser.error(f"no artwork {name!r}; there are {', '.join(sorted(known))}")
+    if len(names) != 1 and not args.bench:
+        parser.error("name one artwork; only --bench takes several, or none for every entry")
+    art = known[names[0]]
+    if not args.bench and names[0] in tried and (args.check or not any(
+            (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
+             args.style))):
+        parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
+                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench or "
+                     "--budget with -o")
+    if args.budget is not None and args.output is None and not args.bench:
+        parser.error("--budget needs -o")
+    if args.budget is not None and not 1 <= args.budget <= 100_000:   # a nan is refused here too
+        parser.error("--budget takes kilobytes, from 1 to 100000")
+    if args.output is not None and args.budget is None and not args.bench:
+        parser.error("-o goes with --budget or --bench")
+    if sum(v is not None and v is not False for v in (None if args.bench else args.budget, args.palette, args.stages,
+                                                           args.check, args.order, args.score, args.style,
+                                                           args.bench)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
+    if args.bench and args.output is not None:
+        folder = args.output.expanduser().resolve().parent   # found out now, not after minutes of tracing
+        there = args.output.exists()
+        if (args.output.is_dir() or not folder.is_dir() or not os.access(folder, os.W_OK)
+                or (there and not os.access(args.output, os.W_OK))):
+            parser.error(f"-o {args.output} can't be written: it must be a file in a folder that is there")
+    if args.bench and args.source is not None:
+        parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if args.draft is not None:
+        if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
+            parser.error("--draft takes from 0.1 to 1")
+        if not (args.bench or args.score or args.stages is not None):
+            parser.error("--draft goes with --bench, --score or --stages: a trace that is kept is made at full size")
+        known = {name: drafted(a, args.draft) for name, a in known.items()}
+        art = known[names[0]]
+    if args.jobs < 1 or (args.jobs > 1 and not args.bench):
+        parser.error("--jobs takes 1 or more, and goes with --bench")
     if args.palette is not None and not 2 <= args.palette <= 64:
         parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
-        original = source(art, args.source, Path(tmp))
+        cache = Path(tmp)
+        if args.originals is not None:
+            cache = args.originals.expanduser().resolve()
+            cache.mkdir(parents=True, exist_ok=True)
+        if args.bench:
+            began = time.perf_counter()
+            rows: list[Benched] = []
+            left_out = []
+            arts = [known[name] for name in names]
+            # a worker imports this script by name: the folder it is in goes on the path they are started with
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            try:
+                with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
+                    budget = None if args.budget is None else round(args.budget*1000)
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts)) if pool
+                               else (bench_one(art, cache, budget) for art in arts))
+                    for name, result in zip(names, results):   # in the order named, whichever finishes first
+                        if isinstance(result, str):
+                            print(f"{name}: left out: {result}", file=sys.stderr)
+                            left_out.append(name)
+                            continue
+                        sorting, levels = result
+                        print(f"{name}: pixels sorted in {sorting:.1f} s")
+                        for row in levels:
+                            print(bench_line(row))
+                        sys.stdout.flush()
+                        rows += levels
+            finally:
+                sys.path.pop(0)
+            if args.output is not None:
+                args.output.write_text(bench_csv(rows))
+            print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
+                  + (f"; left out {', '.join(left_out)}" if left_out else ""))
+            return 1 if left_out else 0
+        original = source(art, args.source, cache)
         if args.palette is not None:
             for colour, share in surveyed(art, original, args.palette):
                 print(f"{colour}  {share:6.1%}")
+            return 0
+        if args.style:
+            print(suggestion(measured(art, original)))
             return 0
         if args.order:
             blocks, grid = quantise(art, original)
@@ -1168,6 +1707,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):
                 print(path)
+            return 0
+        if args.score:
+            against = Path(tmp) / "reference.png"
+            reference(art, original, against)
+            for level in LEVELS:
+                if level in art.levels:
+                    text = document(at_level(art, level), px)
+                    print(scored(target(art, level), text, score(art, text, against, Path(tmp))))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))

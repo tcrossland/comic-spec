@@ -8,6 +8,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
 - Example strip *La captura / The Catch*, a parody of the first tower catch of a Starship upper stage.
+- P = PH, a twenty-first example strip: Claudia proves that the polynomial hierarchy collapses, twice.
+- `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
+- `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
+- `scripts/trace_art.py --bench` traces and scores every artwork named, or every entry, and `-o` writes the table as CSV; `--budget KB` adds a trace fitted to one size; `--jobs N` works on N at once; `--originals DIR` keeps downloaded originals.
+- `scripts/trace_art.py --config FILE` reads more artworks from a TOML file, to try a picture out without an entry in the script.
+- `scripts/trace_art.py --style` measures an original and suggests which style suits it.
+- `scripts/trace_art.py --score` says how far each level's trace is from the original, in colour and in structure.
 
 ## [0.17.0] - 2026-12-07
 
