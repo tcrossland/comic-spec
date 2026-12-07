@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 3 of 8
+**Status:** in progress — Stage 4 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -94,7 +94,7 @@ Changes that should leave the pixels alone, judged by bytes at an unchanged scor
 - Acceptance: bytes fall on every benched picture; `colour` and `structure` move by less than the noise bar; the
   renderer draws old and new traces alike (`tests/test_art.py`).
 
-## Stage 3 — Better inks and settings   [current]
+## Stage 3 — Better inks and settings   [done 2026-12-07]
 The quantise stage decides most of the colour score. Iterate on how inks are chosen and mapped.
 
 - [x] Map pixels to inks in a perceptual space, not sRGB, and bench it (kept as a setting, `space: Oklab`; see
@@ -137,11 +137,11 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   or say here that the mean isn't expected to move on them
 - [x] Review: the code review on Stage 2's and this stage's branches, one diff since the second holds the first
   (2026-12-07: no Critical; two Warnings on unchecked settings, and two more on its re-run, all fixed)
-- [ ] Merge, before Stage 4 starts
+- [x] Merge, before Stage 4 starts (2026-12-07, with Stage 2's branch inside it)
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
-## Stage 4 — The shape of the settings   [not started]
+## Stage 4 — The shape of the settings   [current]
 Changes to where a setting lives, not to what a trace looks like. Each step but the byte budgets leaves every
 committed trace byte-identical, and a difference that can't be avoided is explained in Iterations.
 
