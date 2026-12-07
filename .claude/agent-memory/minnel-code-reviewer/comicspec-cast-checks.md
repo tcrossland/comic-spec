@@ -26,3 +26,8 @@ Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 
 **Backlog items for a cast member** (Don Anselmo). Check "for strip X in docs/roadmap.md" against the roadmap entries themselves: neither La bici (set at Plymouth) nor La granja named a fisherman. Body-shape presets: a preset equal to the default (`masculine` at bust/waist/hips 0) is a no-op unless a key it would change (shoulders) exists. Linear-algebra items: "eigenvectors stay on their line" holds only for real eigenvalues; rotations have none and a shear has one line.
 
 Related: [[comicspec-review-checks]], [[comicspec-backlog-checks]], [[comicspec-held-objects-checks]]
+
+## Public caricatures (cast/public/, ADR 0004; first seen 2026-12-07)
+- Check a strip of real people against the ADR's "How they are drawn": traits in the cast file should be hair, eyes, beard, prop; body-build keys (`shape`, `head`) and a heavy `brow_size` are borderline, flag as notes.
+- `resolve_cast` `from` guard (Path.parts + is_absolute + backslash) held under probing: `public//x`, `./public/x` pass harmlessly, NUL and `~` just miss.
+- `small` balloons are for muttering or sheepishness (docs/lettering.md); a deadpan hesitant line is a stretch.

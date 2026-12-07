@@ -117,6 +117,42 @@ def _spec_with_cast(folder, cast):
     return path
 
 
+def test_cast_from_reads_a_file_in_a_folder_below_cast(tmp_path):
+    (tmp_path / "cast" / "public").mkdir(parents=True)
+    (tmp_path / "cast" / "public" / "billy.yaml").write_text("beard: short\n")
+    spec = load(_spec_with_cast(tmp_path / "specs", {"billy": {"from": "public/billy", "x": 300}}))
+    assert spec["cast"]["billy"] == {"beard": "short", "x": 300}
+
+
+@pytest.mark.parametrize("bad", ["../secret", "public/../../secret", "/etc/passwd", "..", "", 3, True, ["ana"], "public\\billy"])
+def test_cast_from_never_climbs_out_of_cast(tmp_path, bad):
+    (tmp_path / "cast").mkdir()
+    (tmp_path / "secret.yaml").write_text("hair: '#111'\n")
+    with pytest.raises(ValueError, match=r"cast entry 'ana': from takes a file's name in cast/, or a path below it \(public/billy\), not "):
+        load(_spec_with_cast(tmp_path / "specs", {"ana": {"from": bad}}))
+
+
+@pytest.mark.parametrize("who", ["elizabeth", "billy", "nathan"])
+def test_a_public_figure_is_drawn_from_its_cast_file_and_names_its_rule(who):
+    path = ROOT / "cast" / "public" / f"{who}.yaml"
+    text, look = path.read_text(), _read(path)
+    assert "ADR 0004" in text.split("speaks:")[0] and "card" not in look and look["speaks"] == "en"
+    ET.fromstring(f"<svg>{figure(**{k: v for k, v in look.items() if k != 'speaks'})}</svg>")
+
+
+def test_the_three_public_figures_differ_in_hair_head_and_face():
+    looks = [_read(ROOT / "cast" / "public" / f"{who}.yaml") for who in ("elizabeth", "billy", "nathan")]
+    for key in ("hair", "iris"):
+        assert len({look[key] for look in looks} | {None}) >= 3
+    assert len({(look["hairstyle"], look["head"], look.get("beard")) for look in looks}) == 3
+
+
+def test_no_public_figure_has_a_character_sheet_among_the_examples():
+    names = {p.stem for p in (ROOT / "cast" / "public").glob("*.yaml")}
+    assert names and not names & {p.stem.removesuffix(".mobile") for p in (ROOT / "examples" / "cast").iterdir()}
+    assert not (ROOT / "examples" / "cast" / "public").exists()
+
+
 def test_cast_from_reads_the_character_file_and_entry_keys_override_it(tmp_path):
     (tmp_path / "cast").mkdir()
     (tmp_path / "cast" / "ana.yaml").write_text("hairstyle: long\nhair: '#111'\nx: 100\n")
@@ -8413,7 +8449,8 @@ def test_every_spec_meets_the_schema(path):
     assert [e.message for e in Draft202012Validator(SPEC_SCHEMA).iter_errors(_read(path))] == []
 
 
-@pytest.mark.parametrize("path", sorted((ROOT / "cast").glob("*.yaml")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", sorted((ROOT / "cast").glob("*.yaml")) + sorted((ROOT / "cast" / "public").glob("*.yaml")),
+                         ids=lambda p: p.stem)
 def test_every_cast_file_meets_the_schema(path):
     assert [e.message for e in Draft202012Validator(CAST_SCHEMA).iter_errors(_read(path))] == []
 

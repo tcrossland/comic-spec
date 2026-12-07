@@ -206,6 +206,14 @@ def test_a_cast_page_describes_the_sheet_it_shows(cast, says):
     assert f'aria-label="{site.html.escape(sheet_spec("x", cast)["alt"], quote=True)}"' in page
 
 
+def test_the_site_makes_no_page_for_a_caricature():
+    """`cast/public/` holds caricatures of real people (ADR 0004): they are published inside a strip, never alone."""
+    public = sorted(p.stem for p in (ROOT / "cast" / "public").glob("*.yaml"))
+    assert public
+    listed = [name for name, *_ in site.collect(ROOT / "cast", ROOT / "examples" / "cast")]
+    assert not set(public) & set(listed) and all((ROOT / "cast" / f"{name}.yaml").is_file() for name in listed)
+
+
 def _titles():
     """Every strip title and character name the site shows today."""
     import yaml
