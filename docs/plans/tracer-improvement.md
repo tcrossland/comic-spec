@@ -57,10 +57,11 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
   by `--jobs N`, which benches N artworks at once: the profile under Timings showed rectifying costs under a
   second a picture, and that nothing in the bench used more than one core — files: `scripts/trace_art.py`,
   `tests/test_trace.py`, `docs/tracing.md`
-- [ ] A draft scale for the loop: trace at a fraction of each working width, with the settings counted in pixels
+- [x] A draft scale for the loop: trace at a fraction of each working width, with the settings counted in pixels
   (`median`, `mode`, `key_window`, `tolerance`, the least areas) scaled with it. Bench the vendored sixteen at
   full size and at the draft's, and keep the draft only for the changes whose ranking it preserves; a kept change
-  is always confirmed at full size
+  is always confirmed at full size. Built as `--draft F`; what it preserves is under Decisions — files:
+  `scripts/trace_art.py`, `tests/test_trace.py`, `docs/tracing.md`
 - [ ] Measure the noise: the bench twice on one machine (it should be nil), and the vendored sixteen on the second
   ImageMagick build the weekly check uses. The larger difference is the bar a change must clear
 - [ ] Test the score against the eye: take pairs of traces where one plainly reads better (two levels of one
@@ -143,6 +144,9 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | 25 pictures, 100 traces | 1 | 634 s | | | 603 s and the 25th picture's 31 s, run apart |
 | 2026-12-07 | 25 pictures, 100 traces | 4 | 189 s | 267 s | 446 s | the same table as one job |
 | 2026-12-07 | 25 pictures, 100 traces | 8 | 149 s | 363 s | 632 s | the same table as one job |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 97 s | | | full size |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 39 s | | | `--draft 0.5` |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 29 s | | | `--draft 0.25` |
 
 The two stage columns are sums over the workers, so with more jobs than fast cores they grow while the wall
 time falls.
@@ -182,5 +186,15 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   further.
 - 2026-12-07 — a style or a suggestion never changes an entry by itself — because a trace must be reproducible
   from its entry.
+
+- 2026-12-07 — the loop's draft is `--draft 0.5`, for changes to the tracer's code and to the key block's
+  settings; `median` and `mode` are tuned at full size, and `--draft 0.25` isn't used to judge anything — because
+  of what the vendored sixteen showed. Their 64 traces' `structure` at half size ranks as at full size (rank
+  correlation 0.994, each within 13% of the full score; 0.963 and up to 45% at a quarter), and every artwork's
+  four levels keep their order at both. With one setting changed at a time (`median` + 2, `mode` + 2,
+  `key_threshold` + 2, `key_window` × 1.6) at `high`, 32 changes moved `structure` by 0.002 or more at full size:
+  the half-size draft moved it the same way for 17, the other way for none, and not at all for 15, each a
+  `median` or `mode` that halves to the same odd window; the quarter-size draft agreed on 13, missed 18 and got
+  one backwards. The change in bytes had the full size's direction in all 58 cases at half size.
 
 ## Corrections

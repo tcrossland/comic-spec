@@ -582,6 +582,37 @@ def coarser(art: Artwork, by: float) -> Artwork:
         key_min_area=art.key_min_area*by*by, spray_min_area=art.spray_min_area*by*by)
 
 
+def _odd(size: float) -> int:
+    """The odd whole number nearest `size`, 1 at least: a window ImageMagick's statistics take."""
+    return max(1, 2*round((size - 1)/2) + 1)
+
+
+def _drafted(settings: Mapping[str, Any], by: float) -> dict[str, Any]:
+    out = dict(settings)
+    for key in ("fills_width", "key_width"):
+        if key in out:
+            out[key] = max(1, round(out[key]*by))
+    for key in ("median", "mode", "key_smooth", "key_window"):
+        if out.get(key):   # a smoothing of 0 is none, at any size
+            out[key] = _odd(out[key]*by)
+    for key in ("tolerance", "key_tolerance"):
+        if key in out:
+            out[key] = out[key]*by
+    for key in ("min_area", "key_min_area", "spray_min_area"):
+        if key in out:
+            out[key] = out[key]*by*by
+    return out
+
+
+def drafted(art: Artwork, by: float) -> Artwork:
+    """The artwork worked at `by` times its widths, a draft: every setting counted in the working pixels scaled
+    with them, its own and each level's, so the trace is the same picture from fewer pixels. The frame and the
+    path units stay, so a draft is scored and drawn like the full trace. A curve's corners and tangents are still
+    found over the same count of pixels (`corners`, `TANGENT`), which a draft doesn't scale."""
+    mine = _drafted({f.name: getattr(art, f.name) for f in dataclasses.fields(art)}, by)
+    return dataclasses.replace(art, **{**mine, "levels": {k: _drafted(v, by) for k, v in art.levels.items()}})
+
+
 # ---------------- stage 6, trace: outlines, the boundary of a set of pixels ----------------
 
 def loops(rows: Rows, level: int) -> list[list[Corner]]:
@@ -1504,6 +1535,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--bench", action="store_true",
                         help="trace and score every artwork named, or every entry: each level's size, score and "
                              "seconds; write no trace")
+    parser.add_argument("--draft", type=float, metavar="F",
+                        help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
+                             "rougher, for --bench, --score and --stages")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
@@ -1538,6 +1572,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if args.draft is not None:
+        if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
+            parser.error("--draft takes from 0.1 to 1")
+        if not (args.bench or args.score or args.stages is not None):
+            parser.error("--draft goes with --bench, --score or --stages: a trace that is kept is made at full size")
+        known = {name: drafted(a, args.draft) for name, a in known.items()}
+        art = known[names[0]]
     if args.jobs < 1 or (args.jobs > 1 and not args.bench):
         parser.error("--jobs takes 1 or more, and goes with --bench")
     if args.palette is not None and not 2 <= args.palette <= 64:

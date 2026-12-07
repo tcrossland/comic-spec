@@ -58,7 +58,7 @@ names another.
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
-| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--originals` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -118,6 +118,21 @@ it nor the curve fitting uses more than one core, so this is what shortens a ben
 a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
 table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
 same `--jobs`.
+
+`--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and scales with it every
+setting counted in those pixels: `median`, `mode`, `key_smooth` and `key_window` to the nearest odd number,
+`tolerance` and `key_tolerance` by F, and the least areas by its square, in the entry and in each level. The frame
+stays, so a draft is drawn and scored like the full trace. It goes with `--bench`, `--score` and `--stages`; a
+trace that is kept is always made at full size. At 0.5 the sixteen artworks bench in 39 s where full size takes
+97 s (`--jobs 8`), and the draft's `structure` ranks all 64 traces almost as full size does (a rank correlation
+of 0.994, each score within 13% of the full one).
+
+What a draft can't do is see a small change to a small window. With one setting changed at a time on the sixteen
+artworks, of the 32 changes that moved `structure` clearly at full size, the half-size draft moved it the same
+way for 17, the other way for none, and didn't move at all for 15: every one of those a `median` or `mode` two
+pixels wider, which halves to the same odd window (5 and 7 both become 3). A quarter-size draft missed 18 and
+got one backwards. So use `--draft 0.5` for a change to the tracer's code or to the key block's settings, tune
+`median` and `mode` at full size, and confirm at full size before keeping anything.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. It works with every

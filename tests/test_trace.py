@@ -922,6 +922,11 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--budget", "200"], "--budget needs -o"),
     (["great-wave", "--score", "--jobs", "2"], "--jobs takes 1 or more, and goes with --bench"),
     (["great-wave", "--bench", "--jobs", "0"], "--jobs takes 1 or more, and goes with --bench"),
+    (["great-wave", "--bench", "--draft", "0"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--bench", "--draft", "1.5"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--bench", "--draft", "nan"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
 ])
 def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
     with pytest.raises(SystemExit):
@@ -936,3 +941,42 @@ def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
     (kept / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(b"not it")
     with pytest.raises(SystemExit, match="isn't toy's original"):
         tracer.main(["toy", "--originals", str(kept), "--style"])
+
+
+# ---------------- a draft: the same trace from fewer pixels ----------------
+
+def test_a_draft_scales_every_setting_counted_in_pixels_its_own_and_each_levels():
+    art = dataclasses.replace(small(), fills_width=1200, key_width=1600, median=7, mode=5, key_smooth=0, key_window=31,
+                              tolerance=2, key_tolerance=3, min_area=40, key_min_area=80, spray_min_area=24,
+                              levels={"low": dict(grid=1, tolerance=4, min_area=160, key_min_area=200)})
+    half = tracer.drafted(art, .5)
+    assert (half.fills_width, half.key_width) == (600, 800)
+    assert (half.median, half.mode, half.key_window) == (3, 3, 15)            # odd windows, the nearest
+    assert half.key_smooth == 0                                               # no smoothing stays none
+    assert (half.tolerance, half.key_tolerance) == (1, 1.5)
+    assert (half.min_area, half.key_min_area, half.spray_min_area) == (10, 20, 6)   # areas go by the square
+    assert half.levels == {"low": dict(grid=1, tolerance=2, min_area=40, key_min_area=50)}
+    assert (half.frame, half.grid, half.key_threshold, half.palette) == (art.frame, art.grid, art.key_threshold, art.palette)
+    assert tracer.drafted(art, 1) == art
+    assert tracer.drafted(art, .1).median == 1 and tracer.drafted(art, .1).key_window == 3   # never under 1
+
+
+@pytest.mark.parametrize("size, odd", [(.2, 1), (1, 1), (1.9, 1), (2.1, 3), (3.5, 3), (4.1, 5), (15.5, 15), (16.5, 17)])
+def test_a_window_is_the_nearest_odd_number(size, odd):
+    assert tracer._odd(size) == odd
+
+
+@needs_magick
+@needs_rsvg
+def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
+    full = capsys.readouterr().out.splitlines()
+    assert tracer.main(["toy", "--source", str(toy), "--score", "--draft", "0.5"]) == 0
+    draft = capsys.readouterr().out.splitlines()
+    structure = lambda line: float(line.rsplit(" ", 1)[1])
+    assert len(draft) == len(full) == 2
+    assert all(0 < structure(d) < 2.5*structure(f) + .1 for d, f in zip(draft, full))   # rougher, the same picture
+    out = tmp_path / "stages"
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--draft", "0.5"]) == 0
+    size = tracer.magick(str(out / "2-quantise.png"), "-format", "%w %h", "info:").decode()
+    assert size == "120 80"                                                   # half the toy's fills_width of 240
