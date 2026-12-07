@@ -745,7 +745,7 @@ under:
   - {type: launch_tower, x: 250, ship: coming, drop: 90, catch: true}
 ```
 
-For a stage piano, of our own design, with no maker's name, logo or colours:
+For a stage piano, of our own design, with no maker's name or logo, in a palette of its own:
 
 - `stage_piano`: `x`, `y`, `s`, `color`, `stand` (a stage piano on its stand, seen from the player's side and a little above: the keys' near corner at `x` (default 330), the floor under it at `y` (default 425), and its length running away up and to the right, so its top shows, with the keys, a lit screen, buttons and knobs. It is drawn to a figure's size at `s` 1 (from 0.05 to 10): a figure sitting on a `chair` about 80 to its left, facing right, has the keys under its hands. `color` is its case, a hex colour; `stand: false` leaves the stand out)
 - `pedals`: `x`, `y`, `s`, `color`, `metal` (a three-pedal unit lying on the floor in the same view: a low bar running away up and to the right, its near corner on the player's side at (`x`, `y`), by default (340, 425), and three pedals reaching left towards the player, the nearest the right foot's. `color` is the bar and `metal` the pedals, brass by default. Put it after the `stage_piano` in `under`, so it draws over the stand)

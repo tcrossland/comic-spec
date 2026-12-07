@@ -10,7 +10,7 @@ from .geometry import INK, Markup, Point, E, P, f, poly, shade
 
 GROUND = 425
 # the instrument's own colours: its case, the keys, a lit screen and button, and the pedals' brass. The accent is
-# amber: ours, not any maker's
+# amber, in a palette of our own
 CASE, IVORY, EBONY, SCREEN, ACCENT, BRASS, STEEL = "#34373E", "#F6F3EA", "#1F1F24", "#DDE8F0", "#F2B544", "#D8B45A", "#8A8F98"
 
 # the oblique view: a step of 1 along the instrument's length moves this far right and up on the page
