@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.
 - `scripts/trace_art.py`'s `painting` and `impasto` kinds map inks in Oklab.
 - `scripts/trace_art.py` enters each of the sixteen artworks as its kind and what it differs by; no trace changes.
+- `scripts/trace_art.py` sizes are shares of the width worked at, not pixels: `median`, `mode`, `key_smooth`, `key_window` and the tolerances in thousandths of it, the least areas in millionths of its square, in entries, `--set` and `--tune`. `median = 7` at 1,200 wide is now `median = 5.83`; no trace changes.
 - `scripts/trace_art.py` entries keep `corners`, `levelled` and `saturation` in a `capture` record (`[name.capture]` in a `--config` file), apart from how the picture is traced; no trace changes.
 
 ### Fixed

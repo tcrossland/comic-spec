@@ -160,7 +160,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
 - [x] Take the kind from the entry or the command line (Iterations), with `--style`'s measures as the fallback and its
   `a close call` as how sure it is. A kind is written into the entry before it is used, as a suggestion is now,
   so a trace stays reproducible
-- [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
+- [x] Sizes relative to the working width (`sizes`; Iterations; the frame was the first idea), not in pixels of a working width (`median`, `mode`, `key_window`, the least
   areas), so `drafted` rescales nothing. A draft still can't judge a small window, since a window of 3 pixels
   has no half: the Decision that `median` and `mode` are tuned at full size stands
 - [ ] Levels as byte budgets, the one step here that changes traces. An entry says what each level may weigh and
@@ -495,6 +495,21 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   doesn't, since it says how to draw and not what the picture is. To put the kind under a run's other
   changes, `main` now applies `--kind`, `--as`, `--set` and `--draft` in one place, after the kind is known.
   All sixteen vendored entries name a kind, so nothing of theirs changes: the settings comparison is equal.
+- 2026-12-08 — Stage 4: sizes as shares of the working width. A length (`median`, `mode`, `key_smooth`,
+  `key_window`, the tolerances) is in thousandths of `fills_width` or `key_width`, a least area in millionths of
+  that width squared, and `sizes` is the one place either becomes pixels: a window the nearest odd number, a
+  tolerance or an area rounded to a thousandth so 8.333 millionths of 1,200 squared is 12 and not 11.99952.
+  Of the width and not the frame, so a kind gives artworks of different shapes the same pixels. `drafted`
+  scales the two widths and nothing else. Converted by script from the pixel values, each to the shortest
+  number that comes back exactly (windows to two decimals): every entry's pixel sizes at every level equal
+  those before, and every level of all sixteen traced byte-identical (105 s at six jobs). What it cost: a
+  kind's share is a different count of pixels at another width, so the entries worked at other widths than
+  their kind's restate their windows (`pop-mona`, the three Kuniyoshi sheets, `red-fuji`, `sudden-shower`),
+  `sudden-shower` has a level block of its own, and `painting` its own level table, its line being found at
+  1,600 and not 2,400. Step 5's budgets take the level blocks away again. `coarser` no longer rewrites the
+  tolerances: an artwork carries a `coarseness`, applied after the pixels are derived, which keeps a fitted
+  trace's arithmetic as it was and is where step 5 can record what `within` finds. `--tune` steps a window in
+  pixels and writes each value as its share. The private test entries were converted the same way.
 
 ## Deviations
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings

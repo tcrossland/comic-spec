@@ -96,8 +96,10 @@ class Capture:
 
 @dataclass(frozen=True)
 class Artwork:
-    """What to trace and how. Sizes named `*_width` are the widths the original is worked at, in pixels; boxes
-    are in the frame the paths are written in."""
+    """What to trace and how. Sizes named `*_width` are the widths the original is worked at, in pixels; every
+    other size is relative to one of them, a length in thousandths of it and an area in millionths of its square,
+    so a setting means the same at any width (`sizes` gives the pixels). Boxes are in the frame the paths are
+    written in."""
     name: str
     url: str
     sha256: str
@@ -114,17 +116,19 @@ class Artwork:
     space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
-    median: int = 7                               # the smoothing before the colours are mapped, in pixels
-    mode: int = 7                                 # and after, on the mapped colours, to clear fringes
-    key_smooth: int = 0                           # a smoothing before the line is looked for: a painting's cracks
-    key_window: int = 25                          # the neighbourhood a line is darker than
+    median: float = 5.83                          # the smoothing before the colours are mapped, a window in
+    #                                               thousandths of `fills_width`: 7 pixels at 1,200
+    mode: float = 5.83                            # and after, on the mapped colours, to clear fringes
+    key_smooth: float = 0                         # a smoothing before the line is looked for: a painting's cracks
+    key_window: float = 10.42                     # the neighbourhood a line is darker than, of `key_width`
     key_threshold: float = 9                      # by this much, in percent of full scale
     spray_threshold: float = 9
-    tolerance: float = 1.5                        # how far a curve may stray from the pixels' edge, in pixels
-    key_tolerance: float = 1.5
-    min_area: float = 12                          # a block's patch smaller than this is dropped, in pixels
-    key_min_area: float = 24
-    spray_min_area: float = 24
+    tolerance: float = 1.25                       # how far a curve may stray from the pixels' edge, in thousandths
+    key_tolerance: float = .625                   # of `fills_width`, and the line's of `key_width`
+    min_area: float = 8.333                       # a block's patch smaller than this is dropped, in millionths of
+    key_min_area: float = 4.1667                  # `fills_width` squared, and the line's and the spray's of
+    spray_min_area: float = 4.1667                # `key_width` squared
+    coarseness: float = 1                         # how many times as loosely as its level it is traced (`coarser`)
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
     kind: str | None = None                       # what the original is (`KINDS`): where its settings start
@@ -139,10 +143,10 @@ TAKIYASHA = (("paper", "#F7E8D0"), ("bone", "#E9DAC8"), ("mist", "#D5C6B2"), ("s
              ("blue", "#6591A0"), ("dusk", "#4A382C"), ("deep", "#415B65"), ("black", "#241A14"))
 
 LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
-    "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
-    "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160),
-    "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90),
-    "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50),
+    "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=4.1667, key_min_area=156.25),
+    "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=2.0833, key_min_area=27.7778),
+    "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=1.4583, key_min_area=15.625),
+    "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.0417, key_min_area=8.6806),
 }
 
 # A kind says what an original is, and is where its settings start: the ones that suited the artworks of that
@@ -153,21 +157,26 @@ KINDS: Mapping[str, Mapping[str, Any]] = {
     "print": dict(levels=LIKE_A_PRINT),
     # a painting: tones, not blocks, and a soft edge, its inks mapped in Oklab, which suits tones that grade. Smoothed
     # before the line is looked for, as varnish cracks; give the entry a `line` only if the picture has one
-    "painting": dict(space="Oklab", fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
-                     key_threshold=7, levels=LIKE_A_PRINT),
+    "painting": dict(space="Oklab", fills_width=1200, median=4.17, mode=2.5, key_width=1600, key_smooth=3.12, key_window=19.38,
+                     key_threshold=7, levels={   # a print's levels in pixels, its line found at 1,600 and not 2,400
+        "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=351.5625),
+        "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=3.125, key_min_area=62.5),
+        "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=2.1875, key_min_area=35.1563),
+        "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.5625, key_min_area=19.5313),
+    }),
     # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
-    "impasto": dict(space="Oklab", fills_width=1200, median=7, mode=5, levels={
-        "rough": dict(grid=1, tolerance=9, min_area=900),
-        "low": dict(grid=1, tolerance=4, min_area=160),
-        "medium": dict(tolerance=3, min_area=90),
-        "high": dict(tolerance=2, min_area=45),
+    "impasto": dict(space="Oklab", fills_width=1200, median=5.83, mode=4.17, levels={
+        "rough": dict(grid=1, tolerance=7.5, min_area=625),
+        "low": dict(grid=1, tolerance=3.333, min_area=111.111),
+        "medium": dict(tolerance=2.5, min_area=62.5),
+        "high": dict(tolerance=1.667, min_area=31.25),
     }),
     # line alone, a woodcut or an engraving: smoothed little, so thin strokes survive, and no line of its own
-    "woodcut": dict(fills_width=1600, median=3, mode=1, levels={
-        "rough": dict(grid=1, tolerance=9, min_area=900),
-        "low": dict(grid=1, tolerance=4, min_area=160),
-        "medium": dict(tolerance=3, min_area=80),
-        "high": dict(tolerance=2.1, min_area=44),
+    "woodcut": dict(fills_width=1600, median=1.88, mode=0.62, levels={
+        "rough": dict(grid=1, tolerance=5.625, min_area=351.5625),
+        "low": dict(grid=1, tolerance=2.5, min_area=62.5),
+        "medium": dict(tolerance=1.875, min_area=31.25),
+        "high": dict(tolerance=1.3125, min_area=17.1875),
     }),
 }
 # The kinds meant without a line: their levels have no settings for one
@@ -218,10 +227,10 @@ ARTWORKS = {a.name: a for a in (
         only={"wood": ((0, 230, 800, 538),), "haze": ((130, 0, 800, 538), (0, 200, 130, 538))},
         spray_threshold=12,
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900, spray_min_area=500),
-            "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160, spray_min_area=200),
-            "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90, spray_min_area=90),
-            "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50, spray_min_area=40),
+            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=4.1667, key_min_area=156.25, spray_min_area=86.8056),
+            "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=2.0833, key_min_area=27.7778, spray_min_area=34.7222),
+            "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=1.4583, key_min_area=15.625, spray_min_area=15.625),
+            "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.0417, key_min_area=8.6806, spray_min_area=6.9444),
         },
     ),
     entry(
@@ -241,10 +250,10 @@ ARTWORKS = {a.name: a for a in (
         line="#191021",
         space="sRGB", key_threshold=6,
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
-            "low": dict(grid=1, tolerance=3.5, min_area=160, key_tolerance=5, key_min_area=160),
-            "medium": dict(tolerance=2.5, min_area=80, key_tolerance=3.5, key_min_area=100),
-            "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=70),
+            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=351.5625),
+            "low": dict(grid=1, tolerance=2.917, min_area=111.111, key_tolerance=3.125, key_min_area=62.5),
+            "medium": dict(tolerance=2.083, min_area=55.5556, key_tolerance=2.1875, key_min_area=39.0625),
+            "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.5625, key_min_area=27.3438),
         },
     ),
     entry(
@@ -262,13 +271,13 @@ ARTWORKS = {a.name: a for a in (
                  ("red", "#C8372D"), ("blue", "#2E6FA8"), ("brown", "#7A4A2A"), ("slate", "#55504A"),
                  ("umber", "#4A2418"), ("black", "#1A1410")),
         line="#1A1410",
-        fills_width=800, median=5, mode=5,
-        key_width=800, key_smooth=3, key_window=25, key_threshold=10,
+        fills_width=800, median=6.25, mode=6.25,
+        key_width=800, key_smooth=3.75, key_window=31.25, key_threshold=10,
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
-            "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=4, key_min_area=120),
-            "medium": dict(tolerance=2.5, min_area=50, key_tolerance=2.5, key_min_area=60),
-            "high": dict(tolerance=1.5, min_area=20, key_tolerance=1.5, key_min_area=30),
+            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=12.5, key_min_area=1406.25),
+            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=5, key_min_area=187.5),
+            "medium": dict(tolerance=3.125, min_area=78.125, key_tolerance=3.125, key_min_area=93.75),
+            "high": dict(tolerance=1.875, min_area=31.25, key_tolerance=1.875, key_min_area=46.875),
         },
     ),
     *(entry(
@@ -284,15 +293,15 @@ ARTWORKS = {a.name: a for a in (
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
-        # the print's median of 7, not a smaller one: the line is a layer of its own, so smoothing the fills
-        # clears only its remains
-        fills_width=800, mode=5,
-        key_width=1230, key_window=15,
+        # a median of 7 pixels, a print's at 1,200, kept at 800: the line is a layer of its own, so smoothing the
+        # fills clears only its remains
+        fills_width=800, median=8.75, mode=6.25,
+        key_width=1230, key_window=12.2,
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
-            "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160),
-            "medium": dict(tolerance=2.8, min_area=80, key_tolerance=3.5, key_min_area=100),
-            "high": dict(tolerance=2.2, min_area=50, key_tolerance=3, key_min_area=70),
+            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=8.13, key_min_area=594.884),
+            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=4.065, key_min_area=105.757),
+            "medium": dict(tolerance=3.5, min_area=125, key_tolerance=2.8455, key_min_area=66.098),
+            "high": dict(tolerance=2.75, min_area=78.125, key_tolerance=2.439, key_min_area=46.269),
         },
     ) for sheet, x, y, laid in (
         ("left", 80, 88, ("paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey",
@@ -313,14 +322,14 @@ ARTWORKS = {a.name: a for a in (
         palette=(("paper", "#E8DCC0"), ("pale", "#D7D3C0"), ("haze", "#A0AA9E"), ("rose", "#C98872"),
                  ("red", "#C07460"), ("teal", "#638A95"), ("blue", "#487990"), ("peak", "#7A5548"),
                  ("forest", "#3E5E6C"), ("deep", "#224666")),
-        fills_width=1600,
+        fills_width=1600, median=4.38, mode=4.38,   # a print's 7 pixels, at this width
         line="#1F3A55",
-        key_window=11, key_threshold=12,
+        key_window=4.58, key_threshold=12,
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
-            "low": dict(grid=1, tolerance=3.5, min_area=100, key_tolerance=4.5, key_min_area=150),
-            "medium": dict(tolerance=2, min_area=40, key_tolerance=3, key_min_area=60),
-            "high": dict(tolerance=1.5, min_area=20, key_tolerance=2.5, key_min_area=30),
+            "rough": dict(grid=1, tolerance=5.625, min_area=351.5625, key_tolerance=4.1667, key_min_area=234.375),
+            "low": dict(grid=1, tolerance=2.1875, min_area=39.0625, key_tolerance=1.875, key_min_area=26.0417),
+            "medium": dict(tolerance=1.25, min_area=15.625, key_tolerance=1.25, key_min_area=10.4167),
+            "high": dict(tolerance=0.9375, min_area=7.8125, key_tolerance=1.0417, key_min_area=5.2083),
         },
     ),
     entry(
@@ -337,7 +346,7 @@ ARTWORKS = {a.name: a for a in (
         line="#0F0D07",
         # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
         # goes to the silk's grey, so the inks stay mapped in sRGB
-        space="sRGB", median=7, key_threshold=8,
+        space="sRGB", median=5.83, key_threshold=8,
     ),
     entry(
         "impasto",
@@ -372,10 +381,10 @@ ARTWORKS = {a.name: a for a in (
         # mapped in Oklab, as its kind is: dots of two colours side by side go to the ink their mixture resembles,
         # not the nearest by number. Its levels are looser than the kind's
         levels={
-            "rough": dict(grid=1, tolerance=10, min_area=1200),
-            "low": dict(grid=1, tolerance=4.5, min_area=260),
-            "medium": dict(tolerance=3.2, min_area=130),
-            "high": dict(tolerance=2.5, min_area=80),
+            "rough": dict(grid=1, tolerance=8.333, min_area=833.333),
+            "low": dict(grid=1, tolerance=3.75, min_area=180.5556),
+            "medium": dict(tolerance=2.667, min_area=90.278),
+            "high": dict(tolerance=2.083, min_area=55.5556),
         },
     ),
     entry(
@@ -416,7 +425,14 @@ ARTWORKS = {a.name: a for a in (
                  ("brown", "#8C7666"), ("red", "#CB6456"), ("slate", "#6A7678"), ("grey", "#5D6161"),
                  ("deep", "#314A5E"), ("black", "#3A3B39")),
         line="#2A2A2C",
-        fills_width=800, key_width=1184, key_window=15,
+        # a print's settings in pixels, at these widths
+        fills_width=800, median=8.75, mode=8.75, key_width=1184, key_window=12.67,
+        levels={
+            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=8.446, key_min_area=642.006),
+            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=4.223, key_min_area=114.1344),
+            "medium": dict(tolerance=3.125, min_area=93.75, key_tolerance=2.956, key_min_area=64.2006),
+            "high": dict(tolerance=1.875, min_area=46.875, key_tolerance=2.1115, key_min_area=35.667),
+        },
     ),
     entry(
         "painting",
@@ -434,10 +450,10 @@ ARTWORKS = {a.name: a for a in (
         line="#2C1F0B",
         space="sRGB",
         levels={
-            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
-            "low": dict(grid=1, tolerance=4.5, min_area=260, key_tolerance=5.5, key_min_area=390),
-            "medium": dict(tolerance=3.8, min_area=190, key_tolerance=4.8, key_min_area=285),
-            "high": dict(tolerance=3.4, min_area=150, key_tolerance=4.4, key_min_area=225),
+            "rough": dict(grid=1, tolerance=8.333, min_area=833.333, key_tolerance=6.875, key_min_area=703.125),
+            "low": dict(grid=1, tolerance=3.75, min_area=180.5556, key_tolerance=3.4375, key_min_area=152.3438),
+            "medium": dict(tolerance=3.167, min_area=131.9444, key_tolerance=3, key_min_area=111.328),
+            "high": dict(tolerance=2.833, min_area=104.167, key_tolerance=2.75, key_min_area=87.8906),
         },
     ),
     entry(
@@ -456,12 +472,12 @@ ARTWORKS = {a.name: a for a in (
                  ("blue", "#5463A3"), ("hair", "#5A3A2C")),
         line="#5A3A2C",
         # a heavier median and mode than a painting's calm the wall's brushwork, three violets in ragged patches
-        space="sRGB", median=7, mode=5, key_threshold=8,
+        space="sRGB", median=5.83, mode=4.17, key_threshold=8,
         levels={
-            "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
-            "low": dict(grid=1, tolerance=5, min_area=300, key_tolerance=6, key_min_area=450),
-            "medium": dict(tolerance=4, min_area=200, key_tolerance=5, key_min_area=300),
-            "high": dict(tolerance=3, min_area=120, key_tolerance=4, key_min_area=180),
+            "rough": dict(grid=1, tolerance=8.333, min_area=833.333, key_tolerance=6.875, key_min_area=703.125),
+            "low": dict(grid=1, tolerance=4.167, min_area=208.333, key_tolerance=3.75, key_min_area=175.7812),
+            "medium": dict(tolerance=3.333, min_area=138.889, key_tolerance=3.125, key_min_area=117.1875),
+            "high": dict(tolerance=2.5, min_area=83.333, key_tolerance=2.5, key_min_area=70.3125),
         },
     ),
     entry(
@@ -479,10 +495,10 @@ ARTWORKS = {a.name: a for a in (
         line="#281C0D",
         space="sRGB",
         levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
-            "low": dict(grid=1, tolerance=3.8, min_area=150, key_tolerance=4.8, key_min_area=225),
-            "medium": dict(tolerance=2.8, min_area=80, key_tolerance=3.8, key_min_area=120),
-            "high": dict(tolerance=2, min_area=48, key_tolerance=3, key_min_area=72),
+            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=527.3438),
+            "low": dict(grid=1, tolerance=3.167, min_area=104.167, key_tolerance=3, key_min_area=87.8906),
+            "medium": dict(tolerance=2.333, min_area=55.5556, key_tolerance=2.375, key_min_area=46.875),
+            "high": dict(tolerance=1.667, min_area=33.333, key_tolerance=1.875, key_min_area=28.125),
         },
     ),
 )}
@@ -537,7 +553,7 @@ LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "k
 
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
-AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1}
+AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01}
 AT_MOST = {"denoise": 100}   # a threshold in percent
 
 
@@ -749,9 +765,45 @@ def at_level(art: Artwork, level: str) -> Artwork:
 def coarser(art: Artwork, by: float) -> Artwork:
     """The artwork traced `by` times as loosely: curves may stray that much further, and patches must be that
     much bigger each way to be kept."""
-    return dataclasses.replace(
-        art, tolerance=art.tolerance*by, key_tolerance=art.key_tolerance*by, min_area=art.min_area*by*by,
-        key_min_area=art.key_min_area*by*by, spray_min_area=art.spray_min_area*by*by)
+    return dataclasses.replace(art, coarseness=art.coarseness*by)
+
+
+@dataclass(frozen=True)
+class Sizes:
+    """An artwork's sizes in the pixels it is worked at: the windows whole and odd, as ImageMagick takes them."""
+    median: int
+    mode: int
+    key_smooth: int
+    key_window: int
+    tolerance: float
+    key_tolerance: float
+    min_area: float
+    key_min_area: float
+    spray_min_area: float
+
+
+WINDOWS = frozenset({"median", "mode", "key_smooth", "key_window"})   # odd sizes in pixels; 0 is none
+SIZED = frozenset(f.name for f in dataclasses.fields(Sizes))
+
+
+def width_of(art: Artwork, key: str) -> int:
+    """The width a size is relative to: the line and the spray are found at `key_width`, the rest at `fills_width`."""
+    return art.key_width if key.startswith(("key_", "spray_")) else art.fills_width
+
+
+def sizes(art: Artwork) -> Sizes:
+    """The one place a relative size becomes pixels. A window is the odd number nearest; a tolerance or an area
+    is rounded to a thousandth, so 8.333 millionths of 1,200 squared is 12 pixels and not 11.99952; and the
+    artwork's coarseness loosens what comes of that."""
+    by = art.coarseness
+    def pixels(key: str) -> float:
+        value, per = getattr(art, key), width_of(art, key)/1000
+        if key in WINDOWS:
+            return _odd(value*per) if value else 0   # a smoothing of 0 is none, at any size
+        if key.endswith("area"):
+            return round(value*per*per, 3)*by*by
+        return round(value*per, 3)*by
+    return Sizes(**{key: pixels(key) for key in SIZED})   # type: ignore[arg-type]
 
 
 def _odd(size: float) -> int:
@@ -759,30 +811,13 @@ def _odd(size: float) -> int:
     return max(1, 2*round((size - 1)/2) + 1)
 
 
-def _drafted(settings: Mapping[str, Any], by: float) -> dict[str, Any]:
-    out = dict(settings)
-    for key in ("fills_width", "key_width"):
-        if key in out:
-            out[key] = max(1, round(out[key]*by))
-    for key in ("median", "mode", "key_smooth", "key_window"):
-        if out.get(key):   # a smoothing of 0 is none, at any size
-            out[key] = _odd(out[key]*by)
-    for key in ("tolerance", "key_tolerance"):
-        if key in out:
-            out[key] = out[key]*by
-    for key in ("min_area", "key_min_area", "spray_min_area"):
-        if key in out:
-            out[key] = out[key]*by*by
-    return out
-
-
 def drafted(art: Artwork, by: float) -> Artwork:
-    """The artwork worked at `by` times its widths, a draft: every setting counted in the working pixels scaled
-    with them, its own and each level's, so the trace is the same picture from fewer pixels. The frame and the
-    path units stay, so a draft is scored and drawn like the full trace. A curve's corners and tangents are still
-    found over the same count of pixels (`corners`, `TANGENT`), which a draft doesn't scale."""
-    mine = _drafted({f.name: getattr(art, f.name) for f in dataclasses.fields(art)}, by)
-    return dataclasses.replace(art, **{**mine, "levels": {k: _drafted(v, by) for k, v in art.levels.items()}})
+    """The artwork worked at `by` times its widths, a draft. Every other size is relative to a width, so nothing
+    else is scaled and the trace is the same picture from fewer pixels. The frame and the path units stay, so a
+    draft is scored and drawn like the full trace. A curve's corners and tangents are still found over the same
+    count of pixels (`corners`, `TANGENT`), which a draft doesn't scale."""
+    return dataclasses.replace(art, fills_width=max(1, round(art.fills_width*by)),
+                               key_width=max(1, round(art.key_width*by)))
 
 
 # ---------------- stage 6, trace: outlines, the boundary of a set of pixels ----------------
@@ -1273,8 +1308,8 @@ def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence
     """The original at `size`, smoothed and mapped to `colours`, as labels: each pixel to its nearest colour in
     the artwork's `space`, the fringes that leaves cleared, and what the clearing left mapped again."""
     smoothed = [*rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
-                "-statistic", "median", f"{art.median}x{art.median}"]
-    cleared = ["-statistic", "mode", f"{art.mode}x{art.mode}"]
+                "-statistic", "median", f"{sizes(art).median}x{sizes(art).median}"]
+    cleared = ["-statistic", "mode", f"{sizes(art).mode}x{sizes(art).mode}"]
     if art.space == "sRGB":
         swatches = [f"xc:{c}" for c in colours]
         remap = ["+dither", "-remap", "mpr:palette"]
@@ -1369,9 +1404,10 @@ def key(art: Artwork, source: Path, light: bool = False) -> list[bytearray]:
     w = art.key_width
     h = round(w*art.frame[1]/art.frame[0])
     threshold = art.spray_threshold if light else art.key_threshold
-    smooth = ["-statistic", "median", f"{art.key_smooth}x{art.key_smooth}"] if art.key_smooth else []
+    size = sizes(art)
+    smooth = ["-statistic", "median", f"{size.key_smooth}x{size.key_smooth}"] if size.key_smooth else []
     grey = [*rectify(art, source), "-resize", f"{w}x{h}!", "-colorspace", "Gray", *smooth]
-    around = ["(", "+clone", "-statistic", "median", f"{art.key_window}x{art.key_window}", ")"]
+    around = ["(", "+clone", "-statistic", "median", f"{size.key_window}x{size.key_window}", ")"]
     # MinusSrc takes the second image from the first: the neighbourhood less the pixel for a dark line
     order = [] if light else ["+swap"]
     data = magick(*grey, *around, *order, "-compose", "MinusSrc", "-composite",
@@ -1416,16 +1452,17 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
     out = [{"name": px.order[0][0], "fill": px.order[0][1], "d": f"M0 0h{fw}v{fh}h-{fw}z"}]
     sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
+    size = sizes(art)
     for level in range(1, len(px.order)):
         name, colour = px.order[level]
         out.append({"name": name, "fill": colour,
-                    "d": trace(px.blocks, level, art.tolerance, art.min_area, sx, sy, art.decimals)})
-    for over, ink, mask, least in (("line", art.line, px.line, art.key_min_area),
-                                   ("spray", art.spray, px.flecks, art.spray_min_area)):
+                    "d": trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals)})
+    for over, ink, mask, least in (("line", art.line, px.line, size.key_min_area),
+                                   ("spray", art.spray, px.flecks, size.spray_min_area)):
         if ink and mask:
             kx, ky = fw/len(mask[0]), fh/len(mask)
             out.append({"name": over, "fill": ink,
-                        "d": trace(mask, 1, art.key_tolerance, least, kx, ky, art.decimals)})
+                        "d": trace(mask, 1, size.key_tolerance, least, kx, ky, art.decimals)})
     return out
 
 
@@ -1873,7 +1910,6 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[flo
 
 # ---------------- tune: one setting's values either side of the entry's ----------------
 
-WINDOWS = frozenset({"median", "mode", "key_smooth", "key_window"})   # odd sizes in pixels; 0 is none
 # How far the scores move between two builds of ImageMagick: a smaller change is noise
 STRUCTURE_BAR, COLOUR_BAR = .007, .2
 
@@ -1902,7 +1938,11 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
         raise ValueError(f"--tune takes one of {', '.join(sorted(SETTABLE))}, with values if you like "
                          f"(median=3,5,9), not {given!r}")
     own = held(art, key)
-    if not parted:
+    if not parted and key in WINDOWS:
+        # a window is stepped in pixels, where its odd sizes are, and each written back as a share of its width
+        per, mine = width_of(art, key)/1000, getattr(sizes(art), key)
+        values = [own if size == mine else round(size/per, 2) for size in either_side(key, mine)]
+    elif not parted:
         values = either_side(key, own)
     else:
         try:
@@ -2020,10 +2060,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                              "those given (median=3,5,9), and say which does best; with --budget, each fitted to that "
                              "size; write nothing")
     parser.add_argument("--draft", type=float, metavar="F",
-                        help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
+                        help="work at F times each width, from 0.1 to 1, every size following it: quicker and "
                              "rougher, for --bench, --score and --stages")
     parser.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", dest="settings",
-                        help="change a setting of every artwork for this run, such as space=Oklab or median=5, or "
+                        help="change a setting of every artwork for this run, such as space=Oklab or median=4.17, or "
                              "line=none to leave the line out, for --bench, --score and --stages; may be given more "
                              "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
@@ -2196,10 +2236,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(tuned_verdict(tuned, entered_value, outcomes, fitted=budget is not None))
             if tuned in LINE_SETTINGS:
                 print(LINE_CAVEAT.format(key=tuned))
-            same = [(v, w) for i, (v, a) in enumerate(tried_values) for w, b in tried_values[i + 1:] if a == b]
-            if same:   # a draft rounds a small window to the nearest odd size, and two values can land on one
-                print("at this draft " + ", ".join(f"{v} and {w}" for v, w in same)
-                      + f" are one setting: tune {tuned} at full size")
+            same = [(v, w) for i, (v, a) in enumerate(tried_values) for w, b in tried_values[i + 1:]
+                    if a == b or (tuned in SIZED and sizes(a) == sizes(b))]
+            if same:   # a window is the nearest odd size in pixels, and at a draft two values can land on one
+                print("at this width " + ", ".join(f"{v} and {w}" for v, w in same)
+                      + f" are one setting, the same window in pixels: tune {tuned} at full size")
             return 0
         if args.palette is not None:
             if len(counts) == 1:

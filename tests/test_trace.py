@@ -225,8 +225,9 @@ def test_each_artworks_original_is_the_one_its_readme_entry_names():
 
 
 def small(**kw):
+    """A small artwork worked at 1,000 pixels, where a thousandth of the width is a pixel: its sizes read as pixels."""
     return tracer.Artwork(name="disc", kind="print", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")),
-                          grid=1, **kw)
+                          **{"grid": 1, "fills_width": 1000, "key_width": 1000, **kw})
 
 
 def wobbly() -> "tracer.Pixels":
@@ -253,7 +254,9 @@ def test_a_level_of_detail_is_the_artwork_with_that_levels_settings():
 
 def test_coarser_loosens_curves_and_drops_bigger_patches():
     art = tracer.coarser(small(tolerance=1, min_area=10), 2)
-    assert (art.tolerance, art.min_area) == (2, 40)
+    assert art.coarseness == 2 and (art.tolerance, art.min_area) == (1, 10)   # the settings stay; what comes of them loosens
+    assert (tracer.sizes(art).tolerance, tracer.sizes(art).min_area) == (2, 40)
+    assert tracer.sizes(tracer.coarser(art, 1.5)).tolerance == 3              # and again, on top
     assert len(tracer.document(art, wobbly())) < len(tracer.document(small(tolerance=1, min_area=10), wobbly()))
 
 
@@ -540,11 +543,12 @@ def toy(tmp_path, monkeypatch):
     data = toy_picture()
     path = tmp_path / "toy.ppm"
     path.write_bytes(data)
-    levels = {"rough": dict(tolerance=4, min_area=40, key_tolerance=4, key_min_area=40),
-              "low": dict(tolerance=1.5, min_area=8, key_tolerance=1.5, key_min_area=8)}
+    # at 240 and 480 pixels: tolerances of 4 and 1.5 pixels, least areas of 40 and 8, windows of 3, 3 and 15
+    levels = {"rough": dict(tolerance=16.667, min_area=694.444, key_tolerance=8.333, key_min_area=173.611),
+              "low": dict(tolerance=6.25, min_area=138.889, key_tolerance=3.125, key_min_area=34.722)}
     art = tracer.Artwork(name="toy", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(120, 80),
                          palette=TOY_INKS, line="#141210", levels=levels, fills_width=240, key_width=480,
-                         median=3, mode=3, key_window=15)
+                         median=12.5, mode=12.5, key_window=31.25)
     monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
     return path
 
@@ -593,7 +597,7 @@ def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
     path = tmp_path / "flat.ppm"
     path.write_bytes(data)
     return tracer.Artwork(name="flat", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
-                          palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=1, mode=1,
+                          palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=41.67, mode=41.67,   # a pixel each
                           **settings), path
 
 
@@ -827,8 +831,8 @@ def test_a_kind_sets_what_it_names_and_nothing_else(kind):
 def test_an_entrys_own_settings_go_over_its_kinds_and_the_kind_is_kept():
     art = tracer.entry("painting", **entry(key_threshold=6, median=9, line="#101010"))
     assert (art.key_threshold, art.median, art.line, art.kind) == (6, 9, "#101010", "painting")
-    assert (art.mode, art.key_window) == (3, 31)                           # the rest are still the kind's
-    assert tracer.at_level(art, "high").tolerance == 1.5 and tracer.Artwork(**entry()).kind is None
+    assert (art.mode, art.key_window) == (2.5, 19.38)                      # the rest are still the kind's
+    assert tracer.at_level(art, "high").tolerance == 1.25 and tracer.Artwork(**entry()).kind is None
 
 
 def test_no_kind_sets_an_ink_an_identity_or_anything_of_the_capture():
@@ -850,8 +854,8 @@ def test_a_kind_or_a_treatment_there_isnt_is_refused_with_the_ones_there_are(kin
 def test_settings_are_laid_defaults_then_kind_then_treatment_then_the_entrys_own():
     art = tracer.entry("painting", "woodcut", **entry(mode=9))
     assert (art.kind, art.treatment) == ("painting", "woodcut")
-    assert art.key_window == 31                                    # the kind's, which the treatment doesn't name
-    assert (art.median, art.fills_width) == (3, 1600)              # the treatment's, over the kind's
+    assert art.key_window == 19.38                                 # the kind's, which the treatment doesn't name
+    assert (art.median, art.fills_width) == (1.88, 1600)           # the treatment's, over the kind's
     assert art.levels == tracer.KINDS["woodcut"]["levels"]
     assert art.mode == 9 and art.space == "Oklab"                  # the entry's own, over both; and the kind's
     assert art.spray_threshold == tracer.Artwork(**entry()).spray_threshold   # a default neither names
@@ -876,12 +880,13 @@ def test_an_artwork_is_recast_with_its_own_settings_over_the_new_start():
     art = tracer.ARTWORKS["madame-x"]
     assert tracer.recast(art) == art and all(tracer.recast(a) == a for a in tracer.ARTWORKS.values())
     cut = tracer.recast(art, treatment="woodcut")
-    assert (cut.kind, cut.treatment, cut.line, cut.median, cut.mode) == ("painting", "woodcut", None, 3, 1)
+    assert (cut.kind, cut.treatment, cut.line, cut.median, cut.mode) == ("painting", "woodcut", None, 1.88, .62)
+    assert (tracer.sizes(cut).median, tracer.sizes(cut).mode) == (3, 1)
     assert (cut.space, cut.key_threshold, cut.palette) == ("sRGB", 6, art.palette)       # its own stay
     printed = tracer.recast(art, "print")
-    assert (printed.kind, printed.line, printed.median, printed.key_window) == ("print", art.line, 7, 25)
+    assert (printed.kind, printed.line, printed.median, printed.key_window) == ("print", art.line, 5.83, 10.42)
     bare = tracer.recast(tracer.Artwork(**entry(line="#101010", mode=9)), treatment="woodcut")
-    assert (bare.kind, bare.treatment, bare.line, bare.median, bare.mode) == (None, "woodcut", None, 3, 9)
+    assert (bare.kind, bare.treatment, bare.line, bare.median, bare.mode) == (None, "woodcut", None, 1.88, 9)
 
 
 @pytest.mark.parametrize("flags, said", [
@@ -911,7 +916,7 @@ def test_as_traces_an_artwork_as_another_kind_for_the_run_and_set_goes_over_it(t
     cut, kind, both = seen
     toy_art = tracer.ARTWORKS["toy"]
     assert (cut.treatment, cut.line) == ("woodcut", None)
-    assert (cut.fills_width, cut.mode, cut.levels) == (240, 3, toy_art.levels)       # the entry's own stay over it
+    assert (cut.fills_width, cut.mode, cut.levels) == (240, 12.5, toy_art.levels)    # the entry's own stay over it
     assert (kind.kind, kind.treatment, kind.line) == ("woodcut", None, toy_art.line)  # a kind takes no line away
     assert (both.treatment, both.median, both.line) == ("woodcut", 5, None)
 
@@ -1038,7 +1043,7 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (art,) = entries_of(tmp_path, ENTRY).values()
     assert (art.name, art.url, art.sha256, art.frame, art.kind) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
     assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
-    assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the kind's
+    assert (art.median, art.mode, art.fills_width) == (5, .62, 1600)      # its own, then the kind's
     assert (art.capture.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
     assert art.capture == tracer.Capture(corners=((0, 0), (240, 0), (240, 160), (0, 160)), levelled=(4, 90.5))
     assert art.only == {"tone": ((0, 0, 60, 80),)}
@@ -1062,7 +1067,11 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (('sha256 = "abababababababababababababababababababababababababababababababab"', 'sha256 = "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"'), "sketch: sha256 must be the original's SHA-256, 64 characters"),
     (("frame = [120, 80]", "frame = [120.7, 80]"), "sketch: frame must be a whole number, not 120.7"),
     (("frame = [120, 80]", "frame = [120, true]"), "sketch: frame must be a number, not True"),
-    (("median = 5", "median = 5.5"), "sketch: median must be a whole number, not 5.5"),
+    (("median = 5", "fills_width = 240.5"), "sketch: fills_width must be a whole number, not 240.5"),
+    (("median = 5", "coarseness = 0"), "sketch: coarseness must be 0.01 or more, not 0"),
+    (("median = 5", "coarseness = nan"), "sketch: coarseness must be a number, not nan"),
+    (("median = 5", "coarseness = true"), "sketch: coarseness must be a number, not True"),
+    (("median = 5", 'coarseness = "2"'), "sketch: coarseness must be a number, not '2'"),
     (("region = [0, 0, 240, 160]", "region = [0, 0, 10.5, 10]"), "sketch: region must be a whole number, not 10.5"),
     (("region = [0, 0, 240, 160]", "region = [10, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
     (("region = [0, 0, 240, 160]", "region = [-1, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
@@ -1154,18 +1163,18 @@ frame = [120, 80]
 line = "#141210"
 fills_width = 240
 key_width = 480
-median = 3
-mode = 3
-key_window = 15
+median = 12.5
+mode = 12.5
+key_window = 31.25
 [tried.palette]
 paper = "#F0E8D0"
 sea = "#2F5F9F"
 sun = "#D0402F"
 [tried.levels.low]
-tolerance = 1.5
-min_area = 8
-key_tolerance = 1.5
-key_min_area = 8
+tolerance = 6.25
+min_area = 138.889
+key_tolerance = 3.125
+key_min_area = 34.722
 ''')
     return path
 
@@ -1189,7 +1198,7 @@ def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_
         return seen[-1], capsys.readouterr().err
     art, err = run()
     assert "tried names no kind: traced as a print, which its measures suggest" in err
-    assert (art.kind, art.median, set(art.levels)) == ("print", 3, {"low"})   # its own stay over the kind's
+    assert (art.kind, art.median, set(art.levels)) == ("print", 12.5, {"low"})   # its own stay over the kind's
     art, err = run("--set", "median=5", "--draft", "0.5")   # and a run's changes over those
     assert (art.kind, art.fills_width) == ("print", 120) and "traced as a print" in err
     assert run("--set", "median=5")[0].median == 5
@@ -1209,7 +1218,7 @@ def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestio
     assert tracer.main(["tried", "--config", str(toy_entries), "--bench"]) == 1
     assert seen[0].kind == "print" and "tried names no kind: traced as a print" in capsys.readouterr().err
     monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget: seen.append(art) or [])
-    assert tracer.main(["tried", "--config", str(toy_entries), "--tune", "median=3,5"]) == 0
+    assert tracer.main(["tried", "--config", str(toy_entries), "--tune", "median=4.17,12.5"]) == 0
     assert [a.kind for a in seen[1:]] == ["print", "print"] and "traced as a print" in capsys.readouterr().err
     assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
     assert "names no kind" not in capsys.readouterr().err
@@ -1365,7 +1374,7 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--set", "median=inf"], "--set median must be a number, not inf"),
     (["great-wave", "--bench", "--set", "median=true"], "--set median must be a number, not 'true'"),
     (["great-wave", "--bench", "--set", "median="], "--set median must be a number, not ''"),
-    (["great-wave", "--bench", "--set", "median=5.5"], "--set median must be a whole number, not 5.5"),
+    (["great-wave", "--bench", "--set", "fills_width=5.5"], "--set fills_width must be a whole number, not 5.5"),
     (["great-wave", "--bench", "--set", "median=-5"], "--set median must be 0 or more, not -5"),
     (["great-wave", "--bench", "--set", "denoise=101"], "--set denoise must be 100 or less, not 101"),
     (["great-wave", "--bench", "--set", "denoise=-2"], "--set denoise must be 0 or more, not -2"),
@@ -1384,9 +1393,9 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--tune", "median=inf"], "--tune median must be a number, not inf"),
     (["great-wave", "--tune", "median=true"], "--tune median must be a number, not 'true'"),
     (["great-wave", "--tune", "median="], "--tune median must be a number, not ''"),
-    (["great-wave", "--tune", "median=5.5"], "--tune median must be a whole number, not 5.5"),
+    (["great-wave", "--tune", "fills_width=5.5"], "--tune fills_width must be a whole number, not 5.5"),
     (["great-wave", "--tune", "space=lab"], "--tune space must be one of sRGB, Oklab, not 'lab'"),
-    (["great-wave", "--tune", "median=7"], "--tune median: nothing either side of 7 to try; give values, median=A,B"),
+    (["great-wave", "--tune", "median=5.83"], "--tune median: nothing either side of 5.83 to try; give values, median=A,B"),
     (["great-wave", "--tune", "decimals"], "--tune decimals: nothing either side of 0 to try"),
     (["great-wave", "--tune", "median", "--check"], "--bench and --tune are one"),
     (["great-wave", "--tune", "median", "--bench"], "--bench and --tune are one"),
@@ -1410,20 +1419,41 @@ def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
 
 # ---------------- a draft: the same trace from fewer pixels ----------------
 
-def test_a_draft_scales_every_setting_counted_in_pixels_its_own_and_each_levels():
-    art = dataclasses.replace(small(), fills_width=1200, key_width=1600, median=7, mode=5, key_smooth=0, key_window=31,
-                              tolerance=2, key_tolerance=3, min_area=40, key_min_area=80, spray_min_area=24,
-                              levels={"low": dict(grid=1, tolerance=4, min_area=160, key_min_area=200)})
+def test_a_draft_scales_the_two_widths_and_every_size_follows_them():
+    art = dataclasses.replace(small(), fills_width=1200, key_width=1600, median=5.83, mode=4.17, key_smooth=0,
+                              key_window=19.38, tolerance=1.667, key_tolerance=1.875, min_area=27.778,
+                              key_min_area=31.25, spray_min_area=9.375,
+                              levels={"low": dict(grid=1, tolerance=3.333, min_area=111.111, key_min_area=78.125)})
+    full = tracer.sizes(art)
+    assert (full.median, full.mode, full.key_smooth, full.key_window) == (7, 5, 0, 31)
+    assert (full.tolerance, full.key_tolerance, full.min_area, full.key_min_area, full.spray_min_area) == (2, 3, 40, 80, 24)
     half = tracer.drafted(art, .5)
     assert (half.fills_width, half.key_width) == (600, 800)
-    assert (half.median, half.mode, half.key_window) == (3, 3, 15)            # odd windows, the nearest
-    assert half.key_smooth == 0                                               # no smoothing stays none
-    assert (half.tolerance, half.key_tolerance) == (1, 1.5)
-    assert (half.min_area, half.key_min_area, half.spray_min_area) == (10, 20, 6)   # areas go by the square
-    assert half.levels == {"low": dict(grid=1, tolerance=2, min_area=40, key_min_area=50)}
-    assert (half.frame, half.grid, half.key_threshold, half.palette) == (art.frame, art.grid, art.key_threshold, art.palette)
+    assert dataclasses.replace(half, fills_width=1200, key_width=1600) == art   # nothing else is touched, its levels neither
+    sized = tracer.sizes(half)
+    assert (sized.median, sized.mode, sized.key_window) == (3, 3, 15)           # odd windows, the nearest
+    assert sized.key_smooth == 0                                               # no smoothing stays none
+    assert (sized.tolerance, sized.key_tolerance) == (1, 1.5)
+    assert (sized.min_area, sized.key_min_area, sized.spray_min_area) == (10, 20, 6)   # areas go by the square
+    low = tracer.sizes(tracer.at_level(half, "low"))
+    assert (low.tolerance, low.min_area, low.key_min_area) == (2, 40, 50)
     assert tracer.drafted(art, 1) == art
-    assert tracer.drafted(art, .1).median == 1 and tracer.drafted(art, .1).key_window == 3   # never under 1
+    tenth = tracer.sizes(tracer.drafted(art, .1))
+    assert tenth.median == 1 and tenth.key_window == 3                          # never under 1
+
+
+def test_a_size_is_a_share_of_the_width_it_is_worked_at_and_comes_to_pixels_in_one_place():
+    art = tracer.ARTWORKS["great-wave"]
+    high = tracer.sizes(tracer.at_level(art, "high"))
+    assert (high.median, high.mode, high.key_smooth, high.key_window) == (7, 7, 0, 25)
+    assert (high.tolerance, high.key_tolerance, high.min_area, high.key_min_area, high.spray_min_area) == (1.5, 2.5, 30, 50, 40)
+    assert type(high.median) is int and tracer.SIZED == {f.name for f in dataclasses.fields(tracer.Sizes)}
+    # the line and the spray are found at the key's width, the rest at the fills'
+    assert {k for k in tracer.SIZED if tracer.width_of(art, k) == art.key_width} == {
+        "key_smooth", "key_window", "key_tolerance", "key_min_area", "spray_min_area"}
+    wide = tracer.sizes(dataclasses.replace(tracer.at_level(art, "high"), fills_width=2400))
+    assert (wide.median, wide.tolerance, wide.key_window) == (13, 3, 25)   # the same picture from more pixels; the key's stay
+    assert tracer.sizes(small(min_area=8.333, fills_width=1200)).min_area == 12   # rounded: not 11.99952
 
 
 @pytest.mark.parametrize("size, odd", [(.2, 1), (1, 1), (1.9, 1), (2.1, 3), (3.5, 3), (4.1, 5), (15.5, 15), (16.5, 17)])
@@ -1444,7 +1474,10 @@ def test_the_values_tried_either_side_of_a_setting_are_steps_that_suit_it():
 
 def test_tuning_takes_a_setting_alone_or_with_values_and_always_tries_the_entrys_own():
     art = tracer.ARTWORKS["great-wave"]
-    assert tracer.tuning(art, "median") == ("median", tracer.either_side("median", art.median))
+    # a window is stepped in pixels, 3 to 11 round its 7, and each written as a share of the width
+    assert tracer.tuning(art, "median") == ("median", [2.5, 4.17, art.median, 7.5, 9.17])
+    assert [tracer.sizes(tracer.altered(art, median=v)).median for v in tracer.tuning(art, "median")[1]] == [3, 5, 7, 9, 11]
+    assert tracer.tuning(art, "key_threshold") == ("key_threshold", tracer.either_side("key_threshold", art.key_threshold))
     key, values = tracer.tuning(art, "median=11,3")
     assert key == "median" and values == sorted({3, 11, art.median})
     assert tracer.tuning(art, "space=Oklab") == ("space", ["Oklab", "sRGB"])
@@ -1482,12 +1515,12 @@ def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
 @needs_rsvg
 def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83"]) == 0
     *lines, said = capsys.readouterr().out.splitlines()
-    assert [line.split(":")[0] for line in lines] == ["median 1", "median 3", "median 5"]     # the entry's 3 among them
+    assert [line.split(":")[0] for line in lines] == ["median 4.17", "median 12.5", "median 20.83"]     # the entry's among them
     assert lines[1].endswith("(as entered)") and all(re.search(r": low [\d,]+ bytes, colour [\d.]+%, structure [\d.]+", v) for v in lines)
     assert "median" in said and "as entered" in said and sorted(tmp_path.iterdir()) == before   # nothing written
-    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--budget", "1.5", "--jobs", "2"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83", "--budget", "1.5", "--jobs", "2"]) == 0
     *fitted, said = capsys.readouterr().out.splitlines()
     assert all("; fit colour " in v and v.split(";")[0] == w.split(";")[0].removesuffix(" (as entered)")
                for v, w in zip(fitted, lines))                                                 # the same levels, and a fit each
@@ -1501,7 +1534,7 @@ def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys
     out = capsys.readouterr().out.splitlines()
     assert out[-1].startswith("key_threshold sets the line, and both scores reward a line that is thinner or left out")
     assert "3-key.png" in out[-1]
-    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83"]) == 0
     assert "sets the line" not in capsys.readouterr().out                     # a setting of the fills is judged
     assert tracer.LINE_SETTINGS <= tracer.SETTABLE
 
@@ -1509,9 +1542,9 @@ def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys
 @needs_magick
 @needs_rsvg
 def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
-    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--draft", "0.5"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83", "--draft", "0.5"]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "at this draft 1 and 3 are one setting: tune median at full size"
+    assert out[-1] == "at this width 4.17 and 12.5 are one setting, the same window in pixels: tune median at full size"
 
 
 def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():

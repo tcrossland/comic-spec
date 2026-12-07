@@ -186,9 +186,39 @@ a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop 
 table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
 same `--jobs`.
 
-`--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and scales with it every
-setting counted in those pixels: `median`, `mode`, `key_smooth` and `key_window` to the nearest odd number,
-`tolerance` and `key_tolerance` by F, and the least areas by its square, in the entry and in each level. The frame
+### Sizes are shares of the width
+
+Two settings are in pixels: `fills_width` and `key_width`, the widths the original is worked at for its colours
+and for its line. Every other size is a share of one of them, so a setting means the same picture at any width:
+
+| Setting | Unit | Of |
+|---|---|---|
+| `median`, `mode`, `tolerance` | thousandths of the width | `fills_width` |
+| `key_smooth`, `key_window`, `key_tolerance` | thousandths of the width | `key_width` |
+| `min_area` | millionths of the width squared | `fills_width` |
+| `key_min_area`, `spray_min_area` | millionths of the width squared | `key_width` |
+
+At 1,000 pixels wide the value is the size in pixels. At the default `fills_width` of 1,200, `median = 5.83` is
+a window of 7 pixels (5.83 x 1.2, to the nearest odd number, which is what a window has to be), `tolerance =
+1.25` is 1.5 pixels and `min_area = 20.833` is 30 pixels (20.833 x 1.2 x 1.2). To write a size you know in
+pixels, divide a length by the width in thousands and an area by that squared. A window of 0 is no smoothing.
+
+The windows this guide speaks of in pixels are these, at the widths the kinds use:
+
+| Window | At 1,200 | At 1,600 | At 2,400 |
+|---|---|---|---|
+| 1 pixel | 0.83 | 0.62 | 0.42 |
+| 3 pixels | 2.5 | 1.88 | 1.25 |
+| 5 pixels | 4.17 | 3.12 | 2.08 |
+| 7 pixels | 5.83 | 4.38 | 2.92 |
+| 9 pixels | 7.5 | 5.62 | 3.75 |
+
+A [kind](#kinds-and-treatment)'s sizes are shares too. An entry worked at another width than its kind's gets
+the same share and so a different count of pixels: `sudden-shower`, worked at 800, writes `median = 8.75` to
+keep a print's 7.
+
+`--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and changes nothing else:
+every size follows the widths, a window to the nearest odd number of pixels. The frame
 stays, so a draft is drawn and scored like the full trace. It goes with `--bench`, `--score` and `--stages`; a
 trace that is kept is always made at full size. At 0.5 the sixteen artworks bench in 39 s where full size takes
 97 s (`--jobs 8`), and the draft's `structure` ranks all 64 traces almost as full size does (a rank correlation
@@ -202,15 +232,16 @@ got one backwards. So use `--draft 0.5` for a change to the tracer's code or to 
 `median` and `mode` at full size, and confirm at full size before keeping anything.
 
 `--set SETTING=VALUE` changes one setting of every artwork for the run, for `--bench`, `--score` and `--stages`:
-`--set space=Oklab`, `--set median=5`, and more than one if given again. It takes a number or `space`, and none
+`--set space=Oklab`, `--set median=4.17`, and more than one if given again. It takes a number or `space`, and none
 of the settings a level of detail sets itself (the tolerances and least areas). `--set line=none` traces an
 artwork without its line, to see what the line costs and what it draws. A bench with it and a bench
 without are the two sides of a comparison; a trace that is kept is made from its entry.
 
 `--tune SETTING` tries one setting of one artwork at its own value and a few either side, traces and scores
 each, and says which to prefer. It takes the settings `--set` takes. A window (`median`, `mode`, `key_smooth`,
-`key_window`) is stepped by odd sizes, a number from half to half as much again, `space` through each there is;
-`--tune median=3,5,9` tries the values given, with the entry's own. Give `--budget KB` as well and each value's
+`key_window`) is stepped by odd sizes in pixels, each written as its share of the width, a number from half to
+half as much again, `space` through each there is;
+`--tune median=2.5,4.17,7.5` tries the values given, with the entry's own. Give `--budget KB` as well and each value's
 trace is fitted to that size, so they are compared at equal bytes; without it the finest level's are compared
 and their sizes differ. `--jobs N` tries N values at once.
 
@@ -220,20 +251,20 @@ line that is thinner or left out, since a stroke a pixel off costs more than no 
 line, a `key_window` smaller than the entry's scored better in `colour` on eight (the Great Wave's 5.62 at 25, 5.23
 at 13) and drew the wave's edge as a row of dots. Set the line by looking at `--stages`' `3-key.png`.
 
-What `median` a picture wants follows its line more than its grain. Tried at 1, 3, 5, 7 and 9 on 24 pictures,
+What `median` a picture wants follows its line more than its grain. Tried at windows of 1, 3, 5, 7 and 9 pixels on 24 pictures,
 each fitted to 200 KB: a print with a line (`--kind`'s `line` of 0.08 or more) does best at 7 or more, because
 its line is drawn by a layer of its own and smoothing the fills only clears the line's remains from them; a
 woodcut at 3 and nothing else; a painting at 5, or at anything when it is a figure on a plain ground. The
-kinds' medians are those. A painting worked all over has no 200 KB trace at `median` 1 at all.
+kinds' medians are those. A painting worked all over has no 200 KB trace at a `median` of 1 pixel at all.
 
 ```text
 $ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
-median 3: high 96,905 bytes, colour 2.42%, structure 0.1419, accents 3.39%; fit colour 2.52%, structure 0.1470, accents 3.49%, 4.18 times as coarse
-median 5: high 70,483 bytes, colour 2.44%, structure 0.1436, accents 3.46%; fit colour 2.45%, structure 0.1441, accents 3.52%, 1.24 times as coarse
-median 7: high 58,238 bytes, colour 2.45%, structure 0.1442, accents 3.53%; fit colour 2.45%, structure 0.1441, accents 3.51%, 0.97 times as coarse (as entered)
-median 9: high 50,810 bytes, colour 2.47%, structure 0.1454, accents 3.51%; fit colour 2.46%, structure 0.1453, accents 3.59%, 0.82 times as coarse
-median 11: high 44,721 bytes, colour 2.48%, structure 0.1464, accents 3.51%; fit colour 2.47%, structure 0.1460, accents 3.57%, 0.72 times as coarse
-none of these beats median 7, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
+median 2.5: high 96,905 bytes, colour 2.42%, structure 0.1419, accents 3.39%; fit colour 2.52%, structure 0.1470, accents 3.49%, 4.18 times as coarse
+median 4.17: high 70,483 bytes, colour 2.44%, structure 0.1436, accents 3.46%; fit colour 2.45%, structure 0.1441, accents 3.52%, 1.24 times as coarse
+median 5.83: high 58,238 bytes, colour 2.45%, structure 0.1442, accents 3.53%; fit colour 2.45%, structure 0.1441, accents 3.51%, 0.97 times as coarse (as entered)
+median 7.5: high 50,810 bytes, colour 2.47%, structure 0.1454, accents 3.51%; fit colour 2.46%, structure 0.1453, accents 3.59%, 0.82 times as coarse
+median 9.17: high 44,721 bytes, colour 2.48%, structure 0.1464, accents 3.51%; fit colour 2.47%, structure 0.1460, accents 3.57%, 0.72 times as coarse
+none of these beats median 5.83, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
 ```
 
 Read the two halves of a line together. At `high` a lighter median scores a little better and weighs far more
@@ -369,7 +400,7 @@ gives as public domain.
    levels. `--tune SETTING` scores a setting's values either side of the entry's, where the pictures alone
    don't settle it.
 6. **Set the four levels** in `levels`. `tolerance` is how far a curve may stray from the pixels' edge and
-   `min_area` the smallest patch kept, both in pixels of the width worked at. `high` must stay under 300 KB.
+   `min_area` the smallest patch kept, both [shares of the width worked at](#sizes-are-shares-of-the-width). `high` must stay under 300 KB.
 7. **Write the files**, then add a README entry in `src/comicspec/art/` naming the work, the source, the file and
    its hash, the licence as the source states it, and the files the script reported:
 
@@ -409,8 +440,8 @@ sky = "#F3E3C4"
 deep = "#284462"
 
 [my-print.levels.high]
-tolerance = 1.5
-min_area = 30
+tolerance = 1.25                  # 1.5 pixels at 1,200 wide
+min_area = 20.833                 # 30 pixels
 
 [my-print.capture]                # what the photograph did, undone first: see below
 levelled = [14, 90]
@@ -433,7 +464,7 @@ start. Tried on 2026-12-07 at 4, it made four traces 8 to 34% smaller with `colo
 noise, most on a portrait taken in low light, whose ragged edges it cleaned; it also took the loose hair at the
 edge of that portrait, so look at `--stages` with `--set denoise=4` before keeping it. A trace is scored
 against the picture with its noise left in, so more denoising doesn't score better by itself. A key it doesn't know, a number that is `nan`, `inf`
-or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
+or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
 key. An entry from a
 file isn't vendored: `--stages`, `--score`, `--kind`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
@@ -462,7 +493,7 @@ strand of her hair went to the silk's grey while her `colour` improved.
 | A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. |
 | Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
 | Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
-| Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. `median: 3` and `mode: 1`, so thin strokes survive. |
+| Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. A `median` of 3 pixels and a `mode` of 1, so thin strokes survive. |
 | A photograph of a framed print | `corners` to pull it square, `levelled` to lift the haze glass lays over the blacks, `saturation` to bring the colour back. Work at the photograph's own width (`fills_width`, `key_width`): enlarging adds nothing. Reflections are traced with the picture. |
 | One sheet of several | `region`, a box in the original's pixels, so the sheets share one file and one hash. |
 
@@ -658,7 +689,7 @@ the cartouches' calligraphy at 300 KB.
   dark brown with the paper's grain in it. Setting the black point higher made it one ink and one shape.
 - More grey inks (`mist`, `shade`, `ash`, `grey`, `dusk`) soften the graded shading on the skull into steps. It is
   still steps.
-- **`median`** is 7, as a lined print's should be: the line is a layer of its own, so smoothing the fills harder
+- **`median`** is 7 pixels, as a lined print's should be: the line is a layer of its own, so smoothing the fills harder
   only clears what it left in them. Against 5 the sheets look the same and are 12 to 18% lighter.
 - The sheets keep a cap of their own, 450 KB. The lattice behind the princess comes out as dots at every level.
 - An ink too small on a sheet to leave a patch at a coarse level gives an empty layer, which the renderer skips.
@@ -692,7 +723,7 @@ black.
 - **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
   ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
-- **`median`** is 7, not the `painting` kind's 5. Side by side the two read the same at every level, and 7 is
+- **`median`** is 7 pixels, not the `painting` kind's 5. Side by side the two read the same at every level, and 7 is
   17 to 28% lighter: large plain shapes lose nothing to more smoothing.
 
 ### Wheat Field with Cypresses (`wheat-field`)
@@ -775,8 +806,8 @@ Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a viole
   hand. `--palette 12 --accents`, added since, finds a rose red.
 - **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
   features vanished. The line layer draws the eyes, the mouth and the hands.
-- The wall's brushwork is three violets in ragged patches, which is where the bytes go. `median: 7` and
-  `mode: 5` calm it, and the levels are loose.
+- The wall's brushwork is three violets in ragged patches, which is where the bytes go. A `median` of 7 pixels and
+  a `mode` of 5 calm it, and the levels are loose.
 
 ### The Dance Class (`dance-class`)
 
