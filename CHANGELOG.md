@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-07
+
 ### Fixed
 
 - A thought cloud draws the same on every platform: a scallop's end could fall a pixel either way with the machine's maths library.
