@@ -1,8 +1,11 @@
 """A vector diagram's props: `lattice`, `arrow` and `span`."""
+import math
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import pytest
+import yaml
 
 from comicspec import to_svg
 from comicspec.scenes import PROPS
@@ -85,6 +88,22 @@ def test_a_dashed_span_dashes_its_outline_and_may_be_empty():
     assert path.get("stroke-dasharray") and path.get("fill") == "none"
 
 
+@pytest.mark.parametrize("kw, ends", [
+    ({"x": 100, "y": 200, "a": (500, 200), "b": (100, 200)}, "M100.0 200.0 L500.0 200.0"),
+    ({"x": 100, "y": 200, "a": (300, 100), "b": (0, 250)}, "M0.0 250.0 L300.0 100.0"),
+    ({"x": 100, "y": 200, "a": (100, 300), "b": (100, 350)}, "M100.0 200.0 L100.0 450.0"),
+])
+def test_a_span_with_no_area_is_one_line_between_its_far_ends(kw, ends):
+    path = _parsed(span(dash=True, fill="none", **kw)).find("path")
+    assert path.get("d") == ends and path.get("stroke-dasharray")
+
+
+def test_a_span_shows_by_its_outline_or_its_fill_alone():
+    _parsed(span(fill="none", width=.5))
+    _parsed(span(width=0))
+    _parsed(span(stroke="none", opacity=.1))
+
+
 @pytest.mark.parametrize("kw, msg", [
     *[({k: bad}, f"{k} must be a number from") for k in ("x", "y", "opacity", "width") for bad in BAD],
     *[({k: bad}, f"{k} must be a point [x, y]") for k in ("a", "b") for bad in (float("nan"), True, None, "1", [1], [1, 2, 3])],
@@ -93,6 +112,12 @@ def test_a_dashed_span_dashes_its_outline_and_may_be_empty():
     *[({k: bad}, f"{k} must be a hex colour") for k in ("fill", "stroke") for bad in (float("nan"), True, None, "red")],
     ({"fill": "none", "stroke": "none"}, "fill and stroke can't both be none"),
     ({"opacity": 1.5}, "opacity must be a number from 0 to 1"),
+    ({"fill": "none", "width": 0}, "fill: none with width: 0 draws nothing"),
+    ({"opacity": 0, "width": 0}, "opacity: 0 with width: 0 draws nothing"),
+    ({"opacity": 0, "stroke": "none"}, "opacity: 0 with stroke: none draws nothing"),
+    ({"x": 5, "y": 5, "a": [5, 5], "b": [5, 5]}, "a and b can't both lie on (5, 5)"),
+    ({"a": [400, 380], "b": [200, 380], "stroke": "none"}, "a and b lie on one line through (x, y)"),
+    ({"a": [400, 380], "b": [200, 380], "width": 0}, "a and b lie on one line through (x, y)"),
 ])
 def test_a_span_refuses_what_it_cant_draw(kw, msg):
     with pytest.raises(ValueError, match=rf"^span: {re.escape(msg)}"):
@@ -164,3 +189,59 @@ def test_an_arrow_refuses_what_it_cant_draw(kw, msg):
 def test_a_spec_gets_the_vector_props_errors(item, msg):
     with pytest.raises(ValueError, match=re.escape(msg)):
         _props([item])
+
+
+# ---------------- The Squeeze's sums, read from its spec ----------------
+SQUEEZE = yaml.safe_load((Path(__file__).parent.parent / "specs" / "squeeze.yaml").read_text())
+
+
+def _arrows(panel):
+    """A panel's two arrows as vectors from their tails, y up: Purple's and Teal's."""
+    drawn = [i for i in SQUEEZE["panels"][panel - 1]["over"] if i["type"] == "arrow"]
+    assert len(drawn) == 2 and len({(i["x"], i["y"]) for i in drawn}) == 1
+    return [(i["to"][0] - i["x"], i["y"] - i["to"][1]) for i in drawn]
+
+
+def _between(a, b):
+    """The angle between two vectors, in degrees."""
+    return math.degrees(math.atan2(abs(a[0]*b[1] - a[1]*b[0]), a[0]*b[0] + a[1]*b[1]))
+
+
+def _steps(panel):
+    """A panel's arrows in steps of its lattice, which starts at their tails."""
+    items = SQUEEZE["panels"][panel - 1]
+    grid = next(i for i in items["under"] if i["type"] == "lattice")
+    tail = next(i for i in items["over"] if i["type"] == "arrow")
+    assert (grid["x"], grid["y"]) == (tail["x"], tail["y"])
+    return [(x/grid["step"], y/grid["step"]) for x, y in _arrows(panel)], grid["step"]
+
+
+def test_the_squeeze_leans_twenty_degrees_in_panel_3_and_keeps_its_lengths():
+    upright, leaning = _arrows(2), _arrows(3)
+    assert _between(*upright) == pytest.approx(90) and _between(*leaning) == pytest.approx(20, abs=.05)
+    assert [math.hypot(*v) for v in leaning] == pytest.approx([math.hypot(*v) for v in upright], abs=.05)
+
+
+def test_the_squeezes_bar_splits_at_the_cosine_squared_of_its_panels_lean():
+    assert _arrows(4) == _arrows(3)
+    overlap, area = (i["points"] for i in SQUEEZE["panels"][3]["under"] if i["type"] == "shape")
+    left, split, right = overlap[0][0], overlap[1][0], area[1][0]
+    assert area[0][0] == split
+    assert (split - left)/(right - left) == pytest.approx(math.cos(math.radians(_between(*_arrows(4))))**2, abs=.002)
+
+
+@pytest.mark.parametrize("panel", [5, 6])
+def test_the_squeezes_tips_are_lattice_points_spanning_one_cell(panel):
+    (a, b), _ = _steps(panel)
+    assert all(v == round(v) for v in (*a, *b))
+    assert abs(a[0]*b[1] - a[1]*b[0]) == 1
+
+
+def test_the_squeezes_ceiling_is_hadamards_bound_for_panel_6():
+    (a, b), step = _steps(6)
+    items = SQUEEZE["panels"][5]
+    base = next(i for i in items["over"] if i["type"] == "arrow")["y"]
+    ceiling = next(i for i in items["under"] if i["type"] == "span" and i.get("dash"))
+    assert ceiling["y"] == ceiling["a"][1] == ceiling["b"][1]
+    # the bound, |a| |b|, over the base's length |a|: how high the parallelogram could stand
+    assert (a[0], a[1]) == (1, 0) and (base - ceiling["y"])/step == pytest.approx(math.hypot(*b), abs=.01)

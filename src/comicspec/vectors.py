@@ -62,16 +62,29 @@ def span(x: float = 160, y: float = 380, a: tuple[float, float] = (400, 380), b:
          fill: str = PURPLE, stroke: str = INK, opacity: float = .35, width: float = 2,
          dash: bool = False) -> Markup:
     """The parallelogram that two arrows from (x, y) span, one to `a` and one to `b`. `opacity` is the fill's;
-    `dash: true` dashes the outline."""
+    `dash: true` dashes the outline. With `a` and `b` on one line through (x, y) it is that line, drawn once."""
     x, y = _number("span", "x", x, -REACH, REACH), _number("span", "y", y, -REACH, REACH)
     (ax, ay), (bx, by) = _point("span", "a", a), _point("span", "b", b)
     fill, stroke = _paint("fill", fill), _paint("stroke", stroke)
     if fill == stroke == "none":
         raise ValueError("span: fill and stroke can't both be none")
     opacity, width = _number("span", "opacity", opacity, 0, 1), _number("span", "width", width, 0, 100)
+    if (fill == "none" or opacity == 0) and (stroke == "none" or width == 0):
+        raise ValueError(f"span: {'fill: none' if fill == 'none' else 'opacity: 0'} with "
+                         f"{'stroke: none' if stroke == 'none' else 'width: 0'} draws nothing")
     dashed = {"stroke_dasharray": "7 6"} if _bool("span", "dash", dash) else {}
-    return P(poly([(x, y), (ax, ay), (ax + bx - x, ay + by - y), (bx, by)]), fill=fill, stroke=stroke,
-             sw=round(width, 2), fill_opacity=f"{opacity:.3g}", **dashed)
+    corners = [(x, y), (ax, ay), (ax + bx - x, ay + by - y), (bx, by)]
+    outline = poly(corners)
+    if abs((ax - x)*(by - y) - (ay - y)*(bx - x)) < 1e-9:
+        # no area: the line between its far ends, once, so a dashed one's dashes don't fall on each other
+        (px, py), (qx, qy) = min(corners), max(corners)
+        if (px, py) == (qx, qy):
+            raise ValueError(f"span: a and b can't both lie on ({x:g}, {y:g})")
+        if stroke == "none" or width == 0:
+            raise ValueError("span: a and b lie on one line through (x, y), which needs a stroke and a width "
+                             "to show")
+        outline = f"M{f(px)} {f(py)} L{f(qx)} {f(qy)}"
+    return P(outline, fill=fill, stroke=stroke, sw=round(width, 2), fill_opacity=f"{opacity:.3g}", **dashed)
 
 
 def _eyes(eyes: str, cx: float, cy: float, r: float) -> Markup:

@@ -5,10 +5,12 @@
 # - Panel 2 is Hadamard's inequality in two dimensions: |det(a, b)| <= |a| |b|, with equality when a and b are
 #   at right angles.
 # - Panel 4 is Lagrange's identity, (a.b)^2 + area^2 = |a|^2 |b|^2. The caption leaves the squares out; the bar
-#   doesn't: Teal leans 20 degrees off Purple in panel 3, so the bar splits at cos^2 20 = .883.
+#   doesn't: Teal leans 20 degrees off Purple in panel 3 and again here, so the bar splits at cos^2 20 = .883.
 # - Panel 5: the tips are at (2, 1) and (3, 2), and 2*2 - 3*1 = 1, so the sliver's area is exactly the one
 #   grid cell outlined beside it. A determinant of whole numbers is a whole number, so one is the least it can be
 #   without being nothing.
+# - Panel 6: the arrows are (1, 0) and (1, 1), spanning one cell, the floor. Hadamard's ceiling for them is
+#   root 2 cells, so the dashed line is root 2 steps above the base: where Teal's tip would reach standing upright.
 # - Panel 6's footer: with a ceiling from the lengths and a floor from whole numbers, a small enough ceiling
 #   forces the determinant to zero. In many dimensions that is how lattice arguments in number theory find
 #   small solutions.
@@ -16,7 +18,7 @@
 title: The Squeeze
 subtitle: Hadamard's bound above, whole numbers below
 lang: en
-alt: "Six panels on graph paper. A long purple arrow and a shorter teal arrow, each with a small face and stick arms, share a dot at their tails. They lean 60 degrees apart with a purple parallelogram between them: that's our area, says Teal. Teal stands at a right angle and the shape becomes a dashed rectangle with a trophy marked ceiling: Hadamard's bound, says Purple. Teal slumps towards Purple and the parallelogram thins to a sliver inside the empty rectangle: same lengths, much less area. They read a bar that is nearly all overlap with a small end of area: we spent it all on agreeing. On a grid of bold dots, both long and nearly parallel with each tip on a dot, a sliver lies between them beside one grid square marked 1: we can't squeeze below one. Last, both short, arms up, they hold a small parallelogram between a dashed line, ceiling: lengths, and a solid line, floor: integrality. Not much room in here, says Purple. With enough dimensions, this squeeze does real work."
+alt: "Six panels on graph paper. A long purple arrow and a shorter teal arrow, each with a small face and stick arms, share a dot at their tails. They lean 60 degrees apart with a purple parallelogram between them: that's our area, says Teal. Teal stands at a right angle and the shape becomes a dashed rectangle with a trophy marked ceiling: Hadamard's bound, says Purple. Teal slumps towards Purple and the parallelogram thins to a sliver inside the empty rectangle: same lengths, much less area. They read a bar that is nearly all overlap with a small end of area: we spent it all on agreeing. On a grid of bold dots, both long and nearly parallel with each tip on a dot, a sliver lies between them beside one grid square marked 1: we can't squeeze below one. Last, both short, arms up, their tips on dots, they span a parallelogram of one grid square, with a dashed line just above it, ceiling: lengths, and a solid line beneath it, floor: integrality. Not much room in here, says Purple. With enough dimensions, this squeeze does real work."
 
 page:
   width: 1216
@@ -39,9 +41,10 @@ mobile:
     - *row
     - *row
     - *row
+  # a wider view where a balloon stands beside the rectangle, to keep it off the dashed edge and the border
   panels:
-    2: {balloons: [{at: [.76, .62]}]}
-    3: {balloons: [{at: [.71, .47]}]}
+    2: {camera: [345, 240, .82], balloons: [{at: [.767, .62]}]}
+    3: {camera: [345, 240, .82]}
 
 cast: {}
 
@@ -74,7 +77,7 @@ panels:
       - *purple
       - {type: arrow, x: 160, y: 380, to: [160, 220], color: "#2FA8A0", arms: up}
     balloons:
-      - {text: "HADAMARD'S BOUND.", at: [.8, .62], width: 90, tail_to: [280, 372]}
+      - {text: "HADAMARD'S BOUND.", at: [.79, .62], width: 90, tail_to: [280, 372]}
     captions:
       - {<<: *caption, text: "Stand up straight and you get a rectangle. That's the most you can ever span."}
 
@@ -89,7 +92,7 @@ panels:
       - {<<: *purple, mouth: flat}
       - {type: arrow, x: 160, y: 380, to: [310.4, 325.3], color: "#2FA8A0", eyes: closed, mouth: frown}
     balloons:
-      - {text: "SAME LENGTHS. MUCH LESS AREA.", at: [.76, .47], width: 120, tail_to: [250, 340]}
+      - {text: "SAME LENGTHS. MUCH LESS AREA.", at: [.78, .43], width: 100, tail_to: [250, 340]}
     captions:
       - {<<: *caption, text: "Lean together and the area drains away."}
 
@@ -104,10 +107,11 @@ panels:
       - {type: text, x: 310, y: 196, lines: [overlap], size: 17, color: "#1E1A16", font: Kalam}
       - {type: text, x: 476, y: 230, lines: [area], size: 15, color: "#1E1A16", font: Kalam}
     over:
-      - {type: arrow, x: 160, y: 380, to: [310, 300], color: "#8E5BD0", eyes: wide, mouth: flat, at: .62}
-      - {type: arrow, x: 160, y: 380, to: [215, 262], color: "#2FA8A0", eyes: wide, mouth: frown}
+      # the lean of panel 3, so the bar is theirs
+      - {<<: *purple, eyes: wide, mouth: flat, at: .7}
+      - {type: arrow, x: 160, y: 380, to: [310.4, 325.3], color: "#2FA8A0", eyes: wide, mouth: frown}
     balloons:
-      - {text: "WE SPENT IT ALL ON AGREEING.", at: [.74, .78], width: 130, tail_to: [262, 330]}
+      - {text: "WE SPENT IT ALL ON AGREEING.", at: [.79, .717], width: 84, tail_to: [300, 372]}
     captions:
       - {<<: *caption, text: "Overlap + area = the whole budget."}
 
@@ -124,25 +128,28 @@ panels:
       - {type: arrow, x: 150, y: 395, to: [360, 255], color: "#8E5BD0", width: 5, r: 11, at: .72, arms: none, eyes: wide, mouth: flat}
       - {type: arrow, x: 150, y: 395, to: [290, 325], color: "#2FA8A0", width: 5, r: 11, at: .45, arms: none, mouth: flat}
     balloons:
-      - {text: "WE CAN'T SQUEEZE BELOW ONE.", at: [.22, .44], width: 88, tail_to: [213, 352]}
+      - {text: "WE CAN'T SQUEEZE BELOW ONE.", at: [.487, .25], width: 260, tail_to: [301, 284]}
     captions:
       - {<<: *caption, text: "Now the rule: tips must land on grid dots."}
 
-  # 6: between the ceiling and the floor
+  # 6: (1, 0) and (1, 1): one cell, under a ceiling where Teal's tip would reach standing upright
   - camera: [330, 210, 1]
     background: *paper
     under:
-      - {type: span, x: 160, y: 310, a: [320, 310], b: [200, 230], opacity: .6}
-      - {type: lattice, x: 160, y: 310, step: 40, dots: true}
-      - {type: span, x: 140, y: 219, a: [520, 219], b: [140, 219], dash: true, fill: none, width: 3}
-      - {type: shape, d: "M140 322 H520", width: 3.5}
-      - {type: text, x: 452, y: 211, lines: ["ceiling: lengths"], size: 14, color: "#1E1A16", font: Kalam}
-      - {type: text, x: 444, y: 341, lines: ["floor: integrality"], size: 14, color: "#1E1A16", font: Kalam}
+      - {type: span, x: 150, y: 305, a: [250, 305], b: [250, 205], opacity: .6}
+      - {type: lattice, x: 150, y: 305, step: 100, dots: true}
+      # the outline again, over the rule its top edge lies on
+      - {type: span, x: 150, y: 305, a: [250, 305], b: [250, 205], fill: none}
+      # a span of two arrows on one line is a line: the ceiling, root 2 steps above the base
+      - {type: span, x: 100, y: 163.6, a: [560, 163.6], b: [100, 163.6], dash: true, fill: none, width: 3}
+      - {type: shape, d: "M100 317 H560", width: 3.5}
+      - {type: text, x: 440, y: 155, lines: ["ceiling: lengths"], size: 14, color: "#1E1A16", font: Kalam}
+      - {type: text, x: 440, y: 336, lines: ["floor: integrality"], size: 14, color: "#1E1A16", font: Kalam}
     over:
-      - {type: arrow, x: 160, y: 310, to: [320, 310], color: "#8E5BD0", width: 9, r: 12, at: .55, eyes: wide, mouth: flat, arms: up}
-      - {type: arrow, x: 160, y: 310, to: [200, 230], color: "#2FA8A0", width: 9, r: 12, at: .5, eyes: wide, mouth: frown, arms: up}
+      - {type: arrow, x: 150, y: 305, to: [250, 305], color: "#8E5BD0", width: 9, r: 12, at: .5, eyes: wide, mouth: flat, arms: up}
+      - {type: arrow, x: 150, y: 305, to: [250, 205], color: "#2FA8A0", width: 9, r: 12, at: .5, eyes: wide, mouth: frown, arms: up}
     balloons:
-      - {text: "NOT MUCH ROOM IN HERE.", at: [.44, .34], width: 110, tail_to: [252, 298]}
+      - {text: "NOT MUCH ROOM IN HERE.", at: [.677, .625], width: 110, tail_to: [262, 296]}
     captions:
       - {<<: *caption, text: "Short arrows cap the area. Whole numbers put a floor under it."}
       - {text: "With enough dimensions, this squeeze does real work.", at: bottom-center, width: .97, size: 11, fill: "#FAF6EC"}
