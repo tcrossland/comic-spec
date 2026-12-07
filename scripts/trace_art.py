@@ -476,9 +476,23 @@ LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "k
 
 def _finite(what: str, value: object) -> float:
     """A number an entry gives: TOML has `nan`, `inf` and booleans, and none of them is a size."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{what} must be a number, not {value!r}")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or abs(value) > BIGGEST or not math.isfinite(value):
+        shown = repr(value) if len(repr(value)) <= 40 else repr(value)[:37] + "..."   # a 400-digit whole number
+        raise ValueError(f"{what} must be a number, not {shown}")
     return value
+
+
+BIGGEST = 1e9                                  # no setting is near it; past 1e308 a whole number isn't a float at all
+AT_LEAST = {"fills_width": 1, "key_width": 1}   # a width in pixels; every other number may be 0, and none less
+
+
+def _setting(what: str, key: str, value: object) -> int | float:
+    """A numeric setting an entry or `--set` gives: a number, whole where it counts pixels, and not below the
+    least that means anything, so a wrong one is refused here by name and not by ImageMagick later."""
+    number = _whole(what, value) if key in WHOLE else _finite(what, value)
+    if number < AT_LEAST.get(key, 0):
+        raise ValueError(f"{what} must be {AT_LEAST.get(key, 0)} or more, not {number!r}")
+    return number
 
 
 def _whole(what: str, value: object) -> int:
@@ -539,10 +553,8 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     out: dict[str, Any] = {"name": name, "url": ""}
     for key, value in given.items():
         what = f"{name}: {key}"
-        if key in WHOLE:
-            out[key] = _whole(what, value)
-        elif key in NUMBERS:
-            out[key] = _finite(what, value)
+        if key in NUMBERS:
+            out[key] = _setting(what, key, value)
         elif key in ("line", "spray"):
             out[key] = _ink(what, value)
         elif key == "space":
@@ -633,7 +645,7 @@ def setting(given: str) -> tuple[str, Any]:
             value = float(text)
         except ValueError:
             raise ValueError(f"--set {key} must be a number, not {text!r}") from None
-    return key, _whole(f"--set {key}", value) if key in WHOLE else _finite(f"--set {key}", value)
+    return key, _setting(f"--set {key}", key, value)
 
 
 # ---------------- stage 7, budget: how fine a trace is ----------------
@@ -1663,7 +1675,8 @@ def most_saturated(w: int, h: int, pixels: bytes, share: float = ACCENTS) -> byt
 
 def saturated(picture: Path) -> Path:
     """The mask of a picture's accents, a file beside it, made if it isn't there: its most saturated hundredth,
-    found after a light median so a speck of the photograph's noise isn't taken for one."""
+    found after a light median so a speck of the photograph's noise isn't taken for one. A mask that is there is
+    taken as this picture's, so a folder holds one picture's reference and no other's under the same name."""
     mask = picture.with_name(picture.stem + ".accents.png")
     if not mask.is_file():
         w, h, px = read_ppm(magick(str(picture), "-alpha", "off", "-statistic", "median", "3x3", "-depth", "8", "ppm:-"))

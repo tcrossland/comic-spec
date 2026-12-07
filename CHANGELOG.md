@@ -10,6 +10,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.
 - `scripts/trace_art.py`'s `painting` and `impasto` styles map inks in Oklab.
 
+### Fixed
+
+- `scripts/trace_art.py` refuses a setting below 0 (a width below 1) or absurdly large by name, from `--set`, `--tune` and a `--config` file, where it failed later inside ImageMagick or with a traceback.
+
 ### Added
 
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
