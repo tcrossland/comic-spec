@@ -57,3 +57,5 @@ Checks for a new `specs/<strip>.yaml` with its examples (first noted 2026-12-05,
 - 2026-12-08 (feat/strip-squeeze, maths strip + vectors.py): recompute each panel's drawn numbers from the spec (lengths, angle via atan2, dot products), not the comments: panel 4 arrows leaned 37 degrees while its bar was split for 20 (cos^2). Balloons hid the very corner a panel is about (dashed rectangle) and lattice dots the panel is about; tails crossed a dashed ceiling. Prop tests were thorough; suggest pinning a strip's maths in a test.
 
 Related: [[comicspec-review-checks]], [[comicspec-cephalopod-checks]], [[comicspec-cast-checks]]
+
+- 2026-12-08 (The Squeeze re-review, b29d473): a test that reads a strip's spec for its maths (`tests/test_vectors.py`) checks the arrows and the lattice but not that each `span`'s corners equal the arrows' tips; recompute that by hand. `span` collinear test uses an absolute 1e-9 on the cross product, so a near-line (area ~1e-9 px²) still draws out-and-back. Render check: crop panels at 2x for balloon vs lattice dots (dots are tangent hazards), and mobile `panels:` camera overrides.
