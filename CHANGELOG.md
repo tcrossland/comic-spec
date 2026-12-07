@@ -15,6 +15,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `headphones: true`, or a colour, puts on-ear headphones on a figure.
 - `eyes: stare` draws a wide-open eye that shows its `iris`.
 - `from: public/<name>` pulls in a cast file from a folder below `cast/`; `cast/public/` holds the first three caricatures.
+- `painting` takes a list of works as `work` and hangs them side by side in one frame, as a triptych's sheets.
 - Example strip *Se ve todo / You Can See It All*, a parody of the documentary *You Can See Everything*.
 
 ### Changed
