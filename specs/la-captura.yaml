@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# La captura / The Catch. A parody of the first tower catch of a Starship upper stage: Nuria, Octavia and Décimo
+# watch from the beach as a launch tower's two arms take a returning rocket out of the air. Octavia, who has
+# eight arms, isn't impressed by two, until Décimo tells her what the arms are called.
+# The facts the strip leans on, from news reports read 2026-12-07 (UPI, Space.com, Technology.org, TechTimes):
+# - SpaceX's Flight 15 ended on 2026-11-14 with the ship caught by the launch tower's arms, the first catch of
+#   the upper stage, after about 22.5 hours and 14 orbits. Hence "catorce órbitas" and "veintidós horas".
+# - The arms are widely called "chopsticks", by the company too.
+# References:
+# - Chopsticks pick up seafood, and two of the three onlookers are cephalopods. The soy sauce follows.
+# - Octavia's cast file: proud of her eight arms, and she inks herself when a plan goes wrong. The ink blot in
+#   the last panel is hers, and the trail of sucker prints leads back to the sea.
+# - Nuria's card says she is unimpressed by the octopus; here the tower impresses her and the octopus doesn't.
+# - The tower and the rocket are our own design: a blue-grey lattice with ochre arms and a cream toy rocket with
+#   a porthole and red fins. No company's name, logo or livery is drawn, and no photograph or frame was copied.
+# - In a browser the second panel's rocket comes down and the arms shut on it, within 4 s; a click replays it.
+# Nuria speaks Spanish here, Décimo English, and Octavia Spanish until she boasts.
+title: La captura / The Catch
+subtitle: Catorce órbitas y dos palillos
+lang: es
+alt: "Five panels, a parody of the first catch of a Starship upper stage by its launch tower's arms. On a beach, Nuria, with a coffee, Octavia the octopus and Décimo the squid watch a launch tower across the water, its two arms open, as a cream rocket with red fins comes down on its flame: twenty-two hours up there, and now they want to catch it on the wing. Close on the tower: the rocket drops between the two open arms, engine lit. Nuria stares, wide-eyed: okay. Octavia, unimpressed: two arms? Two. I do that with eight before breakfast. Décimo, with his tea, as the rocket hangs pinched between the arms behind them: they call the arms chopsticks, dear; Octavia stares at it and sweats. Last, Nuria stands alone beside an ink blot and a trail of sucker prints leading to the sea: and nobody has brought out the soy sauce yet."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 400
+      panels: [{w: .6}, {w: .4}]
+    - h: 320
+      panels: [{w: .3}, {w: .36}, {w: .34}]
+
+cast:
+  nuria: {from: nuria, x: 40, y: 330, legA: [6, 0], legB: [-6, 0]}
+  octavia: {from: octavia, x: 185, s: .8, ground: 425}
+  decimo: {from: decimo, x: 320, s: .8, ground: 425}
+
+panels:
+  # 1. The beach: the tower across the water, arms open, the rocket coming down
+  - camera: [310, 250, 1]
+    background: &sea {type: beach, sun_x: -700, sky: "#A9D3EA", glow: "#D8ECF4", sun: "#F6E7B0", sea: "#3F8FA6"}
+    under:
+      - &spit {type: shape, points: [[340, 292], [380, 284], [700, 282], [760, 292]], fill: "#C9B98A", width: 2}
+      - {type: launch_tower, x: 430, y: 286, h: 170, ship: coming, drop: 190}
+    figures:
+      - {who: nuria, yaw: 60, hyaw: 55, armA: [25, 75], hold: [coffee, A], mood: unimpressed}
+      - {who: octavia, yaw: 30}
+      - {who: decimo, yaw: 30, arms: {9: [60, 40]}, hold: [tea, 9]}
+    captions:
+      - {text: "*COSTA DEL GOLFO.*\nCATORCE ÓRBITAS DESPUÉS.", at: bottom-right}
+    balloons:
+      - {text: "VEINTIDÓS HORAS ALLÁ ARRIBA, Y AHORA LA QUIEREN COGER *AL VUELO*.", at: [.26, .17], width: 190, speaker: nuria}
+
+  # 2. The catch: the rocket between the open arms, engine lit. In a browser it comes down and the arms shut
+  - camera: [345, 213, 1]
+    background: {type: plain, color: "#A9D3EA"}   # a long lens: sky, a paler band of it, the sea's edge and the spit
+    under:
+      - {type: shape, points: [[0, 320], [720, 320], [720, 404], [0, 404]], fill: "#C4E0EE", stroke: none}
+      - {type: shape, points: [[0, 404], [720, 404], [720, 470], [0, 470]], fill: "#3F8FA6", width: 2}
+      - {type: shape, points: [[40, 410], [110, 394], [720, 394], [720, 410]], fill: "#C9B98A", width: 2}
+      - {type: launch_tower, x: 250, y: 400, ship: coming, drop: 90, catch: true}
+    over:
+      - {type: sfx, text: "FFFSSSHH", x: 425, y: 345, size: 28, rot: -10}
+
+  # 3. Nuria is impressed for once; Octavia isn't
+  - camera: {frame: [nuria, octavia], shot: medium}
+    background: *sea
+    figures:
+      - {who: nuria, yaw: 60, hyaw: 55, armA: [25, 75], hold: [coffee, A], eyes: wide, brows: up, mouth: o}
+      - {who: octavia, x: 215, yaw: -25, eyes: narrow, brows: sly, mouth: flat}
+    balloons:
+      - {text: "...VALE.", at: [.2, .13], width: 80, speaker: nuria}
+      - {text: "¿DOS BRAZOS? *DOS.* I DO THAT WITH EIGHT BEFORE BREAKFAST.", at: [.66, .26], width: 140, speaker: octavia}
+
+  # 4. Décimo names the arms; behind them the rocket hangs pinched between the two
+  - camera: [338, 258, 1.1]
+    background: *sea
+    under:
+      - *spit
+      - &caught {type: launch_tower, x: 430, y: 286, h: 170, ship: caught}
+    figures:
+      - {who: octavia, x: 205, yaw: 25, eyes: wide, brows: worried, mouth: wavy, sweat: true}
+      - {who: decimo, yaw: -25, arms: {9: [60, 40]}, hold: [tea, 9], eyes: half, mouth: flat}
+    balloons:
+      - {text: "THEY CALL THE ARMS *CHOPSTICKS*, DEAR.", at: [.3, .17], width: 150, speaker: decimo}
+
+  # 5. Gone: an ink blot where Octavia stood, and sucker prints down to the sea
+  - camera: [330, 262, .9]
+    background: *sea
+    under:
+      - *spit
+      - *caught
+      - {type: shape, x: 275, y: 414, fill: "#1E1A16", stroke: none, opacity: .9,
+         d: "M-62 2c-6-12 16-20 34-16c10-10 44-10 52-1c22-4 44 6 36 16c12 8-8 18-30 14c-12 8-44 8-54 1c-22 6-46-4-38-14z M58-14a5 3 0 1 0 10 0a5 3 0 1 0-10 0z M-80 10a6 3 0 1 0 12 0a6 3 0 1 0-12 0z M74 12a4 2 0 1 0 8 0a4 2 0 1 0-8 0z"}
+      # sucker prints, two rows, from the blot down the sand to the water
+      - {type: motion, color: "#1E1A16", width: 4.5,
+         d: "M345 398h.1 M352 408h.1 M359 402h.1 M371 388h.1 M385 394h.1 M396 380h.1 M410 386h.1 M420 373h.1 M434 378h.1"}
+    figures:
+      - {who: nuria, x: 150, yaw: 50, hyaw: 20, armA: [25, 75], hold: [coffee, A], mood: unimpressed, gaze: right}
+    balloons:
+      - {text: "Y ESO QUE NADIE HA SACADO LA SOJA.", at: [.4, .18], width: 150, speaker: nuria}

@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
+- Example strip *La captura / The Catch*, a parody of the first tower catch of a Starship upper stage.
 ## [0.17.0] - 2026-12-07
 
 ### Added
