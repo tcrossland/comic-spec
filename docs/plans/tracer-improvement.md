@@ -147,7 +147,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
 
 - [x] Keep the capture apart from the kind (a `Capture` record in an entry; Iterations): scan or photograph owns `corners`, `levelled` and `saturation`,
   whatever the picture is
-- [ ] Denoising before a dark photograph is lifted is a capture setting too, added here behind its own setting
+- [x] Denoising before a dark photograph is lifted is a capture setting too (`denoise`; Iterations), added here behind its own setting
   and benched on the portraits
 - [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
   painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels) and a
@@ -463,6 +463,16 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   after, equal), and all 16 artworks traced afresh are byte-identical to the committed files at every level
   (103 s at six jobs). The baseline was not written again: with identical traces and an identical reference it
   can't differ.
+- 2026-12-07 — Stage 4: `denoise`, a capture setting: ImageMagick's `-wavelet-denoise` at a threshold in
+  percent, applied in `rectify` before the levels are stretched; 0, the default, is none, so no trace changes.
+  The picture a trace is scored against leaves it out, or more denoising would always score better. Tuned at
+  full size at each artwork's `high`, 0 against 4: the low-light portrait 11.8 → 8.4 KB (`colour` 2.59 → 2.62,
+  `structure` 0.0930 → 0.0949), the smooth face on a dark ground 114.6 → 105.5 KB (2.08 → 2.09, 0.0754 →
+  0.0762), `young-woman` 58.2 → 50.3 KB (2.45 → 2.44, 0.1442 → 0.1448, `accents` 3.53 → 3.23), `pop-mona` 237.7
+  → 196.7 KB (7.79 → 7.41, 0.2681 → 0.2764). Looked at on the portrait: the mapped picture's ragged edges come
+  out clean, and the loose hair at its edge goes with them. No entry was changed: a vendored one would be
+  traced again, which this stage's last step does, and `pop-mona` (at 2: 215 KB, `colour` 7.59, `structure`
+  inside the bar) and `young-woman` are the candidates there.
 
 ## Deviations
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings

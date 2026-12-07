@@ -88,6 +88,8 @@ class Capture:
     #                                               the top left
     levelled: tuple[float, float] | None = None   # a photograph through glass: its black and white points, in percent
     saturation: float = 100                       # and its colour brought back up, in percent
+    denoise: float = 0                            # a photograph in low light: its noise taken out before it is
+    #                                               lifted, a wavelet threshold in percent; 0 is none
 
 
 @dataclass(frozen=True)
@@ -500,6 +502,7 @@ LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "k
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
 AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1}
+AT_MOST = {"denoise": 100}   # a threshold in percent
 
 
 def _finite(what: str, value: object) -> float:
@@ -517,6 +520,8 @@ def _setting(what: str, key: str, value: object) -> int | float:
     number = _whole(what, value) if key in WHOLE else _finite(what, value)
     if number < AT_LEAST.get(key, 0):
         raise ValueError(f"{what} must be {AT_LEAST.get(key, 0)} or more, not {number!r}")
+    if number > AT_MOST.get(key, BIGGEST):
+        raise ValueError(f"{what} must be {AT_MOST[key]} or less, not {number!r}")
     return number
 
 
@@ -566,7 +571,7 @@ def _known(what: str, given: Mapping[str, object], known: frozenset[str] | set[s
 
 
 def _captured(what: str, value: object) -> Capture:
-    """An entry's `capture` table: `corners`, `levelled` and `saturation`, each checked as it is read."""
+    """An entry's `capture` table: `corners`, `levelled`, `saturation` and `denoise`, each checked as it is read."""
     if not isinstance(value, Mapping):
         raise ValueError(f"{what} must be a table of {', '.join(sorted(CAPTURED))}, not {value!r}")
     _known(what, value, CAPTURED)
@@ -1115,7 +1120,8 @@ def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
 
 def rectify(art: Artwork, source: Path) -> list[str]:
     """ImageMagick's arguments that read the original as the flat picture: its `region` cropped out first, then a
-    photograph's `corners` pulled square and cropped to them, its haze levelled out and its colour brought back.
+    photograph's `corners` pulled square and cropped to them, its noise taken out (`denoise`), its haze levelled
+    out and its colour brought back.
     It reads the artwork's region, frame and capture, and nothing of how it is traced."""
     shot = art.capture
     args = [str(source)]
@@ -1129,6 +1135,8 @@ def rectify(art: Artwork, source: Path) -> list[str]:
         to = ((0, 0), (w, 0), (w, h), (0, h))
         pairs = "  ".join(f"{a:g},{b:g} {c},{d}" for (a, b), (c, d) in zip(shot.corners, to))
         args += ["-virtual-pixel", "edge", "-distort", "Perspective", pairs, "-crop", f"{w}x{h}+0+0", "+repage"]
+    if shot.denoise:   # before the levels are stretched, which stretches the noise with them
+        args += ["-wavelet-denoise", f"{shot.denoise:g}%"]
     if shot.levelled is not None:
         args += ["-level", f"{shot.levelled[0]:g}%,{shot.levelled[1]:g}%"]
     if shot.saturation != 100:
@@ -1692,8 +1700,10 @@ class Score:
 
 
 def reference(art: Artwork, original: Path, png: Path) -> None:
-    """Write the picture a trace is scored against: the rectified original at the frame's size."""
-    magick(*rectify(art, original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
+    """Write the picture a trace is scored against: the rectified original at the frame's size, its noise left
+    in. A trace is scored against the picture, not against what `denoise` made of it, or more denoising would
+    always score better."""
+    magick(*rectify(altered(art, denoise=0), original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
 
 
 def drawn(art: Artwork, text: str, png: Path) -> None:

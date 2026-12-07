@@ -284,6 +284,17 @@ def test_a_photograph_is_pulled_square_levelled_and_resaturated_before_it_is_tra
         "-level", "14%,90%", "-modulate", "100,135"]
 
 
+def test_a_photographs_noise_is_taken_out_before_it_is_lifted_and_left_in_what_a_trace_is_scored_against(tmp_path, monkeypatch):
+    src = tmp_path / "photo.jpg"
+    art = small(capture=tracer.Capture(levelled=(2, 80), saturation=140, denoise=2.5))
+    assert tracer.rectify(art, src) == [str(src), "-wavelet-denoise", "2.5%", "-level", "2%,80%", "-modulate", "100,140"]
+    assert "-wavelet-denoise" not in tracer.rectify(small(capture=tracer.Capture(levelled=(2, 80))), src)   # 0 is none
+    ran = []
+    monkeypatch.setattr(tracer, "magick", lambda *args, **kw: ran.append(args) or b"")
+    tracer.reference(art, src, tmp_path / "reference.png")
+    assert "-wavelet-denoise" not in ran[0] and "-level" in ran[0]   # scored against the picture, noise and all
+
+
 def test_a_region_is_cropped_out_of_the_original_before_anything_else(tmp_path):
     src = tmp_path / "triptych.jpg"
     assert tracer.rectify(small(region=(100, 20, 400, 520)), src) == [str(src), "-crop", "300x500+100+20", "+repage"]
@@ -912,7 +923,7 @@ def test_a_setting_is_read_and_changed_in_the_record_that_holds_it():
     changed = tracer.altered(art, median=3, saturation=140)
     assert (changed.median, changed.capture) == (3, tracer.Capture(levelled=(4, 90), saturation=140))
     assert tracer.altered(art, median=3).capture is art.capture and art.capture.saturation == 120   # the entry as it was
-    assert tracer.CAPTURED == {"corners", "levelled", "saturation"} and "saturation" in tracer.SETTABLE
+    assert tracer.CAPTURED == {"corners", "levelled", "saturation", "denoise"} and {"saturation", "denoise"} <= tracer.SETTABLE
     assert not tracer.CAPTURED & {f.name for f in dataclasses.fields(tracer.Artwork)}             # held once
 
 
@@ -1004,6 +1015,13 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("levelled = [4, 90.5]", 'levelled = "4"'), "sketch: capture: levelled must be 2 numbers, not '4'"),
     (("levelled = [4, 90.5]", "saturation = -1.5"), "sketch: capture: saturation must be 0 or more, not -1.5"),
     (("levelled = [4, 90.5]", "saturation = nan"), "sketch: capture: saturation must be a number, not nan"),
+    (("levelled = [4, 90.5]", "denoise = -1"), "sketch: capture: denoise must be 0 or more, not -1"),
+    (("levelled = [4, 90.5]", "denoise = 100.5"), "sketch: capture: denoise must be 100 or less, not 100.5"),
+    (("levelled = [4, 90.5]", "denoise = nan"), "sketch: capture: denoise must be a number, not nan"),
+    (("levelled = [4, 90.5]", "denoise = inf"), "sketch: capture: denoise must be a number, not inf"),
+    (("levelled = [4, 90.5]", "denoise = true"), "sketch: capture: denoise must be a number, not True"),
+    (("levelled = [4, 90.5]", 'denoise = "2"'), "sketch: capture: denoise must be a number, not '2'"),
+    (("median = 5", "denoise = 2"), "sketch: denoise goes in the table [sketch.capture]"),
     (("levelled = [4, 90.5]", "saturation = inf"), "sketch: capture: saturation must be a number, not inf"),
     (("levelled = [4, 90.5]", "saturation = true"), "sketch: capture: saturation must be a number, not True"),
     (("levelled = [4, 90.5]", 'saturation = "140"'), "sketch: capture: saturation must be a number, not '140'"),
@@ -1038,7 +1056,7 @@ def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change
 @pytest.mark.parametrize("given, shown", [("3", "3"), ("true", "True"), ('"photo"', "'photo'"), ("[4, 90]", "[4, 90]")])
 def test_a_capture_that_isnt_a_table_is_refused(tmp_path, given, shown):
     text = ENTRY[:ENTRY.index("[sketch.capture]")].replace("median = 5", f"median = 5\ncapture = {given}")
-    with pytest.raises(ValueError, match=re.escape(f"sketch: capture must be a table of corners, levelled, saturation, not {shown}")):
+    with pytest.raises(ValueError, match=re.escape(f"sketch: capture must be a table of corners, denoise, levelled, saturation, not {shown}")):
         entries_of(tmp_path, text)
 
 
@@ -1224,6 +1242,8 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--set", "median="], "--set median must be a number, not ''"),
     (["great-wave", "--bench", "--set", "median=5.5"], "--set median must be a whole number, not 5.5"),
     (["great-wave", "--bench", "--set", "median=-5"], "--set median must be 0 or more, not -5"),
+    (["great-wave", "--bench", "--set", "denoise=101"], "--set denoise must be 100 or less, not 101"),
+    (["great-wave", "--bench", "--set", "denoise=-2"], "--set denoise must be 0 or more, not -2"),
     (["great-wave", "--bench", "--set", "key_threshold=-0.5"], "--set key_threshold must be 0 or more, not -0.5"),
     (["great-wave", "--bench", "--set", "fills_width=0"], "--set fills_width must be 1 or more, not 0"),
     (["great-wave", "--bench", "--set", "key_width=-2400"], "--set key_width must be 1 or more, not -2400"),

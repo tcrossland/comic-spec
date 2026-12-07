@@ -52,7 +52,7 @@ names another.
 | Stage | What it does | Settings that steer it |
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
-| `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `levelled`, `saturation` |
+| `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `denoise`, `levelled`, `saturation` |
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
@@ -423,9 +423,16 @@ saturation = 135
 
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
 each a list of boxes. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
-in the script (`capture=Capture(...)`): `corners`, a list of four points, `levelled` and `saturation`. It holds
+in the script (`capture=Capture(...)`): `corners`, a list of four points, `denoise`, `levelled` and `saturation`. It holds
 what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
-nothing to do with what kind of picture it is; one of the three written outside that table is refused. A key it doesn't know, a number that is `nan`, `inf`
+nothing to do with what kind of picture it is; one of them written outside that table is refused.
+
+`denoise` takes a photograph's noise out before its levels are stretched, which would stretch the noise with them.
+It is a wavelet threshold in percent (ImageMagick's `-wavelet-denoise`), 0 for none, and 2 to 4 is a place to
+start. Tried on 2026-12-07 at 4, it made four traces 8 to 34% smaller with `colour` and `structure` inside the
+noise, most on a portrait taken in low light, whose ragged edges it cleaned; it also took the loose hair at the
+edge of that portrait, so look at `--stages` with `--set denoise=4` before keeping it. A trace is scored
+against the picture with its noise left in, so more denoising doesn't score better by itself. A key it doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
 key. An entry from a
@@ -477,7 +484,7 @@ itself goes over the style's. This is the tracer's own `style`, not a strip's.
 
 A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
 `woodcut` are meant without a line. It doesn't set `region` or anything in the entry's `capture` (`levelled`,
-`saturation`, `corners`) either: those depend on the photograph, and a style can't reach them. The artworks already traced keep their own entries, so no committed trace changes.
+`saturation`, `corners`, `denoise`) either: those depend on the photograph, and a style can't reach them. The artworks already traced keep their own entries, so no committed trace changes.
 `--score` compares two settings within a style; a style that departs from the original on purpose scores further
 from it.
 

@@ -17,6 +17,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.
 - `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its three-pedal unit, and its control panel seen from above.
 - Example strip *Do central / Middle C*: forty days at a stage piano, and one note to show for them.
 - `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
