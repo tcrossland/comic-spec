@@ -135,7 +135,9 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 - [x] Decide how a picture whose texture is removed on purpose is scored (as every other, and read against itself: Decisions). The headline's worst are brushwork and
   dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
   or say here that the mean isn't expected to move on them
-- [ ] Review and merge: the code review on Stage 2's and this stage's branches, before Stage 4 starts
+- [x] Review: the code review on Stage 2's and this stage's branches, one diff since the second holds the first
+  (2026-12-07: no Critical; two Warnings on unchecked settings, and two more on its re-run, all fixed)
+- [ ] Merge, before Stage 4 starts
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
@@ -454,6 +456,13 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   original is wider than its `fills_width` (the least 853 against 800), so there is nothing to test a warning on.
 
 ## Deviations
+- 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
+  changed, not all five. The headline (`structure` fitted to 200 KB, before the stage → after): `takiyasha-centre`
+  0.2051 → 0.1948, `takiyasha-right` 0.1245 → 0.1189 with `colour` 6.92 → 6.71, `grande-jatte-study` 0.3256 →
+  0.3193 with `colour` 5.65 → 5.35. `takiyasha-left` (0.2752 → 0.2764) and `young-woman` (0.1416 → 0.1434) moved
+  inside the noise bar: their `median` 5 → 7 was for bytes, 12% and 17 to 28% smaller at a picture that looks the
+  same, and the line as written asks for a better headline. No artwork is worse beyond the bar, and the eleven
+  left alone are identical. Accepted as it stands, not reverted.
 - 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on
   inks and settings; its structural steps (capture and kind apart, relative sizes, levels as byte budgets) became
   Stage 4, with byte-identical traces as their test; graded tone, thin line and detail moved to 5, 6 and 7; and
