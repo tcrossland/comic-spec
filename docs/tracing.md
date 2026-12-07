@@ -450,6 +450,18 @@ hold for others. Six of the sixteen have a measure within 15% of a threshold, an
 suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
 one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
 
+They were then checked, on the same day, on 22 test pictures they weren't set from. Each was traced under all
+four styles at half size (`--draft 0.5`) and fitted to 200 KB, and the suggested style's `structure` was within
+the noise (0.007) of the best style's on 20 of them. Traced again at full size, one of the other two scored best
+under its suggested style and the other came within the noise. No threshold was moved. Three things the check
+showed:
+
+- A style names settings, not a medium. Six of the 22 were suggested `print`, all of them oil paintings or a
+  fresco, hard-edged or dense with detail, and `print` scored best or within the noise on each.
+- On most pictures the styles differ by less than the noise at equal bytes, so a wrong suggestion costs little.
+- `woodcut`, which draws no line of its own, gave a smooth painting a `colour` score up to 1.1 better than
+  `painting` did at the same size. Try a painting without its `line` before settling its entry.
+
 ### Many inks on a dark ground: lay them in another order
 
 Because each layer covers every later one, an edge between two inks is drawn once for every place between them in

@@ -103,11 +103,12 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   against a curve, not guessed
 - [x] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
   `key_window`) and print the score and size of each. It suggests; the entry is edited by hand
-- [ ] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
+- [x] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
   it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
   pictures needs settings no style has
 - [ ] Re-derive each style's settings from the bench: where `--tune` moves most pictures of a style the same way,
-  move the style
+  move the style. Carried here: `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB
+  against 70 KB), once `rough`, `low` and `medium` have been scored and looked at with it
 - [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
   painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels: print, woodcut,
   engraving, painting, impasto, drawing) and a **treatment** (how the trace looks: faithful, the default, which is
@@ -115,6 +116,21 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   defaults, kind, treatment, the entry's own, the level's. A treatment belongs in the tracer only where it changes
   shapes (how many inks, how much smoothing, the line's weight); recolouring and leaving layers out stay with the
   renderer's `palette`, `layers` and `colours`
+  - A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a ramp
+    or a named palette), **line** (none, with the fills, alone) and **edge** (curved or straight, how smooth). An
+    entry may set an axis itself without a new name
+  - Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
+    (the line over three or four lightened tints); **tonal** (quantised on lightness alone, the steps mapped to a
+    ramp: sepia, grisaille, blueprint); **silhouette** (one threshold, the largest shapes, no line); **cut paper**
+    (poster's inks, `fit` kept to straight lines); **as another kind** (that kind's quantise and line settings,
+    this picture's capture settings, so an oil painting is traced as a woodcut). Build *as another kind* first: it
+    needs no new stage once kind and capture are apart
+  - Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a given
+    palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in the
+    spec
+  - A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
+    combination
+  - How small a picture is shown is the level's business, not a treatment's
 - [ ] Take the kind from whoever knows it: the entry, a person on the command line, or a classifier, with
   `--style`'s measures as the fallback. `--style` says how sure it is. A kind is written into the entry before it
   is used, as a suggestion is now, so a trace stays reproducible
@@ -172,6 +188,8 @@ Settings a person or the tracer could use, noted on 2026-12-07 and not yet given
 - The size a trace is shown at, so a spec's panel picks the level: a painting hung 100 px wide needs `rough`.
 - One dial for abstraction, moving smoothing and least area together.
 - A score to stop at, in place of a byte budget: the smallest trace within a given `structure`.
+- A **halftone** treatment: tone steps as dots, drawn as an SVG `<pattern>` fill and not a path a dot. The one
+  treatment that changes what a trace's file holds.
 - A palette from one of four places: the entry's own, surveyed to N inks, a named one, one given.
 - `Artwork` as a record per stage, each stage's result kept by a hash of what it read. Worth it only with the
   rectified picture kept too, and decoding and rectifying are a few percent of a trace (Timings).
@@ -285,6 +303,14 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   (fit `structure` 0.1470, 0.1441, 0.1441, 0.1453 for 3, 5, 7, 9; 1 can't be fitted). At `high` the lighter
   medians score better by 0.002 and weigh up to 75% more, which is the case for comparing at one size. At half
   size 1 and 3 are one window, as are 5 and 7; the command says so.
+- 2026-12-07 — Stage 3: `--style`'s thresholds checked on 22 test pictures they weren't set from, each traced
+  under all four styles at `--draft 0.5` with a 200 KB fit (88 traces; `woodcut` couldn't be fitted on 13). The
+  suggested style's `structure` was within the bar of the best style's on 20, and the best outright on 14. The
+  two misses at full size: one reversed (suggested `print` 0.2612, `painting` 0.2767), one within the bar
+  (suggested `painting` 0.1148, `woodcut` 0.1115) with `colour` 1.06 worse. No threshold moved, no style added.
+  For the re-derive step: `painting`'s `colour` barely changes from `rough` to `high` on smooth paintings (3.86
+  to 3.85 on one) while `woodcut`'s falls (3.06 to 2.38), so its fixed cost is the line or the smoothing, not
+  the bytes; and the half-size run had the two misses the wrong way round, so a style is judged at full size.
 
 ## Deviations
 - 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
