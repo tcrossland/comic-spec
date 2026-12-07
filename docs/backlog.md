@@ -13,13 +13,9 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- `docs/plans/0-16-0.md`: 0.16.0 and *El fantasma en la máquina*
+- (none — no active plan)
 
 ## Next
-
-### 0.16.0
-- [ ] Clear the lint's warnings from existing strips, strip by strip: 51 across fifteen strips. 40 balloons are within 8 px of a border, 25 in desktop layouts and 15 in the mobile layouts of `bucle`, `cargando`, `presento` and `reunion`; 4 are over or against a caption (`bici`, `cadena` twice, *Siete*'s mobile layout); and 7 tails end on a head (`detras`, `portfolio`, `prompts`) — chore — value: M, effort: M — why now: the lint's gap went from 4 px to 8 and gained a caption check, and existing strips kept their lettering; a balloon that runs over a border on purpose (`comic`, `detras`, `raccord`) stays.
-- [ ] `mobile:` blocks for the 19 strips still without one, one panel to a row on a phone: the three-tier strips first (`bajo-la-ola`, `bici`, `cadena`, `cefalopodos`, `especificacion`, `maravillas`, `retirada`), then the two-tier ones (`al-reves`, `autorretrato`, `baja-definicion`, `comic`, `de-cerca`, `detras`, `diez`, `frase-semilla`, `portfolio`, `procedencia`, `raccord`), then the one-tier `git-blame` — chore — value: L, effort: L — why now: on a phone their tiers shrink to fit the screen.
 
 ### 0.17.0
 - [ ] `melt` on `watch`: 0 to 1, the case and dial sagging from the top and running down, then folding over an edge at `over` (a scene y), its hands and numerals bent with it (blocks Plazo blando) — feat — value: M, effort: M — why now: the strip is the clock melting panel by panel, and `watch` only draws a rigid face.
@@ -28,6 +24,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] The tracing guide with pictures: one artwork's `--stages` output beside each stage's description — chore — value: M, effort: L — why now: the guide tells a reader to judge each stage by looking and shows none of them.
 
 ### Unscheduled
+- [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop its list of exempt strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
 
 #### Figures: pose
 - [ ] Lying: turn the whole figure, legs included, to lie side-on — feat — value: M, effort: M — why now: a figure lies only in bed seen from its foot (`bedroom` with `duvet`).
