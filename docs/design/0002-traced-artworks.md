@@ -30,6 +30,32 @@ prop, which draws any trace in a frame. A painting has no blocks, so it is trace
 layer a tone and all the darker ones, with a line layer for the marks darker than their surroundings: the eyes,
 the mouth, the fingers. It is a posterised reading of the painting, in the way of a screen print, not a copy.
 
+The tracer and the renderer meet only at the committed files:
+
+```mermaid
+---
+config:
+  layout: dagre
+---
+flowchart TB
+  subgraph tracer["scripts/trace_art.py"]
+    source["source:<br>hash checked"] --> rectify["rectify"]
+    rectify --> sort["quantise, key:<br>blocks, line,<br>spray"]
+    sort --> fit["trace:<br>curves,<br>per level"]
+  end
+  fit --> json[("Trace files,<br>four levels")]
+  json --> read["art.traced()"]
+  read --> laid["art.laid()"]
+  laid --> props["painting,<br>greatwave"]
+  read --> palette["ukiyo-e"]
+```
+
+ImageMagick rectifies the original (a photograph squared up and its haze levelled out) and sorts its pixels into
+blocks, line and spray, once for every level. Plain Python then outlines each and fits cubic Béziers to the
+outline, more loosely at a lower level. When a strip renders, `traced()` reads a level's file and `laid()` draws
+the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its inks from the same file.
+[Tracing an artwork](../tracing.md) describes each stage.
+
 ## Consequences
 - A trace is vector, so the output invariant holds without its raster exception, and palette styles recolour it.
 - A page grows by the trace's size for each panel that draws it: 73 to 300 KB for the Great Wave by level of
