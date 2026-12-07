@@ -2,39 +2,78 @@
 are the traces in `art/`: Leonardo's *Mona Lisa* (c. 1503-19), Hokusai's *Under the Wave off Kanagawa* (c. 1831)
 an AI-generated pop-art print after the *Mona Lisa*, dedicated to the public domain (ADR 0003), and the three
 sheets of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* (c. 1844)."""
+from dataclasses import replace
 from typing import Literal
 
-from .art import detailed, laid, traced, traces
+from .art import Trace, _chosen, _inks, detailed, laid, traced, traces
 from .collage import _hex, _number
 from .geometry import INK, Markup, E, f, shade
 
 FRAME = "#8A6A3A"
+GAP = .012   # between two sheets in one frame, as a share of the picture's width
+SHEETS = 12   # the most works one frame holds: the gaps of many more would leave no room for the sheets
 
 
-def painting(x: float = 310, y: float = 170, w: float = 120, work: str = "mona-lisa",
+def _sheets(work: object) -> list[str]:
+    """The works a painting hangs: one name, or a list of them for a print in several sheets."""
+    given: list[object] = work if isinstance(work, list) else [work]
+    names = [v for v in given if isinstance(v, str) and v in traces()]
+    if not names or len(names) < len(given):
+        raise ValueError(f"painting: work must be one of {', '.join(traces())}, or a list of them, not {work!r}")
+    if len(names) > SHEETS:
+        raise ValueError(f"painting: work lists at most {SHEETS} works, not {len(names)}")
+    return names
+
+
+def _picture(sheets: list[Trace], pw: float, ph: float, gap: float, layers: list[str] | None,
+             colours: dict[str, str | None] | None) -> list[tuple[float, float, Markup]]:
+    """Each sheet's left edge, width and markup, side by side from the origin at one height. `layers` and
+    `colours` may name any layer a sheet has; each sheet takes the ones it has."""
+    if len(sheets) == 1:   # one sheet names its own layers in an error; several are checked against them all
+        return [(0, pw, laid("painting", sheets[0], pw, ph, layers, colours))]
+    every = replace(sheets[0], layers=tuple({v.name: v for s in sheets for v in s.layers}.values()))
+    _chosen("painting", every, layers)
+    _inks("painting", every, colours)
+    out: list[tuple[float, float, Markup]] = []
+    x = 0.0
+    for i, s in enumerate(sheets):
+        sw = pw - x if i == len(sheets) - 1 else ph*s.width/s.height   # the last takes what is left, to the edge
+        has = {v.name for v in s.layers}
+        mine = None if layers is None else [v for v in layers if v in has]
+        inks = None if colours is None else {k: v for k, v in colours.items() if k in has}
+        out.append((x, sw, "" if mine == [] else laid("painting", s, sw, ph, mine, inks)))
+        x += sw + gap
+    return out
+
+
+def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[str] = "mona-lisa",
              detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None) -> Markup:
     """A traced artwork hung on a wall, centred on (x, y) and `w` wide overall, as tall as the work's shape makes
-    it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or another
-    of `art.traces()`); `detail` (`rough`, `low`,
-    `medium`, the default, or `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture. `layers`
-    names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do."""
+    it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or
+    another of `art.traces()`), or lists several to hang side by side in one frame, as a triptych's sheets are
+    mounted: at one height, with a thin gap between them. `detail` (`rough`, `low`, `medium`, the default, or
+    `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture.
+    `layers` names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do; with
+    several sheets each takes the ones it has."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)
     w = _number("painting", "w", w, 1, 10000)
-    if not isinstance(work, str) or work not in traces():
-        raise ValueError(f"painting: work must be one of {', '.join(traces())}, not {work!r}")
-    trace = traced(work, detailed("painting", detail))
+    level = detailed("painting", detail)
+    sheets = [traced(v, level) for v in _sheets(work)]
     if frame is not None:
         frame = _hex("painting", "frame", frame)
     border = .07*w if frame else 0
     pw = w - 2*border
-    ph = pw*trace.height/trace.width
+    gap = GAP*pw if len(sheets) > 1 else 0
+    tall = sheets[0].height   # the sheets' widths at this height add up to the picture's, less the gaps
+    ph = (pw - gap*(len(sheets) - 1))*tall/sum(s.width*tall/s.height for s in sheets)
     h = ph + 2*border
     x0, y0 = x - w/2, y - h/2
-    picture = E("g", laid("painting", trace, pw, ph, layers, colours),
-                transform=f"translate({f(x0 + border)} {f(y0 + border)})")
-    edge = E("rect", x=f(x0 + border), y=f(y0 + border), width=f(pw), height=f(ph), fill="none", stroke=INK,
-             stroke_width=1)
+    picture = edge = ""
+    for sx, sw, drawn in _picture(sheets, pw, ph, gap, layers, colours):
+        picture += E("g", drawn, transform=f"translate({f(x0 + border + sx)} {f(y0 + border)})")
+        edge += E("rect", x=f(x0 + border + sx), y=f(y0 + border), width=f(sw), height=f(ph), fill="none",
+                  stroke=INK, stroke_width=1)
     if not frame:
         return picture + edge
     inner = border*.45

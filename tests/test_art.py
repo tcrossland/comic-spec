@@ -256,10 +256,71 @@ def test_a_painting_hangs_either_work_and_takes_a_traces_keys():
     assert painting(frame="#222222").count("#222222") == 1
 
 
+TRIPTYCH = ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]
+
+
+def test_a_painting_of_several_works_hangs_them_side_by_side_in_one_frame():
+    art_ = painting(x=300, y=200, w=300, work=TRIPTYCH, detail="rough")
+    frame, inner, *edges = rects(art_)
+    assert frame[:3] == (150, pytest.approx(200 - frame[3]/2, abs=.1), 300) and len(edges) == 3
+    pw = 300 - 2*21
+    gap = edges[1][0] - (edges[0][0] + edges[0][2])
+    assert gap == pytest.approx(.012*pw, abs=.11) and gap == pytest.approx(edges[2][0] - (edges[1][0] + edges[1][2]), abs=.11)
+    assert edges[0][0] == pytest.approx(150 + 21, abs=.1) and edges[2][0] + edges[2][2] == pytest.approx(450 - 21, abs=.1)
+    assert len({e[1] for e in edges}) == 1 and len({e[3] for e in edges}) == 1   # one height, one top
+    for e in edges:                                                              # each sheet keeps its 2:3 shape
+        assert e[3] == pytest.approx(e[2]*1.5, abs=.3)
+    assert frame[3] == pytest.approx(edges[0][3] + 42, abs=.1)
+    sheets = [art.traced(v, "rough") for v in TRIPTYCH]
+    assert art_.count("<path") == sum(1 for s in sheets for v in s.layers if v.d) and art_.count("<g transform=\"translate(") == 3
+
+
+def test_sheets_of_different_shapes_share_a_height_and_keep_their_proportions():
+    (a, b) = rects(painting(w=400, work=["mona-lisa", "great-wave"], detail="rough", frame=None))
+    mona, wave = art.traced("mona-lisa", "rough"), art.traced("great-wave", "rough")
+    assert a[3] == b[3] and a[0] == 310 - 200 and b[0] + b[2] == pytest.approx(310 + 200, abs=.1)
+    assert a[2]/a[3] == pytest.approx(mona.width/mona.height, abs=.01)
+    assert b[2]/b[3] == pytest.approx(wave.width/wave.height, abs=.01)
+
+
+def test_a_frame_holds_twelve_works_and_the_same_one_twice():
+    twelve = rects(painting(w=600, work=["mona-lisa"]*12, detail="rough"))[2:]
+    assert len(twelve) == 12 and all(e[2] > 0 and e[3] > 0 for e in twelve)
+    a, b = rects(painting(work=["mona-lisa", "mona-lisa"], detail="rough", frame=None))
+    assert a[2] == pytest.approx(b[2], abs=.11) and b[0] > a[0] + a[2]
+
+
+def test_a_list_of_one_work_draws_as_its_name_does():
+    for kw in ({}, {"frame": None}, {"detail": "low", "layers": ["line"]}):
+        assert painting(work=["great-wave"], **kw) == painting(work="great-wave", **kw)
+
+
+def test_each_sheet_takes_the_layers_and_colours_it_has():
+    left, right = art.traced("takiyasha-left", "rough"), art.traced("takiyasha-right", "rough")
+    assert "blue" in {v.name for v in left.layers} and "blue" not in {v.name for v in right.layers}
+    pair = ["takiyasha-left", "takiyasha-right"]
+    both = painting(work=pair, detail="rough", layers=["line", "blue"], colours={"blue": "#112233", "line": "#445566"})
+    assert both.count("<path") == 3 and both.count('fill="#112233"') == 1 and both.count('fill="#445566"') == 2
+    only = painting(work=pair, detail="rough", layers=["blue"])   # the right sheet has no blue block: an empty sheet
+    assert only.count("<path") == 1 and len(rects(only)) == 4
+
+
 @pytest.mark.parametrize("kw, msg", [
     *[({key: bad}, f"{key} must be a number from ") for key in ("x", "y", "w") for bad in (*BAD, "12")],
     ({"w": 0}, "w must be a number from 1 to 10000, not 0"),
-    *[({"work": bad}, f"work must be one of {', '.join(LAYERS)}, not {bad!r}") for bad in (*BAD, "mona lisa")],
+    *[({"work": bad}, f"work must be one of {', '.join(LAYERS)}, or a list of them, not {bad!r}")
+      for bad in (*BAD, "mona lisa", [], ["mona-lisa", "mona lisa"], ["mona-lisa", 3], ["mona-lisa", None], [["mona-lisa"]])],
+    ({"work": ["takiyasha-left", "takiyasha-right"], "layers": ["lien"]}, "layers has no lien"),
+    ({"work": ["takiyasha-left", "takiyasha-right"], "layers": []}, "layers must be a list of layer names"),
+    ({"work": ["takiyasha-left", "takiyasha-right"], "colours": {"blue": "navy"}}, "colours: blue must be a hex colour"),
+    ({"work": ["takiyasha-left", "takiyasha-right"], "colours": {"bleu": "#112233"}}, "colours has no bleu"),
+    *[({"work": ["takiyasha-left", "takiyasha-right"], "layers": bad}, "layers must be a list of layer names")
+      for bad in ([True], [["line"]], "line", [None])],
+    *[({"work": ["takiyasha-left", "takiyasha-right"], "colours": {"blue": bad}}, "colours: blue must be a hex colour")
+      for bad in (True, 3, float("nan"))],
+    ({"work": ["takiyasha-left", "takiyasha-right"], "colours": ["blue"]}, "colours must map layer names"),
+    ({"work": ["mona-lisa"]*13}, "work lists at most 12 works, not 13"),
+    ({"work": ["mona-lisa"]*200}, "work lists at most 12 works, not 200"),
     *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine")],
     *[({"frame": bad}, f"frame must be a hex colour such as #E9DFC9, not {bad!r}") for bad in (*BAD[:3], "wood")],
     ({"layers": ["lien"]}, "layers has no lien"),

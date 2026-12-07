@@ -19,7 +19,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ### 0.17.0
 - [ ] `melt` on `watch`: 0 to 1, the case and dial sagging from the top and running down, then folding over an edge at `over` (a scene y), its hands and numerals bent with it (blocks Plazo blando) — feat — value: M, effort: M — why now: the strip is the clock melting panel by panel, and `watch` only draws a rigid face.
-- [ ] Hang several sheets as one: `painting` with `work` as a list draws the sheets side by side in one frame, at one `detail` — feat — value: M, effort: L — why now: a triptych in one panel takes three `painting` props placed by hand, as the Traced Artworks sheet does.
 - [ ] The tracer in CI: ImageMagick installed there, so the tests of `--stages`, `--palette` and `--order` run, and `--check` for each artwork whose original is published, weekly — debt — value: M, effort: L — why now: those three paths are tested only by hand, and a source that serves a regenerated file (the triptych's does, on request) would change its hash unnoticed.
 - [ ] The tracing guide with pictures: one artwork's `--stages` output beside each stage's description — chore — value: M, effort: L — why now: the guide tells a reader to judge each stage by looking and shows none of them.
 
