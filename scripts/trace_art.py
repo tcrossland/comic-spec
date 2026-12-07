@@ -998,7 +998,7 @@ def apart(old: str | None, new: str) -> float | None:
     shares, the path data whose length differs, layer by layer, and the sub-paths whose number does. None when
     they aren't one picture's layers (another frame, other inks or another order) or `old` isn't a trace at all.
     Another build of ImageMagick maps a few pixels to another ink, which moves an edge here and drops a small
-    patch there: under one part in a hundred on the two artworks measured. A changed setting moves far more.
+    patch there: under two parts in a hundred on the fifteen artworks measured. A changed setting moves far more.
     It measures sizes and counts, not coordinates: two texts of the same sizes are the least distance apart."""
     if old == new:
         return 0.0
