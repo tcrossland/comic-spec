@@ -130,7 +130,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   - `space: Oklab` for `painting` and `impasto`, which it helped, and not for the prints, which it hurt
   - `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB against 70 KB), once
     `rough`, `low` and `medium` have been scored and looked at with it
-- [ ] A score that sees a small saturated shape, or a note beside `colour` that it doesn't: the mean over the
+- [x] A score that sees a small saturated shape (`accents`; Iterations), or a note beside `colour` that it doesn't: the mean over the
   frame prefers twelve inks spent on the ground to six spent on the shapes a person names first
 - [ ] Decide how a picture whose texture is removed on purpose is scored. The headline's worst are brushwork and
   dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
@@ -422,6 +422,19 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `mada-primavesi`, `wheat-field`. No measure predicted a setting well enough for a style to stop holding it
   (the entries above). `mode` was not tuned on its own. Baseline written again (80 traces of 16 artworks,
   348 s at six jobs).
+- 2026-12-07 — Stage 3: `accents`, a third score: `colour`'s Lab RMSE over the hundredth of the original's
+  pixels with the most chroma in Oklab (after a 3 × 3 median), in `--score`, `--bench`, its CSV and `--tune`'s
+  lines. Three candidates were tried first on pictures mapped to a palette and not traced: `colour` weighted by
+  chroma, the error over the most chromatic hundredth, and the mean shift of the worst hundredth of 8 px cells.
+  The last two both told a plain survey's palette from an accent survey's where `colour` barely did (11.2
+  against 8.3 on `mada-primavesi`, `colour` 3.84 against 3.75); the hundredth was kept as the one that says
+  what the step asked for. On traces fitted to 200 KB it held: `mada-primavesi` 10.1 against 8.6 (`colour` 4.50
+  against 4.41), the straight-edges picture 8.0 against 5.9 (5.24 against 4.62). On the sunset it went the
+  other way, the plain survey 3.3 against the accent survey's 4.4 with `colour` tied, so the test entry's
+  accent palette wants another look. It does not see `young-woman`'s strand of hair going grey in Oklab (3.41
+  in sRGB, 2.61 in Oklab): the strand is small and not saturated, and the guide says to look. It shares
+  `colour`'s bias to a line left out (`pop-mona` 8.5 at `rough`, 15.3 above). No noise bar was measured for it,
+  so `--tune`'s verdict doesn't weigh it. Baseline written again with the column (80 traces, 332 s at six jobs).
 
 - 2026-12-07 — Stage 3: `key_window` tuned on the nine lined prints of the bench, seven or eight values each
   fitted to 200 KB at full size (66 jobs, 31 min at eight jobs). A smaller window scores better in `colour` on eight of nine, and in `structure` on seven: the Great

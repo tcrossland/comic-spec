@@ -1625,9 +1625,12 @@ def suggestion(m: Measures) -> str:
 class Score:
     """How far a drawn trace is from the rectified original, both 0 for the same picture. `colour` is the root
     mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
-    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost."""
+    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is
+    `colour` over the original's most saturated hundredth alone: what a small bright shape cost, which a mean
+    over the frame hides."""
     colour: float
     structure: float
+    accents: float
 
 
 def reference(art: Artwork, original: Path, png: Path) -> None:
@@ -1644,11 +1647,42 @@ def drawn(art: Artwork, text: str, png: Path) -> None:
                    capture_output=True, input=svg(text).encode())
 
 
+ACCENTS = .01   # the share of a picture, its most saturated pixels, that `accents` is scored over
+
+
+def most_saturated(w: int, h: int, pixels: bytes, share: float = ACCENTS) -> bytes:
+    """A mask of a picture's pixels, a byte each: 255 for the `share` of them with the most chroma in Oklab, the
+    earlier first among equals, and 0 for the rest."""
+    chroma = [a*a + b*b for _, a, b in (in_oklab(pixels[k:k + 3]) for k in range(0, 3*w*h, 3))]
+    kept = sorted(range(w*h), key=lambda k: -chroma[k])[:max(1, round(w*h*share))]
+    mask = bytearray(w*h)
+    for k in kept:
+        mask[k] = 255
+    return bytes(mask)
+
+
+def saturated(picture: Path) -> Path:
+    """The mask of a picture's accents, a file beside it, made if it isn't there: its most saturated hundredth,
+    found after a light median so a speck of the photograph's noise isn't taken for one."""
+    mask = picture.with_name(picture.stem + ".accents.png")
+    if not mask.is_file():
+        w, h, px = read_ppm(magick(str(picture), "-alpha", "off", "-statistic", "median", "3x3", "-depth", "8", "ppm:-"))
+        magick("pgm:-", str(mask), given=b"P5\n%d %d\n255\n" % (w, h) + most_saturated(w, h, px))
+    return mask
+
+
 def difference(a: Path, b: Path) -> Score:
     """How far picture `b` is from picture `a`, which must be the same size."""
     def measured(*metric: str) -> float:
         return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
-    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"))
+    # the mean square difference in Lab where the mask is, as RMSE takes it over the frame, and the mask's share
+    in_lab = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Lab", "-set", "colorspace", "sRGB", ")")
+    mask = ("(", str(saturated(a)), "-alpha", "off", "-set", "colorspace", "sRGB", ")")
+    within, share = (float(v) for v in magick(
+        *in_lab(a), *in_lab(b), "-compose", "difference", "-composite", "-evaluate", "Pow", "2",
+        *mask, "-compose", "multiply", "-composite", *mask, "-format", "%[fx:mean]\n", "info:").split())
+    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"),
+                 accents=100*math.sqrt(within/share))
 
 
 def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
@@ -1659,7 +1693,8 @@ def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
 
 
 def scored(path: Path, text: str, s: Score) -> str:
-    return f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}"
+    return (f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}, "
+            f"accents {s.accents:.2f}%")
 
 
 # ---------------- stage 10, bench: every entry traced and scored ----------------
@@ -1673,6 +1708,7 @@ class Benched:
     packed: int        # bytes gzipped, what the repository carries
     colour: float
     structure: float
+    accents: float
     seconds: float     # to trace, draw and compare this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
 
@@ -1697,7 +1733,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             start = time.perf_counter()
             text = document(at_level(art, level), px)
             s = score(art, text, against, tmp)
-            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure,
+            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start))
     finest = [level for level in LEVELS if level in art.levels][-1:]
     if budget is not None and finest:
@@ -1708,7 +1744,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             print(e, file=sys.stderr)
         else:
             s = score(art, text, against, tmp)
-            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure,
+            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, by))
     return sorting, rows
 
@@ -1785,8 +1821,9 @@ def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
     """One value's result: its finest level's size and scores, and its fitted trace's if it has one."""
     levels = [r for r in rows if r.level != FIT]
     fits = [r for r in rows if r.level == FIT]
-    said = [f"{r.level} {r.size:,} bytes, colour {r.colour:.2f}%, structure {r.structure:.4f}" for r in levels[-1:]]
-    said += [f"fit colour {r.colour:.2f}%, structure {r.structure:.4f}, {r.coarser:.2f} times as coarse" for r in fits]
+    scores = lambda r: f"colour {r.colour:.2f}%, structure {r.structure:.4f}, accents {r.accents:.2f}%"
+    said = [f"{r.level} {r.size:,} bytes, {scores(r)}" for r in levels[-1:]]
+    said += [f"fit {scores(r)}, {r.coarser:.2f} times as coarse" for r in fits]
     return f"{key} {value}: " + "; ".join(said or ["no trace"]) + (" (as entered)" if own else "")
 
 
@@ -1818,13 +1855,13 @@ def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benc
 def bench_line(row: Benched) -> str:
     fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
-            f"structure {row.structure:.4f}{fitted}, {row.seconds:.1f} s")
+            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{fitted}, {row.seconds:.1f} s")
 
 
 def bench_csv(rows: Sequence[Benched]) -> str:
     """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
-    lines = ["artwork,level,bytes,gzipped,colour,structure,coarser"]
-    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},"
+    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser"]
+    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},{r.accents:.3f},"
               + ("" if r.coarser is None else f"{r.coarser:.3f}") for r in rows]
     return "\n".join(lines) + "\n"
 

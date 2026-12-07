@@ -728,7 +728,31 @@ needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="ne
 
 @needs_magick
 def test_a_picture_is_no_distance_from_itself(toy):
-    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0)
+    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0, accents=0)
+
+
+def test_the_most_saturated_pixels_are_a_share_of_the_picture_the_earlier_first_among_equals():
+    grey, red, pink = bytes([128, 128, 128]), bytes([255, 0, 0]), bytes([230, 180, 180])
+    px = grey*5 + pink + grey*3 + red                       # ten pixels: one saturated, one a little
+    assert tracer.most_saturated(10, 1, px, .1) == bytes([0]*9 + [255])
+    assert tracer.most_saturated(10, 1, px, .2) == bytes([0]*5 + [255] + [0]*3 + [255])
+    assert tracer.most_saturated(10, 1, px, .01) == bytes([0]*9 + [255])   # never none: a pixel at least
+    assert tracer.most_saturated(5, 2, grey*10, .2) == bytes([255, 255] + [0]*8)   # no colour: the first ones
+
+
+@needs_magick
+def test_accents_sees_a_small_saturated_shape_lost_where_colour_barely_does(tmp_path):
+    """A red disc a hundredth of a grey picture: painted out, the mean over the frame moves a little and the
+    score over the most saturated hundredth a lot; a ground a shade off moves both alike."""
+    disc, bare, dull = tmp_path / "disc.png", tmp_path / "bare.png", tmp_path / "dull.png"
+    tracer.magick("-size", "200x200", "xc:#808080", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(disc))
+    tracer.magick("-size", "200x200", "xc:#808080", str(bare))
+    tracer.magick("-size", "200x200", "xc:#868686", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(dull))
+    lost, shaded = tracer.difference(disc, bare), tracer.difference(disc, dull)
+    assert lost.accents > 8*lost.colour and lost.accents > 15
+    assert shaded.accents < 1 and shaded.accents < lost.accents/20
+    assert (tmp_path / "disc.accents.png").is_file()        # the mask, kept beside the picture it is of
+    assert tracer.difference(disc, bare) == lost             # and used again
 
 
 @needs_magick
@@ -737,7 +761,8 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+)", v)
+    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+), "
+                          r"accents [\d.]+%", v)
              for v in lines]
     assert all(found) and [m.group(1) for m in found] == ["rough", "low"]   # only the levels it has
     (rough_size, rough_colour, rough_structure), (low_size, low_colour, low_structure) = (
@@ -748,8 +773,8 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
 
 
 def test_a_score_is_reported_with_the_traces_size():
-    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056))
-    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906"
+    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056, accents=12.345))
+    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906, accents 12.35%"
 
 
 def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
@@ -1048,7 +1073,7 @@ def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_
 # ---------------- the bench: every entry traced and scored ----------------
 
 BENCH_LINE = (r"(\w+) (\w+): ([\d,]+) bytes, ([\d,]+) gzipped, colour ([\d.]+)%, structure ([\d.]+), "
-              r"[\d.]+ s")
+              r"accents [\d.]+%, [\d.]+ s")
 
 
 @pytest.fixture
@@ -1073,7 +1098,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
     assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
     assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
     table = out.read_text().splitlines()
-    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,coarser" and len(table) == 4
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser" and len(table) == 4
     rough, low = (v.split(",") for v in table[1:3])
     assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
     assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
@@ -1110,9 +1135,11 @@ def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_ent
 
 
 def test_a_benchs_table_leaves_out_the_seconds():
-    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
-    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure,coarser\ndisc,low,1234,321,7.939,0.29056,\n"
-    assert tracer.bench_line(rows[0]) == "disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, 1.5 s"
+    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 12.3456, 1.5)]
+    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser\n"
+                                      "disc,low,1234,321,7.939,0.29056,12.346,\n")
+    assert tracer.bench_line(rows[0]) == ("disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, "
+                                          "accents 12.35%, 1.5 s")
 
 
 @pytest.mark.parametrize("args, said", [
@@ -1224,7 +1251,7 @@ def test_tuning_takes_a_setting_alone_or_with_values_and_always_tries_the_entrys
 
 
 def row(level: str, colour: float, structure: float) -> "tracer.Benched":
-    return tracer.Benched("x", level, 1000, 300, colour, structure, 1.0, 1.5 if level == "fit" else None)
+    return tracer.Benched("x", level, 1000, 300, colour, structure, 2*colour, 1.0, 1.5 if level == "fit" else None)
 
 
 def test_a_tuned_value_is_suggested_only_when_it_beats_the_entrys_by_more_than_noise():
@@ -1246,8 +1273,8 @@ def test_a_tuned_value_is_suggested_only_when_it_beats_the_entrys_by_more_than_n
 
 def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
     line = tracer.tuned_line("median", 5, [row("low", 6.0, .3), row("high", 5.0, .2), row("fit", 5.5, .25)], own=True)
-    assert line == ("median 5: high 1,000 bytes, colour 5.00%, structure 0.2000; "
-                    "fit colour 5.50%, structure 0.2500, 1.50 times as coarse (as entered)")
+    assert line == ("median 5: high 1,000 bytes, colour 5.00%, structure 0.2000, accents 10.00%; "
+                    "fit colour 5.50%, structure 0.2500, accents 11.00%, 1.50 times as coarse (as entered)")
     assert tracer.tuned_line("median", 3, [], own=False) == "median 3: no trace"
 
 
@@ -1315,7 +1342,7 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
     full = capsys.readouterr().out.splitlines()
     assert tracer.main(["toy", "--source", str(toy), "--score", "--draft", "0.5"]) == 0
     draft = capsys.readouterr().out.splitlines()
-    structure = lambda line: float(line.rsplit(" ", 1)[1])
+    structure = lambda line: float(re.search(r"structure ([\d.]+)", line).group(1))
     assert len(draft) == len(full) == 2
     assert all(0 < structure(d) < 2.5*structure(f) + .1 for d, f in zip(draft, full))   # rougher, the same picture
     out = tmp_path / "stages"
@@ -1337,7 +1364,7 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     rows = [v.split(",") for v in out.read_text().splitlines()[1:]]
     assert [r[1] for r in rows] == ["rough", "low", "fit"]
     rough, low, fit = rows
-    assert rough[6] == low[6] == "" and .25 <= float(fit[6]) <= 8          # only the fitted row says how coarse
+    assert rough[7] == low[7] == "" and .25 <= float(fit[7]) <= 8          # only the fitted row says how coarse
     assert int(fit[2]) <= 1500                                             # it fits the budget,
     assert 0 < float(fit[5]) < 1                                           # and is scored like the levels
 
@@ -1351,8 +1378,8 @@ def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_l
     capsys.readouterr()
     last = lambda path: path.read_text().splitlines()[-1].split(",")
     low = large.read_text().splitlines()[2].split(",")
-    assert float(last(large)[6]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
-    assert float(last(small_)[6]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
+    assert float(last(large)[7]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
+    assert float(last(small_)[7]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
     assert float(last(large)[5]) <= float(last(small_)[5])                         # and the finer is nearer
 
 
@@ -1385,8 +1412,9 @@ def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committ
     rows = [v.split(",") for v in lines[1:]]
     assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
                                            for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
-    for name, level, size, packed, colour, structure, coarser in rows:
+    for name, level, size, packed, colour, structure, accents, coarser in rows:
         assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
+        assert 0 < float(accents) < 100
         if level == tracer.FIT:
             assert int(size) <= 200_000 and tracer.FINER <= float(coarser) <= 8
         else:

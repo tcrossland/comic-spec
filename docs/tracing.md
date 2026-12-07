@@ -81,16 +81,37 @@ rectified original, so a change to a setting can be judged by number as well as 
 ```
 
 ```text
-pop-mona.rough.trace.json.gz: 79,758 bytes, colour 7.79%, structure 0.3244
-pop-mona.low.trace.json.gz: 138,592 bytes, colour 7.94%, structure 0.2906
-pop-mona.medium.trace.json.gz: 190,848 bytes, colour 7.87%, structure 0.2771
-pop-mona.high.trace.json.gz: 258,815 bytes, colour 7.79%, structure 0.2681
+pop-mona.rough.trace.json.gz: 69,297 bytes, colour 7.79%, structure 0.3244, accents 8.54%
+pop-mona.low.trace.json.gz: 120,590 bytes, colour 7.94%, structure 0.2906, accents 15.26%
+pop-mona.medium.trace.json.gz: 175,191 bytes, colour 7.87%, structure 0.2771, accents 15.33%
+pop-mona.high.trace.json.gz: 237,746 bytes, colour 7.79%, structure 0.2681, accents 15.32%
 ```
 
-Both numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference of
-the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is ImageMagick's
-structural dissimilarity (DSSIM): what the lost edges and patches cost. The bytes are the JSON's, before it is
-gzipped. The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
+All three numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference
+of the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is
+ImageMagick's structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is `colour` again,
+taken over the hundredth of the original's pixels with the most saturated colour and nowhere else. The bytes are
+the JSON's, before it is gzipped.
+
+`accents` is there because `colour` is a mean over the frame, and a mean can't see a small shape. A red disc a
+hundredth of the picture, painted out, moves `colour` by a tenth of what it moves `accents`. So a palette that
+spends its inks on a ground's tones and has none for a sash or a sun can score better in `colour` than one that
+keeps them. On a trial on 2026-12-07, two pictures traced at 200 KB with inks from `--palette N` and from
+`--palette N --accents` differed by 0.09 and 0.62 in `colour`, and by 1.5 and 2.1 in `accents`. On a third, a
+sunset, the two palettes tied in `colour` and the plain survey's was better in `accents` by 1.1: inks far apart
+are not always the ones a picture's brightest part needs, and this is the number that says so. Read it beside
+`colour` when choosing inks or a `space`. It has limits:
+
+- It knows saturation and nothing else. A small shape that isn't saturated (a strand of hair, a tooth, a
+  signature) is in neither number: look at `--stages`.
+- On a picture with almost no colour, a woodcut, its hundredth is whichever pixels the paper tints most, and
+  the number says little.
+- Like `colour`, it rewards a line left out: `pop-mona` scores 8.5 at `rough`, where little of its line is drawn
+  over the bright inks, and 15.3 at every finer level.
+- It was not compared between two builds of ImageMagick, so it has no noise bar, and `--tune` prints it without
+  weighing it.
+
+The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
 levels, since they share a palette.
 
@@ -102,17 +123,17 @@ It takes several names, or none for every entry, the script's and those of a `--
 ```
 
 ```text
-great-wave: pixels sorted in 34.6 s
-great-wave rough: 73,111 bytes, 19,415 gzipped, colour 8.20%, structure 0.2248, 3.1 s
-great-wave low: 155,782 bytes, 41,339 gzipped, colour 6.59%, structure 0.1614, 4.0 s
-great-wave medium: 224,284 bytes, 66,960 gzipped, colour 5.59%, structure 0.1322, 4.4 s
-great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+great-wave: pixels sorted in 47.0 s
+great-wave rough: 63,322 bytes, 17,817 gzipped, colour 8.20%, structure 0.2248, accents 4.70%, 5.5 s
+great-wave low: 127,994 bytes, 37,594 gzipped, colour 6.59%, structure 0.1614, accents 4.12%, 5.9 s
+great-wave medium: 201,781 bytes, 62,642 gzipped, colour 5.59%, structure 0.1322, accents 4.01%, 6.7 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
 mona-lisa: pixels sorted in 12.3 s
 ...
 ```
 
 For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
-bytes, the bytes gzipped, the two scores and the seconds to trace, draw and compare it. `-o` writes the table as
+bytes, the bytes gzipped, the three scores and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
@@ -122,8 +143,8 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
-great-wave fit: 197,576 bytes, 59,212 gzipped, colour 5.85%, structure 0.1415, 1.66 times as coarse as its finest level, 79.9 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
+great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, 1.49 times as coarse as its finest level, 46.3 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
@@ -201,11 +222,11 @@ styles' medians are those. A painting worked all over has no 200 KB trace at `me
 
 ```text
 $ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
-median 3: high 96,905 bytes, colour 2.42%, structure 0.1419; fit colour 2.52%, structure 0.1470, 4.18 times as coarse
-median 5: high 70,483 bytes, colour 2.44%, structure 0.1436; fit colour 2.45%, structure 0.1441, 1.24 times as coarse
-median 7: high 58,238 bytes, colour 2.45%, structure 0.1442; fit colour 2.45%, structure 0.1441, 0.97 times as coarse (as entered)
-median 9: high 50,810 bytes, colour 2.47%, structure 0.1454; fit colour 2.46%, structure 0.1453, 0.82 times as coarse
-median 11: high 44,721 bytes, colour 2.48%, structure 0.1464; fit colour 2.47%, structure 0.1460, 0.72 times as coarse
+median 3: high 96,905 bytes, colour 2.42%, structure 0.1419, accents 3.39%; fit colour 2.52%, structure 0.1470, accents 3.49%, 4.18 times as coarse
+median 5: high 70,483 bytes, colour 2.44%, structure 0.1436, accents 3.46%; fit colour 2.45%, structure 0.1441, accents 3.52%, 1.24 times as coarse
+median 7: high 58,238 bytes, colour 2.45%, structure 0.1442, accents 3.53%; fit colour 2.45%, structure 0.1441, accents 3.51%, 0.97 times as coarse (as entered)
+median 9: high 50,810 bytes, colour 2.47%, structure 0.1454, accents 3.51%; fit colour 2.46%, structure 0.1453, accents 3.59%, 0.82 times as coarse
+median 11: high 44,721 bytes, colour 2.48%, structure 0.1464, accents 3.51%; fit colour 2.47%, structure 0.1460, accents 3.57%, 0.72 times as coarse
 none of these beats median 7, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
 ```
 
