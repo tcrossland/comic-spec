@@ -1008,7 +1008,8 @@
             "sparkle",
             "tearful",
             "half",
-            "glint"
+            "glint",
+            "stare"
            ]
           },
           {
@@ -1025,7 +1026,8 @@
               "sparkle",
               "tearful",
               "half",
-              "glint"
+              "glint",
+              "stare"
              ]
             },
             {
@@ -1039,7 +1041,8 @@
               "sparkle",
               "tearful",
               "half",
-              "glint"
+              "glint",
+              "stare"
              ]
             }
            ],
@@ -1406,7 +1409,8 @@
                "sparkle",
                "tearful",
                "half",
-               "glint"
+               "glint",
+               "stare"
               ]
              },
              {
@@ -1423,7 +1427,8 @@
                  "sparkle",
                  "tearful",
                  "half",
-                 "glint"
+                 "glint",
+                 "stare"
                 ]
                },
                {
@@ -1437,7 +1442,8 @@
                  "sparkle",
                  "tearful",
                  "half",
-                 "glint"
+                 "glint",
+                 "stare"
                 ]
                }
               ],
@@ -2374,6 +2380,29 @@
           },
           "additionalProperties": false
          },
+         "beard": {
+          "anyOf": [
+           {
+            "enum": [
+             "stubble",
+             "short"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "beard_colour": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "blank": {
           "type": [
            "boolean",
@@ -2395,6 +2424,12 @@
          "bow": {
           "type": [
            "boolean",
+           "null"
+          ]
+         },
+         "brow_size": {
+          "type": [
+           "number",
            "null"
           ]
          },
@@ -2823,7 +2858,8 @@
                "sparkle",
                "tearful",
                "half",
-               "glint"
+               "glint",
+               "stare"
               ]
              },
              {
@@ -2840,7 +2876,8 @@
                  "sparkle",
                  "tearful",
                  "half",
-                 "glint"
+                 "glint",
+                 "stare"
                 ]
                },
                {
@@ -2854,7 +2891,8 @@
                  "sparkle",
                  "tearful",
                  "half",
-                 "glint"
+                 "glint",
+                 "stare"
                 ]
                }
               ],
@@ -2875,6 +2913,12 @@
              null
             ]
            }
+          ]
+         },
+         "freckles": {
+          "type": [
+           "boolean",
+           "null"
           ]
          },
          "fringe": {
@@ -3011,6 +3055,19 @@
            },
            {
             "type": "null"
+           }
+          ]
+         },
+         "headphones": {
+          "anyOf": [
+           {
+            "type": [
+             "boolean",
+             "null"
+            ]
+           },
+           {
+            "type": "string"
            }
           ]
          },
@@ -3521,7 +3578,8 @@
                 "sparkle",
                 "tearful",
                 "half",
-                "glint"
+                "glint",
+                "stare"
                ]
               },
               {
@@ -3538,7 +3596,8 @@
                   "sparkle",
                   "tearful",
                   "half",
-                  "glint"
+                  "glint",
+                  "stare"
                  ]
                 },
                 {
@@ -3552,7 +3611,8 @@
                   "sparkle",
                   "tearful",
                   "half",
-                  "glint"
+                  "glint",
+                  "stare"
                  ]
                 }
                ],
@@ -4526,6 +4586,16 @@
             "type": "null"
            }
           ]
+         },
+         "beard_color": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "additionalProperties": false,
@@ -4535,6 +4605,14 @@
            "required": [
             "pattern_colours",
             "pattern_colors"
+           ]
+          }
+         },
+         {
+          "not": {
+           "required": [
+            "beard_colour",
+            "beard_color"
            ]
           }
          }
@@ -4597,6 +4675,29 @@
           },
           "additionalProperties": false
          },
+         "beard": {
+          "anyOf": [
+           {
+            "enum": [
+             "stubble",
+             "short"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "beard_colour": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "blank": {
           "type": [
            "boolean",
@@ -4612,6 +4713,12 @@
          "bottom": {
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brow_size": {
+          "type": [
+           "number",
            "null"
           ]
          },
@@ -5022,7 +5129,8 @@
              "sparkle",
              "tearful",
              "half",
-             "glint"
+             "glint",
+             "stare"
             ]
            },
            {
@@ -5039,7 +5147,8 @@
                "sparkle",
                "tearful",
                "half",
-               "glint"
+               "glint",
+               "stare"
               ]
              },
              {
@@ -5053,7 +5162,8 @@
                "sparkle",
                "tearful",
                "half",
-               "glint"
+               "glint",
+               "stare"
               ]
              }
             ],
@@ -5063,6 +5173,12 @@
            {
             "type": "null"
            }
+          ]
+         },
+         "freckles": {
+          "type": [
+           "boolean",
+           "null"
           ]
          },
          "fringe": {
@@ -5199,6 +5315,19 @@
            },
            {
             "type": "null"
+           }
+          ]
+         },
+         "headphones": {
+          "anyOf": [
+           {
+            "type": [
+             "boolean",
+             "null"
+            ]
+           },
+           {
+            "type": "string"
            }
           ]
          },
@@ -5687,7 +5816,8 @@
                 "sparkle",
                 "tearful",
                 "half",
-                "glint"
+                "glint",
+                "stare"
                ]
               },
               {
@@ -5704,7 +5834,8 @@
                   "sparkle",
                   "tearful",
                   "half",
-                  "glint"
+                  "glint",
+                  "stare"
                  ]
                 },
                 {
@@ -5718,7 +5849,8 @@
                   "sparkle",
                   "tearful",
                   "half",
-                  "glint"
+                  "glint",
+                  "stare"
                  ]
                 }
                ],
@@ -6593,9 +6725,29 @@
          },
          "from": {
           "type": "string"
+         },
+         "beard_color": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+         {
+          "not": {
+           "required": [
+            "beard_colour",
+            "beard_color"
+           ]
+          }
+         }
+        ]
        }
       }
      }
@@ -12887,6 +13039,29 @@
      },
      "additionalProperties": false
     },
+    "beard": {
+     "anyOf": [
+      {
+       "enum": [
+        "stubble",
+        "short"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "beard_colour": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "blank": {
      "type": [
       "boolean",
@@ -12908,6 +13083,12 @@
     "bow": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "brow_size": {
+     "type": [
+      "number",
       "null"
      ]
     },
@@ -13336,7 +13517,8 @@
           "sparkle",
           "tearful",
           "half",
-          "glint"
+          "glint",
+          "stare"
          ]
         },
         {
@@ -13353,7 +13535,8 @@
             "sparkle",
             "tearful",
             "half",
-            "glint"
+            "glint",
+            "stare"
            ]
           },
           {
@@ -13367,7 +13550,8 @@
             "sparkle",
             "tearful",
             "half",
-            "glint"
+            "glint",
+            "stare"
            ]
           }
          ],
@@ -13388,6 +13572,12 @@
         null
        ]
       }
+     ]
+    },
+    "freckles": {
+     "type": [
+      "boolean",
+      "null"
      ]
     },
     "fringe": {
@@ -13524,6 +13714,19 @@
       },
       {
        "type": "null"
+      }
+     ]
+    },
+    "headphones": {
+     "anyOf": [
+      {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      {
+       "type": "string"
       }
      ]
     },
@@ -14034,7 +14237,8 @@
            "sparkle",
            "tearful",
            "half",
-           "glint"
+           "glint",
+           "stare"
           ]
          },
          {
@@ -14051,7 +14255,8 @@
              "sparkle",
              "tearful",
              "half",
-             "glint"
+             "glint",
+             "stare"
             ]
            },
            {
@@ -14065,7 +14270,8 @@
              "sparkle",
              "tearful",
              "half",
-             "glint"
+             "glint",
+             "stare"
             ]
            }
           ],
@@ -15032,6 +15238,16 @@
        "type": "null"
       }
      ]
+    },
+    "beard_color": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
     }
    },
    "additionalProperties": false,
@@ -15041,6 +15257,14 @@
       "required": [
        "pattern_colours",
        "pattern_colors"
+      ]
+     }
+    },
+    {
+     "not": {
+      "required": [
+       "beard_colour",
+       "beard_color"
       ]
      }
     }

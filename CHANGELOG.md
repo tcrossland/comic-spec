@@ -9,6 +9,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `hairstyle: wavy` draws long hair worn loose, its edge rippling.
 - `greying` on a figure, from 0 to 1, streaks its hair with grey, the temples first.
 - `head: round`, `long` or `square` sets the shape of a figure's head.
+- `beard: stubble` or `short` gives a figure a beard, in `beard_colour` where that differs from its hair.
+- `brow_size`, from 0.5 to 2, makes a figure's brows lighter or heavier.
+- `freckles: true` scatters freckles across a figure's cheeks.
+- `headphones: true`, or a colour, puts on-ear headphones on a figure.
+- `eyes: stare` draws a wide-open eye that shows its `iris`.
 
 ### Changed
 

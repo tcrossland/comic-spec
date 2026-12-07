@@ -7623,6 +7623,194 @@ def test_greying_still_shows_in_a_strip_style(style):
         hair="#3A2A20", **look))) for look in ({"greying": 1}, {}))
     assert svg != plain and len(svg) > len(plain)
 
+# ---------------- beards, brows, freckles, headphones, a stare ----------------
+
+from comicspec.figure import BEARDS, HEADPHONES, beard_shapes, headphone_parts, pitched  # noqa: E402
+
+TURNED = [-90, -45, 0, 45, 90]   # every yaw that shows the face
+
+
+@pytest.mark.parametrize("yaw", TURNED)
+@pytest.mark.parametrize("beard", BEARDS)
+def test_a_beard_is_drawn_in_its_colour_inside_the_heads_outline(beard, yaw):
+    svg = figure(beard=beard, beard_colour="#7A6450", yaw=yaw)
+    ET.fromstring(f"<svg>{svg}</svg>")
+    assert 'fill="#7A6450"' in svg and svg.count("<clipPath") == 1 and "clip-path=" in svg
+
+
+def test_a_beard_takes_the_hairs_colour_unless_it_has_its_own():
+    assert figure(beard="short", hair="#123456").count('fill="#123456"') > figure(hair="#123456").count('fill="#123456"')
+    assert figure(beard="short", beard_color="#7A6450") == figure(beard="short", beard_colour="#7A6450")
+    with pytest.raises(ValueError, match="beard_colour and beard_color are one key"):
+        figure(beard="short", beard_color="#111111", beard_colour="#222222")
+
+
+def test_stubble_is_the_beard_as_a_shadow_and_no_darker_where_its_halves_meet():
+    stubble, short = (head({**DEF, "beard": b, "yaw": 90})[1] for b in BEARDS)
+    assert 'opacity="0.32"' in stubble and 'opacity="0.32"' not in short
+    assert stubble.count(f'fill="{DEF["hair"]}" stroke="none"') == short.count(f'fill="{DEF["hair"]}" stroke="none"')   # one shape, both halves
+
+
+def test_a_beard_lies_under_the_mouth_and_is_not_drawn_from_behind():
+    front = head({**DEF, "beard": "short", "beard_colour": "#7A6450"})[1]
+    assert front.index('fill="#7A6450"') < front.index(face(DEF, 0)[:60])
+    assert figure(beard="short", yaw=180) == figure(yaw=180)
+
+
+def test_a_beards_far_half_narrows_as_the_head_turns():
+    width = lambda pts: max(x for x, _ in pts) - min(x for x, _ in pts)
+    left, right = beard_shapes(50)
+    assert width(left) != pytest.approx(width(right)) and min(width(left), width(right)) < .6*max(width(left), width(right))
+    left, right = beard_shapes(0)
+    assert width(left) == pytest.approx(width(right))
+
+
+def test_a_beard_fades_as_a_figure_degrades_and_a_blank_face_has_none():
+    assert "#7A6450" not in figure(beard="short", beard_colour="#7A6450", degrade=.6)
+    assert "#7A6450" not in figure(beard="short", beard_colour="#7A6450", cutout="back")
+
+
+@pytest.mark.parametrize("bad", ["full", "", 3, True, ["short"], float("nan")])
+def test_an_unknown_beard_is_refused_naming_the_beards(bad):
+    with pytest.raises(ValueError, match=r"^beard: no .*; use one of stubble, short$"):
+        figure(beard=bad)
+
+
+@pytest.mark.parametrize("bad", [3, True, float("nan"), float("inf"), ["#111"], "", "brown", "#zzz", "#12345", "</g><script>"])
+def test_a_beards_colour_must_be_a_colour(bad):
+    with pytest.raises(ValueError, match=r"^beard_colour must be a hex colour or a screentone \(url\(#t1\)\), not "):
+        figure(beard="short", beard_colour=bad)
+
+
+@pytest.mark.parametrize("colour", ["#abc", "#7A6450", "url(#t1)"])
+@pytest.mark.parametrize("yaw", [0, 90])
+def test_a_beard_and_headphones_take_a_hex_colour_or_a_screentone(colour, yaw):
+    svg = figure(beard="short", beard_colour=colour, headphones=colour, yaw=yaw)
+    assert svg.count(f'fill="{colour}"') >= 2 and f'stroke="{colour}"' in svg
+
+
+def test_brow_size_thickens_and_lengthens_the_brows_and_one_is_as_before():
+    width = lambda svg: re.search(r'stroke-width="([\d.]+)"', svg).group(1)
+    plain, heavy, light = (_brow_of(s) for s in (1, 2, .5))
+    assert float(width(heavy)) == pytest.approx(3.6) and float(width(light)) == pytest.approx(.9)
+    assert _span(heavy) > _span(plain) > _span(light)
+    assert figure(brow_size=1) == figure() == figure(brow_size=1.0)
+
+
+def _brow_of(size):
+    from comicspec.figure import _brow
+    return _brow({**DEF, "brow_size": size}, -1, 1, -9)
+
+
+def _span(svg):
+    xs = [float(v) for v in re.findall(r"[ML](-?[\d.]+) ", svg)]
+    return max(xs) - min(xs)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 0, .4, 2.5, True, "heavy"])
+def test_brow_size_must_be_a_number_from_a_half_to_two(bad):
+    with pytest.raises(ValueError, match=r"^brow_size must be a number from 0.5 to 2, not "):
+        figure(brow_size=bad)
+
+
+def test_freckles_are_dots_on_each_cheek_in_view_toned_from_the_skin():
+    count = lambda **kw: figure(freckles=True, **kw).count('r="0.65"')
+    assert count() == 14 and count(yaw=90) == 7 and count(yaw=180) == 0
+    assert figure(freckles=True, skin="#8A5A3C") != figure(freckles=True)
+    assert count(degrade=.5) == 0 and count(cutout="back") == 0
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
+def test_freckles_must_be_true_or_false(bad):
+    with pytest.raises(ValueError, match=r"^freckles must be true or false, not "):
+        figure(freckles=bad)
+
+
+@pytest.mark.parametrize("yaw", [-90, -45, 0, 45, 90, 180])
+def test_headphones_are_a_band_and_the_cups_in_view(yaw):
+    svg = figure(headphones=True, yaw=yaw)
+    ET.fromstring(f"<svg>{svg}</svg>")
+    band, cups = headphone_parts(yaw)
+    assert len(cups) == (1 if abs(yaw) in (45, 90) else 2)   # the far cup of a turned head is hidden
+    assert svg.count(f'fill="{HEADPHONES}"') == len(cups) and f'stroke="{HEADPHONES}"' in svg
+    assert max(y for _, y in band) < 0 and min(y for _, y in band) < -R   # over the crown, from above the ears
+
+
+def test_headphones_take_a_colour_and_sit_over_the_hair():
+    front = head({**DEF, "headphones": "#C0453A", "hairstyle": "spiky"})[1]
+    assert 'stroke="#C0453A"' in front and HEADPHONES not in front
+    assert front.rindex(f'fill="{DEF["hair"]}"') < front.index('stroke="#C0453A"')
+
+
+def test_a_cup_is_a_disc_in_profile_and_a_sliver_from_the_front():
+    (_, _, side, _), = headphone_parts(90)[1]
+    (_, _, front, _), _ = headphone_parts(0)[1]
+    assert side > 3*front
+
+
+def test_a_nodding_heads_cups_move_with_its_ears():
+    assert headphone_parts(0, 25)[1][0][1] != headphone_parts(0)[1][0][1]
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), 1, "", ["#111"], "red", "#zzz", "</g><script>"])
+@pytest.mark.parametrize("yaw", [0, 90])
+def test_headphones_must_be_true_false_or_a_colour(bad, yaw):
+    with pytest.raises(ValueError, match=r"^headphones must be true, false, a hex colour or a screentone \(url\(#t1\)\), not "):
+        figure(headphones=bad, yaw=yaw)
+
+
+def test_a_cardboard_back_wears_no_headphones():
+    assert figure(cutout="back", headphones="#C0453A") == figure(cutout="back")
+
+
+@pytest.mark.parametrize("yaw", [0, 60, -60, 90, 180])
+@pytest.mark.parametrize("extra", [{}, {"pitch": 25}, {"hairstyle": "wavy"}, {"head": "square"}])
+def test_the_drawn_head_holds_headphones(extra, yaw):
+    q = {**DEF, "headphones": True, "yaw": yaw, **extra}
+    outline = head_drawn(q)
+    assert all(inside(pt, outline) for pt in _drawn_through("".join(head(q))))
+    # the band is a stroke and the cups are ellipses, which `_drawn_through` doesn't read: take them from their parts
+    band, cups = headphone_parts(yaw, pitched(q, yaw)[0])
+    rim = [(x + rx*cs(a), y + ry*sn(a)) for x, y, rx, ry in cups for a in range(0, 360, 15)]
+    assert len(band) > 20 and cups
+    assert all(inside(pt, outline) and clearance(pt, outline) >= 2.3 - .15 for pt in band)   # half the band's outline
+    assert all(inside(pt, outline) and clearance(pt, outline) >= .8 - .15 for pt in rim)     # half a cup's
+
+
+def test_without_its_headphones_the_drawn_head_is_too_small_for_them():
+    bare = head_drawn(DEF)
+    band, cups = headphone_parts(0)
+    assert not all(inside(pt, bare) for pt in band) and not inside((cups[0][0] - cups[0][2], cups[0][1]), bare)
+
+
+def test_headphones_widen_what_a_camera_frames():
+    plain, worn = (person_extent({"x": 310, "y": 330, **kw}) for kw in ({}, {"headphones": True}))
+    assert worn[0] < plain[0] and worn[1] < plain[1] and worn[2] > plain[2]
+
+
+@pytest.mark.parametrize("yaw", TURNED)
+def test_a_stare_shows_the_iris_whole_inside_the_white(yaw):
+    svg = face({**DEF, "eyes": "stare", "iris": "#4E8FD0"}, yaw)
+    assert svg.count('fill="#4E8FD0"') == svg.count('fill="#fff" stroke=') >= 1
+    wide = face({**DEF, "eyes": "wide", "iris": "#4E8FD0"}, yaw)
+    assert "#4E8FD0" not in wide   # as before: a white and a dot
+
+
+def test_a_stare_follows_the_gaze_and_degrades_to_a_dot():
+    assert len({face({**DEF, "eyes": "stare", "gaze": g}, 0) for g in (None, "left", "right", "up", "down")}) == 5
+    assert face({**DEF, "eyes": "stare", "degrade": .5}, 0) == face({**DEF, "eyes": "dot", "degrade": .5}, 0)
+
+
+@pytest.mark.parametrize("key", ["beard", "beard_colour", "brow_size", "freckles", "headphones"])
+def test_null_on_a_face_or_headphones_key_draws_its_default(key):
+    assert figure(**{key: None}) == figure()
+
+
+def test_a_cast_file_spells_the_beards_colour_either_way():
+    svg = to_svg(_keyed(lambda s: s["cast"]["ana"].update(beard="short", beard_color="#7A6450", freckles=True,
+                                                          headphones=True, brow_size=1.5, eyes="stare")))
+    assert 'fill="#7A6450"' in svg
+
 # ---------------- strip styles' palettes ----------------
 from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
                                manga_bw, noir, recoloured)
