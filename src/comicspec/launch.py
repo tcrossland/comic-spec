@@ -35,8 +35,8 @@ def _lattice(color: str) -> Markup:
 
 def _mount() -> Markup:
     """The launch mount under the arms: a low table on four legs."""
-    legs = P(f"M{SHIP_X - 30} 0 V-30 M{SHIP_X - 12} 0 V-30 M{SHIP_X + 12} 0 V-30 M{SHIP_X + 30} 0 V-30", stroke=INK, sw=5.4) + \
-           P(f"M{SHIP_X - 30} 0 V-30 M{SHIP_X - 12} 0 V-30 M{SHIP_X + 12} 0 V-30 M{SHIP_X + 30} 0 V-30", stroke=STEEL, sw=2.6)
+    d = " ".join(f"M{SHIP_X + dx} 0 V-30" for dx in (-30, -12, 12, 30))
+    legs = P(d, stroke=INK, sw=5.4) + P(d, stroke=STEEL, sw=2.6)   # each leg's outline, then its steel over it
     return legs + E("rect", x=SHIP_X - 38, y=-42, width=76, height=13, rx=2, fill=STEEL, stroke=INK, stroke_width=2.2)
 
 

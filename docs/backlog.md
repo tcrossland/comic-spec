@@ -114,7 +114,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
   - nature: `mountains`, `forest`;
   - travel: a train platform and carriage, a plane cabin, a hotel room;
   - work: `factory`, `lab` with a lettered `board:`;
-  - space: `orbit`, `launchpad`;
+  - space: `orbit`, a `launchpad` background (the `launch_tower` prop is built);
   - nuclear: `reactor`, `controls`, a fission diagram, fuel rods, the trefoil;
   - politics: `congress`, placards and a megaphone, a balcony of microphones, a leader's portrait and statue, invented flags, a ballot box;
   - money: a ticker, cash, a superyacht, a private jet, a tent, a food bank's table;
