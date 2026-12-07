@@ -6,6 +6,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
+- Example strip *La captura / The Catch*, a parody of the first tower catch of a Starship upper stage.
 - P = PH, a twenty-first example strip: Claudia proves that the polynomial hierarchy collapses, twice.
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
 - `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
