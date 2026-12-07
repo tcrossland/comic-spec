@@ -1,0 +1,148 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Se ve todo / You Can See It All. A parody of the 2026 documentary You Can See Everything (Nathan Fielder and
+# Lance Oppenheim), with caricatures of the three people at its centre: Elizabeth Holmes, her partner Billy Evans
+# and Nathan Fielder. They are drawn within ADR 0004 (docs/design/0004-caricatures-of-real-people.md): our own
+# figures from traits, our own lines, first names only. No line here is quoted from the film; the refrain is its
+# title.
+# What each gag rests on, and where it is published:
+# - The invitation is Elizabeth's, 34 days before she reports to prison, and the title is her promise to the
+#   film-makers: WBUR's review (wbur.org/news/2026/10/14/elizabeth-holmes-nathan-fielder-you-can-see-everything-film-review)
+#   and the ICS review (icsfilm.org/reviews/review-you-can-see-everything-nathan-fielder-lance-oppenheim/).
+#   Here the 34 days run to a product launch.
+# - A machine that didn't do what was claimed for it, while the work was done another way: the public record of
+#   her trial (United States v. Holmes, N.D. Cal., convicted of fraud on investors in January 2022).
+# - Billy as the overbearing partner (WBUR's word), and the bowl of eggs he takes away from her so that he can be
+#   the one to whisk them, a scene the film's cinematographer, David Bolen, recalls in the Hollywood Reporter of 2026-11-17
+#   (hollywoodreporter.com/movies/movie-news/you-can-see-everything-cinematographer-billy-evans-shower-1236756586/).
+#   Here the bowl is the box.
+# - The word "can": on screen Nathan wonders whether she meant one thing by it and her investors heard another.
+#   NPR's review (npr.org/2026/10/16/nx-s1-6001834/elizabeth-holmes-nathan-fielder-you-can-see-everything).
+# - The tight, too-close close-ups from a locked-down camera (WBUR, ICS; Bolen says in the same interview how they
+#   came about), her unrelenting eye contact (WBUR) and the silences the film lets run (ICS).
+# Other references:
+# - The operator hidden in the machine is the Mechanical Turk's: the chess automaton of 1770, with a player inside.
+# - A strip read from a single pixel plays on the single drop of blood.
+# - The close-ups, closer at every cut, echo De cerca (specs/de-cerca.yaml).
+# Nathan's headphones are his look in this strip, not a fact any gag rests on.
+# Elizabeth, Billy and Nathan speak English; Octavia speaks Spanish.
+title: Se ve todo / You Can See It All
+subtitle: A parody
+lang: en
+alt: "A parody of the documentary You Can See Everything, in seven panels, with caricatures of Elizabeth Holmes, Billy Evans and Nathan Fielder. In a warm wood-panelled room, 34 days before the launch, Elizabeth, with long wavy hair and wide blue eyes, tells Nathan, a film-maker in headphones, to come in: you can see everything. Billy, bearded, stands close behind her. Close on a sealed black box with one green light, her hand flat on its lid: it reads a whole strip from a single pixel. Off-panel, Nathan asks if he can see inside. Closer still, only her eyes: you can see everything. Billy's hands come in over hers and lift the box away: here, let me hold that. His face fills the frame: she's very literal. Nathan, after a pause, begins: when you say I can... and from off-panel she answers: you can. The last panel is the only wide one. The box seen from behind, its back panel off, and inside it Octavia, an octopus, drawing comic strips by hand with a pencil in each of four arms. She asks, in Spanish, whether it is recording yet."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .55}, {w: .45}]
+    - h: 300
+      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 340
+      panels: [{w: 1}]
+
+# on a phone, one panel to a row; the wide last panel comes in on the box
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+  panels:
+    1: {camera: [300, 240, 1.0], captions: [{at: bottom-left}], balloons: [{at: [.42, .17], width: 150}]}
+    2: {balloons: [{at: [.62, .22]}, {at: [.72, .82]}]}
+    4: {balloons: [{at: [.45, .17]}]}
+    7: {camera: [322, 268, 3.0], balloons: [{at: [.77, .27], width: 100}]}
+
+cast:
+  elizabeth: {from: public/elizabeth, y: 330}
+  billy: {from: public/billy, y: 330}
+  nathan: {from: public/nathan, y: 330}
+  octavia: {from: octavia}
+
+panels:
+  # 1. the only establishing shot: she lets him in
+  - camera: [300, 262, 1.5]
+    background: &room {type: office, wall: "#B58656", floor: "#7A5536", print: false, window: false}
+    figures:
+      - {who: nathan, x: 150, yaw: 55, hyaw: 50, eyes: half, mouth: flat}
+      - {who: billy, x: 452, yaw: -45, hyaw: -50, mouth: smile}
+      - {who: elizabeth, x: 380, yaw: -35, hyaw: -40, mouth: smile, armB: [-60, -40]}
+    captions:
+      - {text: "34 days before the launch.", at: top-left, width: 170, size: 15}
+    balloons:
+      - {text: "COME IN. YOU CAN SEE *EVERYTHING*.", speaker: elizabeth, at: [.47, .15], width: 170}
+
+  # 2. the product
+  - camera: [318, 256, 3.1]
+    background: {type: plain, color: "#B58656"}
+    under:
+      - &table {type: shape, points: [[150, 302], [520, 302], [520, 460], [150, 460]], fill: "#6E4A2C", stroke: none}
+      - {type: shape, points: [[268, 244], [372, 244], [372, 302], [268, 302]], fill: "#17171B", width: 2}
+      - {type: shape, d: "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0z", x: 356, y: 258, fill: "#49D17A", stroke: none}
+    figures:
+      - {who: elizabeth, x: 236, y: 327, yaw: 70, hyaw: 60, armA: [100, 5], mouth: smile}
+    balloons:
+      - {text: "IT READS A WHOLE STRIP FROM A SINGLE *PIXEL*.", speaker: elizabeth, at: [.62, .17], width: 190}
+      - {text: "CAN I SEE INSIDE?", offpanel: [1, .8], at: [.78, .84], width: 120}
+
+  # 3. closer: only her eyes. Her face is the whole panel, so the balloon has no tail to cross it
+  - camera: [314, 229, 8.5]
+    background: {type: plain, color: "#B58656"}
+    figures:
+      - {who: elizabeth, x: 310, yaw: 8, mouth: flat}
+    balloons:
+      - {text: "YOU CAN SEE *EVERYTHING*.", at: [.5, .15], width: 140, lang: en}
+
+  # 4. his hands come in over hers and lift the box away (the film's bowl of eggs)
+  - camera: [322, 256, 2.4]
+    background: {type: plain, color: "#B58656"}
+    under:
+      - *table
+      - {type: shape, points: [[274, 238], [372, 230], [376, 284], [278, 292]], fill: "#17171B", width: 2}
+      - {type: shape, d: "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0z", x: 359, y: 247, fill: "#49D17A", stroke: none}
+    figures:
+      - {who: elizabeth, x: 222, y: 320, yaw: 70, hyaw: 60, armA: [100, 5]}
+      - {who: billy, x: 420, y: 318, yaw: -70, hyaw: -60, armA: [-95, -5], armB: [-95, -5]}
+    balloons:
+      - {text: "HERE. LET *ME* HOLD THAT.", speaker: billy, at: [.45, .14], width: 150}
+
+  # 5. Billy fills the frame, and again no tail. His line is ours and sets up the argument over "can" in the
+  # next panel: she means the word literally
+  - camera: [309, 230, 6.4]
+    background: {type: plain, color: "#B58656"}
+    figures:
+      - {who: billy, x: 310, yaw: -12, mouth: open, brows: up}
+    balloons:
+      - {text: "SHE'S VERY *LITERAL*.", at: [.5, .15], width: 120, lang: en}
+
+  # 6. Nathan holds the silence a beat too long
+  - camera: [285, 235, 2.4]
+    background: {type: plain, color: "#B58656"}
+    figures:
+      - {who: nathan, x: 310, yaw: 30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "...WHEN YOU SAY I *CAN*--", speaker: nathan, at: [.33, .17], width: 100}
+      - {text: "YOU *CAN*.", offpanel: [1, .86], at: [.7, .88], width: 90}
+
+  # 7. the only wide shot: the box from behind, its back panel off
+  - camera: [330, 271, 4.6]
+    background: {type: plain, color: "#B58656"}
+    under:
+      - *table
+      - {type: shape, points: [[268, 244], [372, 244], [372, 302], [268, 302]], fill: "#17171B", width: 2}
+      - {type: shape, points: [[273, 249], [367, 249], [367, 302], [273, 302]], fill: "#4A4038", stroke: none}
+      - {type: shape, points: [[386, 250], [432, 256], [426, 302], [380, 302]], fill: "#17171B", width: 2}
+      - {type: page, x: 238, y: 283, w: 28, h: 37, rot: -8, figure: {yaw: 30, pose: wave}}
+      - {type: page, x: 294, y: 289, w: 16, h: 21, rot: 10, pencil: true, figure: {yaw: -30}}
+    figures:
+      - {who: octavia, x: 326, ground: 300, s: .23, yaw: -20, brows: up, mouth: o,
+         arms: {3: [-70, 30], 4: [-25, 20], 5: [30, -20], 6: [75, -30]},
+         hold: [[pencil, 3], [pencil, 4], [pencil, 5], [pencil, 6]]}
+    balloons:
+      - {text: "¿YA ESTÁ GRABANDO?", speaker: octavia, at: [.66, .2], width: 150}
