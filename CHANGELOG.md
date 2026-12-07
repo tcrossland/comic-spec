@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- Example strip *El fantasma en la máquina* (Valeria asks Tom where Claudia is, in a data centre with a ghost in it).
+
 ## [0.15.0] - 2026-12-07
 
 ### Added

@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# El fantasma en la máquina / The Ghost in the Machine. Valeria asks Tom where Claudia actually is, and he
+# walks her round the datacentre: the cold aisle, a rack's status lights, the cable trays, the chillers outside.
+# Every stop is her, and none of them is where she is. Behind them, in every panel, Ren drifts by unnoticed.
+# References:
+# - Gilbert Ryle's category mistake, from The Concept of Mind (1949), the book that coined "the ghost in the
+#   machine" for mind-body dualism: a visitor is shown the colleges, the libraries and the laboratories, and
+#   then asks where the University is. Paraphrased here; only the title phrase is quoted.
+# - Ren is the ghost from La reunión, who left the company in March and is still about.
+# - The title also nods to a 1995 Japanese animated film whose own title plays on the phrase. Nothing of its
+#   designs, stills or lines is used: a see-through figure among the racks, and an AI that says it is in none
+#   of the machines, are as near as it comes.
+# - Claudia's answer is her usual calm chat balloon, and for once it is right.
+# Valeria speaks Spanish, Tom English, and Claudia answers in the language she is asked in.
+title: El fantasma en la máquina / The Ghost in the Machine
+subtitle: ¿Y Claudia?
+lang: es
+alt: "Seven panels in a data centre. Valeria and Tom stand in the cold aisle between two rows of server racks; she asks where Claudia is, and he spreads his arms: that's her, all of it. Far down the aisle a faint, see-through Ren drifts by, and he is somewhere in every panel after, unnoticed. At a rack's status lights she asks again, and Claudia? That's her. Under the cable trays, with a ghost's legs dangling from the ceiling: and Claudia? That's her. Outside at night, below the chillers on the roof: and Claudia? All of it. Back inside, hands on hips: yes, but where is she? Tom holds out his phone, and Claudia, the AI on its screen, answers calmly that she is in none of them. Valeria walks out saying there is no ghost here, and behind her Ren waves."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 320
+      panels: [{w: .3334}, {w: .3333}, {w: .3333}]
+    - h: 340
+      panels: [{w: .5}, {w: .5}]
+  layers:
+    # Ren, faded, greyed and wavering as in La reunión; each panel's patch says where he drifts
+    ghost: {z: 15, opacity: .5, saturate: .5, items: [{who: ren, id: ren}]}
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [.26, .18], width: 100}, {at: [.76, .17], width: 100}]}
+    2: {balloons: [{at: [.22, .14], width: 90}, {at: [.69, .16]}]}
+    4: {balloons: [{at: [.25, .17]}, {at: [.74, .16]}]}
+    5: {balloons: [{at: [.36, .17], width: 110}]}
+    6: {balloons: [{at: [.68, .15], width: 120}]}
+    7: {balloons: [{at: [.66, .18], width: 120}]}
+
+cast:
+  valeria: {from: valeria, ground: 425}
+  tom: {from: tom, ground: 425}
+  claudia: {from: claudia}
+  ren: {from: ren, ground: 425, eyes: happy, outline: wavering}
+
+panels:
+  # 1. the cold aisle
+  - camera: [310, 262, 1.05]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 318, ground: 318, s: .32, yaw: 60}}}}
+    figures:
+      - {who: valeria, x: 200, yaw: 45, hyaw: 55, brows: up}
+      - {who: tom, x: 410, yaw: -40, hyaw: -45, armA: [60, 60], armB: [-70, -50], mouth: smile}
+    balloons:
+      - {text: "¿Y DÓNDE ESTÁ CLAUDIA?", speaker: valeria, at: [.2, .16], width: 140}
+      - {text: "THAT'S HER. *ALL* OF IT.", speaker: tom, at: [.76, .16], width: 130}
+
+  # 2. a rack's status lights, and Ren among them
+  - camera: [160, 250, 1.5]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 172, ground: 345, s: .5, yaw: 70}}}}
+    figures:
+      - {who: valeria, x: 75, yaw: -40, hyaw: -55, brows: up}
+      - {who: tom, x: 268, yaw: -45, hyaw: -50, pose: point}
+    balloons:
+      - {text: "¿Y CLAUDIA?", speaker: valeria, at: [.3, .14], width: 100}
+      - {text: "THAT'S HER.", speaker: tom, at: [.62, .13], width: 90}
+
+  # 3. the cable trays overhead: Ren's legs hang from the ceiling
+  - camera: [310, 170, 1.25]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 290, ground: 190, s: .85, yaw: 70}}}}
+    figures:
+      - {who: valeria, x: 240, ground: 470, yaw: 30, hyaw: 20, brows: up, gaze: up}
+      - {who: tom, x: 380, ground: 470, yaw: -30, hyaw: -20, brows: up, mouth: smile}
+    balloons:
+      - {text: "¿Y CLAUDIA?", speaker: valeria, at: [.24, .5], width: 100}
+      - {text: "THAT'S HER.", speaker: tom, at: [.78, .5], width: 90}
+
+  # 4. outside, under the chillers: Ren in the lit doorway
+  - camera: [250, 305, .92]
+    background: {type: datacentre, view: outside}
+    layers: {ghost: {items: {ren: {x: 118, ground: 372, s: .16, yaw: 30}}}}
+    figures:
+      - {who: valeria, x: 156, ground: 425, s: .45, yaw: 40, hyaw: 30}
+      - {who: tom, x: 300, ground: 425, s: .45, yaw: -40, hyaw: -30, pose: point}
+    balloons:
+      - {text: "¿Y CLAUDIA?", speaker: valeria, at: [.22, .18], width: 100}
+      - {text: "ALL OF IT.", speaker: tom, at: [.8, .16], width: 90}
+
+  # 5. yes, but where?
+  - camera: [310, 240, 1.2]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 322, ground: 330, s: .36, yaw: -60}}}}
+    figures:
+      - {who: valeria, x: 215, yaw: 55, hyaw: 60, pose: hands-on-hips, brows: angry, mouth: open}
+      - {who: tom, x: 410, yaw: -50, hyaw: -55, pose: point, hold: [phone, B], screen: claudia, brows: up}
+    balloons:
+      - {text: "YA, PERO ¿*DÓNDE* ESTÁ?", speaker: valeria, at: [.33, .15], width: 150}
+
+  # 6. Claudia answers from Tom's phone
+  - camera: [310, 245, 1.5]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 312, ground: 322, s: .3, yaw: 20}}}}
+    figures:
+      - {who: valeria, x: 225, yaw: 60, hyaw: 65, brows: up, eyes: wide}
+      - {who: tom, x: 400, yaw: -50, hyaw: -55, pose: point, hold: [phone, B], screen: claudia, mouth: smile}
+    balloons:
+      - {text: "No estoy en ninguna de ellas.", speaker: claudia, at: [.57, .16], width: 210}
+
+  # 7. no ghost here
+  - camera: [310, 258, 1.1]
+    background: {type: datacentre}
+    layers: {ghost: {items: {ren: {x: 200, ground: 400, s: .8, yaw: 20, pose: wave, mouth: smile}}}}
+    figures:
+      - {who: valeria, x: 440, yaw: 65, hyaw: 70, armA: [25, 10], armB: [-20, 15], legA: [16, 0], legB: [-14, 8], eyes: half, mouth: flat}
+    balloons:
+      - {text: "AQUÍ NO HAY NINGÚN *FANTASMA*.", speaker: valeria, at: [.72, .16], width: 150}
