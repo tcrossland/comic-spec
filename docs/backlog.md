@@ -17,10 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.17.0
-- [ ] The tracer in CI: ImageMagick installed there, so the tests of `--stages`, `--palette` and `--order` run, and `--check` for each artwork whose original is published, weekly — debt — value: M, effort: L — why now: those three paths are tested only by hand, and a source that serves a regenerated file (the triptych's does, on request) would change its hash unnoticed.
-- [ ] The tracing guide with pictures: one artwork's `--stages` output beside each stage's description — chore — value: M, effort: L — why now: the guide tells a reader to judge each stage by looking and shows none of them.
-
 ### Unscheduled
 - [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop the warning counts it pins for three strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
 

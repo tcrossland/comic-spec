@@ -74,6 +74,42 @@ names another.
 
 It leaves the committed files alone.
 
+Here is what it writes for the Great Wave, scaled down to 640 pixels wide for this page; of each `4-<level>.png`,
+only the trace's half is shown.
+
+![The print as scanned: cream paper, a great blue wave over three boats, Mount Fuji small behind](img/tracing/1-rectify.jpg)
+
+`1-rectify.png`: the original as the later stages see it. This scan was already flat and square, so `rectify`
+changed only its size.
+
+![The same picture in nine flat colours, with no outlines](img/tracing/2-quantise.png)
+
+`2-quantise.png`: every pixel in one of the palette's nine inks. The line is gone, and the cloud is now one ink
+against another, `paper` on `sky`.
+
+![The print's outlines alone, black on white](img/tracing/3-key.png)
+
+`3-key.png`: the line, found as the pixels darker than their neighbourhood. The stray specks in the sky are the paper's
+grain, which `key_min_area` drops when the line is traced.
+
+![Dots and short strokes of foam, black on white](img/tracing/3-spray.png)
+
+`3-spray.png`: the flecks of foam, the pixels lighter than their neighbourhood, kept only where they lie over the
+inks named in `spray_over`.
+
+![The print redrawn in broad flat shapes with a few heavy lines](img/tracing/4-rough.png)
+
+`4-rough.svg`: the trace at `rough`, 73 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
+patches are dropped.
+
+![The print redrawn with its fine line, the foam's fingers and the lettering in the cartouche](img/tracing/4-high.png)
+
+`4-high.svg`: the trace at `high`, 299 KB before it is gzipped.
+
+The print is Katsushika Hokusai's *Under the Wave off Kanagawa*, c. 1830–32, from the Metropolitan Museum of
+Art's [Open Access image of object 45434](https://www.metmuseum.org/art/collection/search/45434), which the Met
+gives as public domain.
+
 ## Adding an artwork
 
 1. **Check the licence.** Only a work in the public domain, by age or by its owner's dedication, may be vendored

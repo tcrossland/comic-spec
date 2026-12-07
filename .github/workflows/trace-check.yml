@@ -1,0 +1,60 @@
+name: Trace check
+
+# Each traced artwork whose original is published, traced again from that original and compared with the
+# committed files. A source that serves a different file fails its SHA-256 check, and a tracer or an ImageMagick
+# that traces differently fails the comparison.
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  artworks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: List the artworks with a published original
+        id: list
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys
+          sys.path.insert(0, "scripts")
+          import trace_art
+          print("names=" + json.dumps(sorted(a.name for a in trace_art.ARTWORKS.values() if a.url)))
+          PY
+
+  check:
+    needs: artworks
+    runs-on: ubuntu-26.04   # named, not ubuntu-latest: 24.04 packages ImageMagick 6, which has no `magick`
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4   # the originals come from a few museums' hosts: don't ask for fifteen at once
+      matrix:
+        name: ${{ fromJSON(needs.artworks.outputs.names) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+      - name: Check ImageMagick is version 7
+        run: magick -version | grep -q '^Version. ImageMagick 7[.]'
+      - name: Trace the artwork from its original and compare
+        env:
+          NAME: ${{ matrix.name }}
+        run: python scripts/trace_art.py "$NAME" --check

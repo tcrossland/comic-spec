@@ -19,6 +19,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `melt` on an analogue `watch`, from 0 to 1, sags it into drips, its hands' ends limp (`hands: straight` for straight ones), and `over` drapes it across an edge.
 - `strap: false` draws an analogue `watch` as a bare case, as a wall clock is.
 - Example strip *Se ve todo / You Can See It All*, a parody of the documentary *You Can See Everything*.
+- `docs/tracing.md` shows the Great Wave after each stage of the tracer.
 
 ### Changed
 

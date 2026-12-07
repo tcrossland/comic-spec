@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import math
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -365,3 +366,96 @@ def test_a_damaged_trace_file_counts_as_missing_and_is_written_again(tmp_path):
         assert tracer.committed(path) is None
         assert tracer.write(path, text) and tracer.committed(path) == text
     assert [p.name for p in tmp_path.iterdir()] == [path.name]   # no part file left behind
+
+
+# ---------------- the stages ImageMagick runs: a small picture the tests paint themselves ----------------
+
+needs_magick = pytest.mark.skipif(shutil.which("magick") is None, reason="needs ImageMagick 7 (magick)")
+TOY_INKS = (("paper", "#F0E8D0"), ("sea", "#2F5F9F"), ("sun", "#D0402F"))
+
+
+def toy_picture() -> bytes:
+    """A 240 x 160 PPM: a blue band along the foot, a red disc above it, each with a dark line round it."""
+    paper, sea, sun, ink = (bytes.fromhex(c[1:]) for c in ("#F0E8D0", "#2F5F9F", "#D0402F", "#141210"))
+    def at(x: int, y: int) -> bytes:
+        r = math.hypot(x - 150, y - 60)
+        if 100 <= y < 104 or 36 <= r < 40:
+            return ink
+        return sea if y >= 104 else sun if r < 36 else paper
+    return b"P6\n240 160\n255\n" + b"".join(at(x, y) for y in range(160) for x in range(240))
+
+
+@pytest.fixture
+def toy(tmp_path, monkeypatch):
+    """The toy picture as a file, and an artwork entered in the tracer for it under the name `toy`."""
+    data = toy_picture()
+    path = tmp_path / "toy.ppm"
+    path.write_bytes(data)
+    levels = {"rough": dict(tolerance=4, min_area=40, key_tolerance=4, key_min_area=40),
+              "low": dict(tolerance=1.5, min_area=8, key_tolerance=1.5, key_min_area=8)}
+    art = tracer.Artwork(name="toy", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(120, 80),
+                         palette=TOY_INKS, line="#141210", levels=levels, fills_width=240, key_width=480,
+                         median=3, mode=3, key_window=15)
+    monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
+    return path
+
+
+def near(a: str, b: str, by: int = 24) -> bool:
+    return all(abs(int(a[k:k + 2], 16) - int(b[k:k + 2], 16)) <= by for k in (1, 3, 5))
+
+
+@needs_magick
+def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys):
+    out = tmp_path / "stages"
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out)]) == 0
+    written = [Path(line) for line in capsys.readouterr().out.split()]
+    names = {p.name for p in written}
+    assert {"1-rectify.png", "2-quantise.png", "3-key.png", "4-rough.svg", "4-low.svg"} <= names
+    assert "3-spray.png" not in names and "4-medium.svg" not in names   # no flecks, and only the levels it has
+    assert all(p.is_file() and p.stat().st_size > 0 for p in written) and {p.parent for p in written} == {out}
+    if shutil.which("rsvg-convert"):
+        assert {"4-rough.png", "4-low.png"} <= names                    # each trace beside the rectified original
+    w, h, px = tracer.read_ppm(tracer.magick(str(out / "2-quantise.png"), "-depth", "8", "ppm:-"))
+    assert (w, h) == (240, 160)
+    found = dict(tracer.survey(px))
+    assert set(found) == {c for _, c in TOY_INKS}                       # every pixel given to one of the blocks
+    assert .33 < found["#2F5F9F"] < .43 and .08 < found["#D0402F"] < .16   # the band and the disc, the dark line shared out
+    kw, kh, key = tracer.read_ppm(tracer.magick(str(out / "3-key.png"), "-depth", "8", "ppm:-"))
+    dark = sum(1 for k in range(0, len(key), 3) if key[k] < 128)/(kw*kh)
+    assert (kw, kh) == (480, 320) and .02 < dark < .12                  # the line, and little else
+    low = (out / "4-low.svg").read_text()
+    assert re.findall(r'fill="(#[0-9A-Fa-f]{6})"', low) == ["#F0E8D0", "#D0402F", "#2F5F9F", "#141210"]   # light to dark, then the line
+    assert len((out / "4-rough.svg").read_text()) < len(low)
+
+
+@needs_magick
+def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "4"]) == 0
+    rows = [line.split() for line in capsys.readouterr().out.splitlines()]
+    assert 3 <= len(rows) <= 4 and sorted(tmp_path.iterdir()) == before
+    colours, shares = [r[0] for r in rows], [float(r[1].rstrip("%")) for r in rows]
+    assert sum(shares) == pytest.approx(100, abs=.5)
+    assert any(near(c, "#F0E8D0") for c in colours) and any(near(c, "#2F5F9F") for c in colours)
+    red = [c for c in colours if int(c[1:3], 16) > int(c[3:5], 16) + 60 and int(c[1:3], 16) > int(c[5:7], 16) + 60]
+    assert len(red) == 1                                           # the disc, darkened by the line round it
+    lightness = [int(c[1:3], 16)*.2126 + int(c[3:5], 16)*.7152 + int(c[5:7], 16)*.0722 for c in colours]
+    assert lightness == sorted(lightness, reverse=True) and near(colours[0], "#F0E8D0")   # lightest first: the paper
+
+
+@needs_magick
+def test_order_suggests_how_to_lay_the_blocks_and_says_what_it_saves(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--order"]) == 0
+    laid, said = capsys.readouterr().out.splitlines()
+    assert sorted(re.findall(r'"(\w+)"', laid)) == ["paper", "sea", "sun"] and laid.startswith("laid=(") and laid.endswith("),")
+    now, then = (float(v) for v in re.fullmatch(r"an edge is drawn ([\d.]+) times as it is laid now, ([\d.]+) times in this order", said).groups())
+    assert 1 <= then <= now
+
+
+@needs_magick
+def test_the_tracer_refuses_a_file_that_isnt_the_artworks_original(toy, tmp_path):
+    other = tmp_path / "other.ppm"
+    other.write_bytes(toy_picture()[:-3] + b"\x00\x00\x00")
+    with pytest.raises(SystemExit, match="isn't toy's original: its SHA-256 is"):
+        tracer.main(["toy", "--source", str(other), "--stages", str(tmp_path / "s")])
+    assert not (tmp_path / "s").exists()
