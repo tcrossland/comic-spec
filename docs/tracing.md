@@ -186,6 +186,18 @@ each, and says which to prefer. It takes the settings `--set` takes. A window (`
 trace is fitted to that size, so they are compared at equal bytes; without it the finest level's are compared
 and their sizes differ. `--jobs N` tries N values at once.
 
+It judges a setting of the fills (`median`, `mode`, `space`). It can't judge a setting of the line (`key_window`,
+`key_threshold`, `key_smooth`, `key_width`, `spray_threshold`), and says so when asked to: both scores reward a
+line that is thinner or left out, since a stroke a pixel off costs more than no stroke. On nine prints with a
+line, a `key_window` smaller than the entry's scored better in `colour` on eight (the Great Wave's 5.62 at 25, 5.23
+at 13) and drew the wave's edge as a row of dots. Set the line by looking at `--stages`' `3-key.png`.
+
+What `median` a picture wants follows its line more than its grain. Tried at 1, 3, 5, 7 and 9 on 24 pictures,
+each fitted to 200 KB: a print with a line (`--style`'s `line` of 0.08 or more) does best at 7 or more, because
+its line is drawn by a layer of its own and smoothing the fills only clears the line's remains from them; a
+woodcut at 3 and nothing else; a painting at 5, or at anything when it is a figure on a plain ground. The
+styles' medians are those. A painting worked all over has no 200 KB trace at `median` 1 at all.
+
 ```text
 $ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
 young-woman can't be traced in 60000 bytes: the coarsest trace is 77172

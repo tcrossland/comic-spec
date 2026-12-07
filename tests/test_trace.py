@@ -1244,6 +1244,18 @@ def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path
 
 @needs_magick
 @needs_rsvg
+def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "key_threshold=7,11"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1].startswith("key_threshold sets the line, and both scores reward a line that is thinner or left out")
+    assert "3-key.png" in out[-1]
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    assert "sets the line" not in capsys.readouterr().out                     # a setting of the fills is judged
+    assert tracer.LINE_SETTINGS <= tracer.SETTABLE
+
+
+@needs_magick
+@needs_rsvg
 def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--draft", "0.5"]) == 0
     out = capsys.readouterr().out.splitlines()

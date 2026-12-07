@@ -1764,6 +1764,13 @@ def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
         return benched(art, original, Path(tmp), budget)[1]
 
 
+# Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
+# no stroke. On nine lined prints a smaller `key_window` scored better in colour on eight and drew a broken line
+LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold"})
+LINE_CAVEAT = ("{key} sets the line, and both scores reward a line that is thinner or left out: look at --stages' "
+               "3-key.png before taking a value from this")
+
+
 def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
     """One value's result: its finest level's size and scores, and its fitted trace's if it has one."""
     levels = [r for r in rows if r.level != FIT]
@@ -1991,6 +1998,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             finally:
                 sys.path.pop(0)
             print(tuned_verdict(tuned, entered_value, outcomes, fitted=budget is not None))
+            if tuned in LINE_SETTINGS:
+                print(LINE_CAVEAT.format(key=tuned))
             same = [(v, w) for i, (v, a) in enumerate(tried_values) for w, b in tried_values[i + 1:] if a == b]
             if same:   # a draft rounds a small window to the nearest odd size, and two values can land on one
                 print("at this draft " + ", ".join(f"{v} and {w}" for v, w in same)

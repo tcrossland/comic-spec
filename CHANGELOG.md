@@ -14,6 +14,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py` entries take `space: Oklab`, to give each pixel the ink it looks nearest; `sRGB` stays the default.
 - `scripts/trace_art.py --tune SETTING` traces and scores an artwork at a setting's values either side of its own, or at those given, and says which to prefer.
 - `scripts/trace_art.py --palette N` also says what colour score N inks would give, and `--palette 4-16` says it for each count.
+- `scripts/trace_art.py --tune` warns that its scores can't judge a setting of the line (`key_window`, `key_threshold`): they reward a thinner one.
 - `scripts/trace_art.py --palette N --accents` suggests inks far apart in colour as well as common, so a small saturated shape keeps one.
 - `scripts/trace_art.py --set SETTING=VALUE` changes a setting of every artwork for one `--bench`, `--score` or `--stages`.
 - `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.

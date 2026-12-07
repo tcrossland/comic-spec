@@ -113,10 +113,13 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   most pixels, so a ground that grades takes most of them and a small saturated shape gets none: a red disc is
   traced brown, a blue sky grey. Weigh a colour by how far it is from the inks already chosen as well as by its
   area, behind a setting, and judge it by eye first: `colour` can't see the fault (Iterations)
-- [ ] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
+- [x] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
   the line's width (for `key_window` and `key_width`), haze (for `levelled`), the original's resolution against
   the frame. A measure is kept only if its suggestion is within one step of the value `--tune` picks, at full
-  size, on most of the bench; one that isn't is dropped and logged
+  size, on most of the bench; one that isn't is dropped and logged. None was kept (Iterations): `median`
+  follows the `line` measure the styles already rest on, `--tune` can't judge the line's settings and now says
+  so, a picture's darkest and lightest tones don't give its `levelled`, and no benched original is narrower
+  than its working width
 - [ ] Re-derive each style's settings that aren't levels (`median`, `mode`, `space`, and whether it draws a
   line): where `--tune` moves most pictures of a style the same way, move the style, and where a measure above
   predicts a setting, the style stops holding it. A style is judged at full size (the half-size run had two
@@ -386,6 +389,37 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   second's orange sun are still lost at twelve inks. With the share's power at 0.35 the mean is 3.612, at 0.7
   it is 3.512: 0.5 was kept as the value looked at, and 0.7 not looked at. No entry's palette is changed by
   this, vendored or test: that is the re-derive step's, with the entries' frames and lines.
+
+- 2026-12-07 — Stage 3: a measure of grain for `median`, tried and dropped. The 24 bench pictures were traced
+  with `median` 1, 3, 5, 7 and 9, each fitted to 200 KB at full size (120 jobs, 40 min at eight jobs). At equal
+  bytes `median` matters little: the entry's own is within the bar of the best `structure` on 22 of 24, and six
+  pictures score within the bar at all five. Grain, the middle pixel's change under a median of 3 at the fills'
+  width (0.01 to 6.2 of 255), doesn't predict the least `median` a picture needs: a picture of 0.95 needs 7 and
+  one of 6.15 is content with 3. Divided by the gap between the palette's inks it does no better. What does
+  predict it is the `line` measure `--style` already takes: under 0.01 any `median` does (the Mona Lisa excepted, which
+  has no fit at 1), from 0.01 to 0.07 the least is 3 or 5 (`pop-mona` excepted, content with any up to 7), a
+  lined print of 0.08 or more needs 7 (six of eight; the other two are content with less), and the woodcut
+  needs 3 and nothing else. The styles' own medians (print 7, painting 5, impasto 7, woodcut 3) are
+  within the bar of the best on all 24, so no new measure is added for `median`. For the re-derive step:
+  `--tune` prefers 7 or 9 to the 5 two Kuniyoshi sheets have, and 9 to the Great Wave's 7. Six paintings worked
+  all over, and no print, have no 200 KB trace at `median` 1: their `rough` alone is over 200 KB.
+
+- 2026-12-07 — Stage 3: `key_window` tuned on the nine lined prints of the bench, seven or eight values each
+  fitted to 200 KB at full size (66 jobs, 31 min at eight jobs). A smaller window scores better in `colour` on eight of nine, and in `structure` on seven: the Great
+  Wave's 25 → 13 moves `colour` 5.62 → 5.23 and `structure` 0.1336 → 0.1286, a Kuniyoshi sheet's 15 → 7 moves
+  `colour` 7.46 → 6.13. Looked at, the smaller window draws a thinner, broken line (the wave's edge a row of
+  dots, the sheet's lettering thinned) and the entries' windows stand: this is the bias the Decisions record, a
+  stroke a pixel off costing more than no stroke. So `--tune` can't judge a setting of the line; it now says so
+  for `key_window`, `key_threshold`, `key_smooth`, `key_width` and `spray_threshold`, and the guide does. Stage
+  6's score for line is what would let it.
+- 2026-12-07 — Stage 3: two more measures tried and dropped, and one put off. The line's width (of a mask taken
+  at a window of 37, the width nine in ten of its pixels' strokes fall under): twice that and one is within a
+  step of the hand-set `key_window` on five of seven vendored prints (red-fuji's 11 against 35, where the mask
+  takes in dark patches) — not most, and with no score to check it against it waits for Stage 6. Haze: a
+  picture's darkest and lightest hundredths don't give its `levelled`. `pop-mona`'s black point is 14 where its
+  darkest hundredth is 0.8, `mada-primavesi`'s is 4 where it is 33, and the Great Wave has none at 20: the
+  setting says what the print's black should be, which the photograph doesn't hold. Resolution: every benched
+  original is wider than its `fills_width` (the least 853 against 800), so there is nothing to test a warning on.
 
 ## Deviations
 - 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on
