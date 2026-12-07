@@ -18,21 +18,25 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.17.0
+- [ ] A rule for caricatures of real people: an ADR and a line in `CLAUDE.md`'s invariants saying when a strip may draw one and within what limits (satire of a public figure, gags from the public record or a published work, our own lines, no children, no invented private fact), since Originality covers works and trademarks only (blocks Se ve todo) — chore — value: H, effort: L — why now: the strip draws three real people, and no rule says how.
+- [ ] Hair and head shapes, a first batch: `hairstyle: bun`, a side parting, and head shapes (round, long, square-jawed), each turning with `hyaw` and fading with `degrade` (blocks Se ve todo) — feat — value: M, effort: L — why now: four hairstyles and no head-shape key, and the strip's three figures must read apart in close-ups, where hair and head are most of what shows.
+- [ ] Headphones: `headphones` on a figure, a band over the hair and a cup at each ear, turning with `hyaw`; a key of its own, so a figure can wear a hat as well (blocks Se ve todo) — feat — value: L, effort: L — why now: nothing is worn on the ears, and they are what marks the strip's film-maker.
+- [ ] Public figures: cast files in `cast/public/`, built from hair, head shapes and what a figure wears; the three for Se ve todo first, within the caricature rule, with the folder named in `CLAUDE.md`'s Layout (blocks Se ve todo) — feat — value: M, effort: L — why now: the strip waits on them; `cast/` holds only invented characters.
 - [ ] `melt` on `watch`: 0 to 1, the case and dial sagging from the top and running down, then folding over an edge at `over` (a scene y), its hands and numerals bent with it (blocks Plazo blando) — feat — value: M, effort: M — why now: the strip is the clock melting panel by panel, and `watch` only draws a rigid face.
 - [ ] Hang several sheets as one: `painting` with `work` as a list draws the sheets side by side in one frame, at one `detail` — feat — value: M, effort: L — why now: a triptych in one panel takes three `painting` props placed by hand, as the Traced Artworks sheet does.
 - [ ] The tracer in CI: ImageMagick installed there, so the tests of `--stages`, `--palette` and `--order` run, and `--check` for each artwork whose original is published, weekly — debt — value: M, effort: L — why now: those three paths are tested only by hand, and a source that serves a regenerated file (the triptych's does, on request) would change its hash unnoticed.
 - [ ] The tracing guide with pictures: one artwork's `--stages` output beside each stage's description — chore — value: M, effort: L — why now: the guide tells a reader to judge each stage by looking and shows none of them.
 
 ### Unscheduled
-- [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop its list of exempt strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
+- [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop the warning counts it pins for three strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
 
 #### Figures: pose
 - [ ] Lying: turn the whole figure, legs included, to lie side-on — feat — value: M, effort: M — why now: a figure lies only in bed seen from its foot (`bedroom` with `duvet`).
 
 #### Figures: body and look
 - [ ] Age and build: `age: child | adult | old` sets proportions (child: bigger head, shorter limbs; old: lines at eyes and mouth, thinner, whiter hair unless `hair` is set, a bent back), with `height`, `build` and `head` to override; `build` sets `shoulders` and the body keys rather than duplicating them — feat — value: M, effort: M — why now: a child is a scaled-down adult (`s`) and everyone is one age; `degrade` already scales the head.
-- [ ] Hair and faces: hairstyles (`wavy`, `curly`, `mullet`, `bob`, `bun`, `braids`, `afro`, `buzz`, swept-over, receding, bald, a side parting, greying temples), facial hair, head shapes (round, long, square-jawed) and nose and brow size, each turning with `hyaw` and fading with `degrade` — feat — value: M, effort: M — why now: four hairstyles and one face shape; `geometry.wave` and `geometry.fringe` are there to build on.
-- [ ] Headwear: one `hat:` key (peaked cap, hard hat, beanie, sun hat, crown, hood), drawn over the hair and turning with `hyaw` — feat — value: M, effort: M — why now: outfits, Yama's crown, Death's hood and caricature caps each planned their own; one key serves all.
+- [ ] Hair and faces: more hairstyles (`wavy`, `curly`, `mullet`, `bob`, `braids`, `afro`, `buzz`, swept-over, receding, bald, greying temples), facial hair, and nose and brow size, each turning with `hyaw` and fading with `degrade` — feat — value: M, effort: M — why now: four hairstyles, to which the first batch adds a bun and a parting; `geometry.wave` and `geometry.fringe` are there to build on.
+- [ ] Headwear: one `hat:` key (peaked cap, hard hat, beanie, sun hat, crown, hood), drawn over the hair and turning with `hyaw`, as the headphones do — feat — value: M, effort: M — why now: outfits, Yama's crown, Death's hood and caricature caps each planned their own; one key serves all.
 - [ ] Clothes and outfits: garments (suit jacket, tie, open collar, T-shirt, long coat, fleece, epaulettes with no real insignia) and `outfit:` presets built from garments, a hat and held objects (`builder`, `trekking`), colours still overridable — feat — value: M, effort: M — why now: a figure wears a coloured top, trousers or skirt and shoes; Nueve's long coat needs this.
 
 #### Hands and held objects
@@ -128,7 +132,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
   - sea: a trawler and bycatch, a sea thermometer, litter, `bleached` coral;
   - life and death: a headstone (`sign` with `shape: headstone`), a candle, an hourglass, a lotus from mud, and Death as a hooded costume with a scythe;
   - practice and music: a cushion, incense, a singing bowl, an ensō; a piano, drum kit, cello and double bass, sheet music on a stand.
-- Public figures — feat — cast files in `cast/public/` built from hair and faces, headwear and clothes; satire only, no real quotes or party branding, and who holds an office checked when writing.
 - Don Anselmo — feat — a retired fisherman at the port who speaks Spanish and Galician, once age and build exist.
 
 ## Parked (with reason)
