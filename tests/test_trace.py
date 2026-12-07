@@ -796,65 +796,129 @@ def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch
         tracer.drawn(small(), tracer.document(small(), wobbly()), tmp_path / "a.png")
 
 
-@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--style"]])
+@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--kind"]])
 def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
-    assert "--stages, --score, --style, --bench and --tune are one" in capsys.readouterr().err
+    assert "--stages, --score, --kind, --bench and --tune are one" in capsys.readouterr().err
 
 
-# ---------------- styles: where a kind of picture's settings start ----------------
+# ---------------- kinds and treatment: what an original is, and how its trace looks ----------------
 
 def entry(**kw) -> dict:
     return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
 
 
-@pytest.mark.parametrize("style, space", [("print", "sRGB"), ("painting", "Oklab"), ("impasto", "Oklab"), ("woodcut", "sRGB")])
-def test_a_painting_maps_its_inks_in_oklab_and_a_print_in_srgb(style, space):
-    assert tracer.styled(style, **entry()).space == space
-    assert tracer.styled(style, **entry(space="sRGB")).space == "sRGB"   # the entry's own goes over the style's
+@pytest.mark.parametrize("kind, space", [("print", "sRGB"), ("painting", "Oklab"), ("impasto", "Oklab"), ("woodcut", "sRGB")])
+def test_a_painting_maps_its_inks_in_oklab_and_a_print_in_srgb(kind, space):
+    assert tracer.entry(kind, **entry()).space == space
+    assert tracer.entry(kind, **entry(space="sRGB")).space == "sRGB"   # the entry's own goes over the kind's
 
 
-@pytest.mark.parametrize("style, like, levels_like", [
-    ("print", "great-wave", "sudden-shower"), ("painting", "dance-class", "madame-x"),
-    ("impasto", "wheat-field", "wheat-field"), ("woodcut", "rhinoceros", "rhinoceros")])
-def test_a_styles_settings_are_those_of_an_artwork_of_its_kind_already_traced(style, like, levels_like):
-    art = tracer.styled(style, **entry())
-    # `space` is the bench's finding for a kind of picture, not one artwork's setting: a style may map in Oklab
-    # where the artwork its other settings come from was traced in sRGB
-    given = set(tracer.STYLES[style]) - {"levels", "space"}
-    assert {k: getattr(art, k) for k in given} == {k: getattr(tracer.ARTWORKS[like], k) for k in given}
-    assert art.levels == tracer.ARTWORKS[levels_like].levels and set(art.levels) == set(tracer.LEVELS)
-    plain = tracer.Artwork(**entry())
-    untouched = {f.name for f in dataclasses.fields(tracer.Artwork)} - set(tracer.STYLES[style]) - {"style"}
-    assert all(getattr(art, k) == getattr(plain, k) for k in untouched)   # a style sets nothing it doesn't name
+@pytest.mark.parametrize("kind", ["print", "painting", "impasto", "woodcut"])
+def test_a_kind_sets_what_it_names_and_nothing_else(kind):
+    art, plain = tracer.entry(kind, **entry()), tracer.Artwork(**entry())
+    assert all(getattr(art, k) == v for k, v in tracer.KINDS[kind].items())
+    untouched = {f.name for f in dataclasses.fields(tracer.Artwork)} - set(tracer.KINDS[kind]) - {"kind"}
+    assert all(getattr(art, k) == getattr(plain, k) for k in untouched)
+    assert set(art.levels) == set(tracer.LEVELS) and (art.kind, art.treatment) == (kind, None)
 
 
-def test_an_entrys_own_settings_go_over_its_styles_and_the_style_is_kept():
-    art = tracer.styled("painting", **entry(key_threshold=6, median=9, line="#101010"))
-    assert (art.key_threshold, art.median, art.line, art.style) == (6, 9, "#101010", "painting")
-    assert (art.mode, art.key_window) == (3, 31)                           # the rest are still the style's
-    assert tracer.at_level(art, "high").tolerance == 1.5 and tracer.Artwork(**entry()).style is None
+def test_an_entrys_own_settings_go_over_its_kinds_and_the_kind_is_kept():
+    art = tracer.entry("painting", **entry(key_threshold=6, median=9, line="#101010"))
+    assert (art.key_threshold, art.median, art.line, art.kind) == (6, 9, "#101010", "painting")
+    assert (art.mode, art.key_window) == (3, 31)                           # the rest are still the kind's
+    assert tracer.at_level(art, "high").tolerance == 1.5 and tracer.Artwork(**entry()).kind is None
 
 
-def test_a_style_gives_no_line_and_no_inks():
-    assert not any({"line", "palette", "spray", "name", "url", "sha256", "frame", "style"} & set(v)
-                   for v in tracer.STYLES.values())
+def test_no_kind_sets_an_ink_an_identity_or_anything_of_the_capture():
+    theirs = {"name", "url", "sha256", "frame", "palette", "line", "laid", "region", "capture", "spray",
+              "spray_over", "only", "path", "kind", "treatment"} | tracer.CAPTURED
+    assert not any(theirs & set(v) for v in tracer.KINDS.values())
+    assert tracer.entry("impasto", **entry(capture=tracer.Capture(saturation=130))).capture.saturation == 130
 
 
-@pytest.mark.parametrize("style", ["etching", "", None, 3, True])
-def test_a_style_there_isnt_is_refused_with_the_ones_there_are(style):
-    with pytest.raises(ValueError, match="no style .*; there are print, painting, impasto, woodcut"):
-        tracer.styled(style, **entry())
+@pytest.mark.parametrize("kind", ["etching", "", None, 3, True])
+def test_a_kind_or_a_treatment_there_isnt_is_refused_with_the_ones_there_are(kind):
+    with pytest.raises(ValueError, match="no kind .*; there are print, painting, impasto, woodcut"):
+        tracer.entry(kind, **entry())
+    if kind is not None:   # no treatment is a faithful trace
+        with pytest.raises(ValueError, match="no treatment .*; there are print, painting, impasto, woodcut"):
+            tracer.entry("print", kind, **entry())
 
 
-def test_no_artwork_already_traced_takes_a_style():
-    assert all(art.style is None for art in tracer.ARTWORKS.values())   # their committed traces are their own settings'
+def test_settings_are_laid_defaults_then_kind_then_treatment_then_the_entrys_own():
+    art = tracer.entry("painting", "woodcut", **entry(mode=9))
+    assert (art.kind, art.treatment) == ("painting", "woodcut")
+    assert art.key_window == 31                                    # the kind's, which the treatment doesn't name
+    assert (art.median, art.fills_width) == (3, 1600)              # the treatment's, over the kind's
+    assert art.levels == tracer.KINDS["woodcut"]["levels"]
+    assert art.mode == 9 and art.space == "Oklab"                  # the entry's own, over both; and the kind's
+    assert art.spray_threshold == tracer.Artwork(**entry()).spray_threshold   # a default neither names
 
 
-# ---------------- which style: a picture measured ----------------
+@pytest.mark.parametrize("treatment, line", [("woodcut", None), ("impasto", None), ("print", "#101010"), ("painting", "#101010")])
+def test_a_treatment_meant_without_a_line_takes_the_entrys_line_away(treatment, line):
+    assert tracer.entry("painting", treatment, **entry(line="#101010")).line == line
+    assert tracer.entry("woodcut", **entry(line="#101010")).line == "#101010"   # a kind takes no line away
 
-# each artwork's measures as `--style` printed them on 2026-12-07 (ImageMagick 7.1.2-36), with the style its
+
+def test_every_artwork_traced_names_its_kind_and_is_traced_as_that_kind():
+    assert all(art.kind in tracer.KINDS and art.treatment is None for art in tracer.ARTWORKS.values())
+    assert {name: art.kind for name, art in tracer.ARTWORKS.items() if art.kind != "painting"} == {
+        "great-wave": "print", "pop-mona": "print", "takiyasha-left": "print", "takiyasha-centre": "print",
+        "takiyasha-right": "print", "red-fuji": "print", "sudden-shower": "print", "wheat-field": "impasto",
+        "grande-jatte-study": "impasto", "rhinoceros": "woodcut"}
+    assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette"}
+
+
+def test_an_artwork_is_recast_with_its_own_settings_over_the_new_start():
+    art = tracer.ARTWORKS["madame-x"]
+    assert tracer.recast(art) == art and all(tracer.recast(a) == a for a in tracer.ARTWORKS.values())
+    cut = tracer.recast(art, treatment="woodcut")
+    assert (cut.kind, cut.treatment, cut.line, cut.median, cut.mode) == ("painting", "woodcut", None, 3, 1)
+    assert (cut.space, cut.key_threshold, cut.palette) == ("sRGB", 6, art.palette)       # its own stay
+    printed = tracer.recast(art, "print")
+    assert (printed.kind, printed.line, printed.median, printed.key_window) == ("print", art.line, 7, 25)
+    bare = tracer.recast(tracer.Artwork(**entry(line="#101010", mode=9)), treatment="woodcut")
+    assert (bare.kind, bare.treatment, bare.line, bare.median, bare.mode) == (None, "woodcut", None, 3, 9)
+
+
+@pytest.mark.parametrize("flags, said", [
+    (["--kind", "woodcut"], "--kind KIND and --as go with --bench, --score, --stages or --tune"),
+    (["--as", "woodcut"], "--kind KIND and --as go with --bench, --score, --stages or --tune"),
+    (["--check", "--as", "woodcut"], "--kind KIND and --as go with --bench, --score, --stages or --tune"),
+    (["--palette", "8", "--kind", "print"], "--kind KIND and --as go with --bench, --score, --stages or --tune"),
+    (["--score", "--kind", "etching"], "no kind 'etching'; there are print, painting, impasto, woodcut"),
+    (["--score", "--as", "etching"], "no kind 'etching'; there are print, painting, impasto, woodcut"),
+    (["--score", "--as", "nan"], "no kind 'nan'; there are print, painting, impasto, woodcut"),
+    (["--score", "--as", ""], "no kind ''; there are print, painting, impasto, woodcut"),
+])
+def test_a_kind_or_a_treatment_on_the_command_line_is_for_a_run_that_keeps_nothing(flags, said, capsys):
+    before = sorted(tracer.ART.iterdir())
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", *flags])
+    assert said in capsys.readouterr().err and sorted(tracer.ART.iterdir()) == before
+
+
+@needs_magick
+def test_as_traces_an_artwork_as_another_kind_for_the_run_and_set_goes_over_it(toy, tmp_path, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(tracer, "pixels", lambda art, original: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
+    for flags in (["--as", "woodcut"], ["--kind", "woodcut"], ["--as", "woodcut", "--set", "median=5"]):
+        with pytest.raises(SystemExit, match="seen"):
+            tracer.main(["toy", "--source", str(toy), "--score", *flags])
+    cut, kind, both = seen
+    toy_art = tracer.ARTWORKS["toy"]
+    assert (cut.treatment, cut.line) == ("woodcut", None)
+    assert (cut.fills_width, cut.mode, cut.levels) == (240, 3, toy_art.levels)       # the entry's own stay over it
+    assert (kind.kind, kind.treatment, kind.line) == ("woodcut", None, toy_art.line)  # a kind takes no line away
+    assert (both.treatment, both.median, both.line) == ("woodcut", 5, None)
+
+
+# ---------------- which kind: a picture measured ----------------
+
+# each artwork's measures as `--kind` printed them on 2026-12-07 (ImageMagick 7.1.2-36), with the kind its
 # settings were written for and whether the call is close
 MEASURED = {
     "great-wave": (.129, .090, .129, .008, .555, "print", False),
@@ -881,17 +945,17 @@ def test_every_artwork_has_its_measures_here():
 
 
 @pytest.mark.parametrize("name", sorted(MEASURED))
-def test_an_artworks_measures_suggest_the_style_its_settings_were_written_for(name):
-    *measures, style, close = MEASURED[name]
-    assert tracer.suggested(tracer.Measures(*measures)) == (style, close)
-    assert style in tracer.STYLES
+def test_an_artworks_measures_suggest_the_kind_its_settings_were_written_for(name):
+    *measures, kind, close = MEASURED[name]
+    assert tracer.suggested(tracer.Measures(*measures)) == (kind, close)
+    assert kind in tracer.KINDS
 
 
 def test_a_suggestion_gives_the_measures_and_says_when_the_call_is_close():
     assert tracer.suggestion(tracer.Measures(.129, .090, .129, .008, .555)) == (
-        "colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555\nstyle: print")
+        "colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555\nkind: print")
     assert tracer.suggestion(tracer.Measures(.180, .065, .069, .015, .399)).endswith(
-        "style: painting, a close call: look at --stages before keeping it")
+        "kind: painting, a close call: look at --stages before keeping it")
 
 
 def test_a_flat_picture_has_no_gradient_and_a_hard_edge_has_all_of_it_in_few_pixels():
@@ -907,13 +971,13 @@ def test_a_flat_picture_has_no_gradient_and_a_hard_edge_has_all_of_it_in_few_pix
 
 
 @needs_magick
-def test_style_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_line(toy, tmp_path, capsys):
+def test_kind_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_line(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--style"]) == 0
-    measures, style = capsys.readouterr().out.splitlines()
+    assert tracer.main(["toy", "--source", str(toy), "--kind"]) == 0
+    measures, kind = capsys.readouterr().out.splitlines()
     found = re.fullmatch(r"colour ([\d.]+), line ([\d.]+), edge ([\d.]+), texture ([\d.]+), spread ([\d.]+)", measures)
     colour, line, edge, texture, spread = map(float, found.groups())
-    assert style.startswith("style: print") and texture == 0 and spread > .9 and 0 < line < .2 and colour < 1
+    assert kind.startswith("kind: print") and texture == 0 and spread > .9 and 0 < line < .2 and colour < 1
     assert sorted(tmp_path.iterdir()) == before
 
 
@@ -938,7 +1002,7 @@ def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
 
 ENTRY = '''
 [sketch]
-style = "woodcut"
+kind = "woodcut"
 path = "sketch.ppm"
 sha256 = "abababababababababababababababababababababababababababababababab"
 frame = [120, 80]
@@ -967,20 +1031,20 @@ def entries_of(tmp_path, text: str):
 
 def test_the_number_settings_are_the_artworks_number_fields():
     assert {"median", "mode", "saturation", "tolerance", "min_area", "key_threshold", "fills_width", "grid"} <= tracer.NUMBERS
-    assert not {"name", "palette", "line", "levels", "frame", "path", "style"} & tracer.NUMBERS
+    assert not {"name", "palette", "line", "levels", "frame", "path", "kind", "treatment"} & tracer.NUMBERS
 
 
-def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
+def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (art,) = entries_of(tmp_path, ENTRY).values()
-    assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
+    assert (art.name, art.url, art.sha256, art.frame, art.kind) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
     assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
-    assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the style's
+    assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the kind's
     assert (art.capture.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
     assert art.capture == tracer.Capture(corners=((0, 0), (240, 0), (240, 160), (0, 160)), levelled=(4, 90.5))
     assert art.only == {"tone": ((0, 0, 60, 80),)}
     bare = entries_of(tmp_path, ENTRY[:ENTRY.index("[sketch.capture]")])["sketch"]
     assert bare.capture == tracer.Capture() and tracer.rectify(bare, Path("x"))[1:2] == ["-crop"]   # a scan: only its region
-    assert art.levels == {"high": {"tolerance": 1.2}}                     # its own levels go over the style's whole
+    assert art.levels == {"high": {"tolerance": 1.2}}                     # its own levels go over the kind's whole
     assert art.path == str(tmp_path.resolve() / "sketch.ppm")             # beside the file that names it
 
 
@@ -1008,7 +1072,14 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("tolerance = 1.2", "tolerance = nan"), "sketch: levels: high: tolerance must be a number, not nan"),
     (("tolerance = 1.2", "median = 3"), "sketch: levels: high: unknown key 'median'"),
     (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
-    (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = "etching"'), "sketch: no kind 'etching'; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = 3'), "sketch: no kind 3; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = true'), "sketch: no kind True; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = nan'), "sketch: no kind nan; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = "woodcut"\ntreatment = "etching"'), "sketch: no treatment 'etching'; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'kind = "woodcut"\ntreatment = inf'), "sketch: no treatment inf; there are print, painting, impasto, woodcut"),
+    (('kind = "woodcut"', 'treatment = "woodcut"'), "sketch: treatment needs a kind, what the original is"),
+    (('kind = "woodcut"', 'style = "woodcut"'), "sketch: unknown key 'style'"),
     (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: capture: levelled must be a number, not inf"),
     (("levelled = [4, 90.5]", "levelled = [4, nan]"), "sketch: capture: levelled must be a number, not nan"),
     (("levelled = [4, 90.5]", "levelled = [4, true]"), "sketch: capture: levelled must be a number, not True"),
@@ -1104,8 +1175,8 @@ def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_
     out = tmp_path / "stages"
     assert tracer.main(["tried", "--config", str(toy_entries), "--stages", str(out)]) == 0
     assert {"1-rectify.png", "2-quantise.png", "4-low.svg"} <= {Path(v).name for v in capsys.readouterr().out.split()}
-    assert tracer.main(["tried", "--config", str(toy_entries), "--style"]) == 0
-    assert "style: print" in capsys.readouterr().out
+    assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
+    assert "kind: print" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("mode", [[], ["--check"]])
@@ -1126,11 +1197,11 @@ def test_an_entrys_file_must_be_the_one_its_hash_names(toy_entries, tmp_path):
 def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_all(toy_entries, capsys):
     toy_entries.write_text(toy_entries.read_text().replace("[tried", "[great-wave"))
     with pytest.raises(SystemExit):
-        tracer.main(["great-wave", "--config", str(toy_entries), "--style"])
+        tracer.main(["great-wave", "--config", str(toy_entries), "--kind"])
     assert "entries.toml enters great-wave, which this script already has" in capsys.readouterr().err
     toy_entries.write_text(toy_entries.read_text().replace("[great-wave", "[tried"))
     with pytest.raises(SystemExit):
-        tracer.main(["nothing", "--config", str(toy_entries), "--style"])
+        tracer.main(["nothing", "--config", str(toy_entries), "--kind"])
     err = capsys.readouterr().err
     assert "no artwork 'nothing'; there are" in err and "tried" in err and "great-wave" in err
 
@@ -1276,11 +1347,11 @@ def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said
 
 @needs_magick
 def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
-    assert tracer.main(["toy", "--originals", str(kept), "--style"]) == 0
-    assert "style: print" in capsys.readouterr().out
+    assert tracer.main(["toy", "--originals", str(kept), "--kind"]) == 0
+    assert "kind: print" in capsys.readouterr().out
     (kept / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(b"not it")
     with pytest.raises(SystemExit, match="isn't toy's original"):
-        tracer.main(["toy", "--originals", str(kept), "--style"])
+        tracer.main(["toy", "--originals", str(kept), "--kind"])
 
 
 # ---------------- a draft: the same trace from fewer pixels ----------------

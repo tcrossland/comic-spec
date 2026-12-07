@@ -26,16 +26,17 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
     .venv/bin/python scripts/trace_art.py great-wave --tune median --budget 200   # median's values either side, scored
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
-    .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
+    .venv/bin/python scripts/trace_art.py great-wave --kind             # suggest a kind from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
 
-A new artwork's entry can start from a style's settings (`STYLES`, `styled`): `print`, `painting`, `impasto` or
-`woodcut`, each taken from an artwork of that kind already traced. `--style` suggests which, from five measures
-of the original (`measured`, `suggested`).
+An entry says what kind of picture its original is (`KINDS`, `entry`): `print`, `painting`, `impasto` or
+`woodcut`. Its settings start from that kind's, and it writes only those it differs by. `--kind` suggests which,
+from five measures of the original (`measured`, `suggested`). `--as KIND` traces a picture as another kind would
+be traced, a painting as a woodcut, for one run.
 
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
@@ -125,7 +126,8 @@ class Artwork:
     spray_min_area: float = 24
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
-    style: str | None = None                      # the style its settings started from (`styled`), if any
+    kind: str | None = None                       # what the original is (`KINDS`): where its settings start
+    treatment: str | None = None                  # how its trace looks, if not as its kind does (`entry`)
     path: str | None = None                       # the original's file, for an entry that names one (`entries`)
 
 
@@ -142,10 +144,10 @@ LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
     "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50),
 }
 
-# A style is where a kind of picture's settings start: the ones that suited the artworks of that kind traced so
-# far, for a new entry to take whole and then change. The inks stay the entry's own, as a `line` does: `impasto`
-# and `woodcut` are meant without one, and their levels have no settings for it.
-STYLES: Mapping[str, Mapping[str, Any]] = {
+# A kind says what an original is, and is where its settings start: the ones that suited the artworks of that
+# kind traced so far, for an entry to take whole and then change. It sets nothing of how the picture reached us
+# (`Capture`) and none of its inks, which stay the entry's own, as a `line` does.
+KINDS: Mapping[str, Mapping[str, Any]] = {
     # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
     "print": dict(levels=LIKE_A_PRINT),
     # a painting: tones, not blocks, and a soft edge, its inks mapped in Oklab, which suits tones that grade. Smoothed
@@ -167,17 +169,40 @@ STYLES: Mapping[str, Mapping[str, Any]] = {
         "high": dict(tolerance=2.1, min_area=44),
     }),
 }
+# The kinds meant without a line: their levels have no settings for one
+LINELESS = frozenset({"impasto", "woodcut"})
 
 
-def styled(style: str, **settings: Any) -> Artwork:
-    """An artwork whose settings start from a style's: the style's first, then the entry's own over them."""
-    if not isinstance(style, str) or style not in STYLES:
-        raise ValueError(f"no style {style!r}; there are {', '.join(STYLES)}")
-    return Artwork(**{**STYLES[style], **settings, "style": style})
+def _kind(what: str, kind: Any, where: str = "") -> str:
+    if not isinstance(kind, str) or kind not in KINDS:
+        raise ValueError(f"{where}no {what} {kind!r}; there are {', '.join(KINDS)}")
+    return kind
 
 
+def _laid(kind: str | None, treatment: str | None) -> dict[str, Any]:
+    """What a kind and a treatment set between them, the treatment's over the kind's."""
+    return {**(KINDS[kind] if kind else {}), **(KINDS[treatment] if treatment else {})}
+
+
+def entry(kind: str, treatment: str | None = None, **own: Any) -> Artwork:
+    """An artwork from what it is and how it is to look. Its settings are laid in one order: the defaults, its
+    kind's, its treatment's, then the entry's own. The one treatment there is traces it as another kind would be
+    traced, a painting as a woodcut: that kind's settings go over its own kind's. A kind meant without a line
+    takes the entry's `line` away as a treatment, the one setting where a treatment goes over the entry's own:
+    the line's colour says what the original has, and the treatment says what is drawn."""
+    _kind("kind", kind)
+    if treatment is not None:
+        _kind("treatment", treatment)
+    settings = {**_laid(kind, treatment), **own}
+    if treatment in LINELESS:
+        settings["line"] = None
+    return Artwork(**{**settings, "kind": kind, "treatment": treatment})
+
+# Each artwork as its kind and what it differs by. An entry of a kind that maps in Oklab which says `space="sRGB"`
+# was traced so before the kind was: its committed trace is of that setting, and stays until it is traced again
 ARTWORKS = {a.name: a for a in (
-    Artwork(
+    entry(
+        "print",
         name="great-wave",
         url="https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
         sha256="cbb9988f2f18b9180a1cc0cf5dbb0e3bbf8f2e85d17930cf6ca9ab36fac36303",
@@ -198,7 +223,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50, spray_min_area=40),
         },
     ),
-    Artwork(
+    entry(
+        "painting",
         name="mona-lisa",
         # Wikimedia Commons' 1,920 px rendering of the C2RMF reproduction; the original is 90 MB
         url="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/"
@@ -212,8 +238,7 @@ ARTWORKS = {a.name: a for a in (
                  ("moss", "#677249"), ("umber", "#744A29"), ("olive", "#4F533E"), ("earth", "#4E332A"),
                  ("shadow", "#322028"), ("dark", "#191021")),
         line="#191021",
-        fills_width=1200, median=5, mode=3,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=6,   # smoothed first: the varnish is cracked
+        space="sRGB", key_threshold=6,
         levels={
             "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
             "low": dict(grid=1, tolerance=3.5, min_area=160, key_tolerance=5, key_min_area=160),
@@ -221,7 +246,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=70),
         },
     ),
-    Artwork(
+    entry(
+        "print",
         name="pop-mona",
         # a photograph of a framed print behind glass, which isn't published: there is nothing to download
         url="",
@@ -244,7 +270,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=1.5, min_area=20, key_tolerance=1.5, key_min_area=30),
         },
     ),
-    *(Artwork(
+    *(entry(
+        "print",
         # one sheet of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre*: the three share
         # the RISD Museum's image and its hash, and each is its `region` of it, 1,230 x 1,845
         name=f"takiyasha-{sheet}",
@@ -256,9 +283,10 @@ ARTWORKS = {a.name: a for a in (
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
-        # a median of 7, not 5: the line is a layer of its own, so smoothing the fills clears only its remains
-        fills_width=800, median=7, mode=5,
-        key_width=1230, key_window=15, key_threshold=9,
+        # the print's median of 7, not a smaller one: the line is a layer of its own, so smoothing the fills
+        # clears only its remains
+        fills_width=800, mode=5,
+        key_width=1230, key_window=15,
         levels={
             "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
             "low": dict(grid=1, tolerance=3.5, min_area=120, key_tolerance=5, key_min_area=160),
@@ -272,7 +300,8 @@ ARTWORKS = {a.name: a for a in (
                               "dusk", "black", "rust", "red", "blue", "deep")),
         ("right", 2596, 88, ("sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black",
                              "dusk", "shade", "grey", "ash")))),   # this sheet has no blue or deep
-    Artwork(
+    entry(
+        "print",
         name="red-fuji",
         # Hokusai's *South Wind, Clear Sky*: flat blocks, and a sky and a slope printed graded, which come out as
         # bands. A narrow window keeps the line to the print's own: a wide one read the sky under each cloud as line
@@ -293,7 +322,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=1.5, min_area=20, key_tolerance=2.5, key_min_area=30),
         },
     ),
-    Artwork(
+    entry(
+        "painting",
         name="young-woman",
         # Vermeer's *Study of a Young Woman*: soft tone on a dark ground, which is one ink and one shape
         url="https://images.metmuseum.org/CRDImages/ep/original/DP353256.jpg",
@@ -306,11 +336,10 @@ ARTWORKS = {a.name: a for a in (
         line="#0F0D07",
         # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
         # goes to the silk's grey, so the inks stay mapped in sRGB
-        fills_width=1200, median=7, mode=3,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
-        levels=LIKE_A_PRINT,
+        space="sRGB", median=7, key_threshold=8,
     ),
-    Artwork(
+    entry(
+        "impasto",
         name="wheat-field",
         # Van Gogh's *Wheat Field with Cypresses*: the photograph's colour is lifted before it is mapped, or the
         # smoothing that clears the brushwork's ridges greys every ink. No line: the ridges' shadows are not drawn
@@ -323,15 +352,10 @@ ARTWORKS = {a.name: a for a in (
                  ("haze", "#99B1AA"), ("straw", "#CD9F25"), ("blue", "#6AA4CD"), ("teal", "#69A0A9"),
                  ("gold", "#AE8E23"), ("leaf", "#668E50"), ("ochre", "#9F751B"), ("deep", "#44769A"),
                  ("cypress", "#385736"), ("dark", "#1E3A2A")),
-        fills_width=1200, median=7, mode=5,
-        levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900),
-            "low": dict(grid=1, tolerance=4, min_area=160),
-            "medium": dict(tolerance=3, min_area=90),
-            "high": dict(tolerance=2, min_area=45),
-        },
+        space="sRGB",
     ),
-    Artwork(
+    entry(
+        "impasto",
         name="grande-jatte-study",
         # Seurat's study for *La Grande Jatte*: dots average to mud, so the colour is lifted hard before it is
         # mapped, and the inks are what the dots mix to at a distance. Its painted border is left out
@@ -344,8 +368,8 @@ ARTWORKS = {a.name: a for a in (
                  ("grass", "#A4A153"), ("leaf", "#65913D"), ("moss", "#678D57"), ("water", "#688196"),
                  ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
                  ("mauve", "#5C5470"), ("pine", "#3A5F53"), ("dark", "#464B43")),
-        space="Oklab",   # dots of two colours side by side: the ink a mixture resembles, not the nearest by number
-        fills_width=1200, median=7, mode=5,
+        # mapped in Oklab, as its kind is: dots of two colours side by side go to the ink their mixture resembles,
+        # not the nearest by number. Its levels are looser than the kind's
         levels={
             "rough": dict(grid=1, tolerance=10, min_area=1200),
             "low": dict(grid=1, tolerance=4.5, min_area=260),
@@ -353,7 +377,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=2.5, min_area=80),
         },
     ),
-    Artwork(
+    entry(
+        "woodcut",
         name="rhinoceros",
         # Dürer's woodcut, without the text above it: line alone. Smoothed a little, close hatching averages to a
         # grey, which is its own ink (`tone`), and the lines that stand apart stay `ink`
@@ -362,15 +387,9 @@ ARTWORKS = {a.name: a for a in (
         frame=(800, 564),
         region=(20, 340, 3790, 3000),
         palette=(("paper", "#EEEEE2"), ("tone", "#B4B4AA"), ("ink", "#2A2C30")),
-        fills_width=1600, median=3, mode=1,
-        levels={
-            "rough": dict(grid=1, tolerance=9, min_area=900),
-            "low": dict(grid=1, tolerance=4, min_area=160),
-            "medium": dict(tolerance=3, min_area=80),
-            "high": dict(tolerance=2.1, min_area=44),
-        },
     ),
-    Artwork(
+    entry(
+        "painting",
         name="madame-x",
         # Sargent's *Madame X*: a few large shapes, and the wall's graded brown as one ink
         url="https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg",
@@ -381,11 +400,10 @@ ARTWORKS = {a.name: a for a in (
                  ("table", "#684A38"), ("wall", "#4C3F30"), ("rust", "#472C1F"), ("umber", "#332D25"),
                  ("sheen", "#2A2B2E"), ("black", "#131213")),
         line="#131213",
-        fills_width=1200, median=5, mode=3,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=6,
-        levels=LIKE_A_PRINT,
+        space="sRGB", key_threshold=6,
     ),
-    Artwork(
+    entry(
+        "print",
         name="sudden-shower",
         # Hiroshige's *Sudden Shower over Shin-Ōhashi Bridge and Atake*: the rain is the key block's line, found at the
         # scan's own width, since the strokes are two or three pixels across
@@ -398,9 +416,9 @@ ARTWORKS = {a.name: a for a in (
                  ("deep", "#314A5E"), ("black", "#3A3B39")),
         line="#2A2A2C",
         fills_width=800, key_width=1184, key_window=15,
-        levels=LIKE_A_PRINT,
     ),
-    Artwork(
+    entry(
+        "painting",
         name="harvesters",
         # Bruegel's *The Harvesters*: a panorama of small figures. Thirteen inks and loose levels to fit it
         url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
@@ -413,8 +431,7 @@ ARTWORKS = {a.name: a for a in (
                  ("ochre", "#A35E14"), ("olive", "#6C684D"), ("brown", "#5F4F2C"), ("umber", "#573210"),
                  ("dark", "#2C1F0B")),
         line="#2C1F0B",
-        fills_width=1200, median=5, mode=3,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        space="sRGB",
         levels={
             "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
             "low": dict(grid=1, tolerance=4.5, min_area=260, key_tolerance=5.5, key_min_area=390),
@@ -422,7 +439,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=3.4, min_area=150, key_tolerance=4.4, key_min_area=225),
         },
     ),
-    Artwork(
+    entry(
+        "painting",
         name="mada-primavesi",
         # Klimt's *Mäda Primavesi*: pattern, in high-key colour. The flowers' inks (`rose`, `green`) are added by
         # hand, being too small for a survey to find; the line gives the face its features
@@ -436,8 +454,8 @@ ARTWORKS = {a.name: a for a in (
                  ("green", "#3FA878"), ("rose", "#E0607A"), ("violet", "#B272B6"), ("brown", "#856C5D"),
                  ("blue", "#5463A3"), ("hair", "#5A3A2C")),
         line="#5A3A2C",
-        fills_width=1200, median=7, mode=5,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
+        # a heavier median and mode than a painting's calm the wall's brushwork, three violets in ragged patches
+        space="sRGB", median=7, mode=5, key_threshold=8,
         levels={
             "rough": dict(grid=1, tolerance=10, min_area=1200, key_tolerance=11, key_min_area=1800),
             "low": dict(grid=1, tolerance=5, min_area=300, key_tolerance=6, key_min_area=450),
@@ -445,7 +463,8 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(tolerance=3, min_area=120, key_tolerance=4, key_min_area=180),
         },
     ),
-    Artwork(
+    entry(
+        "painting",
         name="dance-class",
         # Degas's *The Dance Class*: white on pale. The tutus are two inks a step apart (`white`, `tulle`)
         url="https://images.metmuseum.org/CRDImages/ep/original/DP-20101-001.jpg",
@@ -457,8 +476,7 @@ ARTWORKS = {a.name: a for a in (
                  ("wall", "#6A8755"), ("tan", "#8C764A"), ("wood", "#8B6937"), ("sage", "#68714E"),
                  ("red", "#B44717"), ("brown", "#6A5833"), ("umber", "#4C391B"), ("dark", "#281C0D")),
         line="#281C0D",
-        fills_width=1200, median=5, mode=3,
-        key_width=1600, key_smooth=5, key_window=31, key_threshold=7,
+        space="sRGB",
         levels={
             "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=1350),
             "low": dict(grid=1, tolerance=3.8, min_area=150, key_tolerance=4.8, key_min_area=225),
@@ -472,6 +490,23 @@ LEVELS = ("rough", "low", "medium", "high")
 # Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
 # it looks like: on the bench that suits a painting's tones and not a print's flat inks
 SPACES = ("sRGB", "Oklab")
+
+
+def own(art: Artwork) -> dict[str, Any]:
+    """An artwork's own settings: those its kind and treatment don't give it, the ones it differs by."""
+    given = {f.name: f.default for f in dataclasses.fields(Artwork) if f.default is not dataclasses.MISSING}
+    given |= {"levels": {}, "only": {}} | _laid(art.kind, art.treatment)
+    return {f.name: getattr(art, f.name) for f in dataclasses.fields(Artwork)
+            if f.name not in ("kind", "treatment") and (f.name not in given or getattr(art, f.name) != given[f.name])}
+
+
+def recast(art: Artwork, kind: str | None = None, treatment: str | None = None) -> Artwork:
+    """An artwork as another kind, or treated as one, for a run: its own settings laid over the new start."""
+    kind, treatment = kind or art.kind, treatment or art.treatment
+    if kind is None:   # an entry that names no kind: only the treatment's settings go under its own
+        settings = {**_laid(None, treatment), **own(art)} | ({"line": None} if treatment in LINELESS else {})
+        return Artwork(**{**settings, "treatment": treatment})
+    return entry(kind, treatment, **own(art))
 
 
 # ---------------- entries from a file ----------------
@@ -592,7 +627,7 @@ def _captured(what: str, value: object) -> Capture:
 def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     """One artwork from its table in an entries file: an `Artwork`'s settings under their own names, `palette` a
     table of ink names to colours in the order they are written, `path` the original's file (read from `folder`
-    if it isn't absolute), `style` a style to start from and `capture` a table of what its scan or photograph
+    if it isn't absolute), `kind` what the original is, `treatment` another kind to trace it as, and `capture` a table of what its scan or photograph
     needs undone (`Capture`)."""
     if not isinstance(given, Mapping):
         raise ValueError(f"{name} must be a table of settings, not {given!r}")
@@ -612,7 +647,9 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             out[key] = _ink(what, value)
         elif key == "space":
             out[key] = _space(what, value)
-        elif key in ("url", "sha256", "style", "path"):
+        elif key in ("kind", "treatment"):
+            out[key] = _kind(key, value, f"{name}: ")
+        elif key in ("url", "sha256", "path"):
             if not isinstance(value, str):
                 raise ValueError(f"{what} must be text, not {value!r}")
             if key == "sha256" and not SHA256.fullmatch(value):
@@ -651,8 +688,12 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     for key in ("laid", "spray_over", "only"):
         if stray := sorted(set(out.get(key, ())) - inks):
             raise ValueError(f"{name}: {key} names {', '.join(stray)}, which the palette doesn't have")
-    style = out.pop("style", None)
-    return Artwork(**out) if style is None else styled(style, **out)
+    kind, treatment = out.pop("kind", None), out.pop("treatment", None)
+    if kind is None:
+        if treatment is not None:
+            raise ValueError(f"{name}: treatment needs a kind, what the original is")
+        return Artwork(**out)
+    return entry(kind, treatment, **out)
 
 
 def entries(path: Path) -> dict[str, Artwork]:
@@ -1611,7 +1652,7 @@ def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     return written
 
 
-# ---------------- which style: a picture measured ----------------
+# ---------------- which kind: a picture measured ----------------
 
 MEASURE_WIDTH = 600   # the width a picture is measured at: the thresholds below were set at it
 
@@ -1653,7 +1694,7 @@ def measured(art: Artwork, source: Path) -> Measures:
     return Measures(colour=colour, line=line, edge=edge, texture=texture, spread=spread)
 
 
-# The thresholds between styles, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
+# The thresholds between kinds, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
 # a picture unlike them may fall on the wrong side
 GREY, STROKES = .05, .15        # a woodcut has less colour than this and more line
 LINED, EDGED = .075, .075       # a print has this much line, or edges this hard,
@@ -1663,26 +1704,26 @@ NEAR = .15                      # a measure within this share of its threshold m
 
 
 def suggested(m: Measures) -> tuple[str, bool]:
-    """The style a picture's measures suggest, and whether a measure that decided it was near its threshold."""
+    """The kind a picture's measures suggest, and whether a measure that decided it was near its threshold."""
     compared: list[tuple[float, float]] = []
     def over(value: float, threshold: float) -> bool:
         compared.append((value, threshold))
         return value >= threshold
     if not over(m.colour, GREY) and over(m.line, STROKES):
-        style = "woodcut"
+        kind = "woodcut"
     elif over(m.line, LINED) or over(m.edge, EDGED) or over(m.spread, FLAT):
-        style = "print"
+        kind = "print"
     elif over(m.texture, RIDGED) and not over(m.spread, EVEN):
-        style = "impasto"
+        kind = "impasto"
     else:
-        style = "painting"
-    return style, any(abs(value/threshold - 1) < NEAR for value, threshold in compared)
+        kind = "painting"
+    return kind, any(abs(value/threshold - 1) < NEAR for value, threshold in compared)
 
 
 def suggestion(m: Measures) -> str:
-    style, close = suggested(m)
+    kind, close = suggested(m)
     return (f"colour {m.colour:.3f}, line {m.line:.3f}, edge {m.edge:.3f}, texture {m.texture:.3f}, "
-            f"spread {m.spread:.3f}\nstyle: {style}" + (", a close call: look at --stages before keeping it" if close else ""))
+            f"spread {m.spread:.3f}\nkind: {kind}" + (", a close call: look at --stages before keeping it" if close else ""))
 
 
 # ---------------- stage 9, score ----------------
@@ -1961,8 +2002,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
                         help="write each stage's picture into DIR; leave the committed files alone")
-    parser.add_argument("--style", action="store_true",
-                        help="suggest a style for a new artwork from the original's measures; trace nothing")
+    parser.add_argument("--kind", nargs="?", const=True, metavar="KIND",
+                        help="alone, after the artwork's name: suggest what kind of picture the original is from "
+                             "its measures, and trace nothing. With a kind, trace the artwork as that kind for "
+                             "this run, for --bench, --score, --stages and --tune")
+    parser.add_argument("--as", dest="treatment", metavar="KIND",
+                        help="trace the artwork as another kind would be traced, a painting as a woodcut, for "
+                             "this run, for --bench, --score, --stages and --tune")
     parser.add_argument("--score", action="store_true",
                         help="say how far each level's trace is from the original; write nothing")
     parser.add_argument("--bench", action="store_true",
@@ -1998,11 +2044,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if len(names) != 1 and not args.bench:
         parser.error("name one artwork; only --bench takes several, or none for every entry")
     art = known[names[0]]
+    suggests = args.kind is True   # a bare --kind is a thing to do; with a kind it is a setting for a run
     if not args.bench and names[0] in tried and (args.check or not any(
             (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
-             args.style, args.tune is not None))):
+             suggests, args.tune is not None))):
         parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench, "
+                     "package or checked there. Use --stages, --score, --kind, --palette, --order, --bench, "
                      "--tune or --budget with -o")
     fits = args.bench or args.tune is not None   # the two that take --budget as a size to fit a trace to
     if args.budget is not None and args.output is None and not fits:
@@ -2012,9 +2059,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
-                                                           args.check, args.order, args.score, args.style,
+                                                           args.check, args.order, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages, --score, --style, --bench and --tune are one "
+        parser.error("--check, --budget, --palette, --order, --stages, --score, --kind, --bench and --tune are one "
                      "at a time")
     if args.bench and args.output is not None:
         folder = args.output.expanduser().resolve().parent   # found out now, not after minutes of tracing
@@ -2024,6 +2071,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(f"-o {args.output} can't be written: it must be a file in a folder that is there")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if isinstance(args.kind, str) or args.treatment is not None:
+        if not (args.bench or args.score or args.stages is not None or args.tune is not None):
+            parser.error("--kind KIND and --as go with --bench, --score, --stages or --tune: a trace that is kept is "
+                         "made from its entry. A --kind that suggests one goes last, with no kind after it")
+        try:
+            cast = None if args.kind is None else _kind("kind", args.kind)
+            treated = None if args.treatment is None else _kind("kind", args.treatment)
+        except ValueError as e:
+            parser.error(str(e))
+        known = {name: recast(a, cast, treated) for name, a in known.items()}   # before --set, which goes over both
+        art = known[names[0]]
     if args.settings:
         if not (args.bench or args.score or args.stages is not None or args.tune is not None):
             parser.error("--set goes with --bench, --score, --stages or --tune: a trace that is kept is made from "
@@ -2134,7 +2192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 before = colour
             print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%")
             return 0
-        if args.style:
+        if suggests:
             print(suggestion(measured(art, original)))
             return 0
         if args.order:

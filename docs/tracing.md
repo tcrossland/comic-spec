@@ -115,7 +115,7 @@ The original keeps its grain and its gradients, so no trace scores 0, and scores
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
 levels, since they share a palette.
 
-A picture whose surface is left out on purpose, thick paint or dots (the `impasto` style), has a high `structure`
+A picture whose surface is left out on purpose, thick paint or dots (the `impasto` kind), has a high `structure`
 that barely moves: `wheat-field` is 0.375 at `rough` and 0.348 at `high`, where the Great Wave goes from 0.225 to
 0.112. Most of that is the brushwork, not shapes lost. Against the original smoothed by a 5 px median the same
 traces score 0.209 to 0.185. The tracer doesn't score that way, because a smoothed original ranks a print's
@@ -221,10 +221,10 @@ line, a `key_window` smaller than the entry's scored better in `colour` on eight
 at 13) and drew the wave's edge as a row of dots. Set the line by looking at `--stages`' `3-key.png`.
 
 What `median` a picture wants follows its line more than its grain. Tried at 1, 3, 5, 7 and 9 on 24 pictures,
-each fitted to 200 KB: a print with a line (`--style`'s `line` of 0.08 or more) does best at 7 or more, because
+each fitted to 200 KB: a print with a line (`--kind`'s `line` of 0.08 or more) does best at 7 or more, because
 its line is drawn by a layer of its own and smoothing the fills only clears the line's remains from them; a
 woodcut at 3 and nothing else; a painting at 5, or at anything when it is a figure on a plain ground. The
-styles' medians are those. A painting worked all over has no 200 KB trace at `median` 1 at all.
+kinds' medians are those. A painting worked all over has no 200 KB trace at `median` 1 at all.
 
 ```text
 $ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
@@ -317,8 +317,8 @@ gives as public domain.
 3. **Add an entry** to `ARTWORKS` in `scripts/trace_art.py`: a `name`, the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
    units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks.
-   Write it as `styled("painting", name=..., ...)` to start from a [style](#styles-a-place-to-start)'s settings;
-   `--style` suggests which.
+   Write it as `entry("painting", name=..., ...)`, naming what [kind](#kinds-and-treatment) of picture it is: its
+   settings start from that kind's. `--kind` suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -400,7 +400,7 @@ table for each artwork under its name:
 path = "originals/my-print.jpg"   # read from the folder this file is in; or `url`, to download it
 sha256 = "9f2c..."
 frame = [800, 560]
-style = "print"                   # optional: a style to start from
+kind = "print"                    # optional: what the original is, where its settings start
 line = "#26324A"
 
 [my-print.palette]                # the inks, the paper first
@@ -436,7 +436,7 @@ against the picture with its noise left in, so more denoising doesn't score bett
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
 key. An entry from a
-file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
+file isn't vendored: `--stages`, `--score`, `--kind`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
 work on it,
 and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it
 is ready and in the public domain.
@@ -450,7 +450,7 @@ paintings and not prints: `colour` fell by more than the 0.2 that separates two 
 (`young-woman` and `grande-jatte-study` among the vendored ones), no painting got worse by as much, and all three
 sheets of Kuniyoshi's triptych got worse, the centre one beyond that bar in both scores. Its inks were picked for flat blocks, and
 in Oklab the bone's shading goes to straw and a lilac robe to grey. So the `painting` and `impasto`
-[styles](#styles-a-place-to-start) map in Oklab and a print stays in sRGB. Look before keeping it, since the
+[kinds](#kinds-and-treatment) map in Oklab and a print stays in sRGB. Look before keeping it, since the
 score is a mean over the picture: `grande-jatte-study` is traced in Oklab, and `young-woman` is not, because a
 strand of her hair went to the silk's grey while her `colour` improved.
 
@@ -469,35 +469,63 @@ strand of her hair went to the silk's grey while her `colour` improved.
 A single trace of a large, busy work can't hold its fine marks in 300 KB. Split it by `region` before raising the
 budget.
 
-### Styles: a place to start
+### Kinds and treatment
 
-A style is a named set of settings for a kind of picture, taken from an artwork of that kind already traced. An
-entry written `styled("woodcut", ...)` in place of `Artwork(...)` starts from them, and any setting the entry gives
-itself goes over the style's. This is the tracer's own `style`, not a strip's.
+An entry says two things apart: what the original is, its **kind**, and how its trace is to look, its
+**treatment**. A kind is a named set of settings that suited the artworks of that kind traced so far. An entry
+written `entry("woodcut", ...)` starts from them and writes only the settings it differs by. This is the
+tracer's own `kind`, not a strip's `style`.
 
-| Style | For | What it sets | Taken from |
+| Kind | For | What it sets | Entries of that kind |
 |---|---|---|---|
 | `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
 | `painting` | A painting: tones and soft edges | `space` (Oklab), `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
 | `impasto` | Thick paint or dots | `space` (Oklab), `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
 | `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
 
-A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
+A kind sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
 `woodcut` are meant without a line. It doesn't set `region` or anything in the entry's `capture` (`levelled`,
-`saturation`, `corners`, `denoise`) either: those depend on the photograph, and a style can't reach them. The artworks already traced keep their own entries, so no committed trace changes.
-`--score` compares two settings within a style; a style that departs from the original on purpose scores further
-from it.
+`saturation`, `corners`, `denoise`) either: those depend on the photograph, and no kind can reach them.
 
-`--style` measures the original and suggests one. It traces nothing and changes nothing: write the style into the
-entry yourself.
+Settings are laid in one order: the defaults, the kind's, the treatment's, then the entry's own. All sixteen
+artworks are written this way, each under the kind that leaves it the fewest differences, and their traces are
+the same bytes as before. An entry that says `space="sRGB"` under a kind that maps in Oklab was traced before the
+kind was, and keeps its trace until it is traced again.
+
+With no treatment an artwork is traced as its kind. The one treatment there is traces it **as another kind**
+would be traced: `treatment="woodcut"` in an entry, `treatment = "woodcut"` in an entries file, or `--as woodcut`
+for one run. That kind's settings go over the artwork's own kind's, and the entry's own still go over both. A
+kind meant without a line (`woodcut`, `impasto`) takes the entry's `line` away as a treatment: the line's
+colour says what the original has, and the treatment says what is drawn.
 
 ```bash
-.venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --style
+.venv/bin/python scripts/trace_art.py madame-x --as woodcut --stages /tmp/as-woodcut
+```
+
+Tried on Sargent's *Madame X* on 2026-12-07, and no trace of it kept. As a woodcut the picture is smoothed
+little, at 1,600 pixels wide, with no line drawn over it. Her profile holds from tone alone, where the painting's
+entry draws it with the line. The wall, one brown in the painting's own trace, breaks into rust specks, and the
+table's legs into ragged patches: the light smoothing keeps brushwork the heavier one clears. At `high` it
+weighs 219 KB against 94 KB, and scores `colour` 1.66 against 1.81, `structure` 0.0484 against 0.0495 (inside
+the noise) and `accents` 2.61 against 4.41. The better `colour` is the line left out, which
+the score rewards, so the eye decides here and not the score.
+
+`--kind KIND` changes what the artwork is taken to be for a run, where `--as KIND` changes how it is drawn: a
+`line` stays under `--kind woodcut` and goes under `--as woodcut`. Both go with `--bench`, `--score`, `--stages`
+and `--tune`, and `--set` goes over both. A trace that is kept is made from its entry.
+`--score` compares two settings within a kind; a treatment departs from the original on purpose, and may score
+further from it.
+
+`--kind` alone, after the artwork's name, measures the original and suggests one. It traces nothing and changes
+nothing: write the kind into the entry yourself.
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --kind
 ```
 
 ```text
 colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555
-style: print
+kind: print
 ```
 
 The measures are taken at 600 pixels wide, after `region` and `corners` and before `levelled` and `saturation`,
@@ -516,20 +544,20 @@ The rules, in order: `woodcut` for `colour` under 0.05 with `line` over 0.15; `p
 otherwise `painting`.
 
 The thresholds were set by hand on 2026-12-07 from the sixteen artworks traced so far. They give each of the
-sixteen the style its settings were written for, which shows the rules fit those pictures and not that they
-hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--style` marks such a
+sixteen the kind its settings were written for, which shows the rules fit those pictures and not that they
+hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--kind` marks such a
 suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
 one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
 
 They were then checked, on the same day, on 22 test pictures they weren't set from. Each was traced under all
-four styles at half size (`--draft 0.5`) and fitted to 200 KB, and the suggested style's `structure` was within
-the noise (0.007) of the best style's on 20 of them. Traced again at full size, one of the other two scored best
-under its suggested style and the other came within the noise. No threshold was moved. Three things the check
+four kinds at half size (`--draft 0.5`) and fitted to 200 KB, and the suggested kind's `structure` was within
+the noise (0.007) of the best kind's on 20 of them. Traced again at full size, one of the other two scored best
+under its suggested kind and the other came within the noise. No threshold was moved. Three things the check
 showed:
 
-- A style names settings, not a medium. Six of the 22 were suggested `print`, all of them oil paintings or a
+- A kind names settings, not a medium. Six of the 22 were suggested `print`, all of them oil paintings or a
   fresco, hard-edged or dense with detail, and `print` scored best or within the noise on each.
-- On most pictures the styles differ by less than the noise at equal bytes, so a wrong suggestion costs little.
+- On most pictures the kinds differ by less than the noise at equal bytes, so a wrong suggestion costs little.
 - `woodcut`, which draws no line of its own, gave a smooth painting a `colour` score up to 1.1 better than
   `painting` did at the same size. Try a painting without its `line` (`--set line=none`) before settling its entry.
 - That gain is the line's, not the smoothing's. Nine smooth paintings were traced with and without their `line`
@@ -653,7 +681,7 @@ black.
 - **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
   ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
-- **`median`** is 7, not the `painting` style's 5. Side by side the two read the same at every level, and 7 is
+- **`median`** is 7, not the `painting` kind's 5. Side by side the two read the same at every level, and 7 is
   17 to 28% lighter: large plain shapes lose nothing to more smoothing.
 
 ### Wheat Field with Cypresses (`wheat-field`)

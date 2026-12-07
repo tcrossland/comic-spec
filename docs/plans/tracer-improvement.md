@@ -149,7 +149,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
   whatever the picture is
 - [x] Denoising before a dark photograph is lifted is a capture setting too (`denoise`; Iterations), added here behind its own setting
   and benched on the portraits
-- [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
+- [x] Split a style in two (`KINDS`, `entry`, `--kind`, `--as`; Iterations). A style now says both what the original is and how its trace looks, so an oil
   painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels) and a
   **treatment** (how the trace looks; faithful, the default, is what the kind implies). Both are presets laid in
   one order: defaults, capture, kind, treatment, the entry's own, the level's
@@ -473,6 +473,20 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   out clean, and the loose hair at its edge goes with them. No entry was changed: a vendored one would be
   traced again, which this stage's last step does, and `pop-mona` (at 2: 215 KB, `colour` 7.59, `structure`
   inside the bar) and `young-woman` are the candidates there.
+- 2026-12-07 — Stage 4: a style split into kind and treatment. `STYLES` is `KINDS`, `styled` is `entry(kind,
+  treatment, **own)`, an entries file's `style` is `kind`, and `--style` is `--kind`; no alias for the old names.
+  Settings are laid defaults, kind, treatment, the entry's own. The capture isn't in that order because no
+  preset may set it: it is a record of its own, and a test holds the kinds to that. The one treatment is as
+  another kind, which takes the entry's `line` away when that kind is meant without one. All sixteen entries
+  are rewritten as the kind that leaves fewest differences (seven prints, six paintings, two impasto, one
+  woodcut; `rhinoceros` differs by nothing) and each resolves to the settings it had: every level of all
+  sixteen traced byte-identical (103 s at six jobs), so the baseline stands. Seven entries say `space="sRGB"`
+  under a kind that maps in Oklab: traced before the kind changed, for step 5 to settle. Level blocks that
+  differ stay until then too. For a run, `--kind KIND` and `--as KIND` lay an entry's differences over another
+  start (`recast`): an entry is its kind and what it differs by, so a setting it writes that equals its kind's
+  follows the new kind. Tried: `madame-x --as woodcut` at `high` is 219 KB against 94 KB, `colour` 1.66 against
+  1.81, `structure` 0.0484 against 0.0495, `accents` 2.61 against 4.41; by eye the profile holds without the
+  line and the wall breaks into specks. No trace of it kept.
 
 ## Deviations
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
