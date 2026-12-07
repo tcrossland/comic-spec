@@ -390,6 +390,26 @@ def caption(text: str, x: float, y: float, w: float, italic: bool = True, fill: 
              else markup(t'<g font-family="{family}" fill="{lc}">{t}</g>'))
     return E("rect", x=f(x), y=f(y), width=f(w), height=f(h), fill=fill, stroke=lc, stroke_width=2.2) + g
 
+BENEATH_MARGIN = 24   # the clear page a caption beneath the panels keeps at each side
+BENEATH_LEAD = 1.35    # its line height, in sizes
+
+
+def beneath(text: str, width: float, size: float = 22, font: str = "fraunces", italic: bool = True,
+            fill: str = "#F4F1EC") -> tuple[Markup, float]:
+    """A caption set beneath a page's panels, as a single-panel cartoon's is: `text` centred across `width`,
+    with no box, in `fill` on the page's own colour. Returns its markup, drawn down from y = 0, and its height.
+    *word* is bold italic and a newline breaks the line, as in a panel's caption."""
+    family, weight, cw = caption_font(font)
+    lines = wrap(text, max(8, int((width - 2*BENEATH_MARGIN)/(size*cw))))
+    t = "".join(tspans(l, width/2, size + i*size*BENEATH_LEAD, size) for i, l in enumerate(lines))
+    slant = "italic" if italic else "normal"
+    if weight:
+        g = markup(t'<g font-family="{family}" fill="{fill}" font-style="{slant}" font-weight="{weight}">{t}</g>')
+    else:
+        g = markup(t'<g font-family="{family}" fill="{fill}" font-style="{slant}">{t}</g>')
+    return g, len(lines)*size*BENEATH_LEAD + size*.35
+
+
 def sfx(text: str, x: float, y: float, size: float = 30, rot: float = -8, fill: str = "#E0453A",
         lc: str = INK) -> Markup:
     return (markup(t'<text x="{x}" y="{y}" font-family="Bangers, Kalam, cursive" font-size="{size}" letter-spacing="1" transform="rotate({rot} {x} {y})" '

@@ -7,6 +7,7 @@ title: Raccord / Continuity
 subtitle: Anime · tiers, slanted gutter, borderless panel
 lang: es                 # html lang attribute
 alt: One-sentence description of the strip (used as the SVG's aria-label)
+caption: The catalogue lists eight works.   # optional: set beneath the panels (see page)
 page: {...}
 cast: {...}
 panels: [...]
@@ -17,7 +18,7 @@ A key that nothing reads is an error, not ignored. The error names where the key
 is read: `panel 1, ana: a person has no eyse; did you mean eyes?`.
 
 A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
-`pattern_colors`. The tables below give each key as its item spells it. Both spellings on one item are an
+`pattern_colors`, `recolour` or `recolor`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
 `null` on a key that is true or false sets it to the renderer's default, and so does `null` on any key of a
@@ -72,6 +73,29 @@ page:
 Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
 
 `font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions are set in Fraunces unless a caption's own `font` says otherwise (see Caption keys), and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
+
+### A caption beneath the panels
+
+A top-level `caption` is set beneath the last tier, outside the borders, and the page grows to hold it: the
+caption of a single-panel cartoon, where the line under the picture is the joke. It is the caption's text, or
+a mapping:
+
+```yaml
+caption: "El catálogo dice ocho obras.\n*The catalogue says eight.*"
+# or
+caption:
+  text: The catalogue lists eight works.
+  size: 22               # default 22, from 6 to 96
+  font: fraunces         # fraunces (default), kalam or comic, as a panel's caption
+  italic: true           # default true
+  fill: "#F4F1EC"        # the text's colour, on the page's background; default #F4F1EC
+```
+
+The text is centred across the page's width with no box, and wraps to fit. `*word*` is bold italic and a
+newline breaks the line, as in a panel's caption, so one line can carry its translation beneath it. `text` is
+needed, and any other key, a `size` outside 6 to 96, a `fill` that isn't a hex colour or an unknown `font` is
+an error; `italic: null` keeps the slant and `caption: null` is no caption. A panel's own captions are
+`captions:`, in the panel.
 
 ## cast
 
@@ -458,6 +482,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 |---|---|---|
 | `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
+| `recolour` | a mapping of hex colours, such as `{"#F2C230": "#5FA8D8"}` | Colours swapped in every item of the layer, as `recolour` on an item (see Props). An item's own `recolour`, or a figure's cast entry's, is added over it, colour by colour. A panel's patch replaces the layer's map whole, and `recolour: {}` lifts it for that panel. |
 | `style` | `colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
@@ -557,6 +582,7 @@ mobile:
     - *row
     - *row
     - *row
+  caption: {size: 14}    # optional: the size of the caption beneath the panels, if the spec has one
   panels:                # optional overrides, by panel number from 1 ("3" in a JSON spec)
     3:
       camera: [300, 240, 0.8]
@@ -578,6 +604,9 @@ takes `at`, `width` and `size`; a caption takes `at`, `width`, `height`, `size` 
 a key, keeps the desktop value; a list may stop short, keeping the rest. A list longer than the panel's
 balloons or captions is an error, as is any other key, an `at` that isn't a corner name or two numbers, a
 `width`, `height` or `size` that isn't a number above 0, and a `fit` that isn't true or false.
+
+A caption beneath the panels keeps its size unless `mobile.caption` gives another: `size` is the one key it
+takes, and it is an error on a spec with no caption.
 
 `comicspec render` lints the mobile layout as well as the desktop one, its warnings starting `mobile:`. Render
 the mobile layout alone with `--layout mobile`, to SVG or PNG:
@@ -619,6 +648,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `strut`: `x1`, `y1`, `x2`, `y2`
 - `gloom`: `xs`, `y`, `length`
 - `motion`: `d` (SVG path), `color`, `width`
+- `shape`: `d` or `points`, `x`, `y`, `s`, `fill`, `stroke`, `width`, `opacity` (one-off art drawn in the spec: `d` is SVG path data that starts with `M`, of commands and plain numbers with no exponents and at most eight digits each; `points` is three or more `[x, y]`, closed into a polygon; give one of the two. Scene coordinates, moved to `x`, `y` and scaled by `s` about its own origin. `fill`, default `none`, and `stroke`, default ink, are hex colours or `none`, not both `none`; `width` is the stroke's, from 0 to 100; `opacity` from 0 to 1. A path that crosses itself fills by the even-odd rule, so a ring is two circles in one `d`. `{type: shape, d: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z", x: 545, y: 262, fill: "#D8402E", stroke: none}` is a red dot)
 - `text`: `x`, `y`, `lines`, `size`, `color`, `font`
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
@@ -726,6 +756,26 @@ background: {type: market, saturate: 0}
 under: [{type: stall, saturate: 0}, {type: turno}]
 over: [{type: tequenos}]
 ```
+
+`recolour` swaps colours after an item is drawn: a mapping from a hex colour the item draws to the one wanted
+in its place, each quoted, since an unquoted `#` starts a YAML comment. Every `fill` and `stroke` in that
+colour changes, all at once, so `{A: B, B: A}` trades two colours. Three and six digits and either case name
+the same colour. A colour the item doesn't draw is left out without an error; patterns, gradients and `none`
+are never touched. A cast file's `recolour` is drawn on its character sheet as in a strip.
+
+```yaml
+under:
+  - {type: framed, x: 150}
+  - {type: framed, x: 310, recolour: {"#F2C230": "#5FA8D8", "#E0862A": "#3B6FA8"}}   # the same print, its sitter blue
+figures:
+  - {who: octavia, recolour: {"#C0453A": "#5FA8D8"}}
+```
+
+It goes on a prop, a background given as a mapping, a panel figure, a cast entry or a layer. A figure takes
+its layer's swaps, then its cast entry's, then its own, colour by colour. The swap comes before the strip
+style, so `manga-bw` tones the new colours. To find the colours an item draws, render it and read the SVG's
+`fill` and `stroke` values. Anything but a mapping of hex colours to hex colours is an error, as is one colour
+given twice in two spellings.
 
 ### Strip styles
 

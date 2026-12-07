@@ -27,6 +27,47 @@
     "null"
    ]
   },
+  "caption": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "text": {
+       "type": "string"
+      },
+      "size": {
+       "type": "number"
+      },
+      "font": {
+       "enum": [
+        "fraunces",
+        "kalam",
+        "comic"
+       ]
+      },
+      "italic": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "fill": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "text"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
   "page": {
    "type": "object",
    "properties": {
@@ -461,6 +502,18 @@
            "type": "null"
           }
          ]
+        },
+        "recolor": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        },
+        "recolour": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
         },
         "s": {
          "type": [
@@ -1945,6 +1998,18 @@
           "number",
           "null"
          ]
+        },
+        "recolor": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
+        },
+        "recolour": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         }
         },
         "s": {
          "type": [
@@ -4076,6 +4141,18 @@
            null
           ]
          },
+         "recolor": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "recolour": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
          "s": {
           "type": [
            "number",
@@ -6161,6 +6238,18 @@
            null
           ]
          },
+         "recolor": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "recolour": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
          "s": {
           "type": [
            "number",
@@ -7378,6 +7467,18 @@
        }
       ]
      }
+    },
+    "caption": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "size": {
+       "type": "number"
+      }
+     },
+     "additionalProperties": false
     }
    },
    "additionalProperties": false,
@@ -7406,6 +7507,7 @@
    "properties": {
     "type": {
      "enum": [
+      "shape",
       "table",
       "focus",
       "floor_glow",
@@ -7461,6 +7563,97 @@
      "if": {
       "properties": {
        "type": {
+        "const": "shape"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "d": {
+        "type": "string"
+       },
+       "points": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "prefixItems": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          }
+         ],
+         "minItems": 2,
+         "maxItems": 2
+        }
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "fill": {
+        "type": "string"
+       },
+       "stroke": {
+        "type": "string"
+       },
+       "width": {
+        "type": "number"
+       },
+       "opacity": {
+        "type": "number"
+       },
+       "type": {
+        "const": "shape"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
         "const": "table"
        }
       }
@@ -7485,6 +7678,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -7536,6 +7741,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -7601,6 +7818,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -7665,6 +7894,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -7718,6 +7959,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -7779,6 +8032,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -7853,6 +8118,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -7923,6 +8200,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -7973,6 +8262,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8040,6 +8341,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8125,6 +8438,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8178,6 +8503,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8246,6 +8583,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8296,6 +8645,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8399,6 +8760,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8466,6 +8839,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8522,6 +8907,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8590,6 +8987,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8646,6 +9055,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8708,6 +9129,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8769,6 +9202,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -8822,6 +9267,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -8998,6 +9455,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9094,6 +9563,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9193,6 +9674,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9302,6 +9795,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9365,6 +9870,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9445,6 +9962,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9511,6 +10040,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9584,6 +10125,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9659,6 +10212,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9732,6 +10297,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9782,6 +10359,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9834,6 +10423,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -9884,6 +10485,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -9941,6 +10554,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10003,6 +10628,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10075,6 +10712,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10132,6 +10781,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10188,6 +10849,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10268,6 +10941,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10352,6 +11037,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10422,6 +11119,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10475,6 +11184,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10539,6 +11260,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10617,6 +11350,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10690,6 +11435,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10780,6 +11537,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -10888,6 +11657,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10936,6 +11717,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -10977,6 +11770,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11078,6 +11883,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11141,6 +11958,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11191,6 +12020,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11256,6 +12097,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11310,6 +12163,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11357,6 +12222,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11437,6 +12314,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11496,6 +12385,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11560,6 +12461,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11630,6 +12543,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -11752,6 +12677,18 @@
          "ukiyo-e"
         ]
        },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
        "degrade": {
         "type": "number"
        },
@@ -11810,6 +12747,18 @@
          "noir",
          "ukiyo-e"
         ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
        },
        "degrade": {
         "type": "number"
@@ -13663,6 +14612,18 @@
       null
      ]
     },
+    "recolor": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "recolour": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
     "s": {
      "type": [
       "number",
@@ -14078,6 +15039,18 @@
       "noir",
       "ukiyo-e"
      ]
+    },
+    "recolour": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "recolor": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
     },
     "saturate": {
      "type": "number"

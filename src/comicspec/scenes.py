@@ -21,6 +21,7 @@ from .market import MARKET_PROPS, market
 from .kitchen import KITCHEN_PROPS
 from .lottery import LOTTERY_PROPS
 from .painting import painting
+from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
 from .watch import watch
 from .lettering import sfx as _sfx
@@ -846,7 +847,7 @@ _SHOWS: frozendict[str, Callable[[float, float, int, int, str], Markup]] = froze
 SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
-PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
+PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,

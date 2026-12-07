@@ -339,6 +339,18 @@
        }
       ]
      },
+     "recolor": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "recolour": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
      "s": {
       "type": [
        "number",
@@ -1822,6 +1834,18 @@
        "number",
        "null"
       ]
+     },
+     "recolor": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "recolour": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
      },
      "s": {
       "type": [
@@ -3831,6 +3855,18 @@
        "hands-on-hips",
        null
       ]
+     },
+     "recolor": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "recolour": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
      },
      "s": {
       "type": [

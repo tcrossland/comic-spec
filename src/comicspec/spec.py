@@ -17,7 +17,7 @@ from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
-from .lettering import BALLOON_KINDS, balloon, letter, caption, caption_layout
+from .lettering import BALLOON_KINDS, balloon, beneath, letter, caption, caption_layout
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -25,8 +25,8 @@ from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
-from .palette import KEYLINES, PALETTES, recoloured
-from .geometry import INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
+from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
+from .geometry import HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
 
 FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;"
              "0,9..144,800;1,9..144,400;1,9..144,700&family=Kalam:wght@400;700&family=Bangers&display=swap")
@@ -37,7 +37,8 @@ WATCH_CSS = "&family=Encode+Sans+Expanded:wght@400;700"   # for the lettering of
 WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
-NOT_DRAWN = ("card", "style", *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, and the moods
+RECOLOUR = ("recolour", "recolor")   # one key in two spellings: a map of hex colours to swap after drawing
+NOT_DRAWN = ("card", "style", *RECOLOUR, *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, the swap, and the moods
 # a strip style's settings, by name: what the page, a panel or an item set with `style:`
 STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
                                                              grey=frozendict(saturate=0),
@@ -48,7 +49,10 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
 HAIRSTYLES = ("short", "long", "pony", "spiky")   # what `style` held on a figure before it was `hairstyle`
 BALLOON_DEFAULTS = ("kind", "size")
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
-TOP_KEYS = ("title", "subtitle", "lang", "alt", "page", "cast", "panels", "mobile", "$schema")
+TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "panels", "mobile", "$schema")
+BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
+BENEATH_GAP = 14   # between the last tier and that caption
+MOBILE_BENEATH_KEYS = ("size",)   # what `mobile.caption` may change of it
 PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "tiers", "layers")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
@@ -289,6 +293,28 @@ def _styled(svg: Markup, style: str, s: float | None = None, keep: frozenset[str
     return _saturated(svg, STYLES[style]["saturate"] if s is None else s)
 
 
+def _recolour(what: str, d: Mapping[str, Any]) -> dict[str, str]:
+    """The `recolour` (or `recolor`) of an item, a cast entry or a layer, checked: a mapping of hex colours to hex
+    colours, its keys as `palette.hex6` spells them; none if the key isn't there. `what` names it in the error."""
+    if all(k in d for k in RECOLOUR):
+        raise ValueError(f"{what}: recolour and recolor are one key; give one of them")
+    key = next((k for k in RECOLOUR if k in d), None)
+    if key is None:
+        return {}
+    v = d[key]
+    takes = f'{what}: {key} must be a mapping of hex colours, such as {{"#F2C230": "#5FA8D8"}}'
+    if v is None:
+        raise ValueError(f"{takes}, not null; quote each colour, since an unquoted # starts a YAML comment")
+    if not isinstance(v, dict) or not all(isinstance(c, str) and HEX.fullmatch(c) for kv in v.items() for c in kv):
+        raise ValueError(f"{takes}, not {v!r}")
+    out: dict[str, str] = {}
+    for old, new in v.items():
+        if hex6(old) in out:
+            raise ValueError(f"{what}: {key} gives {hex6(old)} twice")
+        out[hex6(old)] = new
+    return out
+
+
 def _style(where: str, name: object) -> str:
     """A strip style's name, checked: `where` is what set it, for the error."""
     if not isinstance(name, str) or name not in STYLES:
@@ -313,10 +339,14 @@ def _inks(pose: Params) -> set[str]:
     return {INK, lc, degraded_lc(lc, d)} if d else {INK, lc}
 
 
-def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour", where: str = "") -> Markup:
+def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str = "colour", where: str = "",
+           swap: Mapping[str, str] = frozendict()) -> Markup:
     """A background or prop, drawn in its own strip `style`, else the panel's (`style`); its own `saturate` wins
-    over either. `where` names its panel in a style error."""
+    over either. Its `recolour`, over its layer's (`swap`), swaps colours before the style sees them. `where`
+    names its panel in a style error."""
     item = dict(item)
+    swap = {**swap, **_recolour(f"{where}{item.get('type')}", item)}
+    item = {k: v for k, v in item.items() if k not in RECOLOUR}
     st = _style(f"{where}{item.get('type')}", item.pop("style", style))
     d, s = item.pop("degrade", 0), item.pop("saturate", STYLES[st]["saturate"])
     for key, v in (("degrade", d), ("saturate", s)):
@@ -326,7 +356,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     draw = table[kind]
     takes = signature(draw).parameters
     item = null_kept(colour_spelled(f"{where}{kind}", item, takes), {k: v.default for k, v in takes.items()})
-    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "degrade", "saturate"),
+    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "recolour", "degrade", "saturate"),
                    "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
     nulls = [k for k, p in takes.items() if k in item and item[k] is None and not admits_none(p.annotation)]
     try:
@@ -337,7 +367,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
         refuse_null(f"{where}{kind}", item, nulls)
         raise
     refuse_null(f"{where}{kind}", item, nulls)   # a null its annotation doesn't take, even one that drew
-    return _styled(_degraded(art, d), st, s)
+    return _styled(_degraded(swapped(art, swap), d), st, s)
 
 
 def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
@@ -364,10 +394,10 @@ def _shared(page: Params, n: int, count: int, anchors: Mapping[str, Point] = fro
     return Shared(page.get("layers"), n, count, anchors)
 
 RESERVED_LAYERS = ("background", "under", "figures", "over")   # built from a panel's own keys, at z 0, 10, 20, 30
-LAYER_KEYS = ("z", "items", "visible", "panels", "style", "saturate", "degrade", "opacity", "clip", "blend",
+LAYER_KEYS = ("z", "items", "visible", "panels", "style", *RECOLOUR, "saturate", "degrade", "opacity", "clip", "blend",
               "parallax", "anchor")
 # What a layer does to everything in it, and the `blend` modes librsvg and browsers draw alike (checked 2026-12-05).
-TREATMENT = ("style", "saturate", "degrade", "opacity", "clip", "blend", "parallax", "anchor")
+TREATMENT = ("style", "recolour", "saturate", "degrade", "opacity", "clip", "blend", "parallax", "anchor")
 BLENDS = ("multiply", "screen", "overlay", "darken", "lighten")
 LAYER_NAME = re.compile(r"[A-Za-z0-9_-]+")
 
@@ -432,6 +462,9 @@ def _layer_checked(at: str, layer: object, patch: bool = False) -> Params:
         raise ValueError(f"{at}: visible must be true or false, not {layer['visible']!r}")
     if "style" in layer:
         _style(at, layer["style"])
+    if any(k in layer for k in RECOLOUR):
+        _recolour(at, layer)
+        layer = {**{k: v for k, v in layer.items() if k not in RECOLOUR}, "recolour": layer.get("recolour", layer.get("recolor"))}
     if layer.get("clip") is not None:   # null: no clip, so a panel's patch can lift the page's
         _clip(at, layer["clip"])
     if layer.get("blend") is not None and (not isinstance(layer["blend"], str) or layer["blend"] not in BLENDS):
@@ -583,12 +616,13 @@ def _figures(ps: Params, shared: Shared | None = None, where: str = "panel") -> 
     return [item for _, _, items, _ in _layers(ps, shared, where) for kind, item in items if kind == "figure"]
 
 
-def _background(bg: str | Params | None, style: str = "colour", where: str = "") -> Markup:
+def _background(bg: str | Params | None, style: str = "colour", where: str = "",
+                swap: Mapping[str, str] = frozendict()) -> Markup:
     if not bg:
         return ""
     if isinstance(bg, str):
-        return _styled(BACKGROUNDS[bg](), style)
-    return _drawn(BACKGROUNDS, bg, style, where)
+        return _styled(swapped(BACKGROUNDS[bg](), swap), style)
+    return _drawn(BACKGROUNDS, bg, style, where, swap)
 
 
 def _caption_box(pn: Params, c: Params) -> tuple[float, float, float, float, float, str]:
@@ -736,7 +770,9 @@ def fonts_css(spec: Params) -> str:
     items = [i for n, ps in enumerate(spec["panels"], 1) for i in _scenery(ps, _shared(page, n, count), f"panel {n}")]
     types = [i if isinstance(i, str) else str(i.get("type")) for i in items]
     sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
-    comic_captions = any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
+    under = spec.get("caption")
+    comic_captions = (any(c.get("font") == "comic" for ps in spec["panels"] for c in ps.get("captions", []))
+                      or (isinstance(under, dict) and under.get("font") == "comic"))
     extra = (COMIC_CSS if any(_font(page, ps, b) == "comic" for ps, b in bs) or comic_captions else "") \
         + (CHAT_ITALIC_CSS if any(b.get("kind") == "chat" and b.get("italic") for _, b in bs)
            else CHAT_CSS if any(b.get("kind") == "chat" for _, b in bs)
@@ -1031,6 +1067,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     isolate = False   # a blended layer mixes only with its own panel
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
+        swap = _recolour(f"{where}, layer {name}", treat)
         shift = _parallax_shift(f"{where}, layer {name}", treat, cam)
         treated = bool(items) and (treat.get("saturate", 1) < 1 or treat.get("degrade", 0) > 0
                                    or treat.get("opacity", 1) < 1 or treat.get("clip") is not None
@@ -1049,13 +1086,19 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 shifts[item.get("id", item.get("who"))] = shift
                 fs = _figure_style(cast, item, st)
                 hair = pose.get("hair")
-                drawn = _styled(_draw(pose), fs, keep=frozenset({hair.upper()} if isinstance(hair, str) else ()))
-                inks = _inks(pose)
+                who = item.get("who")
+                own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}
+                def through(c: str) -> str:   # a colour as recoloured
+                    return own.get(hex6(c), c) if HEX.fullmatch(c) else c
+                drawn = _styled(swapped(_draw(pose), own), fs,
+                                keep=frozenset({through(hair).upper()} if isinstance(hair, str) else ()))
+                inks = {through(c) for c in _inks(pose)}
                 if pal := PALETTES.get(fs):   # its inks as the style redraws them
                     inks = {pal(c, "stroke") for c in inks} - {"#FFFFFF"}
                 runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
-                flat.append(_background(item, st, at) if kind == "background" else _drawn(PROPS, item, st, at))
+                flat.append(_background(item, st, at, swap) if kind == "background"
+                            else _drawn(PROPS, item, st, at, swap))
         if treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -1095,7 +1138,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     return dict(scene=scene, cam=cam, ink=ink, clips="".join(clips), isolate=isolate)
 
 
-MOBILE_KEYS = ("width", "gutter_x", "gutter_y", "tiers", "panels")
+MOBILE_KEYS = ("width", "gutter_x", "gutter_y", "tiers", "panels", "caption")
 MOBILE_PANEL_KEYS = ("camera", "balloons", "captions")
 MOBILE_BALLOON_KEYS = ("at", "width", "size")
 MOBILE_CAPTION_KEYS = ("at", "width", "height", "size", "fit")
@@ -1221,7 +1264,16 @@ def _mobile(spec: Params) -> dict[str, Any]:
             assert before is not None and after is not None
             ps["inset"] = {**ps["inset"], "camera": _contained(ps["inset"]["camera"], before[0], after[0])}
         panels.append(ps)
-    return {**spec, "page": {**page, **geo, "tiers": m["tiers"]}, "panels": panels}
+    out = {**spec, "page": {**page, **geo, "tiers": m["tiers"]}, "panels": panels}
+    if (mc := m.get("caption")) is not None:   # the caption beneath the panels, at the phone's size
+        base = spec.get("caption")
+        if base is None:
+            raise ValueError("mobile: caption: the spec has no caption to resize")
+        if not isinstance(mc, dict):
+            raise ValueError(f"mobile: caption must be a mapping of {', '.join(MOBILE_BENEATH_KEYS)}, not {mc!r}")
+        refuse_unknown("mobile: caption", mc, MOBILE_BENEATH_KEYS, "mobile")
+        out["caption"] = {**(base if isinstance(base, dict) else {"text": base}), **mc}
+    return out
 
 
 def _prefixed(svg: Markup, prefix: str) -> Markup:
@@ -1243,6 +1295,30 @@ def _view(view: str) -> str:
     if view not in VIEWS:
         raise ValueError(f"the layout is {' or '.join(VIEWS)}, not {view!r}")
     return view
+
+
+def _beneath(spec: Params, width: float) -> tuple[Markup, float] | None:
+    """The spec's top-level `caption`, checked and set beneath a page `width` wide: its markup and height, or
+    None if the spec has none. It is the caption's text, or a mapping of `BENEATH_KEYS`."""
+    c = spec.get("caption")
+    if c is None:
+        return None
+    if isinstance(c, str):
+        c = {"text": c}
+    if not isinstance(c, dict):
+        raise ValueError(f"caption must be its text, or a mapping of {', '.join(BENEATH_KEYS)}, not {c!r}")
+    refuse_unknown("caption", c, BENEATH_KEYS, "a-caption-beneath-the-panels")
+    text, size, fill = c.get("text"), c.get("size", 22), c.get("fill", "#F4F1EC")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"caption: text must be the caption's words, not {text!r}")
+    if isinstance(size, bool) or not isinstance(size, (int, float)) or not 6 <= size <= 96:
+        raise ValueError(f"caption: size must be a number from 6 to 96, not {size!r}")
+    if not isinstance(fill, str) or not HEX.fullmatch(fill):
+        raise ValueError(f"caption: fill must be a hex colour such as #F4F1EC, not {fill!r}")
+    italic = c.get("italic")
+    if italic is not None and not isinstance(italic, bool):
+        raise ValueError(f"caption: italic must be true or false, not {italic!r}")
+    return beneath(text, width, size, c.get("font", "fraunces"), True if italic is None else italic, fill)
 
 
 def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
@@ -1276,6 +1352,9 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
                                _style(f"{where} inset", ips.get("style", style))))
     svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
+    if (under := _beneath(spec, width)) is not None:   # the page grows to hold a caption beneath its panels
+        svg += markup(t'<g transform="translate(0 {f(height + BENEATH_GAP)})">{under[0]}</g>')
+        height += BENEATH_GAP + under[1]
     defs = PATTERNS + degrade_defs(svg) + saturate_defs(svg) + benday_defs(svg) + waver_defs(svg)
     return "<defs>" + defs + "</defs>" + svg, width, height
 

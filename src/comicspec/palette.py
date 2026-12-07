@@ -5,7 +5,7 @@ key block's line colour."""
 import colorsys
 import functools
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from .art import traced
 from .collage import BENDAY, SKIN
@@ -117,6 +117,22 @@ PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": u
 # the outline a shape filled in the style's darkest colour takes instead of its darkest line, so black clothes,
 # hair and arms read apart
 KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E", "ukiyo-e": PRINT["mid"]}
+
+
+def hex6(c: str) -> str:
+    """A hex colour as six upper-case digits, so `#abc` and `#AABBCC` compare equal."""
+    h = c[1:]
+    return "#" + ("".join(ch*2 for ch in h) if len(h) == 3 else h).upper()
+
+
+def swapped(svg: Markup, mapping: Mapping[str, str]) -> Markup:
+    """`svg` with each hex `fill` and `stroke` that `mapping` names (its keys as `hex6` spells them) swapped for
+    the colour it gives, all at once, so `{A: B, B: A}` trades the two; any other paint is left as it is. One
+    pass over each tag's own paints, unlike `recoloured`, which maps a limb's strokes twice."""
+    if not mapping:
+        return svg
+    paint = lambda p: f'{p[1]}="{mapping.get(hex6(p[2]), p[2])}"'
+    return TAG.sub(lambda m: PAINT.sub(paint, m[0]), svg)
 
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:

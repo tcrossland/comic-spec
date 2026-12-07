@@ -6,6 +6,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- `recolour` on a prop, a background, a figure, a cast entry or a layer: a map of hex colours swapped after drawing, such as `{"#F2C230": "#5FA8D8"}`.
+- `shape` prop: a path (`d`) or polygon (`points`) with `fill`, `stroke`, `width` and `opacity`, for one-off art drawn in the spec.
+- A top-level `caption`, set beneath the panels with the page growing to hold it, for a single-panel cartoon; `mobile.caption` sets its `size` on a phone.
 - Example strip *El fantasma en la máquina* (Valeria asks Tom where Claudia is, in a data centre with a ghost in it).
 
 ## [0.15.0] - 2026-12-07
