@@ -14,7 +14,7 @@ tracer takes a scan apart the same way. It maps every pixel to one of a few name
 each ink's area in cubic Bézier curves, finds the line apart as the pixels darker than their surroundings, and
 lays it on top.
 
-The result is a JSON file of named layers, bottom up: the paper, each ink from lightest to darkest (or in the
+The result is a JSON file of named layers, gzipped on disk (`great-wave.low.trace.json.gz`), bottom up: the paper, each ink from lightest to darkest (or in the
 artwork's own order, [where it has one](#many-inks-on-a-dark-ground-lay-them-in-another-order)), then `line`,
 and `spray` for a work with light flecks over its darks. Each layer also covers every later one, so no gap opens
 where two fitted edges meet. A spec can pick layers (`layers`) and re-ink them (`colours`).
