@@ -71,8 +71,10 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
   Done 2026-12-07: the levels rank in order for all sixteen; of thirteen mistakes rebuilt, `structure` ranks the
   fix nearer in seven or eight. Nothing tried does better, so the score stays as it is and its limits are under
   Decisions
-- [ ] One headline number per picture: `structure` at a fixed size, found with `--budget`, so a change that saves
-  bytes and a change that adds detail are judged on one scale
+- [x] One headline number per picture: `structure` at a fixed size, found with `--budget`, so a change that saves
+  bytes and a change that adds detail are judged on one scale. Built as `--bench --budget KB`, which adds a `fit`
+  row to each artwork; the size is under Decisions — files: `scripts/trace_art.py`, `tests/test_trace.py`,
+  `docs/tracing.md`
 - [ ] Commit the baseline table for the vendored sixteen — files: `docs/tracing.md` or a CSV beside the script
 - Acceptance: one command benches every entry and finishes in a time worth waiting for (record it); a second run
   gives the same table; the noise bar and the headline number are written under Decisions.
@@ -151,6 +153,8 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 97 s | | | full size |
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 39 s | | | `--draft 0.5` |
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 29 s | | | `--draft 0.25` |
+| 2026-12-07 | 25 pictures, 125 traces | 8 | 422 s | | | `--budget 200`: the fits alone sum to 1,704 s over the workers |
+| 2026-12-07 | 25 pictures, 125 traces | 8 | 168 s | | | `--budget 200 --draft 0.5` |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
 
@@ -251,5 +255,16 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   would let the bench see a face or a small ink.
 - 2026-12-07 — a pair of traces is compared at equal bytes, never each at its own size — because at their own
   sizes two of the thirteen mistakes scored far nearer only by spending three times the bytes.
+
+- 2026-12-07 — the headline number is the `structure` of the `fit` row of `--bench --budget 200`, read with that
+  row's bytes — because 200 KB is a size every bench picture can be traced to (the dearest needed 3.1 times as
+  coarse as its `high`, of the 8 a fit may go) and is under the 300 KB cap, so bytes a change saves show as a
+  finer trace. A fit may go four times finer than `high`: without that, a picture already under the budget
+  couldn't spend a saving. Twenty-four of the 25 came out at 194 to 200 KB; the low-light photograph reaches
+  only 54 KB at its finest and is read at that. Four pictures under the budget at `high` were fitted finer and
+  gained next to nothing (`young-woman` 0.1436 to 0.1419 for 2.5 times the bytes, `madame-x` 0.0495 to
+  0.0491): what limits them is the inks, not the curves, which is Stage 3's ground. At half size the fitted
+  rows rank as at full size (rank correlation 0.983, the furthest 0.020 apart), so the loop reads the headline
+  from `--draft 0.5` and confirms at full size.
 
 ## Corrections

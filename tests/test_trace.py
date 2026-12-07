@@ -871,7 +871,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
     assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
     assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
     table = out.read_text().splitlines()
-    assert table[0] == "artwork,level,bytes,gzipped,colour,structure" and len(table) == 4
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,coarser" and len(table) == 4
     rough, low = (v.split(",") for v in table[1:3])
     assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
     assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
@@ -909,7 +909,7 @@ def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_ent
 
 def test_a_benchs_table_leaves_out_the_seconds():
     rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
-    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure\ndisc,low,1234,321,7.939,0.29056\n"
+    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure,coarser\ndisc,low,1234,321,7.939,0.29056,\n"
     assert tracer.bench_line(rows[0]) == "disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, 1.5 s"
 
 
@@ -920,6 +920,8 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--source", "x.jpg"], "--source is one artwork's original"),
     (["great-wave", "--score", "-o", "x.csv"], "-o goes with --budget or --bench"),
     (["great-wave", "--budget", "200"], "--budget needs -o"),
+    (["great-wave", "--bench", "--budget", "0"], "--budget takes kilobytes, from 1 to 100000"),
+    (["great-wave", "--bench", "--budget", "nan"], "--budget takes kilobytes, from 1 to 100000"),
     (["great-wave", "--score", "--jobs", "2"], "--jobs takes 1 or more, and goes with --bench"),
     (["great-wave", "--bench", "--jobs", "0"], "--jobs takes 1 or more, and goes with --bench"),
     (["great-wave", "--bench", "--draft", "0"], "--draft takes from 0.1 to 1"),
@@ -980,3 +982,51 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
     assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--draft", "0.5"]) == 0
     size = tracer.magick(str(out / "2-quantise.png"), "-format", "%w %h", "info:").decode()
     assert size == "120 80"                                                   # half the toy's fills_width of 240
+
+
+# ---------------- the headline: every picture's trace fitted to one size ----------------
+
+@needs_magick
+@needs_rsvg
+def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
+    out = tmp_path / "bench.csv"
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(out)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    fitted = [v for v in lines if v.startswith("toy fit:")]
+    assert len(fitted) == 1 and re.search(r", [\d.]+ times as coarse as its finest level, [\d.]+ s$", fitted[0])
+    rows = [v.split(",") for v in out.read_text().splitlines()[1:]]
+    assert [r[1] for r in rows] == ["rough", "low", "fit"]
+    rough, low, fit = rows
+    assert rough[6] == low[6] == "" and .25 <= float(fit[6]) <= 8          # only the fitted row says how coarse
+    assert int(fit[2]) <= 2500                                             # it fits the budget,
+    assert 0 < float(fit[5]) < 1                                           # and is scored like the levels
+
+
+@needs_magick
+@needs_rsvg
+def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
+    small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(small_)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "500", "-o", str(large)]) == 0
+    capsys.readouterr()
+    last = lambda path: path.read_text().splitlines()[-1].split(",")
+    low = large.read_text().splitlines()[2].split(",")
+    assert float(last(large)[6]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
+    assert float(last(small_)[6]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
+    assert float(last(large)[5]) <= float(last(small_)[5])                         # and the finer is nearer
+
+
+@needs_magick
+@needs_rsvg
+def test_an_artwork_too_big_for_the_budget_keeps_its_levels_and_has_no_fitted_row(kept, tmp_path, capsys):
+    rows = tracer.benched(tracer.ARTWORKS["toy"], next(kept.iterdir()), tmp_path, budget=10)[1]
+    assert [r.level for r in rows] == ["rough", "low"] and "can't be traced in 10 bytes" in capsys.readouterr().err
+
+
+def test_a_budget_is_fitted_from_finer_than_the_settings_when_told():
+    art = small()
+    px = wobbly()
+    text, by = tracer.within(art, px, 10**9)
+    assert by == 1 and text == tracer.document(art, px)                    # as before: no finer than the settings
+    finer, by = tracer.within(art, px, 10**9, finest=.25)
+    assert by == .25 and finer == tracer.document(tracer.coarser(art, .25), px)

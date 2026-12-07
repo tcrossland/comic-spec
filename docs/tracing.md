@@ -113,6 +113,22 @@ bytes, the bytes gzipped, the two scores and the seconds to trace, draw and comp
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
+`--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
+from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture
+is then scored at one size, so a change that saves bytes and a change that adds detail move the same number:
+bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
+
+```text
+great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+great-wave fit: 197,576 bytes, 59,212 gzipped, colour 5.85%, structure 0.1415, 1.66 times as coarse as its finest level, 79.9 s
+```
+
+A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
+four levels together: 25 pictures took 422 s with `--budget 200` where they take 149 s without, and 168 s at
+`--draft 0.5` (all with `--jobs 8`). An artwork whose coarsest trace is over the budget has no `fit` row and is
+named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
+fell.
+
 The score has been tested against thirteen mistakes this guide records under
 [What each artwork taught](#what-each-artwork-taught), each traced beside its fix. It ranks the fix nearer in
 about two of three, and every other comparison tried (smaller, blurred, grey, edges alone) does no better. It

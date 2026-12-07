@@ -1132,14 +1132,15 @@ def document(art: Artwork, px: Pixels) -> str:
     return json.dumps(data, separators=(",", ":")) + "\n"
 
 
-def within(art: Artwork, px: Pixels, budget: int, steps: int = 7) -> tuple[str, float]:
+def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float = 1.0) -> tuple[str, float]:
     """The finest trace of at most `budget` bytes, and how many times coarser than the artwork's own settings it
-    is: found by halving the range from as fine as those settings to eight times coarser."""
-    lo, hi = 1.0, 8.0
+    is: found by halving the range from `finest` times those settings (as fine as they are, unless told finer)
+    to eight times coarser."""
+    lo, hi = finest, 8.0
     best = document(coarser(art, hi), px)
     if len(best) > budget:
         raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {len(best)}")
-    text = document(art, px)
+    text = document(coarser(art, lo), px) if lo != 1 else document(art, px)
     if len(text) <= budget:
         return text, lo
     by = hi
@@ -1465,11 +1466,18 @@ class Benched:
     colour: float
     structure: float
     seconds: float     # to trace, draw and compare this level, the pixels already sorted
+    coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
 
 
-def benched(art: Artwork, original: Path, tmp: Path) -> tuple[float, list[Benched]]:
+FIT = "fit"     # the name a bench gives the trace fitted to a size, where a level's name goes
+FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
+
+
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) -> tuple[float, list[Benched]]:
     """The seconds ImageMagick took to sort an artwork's pixels and write the picture it is scored against, and
-    each level it has, traced and scored."""
+    each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
+    a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
+    on one scale. An artwork that can't be traced that small has no such row."""
     start = time.perf_counter()
     px = pixels(art, original)
     against = tmp / "reference.png"
@@ -1483,10 +1491,21 @@ def benched(art: Artwork, original: Path, tmp: Path) -> tuple[float, list[Benche
             s = score(art, text, against, tmp)
             rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure,
                                 time.perf_counter() - start))
+    finest = [level for level in LEVELS if level in art.levels][-1:]
+    if budget is not None and finest:
+        start = time.perf_counter()
+        try:
+            text, by = within(at_level(art, finest[0]), px, budget, finest=FINER)
+        except SystemExit as e:
+            print(e, file=sys.stderr)
+        else:
+            s = score(art, text, against, tmp)
+            rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure,
+                                time.perf_counter() - start, by))
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path) -> tuple[float, list[Benched]] | str:
+def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why its original can't be had."""
     try:
@@ -1494,18 +1513,20 @@ def bench_one(art: Artwork, cache: Path) -> tuple[float, list[Benched]] | str:
     except (SystemExit, OSError) as e:   # no original to hand, or its download failed
         return str(e)
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp))
+        return benched(art, original, Path(tmp), budget)
 
 
 def bench_line(row: Benched) -> str:
+    fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
-            f"structure {row.structure:.4f}, {row.seconds:.1f} s")
+            f"structure {row.structure:.4f}{fitted}, {row.seconds:.1f} s")
 
 
 def bench_csv(rows: Sequence[Benched]) -> str:
     """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
-    lines = ["artwork,level,bytes,gzipped,colour,structure"]
-    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f}" for r in rows]
+    lines = ["artwork,level,bytes,gzipped,colour,structure,coarser"]
+    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},"
+              + ("" if r.coarser is None else f"{r.coarser:.3f}") for r in rows]
     return "\n".join(lines) + "\n"
 
 
@@ -1521,7 +1542,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass if close; write nothing")
-    parser.add_argument("--budget", type=float, help="trace once, as fine as fits this many kilobytes; needs -o")
+    parser.add_argument("--budget", type=float,
+                        help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
+                             "trace to each artwork's rows")
     parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace, or --bench its table as CSV")
     parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
     parser.add_argument("--order", action="store_true",
@@ -1563,12 +1586,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
                      "package or checked there. Use --stages, --score, --style, --palette, --order, --bench or "
                      "--budget with -o")
-    if args.budget is not None and args.output is None:
+    if args.budget is not None and args.output is None and not args.bench:
         parser.error("--budget needs -o")
+    if args.budget is not None and not 1 <= args.budget <= 100_000:   # a nan is refused here too
+        parser.error("--budget takes kilobytes, from 1 to 100000")
     if args.output is not None and args.budget is None and not args.bench:
         parser.error("-o goes with --budget or --bench")
-    if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order,
-                                                           args.score, args.style, args.bench)) > 1:
+    if sum(v is not None and v is not False for v in (None if args.bench else args.budget, args.palette, args.stages,
+                                                           args.check, args.order, args.score, args.style,
+                                                           args.bench)) > 1:
         parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
@@ -1597,8 +1623,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
-                    results = (pool.map(bench_one, arts, [cache]*len(arts)) if pool
-                               else (bench_one(art, cache) for art in arts))
+                    budget = None if args.budget is None else round(args.budget*1000)
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts)) if pool
+                               else (bench_one(art, cache, budget) for art in arts))
                     for name, result in zip(names, results):   # in the order named, whichever finishes first
                         if isinstance(result, str):
                             print(f"{name}: left out: {result}", file=sys.stderr)
