@@ -225,7 +225,7 @@ def test_each_artworks_original_is_the_one_its_readme_entry_names():
 
 
 def small(**kw):
-    return tracer.Artwork(name="disc", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")),
+    return tracer.Artwork(name="disc", kind="print", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")),
                           grid=1, **kw)
 
 
@@ -542,7 +542,7 @@ def toy(tmp_path, monkeypatch):
     path.write_bytes(data)
     levels = {"rough": dict(tolerance=4, min_area=40, key_tolerance=4, key_min_area=40),
               "low": dict(tolerance=1.5, min_area=8, key_tolerance=1.5, key_min_area=8)}
-    art = tracer.Artwork(name="toy", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(120, 80),
+    art = tracer.Artwork(name="toy", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(120, 80),
                          palette=TOY_INKS, line="#141210", levels=levels, fills_width=240, key_width=480,
                          median=3, mode=3, key_window=15)
     monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
@@ -592,7 +592,7 @@ def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
     data = b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16)
     path = tmp_path / "flat.ppm"
     path.write_bytes(data)
-    return tracer.Artwork(name="flat", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
+    return tracer.Artwork(name="flat", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
                           palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=1, mode=1,
                           **settings), path
 
@@ -1177,6 +1177,60 @@ def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_
     assert {"1-rectify.png", "2-quantise.png", "4-low.svg"} <= {Path(v).name for v in capsys.readouterr().out.split()}
     assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
     assert "kind: print" in capsys.readouterr().out
+
+
+@needs_magick
+def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_and_says_so(toy_entries, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(tracer, "pixels", lambda art, original: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
+    def run(*flags):
+        with pytest.raises(SystemExit, match="seen"):
+            tracer.main(["tried", "--config", str(toy_entries), "--score", *flags])
+        return seen[-1], capsys.readouterr().err
+    art, err = run()
+    assert "tried names no kind: traced as a print, which its measures suggest" in err
+    assert (art.kind, art.median, set(art.levels)) == ("print", 3, {"low"})   # its own stay over the kind's
+    art, err = run("--set", "median=5", "--draft", "0.5")   # and a run's changes over those
+    assert (art.kind, art.fills_width) == ("print", 120) and "traced as a print" in err
+    assert run("--set", "median=5")[0].median == 5
+    art, err = run("--kind", "woodcut")                       # a kind on the command line goes over the measures
+    assert art.kind == "woodcut" and "names no kind" not in err
+    art, err = run("--as", "woodcut")                         # a treatment doesn't: what it is still has to be found
+    assert (art.kind, art.treatment, art.line) == ("print", "woodcut", None) and "traced as a print" in err
+    toy_entries.write_text(toy_entries.read_text().replace("[tried]", '[tried]\nkind = "painting"'))
+    art, err = run()
+    assert (art.kind, art.space) == ("painting", "Oklab") and "names no kind" not in err
+
+
+@needs_magick
+def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestion(toy_entries, monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None: seen.append(art) or "stopped")
+    assert tracer.main(["tried", "--config", str(toy_entries), "--bench"]) == 1
+    assert seen[0].kind == "print" and "tried names no kind: traced as a print" in capsys.readouterr().err
+    monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget: seen.append(art) or [])
+    assert tracer.main(["tried", "--config", str(toy_entries), "--tune", "median=3,5"]) == 0
+    assert [a.kind for a in seen[1:]] == ["print", "print"] and "traced as a print" in capsys.readouterr().err
+    assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
+    assert "names no kind" not in capsys.readouterr().err
+
+
+@needs_magick
+def test_a_trace_that_is_kept_is_refused_until_its_entry_names_a_kind(toy_entries, toy, tmp_path, monkeypatch, capsys):
+    out = tmp_path / "kept.json"
+    with pytest.raises(SystemExit):
+        tracer.main(["tried", "--config", str(toy_entries), "--budget", "50", "-o", str(out)])
+    assert ("tried names no kind, and a trace that is kept is made from its entry: write its kind there. It looks "
+            "like a print, which its measures suggest") in capsys.readouterr().err and not out.exists()
+    monkeypatch.setitem(tracer.ARTWORKS, "toy", dataclasses.replace(tracer.ARTWORKS["toy"], kind=None))
+    before = sorted(tracer.ART.iterdir())
+    for flags in ([], ["--check"]):   # with no original to measure, it points at --kind
+        with pytest.raises(SystemExit):
+            tracer.main(["toy", *flags])
+        assert "toy names no kind" in (err := capsys.readouterr().err) and "--kind suggests one" in err
+    with pytest.raises(SystemExit):
+        tracer.main(["toy", "--source", str(toy)])
+    assert "It looks like a print" in capsys.readouterr().err and sorted(tracer.ART.iterdir()) == before
 
 
 @pytest.mark.parametrize("mode", [[], ["--check"]])

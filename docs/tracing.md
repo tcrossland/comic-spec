@@ -400,7 +400,7 @@ table for each artwork under its name:
 path = "originals/my-print.jpg"   # read from the folder this file is in; or `url`, to download it
 sha256 = "9f2c..."
 frame = [800, 560]
-kind = "print"                    # optional: what the original is, where its settings start
+kind = "print"                    # what the original is, where its settings start; measured if left out
 line = "#26324A"
 
 [my-print.palette]                # the inks, the paper first
@@ -518,6 +518,17 @@ further from it.
 
 `--kind` alone, after the artwork's name, measures the original and suggests one. It traces nothing and changes
 nothing: write the kind into the entry yourself.
+
+An entry that names no kind is measured the same way by any run that keeps nothing (`--bench`, `--score`,
+`--stages`, `--tune`, `--palette`, `--order`), traced as the kind suggested, and the run says so:
+
+```text
+my-print names no kind: traced as a print, which its measures suggest
+```
+
+Its own settings still go over that kind's, and `--kind KIND` goes over the measures. A trace that is kept
+(a plain run, `--check`, `--budget` with `-o`) is refused until the entry names its kind, so the same entry
+always gives the same trace.
 
 ```bash
 .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --kind

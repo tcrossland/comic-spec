@@ -50,6 +50,7 @@ import concurrent.futures
 import contextlib
 import dataclasses
 import difflib
+import functools
 import gzip
 import hashlib
 import json
@@ -64,7 +65,7 @@ import time
 import tomllib
 import urllib.request
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -2045,6 +2046,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("name one artwork; only --bench takes several, or none for every entry")
     art = known[names[0]]
     suggests = args.kind is True   # a bare --kind is a thing to do; with a kind it is a setting for a run
+    # the runs whose trace is kept: written to the package, checked against it, or written where -o says
+    kept = not (args.bench or args.score or args.stages is not None or args.tune is not None or suggests
+                or args.order or args.palette is not None)
     if not args.bench and names[0] in tried and (args.check or not any(
             (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
              suggests, args.tune is not None))):
@@ -2071,6 +2075,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(f"-o {args.output} can't be written: it must be a file in a folder that is there")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    # what a run changes of each artwork, in order, once its kind is known: a kind's settings go under them all
+    steps: list[Callable[[Artwork], Artwork]] = []
     if isinstance(args.kind, str) or args.treatment is not None:
         if not (args.bench or args.score or args.stages is not None or args.tune is not None):
             parser.error("--kind KIND and --as go with --bench, --score, --stages or --tune: a trace that is kept is "
@@ -2080,8 +2086,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             treated = None if args.treatment is None else _kind("kind", args.treatment)
         except ValueError as e:
             parser.error(str(e))
-        known = {name: recast(a, cast, treated) for name, a in known.items()}   # before --set, which goes over both
-        art = known[names[0]]
+        steps.append(lambda a: recast(a, cast, treated))   # before --set, which goes over both
     if args.settings:
         if not (args.bench or args.score or args.stages is not None or args.tune is not None):
             parser.error("--set goes with --bench, --score, --stages or --tune: a trace that is kept is made from "
@@ -2090,27 +2095,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             changes = dict(setting(given) for given in args.settings)
         except ValueError as e:
             parser.error(str(e))
-        known = {name: altered(a, **changes) for name, a in known.items()}   # before a draft scales them
-        art = known[names[0]]
-    tried_values: list[tuple[Any, Artwork]] = []
-    if args.tune is not None:
-        try:
-            tuned, values = tuning(art, args.tune)
-        except ValueError as e:
-            parser.error(str(e))
-        # each value goes in before a draft scales the settings, as --set's do
-        entered_value = held(art, tuned)
-        tried_values = [(v, altered(art, **{tuned: v})) for v in values]
-        if args.draft is not None and .1 <= args.draft <= 1:
-            tried_values = [(v, drafted(a, args.draft)) for v, a in tried_values]
+        steps.append(lambda a: altered(a, **changes))   # before a draft scales them
+    draft: Callable[[Artwork], Artwork] = lambda a: a
     if args.draft is not None:
         if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
             parser.error("--draft takes from 0.1 to 1")
         if not (args.bench or args.score or args.stages is not None or args.tune is not None):
             parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
                          "full size")
-        known = {name: drafted(a, args.draft) for name, a in known.items()}
-        art = known[names[0]]
+        draft = lambda a: drafted(a, args.draft)
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.jobs < 1 or (args.jobs > 1 and not fits):
@@ -2126,6 +2119,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.originals is not None:
             cache = args.originals.expanduser().resolve()
             cache.mkdir(parents=True, exist_ok=True)
+        # an entry that names no kind: a run that keeps nothing takes the kind its measures suggest, and says so
+        for name in names if not (suggests or isinstance(args.kind, str)) else []:
+            if known[name].kind is not None:
+                continue
+            try:
+                guess: tuple[str, bool] | None = suggested(measured(known[name], source(
+                    known[name], None if args.bench else args.source, cache)))
+            except (SystemExit, OSError, subprocess.CalledProcessError):   # no original to hand: what follows says so, as it would have
+                guess = None
+            call = "" if guess is None else f"{guess[0]}, which its measures suggest" + (", a close call" if guess[1] else "")
+            if kept:
+                parser.error(f"{name} names no kind, and a trace that is kept is made from its entry: write its kind "
+                             f"there" + (f". It looks like a {call}" if call else "; --kind suggests one"))
+            if guess is not None:
+                print(f"{name} names no kind: traced as a {call}", file=sys.stderr)
+                known[name] = recast(known[name], guess[0])
+        tried_values: list[tuple[Any, Artwork]] = []
+        if args.tune is not None:
+            base = functools.reduce(lambda a, step: step(a), steps, known[names[0]])
+            try:
+                tuned, values = tuning(base, args.tune)
+            except ValueError as e:
+                parser.error(str(e))
+            # each value goes in before a draft scales the settings, as --set's do
+            entered_value = held(base, tuned)
+            tried_values = [(v, draft(altered(base, **{tuned: v}))) for v in values]
+        known |= {name: draft(functools.reduce(lambda a, step: step(a), steps, known[name])) for name in names}
+        art = known[names[0]]
         if args.bench:
             began = time.perf_counter()
             rows: list[Benched] = []

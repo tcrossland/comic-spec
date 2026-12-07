@@ -157,7 +157,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
     added only when a benched picture needs settings none of them has
   - The one treatment built here is **as another kind**: that kind's quantise and line settings with this
     picture's capture settings, so an oil painting is traced as a woodcut. The others are Stage 8
-- [ ] Take the kind from the entry or the command line, with `--style`'s measures as the fallback and its
+- [x] Take the kind from the entry or the command line (Iterations), with `--style`'s measures as the fallback and its
   `a close call` as how sure it is. A kind is written into the entry before it is used, as a suggestion is now,
   so a trace stays reproducible
 - [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
@@ -487,6 +487,14 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   follows the new kind. Tried: `madame-x --as woodcut` at `high` is 219 KB against 94 KB, `colour` 1.66 against
   1.81, `structure` 0.0484 against 0.0495, `accents` 2.61 against 4.41; by eye the profile holds without the
   line and the wall breaks into specks. No trace of it kept.
+- 2026-12-08 — Stage 4: where a kind comes from. An entry that names none is measured by a run that keeps
+  nothing (`--bench`, `--score`, `--stages`, `--tune`, `--palette`, `--order`) and traced as the kind
+  suggested, its own settings over that kind's, with a line on stderr saying so and `a close call` when it is
+  one. A kept trace (a plain run, `--check`, `--budget -o`) is refused until the entry names its kind, with
+  the suggestion in the message when the original is to hand. `--kind KIND` goes over the measures; `--as`
+  doesn't, since it says how to draw and not what the picture is. To put the kind under a run's other
+  changes, `main` now applies `--kind`, `--as`, `--set` and `--draft` in one place, after the kind is known.
+  All sixteen vendored entries name a kind, so nothing of theirs changes: the settings comparison is equal.
 
 ## Deviations
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
