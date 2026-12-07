@@ -490,8 +490,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
     lc, hr = p["lc"], p["hair"]
     out_back: list[Markup] = []
     out: list[Markup] = []
-    d = p.get("degrade", 0)
-    keep = lambda a, b: 1 - ramp(d, a, b)   # how much of a feature is left: gone between degrade a and b
+    worn = p.get("degrade", 0)   # not `d`: the hair masses below unpack their curves into a, b, c, d
+    keep = lambda a, b: 1 - ramp(worn, a, b)   # how much of a feature is left: gone between degrade a and b
     def fade(svg: Markup, o: float) -> Markup:
         return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     face_vis = cs(H) > -0.25

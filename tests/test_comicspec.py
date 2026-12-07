@@ -7521,6 +7521,11 @@ def test_hivis_must_be_true_or_false(bad):
         figure(hivis=bad)
 
 
+@pytest.mark.parametrize("hairstyle", ["pony", "long"])
+def test_hair_that_hangs_takes_what_a_figure_gives_off(hairstyle):
+    assert figure(hairstyle=hairstyle, emit="love") != figure(hairstyle=hairstyle)
+
+
 # ---------------- strip styles' palettes ----------------
 from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
                                manga_bw, noir, recoloured)

@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Fixed
+
+- A figure with `long` or `pony` hair and `emit` renders; it used to stop with a type error.
+
 ## [0.16.1] - 2026-12-07
 
 ### Fixed
