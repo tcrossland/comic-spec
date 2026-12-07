@@ -54,6 +54,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import urllib.request
 import zlib
@@ -1206,14 +1207,19 @@ def check(art: Artwork, px: Pixels) -> list[tuple[Path, float | None]]:
 PLAIN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-+ ")
 
 def source(art: Artwork, given: Path | None, cache: Path) -> Path:
-    """The original's file, the one given or one downloaded into `cache`, refused unless its SHA-256 matches.
+    """The original's file, the one given, one already in `cache` (named by the first sixteen characters of its
+    SHA-256) or one downloaded into it, refused unless its SHA-256 matches.
     `given` is a path and nothing else: one whose name ImageMagick could read as more than a file (a coder such as
     `msl:`, a frame such as `[0]`) is copied into `cache` under a plain name first."""
     if given is None and art.path:
         given = Path(art.path)
-    if given is None and not art.url:
-        raise SystemExit(f"{art.name}'s original isn't published: give its file with --source")
-    if given is None:
+    kept = sorted(cache.glob(f"{art.sha256[:16]}*")) if given is None and len(art.sha256) == 64 else []
+    if kept:
+        path = kept[0]
+    elif given is None and not art.url:
+        raise SystemExit(f"{art.name}'s original isn't published: give its file with --source, or keep it in the "
+                         f"--originals folder under a name that starts {art.sha256[:16]}")
+    elif given is None:
         suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
         path = cache / f"{art.sha256[:16]}{suffix}"
         if not path.exists():
@@ -1410,16 +1416,65 @@ def scored(path: Path, text: str, s: Score) -> str:
     return f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}"
 
 
+# ---------------- stage 10, bench: every entry traced and scored ----------------
+
+@dataclass(frozen=True)
+class Benched:
+    """One level of one artwork, traced and scored."""
+    name: str
+    level: str
+    size: int          # bytes of JSON, what a page carries
+    packed: int        # bytes gzipped, what the repository carries
+    colour: float
+    structure: float
+    seconds: float     # to trace, draw and compare this level, the pixels already sorted
+
+
+def benched(art: Artwork, original: Path, tmp: Path) -> tuple[float, list[Benched]]:
+    """The seconds ImageMagick took to sort an artwork's pixels and write the picture it is scored against, and
+    each level it has, traced and scored."""
+    start = time.perf_counter()
+    px = pixels(art, original)
+    against = tmp / "reference.png"
+    reference(art, original, against)
+    sorting = time.perf_counter() - start
+    rows = []
+    for level in LEVELS:
+        if level in art.levels:
+            start = time.perf_counter()
+            text = document(at_level(art, level), px)
+            s = score(art, text, against, tmp)
+            rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure,
+                                time.perf_counter() - start))
+    return sorting, rows
+
+
+def bench_line(row: Benched) -> str:
+    return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
+            f"structure {row.structure:.4f}, {row.seconds:.1f} s")
+
+
+def bench_csv(rows: Sequence[Benched]) -> str:
+    """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
+    lines = ["artwork,level,bytes,gzipped,colour,structure"]
+    lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f}" for r in rows]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
-    parser.add_argument("name", help="an artwork entered in this script, or in the file --config names")
+    parser.add_argument("name", nargs="*",
+                        help="an artwork entered in this script, or in the file --config names; --bench takes "
+                             "several, or none for every entry")
     parser.add_argument("--config", type=Path, metavar="FILE",
                         help="a TOML file of more entries, to try pictures out; no trace of one is written to the package")
     parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
+    parser.add_argument("--originals", type=Path, metavar="DIR",
+                        help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass if close; write nothing")
     parser.add_argument("--budget", type=float, help="trace once, as fine as fits this many kilobytes; needs -o")
-    parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace")
+    parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace, or --bench its table as CSV")
     parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
@@ -1429,6 +1484,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="suggest a style for a new artwork from the original's measures; trace nothing")
     parser.add_argument("--score", action="store_true",
                         help="say how far each level's trace is from the original; write nothing")
+    parser.add_argument("--bench", action="store_true",
+                        help="trace and score every artwork named, or every entry: each level's size, score and "
+                             "seconds; write no trace")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -1438,22 +1496,59 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error(str(e))
         if clash := sorted(set(tried) & set(ARTWORKS)):
             parser.error(f"{args.config.name} enters {', '.join(clash)}, which this script already has")
-    if args.name not in ARTWORKS and args.name not in tried:
-        parser.error(f"no artwork {args.name!r}; there are {', '.join(sorted({**ARTWORKS, **tried}))}")
-    art = tried[args.name] if args.name in tried else ARTWORKS[args.name]
-    if args.name in tried and (args.check or not any((args.budget is not None, args.palette is not None,
-                                                      args.stages is not None, args.order, args.score, args.style))):
-        parser.error(f"{args.name} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --style, --palette, --order or --budget with -o")
-    if (args.budget is None) != (args.output is None):
-        parser.error("--budget and -o go together")
+    known = {**ARTWORKS, **tried}
+    names: list[str] = list(dict.fromkeys(args.name)) or (list(known) if args.bench else [])
+    for name in names:
+        if name not in known:
+            parser.error(f"no artwork {name!r}; there are {', '.join(sorted(known))}")
+    if len(names) != 1 and not args.bench:
+        parser.error("name one artwork; only --bench takes several, or none for every entry")
+    art = known[names[0]]
+    if not args.bench and names[0] in tried and (args.check or not any(
+            (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
+             args.style))):
+        parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
+                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench or "
+                     "--budget with -o")
+    if args.budget is not None and args.output is None:
+        parser.error("--budget needs -o")
+    if args.output is not None and args.budget is None and not args.bench:
+        parser.error("-o goes with --budget or --bench")
     if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order,
-                                                           args.score, args.style)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages, --score and --style are one at a time")
+                                                           args.score, args.style, args.bench)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
+    if args.bench and args.source is not None:
+        parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
     if args.palette is not None and not 2 <= args.palette <= 64:
         parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
-        original = source(art, args.source, Path(tmp))
+        cache = Path(tmp)
+        if args.originals is not None:
+            cache = args.originals.expanduser().resolve()
+            cache.mkdir(parents=True, exist_ok=True)
+        if args.bench:
+            began = time.perf_counter()
+            rows: list[Benched] = []
+            left_out = []
+            for name in names:
+                try:
+                    original = source(known[name], None, cache)
+                except (SystemExit, OSError) as e:   # no original to hand, or its download failed: bench the rest
+                    print(f"{name}: left out: {e}", file=sys.stderr)
+                    left_out.append(name)
+                    continue
+                sorting, levels = benched(known[name], original, Path(tmp))
+                print(f"{name}: pixels sorted in {sorting:.1f} s")
+                for row in levels:
+                    print(bench_line(row))
+                sys.stdout.flush()
+                rows += levels
+            if args.output is not None:
+                args.output.write_text(bench_csv(rows))
+            print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
+                  + (f"; left out {', '.join(left_out)}" if left_out else ""))
+            return 1 if left_out else 0
+        original = source(art, args.source, cache)
         if args.palette is not None:
             for colour, share in surveyed(art, original, args.palette):
                 print(f"{colour}  {share:6.1%}")

@@ -582,7 +582,7 @@ def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch
 def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
-    assert "--stages, --score and --style are one at a time" in capsys.readouterr().err
+    assert "--stages, --score, --style and --bench are one at a time" in capsys.readouterr().err
 
 
 # ---------------- styles: where a kind of picture's settings start ----------------
@@ -841,3 +841,82 @@ def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_
         tracer.main(["nothing", "--config", str(toy_entries), "--style"])
     err = capsys.readouterr().err
     assert "no artwork 'nothing'; there are" in err and "tried" in err and "great-wave" in err
+
+
+# ---------------- the bench: every entry traced and scored ----------------
+
+BENCH_LINE = (r"(\w+) (\w+): ([\d,]+) bytes, ([\d,]+) gzipped, colour ([\d.]+)%, structure ([\d.]+), "
+              r"[\d.]+ s")
+
+
+@pytest.fixture
+def kept(toy, tmp_path):
+    """A folder of originals holding the toy picture under its hash's first sixteen characters."""
+    folder = tmp_path / "originals"
+    folder.mkdir()
+    (folder / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(toy.read_bytes())
+    return folder
+
+
+@needs_magick
+@needs_rsvg
+def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, toy_entries, tmp_path, capsys):
+    out = tmp_path / "bench.csv"
+    before = sorted(tracer.ART.iterdir())
+    args = ["toy", "tried", "--config", str(toy_entries), "--originals", str(kept), "--bench", "-o", str(out)]
+    assert tracer.main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert re.fullmatch(r"toy: pixels sorted in [\d.]+ s", lines[0])
+    found = [m.groups() for m in map(re.compile(BENCH_LINE).fullmatch, lines) if m]
+    assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
+    assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
+    table = out.read_text().splitlines()
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure" and len(table) == 4
+    rough, low = (v.split(",") for v in table[1:3])
+    assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
+    assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
+    assert table[2].split(",")[2:] == table[3].split(",")[2:]                 # one picture, entered twice alike
+    assert sorted(tracer.ART.iterdir()) == before                             # no trace is written
+    first = out.read_text()
+    assert tracer.main(args) == 0 and out.read_text() == first                # a second run writes the same table
+
+
+@needs_magick
+@needs_rsvg
+def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_original(kept, monkeypatch, capsys):
+    toy = tracer.ARTWORKS["toy"]
+    gone = dataclasses.replace(toy, name="gone", sha256="0"*64)
+    monkeypatch.setattr(tracer, "ARTWORKS", {"toy": toy, "gone": gone})
+    assert tracer.main(["--bench", "--originals", str(kept)]) == 1
+    said = capsys.readouterr()
+    assert "gone: left out: gone's original isn't published" in said.err
+    assert said.out.splitlines()[-1].endswith("; left out gone") and "2 traces of 1 artworks" in said.out
+
+
+def test_a_benchs_table_leaves_out_the_seconds():
+    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
+    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure\ndisc,low,1234,321,7.939,0.29056\n"
+    assert tracer.bench_line(rows[0]) == "disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, 1.5 s"
+
+
+@pytest.mark.parametrize("args, said", [
+    ([], "name one artwork; only --bench takes several"),
+    (["great-wave", "mona-lisa", "--score"], "name one artwork; only --bench takes several"),
+    (["great-wave", "nothing", "--bench"], "no artwork 'nothing'"),
+    (["great-wave", "--bench", "--source", "x.jpg"], "--source is one artwork's original"),
+    (["great-wave", "--score", "-o", "x.csv"], "-o goes with --budget or --bench"),
+    (["great-wave", "--budget", "200"], "--budget needs -o"),
+])
+def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(args)
+    assert said in capsys.readouterr().err
+
+
+@needs_magick
+def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
+    assert tracer.main(["toy", "--originals", str(kept), "--style"]) == 0
+    assert "style: print" in capsys.readouterr().out
+    (kept / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(b"not it")
+    with pytest.raises(SystemExit, match="isn't toy's original"):
+        tracer.main(["toy", "--originals", str(kept), "--style"])

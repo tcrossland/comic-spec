@@ -58,6 +58,7 @@ names another.
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -89,6 +90,33 @@ structural dissimilarity (DSSIM): what the lost edges and patches cost. The byte
 gzipped. The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
 levels, since they share a palette.
+
+`--bench` does the same for many artworks at once, so a change to the tracer itself can be judged on all of them.
+It takes several names, or none for every entry, the script's and those of a `--config` file:
+
+```bash
+.venv/bin/python scripts/trace_art.py --bench --originals ~/tracing/originals -o bench.csv
+```
+
+```text
+great-wave: pixels sorted in 34.6 s
+great-wave rough: 73,111 bytes, 19,415 gzipped, colour 8.20%, structure 0.2248, 3.1 s
+great-wave low: 155,782 bytes, 41,339 gzipped, colour 6.59%, structure 0.1614, 4.0 s
+great-wave medium: 224,284 bytes, 66,960 gzipped, colour 5.59%, structure 0.1322, 4.4 s
+great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+mona-lisa: pixels sorted in 12.3 s
+...
+```
+
+For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
+bytes, the bytes gzipped, the two scores and the seconds to trace, draw and compare it. `-o` writes the table as
+CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
+written. An artwork whose original can't be had is left out and named, and the run exits 1.
+
+`--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
+and uses the ones already there; without it an original is downloaded again on every run. It works with every
+mode. An original with no `url`, such as `pop-mona`'s, is found there too if it is kept under a name that starts
+with those sixteen characters.
 
 `--stages DIR` writes what each stage made, so a setting can be judged by looking:
 
@@ -214,7 +242,8 @@ min_area = 30
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
 each a list of boxes, and `corners` a list of four points. A key it doesn't know, a number that is `nan`, `inf`
 or `true`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the key. An entry from a
-file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order` and `--budget` with `-o` work on it,
+file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
+work on it,
 and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it
 is ready and in the public domain.
 

@@ -41,11 +41,17 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
 
 - [x] Read artwork entries from a file as well as from `ARTWORKS` (`--config entries.toml`), so a test picture
   needs no edit to the script — files: `scripts/trace_art.py`, `tests/test_trace.py`, `docs/tracing.md`
-- [ ] Choose the bench: the sixteen vendored artworks, plus test pictures chosen to stress one thing each (graded
+- [x] Choose the bench: the sixteen vendored artworks, plus test pictures chosen to stress one thing each (graded
   sky, brushwork, dots, straight edges and circles, crowds of small figures, dark tonal range). Their entries
-  live in a config file outside the tracked tree; record here only how many there are and what each stresses
-- [ ] `--bench`: trace every entry given, and for each level print bytes of JSON, bytes gzipped, `colour`,
-  `structure` and seconds; `--bench -o FILE` writes the table as CSV — files: `scripts/trace_art.py`
+  live in a config file outside the tracked tree; record here only how many there are and what each stresses.
+  Chosen 2026-12-07: 24 pictures, the sixteen and eight more, one each for a graded sky, brushwork all over,
+  dots, straight edges and circles, crowds of small figures, a dark tonal range, a smooth face on a dark ground,
+  and a portrait photograph in low light. Fourteen further pictures are held out, for checking a change or a
+  threshold on pictures it wasn't fitted to. The eight's styles and palettes are as `--style` and `--palette 12`
+  gave them, not yet reviewed by eye
+- [x] `--bench`: trace every entry given, and for each level print bytes of JSON, bytes gzipped, `colour`,
+  `structure` and seconds; `--bench -o FILE` writes the table as CSV — files: `scripts/trace_art.py`. The
+  24 pictures' 96 traces took 603 s on 2026-12-07 (ImageMagick 7.1.2-36, macOS), none left out
 - [ ] Rectify each original once and reuse it across `quantise`, `key`, `measured` and `reference`: a bench of
   thirty pictures runs ImageMagick on each original five times as the stages stand
 - [ ] A draft scale for the loop: trace at a fraction of each working width, with the settings counted in pixels
@@ -127,6 +133,10 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
      the worst regression elsewhere, kept or dropped. -->
 
 ## Deviations
+- 2026-12-07 — Stage 1: the CSV that `--bench -o` writes leaves the seconds out, so a second run writes the same
+  file; they are printed only.
+- 2026-12-07 — Stage 1: `--originals DIR` was added with `--bench`. Without a folder that keeps originals a bench
+  downloads every one on each run, and an unpublished original could only be given to one artwork with `--source`.
 
 ## Decisions
 - 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because
