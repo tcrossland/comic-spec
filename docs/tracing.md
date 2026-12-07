@@ -39,7 +39,7 @@ every panel that hangs one.
 - The repository installed as in its README (`.venv/bin/python` below is that install).
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
   scan and maps its colours. The curve fitting is plain Python.
-- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws.
+- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
 
 ## The stages
 
@@ -57,6 +57,7 @@ names another.
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
+| `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -67,6 +68,27 @@ every level. The distance is the larger of two shares, the path data whose lengt
 and the sub-paths whose number does. Up to 3% passes; more than that, another frame or other inks fails. It
 measures sizes and counts, not coordinates, so a check that passes as close can still hide a small change to a
 setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork with a published original each week.
+
+`--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
+rectified original, so a change to a setting can be judged by number as well as by eye:
+
+```bash
+.venv/bin/python scripts/trace_art.py pop-mona --source ~/Pictures/pop-mona.jpg --score
+```
+
+```text
+pop-mona.rough.trace.json.gz: 79,758 bytes, colour 7.79%, structure 0.3244
+pop-mona.low.trace.json.gz: 138,592 bytes, colour 7.94%, structure 0.2906
+pop-mona.medium.trace.json.gz: 190,848 bytes, colour 7.87%, structure 0.2771
+pop-mona.high.trace.json.gz: 258,815 bytes, colour 7.79%, structure 0.2681
+```
+
+Both numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference of
+the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is ImageMagick's
+structural dissimilarity (DSSIM): what the lost edges and patches cost. The bytes are the JSON's, before it is
+gzipped. The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
+one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
+levels, since they share a palette.
 
 `--stages DIR` writes what each stage made, so a setting can be judged by looking:
 

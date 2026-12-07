@@ -539,3 +539,47 @@ def test_the_tracer_refuses_a_file_that_isnt_the_artworks_original(toy, tmp_path
     with pytest.raises(SystemExit, match="isn't toy's original: its SHA-256 is"):
         tracer.main(["toy", "--source", str(other), "--stages", str(tmp_path / "s")])
     assert not (tmp_path / "s").exists()
+
+
+# ---------------- stage 9, score ----------------
+
+needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="needs rsvg-convert")
+
+
+@needs_magick
+def test_a_picture_is_no_distance_from_itself(toy):
+    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0)
+
+
+@needs_magick
+@needs_rsvg
+def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+)", v)
+             for v in lines]
+    assert all(found) and [m.group(1) for m in found] == ["rough", "low"]   # only the levels it has
+    (rough_size, rough_colour, rough_structure), (low_size, low_colour, low_structure) = (
+        (int(m.group(2).replace(",", "")), float(m.group(3)), float(m.group(4))) for m in found)
+    assert rough_size < low_size and 0 < low_structure < rough_structure and 0 < low_colour < rough_colour
+    assert low_colour < 15 and low_structure < .2                           # flat inks, closely traced
+    assert sorted(tmp_path.iterdir()) == before and not tracer.target(tracer.ARTWORKS["toy"], "low").exists()
+
+
+def test_a_score_is_reported_with_the_traces_size():
+    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056))
+    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906"
+
+
+def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="--score needs rsvg-convert, from librsvg"):
+        tracer.drawn(small(), tracer.document(small(), wobbly()), tmp_path / "a.png")
+
+
+@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"]])
+def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--score", *other])
+    assert "--stages and --score are one at a time" in capsys.readouterr().err

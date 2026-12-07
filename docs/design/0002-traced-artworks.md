@@ -70,7 +70,8 @@ the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its
 - Re-tracing needs ImageMagick 7 and the original, which the script downloads and checks against its SHA-256.
   Another ImageMagick version may map a few pixels differently, so the README entry records the one used.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings
-  (the tones, the smoothing, the line's threshold) are chosen by eye for each work.
+  (the tones, the smoothing, the line's threshold) are chosen by eye for each work. `--score` puts two numbers
+  beside the eye: each level's distance from the original in colour and in structure, lower being nearer.
 - The sky's graded ink becomes a few flat steps, and marks finer than about a pixel of the frame are lost.
 
 ## Alternatives considered

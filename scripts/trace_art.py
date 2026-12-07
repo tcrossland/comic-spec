@@ -16,6 +16,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
     budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
     check      how far the committed files are from a fresh trace                             `check`, `apart`
+    score      how far each level's trace is from the rectified original                       `score`, `difference`
 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
@@ -24,13 +25,14 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
+    .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
 It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
 original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
-with `rsvg-convert`, and leaves them out without it.
+with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
 import dataclasses
@@ -1128,6 +1130,49 @@ def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     return written
 
 
+# ---------------- stage 9, score ----------------
+
+@dataclass(frozen=True)
+class Score:
+    """How far a drawn trace is from the rectified original, both 0 for the same picture. `colour` is the root
+    mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
+    cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost."""
+    colour: float
+    structure: float
+
+
+def reference(art: Artwork, original: Path, png: Path) -> None:
+    """Write the picture a trace is scored against: the rectified original at the frame's size."""
+    magick(*rectify(art, original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
+
+
+def drawn(art: Artwork, text: str, png: Path) -> None:
+    """Draw a trace's JSON text to a PNG at the frame's size, with rsvg-convert."""
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
+    subprocess.run([rsvg, "-w", str(art.frame[0]), "-h", str(art.frame[1]), "-o", str(png)], check=True,
+                   capture_output=True, input=svg(text).encode())
+
+
+def difference(a: Path, b: Path) -> Score:
+    """How far picture `b` is from picture `a`, which must be the same size."""
+    def measured(*metric: str) -> float:
+        return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
+    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"))
+
+
+def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
+    """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
+    png = tmp / "trace.png"
+    drawn(art, text, png)
+    return difference(against, png)
+
+
+def scored(path: Path, text: str, s: Score) -> str:
+    return f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
     parser.add_argument("name", choices=sorted(ARTWORKS))
@@ -1141,12 +1186,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
                         help="write each stage's picture into DIR; leave the committed files alone")
+    parser.add_argument("--score", action="store_true",
+                        help="say how far each level's trace is from the original; write nothing")
     args = parser.parse_args(argv)
     art = ARTWORKS[args.name]
     if (args.budget is None) != (args.output is None):
         parser.error("--budget and -o go together")
-    if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order)) > 1:
-        parser.error("--check, --budget, --palette, --order and --stages are one at a time")
+    if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order,
+                                                           args.score)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages and --score are one at a time")
     if args.palette is not None and not 2 <= args.palette <= 64:
         parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
@@ -1168,6 +1216,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):
                 print(path)
+            return 0
+        if args.score:
+            against = Path(tmp) / "reference.png"
+            reference(art, original, against)
+            for level in LEVELS:
+                if level in art.levels:
+                    text = document(at_level(art, level), px)
+                    print(scored(target(art, level), text, score(art, text, against, Path(tmp))))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
