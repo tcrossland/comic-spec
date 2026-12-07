@@ -760,6 +760,23 @@ figures:
   - {who: tom, x: 250, ground: 425, legs: sit, yaw: 70, armA: [68, 30], armB: [62, 36]}   # hands on the keys
 ```
 
+For a vector diagram, in scene coordinates as `shape` is:
+
+- `lattice`: `x`, `y`, `step`, `dots`, `color`, `dot`, `width` (graph paper: lines `step` apart (default 40, from 10 to 500) and `width` thick, in `color`, one of each through (`x`, `y`), ruled well past the scene's edges. `dots: true` puts a bold dot, in `dot`, on every crossing. The crossing `i` steps right of (`x`, `y`) and `j` up is at `x + i*step`, `y - j*step`)
+- `arrow`: `x`, `y`, `to`, `color`, `width`, `r`, `at`, `eyes`, `mouth`, `arms`, `face`, `dot` (an arrow as a character: from its tail at (`x`, `y`) to its tip at the point `to`, `width` thick (default 12), with a bold dot on the tail and a round face of radius `r` (default 13) a fraction `at` of the way along (default .6). The face and its stick arms stay upright however the arrow leans. `eyes` is `open`, `closed` or `wide`; `mouth` is `smile`, `flat`, `frown` or `open`; `arms` is `down`, `up`, `out` or `none`, or a pair `[left, right]`. `face: false` draws a bare arrow, and `dot: false` leaves the dot off. An arrow shorter than 1 is an error. It isn't a cast member: aim a balloon at its face with `tail_to`)
+- `span`: `x`, `y`, `a`, `b`, `fill`, `stroke`, `opacity`, `width`, `dash` (the parallelogram that two arrows from (`x`, `y`) span, one to the point `a` and one to `b`. `fill` and `stroke` are hex colours or `none`, not both `none`; `opacity`, default .35, is the fill's, so a lattice shows through; `dash: true` dashes the outline, for a bound or a shape that was)
+
+```yaml
+under:
+  - {type: lattice, x: 160, y: 380, step: 40, dots: true}
+  - {type: span, x: 160, y: 380, a: [280, 340], b: [200, 260]}
+over:
+  - {type: arrow, x: 160, y: 380, to: [280, 340], color: "#8E5BD0"}                 # tip at (3, 1)
+  - {type: arrow, x: 160, y: 380, to: [200, 260], color: "#2FA8A0", arms: up}       # tip at (1, 3)
+balloons:
+  - {text: "THAT'S OUR AREA.", at: [.7, .3], tail_to: [184, 308]}
+```
+
 `s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml

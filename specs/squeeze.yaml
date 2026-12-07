@@ -1,0 +1,148 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# The Squeeze. Two arrows from one dot span a parallelogram. Its area can't pass the product of their lengths, and
+# once their tips must land on grid dots it can't fall below one either.
+# References:
+# - Panel 2 is Hadamard's inequality in two dimensions: |det(a, b)| <= |a| |b|, with equality when a and b are
+#   at right angles.
+# - Panel 4 is Lagrange's identity, (a.b)^2 + area^2 = |a|^2 |b|^2. The caption leaves the squares out; the bar
+#   doesn't: Teal leans 20 degrees off Purple in panel 3, so the bar splits at cos^2 20 = .883.
+# - Panel 5: the tips are at (2, 1) and (3, 2), and 2*2 - 3*1 = 1, so the sliver's area is exactly the one
+#   grid cell outlined beside it. A determinant of whole numbers is a whole number, so one is the least it can be
+#   without being nothing.
+# - Panel 6's footer: with a ceiling from the lengths and a floor from whole numbers, a small enough ceiling
+#   forces the determinant to zero. In many dimensions that is how lattice arguments in number theory find
+#   small solutions.
+# The arrows are props, not cast, so each balloon aims at a face with `tail_to`. Both speak English.
+title: The Squeeze
+subtitle: Hadamard's bound above, whole numbers below
+lang: en
+alt: "Six panels on graph paper. A long purple arrow and a shorter teal arrow, each with a small face and stick arms, share a dot at their tails. They lean 60 degrees apart with a purple parallelogram between them: that's our area, says Teal. Teal stands at a right angle and the shape becomes a dashed rectangle with a trophy marked ceiling: Hadamard's bound, says Purple. Teal slumps towards Purple and the parallelogram thins to a sliver inside the empty rectangle: same lengths, much less area. They read a bar that is nearly all overlap with a small end of area: we spent it all on agreeing. On a grid of bold dots, both long and nearly parallel with each tip on a dot, a sliver lies between them beside one grid square marked 1: we can't squeeze below one. Last, both short, arms up, they hold a small parallelogram between a dashed line, ceiling: lengths, and a solid line, floor: integrality. Not much room in here, says Purple. With enough dimensions, this squeeze does real work."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#FAF6EC"
+  border: "#1E1A16"
+  tiers:
+    - h: 360
+      panels: [{w: .3333}, {w: .3333}, {w: .3334}]
+    - h: 360
+      panels: [{w: .3333}, {w: .3333}, {w: .3334}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - &row {h: 330, panels: [{w: 1}]}
+    - *row
+    - *row
+    - *row
+    - *row
+    - *row
+  panels:
+    2: {balloons: [{at: [.76, .62]}]}
+    3: {balloons: [{at: [.71, .47]}]}
+
+cast: {}
+
+panels:
+  # 1: sixty degrees apart
+  - camera: [330, 240, 1]
+    background: &paper {type: plain, color: "#FAF6EC"}
+    under:
+      - &grid {type: lattice, x: 160, y: 380, step: 40}
+      - {type: span, x: 160, y: 380, a: [360, 380], b: [240, 241.4]}
+    over:
+      - &purple {type: arrow, x: 160, y: 380, to: [360, 380], color: "#8E5BD0"}
+      - {type: arrow, x: 160, y: 380, to: [240, 241.4], color: "#2FA8A0", arms: [down, out]}
+    balloons:
+      - {text: "THAT'S OUR AREA.", at: [.7, .37], width: 110, tail_to: [208, 290]}
+    captions:
+      - &caption {text: "Two arrows span a parallelogram.", at: top-left, width: .9, font: kalam, italic: false, size: 15, fill: "#FFFFFF"}
+
+  # 2: a right angle, and the most they can span
+  - camera: [330, 240, 1]
+    background: *paper
+    under:
+      - *grid
+      - {type: span, x: 160, y: 380, a: [360, 380], b: [160, 220], dash: true}
+      # the trophy standing on the rectangle
+      - {type: shape, x: 260, y: 220, fill: "#F2A33A", d: "M-12 -34 H12 Q12 -16 0 -14 Q-12 -16 -12 -34Z M-2 -14 V-6 H-9 V0 H9 V-6 H2 V-14Z"}
+      - {type: shape, x: 260, y: 220, d: "M-12 -31 Q-21 -30 -18 -24 Q-16 -20 -9 -20 M12 -31 Q21 -30 18 -24 Q16 -20 9 -20"}
+      - {type: text, x: 312, y: 210, lines: [CEILING], size: 13, color: "#1E1A16", font: Kalam}
+    over:
+      - *purple
+      - {type: arrow, x: 160, y: 380, to: [160, 220], color: "#2FA8A0", arms: up}
+    balloons:
+      - {text: "HADAMARD'S BOUND.", at: [.8, .62], width: 90, tail_to: [280, 372]}
+    captions:
+      - {<<: *caption, text: "Stand up straight and you get a rectangle. That's the most you can ever span."}
+
+  # 3: twenty degrees apart, in the same rectangle
+  - camera: [330, 240, 1]
+    background: *paper
+    under:
+      - *grid
+      - {type: span, x: 160, y: 380, a: [360, 380], b: [160, 220], dash: true, fill: none}
+      - {type: span, x: 160, y: 380, a: [360, 380], b: [310.4, 325.3]}
+    over:
+      - {<<: *purple, mouth: flat}
+      - {type: arrow, x: 160, y: 380, to: [310.4, 325.3], color: "#2FA8A0", eyes: closed, mouth: frown}
+    balloons:
+      - {text: "SAME LENGTHS. MUCH LESS AREA.", at: [.76, .47], width: 120, tail_to: [250, 340]}
+    captions:
+      - {<<: *caption, text: "Lean together and the area drains away."}
+
+  # 4: the bill
+  - camera: [330, 240, 1]
+    background: *paper
+    under:
+      - *grid
+      # the bar: cos^2 20 of it overlap, the rest area
+      - {type: shape, points: [[165, 170], [456, 170], [456, 210], [165, 210]], fill: "#F28C28"}
+      - {type: shape, points: [[456, 170], [495, 170], [495, 210], [456, 210]], fill: "#8E5BD0"}
+      - {type: text, x: 310, y: 196, lines: [overlap], size: 17, color: "#1E1A16", font: Kalam}
+      - {type: text, x: 476, y: 230, lines: [area], size: 15, color: "#1E1A16", font: Kalam}
+    over:
+      - {type: arrow, x: 160, y: 380, to: [310, 300], color: "#8E5BD0", eyes: wide, mouth: flat, at: .62}
+      - {type: arrow, x: 160, y: 380, to: [215, 262], color: "#2FA8A0", eyes: wide, mouth: frown}
+    balloons:
+      - {text: "WE SPENT IT ALL ON AGREEING.", at: [.74, .78], width: 130, tail_to: [262, 330]}
+    captions:
+      - {<<: *caption, text: "Overlap + area = the whole budget."}
+
+  # 5: tips on dots, at (2, 1) and (3, 2)
+  - camera: [330, 240, 1]
+    background: *paper
+    under:
+      # the sliver under the lattice, so the dots at its corners show
+      - {type: span, x: 150, y: 395, a: [360, 255], b: [290, 325], opacity: .6}
+      - {type: lattice, x: 150, y: 395, step: 70, dots: true}
+      - {type: shape, points: [[360, 325], [430, 325], [430, 395], [360, 395]], stroke: "#F28C28", width: 3.5}
+      - {type: text, x: 395, y: 368, lines: ["1"], size: 24, color: "#1E1A16", font: Fraunces}
+    over:
+      - {type: arrow, x: 150, y: 395, to: [360, 255], color: "#8E5BD0", width: 5, r: 11, at: .72, arms: none, eyes: wide, mouth: flat}
+      - {type: arrow, x: 150, y: 395, to: [290, 325], color: "#2FA8A0", width: 5, r: 11, at: .45, arms: none, mouth: flat}
+    balloons:
+      - {text: "WE CAN'T SQUEEZE BELOW ONE.", at: [.22, .44], width: 88, tail_to: [213, 352]}
+    captions:
+      - {<<: *caption, text: "Now the rule: tips must land on grid dots."}
+
+  # 6: between the ceiling and the floor
+  - camera: [330, 210, 1]
+    background: *paper
+    under:
+      - {type: span, x: 160, y: 310, a: [320, 310], b: [200, 230], opacity: .6}
+      - {type: lattice, x: 160, y: 310, step: 40, dots: true}
+      - {type: span, x: 140, y: 219, a: [520, 219], b: [140, 219], dash: true, fill: none, width: 3}
+      - {type: shape, d: "M140 322 H520", width: 3.5}
+      - {type: text, x: 452, y: 211, lines: ["ceiling: lengths"], size: 14, color: "#1E1A16", font: Kalam}
+      - {type: text, x: 444, y: 341, lines: ["floor: integrality"], size: 14, color: "#1E1A16", font: Kalam}
+    over:
+      - {type: arrow, x: 160, y: 310, to: [320, 310], color: "#8E5BD0", width: 9, r: 12, at: .55, eyes: wide, mouth: flat, arms: up}
+      - {type: arrow, x: 160, y: 310, to: [200, 230], color: "#2FA8A0", width: 9, r: 12, at: .5, eyes: wide, mouth: frown, arms: up}
+    balloons:
+      - {text: "NOT MUCH ROOM IN HERE.", at: [.44, .34], width: 110, tail_to: [252, 298]}
+    captions:
+      - {<<: *caption, text: "Short arrows cap the area. Whole numbers put a floor under it."}
+      - {text: "With enough dimensions, this squeeze does real work.", at: bottom-center, width: .97, size: 11, fill: "#FAF6EC"}
