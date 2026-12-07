@@ -245,3 +245,11 @@ def test_the_squeezes_ceiling_is_hadamards_bound_for_panel_6():
     assert ceiling["y"] == ceiling["a"][1] == ceiling["b"][1]
     # the bound, |a| |b|, over the base's length |a|: how high the parallelogram could stand
     assert (a[0], a[1]) == (1, 0) and (base - ceiling["y"])/step == pytest.approx(math.hypot(*b), abs=.01)
+
+
+@pytest.mark.parametrize("panel", [1, 2, 3, 5, 6])
+def test_each_of_the_squeezes_filled_spans_is_its_panels_two_arrows(panel):
+    items = SQUEEZE["panels"][panel - 1]
+    tips = sorted(tuple(i["to"]) for i in items["over"] if i["type"] == "arrow")
+    filled = [i for i in items["under"] if i["type"] == "span" and i.get("fill") != "none"]
+    assert len(filled) == 1 and sorted((tuple(filled[0]["a"]), tuple(filled[0]["b"]))) == tips
