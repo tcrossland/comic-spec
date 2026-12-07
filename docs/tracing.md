@@ -53,7 +53,7 @@ names another.
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
 | `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, `corners`, `levelled`, `saturation` |
-| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark | `--palette N` |
+| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
@@ -263,6 +263,27 @@ gives as public domain.
    It prints each suggested ink as hex with its share of the picture. Name the ones worth keeping and put them in
    `palette`, the paper first. Close colours that the print used as one ink should be one entry; an ink that
    covers little but matters (a red seal, a face) may need adding by hand, since a survey favours area.
+
+   How many inks to ask for is read off a curve. With a range, `--palette 4-16`, it lists no inks and prints the
+   `colour` the picture would score mapped to each count of surveyed inks, and the change from the count before:
+
+    ```text
+    4 inks: colour 5.67%
+    5 inks: colour 5.65%, -0.02
+    6 inks: colour 5.47%, -0.18
+    ...
+    10 inks: colour 5.20%, -0.06
+    11 inks: colour 5.18%, -0.01
+    ...
+    the entry's 9 inks: colour 5.39%
+    ```
+
+   That is the Great Wave: past ten inks another buys nothing. The last line scores the entry's own palette the
+   same way, and a single count prints both lines after its inks. The score is of the smoothed picture mapped to
+   the inks at the survey's width, with no line and no curves, so it compares palettes of one picture and takes
+   seconds; it isn't what `--score` will say of the trace. Tried on four artworks at five sizes each, it ranked
+   the palettes as their traces' `colour` did but for one pair, where sixteen inks scored better mapped and
+   worse traced than twelve: each extra ink makes small patches, and a level drops them.
 5. **Look at each stage** with `--stages`, and adjust. The usual order: `2-quantise.png` until the inks sit where
    the artwork has them, `3-key.png` until the line is the artwork's line and not its paper grain, then the
    levels.

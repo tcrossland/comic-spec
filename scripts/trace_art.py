@@ -23,6 +23,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
+    .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
     .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
@@ -1089,6 +1090,40 @@ def surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
     return survey(read_ppm(data)[2])
 
 
+def mapped_colour(art: Artwork, source: Path) -> float:
+    """How far the picture mapped to the artwork's palette is from the picture itself, as `--score` measures
+    colour: found at the survey's width with the settings scaled to it, and with nothing traced. It is what the
+    inks and the smoothing cost before a line is laid or a curve fitted, so it compares palettes for one picture.
+    It isn't a trace's score: a trace loses small patches, the more of them the more inks there are, and gains
+    its line."""
+    small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
+    order, grid = quantise(small, source)
+    size = f"{len(grid[0])}x{len(grid)}!"
+    return 100*float(magick("(", *rectify(art, source), "-resize", size, ")", "ppm:-", "-alpha", "off",
+                            "-colorspace", "Lab", "-metric", "RMSE", "-compare", "-format", "%[distortion]", "info:",
+                            given=ppm(grid, [c for _, c in order])))
+
+
+def palette_scores(art: Artwork, source: Path, counts: Sequence[int]) -> list[tuple[int, float]]:
+    """For each count of inks, how many the survey found (it may find fewer) and the colour the picture would
+    have mapped to them: the curve a palette's size is chosen against."""
+    out = []
+    for count in counts:
+        inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count)))
+        tried = dataclasses.replace(art, palette=inks, laid=(), only={}, spray_over=())
+        out.append((len(inks), mapped_colour(tried, source)))
+    return out
+
+
+def ink_counts(given: str) -> list[int]:
+    """The counts of inks `--palette` is asked for: `12`, or `4-16` for each from 4 to 16."""
+    found = re.fullmatch(r"(\d+)(?:-(\d+))?", given)
+    lo, hi = (int(found[1]), int(found[2] or found[1])) if found else (0, 0)
+    if not 2 <= lo <= hi <= 64:
+        raise ValueError("--palette takes a count of inks from 2 to 64, or a range of them such as 4-16")
+    return list(range(lo, hi + 1))
+
+
 # ---------------- stage 4, quantise: every pixel given to a block ----------------
 
 def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence[str]) -> list[bytearray]:
@@ -1684,7 +1719,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
     parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace, or --bench its table as CSV")
-    parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
+    parser.add_argument("--palette", metavar="N",
+                        help="suggest N inks for a new artwork and say what colour score they would give; with a "
+                             "range, 4-16, say it for each count; trace nothing")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
@@ -1763,8 +1800,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         art = known[names[0]]
     if args.jobs < 1 or (args.jobs > 1 and not args.bench):
         parser.error("--jobs takes 1 or more, and goes with --bench")
-    if args.palette is not None and not 2 <= args.palette <= 64:
-        parser.error("--palette takes from 2 to 64 inks")
+    counts: list[int] = []
+    if args.palette is not None:
+        try:
+            counts = ink_counts(args.palette)
+        except ValueError as e:
+            parser.error(str(e))
     with tempfile.TemporaryDirectory() as tmp:
         cache = Path(tmp)
         if args.originals is not None:
@@ -1802,8 +1843,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1 if left_out else 0
         original = source(art, args.source, cache)
         if args.palette is not None:
-            for colour, share in surveyed(art, original, args.palette):
-                print(f"{colour}  {share:6.1%}")
+            if len(counts) == 1:
+                for ink, share in surveyed(art, original, counts[0]):
+                    print(f"{ink}  {share:6.1%}")
+            before = None
+            for found, colour in palette_scores(art, original, counts):
+                # `or 0`: a change that rounds to nothing is +0.00, not -0.00
+                print(f"{found} inks: colour {colour:.2f}%"
+                      + ("" if before is None else f", {round(colour - before, 2) or 0:+.2f}"))
+                before = colour
+            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%")
             return 0
         if args.style:
             print(suggestion(measured(art, original)))

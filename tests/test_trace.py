@@ -596,8 +596,13 @@ def test_srgb_is_mapped_as_it_was_before_there_were_other_spaces(toy, monkeypatc
 def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--palette", "4"]) == 0
-    rows = [line.split() for line in capsys.readouterr().out.splitlines()]
+    *inks, scored, own = capsys.readouterr().out.splitlines()
+    rows = [line.split() for line in inks]
     assert 3 <= len(rows) <= 4 and sorted(tmp_path.iterdir()) == before
+    # then what those inks would score, and what the entry's own do: the same picture, so much the same
+    found, colour = re.fullmatch(r"(\d) inks: colour ([\d.]+)%", scored).groups()
+    mine = re.fullmatch(r"the entry's 3 inks: colour ([\d.]+)%", own).group(1)
+    assert int(found) == len(rows) and 0 < float(colour) < 12 and 0 < float(mine) < 12
     colours, shares = [r[0] for r in rows], [float(r[1].rstrip("%")) for r in rows]
     assert sum(shares) == pytest.approx(100, abs=.5)
     assert any(near(c, "#F0E8D0") for c in colours) and any(near(c, "#2F5F9F") for c in colours)
@@ -605,6 +610,33 @@ def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_
     assert len(red) == 1                                           # the disc, darkened by the line round it
     lightness = [int(c[1:3], 16)*.2126 + int(c[3:5], 16)*.7152 + int(c[5:7], 16)*.0722 for c in colours]
     assert lightness == sorted(lightness, reverse=True) and near(colours[0], "#F0E8D0")   # lightest first: the paper
+
+
+@needs_magick
+def test_palette_with_a_range_scores_each_count_of_inks_and_lists_none(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "2-4"]) == 0
+    *curve, own = capsys.readouterr().out.splitlines()
+    assert len(curve) == 3 and own.startswith("the entry's 3 inks: colour ")
+    read = [re.fullmatch(r"(\d) inks: colour ([\d.]+)%(?:, ([+-][\d.]+))?", line).groups() for line in curve]
+    counts, colours = [int(r[0]) for r in read], [float(r[1]) for r in read]
+    assert counts[0] == 2 and counts == sorted(counts)
+    assert colours[-1] < colours[0]                              # two inks can't hold a picture of three colours
+    assert read[0][2] is None and float(read[1][2]) == pytest.approx(colours[1] - colours[0], abs=.011)
+
+
+@needs_magick
+def test_a_picture_mapped_to_its_own_colours_scores_better_than_to_others(tmp_path):
+    art, path = flat(tmp_path, "#00C080")                        # the picture is the green ink itself
+    assert tracer.mapped_colour(art, path) == pytest.approx(0, abs=.01)
+    wrong = dataclasses.replace(art, palette=(("paper", "#80FF00"), ("red", "#C02020")))
+    assert tracer.mapped_colour(wrong, path) > 10
+
+
+def test_the_counts_of_inks_a_palette_is_asked_for():
+    assert tracer.ink_counts("12") == [12] and tracer.ink_counts("4-7") == [4, 5, 6, 7] and tracer.ink_counts("2-2") == [2]
+    for bad in ("1", "65", "0", "8-4", "1-5", "4-65", "nan", "inf", "true", "", "4-", "-4", "4.5", "four", "4-6-8"):
+        with pytest.raises(ValueError, match="--palette takes a count of inks from 2 to 64, or a range"):
+            tracer.ink_counts(bad)
 
 
 @needs_magick

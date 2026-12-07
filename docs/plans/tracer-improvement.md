@@ -99,7 +99,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 
 - [x] Map pixels to inks in a perceptual space, not sRGB, and bench it (kept as a setting, `space: Oklab`; see
   Iterations)
-- [ ] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
+- [x] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
   against a curve, not guessed
 - [ ] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
   `key_window`) and print the score and size of each. It suggests; the entry is edited by hand
@@ -267,6 +267,17 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   grey-brown. Kept as a setting with sRGB the default: it helps paintings and hurts that print, so it is for the
   `painting` and `impasto` styles to take when their settings are derived again, not for every entry. No entry
   uses it yet. Sorting a picture takes about half a second longer at half size with it.
+- 2026-12-07 — Stage 3: `--palette N` scores its inks and `--palette LO-HI` scores each count (`mapped_colour`:
+  the smoothed picture mapped to the inks at the survey's width, against the picture, nothing traced; 8 s for
+  thirteen counts of the Great Wave). Not a change to a trace. Checked against traces at half size, `high`, on
+  mona-lisa, red-fuji, takiyasha-centre and dance-class with 4, 6, 9, 12 and 16 surveyed inks: the quick score
+  and the trace's `colour` rank the palettes alike in 15 of 16 steps (red-fuji from 12 to 16 inks: 2.31 → 2.07
+  mapped, 3.45 → 3.56 traced). The gap between the two grows with the inks (mona-lisa 0.0 at 4, 0.26 at 16;
+  red-fuji 0.3 at 4, 1.5 at 16), which is the small patches a level drops. Across the sixteen vendored
+  artworks, their own palettes' quick scores against their `high` traces': rank correlation 0.86. What the
+  curves say of the entries: the Great Wave's nine inks score 5.39 where nine surveyed score 5.26 and the floor
+  is 5.18 from eleven; the Mona Lisa's ten hand-picked inks score what sixteen surveyed do (2.69). `structure`
+  doesn't follow the count: red-fuji's is best at six inks (0.1435) and worse at sixteen (0.1573).
 
 ## Deviations
 - 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
