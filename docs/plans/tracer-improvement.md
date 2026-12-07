@@ -106,8 +106,13 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 - [x] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
   it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
   pictures needs settings no style has
-- [ ] Review by eye the eight test pictures' styles and palettes, which Stage 1 took as `--style` and
-  `--palette 12` gave them: the steps below are judged on them
+- [x] Review by eye the eight test pictures' styles and palettes, which Stage 1 took as `--style` and
+  `--palette 12` gave them: the steps below are judged on them (the styles stand; the palettes and the line
+  don't: Iterations)
+- [ ] A survey that keeps a picture's accents. `--palette N` asks ImageMagick for the N colours that cover the
+  most pixels, so a ground that grades takes most of them and a small saturated shape gets none: a red disc is
+  traced brown, a blue sky grey. Weigh a colour by how far it is from the inks already chosen as well as by its
+  area, behind a setting, and judge it by eye first: `colour` can't see the fault (Iterations)
 - [ ] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
   the line's width (for `key_window` and `key_width`), haze (for `levelled`), the original's resolution against
   the frame. A measure is kept only if its suggestion is within one step of the value `--tune` picks, at full
@@ -122,6 +127,8 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   - `space: Oklab` for `painting` and `impasto`, which it helped, and not for the prints, which it hurt
   - `young-woman`'s `median` 5 → 7 (a tie on `structure` at a 60 KB fit, `high` 58 KB against 70 KB), once
     `rough`, `low` and `medium` have been scored and looked at with it
+- [ ] A score that sees a small saturated shape, or a note beside `colour` that it doesn't: the mean over the
+  frame prefers twelve inks spent on the ground to six spent on the shapes a person names first
 - [ ] Decide how a picture whose texture is removed on purpose is scored. The headline's worst are brushwork and
   dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
   or say here that the mean isn't expected to move on them
@@ -355,6 +362,18 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   For the re-derive step: `painting`'s `colour` barely changes from `rough` to `high` on smooth paintings (3.86
   to 3.85 on one) while `woodcut`'s falls (3.06 to 2.38), so its fixed cost is the line or the smoothing, not
   the bytes; and the half-size run had the two misses the wrong way round, so a style is judged at full size.
+
+- 2026-12-07 — Stage 3: the eight test pictures looked at, original beside `high` and `rough` and the line alone
+  (`--stages`). Not a change to the tracer. The styles stand: the one `print` among paintings has a clean line,
+  the `impasto` reads as the picture. Three faults the scores hadn't shown. The surveyed palettes hold no
+  accents: on five of the eight the ground's tones take the inks, and the straight-edges picture's red, blue,
+  violet, yellow and green shapes are all traced brown or grey, the graded sky's blue and orange a grey. With six
+  of its twelve inks picked by hand from those shapes the same picture reads truer and scores worse at `high`
+  (`colour` 4.83 → 5.53, `structure` 0.1078 → 0.1231, 217 KB → 180 KB), so `colour` can't be what chooses a
+  palette alone. The `painting` style's line is specks on four of the five paintings that have it, where the
+  original has no line to find. And two originals carry their frame or the wall into the trace, which spends
+  inks and bytes on it: a capture setting the entries lack. The low-light photograph traces as one dark shape,
+  its face gone, as Stage 7 expects; its hand-set eight inks score 4.98 where eight surveyed score 2.63.
 
 ## Deviations
 - 2026-12-07 — the plan was reshaped during Stage 3, from six stages to eight. Stage 3 keeps the measured work on
