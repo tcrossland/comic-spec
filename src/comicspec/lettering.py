@@ -220,6 +220,7 @@ def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | 
 
 
 SCALLOP = 26     # the length of each of a thought cloud's scallops along its oval, in px at size 14
+TIE = 1e-9       # two lengths along a cloud's oval closer than this are the same point
 TRAIL = (.4, .17)   # a thought's trail: its first and last circle's radius, as a fraction of the lettering's size
 TRAIL_GAP = 2.5  # the clear space between a trail's circles, and between the first and the cloud, in px
 TRAIL_SPREAD = .45   # the most clear space between a trail's circles, as a fraction of the lettering's size,
@@ -237,7 +238,9 @@ def _cloud(cx: float, cy: float, rx: float, ry: float, size: float) -> tuple[str
         run.append(run[-1] + math.hypot(x1 - x0, y1 - y0))
     n = max(8, round(run[-1]/(SCALLOP*size/14)))
     def at(d: float) -> Point:   # the point d along the oval from its rightmost point
-        i = min(next(j for j, r in enumerate(run) if r >= d % run[-1]), k)
+        # a quarter or half way round lands on a sample to within a rounding error, on either side of it by the
+        # platform's maths library, so TIE of slack takes that sample on every platform
+        i = min(next(j for j, r in enumerate(run) if r >= d % run[-1] - TIE), k)
         return oval[i]
     def out(x: float, y: float) -> Point:   # the oval's outward normal at (x, y)
         nx, ny = (x - cx)/rx**2, (y - cy)/ry**2
