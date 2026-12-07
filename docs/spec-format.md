@@ -18,7 +18,7 @@ A key that nothing reads is an error, not ignored. The error names where the key
 is read: `panel 1, ana: a person has no eyse; did you mean eyes?`.
 
 A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
-`pattern_colors`, `recolour` or `recolor`. The tables below give each key as its item spells it. Both spellings on one item are an
+`pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
 `null` on a key that is true or false sets it to the renderer's default, and so does `null` on any key of a
@@ -128,12 +128,19 @@ cast:
 | `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
-| `hairstyle` | `short`, `long`, `pony`, `spiky` | |
+| `hairstyle` | `short`, `long`, `pony`, `spiky`, `wavy` | `wavy` is long hair worn loose, its edge rippling; any other value is an error |
+| `greying` | 0 to 1 | grey streaks through the hair, in a lighter tone of `hair`: the temples first, then round the head, and down `long` or `wavy` hair |
+| `beard` | `stubble`, `short` | a beard along the jaw, with a moustache: `short` in solid colour, `stubble` a shadow of it. It fades with `degrade` |
+| `beard_colour` | hex colour or screentone | the beard's, where it differs from `hair` (`beard_color` is read too). Under `manga-bw` a mid-toned beard takes the skin's screentone and only its outline shows: give it a dark colour there |
+| `brow_size` | 0.5 to 2 | how heavy the brows are, 1 as usual: thicker and a little longer above it. `brows` still sets their expression |
+| `freckles` | `true` or `false` (default) | a scatter of freckles across each cheek |
+| `headphones` | `true`, `false` (default) or a colour | on-ear headphones: a thin band over the hair and a cup at each ear, dark unless a hex colour or a screentone is given. A cardboard `cutout` seen from the back wears none |
+| `head` | `round`, `long`, `square` | the head's shape: a shorter chin and fuller jaw, a longer chin, or a wide jaw set low. Left out, the usual pointed chin |
 | `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
-| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, or a pair `[left, right]` | `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
+| `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, `stare`, or a pair `[left, right]` | `stare` is wide open and shows its colour: the white, the whole `iris` and a pupil, where `wide` is a white with a dot. `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down`, `reader` | where the pupils look, left and right as the reader sees them, whichever way the head turns. `reader` turns them out of the page, against the head's `hyaw`: a head in three-quarter view looks at the reader from the corner of its eyes, and a head facing the reader looks as it does with no gaze. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
 | `brows` | `neutral`, `up`, `angry`, `worried`, `sly`, or a pair `[left, right]` | `sly` arches the brow over the eye nearer the reader and lowers the other. A pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |
 | `mouth` | `smile`, `open`, `o`, `flat`, `frown`, `grin`, `gritted`, `wavy`, `pout`, `grawlix`, `leer`, `smirk` | `grin` is wide open with a band of upper teeth; `gritted` clenched teeth; `wavy` a flustered, wobbling line; `pout` small, pursed lips; `grawlix` a black band over the mouth with the symbols comics print for curses; `leer` a thin, wide grin with sharp corners and a sliver of teeth; `smirk` one corner drawn up, on the side the head turns to |
@@ -357,7 +364,7 @@ panels:
 | `pattern`, `pattern_opacity` | `rorschach`; a number above 0 and at most 1 (default 0.3) | faint inkblots on the mantle, mirrored about its middle, under the face and inside its outline; a new `seed` re-forms them. Generated, never copied from a test plate |
 | `pattern_colours` | a list of hex colours | each mirrored pair of blots takes one, picked by `seed`, so a cephalopod can take on its background's colours; left out, the blots are a darker shade of the skin. The colours never move the blots |
 
-A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
+A person's keys that mean nothing to a cephalopod (`hyaw`, `armA`, `pocket`, `degrade`, `beard`, `freckles`, `brow_size`, ...) are errors, as are an arm numbered past 8 (10 for a squid or a cuttlefish), an arm posed twice and a hand given as a letter.
 
 ### Character sheets and `card:`
 
