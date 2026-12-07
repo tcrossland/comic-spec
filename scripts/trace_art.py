@@ -139,11 +139,12 @@ LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
 STYLES: Mapping[str, Mapping[str, Any]] = {
     # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
     "print": dict(levels=LIKE_A_PRINT),
-    # a painting: tones, not blocks, and a soft edge. Smoothed before the line is looked for, as varnish cracks
-    "painting": dict(fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
+    # a painting: tones, not blocks, and a soft edge, its inks mapped in Oklab, which suits tones that grade. Smoothed
+    # before the line is looked for, as varnish cracks; give the entry a `line` only if the picture has one
+    "painting": dict(space="Oklab", fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
                      key_threshold=7, levels=LIKE_A_PRINT),
     # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
-    "impasto": dict(fills_width=1200, median=7, mode=5, levels={
+    "impasto": dict(space="Oklab", fills_width=1200, median=7, mode=5, levels={
         "rough": dict(grid=1, tolerance=9, min_area=900),
         "low": dict(grid=1, tolerance=4, min_area=160),
         "medium": dict(tolerance=3, min_area=90),
@@ -246,7 +247,8 @@ ARTWORKS = {a.name: a for a in (
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
-        fills_width=800, median=5, mode=5,
+        # a median of 7, not 5: the line is a layer of its own, so smoothing the fills clears only its remains
+        fills_width=800, median=7, mode=5,
         key_width=1230, key_window=15, key_threshold=9,
         levels={
             "rough": dict(grid=1, tolerance=9, min_area=900, key_tolerance=10, key_min_area=900),
@@ -293,7 +295,9 @@ ARTWORKS = {a.name: a for a in (
                  ("fold", "#798486"), ("tan", "#8A6A52"), ("grey", "#5C6162"), ("brown", "#5F4A36"),
                  ("slate", "#3B4443"), ("umber", "#33291C"), ("dark", "#17120A")),
         line="#0F0D07",
-        fills_width=1200, median=5, mode=3,
+        # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
+        # goes to the silk's grey, so the inks stay mapped in sRGB
+        fills_width=1200, median=7, mode=3,
         key_width=1600, key_smooth=5, key_window=31, key_threshold=8,
         levels=LIKE_A_PRINT,
     ),
@@ -331,6 +335,7 @@ ARTWORKS = {a.name: a for a in (
                  ("grass", "#A4A153"), ("leaf", "#65913D"), ("moss", "#678D57"), ("water", "#688196"),
                  ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
                  ("mauve", "#5C5470"), ("pine", "#3A5F53"), ("dark", "#464B43")),
+        space="Oklab",   # dots of two colours side by side: the ink a mixture resembles, not the nearest by number
         fills_width=1200, median=7, mode=5,
         levels={
             "rough": dict(grid=1, tolerance=10, min_area=1200),

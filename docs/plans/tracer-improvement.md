@@ -120,7 +120,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   follows the `line` measure the styles already rest on, `--tune` can't judge the line's settings and now says
   so, a picture's darkest and lightest tones don't give its `levelled`, and no benched original is narrower
   than its working width
-- [ ] Re-derive each style's settings that aren't levels (`median`, `mode`, `space`, and whether it draws a
+- [x] Re-derive each style's settings that aren't levels (`median`, `mode`, `space`, and whether it draws a
   line): where `--tune` moves most pictures of a style the same way, move the style, and where a measure above
   predicts a setting, the style stops holding it. A style is judged at full size (the half-size run had two
   the wrong way round: Iterations). The level blocks wait for Stage 4's byte budgets, so nothing is set twice.
@@ -403,6 +403,25 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   within the bar of the best on all 24, so no new measure is added for `median`. For the re-derive step:
   `--tune` prefers 7 or 9 to the 5 two Kuniyoshi sheets have, and 9 to the Great Wave's 7. Six paintings worked
   all over, and no print, have no 200 KB trace at `median` 1: their `rough` alone is over 200 KB.
+- 2026-12-07 — Stage 3: the styles' settings that aren't levels, re-derived. The line against the smoothing:
+  nine smooth paintings (four vendored, five test) traced with and without `line`, and at lighter and heavier
+  smoothing, each fitted to 200 KB at full size. Without the line `colour` is better on all nine (0.04 to 1.24,
+  over the 0.2 bar on five), `structure` never worse beyond the bar, and the file smaller; a change of `median`
+  or `mode` on top is mixed and within the bar. So the cost was the line. The `painting` style keeps its `key_*`
+  settings, since a style sets no `line` and they apply only when an entry gives one; the guide now says to
+  give one only when `3-key.png` shows it drawing features, by eye, as the `line` measure doesn't separate the
+  cases (`mada-primavesi` needs its line at 0.028, a test painting doesn't at 0.020). Five test entries lost
+  their line; looked at, one is plainly cleaner without it. `dance-class` is mixed (its line draws the cane, the
+  stand and the window's bars, and specks as well) and keeps its line until someone decides. `space`: Oklab
+  went into `painting` and `impasto`. Vendored entries, each looked at side by side at every level before its
+  retrace: the three Kuniyoshi sheets' `median` 5 → 7 (`high` 373 → 327, 327 → 279 and 194 → 168 KB, `structure`
+  within the bar); `young-woman`'s `median` 5 → 7 (`high` 70 → 58 KB) but not Oklab, where `colour` improved
+  2.45 → 2.25 and a strand of hair turned the silk's grey, the small-shape blindness the next step is about;
+  `grande-jatte-study` to Oklab (`colour` 5.48 → 5.26, `high` 265 → 229 KB). Left alone, as their gains were
+  within the bar: `great-wave` (`--tune` leans to `median` 9), `mona-lisa`, `madame-x`, `harvesters`,
+  `mada-primavesi`, `wheat-field`. No measure predicted a setting well enough for a style to stop holding it
+  (the entries above). `mode` was not tuned on its own. Baseline written again (80 traces of 16 artworks,
+  348 s at six jobs).
 
 - 2026-12-07 — Stage 3: `key_window` tuned on the nine lined prints of the bench, seven or eight values each
   fitted to 200 KB at full size (66 jobs, 31 min at eight jobs). A smaller window scores better in `colour` on eight of nine, and in `structure` on seven: the Great

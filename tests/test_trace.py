@@ -761,12 +761,20 @@ def entry(**kw) -> dict:
     return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
 
 
+@pytest.mark.parametrize("style, space", [("print", "sRGB"), ("painting", "Oklab"), ("impasto", "Oklab"), ("woodcut", "sRGB")])
+def test_a_painting_maps_its_inks_in_oklab_and_a_print_in_srgb(style, space):
+    assert tracer.styled(style, **entry()).space == space
+    assert tracer.styled(style, **entry(space="sRGB")).space == "sRGB"   # the entry's own goes over the style's
+
+
 @pytest.mark.parametrize("style, like, levels_like", [
     ("print", "great-wave", "sudden-shower"), ("painting", "dance-class", "madame-x"),
     ("impasto", "wheat-field", "wheat-field"), ("woodcut", "rhinoceros", "rhinoceros")])
 def test_a_styles_settings_are_those_of_an_artwork_of_its_kind_already_traced(style, like, levels_like):
     art = tracer.styled(style, **entry())
-    given = set(tracer.STYLES[style]) - {"levels"}
+    # `space` is the bench's finding for a kind of picture, not one artwork's setting: a style may map in Oklab
+    # where the artwork its other settings come from was traced in sRGB
+    given = set(tracer.STYLES[style]) - {"levels", "space"}
     assert {k: getattr(art, k) for k in given} == {k: getattr(tracer.ARTWORKS[like], k) for k in given}
     assert art.levels == tracer.ARTWORKS[levels_like].levels and set(art.levels) == set(tracer.LEVELS)
     plain = tracer.Artwork(**entry())

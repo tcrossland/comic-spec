@@ -112,12 +112,12 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   are its regions of 1230 × 1845 from (80, 88), (1336, 88) and (2596, 88).
 - **Licence:** CC0 1.0, as the museum's page for the object states it (read 2026-12-06): "This object is in the
   Public Domain and available under a CC0 1.0 Universal (CC0 1.0) Public Domain Dedication".
-- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-left`, with the settings its `takiyasha-left` entry
+- **Traced:** 2026-12-07 by `scripts/trace_art.py takiyasha-left`, with the settings its `takiyasha-left` entry
   holds and ImageMagick 7.1.2-36, at four levels of detail:
-  - `takiyasha-left.rough.trace.json.gz`: 105,615 bytes, SHA-256 `617f625e6b9894835421c6b78b72559314df5259f87ddd7714e28f02606ad3a7`
-  - `takiyasha-left.low.trace.json.gz`: 195,201 bytes, SHA-256 `68edc2106d1e2818a561f730023aec150bfa73da6acbfda9c381b77296d7656c`
-  - `takiyasha-left.medium.trace.json.gz`: 291,866 bytes, SHA-256 `3ffa288fad099dabf52ee21ca9a6911bc795d05c08800c8e85dd63dc14e6ddc0`
-  - `takiyasha-left.high.trace.json.gz`: 373,118 bytes, SHA-256 `2814ba094c6e1eed16639c007a4818d6014b31462c4c32168f81abbe509025b5`
+  - `takiyasha-left.rough.trace.json.gz`: 88,588 bytes, SHA-256 `e39586b7ff12836d7c35436e954c4b06f13aa582f2f1c431efe90636b1b4ec64`
+  - `takiyasha-left.low.trace.json.gz`: 168,922 bytes, SHA-256 `78e0964b5db394ae90de2c8501839fdaebe7c5be4eb9caf6d307b0fe20a8f425`
+  - `takiyasha-left.medium.trace.json.gz`: 256,040 bytes, SHA-256 `85f7d493872c642e7f7f959087e36f3d6db47bc5f4677ad526d9bd9b44744da9`
+  - `takiyasha-left.high.trace.json.gz`: 327,189 bytes, SHA-256 `6fb66f1cd25dae3b235e4c68cf186a1d117f49f6c94190438fc0a38a266ba337`
 
   Sixteen inks and `line`, the key block; the right sheet has fourteen. The inks are laid in an order chosen to
   redraw few edges, not from light to dark, and each layer covers every later one. A layer is empty where its
@@ -130,12 +130,12 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   `takiyasha-left.*.trace.json.gz` above.
 - **Source:** the same object and the same file as `takiyasha-left.*.trace.json.gz`, above.
 - **Licence:** CC0 1.0, as for `takiyasha-left.*.trace.json.gz`.
-- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-centre`, with the settings its `takiyasha-centre`
+- **Traced:** 2026-12-07 by `scripts/trace_art.py takiyasha-centre`, with the settings its `takiyasha-centre`
   entry holds and ImageMagick 7.1.2-36, at four levels of detail:
-  - `takiyasha-centre.rough.trace.json.gz`: 114,948 bytes, SHA-256 `936fc9a70fdf36d72ae3b8bcd9b694648132b4ae8f0cd8367e31f1c1f12542ad`
-  - `takiyasha-centre.low.trace.json.gz`: 203,255 bytes, SHA-256 `f511b64155cd2633290a7d8a6bc3727f31b764f982d052557a3bb3d8faff3876`
-  - `takiyasha-centre.medium.trace.json.gz`: 280,038 bytes, SHA-256 `f76d04435d075ddee2c0e50a717ff073dba80a4d8bc83b6803c7df635fa60b12`
-  - `takiyasha-centre.high.trace.json.gz`: 327,214 bytes, SHA-256 `943be45977fcb61213bf72cb1a9b4030625227e61b10ab122b9cbea261aea974`
+  - `takiyasha-centre.rough.trace.json.gz`: 93,911 bytes, SHA-256 `8156feb0c680396cdcacbefc9c94f62ecc5e1c354e7ab81817b086c8d331349b`
+  - `takiyasha-centre.low.trace.json.gz`: 172,118 bytes, SHA-256 `1f1c4a47bfa2ab51c28148926991866567dce983d170bc1e140b993fe127a559`
+  - `takiyasha-centre.medium.trace.json.gz`: 240,036 bytes, SHA-256 `792855ae216139f716345fae03675f86761cce5fdaaa23811bf4943d1289f4b4`
+  - `takiyasha-centre.high.trace.json.gz`: 279,375 bytes, SHA-256 `11ad9df87ef5d836e6d0c4e170b90fd8ad5080a5324916c42b31bd85fe4c4352`
 
   Layers, bottom up: `sky`, `peach`, `straw`, `paper`, `bone`, `mist`, `gold`, `shade`, `ash`, `grey`, `dusk`, `black`, `rust`, `red`, `blue`, `deep`, `line`.
 
@@ -145,12 +145,12 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   above.
 - **Source:** the same object and the same file as `takiyasha-left.*.trace.json.gz`, above.
 - **Licence:** CC0 1.0, as for `takiyasha-left.*.trace.json.gz`.
-- **Traced:** 2026-12-06 by `scripts/trace_art.py takiyasha-right`, with the settings its `takiyasha-right` entry
+- **Traced:** 2026-12-07 by `scripts/trace_art.py takiyasha-right`, with the settings its `takiyasha-right` entry
   holds and ImageMagick 7.1.2-36, at four levels of detail:
-  - `takiyasha-right.rough.trace.json.gz`: 61,578 bytes, SHA-256 `976e9e17e622e15e92d8969a028e6ccf434a8a7f42e406430ddbb6a83915f4d8`
-  - `takiyasha-right.low.trace.json.gz`: 115,383 bytes, SHA-256 `823050eb627e260d738f0ad925d802a4075912d99e7a7846aa3d19eb983fd36f`
-  - `takiyasha-right.medium.trace.json.gz`: 162,119 bytes, SHA-256 `5f18a555286c60f65408657b509bc8c2b5fcddbed50978d73c7de1e4a0a256ff`
-  - `takiyasha-right.high.trace.json.gz`: 194,444 bytes, SHA-256 `6a123d8540181d00a02fe0f1e53d5966f1a124407b5034157d4bd1b6f881283e`
+  - `takiyasha-right.rough.trace.json.gz`: 54,107 bytes, SHA-256 `d7c436484b3884417ceb29819e01b2d836d669547904cb9b7aa52c8278c356d1`
+  - `takiyasha-right.low.trace.json.gz`: 100,449 bytes, SHA-256 `ee5d01f26a3e4d661912f63f3890bb76a9dec37a3c8da70dd504c538edd6638c`
+  - `takiyasha-right.medium.trace.json.gz`: 142,519 bytes, SHA-256 `13f977e80670e9bbea7290e3099825f39fc92da295a7d232a8db3ffb04742923`
+  - `takiyasha-right.high.trace.json.gz`: 167,604 bytes, SHA-256 `3a873062cb2578ee2af0c3f85f29b9c1bf3c77841f6f6d21c4834186ad6318a4`
 
   Layers, bottom up: `sky`, `red`, `rust`, `gold`, `straw`, `peach`, `mist`, `bone`, `paper`, `black`, `dusk`, `shade`, `grey`, `ash`, `line`.
 
@@ -188,10 +188,10 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   (`isPublicDomain: true`) state it, under the Met's Open Access programme.
 - **Traced:** 2026-12-07 by `scripts/trace_art.py young-woman`, with the settings its `young-woman` entry holds and
   ImageMagick 7.1.2-36, at four levels of detail:
-  - `young-woman.rough.trace.json.gz`: 27,070 bytes, SHA-256 `018ae963e18378098929751296d9224fa52dca5219f08fb4fafea01439ba2aa5`
-  - `young-woman.low.trace.json.gz`: 36,113 bytes, SHA-256 `4c77eb9fd7330f93fbed08091f4febf1684fae7a07792f79afcdfca7a72e67d1`
-  - `young-woman.medium.trace.json.gz`: 48,997 bytes, SHA-256 `68fe3730c68699ec8b0fde9ba51bd2ef04c7a838820009823b347bbf41736bf2`
-  - `young-woman.high.trace.json.gz`: 70,483 bytes, SHA-256 `72f454c94e569797b93c865ceaa602523d2b11cd64105864978b3c0bec95c4ce`
+  - `young-woman.rough.trace.json.gz`: 19,607 bytes, SHA-256 `09649c1cb92f734fb3a52cd28189db4c7a3873ce2d12a50be0fbd3b7980875fd`
+  - `young-woman.low.trace.json.gz`: 28,370 bytes, SHA-256 `efabcab3e361e271b5e8ddf0661e3e43c1a42d517e4ca06ae611ba6645724c2b`
+  - `young-woman.medium.trace.json.gz`: 39,339 bytes, SHA-256 `19ac97ed04d7a38fd7b000ae217a53b49b03f678fa3f0f73cbddfe469978f138`
+  - `young-woman.high.trace.json.gz`: 58,238 bytes, SHA-256 `06572e304044ad1abc164d8f65c54ee9bc67d76778de29ec18b9a23bdc40687a`
 
   Twelve layers, bottom up: eleven of the painting's tones from lightest to darkest (`light`, `silk`, `flesh`,
   `clay`, `fold`, `tan`, `grey`, `brown`, `slate`, `umber`, `dark`), each also covering the darker ones, and
@@ -233,10 +233,10 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   (`isPublicDomain: true`) state it, under the Met's Open Access programme.
 - **Traced:** 2026-12-07 by `scripts/trace_art.py grande-jatte-study`, with the settings its `grande-jatte-study` entry holds and
   ImageMagick 7.1.2-36, at four levels of detail:
-  - `grande-jatte-study.rough.trace.json.gz`: 116,821 bytes, SHA-256 `7f1f01700cc1b90c933ea0d812dab2d3c4544c5f4fa4254868f729f3810bc086`
-  - `grande-jatte-study.low.trace.json.gz`: 164,393 bytes, SHA-256 `6f1cd8aefcfcee44f76a82e3ba3fec8db056fab10377d05565ab3919340b674b`
-  - `grande-jatte-study.medium.trace.json.gz`: 223,366 bytes, SHA-256 `172f237ebde81e5a694e1e83718dfb6bb80abb09b002c26d51fb55e53124b38e`
-  - `grande-jatte-study.high.trace.json.gz`: 264,988 bytes, SHA-256 `0099bf43223a391c1c676df24c1253d802b56811a9ffce497cc3a68cc0deaaf4`
+  - `grande-jatte-study.rough.trace.json.gz`: 103,552 bytes, SHA-256 `d5149234c83eb5347c97487c9bebde6af7bc94b6330fd4b1de059a5e967b6c71`
+  - `grande-jatte-study.low.trace.json.gz`: 143,056 bytes, SHA-256 `a7668cf634ccb9fbfbc939f45b0d5120f4fce27327ae2bfedb2f890a3358655c`
+  - `grande-jatte-study.medium.trace.json.gz`: 193,693 bytes, SHA-256 `fb47503bf3480b88b68a559d4d065624d1293cc3c3d5b99c98f0b545d50b960b`
+  - `grande-jatte-study.high.trace.json.gz`: 229,223 bytes, SHA-256 `bda6dcdeab97e6c1550923d9c6953442d46772172c211ddfd2fa333c8c56df85`
 
   Fifteen layers, bottom up: fifteen colours from lightest to darkest (`cream`, `grey`, `sand`, `lime`, `grass`,
   `leaf`, `moss`, `water`, `rose`, `green`, `red`, `olive`, `mauve`, `pine`, `dark`), each also covering the

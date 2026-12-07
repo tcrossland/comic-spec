@@ -31,7 +31,7 @@ Each artwork is traced at four **levels of detail**, a file each, which a spec c
 | `medium` | the default | 202 KB |
 | `high` | the finest line and the smallest marks | 269 KB |
 
-A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 27 KB at `rough` and 70 KB at
+A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 20 KB at `rough` and 58 KB at
 `high`.
 
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
@@ -200,17 +200,16 @@ styles' medians are those. A painting worked all over has no 200 KB trace at `me
 
 ```text
 $ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
-young-woman can't be traced in 60000 bytes: the coarsest trace is 77172
-median 1: high 123,238 bytes, colour 2.42%, structure 0.1417
 median 3: high 96,905 bytes, colour 2.42%, structure 0.1419; fit colour 2.52%, structure 0.1470, 4.18 times as coarse
-median 5: high 70,483 bytes, colour 2.44%, structure 0.1436; fit colour 2.45%, structure 0.1441, 1.24 times as coarse (as entered)
-median 7: high 58,238 bytes, colour 2.45%, structure 0.1442; fit colour 2.45%, structure 0.1441, 0.97 times as coarse
+median 5: high 70,483 bytes, colour 2.44%, structure 0.1436; fit colour 2.45%, structure 0.1441, 1.24 times as coarse
+median 7: high 58,238 bytes, colour 2.45%, structure 0.1442; fit colour 2.45%, structure 0.1441, 0.97 times as coarse (as entered)
 median 9: high 50,810 bytes, colour 2.47%, structure 0.1454; fit colour 2.46%, structure 0.1453, 0.82 times as coarse
-none of these beats median 5, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
+median 11: high 44,721 bytes, colour 2.48%, structure 0.1464; fit colour 2.47%, structure 0.1460, 0.72 times as coarse
+none of these beats median 7, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
 ```
 
 Read the two halves of a line together. At `high` a lighter median scores a little better and weighs far more
-(123 KB against 70 KB); fitted to 60 KB it scores worse, or can't be fitted at all. The last line prefers a
+(97 KB at 3 against 58 KB at 7); fitted to 60 KB it scores no better, and at 3 worse. The last line prefers a
 value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
 in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
 hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
@@ -408,7 +407,10 @@ resembles. On the bench of twenty-five pictures, traced with `--set space=Oklab`
 paintings and not prints: `colour` fell by more than the 0.2 that separates two builds on five paintings
 (`young-woman` and `grande-jatte-study` among the vendored ones), no painting got worse by as much, and all three
 sheets of Kuniyoshi's triptych got worse, the centre one beyond that bar in both scores. Its inks were picked for flat blocks, and
-in Oklab the bone's shading goes to straw and a lilac robe to grey. Try it on a painting; leave a print in sRGB.
+in Oklab the bone's shading goes to straw and a lilac robe to grey. So the `painting` and `impasto`
+[styles](#styles-a-place-to-start) map in Oklab and a print stays in sRGB. Look before keeping it, since the
+score is a mean over the picture: `grande-jatte-study` is traced in Oklab, and `young-woman` is not, because a
+strand of her hair went to the silk's grey while her `colour` improved.
 
 | Picture | What helps |
 |---|---|
@@ -434,8 +436,8 @@ itself goes over the style's. This is the tracer's own `style`, not a strip's.
 | Style | For | What it sets | Taken from |
 |---|---|---|---|
 | `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
-| `painting` | A painting: tones and soft edges | `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
-| `impasto` | Thick paint or dots | `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
+| `painting` | A painting: tones and soft edges | `space` (Oklab), `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
+| `impasto` | Thick paint or dots | `space` (Oklab), `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
 | `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
 
 A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
@@ -488,6 +490,12 @@ showed:
 - On most pictures the styles differ by less than the noise at equal bytes, so a wrong suggestion costs little.
 - `woodcut`, which draws no line of its own, gave a smooth painting a `colour` score up to 1.1 better than
   `painting` did at the same size. Try a painting without its `line` before settling its entry.
+- That gain is the line's, not the smoothing's. Nine smooth paintings were traced with and without their `line`
+  on 2026-12-07, each fitted to 200 KB: without it `colour` was better on all nine, by 0.04 to 1.24, `structure`
+  was never worse beyond the noise, and the files were smaller. A lighter or heavier `median` on top changed
+  little. On a painting the line is mostly specks along soft edges. Give an entry a `line` only when
+  `3-key.png` shows it drawing things the fills lose (a cane, a window's bars, the pattern of a dress), and
+  judge that by eye: the `line` measure doesn't tell the two cases apart.
 
 ### Many inks on a dark ground: lay them in another order
 
@@ -569,6 +577,8 @@ the cartouches' calligraphy at 300 KB.
   dark brown with the paper's grain in it. Setting the black point higher made it one ink and one shape.
 - More grey inks (`mist`, `shade`, `ash`, `grey`, `dusk`) soften the graded shading on the skull into steps. It is
   still steps.
+- **`median`** is 7, as a lined print's should be: the line is a layer of its own, so smoothing the fills harder
+  only clears what it left in them. Against 5 the sheets look the same and are 12 to 18% lighter.
 - The sheets keep a cap of their own, 450 KB. The lattice behind the princess comes out as dots at every level.
 - An ink too small on a sheet to leave a patch at a coarse level gives an empty layer, which the renderer skips.
   An ink a sheet doesn't have at all is left out of that sheet's `laid`: the right sheet has fourteen inks.
@@ -597,10 +607,12 @@ black.
 
 - **A dark ground should be one ink.** With two near-black inks in the palette, the photograph's noise decided
   which a pixel went to and the ground came out mottled. One ink made it one shape, and half the picture then
-  costs nothing: the whole trace is 70 KB at `high`.
+  costs nothing: the whole trace is 58 KB at `high`.
 - **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
   ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
+- **`median`** is 7, not the `painting` style's 5. Side by side the two read the same at every level, and 7 is
+  17 to 28% lighter: large plain shapes lose nothing to more smoothing.
 
 ### Wheat Field with Cypresses (`wheat-field`)
 
@@ -628,6 +640,8 @@ Seurat's last study for the painting, from the Met's 1,959 px photograph, the lo
 - Patches stay ragged where two mixes meet, so this is the dearest trace by area: fifteen inks, and `high` only
   fits with patches under 80 px dropped.
 - Seurat's painted border is cropped away with `region`. It is all dots.
+- **`space: Oklab`**: a mix of two dots is a colour between two inks, and in Oklab it goes to the one it looks
+  like. `colour` at `high` went from 5.48 to 5.26 and the file from 265 KB to 229 KB.
 
 ### The Rhinoceros (`rhinoceros`)
 
