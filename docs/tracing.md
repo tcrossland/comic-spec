@@ -129,6 +129,11 @@ four levels together: 25 pictures took 422 s with `--budget 200` where they take
 named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
 fell.
 
+`scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
+and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff
+the two files; a change to what is traced or how goes in with the baseline it makes. The file was written with
+ImageMagick 7.1.2-36 on macOS, and [another build moves each row a little](#the-bench-between-runs-and-builds).
+
 The score has been tested against thirteen mistakes this guide records under
 [What each artwork taught](#what-each-artwork-taught), each traced beside its fix. It ranks the fix nearer in
 about two of three, and every other comparison tried (smaller, blurred, grey, edges alone) does no better. It
@@ -139,7 +144,7 @@ one drawn a pixel off (the rain in `sudden-shower` costs two points of `colour`)
 that is nearer a photograph's noise. Use it to compare sizes and settings, and look at `--stages` before
 believing it about anything drawn.
 
-Two runs on one machine write the same table, so a difference between two runs there comes from what was
+<a id="the-bench-between-runs-and-builds"></a>Two runs on one machine write the same table, so a difference between two runs there comes from what was
 changed. Another build of ImageMagick and `rsvg-convert` moves every row a little: between 7.1.2-36 on macOS
 and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003 at the median and 0.0062 at
 most, `colour` by 0.13 points at most and the bytes by under 1%. Compare tables made on one machine, and don't
@@ -260,8 +265,16 @@ gives as public domain.
     .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg
     ```
 
-8. **Run the tests** (`.venv/bin/pytest -q`). They check that every trace has its README entry, parses, stays in
-   its frame and under budget, and that each level is less path data than the next.
+8. **Write the baseline again**, the bench of every artwork in the script, with the originals kept in a folder
+   of your own (an unpublished one under its hash's first sixteen characters):
+
+    ```bash
+    .venv/bin/python scripts/trace_art.py --bench --budget 200 --jobs 8 --originals ~/tracing/originals -o scripts/trace_art.baseline.csv
+    ```
+
+9. **Run the tests** (`.venv/bin/pytest -q`). They check that every trace has its README entry, parses, stays in
+   its frame and under budget, that each level is less path data than the next, and that the baseline has each
+   artwork's levels at the committed files' sizes.
 
 `painting` hangs any trace by name (`work: my-print`) without further code.
 

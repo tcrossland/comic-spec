@@ -1030,3 +1030,25 @@ def test_a_budget_is_fitted_from_finer_than_the_settings_when_told():
     assert by == 1 and text == tracer.document(art, px)                    # as before: no finer than the settings
     finer, by = tracer.within(art, px, 10**9, finest=.25)
     assert by == .25 and finer == tracer.document(tracer.coarser(art, .25), px)
+
+
+# ---------------- the baseline: the vendored artworks' bench, committed ----------------
+
+BASELINE = ROOT / "scripts" / "trace_art.baseline.csv"
+
+
+def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committed_traces():
+    """`scripts/trace_art.py --bench --budget 200 -o scripts/trace_art.baseline.csv` writes it. After an artwork is
+    traced again or added, write it again: a level's bytes here are its committed file's."""
+    lines = BASELINE.read_text().splitlines()
+    assert lines[0] == tracer.bench_csv([]).strip()
+    rows = [v.split(",") for v in lines[1:]]
+    assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
+                                           for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
+    for name, level, size, packed, colour, structure, coarser in rows:
+        assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
+        if level == tracer.FIT:
+            assert int(size) <= 200_000 and tracer.FINER <= float(coarser) <= 8
+        else:
+            text = tracer.committed(tracer.target(tracer.ARTWORKS[name], level))
+            assert coarser == "" and text is not None and len(text) == int(size), f"{name} {level}: write the baseline again"

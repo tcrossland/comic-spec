@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 1 of 6
+**Status:** in progress — Stage 2 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -37,7 +37,7 @@ A number never decides alone. Each kept change is also looked at, the trace besi
 
 ---
 
-## Stage 1 — A bench and a baseline   [current]
+## Stage 1 — A bench and a baseline   [done 2026-12-07]
 The loop needs a fixed set of pictures, one command that scores them all, and a known noise floor.
 
 - [x] Read artwork entries from a file as well as from `ARTWORKS` (`--config entries.toml`), so a test picture
@@ -75,11 +75,13 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
   bytes and a change that adds detail are judged on one scale. Built as `--bench --budget KB`, which adds a `fit`
   row to each artwork; the size is under Decisions — files: `scripts/trace_art.py`, `tests/test_trace.py`,
   `docs/tracing.md`
-- [ ] Commit the baseline table for the vendored sixteen — files: `docs/tracing.md` or a CSV beside the script
+- [x] Commit the baseline table for the vendored sixteen — files: `docs/tracing.md` or a CSV beside the script.
+  It is `scripts/trace_art.baseline.csv`, each artwork's four levels and its fit at 200 KB, written in 268 s; a
+  test fails when a level's bytes there aren't its committed file's
 - Acceptance: one command benches every entry and finishes in a time worth waiting for (record it); a second run
   gives the same table; the noise bar and the headline number are written under Decisions.
 
-## Stage 2 — Smaller paths, the same picture   [not started]
+## Stage 2 — Smaller paths, the same picture   [current]
 Changes that should leave the pixels alone, judged by bytes at an unchanged score.
 
 - [ ] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
@@ -155,6 +157,7 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 29 s | | | `--draft 0.25` |
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 422 s | | | `--budget 200`: the fits alone sum to 1,704 s over the workers |
 | 2026-12-07 | 25 pictures, 125 traces | 8 | 168 s | | | `--budget 200 --draft 0.5` |
+| 2026-12-07 | the vendored 16, 80 traces | 8 | 268 s | | | `--budget 200`: the committed baseline |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
 | 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
 
