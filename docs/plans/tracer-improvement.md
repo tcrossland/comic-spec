@@ -107,6 +107,26 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   pictures needs settings no style has
 - [ ] Re-derive each style's settings from the bench: where `--tune` moves most pictures of a style the same way,
   move the style
+- [ ] Split a style in two. A style now says both what the original is and how its trace looks, so an oil
+  painting can't be traced as a flat poster. An entry gets a **kind** (what is in the pixels: print, woodcut,
+  engraving, painting, impasto, drawing) and a **treatment** (how the trace looks: faithful, the default, which is
+  what the kind implies; then poster, line only, two inks, a given palette). Settings resolve in one order:
+  defaults, kind, treatment, the entry's own, the level's. A treatment belongs in the tracer only where it changes
+  shapes (how many inks, how much smoothing, the line's weight); recolouring and leaving layers out stay with the
+  renderer's `palette`, `layers` and `colours`
+- [ ] Take the kind from whoever knows it: the entry, a person on the command line, or a classifier, with
+  `--style`'s measures as the fallback. `--style` says how sure it is. A kind is written into the entry before it
+  is used, as a suggestion is now, so a trace stays reproducible
+- [ ] Keep the capture apart from the kind: scan or photograph owns `corners`, `levelled` and `saturation`,
+  whatever the picture is
+- [ ] Levels as byte budgets. An entry says what each level may weigh and `within` finds its coarseness, in place
+  of four blocks of hand-set tolerances; this is also where Stage 2's saving is spent on `high`
+- [ ] Sizes relative to the frame, not in pixels of a working width (`median`, `mode`, `key_window`, the least
+  areas), so a draft needs no rescaling and sees a small window change. Every entry is set again in this stage
+  anyway
+- [ ] Measure what the settings are now guessed from, and suggest them as `--tune` does: grain (for `median`),
+  the line's width (for `key_window` and `key_width`), haze (for `levelled`), the original's resolution against
+  the frame
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
@@ -114,6 +134,9 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
+- [ ] First, layers as a list. `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
+  outlines. Make each layer an extractor, a mask and how it is traced, so a graded layer here and a stroked one in
+  Stage 5 are added to a list and not written into both functions. Traces are byte-identical after it
 - [ ] Find graded regions: neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
 - [ ] Fit one linear gradient to the region and write it as a layer the renderer draws (`art.laid`, a
   `<linearGradient>` in plain SVG) — files: `scripts/trace_art.py`, `src/comicspec/art.py`, `schema/` if a key
@@ -136,9 +159,21 @@ middle, half the edges of a filled outline.
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
 - [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink
+- [ ] Or a weight map in place of boxes, given by a person or measured (saliency), which the fit and the score
+  both read. Choose between the two before building either
 - [ ] A score weighted by the same boxes, so the bench sees a face improve
 - [ ] Denoise before a dark photograph is lifted, as its own rectify setting
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
+
+## Later, not in a stage
+Settings a person or the tracer could use, noted on 2026-12-07 and not yet given a stage.
+
+- The size a trace is shown at, so a spec's panel picks the level: a painting hung 100 px wide needs `rough`.
+- One dial for abstraction, moving smoothing and least area together.
+- A score to stop at, in place of a byte budget: the smallest trace within a given `structure`.
+- A palette from one of four places: the entry's own, surveyed to N inks, a named one, one given.
+- `Artwork` as a record per stage, each stage's result kept by a hash of what it read. Worth it only with the
+  rectified picture kept too, and decoding and rectifying are a few percent of a trace (Timings).
 
 ---
 
