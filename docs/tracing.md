@@ -115,6 +115,12 @@ The original keeps its grain and its gradients, so no trace scores 0, and scores
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
 levels, since they share a palette.
 
+A picture whose surface is left out on purpose, thick paint or dots (the `impasto` style), has a high `structure`
+that barely moves: `wheat-field` is 0.375 at `rough` and 0.348 at `high`, where the Great Wave goes from 0.225 to
+0.112. Most of that is the brushwork, not shapes lost. Against the original smoothed by a 5 px median the same
+traces score 0.209 to 0.185. The tracer doesn't score that way, because a smoothed original ranks a print's
+levels backwards and the number follows the window chosen. Judge such a picture by whether its own score moves.
+
 `--bench` does the same for many artworks at once, so a change to the tracer itself can be judged on all of them.
 It takes several names, or none for every entry, the script's and those of a `--config` file:
 

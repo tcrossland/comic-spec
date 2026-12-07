@@ -132,7 +132,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
     `rough`, `low` and `medium` have been scored and looked at with it
 - [x] A score that sees a small saturated shape (`accents`; Iterations), or a note beside `colour` that it doesn't: the mean over the
   frame prefers twelve inks spent on the ground to six spent on the shapes a person names first
-- [ ] Decide how a picture whose texture is removed on purpose is scored. The headline's worst are brushwork and
+- [x] Decide how a picture whose texture is removed on purpose is scored (as every other, and read against itself: Decisions). The headline's worst are brushwork and
   dots (`structure` 0.33 to 0.36) and no stage aims at them: score an `impasto` against its smoothed original,
   or say here that the mean isn't expected to move on them
 - [ ] Review and merge: the code review on Stage 2's and this stage's branches, before Stage 4 starts
@@ -552,5 +552,18 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   0.0491): what limits them is the inks, not the curves, which is Stage 3's ground. At half size the fitted
   rows rank as at full size (rank correlation 0.983, the furthest 0.020 apart), so the loop reads the headline
   from `--draft 0.5` and confirms at full size.
+- 2026-12-07 — a picture whose texture is removed on purpose (`wheat-field`, `grande-jatte-study`) is scored
+  against its original like every other, and the headline's mean isn't expected to move on it — because a
+  smoothed original can't be a score for all pictures, and for these two it depends on a number nothing fixes.
+  Seven vendored artworks' levels were scored against the original and against it smoothed by a median of 3, 5
+  and 9 px at the frame's size. Against a median of 5 the two fall from the bench's worst `structure` (0.348 and
+  0.315 at `high`) to 0.185 and 0.190, among the others, and their levels keep their order: the floor is the
+  brushwork and the dots, not shapes lost. But the answer is the window's: 0.249 at 3, 0.185 at 5, and at 9
+  `rough` scores best. And on a picture with a line or fine detail the smoothed original ranks the levels
+  backwards (the Great Wave at 5: 0.135, 0.133, 0.132, 0.137 from `rough` to `high`; the rhinoceros at 9:
+  `rough` best), since it has lost what the finer trace keeps. So no second reference. These pictures are read
+  against themselves, a change judged by whether their own `structure` moves, and when the mean is quoted for a
+  change that doesn't aim at them it may be quoted without them. Stage 8's treatments meet this again: a
+  treatment departs on purpose and wants a look, not a score.
 
 ## Corrections
