@@ -58,7 +58,7 @@ names another.
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
-| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--originals` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -112,6 +112,12 @@ For each artwork it prints the seconds ImageMagick took to sort the pixels, then
 bytes, the bytes gzipped, the two scores and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
+
+`--jobs N` works on N artworks at once and prints them in the order named. Neither ImageMagick as Homebrew builds
+it nor the curve fitting uses more than one core, so this is what shortens a bench: 25 pictures took 634 s one at
+a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
+table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
+same `--jobs`.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. It works with every

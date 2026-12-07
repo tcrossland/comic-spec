@@ -19,7 +19,8 @@ Every stage after the first is a series of iterations, each the same five steps:
 4. **Keep it** if the pictures it was for improve and no other picture gets worse by more than the noise Stage 1
    measures. A change that helps one style and hurts another becomes that style's setting, not a default.
    Otherwise remove it and record why.
-5. **Log it** under Iterations below: the change, the numbers before and after, kept or dropped.
+5. **Log it** under Iterations below: the change, the numbers before and after, kept or dropped. A change that
+   moves the bench's time by more than a tenth adds a row under Timings.
 
 A number never decides alone. Each kept change is also looked at, the trace beside the original at `high` and at
 `rough`, because `--score` rewards closeness to the original and a trace can be closer and read worse.
@@ -52,8 +53,10 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
 - [x] `--bench`: trace every entry given, and for each level print bytes of JSON, bytes gzipped, `colour`,
   `structure` and seconds; `--bench -o FILE` writes the table as CSV — files: `scripts/trace_art.py`. The
   24 pictures' 96 traces took 603 s on 2026-12-07 (ImageMagick 7.1.2-36, macOS), none left out
-- [ ] Rectify each original once and reuse it across `quantise`, `key`, `measured` and `reference`: a bench of
-  thirty pictures runs ImageMagick on each original five times as the stages stand
+- [x] ~~Rectify each original once and reuse it across `quantise`, `key`, `measured` and `reference`~~ Replaced
+  by `--jobs N`, which benches N artworks at once: the profile under Timings showed rectifying costs under a
+  second a picture, and that nothing in the bench used more than one core — files: `scripts/trace_art.py`,
+  `tests/test_trace.py`, `docs/tracing.md`
 - [ ] A draft scale for the loop: trace at a fraction of each working width, with the settings counted in pixels
   (`median`, `mode`, `key_window`, `tolerance`, the least areas) scaled with it. Bench the vendored sixteen at
   full size and at the draft's, and keep the draft only for the changes whose ranking it preserves; a kept change
@@ -128,6 +131,36 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
 
 ---
 
+## Timings
+Measured on one eight-core laptop (four fast cores), macOS, ImageMagick 7.1.2-36 from Homebrew (no OpenMP),
+Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
+
+### The whole bench
+
+| Date | Bench | `--jobs` | Wall | Sorting pixels | Tracing and scoring levels | Note |
+|---|---|---|---|---|---|---|
+| 2026-12-07 | 24 pictures, 96 traces | 1 | 603 s | 233 s | 370 s | the baseline |
+| 2026-12-07 | 25 pictures, 100 traces | 1 | 634 s | | | 603 s and the 25th picture's 31 s, run apart |
+| 2026-12-07 | 25 pictures, 100 traces | 4 | 189 s | 267 s | 446 s | the same table as one job |
+| 2026-12-07 | 25 pictures, 100 traces | 8 | 149 s | 363 s | 632 s | the same table as one job |
+
+The two stage columns are sums over the workers, so with more jobs than fast cores they grow while the wall
+time falls.
+
+### One picture's ImageMagick calls, 2026-12-07
+
+| Picture | Decode | Rectify | Map to inks | Key (line, spray) | Reference | All sorting |
+|---|---|---|---|---|---|---|
+| `great-wave` | 0.1 s | 0.1 s | 2 × 2.2 s | 2 × 14.4 s | 0.2 s | 33.8 s |
+| `mada-primavesi` | 0.1 s | 0.6 s | 5.1 s | 10.9 s | 0.7 s | 16.3 s |
+| a test picture, straight edges and circles | 0.1 s | 0.1 s | 2.3 s | 15.0 s | 0.3 s | 17.6 s |
+| a held-out picture, 30 MB original | 0.9 s | 0.4 s | 3.3 s | 17.6 s | 0.9 s | 21.2 s |
+
+Decode and rectify were timed alone; the other columns are the calls a bench makes, each of which rectifies
+again. The key stage's neighbourhood median (`key_window` of 25 to 31 at a `key_width` of 1,600) is two thirds or
+more of the sorting, and `great-wave` pays it twice, once for the line and once for the spray. The draft scale
+is aimed at that, and at the levels' 370 s of curve fitting, drawing and comparing.
+
 ## Iterations
 <!-- One line per iteration: date, stage, the change, headline before → after on the pictures it was for,
      the worst regression elsewhere, kept or dropped. -->
@@ -137,6 +170,10 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
   file; they are printed only.
 - 2026-12-07 — Stage 1: `--originals DIR` was added with `--bench`. Without a folder that keeps originals a bench
   downloads every one on each run, and an unpublished original could only be given to one artwork with `--source`.
+
+- 2026-12-07 — Stage 1: "rectify once and reuse" was dropped for `--jobs N`. Decoding and rectifying take 0.2 to
+  1.3 s of a picture's 16 to 34 s of sorting, so reusing them would save a few percent; running artworks side by
+  side cut the bench from 634 s to 149 s with the same table.
 
 ## Decisions
 - 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because

@@ -893,6 +893,20 @@ def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_origina
     assert said.out.splitlines()[-1].endswith("; left out gone") and "2 traces of 1 artworks" in said.out
 
 
+@needs_magick
+@needs_rsvg
+def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):
+    one, two = tmp_path / "one.csv", tmp_path / "two.csv"
+    args = ["toy", "tried", "--config", str(toy_entries), "--originals", str(kept), "--bench"]
+    assert tracer.main([*args, "-o", str(one)]) == 0
+    alone = capsys.readouterr().out.splitlines()
+    assert tracer.main([*args, "--jobs", "2", "-o", str(two)]) == 0
+    together = capsys.readouterr().out.splitlines()
+    assert two.read_text() == one.read_text() and len(one.read_text().splitlines()) == 4
+    names = lambda lines: [v.split(":")[0] for v in lines[:-1]]
+    assert names(together) == names(alone)                                    # printed in the order named
+
+
 def test_a_benchs_table_leaves_out_the_seconds():
     rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
     assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure\ndisc,low,1234,321,7.939,0.29056\n"
@@ -906,6 +920,8 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--source", "x.jpg"], "--source is one artwork's original"),
     (["great-wave", "--score", "-o", "x.csv"], "-o goes with --budget or --bench"),
     (["great-wave", "--budget", "200"], "--budget needs -o"),
+    (["great-wave", "--score", "--jobs", "2"], "--jobs takes 1 or more, and goes with --bench"),
+    (["great-wave", "--bench", "--jobs", "0"], "--jobs takes 1 or more, and goes with --bench"),
 ])
 def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
     with pytest.raises(SystemExit):

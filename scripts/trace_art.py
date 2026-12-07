@@ -43,12 +43,15 @@ original is refused unless its SHA-256 is the one its entry below names. `--stag
 with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
+import concurrent.futures
+import contextlib
 import dataclasses
 import difflib
 import gzip
 import hashlib
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -1226,7 +1229,10 @@ def source(art: Artwork, given: Path | None, cache: Path) -> Path:
             print(f"downloading {art.url}", file=sys.stderr)
             request = urllib.request.Request(art.url, headers={"User-Agent": "comicspec-trace-art"})
             with urllib.request.urlopen(request, timeout=120) as response:
-                path.write_bytes(response.read())
+                # written whole, then moved: two runs at once may want one file, and neither reads half of it
+                part = cache / f".{path.name}.{os.getpid()}.part"
+                part.write_bytes(response.read())
+                part.replace(path)
     else:
         path = given.expanduser().resolve()
         if not path.is_file():
@@ -1449,6 +1455,17 @@ def benched(art: Artwork, original: Path, tmp: Path) -> tuple[float, list[Benche
     return sorting, rows
 
 
+def bench_one(art: Artwork, cache: Path) -> tuple[float, list[Benched]] | str:
+    """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
+    run at once; or why its original can't be had."""
+    try:
+        original = source(art, None, cache)
+    except (SystemExit, OSError) as e:   # no original to hand, or its download failed
+        return str(e)
+    with tempfile.TemporaryDirectory() as tmp:
+        return benched(art, original, Path(tmp))
+
+
 def bench_line(row: Benched) -> str:
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
             f"structure {row.structure:.4f}, {row.seconds:.1f} s")
@@ -1487,6 +1504,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--bench", action="store_true",
                         help="trace and score every artwork named, or every entry: each level's size, score and "
                              "seconds; write no trace")
+    parser.add_argument("--jobs", type=int, default=1, metavar="N",
+                        help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -1519,6 +1538,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
+    if args.jobs < 1 or (args.jobs > 1 and not args.bench):
+        parser.error("--jobs takes 1 or more, and goes with --bench")
     if args.palette is not None and not 2 <= args.palette <= 64:
         parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
@@ -1530,19 +1551,26 @@ def main(argv: Sequence[str] | None = None) -> int:
             began = time.perf_counter()
             rows: list[Benched] = []
             left_out = []
-            for name in names:
-                try:
-                    original = source(known[name], None, cache)
-                except (SystemExit, OSError) as e:   # no original to hand, or its download failed: bench the rest
-                    print(f"{name}: left out: {e}", file=sys.stderr)
-                    left_out.append(name)
-                    continue
-                sorting, levels = benched(known[name], original, Path(tmp))
-                print(f"{name}: pixels sorted in {sorting:.1f} s")
-                for row in levels:
-                    print(bench_line(row))
-                sys.stdout.flush()
-                rows += levels
+            arts = [known[name] for name in names]
+            # a worker imports this script by name: the folder it is in goes on the path they are started with
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            try:
+                with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
+                    results = (pool.map(bench_one, arts, [cache]*len(arts)) if pool
+                               else (bench_one(art, cache) for art in arts))
+                    for name, result in zip(names, results):   # in the order named, whichever finishes first
+                        if isinstance(result, str):
+                            print(f"{name}: left out: {result}", file=sys.stderr)
+                            left_out.append(name)
+                            continue
+                        sorting, levels = result
+                        print(f"{name}: pixels sorted in {sorting:.1f} s")
+                        for row in levels:
+                            print(bench_line(row))
+                        sys.stdout.flush()
+                        rows += levels
+            finally:
+                sys.path.pop(0)
             if args.output is not None:
                 args.output.write_text(bench_csv(rows))
             print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
