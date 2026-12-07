@@ -1,0 +1,15 @@
+# Nathan: a caricature based on Nathan Fielder, for parody within ADR 0004
+# (docs/design/0004-caricatures-of-real-people.md). His look, drawn from traits; strips set his position and pose.
+# No character sheet and no cast page: he is published only inside a strip.
+speaks: en
+shape: masculine
+head: long
+hairstyle: short
+hair: "#2A2420"
+greying: .45
+beard: stubble
+headphones: true
+iris: "#5A4030"
+blush: false
+top: "#4A5568"
+bottom: "#33363F"

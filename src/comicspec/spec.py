@@ -84,13 +84,18 @@ def cast_dirs(path: str | Path) -> list[Path]:
 
 
 def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
-    """Expand each `from: <name>` cast entry with cast/<name>.yaml from the first folder in dirs that has it.
+    """Expand each `from: <name>` cast entry with cast/<name>.yaml from the first folder in dirs that has it;
+    `from: public/<name>` reads cast/public/<name>.yaml, the caricatures of ADR 0004.
     The entry's own keys override the file's, and its `moods` add to the file's."""
     out = {}
     for name, entry in (cast or {}).items():
         entry = dict(entry or {})
         src = entry.pop("from", None)
         if src is not None:
+            # a name, or a path down from cast/ (`public/billy`): never up out of it, and never a path of its own
+            if not isinstance(src, str) or not src or Path(src).is_absolute() or ".." in Path(src).parts or "\\" in src:
+                raise ValueError(f"cast entry {name!r}: from takes a file's name in cast/, or a path below it "
+                                 f"(public/billy), not {src!r}")
             found = next((d / f"{src}.yaml" for d in dirs if (d / f"{src}.yaml").is_file()), None)
             if found is None:
                 where = ", ".join(str(d) for d in dirs) or "no cast/ folder found"

@@ -67,6 +67,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
+- `cast/public/`: caricatures of real people (see Invariants, ADR 0004), pulled in with `from: public/<name>`. No character sheets and no cast pages: nothing reads this folder but a strip.
 - `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam (SIL OFL 1.1, each with its `OFL.txt`) and `fonts.conf`, for PNG renders. The SVG and HTML still load these fonts from Google Fonts.
 - `private/` (gitignored, its own git repo): characters and strips that must not be published, in `private/cast/` and `private/specs/`. Render them to `private/out/`. See Invariants.
 

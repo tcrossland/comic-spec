@@ -14,10 +14,12 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `freckles: true` scatters freckles across a figure's cheeks.
 - `headphones: true`, or a colour, puts on-ear headphones on a figure.
 - `eyes: stare` draws a wide-open eye that shows its `iris`.
+- `from: public/<name>` pulls in a cast file from a folder below `cast/`; `cast/public/` holds the first three caricatures.
 
 ### Changed
 
 - A `hairstyle` the figure doesn't know is an error that names the styles; it used to draw `short`.
+- A cast entry's `from` that climbs out of `cast/` (`../x`, an absolute path) is an error.
 
 ### Fixed
 

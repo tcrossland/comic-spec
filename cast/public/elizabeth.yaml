@@ -1,0 +1,12 @@
+# Elizabeth: a caricature based on Elizabeth Holmes, for parody within ADR 0004
+# (docs/design/0004-caricatures-of-real-people.md). Her look, drawn from traits; strips set her position and pose.
+# No character sheet and no cast page: she is published only inside a strip.
+speaks: en
+head: long
+hairstyle: wavy
+hair: "#D2AC62"
+iris: "#4E8FD0"
+eyes: stare
+freckles: true
+top: "#22252E"
+bottom: "#2B2B33"

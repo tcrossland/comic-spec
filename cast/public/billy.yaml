@@ -1,0 +1,14 @@
+# Billy: a caricature based on Billy Evans, as the 2026 documentary You Can See Everything shows him, for parody
+# within ADR 0004 (docs/design/0004-caricatures-of-real-people.md). His look, drawn from traits; strips set his
+# position and pose. No character sheet and no cast page: he is published only inside a strip.
+speaks: en
+shape: masculine
+head: square
+hairstyle: short
+hair: "#2A2420"
+beard: short
+beard_colour: "#6E5A48"
+brow_size: 1.4
+iris: "#9CC3DC"
+top: "#5E6B5A"
+bottom: "#3A3A44"

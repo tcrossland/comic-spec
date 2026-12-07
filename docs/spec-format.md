@@ -108,7 +108,7 @@ cast:
   lucia: {from: lucia, x: 238, y: 330, yaw: 55}   # cast/lucia.yaml, placed and posed for this strip
 ```
 
-`from: lucia` reads `lucia.yaml` from the first `cast/` folder found in the spec's folder or any folder above it, nearest first. A strip in `specs/` sees the shared characters in the root `cast/`.
+`from: lucia` reads `lucia.yaml` from the first `cast/` folder found in the spec's folder or any folder above it, nearest first. A strip in `specs/` sees the shared characters in the root `cast/`. `from: public/billy` reads `cast/public/billy.yaml`: `from` takes a name or a path below `cast/`, never one that climbs out of it. `cast/public/` holds caricatures of real people, which get no character sheet ([ADR 0004](design/0004-caricatures-of-real-people.md)).
 
 **Private characters.** Characters and strips you don't want published go in a `private/` folder at the root, which `.gitignore` excludes; make it a git repository of its own. It mirrors the root layout: `private/cast/` for characters, `private/specs/` for strips. A strip in `private/specs/` finds `private/cast/` first, then the shared `cast/`, so it can use both. Render it to `private/out/`:
 
