@@ -62,8 +62,9 @@ The loop needs a fixed set of pictures, one command that scores them all, and a 
   full size and at the draft's, and keep the draft only for the changes whose ranking it preserves; a kept change
   is always confirmed at full size. Built as `--draft F`; what it preserves is under Decisions — files:
   `scripts/trace_art.py`, `tests/test_trace.py`, `docs/tracing.md`
-- [ ] Measure the noise: the bench twice on one machine (it should be nil), and the vendored sixteen on the second
-  ImageMagick build the weekly check uses. The larger difference is the bar a change must clear
+- [x] Measure the noise: the bench twice on one machine (it should be nil), and the vendored sixteen on the second
+  ImageMagick build the weekly check uses. The larger difference is the bar a change must clear. Nil on one
+  machine; the bar between builds is under Decisions
 - [ ] Test the score against the eye: take pairs of traces where one plainly reads better (two levels of one
   artwork; a setting the guide records as a mistake against its fix) and check `structure` ranks each pair the
   same way. Where it doesn't, try the comparison at a lower resolution or on edges only, and record what was kept
@@ -147,6 +148,8 @@ Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 97 s | | | full size |
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 39 s | | | `--draft 0.5` |
 | 2026-12-07 | the vendored 16, 64 traces | 8 | 29 s | | | `--draft 0.25` |
+| 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
+| 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
 
 The two stage columns are sums over the workers, so with more jobs than fast cores they grow while the wall
 time falls.
@@ -196,5 +199,25 @@ is aimed at that, and at the levels' 370 s of curve fitting, drawing and compari
   the half-size draft moved it the same way for 17, the other way for none, and not at all for 15, each a
   `median` or `mode` that halves to the same odd window; the quarter-size draft agreed on 13, missed 18 and got
   one backwards. The change in bytes had the full size's direction in all 58 cases at half size.
+
+- 2026-12-07 — the noise bar: on one machine none, so any difference between two runs there is the change's;
+  between builds 0.007 in `structure`, 0.2 points of `colour`, 1.5% of the JSON's bytes and 2% gzipped, and a
+  change is called an improvement only when the pictures it was for clear that — because of two measurements.
+  Three runs of the 25-picture bench on macOS (ImageMagick 7.1.2-36 Q16-HDRI, rsvg-convert 2.63.4) wrote the
+  same table byte for byte, and so did three half-size runs of the vendored sixteen. The sixteen in an Ubuntu
+  26.04 container with apt's packages, as the weekly check installs them (ImageMagick 7.1.2-18 Q16 with OpenMP,
+  rsvg-convert 2.61.3, Python 3.14), differed in every one of the 64 rows, a little:
+
+  | Column | Median | Nine in ten under | Most | Where |
+  |---|---|---|---|---|
+  | `structure` | 0.0003 | 0.0018 | 0.0062 | `young-woman`, the same at all four levels |
+  | `colour` | 0.02 points | 0.05 points | 0.13 points | `pop-mona`, the one pulled square |
+  | bytes | 0.08% | | 0.67% | `harvesters` at `rough` |
+  | gzipped | 0.09% | | 0.80% | `pop-mona` at `medium` |
+
+  At half size the most were 0.0062, 0.15 points, 1.04% and 1.74% (`wheat-field`). The bar is those rounded up.
+  Without `young-woman` no `structure` differs by more than 0.0020: an offset that is the same at every level
+  is in the picture a trace is scored against, not in the trace. The container was arm64, as the laptop is;
+  GitHub's runner is x86-64, which this didn't measure.
 
 ## Corrections

@@ -113,6 +113,12 @@ bytes, the bytes gzipped, the two scores and the seconds to trace, draw and comp
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
+Two runs on one machine write the same table, so a difference between two runs there comes from what was
+changed. Another build of ImageMagick and `rsvg-convert` moves every row a little: between 7.1.2-36 on macOS
+and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003 at the median and 0.0062 at
+most, `colour` by 0.13 points at most and the bytes by under 1%. Compare tables made on one machine, and don't
+read a difference smaller than that as one that will hold elsewhere.
+
 `--jobs N` works on N artworks at once and prints them in the order named. Neither ImageMagick as Homebrew builds
 it nor the curve fitting uses more than one core, so this is what shortens a bench: 25 pictures took 634 s one at
 a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
