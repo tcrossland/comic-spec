@@ -1,0 +1,273 @@
+# Plan: improve the tracer by measured iterations   (approved 2026-12-07)
+
+**Status:** in progress — Stage 2 of 6
+<!-- The active-plan pointer is the backlog's "Now (this plan)". -->
+
+## Goal
+Make `scripts/trace_art.py` trace more kinds of picture well, at the same size or smaller, by changing one thing
+at a time and keeping a change only when a bench of pictures says it helped. The stages run from what the tracer
+already does (filled outlines of flat inks) to what it can't do yet: graded tone, thin line and faces
+([Tracing an artwork](../tracing.md#what-the-tracer-cant-do-yet)).
+
+## How an iteration runs
+Every stage after the first is a series of iterations, each the same five steps:
+
+1. **Name one weakness** and the pictures that show it, from the bench's worst scores or from looking at
+   `--stages`.
+2. **Change one thing**, behind a setting that defaults to the old behaviour.
+3. **Run the bench** with the setting off and on.
+4. **Keep it** if the pictures it was for improve and no other picture gets worse by more than the noise Stage 1
+   measures. A change that helps one style and hurts another becomes that style's setting, not a default.
+   Otherwise remove it and record why.
+5. **Log it** under Iterations below: the change, the numbers before and after, kept or dropped. A change that
+   moves the bench's time by more than a tenth adds a row under Timings.
+
+A number never decides alone. Each kept change is also looked at, the trace beside the original at `high` and at
+`rough`, because `--score` rewards closeness to the original and a trace can be closer and read worse.
+
+## Out of scope
+- Tracing at render time, and any tracer under a copyleft licence ([ADR 0002](../design/0002-traced-artworks.md)
+  rejected both).
+- A learned vectoriser, or any model weights.
+- Vendoring a work that isn't in the public domain. A picture still in copyright may be scored on a developer's
+  machine as a test and is never committed, as a scan, a trace or a rendered example.
+- How a strip style prints a trace (paper grain, misregistration): the backlog's "More of a traced print's style".
+- New artworks for their own sake. A picture joins the vendored set only when a stage needs it as a fixture and
+  it is in the public domain.
+
+---
+
+## Stage 1 — A bench and a baseline   [done 2026-12-07]
+The loop needs a fixed set of pictures, one command that scores them all, and a known noise floor.
+
+- [x] Read artwork entries from a file as well as from `ARTWORKS` (`--config entries.toml`), so a test picture
+  needs no edit to the script — files: `scripts/trace_art.py`, `tests/test_trace.py`, `docs/tracing.md`
+- [x] Choose the bench: the sixteen vendored artworks, plus test pictures chosen to stress one thing each (graded
+  sky, brushwork, dots, straight edges and circles, crowds of small figures, dark tonal range). Their entries
+  live in a config file outside the tracked tree; record here only how many there are and what each stresses.
+  Chosen 2026-12-07: 24 pictures, the sixteen and eight more, one each for a graded sky, brushwork all over,
+  dots, straight edges and circles, crowds of small figures, a dark tonal range, a smooth face on a dark ground,
+  and a portrait photograph in low light. Fourteen further pictures are held out, for checking a change or a
+  threshold on pictures it wasn't fitted to. The eight's styles and palettes are as `--style` and `--palette 12`
+  gave them, not yet reviewed by eye
+- [x] `--bench`: trace every entry given, and for each level print bytes of JSON, bytes gzipped, `colour`,
+  `structure` and seconds; `--bench -o FILE` writes the table as CSV — files: `scripts/trace_art.py`. The
+  24 pictures' 96 traces took 603 s on 2026-12-07 (ImageMagick 7.1.2-36, macOS), none left out
+- [x] ~~Rectify each original once and reuse it across `quantise`, `key`, `measured` and `reference`~~ Replaced
+  by `--jobs N`, which benches N artworks at once: the profile under Timings showed rectifying costs under a
+  second a picture, and that nothing in the bench used more than one core — files: `scripts/trace_art.py`,
+  `tests/test_trace.py`, `docs/tracing.md`
+- [x] A draft scale for the loop: trace at a fraction of each working width, with the settings counted in pixels
+  (`median`, `mode`, `key_window`, `tolerance`, the least areas) scaled with it. Bench the vendored sixteen at
+  full size and at the draft's, and keep the draft only for the changes whose ranking it preserves; a kept change
+  is always confirmed at full size. Built as `--draft F`; what it preserves is under Decisions — files:
+  `scripts/trace_art.py`, `tests/test_trace.py`, `docs/tracing.md`
+- [x] Measure the noise: the bench twice on one machine (it should be nil), and the vendored sixteen on the second
+  ImageMagick build the weekly check uses. The larger difference is the bar a change must clear. Nil on one
+  machine; the bar between builds is under Decisions
+- [x] Test the score against the eye: take pairs of traces where one plainly reads better (two levels of one
+  artwork; a setting the guide records as a mistake against its fix) and check `structure` ranks each pair the
+  same way. Where it doesn't, try the comparison at a lower resolution or on edges only, and record what was kept.
+  Done 2026-12-07: the levels rank in order for all sixteen; of thirteen mistakes rebuilt, `structure` ranks the
+  fix nearer in seven or eight. Nothing tried does better, so the score stays as it is and its limits are under
+  Decisions
+- [x] One headline number per picture: `structure` at a fixed size, found with `--budget`, so a change that saves
+  bytes and a change that adds detail are judged on one scale. Built as `--bench --budget KB`, which adds a `fit`
+  row to each artwork; the size is under Decisions — files: `scripts/trace_art.py`, `tests/test_trace.py`,
+  `docs/tracing.md`
+- [x] Commit the baseline table for the vendored sixteen — files: `docs/tracing.md` or a CSV beside the script.
+  It is `scripts/trace_art.baseline.csv`, each artwork's four levels and its fit at 200 KB, written in 268 s; a
+  test fails when a level's bytes there aren't its committed file's
+- Acceptance: one command benches every entry and finishes in a time worth waiting for (record it); a second run
+  gives the same table; the noise bar and the headline number are written under Decisions.
+
+## Stage 2 — Smaller paths, the same picture   [current]
+Changes that should leave the pixels alone, judged by bytes at an unchanged score.
+
+- [ ] Straight runs as `l`, `h` and `v`: `path_data` writes every segment as a cubic, six numbers where a line
+  takes two, and writes a tiny loop as degenerate cubics
+- [ ] Smooth joins as `s` where a segment's first control point mirrors the last one's second
+- [ ] Count what each saves gzipped as well as raw, since the files are gzipped and the page budget is on the JSON
+- [ ] Decide whether the 300 KB cap should be raised in detail, not lowered in bytes: spend the saving on `high`
+- Acceptance: bytes fall on every benched picture; `colour` and `structure` move by less than the noise bar; the
+  renderer draws old and new traces alike (`tests/test_art.py`).
+
+## Stage 3 — Better inks and settings   [not started]
+The quantise stage decides most of the colour score. Iterate on how inks are chosen and mapped.
+
+- [ ] Map pixels to inks in a perceptual space, not sRGB, and bench it
+- [ ] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
+  against a curve, not guessed
+- [ ] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
+  `key_window`) and print the score and size of each. It suggests; the entry is edited by hand
+- [ ] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
+  it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
+  pictures needs settings no style has
+- [ ] Re-derive each style's settings from the bench: where `--tune` moves most pictures of a style the same way,
+  move the style
+- Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
+  bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
+
+## Stage 4 — Graded tone   [not started]
+The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
+where the tone grades evenly, in place of bands.
+
+- [ ] Find graded regions: neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
+- [ ] Fit one linear gradient to the region and write it as a layer the renderer draws (`art.laid`, a
+  `<linearGradient>` in plain SVG) — files: `scripts/trace_art.py`, `src/comicspec/art.py`, `schema/` if a key
+  changes
+- [ ] Decide how palette styles and `colours` re-ink a graded layer
+- Acceptance: on the bench's graded pictures the bands are gone at `high` for fewer bytes than the banded trace;
+  flat pictures are byte-identical with the setting off.
+
+## Stage 5 — Thin line   [not started]
+The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
+middle, half the edges of a filled outline.
+
+- [ ] Thin the key mask to a skeleton and fit curves to its branches, with a width for each
+- [ ] Choose per stroke between centreline and outline: a line that swells stays an outline
+- [ ] Draw stroked layers in the renderer, and decide what `layers` and `colours` mean for them
+- Acceptance: on the bench's line pictures, lettering, hatching and lattices survive one level lower than they do
+  now, at no more bytes.
+
+## Stage 6 — Detail where it matters   [not started]
+The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
+
+- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink
+- [ ] A score weighted by the same boxes, so the bench sees a face improve
+- [ ] Denoise before a dark photograph is lifted, as its own rectify setting
+- Acceptance: on the bench's portraits the boxed region scores better at the same total size.
+
+---
+
+## Timings
+Measured on one eight-core laptop (four fast cores), macOS, ImageMagick 7.1.2-36 from Homebrew (no OpenMP),
+Python 3.15. Seconds are wall-clock; compare rows only at the same `--jobs`.
+
+### The whole bench
+
+| Date | Bench | `--jobs` | Wall | Sorting pixels | Tracing and scoring levels | Note |
+|---|---|---|---|---|---|---|
+| 2026-12-07 | 24 pictures, 96 traces | 1 | 603 s | 233 s | 370 s | the baseline |
+| 2026-12-07 | 25 pictures, 100 traces | 1 | 634 s | | | 603 s and the 25th picture's 31 s, run apart |
+| 2026-12-07 | 25 pictures, 100 traces | 4 | 189 s | 267 s | 446 s | the same table as one job |
+| 2026-12-07 | 25 pictures, 100 traces | 8 | 149 s | 363 s | 632 s | the same table as one job |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 97 s | | | full size |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 39 s | | | `--draft 0.5` |
+| 2026-12-07 | the vendored 16, 64 traces | 8 | 29 s | | | `--draft 0.25` |
+| 2026-12-07 | 25 pictures, 125 traces | 8 | 422 s | | | `--budget 200`: the fits alone sum to 1,704 s over the workers |
+| 2026-12-07 | 25 pictures, 125 traces | 8 | 168 s | | | `--budget 200 --draft 0.5` |
+| 2026-12-07 | the vendored 16, 80 traces | 8 | 268 s | | | `--budget 200`: the committed baseline |
+| 2026-12-07 | the vendored 16, 64 traces | 4 | 301 s | | | full size, in the Ubuntu 26.04 container below |
+| 2026-12-07 | the vendored 16, 64 traces | 4 | 60 s | | | `--draft 0.5`, in the same container |
+
+The two stage columns are sums over the workers, so with more jobs than fast cores they grow while the wall
+time falls.
+
+### One picture's ImageMagick calls, 2026-12-07
+
+| Picture | Decode | Rectify | Map to inks | Key (line, spray) | Reference | All sorting |
+|---|---|---|---|---|---|---|
+| `great-wave` | 0.1 s | 0.1 s | 2 × 2.2 s | 2 × 14.4 s | 0.2 s | 33.8 s |
+| `mada-primavesi` | 0.1 s | 0.6 s | 5.1 s | 10.9 s | 0.7 s | 16.3 s |
+| a test picture, straight edges and circles | 0.1 s | 0.1 s | 2.3 s | 15.0 s | 0.3 s | 17.6 s |
+| a held-out picture, 30 MB original | 0.9 s | 0.4 s | 3.3 s | 17.6 s | 0.9 s | 21.2 s |
+
+Decode and rectify were timed alone; the other columns are the calls a bench makes, each of which rectifies
+again. The key stage's neighbourhood median (`key_window` of 25 to 31 at a `key_width` of 1,600) is two thirds or
+more of the sorting, and `great-wave` pays it twice, once for the line and once for the spray. The draft scale
+is aimed at that, and at the levels' 370 s of curve fitting, drawing and comparing.
+
+## Iterations
+<!-- One line per iteration: date, stage, the change, headline before → after on the pictures it was for,
+     the worst regression elsewhere, kept or dropped. -->
+
+## Deviations
+- 2026-12-07 — Stage 1: the CSV that `--bench -o` writes leaves the seconds out, so a second run writes the same
+  file; they are printed only.
+- 2026-12-07 — Stage 1: `--originals DIR` was added with `--bench`. Without a folder that keeps originals a bench
+  downloads every one on each run, and an unpublished original could only be given to one artwork with `--source`.
+
+- 2026-12-07 — Stage 1: "rectify once and reuse" was dropped for `--jobs N`. Decoding and rectifying take 0.2 to
+  1.3 s of a picture's 16 to 34 s of sorting, so reusing them would save a few percent; running artworks side by
+  side cut the bench from 634 s to 149 s with the same table.
+
+## Decisions
+- 2026-12-07 — `--score` reports `colour` (root mean square difference in Lab) and `structure` (DSSIM) — because
+  of five metrics tried on committed traces these ranked `low`, `medium` and `high` in order and the perceptual
+  hash did not. With `rough` included, `colour` no longer ranks pop-mona's levels; Stage 1 tests the score
+  further.
+- 2026-12-07 — a style or a suggestion never changes an entry by itself — because a trace must be reproducible
+  from its entry.
+
+- 2026-12-07 — the loop's draft is `--draft 0.5`, for changes to the tracer's code and to the key block's
+  settings; `median` and `mode` are tuned at full size, and `--draft 0.25` isn't used to judge anything — because
+  of what the vendored sixteen showed. Their 64 traces' `structure` at half size ranks as at full size (rank
+  correlation 0.994, each within 13% of the full score; 0.963 and up to 45% at a quarter), and every artwork's
+  four levels keep their order at both. With one setting changed at a time (`median` + 2, `mode` + 2,
+  `key_threshold` + 2, `key_window` × 1.6) at `high`, 32 changes moved `structure` by 0.002 or more at full size:
+  the half-size draft moved it the same way for 17, the other way for none, and not at all for 15, each a
+  `median` or `mode` that halves to the same odd window; the quarter-size draft agreed on 13, missed 18 and got
+  one backwards. The change in bytes had the full size's direction in all 58 cases at half size.
+
+- 2026-12-07 — the noise bar: on one machine none, so any difference between two runs there is the change's;
+  between builds 0.007 in `structure`, 0.2 points of `colour`, 1.5% of the JSON's bytes and 2% gzipped, and a
+  change is called an improvement only when the pictures it was for clear that — because of two measurements.
+  Three runs of the 25-picture bench on macOS (ImageMagick 7.1.2-36 Q16-HDRI, rsvg-convert 2.63.4) wrote the
+  same table byte for byte, and so did three half-size runs of the vendored sixteen. The sixteen in an Ubuntu
+  26.04 container with apt's packages, as the weekly check installs them (ImageMagick 7.1.2-18 Q16 with OpenMP,
+  rsvg-convert 2.61.3, Python 3.14), differed in every one of the 64 rows, a little:
+
+  | Column | Median | Nine in ten under | Most | Where |
+  |---|---|---|---|---|
+  | `structure` | 0.0003 | 0.0018 | 0.0062 | `young-woman`, the same at all four levels |
+  | `colour` | 0.02 points | 0.05 points | 0.13 points | `pop-mona`, the one pulled square |
+  | bytes | 0.08% | | 0.67% | `harvesters` at `rough` |
+  | gzipped | 0.09% | | 0.80% | `pop-mona` at `medium` |
+
+  At half size the most were 0.0062, 0.15 points, 1.04% and 1.74% (`wheat-field`). The bar is those rounded up.
+  Without `young-woman` no `structure` differs by more than 0.0020: an offset that is the same at every level
+  is in the picture a trace is scored against, not in the trace. The container was arm64, as the laptop is;
+  GitHub's runner is x86-64, which this didn't measure.
+
+- 2026-12-07 — the score decides a change to how a picture is spent on bytes, and only advises on a change to
+  what is drawn — because of thirteen mistakes the guide records, each rebuilt by undoing one setting of a
+  committed entry and traced at `high` beside the committed trace, at its own size and with both fitted to the
+  smaller's bytes:
+
+  | Measure | Own size: fix nearer | clears the bar | Equal bytes: fix nearer | clears the bar |
+  |---|---|---|---|---|
+  | `structure` | 8 of 13 | 1 | 7 of 13 | 2 |
+  | `colour` | 9 | 5 | 9 | 5 |
+  | `structure` at half size | 8 | 1 | 7 | 4 |
+  | `structure` at quarter size | 9 | 2 | 8 | 4 |
+  | `structure`, blurred | 9 | 3 | 8 | 4 |
+  | `structure`, grey | 9 | 2 | 7 | 2 |
+  | edges only | 8 | | 8 | |
+
+  No other comparison is better than the two `--score` has, so they stay. Where they were right and clear, the
+  mistake was a way of spending bytes: `takiyasha-left` laid light to dark (0.029 nearer in the committed order
+  at equal bytes), `rhinoceros` as a key block alone (0.065 nearer than the committed trace at its own 730 KB,
+  0.072 further at equal bytes), `red-fuji`'s wide key window. Where they were wrong, the mistake was one of
+  three kinds the score can't see. A small thing that matters: `mada-primavesi`'s roses without their red, her
+  face without the line, the great wave's stain, each a few pixels in a hundred. A thin line: `sudden-shower`
+  without its rain scores 2.2 points nearer in colour, a stroke a pixel off costing more than a stroke left
+  out, and at equal bytes nearer in structure too. The original's noise: `young-woman`'s mottled ground is
+  nearer the photograph than one flat ink. So: Stage 2 is judged by the score alone at fixed size; Stages 3
+  to 5 need the eye on every kept change, as the iteration steps say; and Stage 6's weighted score is what
+  would let the bench see a face or a small ink.
+- 2026-12-07 — a pair of traces is compared at equal bytes, never each at its own size — because at their own
+  sizes two of the thirteen mistakes scored far nearer only by spending three times the bytes.
+
+- 2026-12-07 — the headline number is the `structure` of the `fit` row of `--bench --budget 200`, read with that
+  row's bytes — because 200 KB is a size every bench picture can be traced to (the dearest needed 3.1 times as
+  coarse as its `high`, of the 8 a fit may go) and is under the 300 KB cap, so bytes a change saves show as a
+  finer trace. A fit may go four times finer than `high`: without that, a picture already under the budget
+  couldn't spend a saving. Twenty-four of the 25 came out at 194 to 200 KB; the low-light photograph reaches
+  only 54 KB at its finest and is read at that. Four pictures under the budget at `high` were fitted finer and
+  gained next to nothing (`young-woman` 0.1436 to 0.1419 for 2.5 times the bytes, `madame-x` 0.0495 to
+  0.0491): what limits them is the inks, not the curves, which is Stage 3's ground. At half size the fitted
+  rows rank as at full size (rank correlation 0.983, the furthest 0.020 apart), so the loop reads the headline
+  from `--draft 0.5` and confirms at full size.
+
+## Corrections

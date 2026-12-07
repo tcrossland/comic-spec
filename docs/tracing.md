@@ -39,7 +39,7 @@ every panel that hangs one.
 - The repository installed as in its README (`.venv/bin/python` below is that install).
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
   scan and maps its colours. The curve fitting is plain Python.
-- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws.
+- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
 
 ## The stages
 
@@ -57,6 +57,8 @@ names another.
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
+| `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
+| bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--originals` |
 
 `--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
 `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
@@ -67,6 +69,114 @@ every level. The distance is the larger of two shares, the path data whose lengt
 and the sub-paths whose number does. Up to 3% passes; more than that, another frame or other inks fails. It
 measures sizes and counts, not coordinates, so a check that passes as close can still hide a small change to a
 setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork with a published original each week.
+
+`--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
+rectified original, so a change to a setting can be judged by number as well as by eye:
+
+```bash
+.venv/bin/python scripts/trace_art.py pop-mona --source ~/Pictures/pop-mona.jpg --score
+```
+
+```text
+pop-mona.rough.trace.json.gz: 79,758 bytes, colour 7.79%, structure 0.3244
+pop-mona.low.trace.json.gz: 138,592 bytes, colour 7.94%, structure 0.2906
+pop-mona.medium.trace.json.gz: 190,848 bytes, colour 7.87%, structure 0.2771
+pop-mona.high.trace.json.gz: 258,815 bytes, colour 7.79%, structure 0.2681
+```
+
+Both numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference of
+the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is ImageMagick's
+structural dissimilarity (DSSIM): what the lost edges and patches cost. The bytes are the JSON's, before it is
+gzipped. The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
+one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
+levels, since they share a palette.
+
+`--bench` does the same for many artworks at once, so a change to the tracer itself can be judged on all of them.
+It takes several names, or none for every entry, the script's and those of a `--config` file:
+
+```bash
+.venv/bin/python scripts/trace_art.py --bench --originals ~/tracing/originals -o bench.csv
+```
+
+```text
+great-wave: pixels sorted in 34.6 s
+great-wave rough: 73,111 bytes, 19,415 gzipped, colour 8.20%, structure 0.2248, 3.1 s
+great-wave low: 155,782 bytes, 41,339 gzipped, colour 6.59%, structure 0.1614, 4.0 s
+great-wave medium: 224,284 bytes, 66,960 gzipped, colour 5.59%, structure 0.1322, 4.4 s
+great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+mona-lisa: pixels sorted in 12.3 s
+...
+```
+
+For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
+bytes, the bytes gzipped, the two scores and the seconds to trace, draw and compare it. `-o` writes the table as
+CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
+written. An artwork whose original can't be had is left out and named, and the run exits 1.
+
+`--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
+from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture
+is then scored at one size, so a change that saves bytes and a change that adds detail move the same number:
+bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
+
+```text
+great-wave high: 298,989 bytes, 86,571 gzipped, colour 4.91%, structure 0.1123, 5.2 s
+great-wave fit: 197,576 bytes, 59,212 gzipped, colour 5.85%, structure 0.1415, 1.66 times as coarse as its finest level, 79.9 s
+```
+
+A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
+four levels together: 25 pictures took 422 s with `--budget 200` where they take 149 s without, and 168 s at
+`--draft 0.5` (all with `--jobs 8`). An artwork whose coarsest trace is over the budget has no `fit` row and is
+named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
+fell.
+
+`scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
+and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff
+the two files; a change to what is traced or how goes in with the baseline it makes. The file was written with
+ImageMagick 7.1.2-36 on macOS, and [another build moves each row a little](#the-bench-between-runs-and-builds).
+
+The score has been tested against thirteen mistakes this guide records under
+[What each artwork taught](#what-each-artwork-taught), each traced beside its fix. It ranks the fix nearer in
+about two of three, and every other comparison tried (smaller, blurred, grey, edges alone) does no better. It
+is right when the mistake is a way of spending bytes, such as the order the inks are laid in, as long as the two
+traces are fitted to the same size with `--budget`: a trace three times the size scores nearer for that alone.
+It is blind to a small thing that matters (a rose's red, a face's line), it prefers a thin line left out to
+one drawn a pixel off (the rain in `sudden-shower` costs two points of `colour`), and it rewards a mottled ground
+that is nearer a photograph's noise. Use it to compare sizes and settings, and look at `--stages` before
+believing it about anything drawn.
+
+<a id="the-bench-between-runs-and-builds"></a>Two runs on one machine write the same table, so a difference between two runs there comes from what was
+changed. Another build of ImageMagick and `rsvg-convert` moves every row a little: between 7.1.2-36 on macOS
+and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003 at the median and 0.0062 at
+most, `colour` by 0.13 points at most and the bytes by under 1%. Compare tables made on one machine, and don't
+read a difference smaller than that as one that will hold elsewhere.
+
+`--jobs N` works on N artworks at once and prints them in the order named. Neither ImageMagick as Homebrew builds
+it nor the curve fitting uses more than one core, so this is what shortens a bench: 25 pictures took 634 s one at
+a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
+table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
+same `--jobs`.
+
+`--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and scales with it every
+setting counted in those pixels: `median`, `mode`, `key_smooth` and `key_window` to the nearest odd number,
+`tolerance` and `key_tolerance` by F, and the least areas by its square, in the entry and in each level. The frame
+stays, so a draft is drawn and scored like the full trace. It goes with `--bench`, `--score` and `--stages`; a
+trace that is kept is always made at full size. At 0.5 the sixteen artworks bench in 39 s where full size takes
+97 s (`--jobs 8`), and the draft's `structure` ranks all 64 traces almost as full size does (a rank correlation
+of 0.994, each score within 13% of the full one).
+
+What a draft can't do is see a small change to a small window. With one setting changed at a time on the sixteen
+artworks, of the 32 changes that moved `structure` clearly at full size, the half-size draft moved it the same
+way for 17, the other way for none, and didn't move at all for 15: every one of those a `median` or `mode` two
+pixels wider, which halves to the same odd window (5 and 7 both become 3). A quarter-size draft missed 18 and
+got one backwards. So use `--draft 0.5` for a change to the tracer's code or to the key block's settings, tune
+`median` and `mode` at full size, and confirm at full size before keeping anything.
+
+`--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
+and uses the ones already there; without it an original is downloaded again on every run. A file there that
+isn't the original (a download cut short) is passed over and replaced by a fresh download, and a download is
+checked against its hash before it is kept. It works with every
+mode. An original with no `url`, such as `pop-mona`'s, is found there too if it is kept under a name that starts
+with those sixteen characters.
 
 `--stages DIR` writes what each stage made, so a setting can be judged by looking:
 
@@ -134,6 +244,8 @@ gives as public domain.
 3. **Add an entry** to `ARTWORKS` in `scripts/trace_art.py`: a `name`, the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
    units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks.
+   Write it as `styled("painting", name=..., ...)` to start from a [style](#styles-a-place-to-start)'s settings;
+   `--style` suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -155,10 +267,55 @@ gives as public domain.
     .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg
     ```
 
-8. **Run the tests** (`.venv/bin/pytest -q`). They check that every trace has its README entry, parses, stays in
-   its frame and under budget, and that each level is less path data than the next.
+8. **Write the baseline again**, the bench of every artwork in the script, with the originals kept in a folder
+   of your own (an unpublished one under its hash's first sixteen characters):
+
+    ```bash
+    .venv/bin/python scripts/trace_art.py --bench --budget 200 --jobs 8 --originals ~/tracing/originals -o scripts/trace_art.baseline.csv
+    ```
+
+9. **Run the tests** (`.venv/bin/pytest -q`). They check that every trace has its README entry, parses, stays in
+   its frame and under budget, that each level is less path data than the next, and that the baseline has each
+   artwork's levels at the committed files' sizes.
 
 `painting` hangs any trace by name (`work: my-print`) without further code.
+
+### Trying a picture out: an entries file
+
+A picture can be tried without an entry in the script. `--config FILE` reads more entries from a TOML file, a
+table for each artwork under its name:
+
+```toml
+[my-print]
+path = "originals/my-print.jpg"   # read from the folder this file is in; or `url`, to download it
+sha256 = "9f2c..."
+frame = [800, 560]
+style = "print"                   # optional: a style to start from
+line = "#26324A"
+
+[my-print.palette]                # the inks, the paper first
+paper = "#F8F1DE"
+sky = "#F3E3C4"
+deep = "#284462"
+
+[my-print.levels.high]
+tolerance = 1.5
+min_area = 30
+```
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --config ~/tracing/entries.toml --stages out/stages/my-print
+```
+
+A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
+each a list of boxes, and `corners` a list of four points. A key it doesn't know, a number that is `nan`, `inf`
+or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
+64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
+key. An entry from a
+file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
+work on it,
+and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it
+is ready and in the public domain.
 
 ## Which settings suit which picture
 
@@ -176,6 +333,58 @@ gives as public domain.
 
 A single trace of a large, busy work can't hold its fine marks in 300 KB. Split it by `region` before raising the
 budget.
+
+### Styles: a place to start
+
+A style is a named set of settings for a kind of picture, taken from an artwork of that kind already traced. An
+entry written `styled("woodcut", ...)` in place of `Artwork(...)` starts from them, and any setting the entry gives
+itself goes over the style's. This is the tracer's own `style`, not a strip's.
+
+| Style | For | What it sets | Taken from |
+|---|---|---|---|
+| `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
+| `painting` | A painting: tones and soft edges | `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
+| `impasto` | Thick paint or dots | `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
+| `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
+
+A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
+`woodcut` are meant without a line. It doesn't set `levelled`, `saturation`, `corners` or `region` either, which
+depend on the photograph. The artworks already traced keep their own entries, so no committed trace changes.
+`--score` compares two settings within a style; a style that departs from the original on purpose scores further
+from it.
+
+`--style` measures the original and suggests one. It traces nothing and changes nothing: write the style into the
+entry yourself.
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --style
+```
+
+```text
+colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555
+style: print
+```
+
+The measures are taken at 600 pixels wide, after `region` and `corners` and before `levelled` and `saturation`,
+each from 0 to 1:
+
+| Measure | What it is | What it tells |
+|---|---|---|
+| `colour` | The middle pixel's chroma | A woodcut has next to none |
+| `line` | The share of pixels darker than their neighbourhood | A key block's line, or a woodcut's strokes |
+| `edge` | The gradient one pixel in ten exceeds | Flat inks meeting at hard edges |
+| `texture` | The middle pixel's gradient | Paint in ridges or dots all over |
+| `spread` | The steepest tenth of pixels' share of all gradient | Low where texture is everywhere; near 1 for a clean, flat picture |
+
+The rules, in order: `woodcut` for `colour` under 0.05 with `line` over 0.15; `print` for `line` or `edge` of
+0.075 or more, or `spread` of 0.75 or more; `impasto` for `texture` of 0.012 or more with `spread` under 0.35;
+otherwise `painting`.
+
+The thresholds were set by hand on 2026-12-07 from the sixteen artworks traced so far. They give each of the
+sixteen the style its settings were written for, which shows the rules fit those pictures and not that they
+hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--style` marks such a
+suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
+one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
 
 ### Many inks on a dark ground: lay them in another order
 

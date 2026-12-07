@@ -30,6 +30,32 @@ prop, which draws any trace in a frame. A painting has no blocks, so it is trace
 layer a tone and all the darker ones, with a line layer for the marks darker than their surroundings: the eyes,
 the mouth, the fingers. It is a posterised reading of the painting, in the way of a screen print, not a copy.
 
+The tracer and the renderer meet only at the committed files:
+
+```mermaid
+---
+config:
+  layout: dagre
+---
+flowchart TB
+  subgraph tracer["scripts/trace_art.py"]
+    source["source:<br>hash checked"] --> rectify["rectify"]
+    rectify --> sort["quantise, key:<br>blocks, line,<br>spray"]
+    sort --> fit["trace:<br>curves,<br>per level"]
+  end
+  fit --> json[("Trace files,<br>four levels")]
+  json --> read["art.traced()"]
+  read --> laid["art.laid()"]
+  laid --> props["painting,<br>greatwave"]
+  read --> palette["ukiyo-e"]
+```
+
+ImageMagick rectifies the original (a photograph squared up and its haze levelled out) and sorts its pixels into
+blocks, line and spray, once for every level. Plain Python then outlines each and fits cubic Béziers to the
+outline, more loosely at a lower level. When a strip renders, `traced()` reads a level's file and `laid()` draws
+the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its inks from the same file.
+[Tracing an artwork](../tracing.md) describes each stage.
+
 ## Consequences
 - A trace is vector, so the output invariant holds without its raster exception, and palette styles recolour it.
 - A page grows by the trace's size for each panel that draws it: 73 to 300 KB for the Great Wave by level of
@@ -44,7 +70,8 @@ the mouth, the fingers. It is a posterised reading of the painting, in the way o
 - Re-tracing needs ImageMagick 7 and the original, which the script downloads and checks against its SHA-256.
   Another ImageMagick version may map a few pixels differently, so the README entry records the one used.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings
-  (the tones, the smoothing, the line's threshold) are chosen by eye for each work.
+  (the tones, the smoothing, the line's threshold) are chosen by eye for each work. `--score` puts two numbers
+  beside the eye: each level's distance from the original in colour and in structure, lower being nearer.
 - The sky's graded ink becomes a few flat steps, and marks finer than about a pixel of the frame are lost.
 
 ## Alternatives considered

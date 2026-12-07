@@ -539,3 +539,580 @@ def test_the_tracer_refuses_a_file_that_isnt_the_artworks_original(toy, tmp_path
     with pytest.raises(SystemExit, match="isn't toy's original: its SHA-256 is"):
         tracer.main(["toy", "--source", str(other), "--stages", str(tmp_path / "s")])
     assert not (tmp_path / "s").exists()
+
+
+# ---------------- stage 9, score ----------------
+
+needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="needs rsvg-convert")
+
+
+@needs_magick
+def test_a_picture_is_no_distance_from_itself(toy):
+    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0)
+
+
+@needs_magick
+@needs_rsvg
+def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+)", v)
+             for v in lines]
+    assert all(found) and [m.group(1) for m in found] == ["rough", "low"]   # only the levels it has
+    (rough_size, rough_colour, rough_structure), (low_size, low_colour, low_structure) = (
+        (int(m.group(2).replace(",", "")), float(m.group(3)), float(m.group(4))) for m in found)
+    assert rough_size < low_size and 0 < low_structure < rough_structure and 0 < low_colour < rough_colour
+    assert low_colour < 15 and low_structure < .2                           # flat inks, closely traced
+    assert sorted(tmp_path.iterdir()) == before and not tracer.target(tracer.ARTWORKS["toy"], "low").exists()
+
+
+def test_a_score_is_reported_with_the_traces_size():
+    line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056))
+    assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906"
+
+
+def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="--score needs rsvg-convert, from librsvg"):
+        tracer.drawn(small(), tracer.document(small(), wobbly()), tmp_path / "a.png")
+
+
+@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--style"]])
+def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--score", *other])
+    assert "--stages, --score, --style and --bench are one at a time" in capsys.readouterr().err
+
+
+# ---------------- styles: where a kind of picture's settings start ----------------
+
+def entry(**kw) -> dict:
+    return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
+
+
+@pytest.mark.parametrize("style, like, levels_like", [
+    ("print", "great-wave", "sudden-shower"), ("painting", "dance-class", "madame-x"),
+    ("impasto", "wheat-field", "wheat-field"), ("woodcut", "rhinoceros", "rhinoceros")])
+def test_a_styles_settings_are_those_of_an_artwork_of_its_kind_already_traced(style, like, levels_like):
+    art = tracer.styled(style, **entry())
+    given = set(tracer.STYLES[style]) - {"levels"}
+    assert {k: getattr(art, k) for k in given} == {k: getattr(tracer.ARTWORKS[like], k) for k in given}
+    assert art.levels == tracer.ARTWORKS[levels_like].levels and set(art.levels) == set(tracer.LEVELS)
+    plain = tracer.Artwork(**entry())
+    untouched = {f.name for f in dataclasses.fields(tracer.Artwork)} - set(tracer.STYLES[style]) - {"style"}
+    assert all(getattr(art, k) == getattr(plain, k) for k in untouched)   # a style sets nothing it doesn't name
+
+
+def test_an_entrys_own_settings_go_over_its_styles_and_the_style_is_kept():
+    art = tracer.styled("painting", **entry(key_threshold=6, median=9, line="#101010"))
+    assert (art.key_threshold, art.median, art.line, art.style) == (6, 9, "#101010", "painting")
+    assert (art.mode, art.key_window) == (3, 31)                           # the rest are still the style's
+    assert tracer.at_level(art, "high").tolerance == 1.5 and tracer.Artwork(**entry()).style is None
+
+
+def test_a_style_gives_no_line_and_no_inks():
+    assert not any({"line", "palette", "spray", "name", "url", "sha256", "frame", "style"} & set(v)
+                   for v in tracer.STYLES.values())
+
+
+@pytest.mark.parametrize("style", ["etching", "", None, 3, True])
+def test_a_style_there_isnt_is_refused_with_the_ones_there_are(style):
+    with pytest.raises(ValueError, match="no style .*; there are print, painting, impasto, woodcut"):
+        tracer.styled(style, **entry())
+
+
+def test_no_artwork_already_traced_takes_a_style():
+    assert all(art.style is None for art in tracer.ARTWORKS.values())   # their committed traces are their own settings'
+
+
+# ---------------- which style: a picture measured ----------------
+
+# each artwork's measures as `--style` printed them on 2026-12-07 (ImageMagick 7.1.2-36), with the style its
+# settings were written for and whether the call is close
+MEASURED = {
+    "great-wave": (.129, .090, .129, .008, .555, "print", False),
+    "mona-lisa": (.121, .006, .027, .010, .330, "painting", False),
+    "pop-mona": (.140, .044, .077, .010, .479, "print", True),
+    "takiyasha-left": (.155, .111, .103, .022, .401, "print", False),
+    "takiyasha-centre": (.137, .098, .099, .012, .465, "print", False),
+    "takiyasha-right": (.133, .092, .103, .006, .570, "print", False),
+    "red-fuji": (.258, .079, .116, .009, .541, "print", True),
+    "young-woman": (.038, .001, .018, .006, .436, "painting", False),
+    "wheat-field": (.135, .068, .057, .018, .330, "impasto", True),
+    "grande-jatte-study": (.096, .010, .036, .014, .305, "impasto", True),
+    "rhinoceros": (.036, .208, .117, .033, .341, "woodcut", False),
+    "madame-x": (.091, .001, .011, .003, .518, "painting", False),
+    "sudden-shower": (.096, .110, .064, .015, .376, "print", False),
+    "harvesters": (.180, .065, .069, .015, .399, "painting", True),
+    "mada-primavesi": (.115, .028, .039, .011, .389, "painting", True),
+    "dance-class": (.103, .011, .033, .006, .476, "painting", False),
+}
+
+
+def test_every_artwork_has_its_measures_here():
+    assert set(MEASURED) == set(tracer.ARTWORKS)
+
+
+@pytest.mark.parametrize("name", sorted(MEASURED))
+def test_an_artworks_measures_suggest_the_style_its_settings_were_written_for(name):
+    *measures, style, close = MEASURED[name]
+    assert tracer.suggested(tracer.Measures(*measures)) == (style, close)
+    assert style in tracer.STYLES
+
+
+def test_a_suggestion_gives_the_measures_and_says_when_the_call_is_close():
+    assert tracer.suggestion(tracer.Measures(.129, .090, .129, .008, .555)) == (
+        "colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555\nstyle: print")
+    assert tracer.suggestion(tracer.Measures(.180, .065, .069, .015, .399)).endswith(
+        "style: painting, a close call: look at --stages before keeping it")
+
+
+def test_a_flat_picture_has_no_gradient_and_a_hard_edge_has_all_of_it_in_few_pixels():
+    assert tracer.gradient(8, 8, bytes(64)) == (0, 0, 0)
+    assert tracer.gradient(2, 2, bytes(4)) == (0, 0, 0)            # too small to have an inner pixel
+    w = 40
+    halves = bytes(255 if x >= w//2 else 0 for _ in range(w) for x in range(w))
+    edge, texture, spread = tracer.gradient(w, w, halves)
+    assert (edge, texture, spread) == (0, 0, 1)                    # two columns in forty: under one pixel in ten
+    ramp = bytes(x*6 for _ in range(w) for x in range(w))
+    edge, texture, spread = tracer.gradient(w, w, ramp)
+    assert edge == texture == pytest.approx(12/510) and spread == pytest.approx(.1, abs=.01)   # the same all over
+
+
+@needs_magick
+def test_style_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_line(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--style"]) == 0
+    measures, style = capsys.readouterr().out.splitlines()
+    found = re.fullmatch(r"colour ([\d.]+), line ([\d.]+), edge ([\d.]+), texture ([\d.]+), spread ([\d.]+)", measures)
+    colour, line, edge, texture, spread = map(float, found.groups())
+    assert style.startswith("style: print") and texture == 0 and spread > .9 and 0 < line < .2 and colour < 1
+    assert sorted(tmp_path.iterdir()) == before
+
+
+@needs_magick
+def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
+    art = tracer.ARTWORKS["toy"]
+    lifted = dataclasses.replace(art, levelled=(10, 70), saturation=160)
+    assert tracer.measured(lifted, toy) == tracer.measured(art, toy)
+
+
+# ---------------- entries from a file ----------------
+
+ENTRY = '''
+[sketch]
+style = "woodcut"
+path = "sketch.ppm"
+sha256 = "abababababababababababababababababababababababababababababababab"
+frame = [120, 80]
+median = 5
+levelled = [4, 90.5]
+region = [0, 0, 240, 160]
+corners = [[0, 0], [240, 0], [240, 160], [0, 160]]
+laid = ["paper", "ink", "tone"]
+[sketch.palette]
+paper = "#F0E8D0"
+tone = "#808080"
+ink = "#141210"
+[sketch.only]
+tone = [[0, 0, 60, 80]]
+[sketch.levels.high]
+tolerance = 1.2
+'''
+
+
+def entries_of(tmp_path, text: str):
+    path = tmp_path / "entries.toml"
+    path.write_text(text)
+    return tracer.entries(path)
+
+
+def test_the_number_settings_are_the_artworks_number_fields():
+    assert {"median", "mode", "saturation", "tolerance", "min_area", "key_threshold", "fills_width", "grid"} <= tracer.NUMBERS
+    assert not {"name", "palette", "line", "levels", "frame", "path", "style"} & tracer.NUMBERS
+
+
+def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
+    (art,) = entries_of(tmp_path, ENTRY).values()
+    assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
+    assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
+    assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the style's
+    assert (art.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
+    assert art.corners == ((0, 0), (240, 0), (240, 160), (0, 160)) and art.only == {"tone": ((0, 0, 60, 80),)}
+    assert art.levels == {"high": {"tolerance": 1.2}}                     # its own levels go over the style's whole
+    assert art.path == str(tmp_path.resolve() / "sketch.ppm")             # beside the file that names it
+
+
+@pytest.mark.parametrize("change, said", [
+    (("median = 5", "median = nan"), "sketch: median must be a number, not nan"),
+    (("median = 5", "median = inf"), "sketch: median must be a number, not inf"),
+    (("median = 5", "median = true"), "sketch: median must be a number, not True"),
+    (("median = 5", 'median = "5"'), "sketch: median must be a number, not '5'"),
+    (("median = 5", "medain = 5"), "sketch: unknown key 'medain'; did you mean 'median'?"),
+    (("frame = [120, 80]", "frame = [120]"), "sketch: frame must be 2 whole numbers"),
+    (("frame = [120, 80]", "frame = [120, 0]"), "sketch: frame must be a width and a height over 0"),
+    (("frame = [120, 80]\n", ""), "sketch: frame is missing"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', "sha256 = 3"), "sketch: sha256 must be text, not 3"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', 'sha256 = "9f2c"'), "sketch: sha256 must be the original's SHA-256, 64 characters"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', 'sha256 = "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"'), "sketch: sha256 must be the original's SHA-256, 64 characters"),
+    (("frame = [120, 80]", "frame = [120.7, 80]"), "sketch: frame must be a whole number, not 120.7"),
+    (("frame = [120, 80]", "frame = [120, true]"), "sketch: frame must be a number, not True"),
+    (("median = 5", "median = 5.5"), "sketch: median must be a whole number, not 5.5"),
+    (("region = [0, 0, 240, 160]", "region = [0, 0, 10.5, 10]"), "sketch: region must be a whole number, not 10.5"),
+    (("region = [0, 0, 240, 160]", "region = [10, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
+    (("region = [0, 0, 240, 160]", "region = [-1, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
+    (("region = [0, 0, 240, 160]", "region = [0, 0, nan, 10]"), "sketch: region must be a number, not nan"),
+    (('ink = "#141210"', 'ink = "black"'), "sketch: palette: ink must be a hex colour"),
+    (('laid = ["paper", "ink", "tone"]', 'laid = ["paper", "sky"]'), "sketch: laid names sky, which the palette doesn't have"),
+    (("tolerance = 1.2", "tolerance = nan"), "sketch: levels: high: tolerance must be a number, not nan"),
+    (("tolerance = 1.2", "median = 3"), "sketch: levels: high: unknown key 'median'"),
+    (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
+    (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
+    (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: levelled must be a number, not inf"),
+])
+def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change, said):
+    assert change[0] in ENTRY
+    with pytest.raises(ValueError, match=re.escape("entries.toml: " + said)):
+        entries_of(tmp_path, ENTRY.replace(*change))
+
+
+def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="can't be read as entries"):
+        entries_of(tmp_path, "[sketch\n")
+    with pytest.raises(ValueError, match="can't be read as entries"):
+        tracer.entries(tmp_path / "missing.toml")
+    with pytest.raises(ValueError, match="entries.toml: sketch must be a table of settings, not 3"):
+        entries_of(tmp_path, "sketch = 3\n")
+
+
+@pytest.fixture
+def toy_entries(tmp_path):
+    """The toy picture as a file, and a file that enters it under the name `tried`, by its path."""
+    data = toy_picture()
+    (tmp_path / "toy.ppm").write_bytes(data)
+    path = tmp_path / "entries.toml"
+    path.write_text(f'''
+[tried]
+path = "toy.ppm"
+sha256 = "{hashlib.sha256(data).hexdigest()}"
+frame = [120, 80]
+line = "#141210"
+fills_width = 240
+key_width = 480
+median = 3
+mode = 3
+key_window = 15
+[tried.palette]
+paper = "#F0E8D0"
+sea = "#2F5F9F"
+sun = "#D0402F"
+[tried.levels.low]
+tolerance = 1.5
+min_area = 8
+key_tolerance = 1.5
+key_min_area = 8
+''')
+    return path
+
+
+@needs_magick
+def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_path, capsys):
+    out = tmp_path / "stages"
+    assert tracer.main(["tried", "--config", str(toy_entries), "--stages", str(out)]) == 0
+    assert {"1-rectify.png", "2-quantise.png", "4-low.svg"} <= {Path(v).name for v in capsys.readouterr().out.split()}
+    assert tracer.main(["tried", "--config", str(toy_entries), "--style"]) == 0
+    assert "style: print" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--check"]])
+def test_no_trace_of_an_entry_from_a_file_is_written_to_the_package_or_checked(toy_entries, mode, capsys):
+    before = sorted(tracer.ART.iterdir())
+    with pytest.raises(SystemExit):
+        tracer.main(["tried", "--config", str(toy_entries), *mode])
+    assert "tried is entered in entries.toml, not vendored" in capsys.readouterr().err
+    assert sorted(tracer.ART.iterdir()) == before
+
+
+def test_an_entrys_file_must_be_the_one_its_hash_names(toy_entries, tmp_path):
+    (tmp_path / "toy.ppm").write_bytes(toy_picture()[:-3] + b"\x00\x00\x00")
+    with pytest.raises(SystemExit, match="isn't tried's original: its SHA-256 is"):
+        tracer.main(["tried", "--config", str(toy_entries), "--stages", str(tmp_path / "s")])
+
+
+def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_all(toy_entries, capsys):
+    toy_entries.write_text(toy_entries.read_text().replace("[tried", "[great-wave"))
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--config", str(toy_entries), "--style"])
+    assert "entries.toml enters great-wave, which this script already has" in capsys.readouterr().err
+    toy_entries.write_text(toy_entries.read_text().replace("[great-wave", "[tried"))
+    with pytest.raises(SystemExit):
+        tracer.main(["nothing", "--config", str(toy_entries), "--style"])
+    err = capsys.readouterr().err
+    assert "no artwork 'nothing'; there are" in err and "tried" in err and "great-wave" in err
+
+
+# ---------------- the bench: every entry traced and scored ----------------
+
+BENCH_LINE = (r"(\w+) (\w+): ([\d,]+) bytes, ([\d,]+) gzipped, colour ([\d.]+)%, structure ([\d.]+), "
+              r"[\d.]+ s")
+
+
+@pytest.fixture
+def kept(toy, tmp_path):
+    """A folder of originals holding the toy picture under its hash's first sixteen characters."""
+    folder = tmp_path / "originals"
+    folder.mkdir()
+    (folder / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(toy.read_bytes())
+    return folder
+
+
+@needs_magick
+@needs_rsvg
+def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, toy_entries, tmp_path, capsys):
+    out = tmp_path / "bench.csv"
+    before = sorted(tracer.ART.iterdir())
+    args = ["toy", "tried", "--config", str(toy_entries), "--originals", str(kept), "--bench", "-o", str(out)]
+    assert tracer.main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert re.fullmatch(r"toy: pixels sorted in [\d.]+ s", lines[0])
+    found = [m.groups() for m in map(re.compile(BENCH_LINE).fullmatch, lines) if m]
+    assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
+    assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
+    table = out.read_text().splitlines()
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,coarser" and len(table) == 4
+    rough, low = (v.split(",") for v in table[1:3])
+    assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
+    assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
+    assert table[2].split(",")[2:] == table[3].split(",")[2:]                 # one picture, entered twice alike
+    assert sorted(tracer.ART.iterdir()) == before                             # no trace is written
+    first = out.read_text()
+    assert tracer.main(args) == 0 and out.read_text() == first                # a second run writes the same table
+
+
+@needs_magick
+@needs_rsvg
+def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_original(kept, monkeypatch, capsys):
+    toy = tracer.ARTWORKS["toy"]
+    gone = dataclasses.replace(toy, name="gone", sha256="0"*64)
+    monkeypatch.setattr(tracer, "ARTWORKS", {"toy": toy, "gone": gone})
+    assert tracer.main(["--bench", "--originals", str(kept)]) == 1
+    said = capsys.readouterr()
+    assert "gone: left out: gone's original isn't published" in said.err
+    assert said.out.splitlines()[-1].endswith("; left out gone") and "2 traces of 1 artworks" in said.out
+
+
+@needs_magick
+@needs_rsvg
+def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):
+    one, two = tmp_path / "one.csv", tmp_path / "two.csv"
+    args = ["toy", "tried", "--config", str(toy_entries), "--originals", str(kept), "--bench"]
+    assert tracer.main([*args, "-o", str(one)]) == 0
+    alone = capsys.readouterr().out.splitlines()
+    assert tracer.main([*args, "--jobs", "2", "-o", str(two)]) == 0
+    together = capsys.readouterr().out.splitlines()
+    assert two.read_text() == one.read_text() and len(one.read_text().splitlines()) == 4
+    names = lambda lines: [v.split(":")[0] for v in lines[:-1]]
+    assert names(together) == names(alone)                                    # printed in the order named
+
+
+def test_a_benchs_table_leaves_out_the_seconds():
+    rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 1.5)]
+    assert tracer.bench_csv(rows) == "artwork,level,bytes,gzipped,colour,structure,coarser\ndisc,low,1234,321,7.939,0.29056,\n"
+    assert tracer.bench_line(rows[0]) == "disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, 1.5 s"
+
+
+@pytest.mark.parametrize("args, said", [
+    ([], "name one artwork; only --bench takes several"),
+    (["great-wave", "mona-lisa", "--score"], "name one artwork; only --bench takes several"),
+    (["great-wave", "nothing", "--bench"], "no artwork 'nothing'"),
+    (["great-wave", "--bench", "--source", "x.jpg"], "--source is one artwork's original"),
+    (["great-wave", "--score", "-o", "x.csv"], "-o goes with --budget or --bench"),
+    (["great-wave", "--budget", "200"], "--budget needs -o"),
+    (["great-wave", "--bench", "--budget", "0"], "--budget takes kilobytes, from 1 to 100000"),
+    (["great-wave", "--bench", "--budget", "nan"], "--budget takes kilobytes, from 1 to 100000"),
+    (["great-wave", "--score", "--jobs", "2"], "--jobs takes 1 or more, and goes with --bench"),
+    (["great-wave", "--bench", "--jobs", "0"], "--jobs takes 1 or more, and goes with --bench"),
+    (["great-wave", "--bench", "--draft", "0"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--bench", "--draft", "1.5"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--bench", "--draft", "nan"], "--draft takes from 0.1 to 1"),
+    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+])
+def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(args)
+    assert said in capsys.readouterr().err
+
+
+@needs_magick
+def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
+    assert tracer.main(["toy", "--originals", str(kept), "--style"]) == 0
+    assert "style: print" in capsys.readouterr().out
+    (kept / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(b"not it")
+    with pytest.raises(SystemExit, match="isn't toy's original"):
+        tracer.main(["toy", "--originals", str(kept), "--style"])
+
+
+# ---------------- a draft: the same trace from fewer pixels ----------------
+
+def test_a_draft_scales_every_setting_counted_in_pixels_its_own_and_each_levels():
+    art = dataclasses.replace(small(), fills_width=1200, key_width=1600, median=7, mode=5, key_smooth=0, key_window=31,
+                              tolerance=2, key_tolerance=3, min_area=40, key_min_area=80, spray_min_area=24,
+                              levels={"low": dict(grid=1, tolerance=4, min_area=160, key_min_area=200)})
+    half = tracer.drafted(art, .5)
+    assert (half.fills_width, half.key_width) == (600, 800)
+    assert (half.median, half.mode, half.key_window) == (3, 3, 15)            # odd windows, the nearest
+    assert half.key_smooth == 0                                               # no smoothing stays none
+    assert (half.tolerance, half.key_tolerance) == (1, 1.5)
+    assert (half.min_area, half.key_min_area, half.spray_min_area) == (10, 20, 6)   # areas go by the square
+    assert half.levels == {"low": dict(grid=1, tolerance=2, min_area=40, key_min_area=50)}
+    assert (half.frame, half.grid, half.key_threshold, half.palette) == (art.frame, art.grid, art.key_threshold, art.palette)
+    assert tracer.drafted(art, 1) == art
+    assert tracer.drafted(art, .1).median == 1 and tracer.drafted(art, .1).key_window == 3   # never under 1
+
+
+@pytest.mark.parametrize("size, odd", [(.2, 1), (1, 1), (1.9, 1), (2.1, 3), (3.5, 3), (4.1, 5), (15.5, 15), (16.5, 17)])
+def test_a_window_is_the_nearest_odd_number(size, odd):
+    assert tracer._odd(size) == odd
+
+
+@needs_magick
+@needs_rsvg
+def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
+    full = capsys.readouterr().out.splitlines()
+    assert tracer.main(["toy", "--source", str(toy), "--score", "--draft", "0.5"]) == 0
+    draft = capsys.readouterr().out.splitlines()
+    structure = lambda line: float(line.rsplit(" ", 1)[1])
+    assert len(draft) == len(full) == 2
+    assert all(0 < structure(d) < 2.5*structure(f) + .1 for d, f in zip(draft, full))   # rougher, the same picture
+    out = tmp_path / "stages"
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--draft", "0.5"]) == 0
+    size = tracer.magick(str(out / "2-quantise.png"), "-format", "%w %h", "info:").decode()
+    assert size == "120 80"                                                   # half the toy's fills_width of 240
+
+
+# ---------------- the headline: every picture's trace fitted to one size ----------------
+
+@needs_magick
+@needs_rsvg
+def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
+    out = tmp_path / "bench.csv"
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(out)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    fitted = [v for v in lines if v.startswith("toy fit:")]
+    assert len(fitted) == 1 and re.search(r", [\d.]+ times as coarse as its finest level, [\d.]+ s$", fitted[0])
+    rows = [v.split(",") for v in out.read_text().splitlines()[1:]]
+    assert [r[1] for r in rows] == ["rough", "low", "fit"]
+    rough, low, fit = rows
+    assert rough[6] == low[6] == "" and .25 <= float(fit[6]) <= 8          # only the fitted row says how coarse
+    assert int(fit[2]) <= 2500                                             # it fits the budget,
+    assert 0 < float(fit[5]) < 1                                           # and is scored like the levels
+
+
+@needs_magick
+@needs_rsvg
+def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
+    small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "2.5", "-o", str(small_)]) == 0
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "500", "-o", str(large)]) == 0
+    capsys.readouterr()
+    last = lambda path: path.read_text().splitlines()[-1].split(",")
+    low = large.read_text().splitlines()[2].split(",")
+    assert float(last(large)[6]) == .25 and int(last(large)[2]) >= int(low[2])     # as fine as it may go
+    assert float(last(small_)[6]) > 1 and int(last(small_)[2]) < int(low[2])       # coarser than its finest level
+    assert float(last(large)[5]) <= float(last(small_)[5])                         # and the finer is nearer
+
+
+@needs_magick
+@needs_rsvg
+def test_an_artwork_too_big_for_the_budget_keeps_its_levels_and_has_no_fitted_row(kept, tmp_path, capsys):
+    rows = tracer.benched(tracer.ARTWORKS["toy"], next(kept.iterdir()), tmp_path, budget=10)[1]
+    assert [r.level for r in rows] == ["rough", "low"] and "can't be traced in 10 bytes" in capsys.readouterr().err
+
+
+def test_a_budget_is_fitted_from_finer_than_the_settings_when_told():
+    art = small()
+    px = wobbly()
+    text, by = tracer.within(art, px, 10**9)
+    assert by == 1 and text == tracer.document(art, px)                    # as before: no finer than the settings
+    finer, by = tracer.within(art, px, 10**9, finest=.25)
+    assert by == .25 and finer == tracer.document(tracer.coarser(art, .25), px)
+
+
+# ---------------- the baseline: the vendored artworks' bench, committed ----------------
+
+BASELINE = ROOT / "scripts" / "trace_art.baseline.csv"
+
+
+def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committed_traces():
+    """`scripts/trace_art.py --bench --budget 200 -o scripts/trace_art.baseline.csv` writes it. After an artwork is
+    traced again or added, write it again: a level's bytes here are its committed file's."""
+    lines = BASELINE.read_text().splitlines()
+    assert lines[0] == tracer.bench_csv([]).strip()
+    rows = [v.split(",") for v in lines[1:]]
+    assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
+                                           for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
+    for name, level, size, packed, colour, structure, coarser in rows:
+        assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
+        if level == tracer.FIT:
+            assert int(size) <= 200_000 and tracer.FINER <= float(coarser) <= 8
+        else:
+            text = tracer.committed(tracer.target(tracer.ARTWORKS[name], level))
+            assert coarser == "" and text is not None and len(text) == int(size), f"{name} {level}: write the baseline again"
+
+
+# ---------------- originals kept in a folder: a bad file doesn't stick ----------------
+
+class _Served:
+    """What `urlopen` hands back: the bytes of a download."""
+    def __init__(self, data: bytes): self.data = data
+    def __enter__(self): return self
+    def __exit__(self, *exc): return False
+    def read(self) -> bytes: return self.data
+
+
+def published(data: bytes) -> "tracer.Artwork":
+    return dataclasses.replace(small(), name="print", url="https://example.org/print.jpg", sha256=hashlib.sha256(data).hexdigest())
+
+
+def test_a_kept_file_that_isnt_the_original_is_passed_over_and_replaced_by_the_download(tmp_path, monkeypatch, capsys):
+    art = published(b"the print")
+    bad = tmp_path / (art.sha256[:16] + ".jpg")
+    bad.write_bytes(b"cut sho")                                            # a download cut short
+    (tmp_path / (art.sha256[:16] + ".jpg.bak")).write_bytes(b"something else")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
+    assert tracer.source(art, None, tmp_path) == bad and bad.read_bytes() == b"the print"
+    assert "downloading" in capsys.readouterr().err
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: pytest.fail("fetched again"))
+    assert tracer.source(art, None, tmp_path) == bad                       # now it is kept, and used
+    assert sorted(p.name for p in tmp_path.iterdir()) == [bad.name, bad.name + ".bak"]   # and no part file is left
+
+
+def test_a_download_that_isnt_the_original_is_refused_and_nothing_is_kept(tmp_path, monkeypatch):
+    art = published(b"the print")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"<html>not found</html>"))
+    with pytest.raises(SystemExit, match="https://example.org/print.jpg isn't print's original: its SHA-256 is"):
+        tracer.source(art, None, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_download_that_cant_be_moved_into_place_leaves_no_part_file(tmp_path, monkeypatch):
+    art = published(b"the print")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
+    def full(self, target): raise OSError("no space left on device")
+    monkeypatch.setattr(Path, "replace", full)
+    with pytest.raises(OSError, match="no space left"):
+        tracer.source(art, None, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("where", ["missing/bench.csv", ".", "locked.csv"])
+def test_bench_refuses_a_table_it_couldnt_write_before_it_traces_anything(where, tmp_path, monkeypatch, capsys):
+    (tmp_path / "locked.csv").write_text("an earlier table")
+    (tmp_path / "locked.csv").chmod(0o444)
+    monkeypatch.setattr(tracer, "bench_one", lambda *a: pytest.fail("traced before the path was checked"))
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--bench", "-o", str(tmp_path / where)])
+    assert "can't be written: it must be a file in a folder that is there" in capsys.readouterr().err
