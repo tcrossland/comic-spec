@@ -128,7 +128,9 @@ cast:
 | `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
-| `hairstyle` | `short`, `long`, `pony`, `spiky` | |
+| `hairstyle` | `short`, `long`, `pony`, `spiky`, `wavy` | `wavy` is long hair worn loose, its edge rippling; any other value is an error |
+| `greying` | 0 to 1 | grey streaks through the hair, in a lighter tone of `hair`: the temples first, then round the head, and down `long` or `wavy` hair |
+| `head` | `round`, `long`, `square` | the head's shape: a shorter chin and fuller jaw, a longer chin, or a wide jaw set low. Left out, the usual pointed chin |
 | `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |

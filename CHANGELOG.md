@@ -4,6 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `hairstyle: wavy` draws long hair worn loose, its edge rippling.
+- `greying` on a figure, from 0 to 1, streaks its hair with grey, the temples first.
+- `head: round`, `long` or `square` sets the shape of a figure's head.
+
+### Changed
+
+- A `hairstyle` the figure doesn't know is an error that names the styles; it used to draw `short`.
+
 ### Fixed
 
 - A figure with `long` or `pony` hair and `emit` renders; it used to stop with a type error.

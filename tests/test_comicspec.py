@@ -3390,9 +3390,10 @@ def _drawn_through(svg):
     return pts
 
 
-@pytest.mark.parametrize("extra", [{}, {"pitch": 25}, {"degrade": .2, "seed": 3}, {"fringe": True}])
+@pytest.mark.parametrize("extra", [{}, {"pitch": 25}, {"degrade": .2, "seed": 3}, {"fringe": True}, {"greying": 1},
+                                   {"head": "round"}, {"head": "long"}, {"head": "square"}])
 @pytest.mark.parametrize("yaw", [0, 60, -60, 180])
-@pytest.mark.parametrize("hairstyle", ["short", "spiky", "pony", "long"])
+@pytest.mark.parametrize("hairstyle", ["short", "spiky", "pony", "long", "wavy"])
 def test_the_drawn_head_holds_every_line_of_hair_and_face(hairstyle, yaw, extra):
     q = {**DEF, "hairstyle": hairstyle, "yaw": yaw, **extra}
     outline = head_drawn(q)
@@ -7521,10 +7522,106 @@ def test_hivis_must_be_true_or_false(bad):
         figure(hivis=bad)
 
 
-@pytest.mark.parametrize("hairstyle", ["pony", "long"])
+# ---------------- hair and head shapes ----------------
+
+from comicspec.figure import HAIRSTYLES, R, face_points, grey_streaks, greyed  # noqa: E402
+from comicspec.geometry import hull  # noqa: E402
+
+@pytest.mark.parametrize("yaw", [-90, -45, 0, 45, 90, 180])
+def test_wavy_hair_is_a_mass_of_its_own_that_ripples(yaw):
+    wavy, long = figure(hairstyle="wavy", yaw=yaw), figure(hairstyle="long", yaw=yaw)
+    ET.fromstring(f"<svg>{wavy}</svg>")
+    assert wavy != long and wavy.count(" Q") > long.count(" Q") + 10   # each half-wave is a curve
+
+
+def test_wavy_hair_hangs_behind_a_face_and_over_the_back_of_a_head():
+    back, front = head({**DEF, "hairstyle": "wavy", "yaw": 0})
+    assert back.count(" Q") > 15 > front.count(" Q")   # the mass is the one shape of many curves
+    back, front = head({**DEF, "hairstyle": "wavy", "yaw": 180})
+    assert front.count(" Q") > 15 and not back
+
+
+@pytest.mark.parametrize("bad", ["curly", "", 3, True, ["long"], float("nan")])
+def test_an_unknown_hairstyle_is_refused_naming_the_styles(bad):
+    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy$"):
+        figure(hairstyle=bad)
+
+
+def test_a_spec_refuses_an_unknown_hairstyle():
+    with pytest.raises(ValueError, match="hairstyle: no 'bob'"):
+        to_svg(_keyed(lambda s: s["cast"]["ana"].update(hairstyle="bob")))
+
+
+@pytest.mark.parametrize("style", HAIRSTYLES)
+def test_greying_streaks_every_hairstyle_in_a_lighter_tone_of_its_hair(style):
+    grey = greyed("#3A2A20")
+    assert grey not in figure(hairstyle=style, hair="#3A2A20")
+    some, all_ = (figure(hairstyle=style, hair="#3A2A20", greying=g) for g in (.3, 1))
+    assert grey in some and len(all_) > len(some)
+    assert figure(hairstyle=style, greying=0) == figure(hairstyle=style)
+
+
+def test_greying_starts_at_the_temples():
+    streaks = grey_streaks({**DEF, "greying": 2/16}, 0, 18, True).split("M")[1:]
+    xs = sorted(max((float(pt.split()[0]) for pt in s.rstrip("Z ").split(" L")), key=abs) for s in streaks)
+    assert len(xs) == 2 and xs[0] < -.9*R and xs[1] > .9*R   # one each side, reaching the head's edge
+
+
+@pytest.mark.parametrize("yaw", [0, 90, -90])
+def test_grey_streaks_stop_above_the_ear(yaw):
+    for streak in grey_streaks({**DEF, "greying": 1}, yaw, 18, True).split("M")[1:]:
+        for pt in streak.rstrip("Z ").split(" L"):
+            x, y = (float(v) for v in pt.split())
+            for L in (yaw - 90, yaw + 90):   # each ear in view, as `head` draws it, and a little round it
+                if cs(L) > .25:
+                    assert ((x - .95*R*sn(L))/(3 + 4*cs(L)))**2 + ((y - .12*R)/7)**2 > 1
+
+
+def test_greying_fades_as_the_outlines_do():
+    assert greyed(DEF["hair"]) not in figure(greying=1, degrade=.6)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -.1, 1.5, True, "some"])
+def test_greying_must_be_a_number_from_0_to_1(bad):
+    with pytest.raises(ValueError, match=r"^greying must be a number from 0 \(none\) to 1, not "):
+        figure(greying=bad)
+
+
+@pytest.mark.parametrize("shape, wider, lower", [("round", True, False), ("long", False, True), ("square", True, False)])
+def test_a_head_shape_moves_the_chin_and_the_jaw(shape, wider, lower):
+    plain, shaped_ = hull(face_points(0)), hull(face_points(0, 0, shape))
+    jaw = lambda pts: max(x for x, y in pts if y > .65*R)   # the widest point below the cheeks
+    chin = lambda pts: max(y for _, y in pts)
+    assert (jaw(shaped_) > jaw(plain)) is wider and (chin(shaped_) > chin(plain)) is lower
+    assert figure(head=shape) != figure()
+
+
+def test_a_square_jaw_sits_wider_and_lower_than_a_round_one():
+    sq, rd = face_points(0, 0, "square"), face_points(0, 0, "round")
+    assert max(y for _, y in rd) < max(y for _, y in sq) and sq[-2][1] > rd[-2][1]
+
+
+@pytest.mark.parametrize("bad", ["oval", "", 3, True, ["long"], float("nan")])
+def test_an_unknown_head_shape_is_refused_naming_the_shapes(bad):
+    with pytest.raises(ValueError, match=r"^head: no .*; use one of round, long, square$"):
+        figure(head=bad)
+
+
+@pytest.mark.parametrize("key", ["head", "hairstyle", "greying"])
+def test_null_on_a_hair_or_head_key_draws_its_default(key):
+    assert figure(**{key: None}) == figure()
+
+
+@pytest.mark.parametrize("hairstyle", ["pony", "long", "wavy"])
 def test_hair_that_hangs_takes_what_a_figure_gives_off(hairstyle):
     assert figure(hairstyle=hairstyle, emit="love") != figure(hairstyle=hairstyle)
 
+
+@pytest.mark.parametrize("style", ["manga-bw", "noir", "grey"])
+def test_greying_still_shows_in_a_strip_style(style):
+    svg, plain = (to_svg(_keyed(lambda s: s["page"].update(style=style) or s["cast"]["ana"].update(
+        hair="#3A2A20", **look))) for look in ({"greying": 1}, {}))
+    assert svg != plain and len(svg) > len(plain)
 
 # ---------------- strip styles' palettes ----------------
 from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402

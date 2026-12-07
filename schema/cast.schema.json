@@ -2699,6 +2699,12 @@
        }
       ]
      },
+     "greying": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
      "ground": {
       "anyOf": [
        {
@@ -2721,6 +2727,7 @@
        "long",
        "pony",
        "spiky",
+       "wavy",
        null
       ]
      },
@@ -2771,6 +2778,20 @@
          "hold",
          "thumbs-up",
          "frame"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "head": {
+      "anyOf": [
+       {
+        "enum": [
+         "round",
+         "long",
+         "square"
         ]
        },
        {

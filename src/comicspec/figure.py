@@ -18,7 +18,7 @@ import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import null_default, refuse_unknown
-from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, outset, poly, hull, shade, mix, ramp, degrade_id, markup
+from .geometry import INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, outset, poly, hull, shade, mix, ramp, wave, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
@@ -34,7 +34,12 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
                                        blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", outline=None, dissolve=None, double=None, seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
-                                       hands=None, handA=None, handB=None)
+                                       hands=None, handA=None, handB=None, greying=0, head=None)
+HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy")
+# head shapes: how far down the chin sits, how far out and how far down the jaw's corners, in head radii
+HEADS: frozendict[str | None, tuple[float, float, float]] = frozendict({None: (1.2, .72, .78), "round": (1.08, .8, .7),
+                                                                         "long": (1.36, .66, .9), "square": (1.17, .88, .94)})
+GREY = "#E2E2E2"   # what greying hair is mixed towards
 PERSON_KEYS = frozenset(DEF) | {"kind", "id", "screen"}   # what a person takes; any other key is refused
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
@@ -445,15 +450,16 @@ def lat(y: float, pf: float) -> float:
 RH = R*1.07   # the hair cap's radius: the round of the head as drawn, hair included
 
 
-def face_points(H: float, pf: float = 0) -> list[Point]:
+def face_points(H: float, pf: float = 0, shape: str | None = None) -> list[Point]:
     """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
-    the skull, the chin, the jaw's corners and, while the face shows, the nose."""
+    the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`)."""
+    chin, jaw, drop = HEADS[shape]
     def proj(X: float, Y: float, Z: float) -> Point:
         if pf:   # nodding turns the chin and nose about the head's left-right axis
             Y, Z = Y*cs(pf) + Z*sn(pf), Z*cs(pf) - Y*sn(pf)
         return (X*cs(H) + Z*sn(H), Y)
     pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
-    pts += [proj(0, 1.2*R, .38*R), proj(-.72*R, .78*R, .35*R), proj(.72*R, .78*R, .35*R)]
+    pts += [proj(0, chin*R, .38*R), proj(-jaw*R, drop*R, .35*R), proj(jaw*R, drop*R, .35*R)]
     if cs(H) > -0.25: pts.append(proj(0, .36*R, 1.1*R))
     return pts
 
@@ -481,6 +487,51 @@ def hair_mass(style: str, H: float) -> tuple[tuple[Point, Point, Point], tuple[P
             ((bx+.85*R, 2.3*R), (bx+1.25*R, 1.6*R), (bx+1.05*R, -.2*R)))
 
 
+WAVE = 2.4   # how far wavy hair's edge ripples to each side of its line
+
+
+def wavy_mass(H: float) -> list[tuple[Point, Point, int, float]]:
+    """The edge of long wavy hair hanging from a head turned to H, a little fuller than `long`: each stretch as
+    (from, to, half-waves, how far they bulge), down one side, across the ends and up the other."""
+    bx = -.4*R*sn(H)
+    pts = [(bx - 1.08*R, -.25*R), (bx - 1.3*R, 1.1*R), (bx - 1.02*R, 2.45*R),
+           (bx + 1.02*R, 2.45*R), (bx + 1.3*R, 1.1*R), (bx + 1.08*R, -.25*R)]
+    return [(a, b, n, amp) for a, b, (n, amp) in zip(pts, pts[1:], ((3, WAVE), (3, WAVE), (5, WAVE*.7), (3, WAVE), (3, WAVE)))]
+
+
+GREYING = (-82, 82, -62, 64, -98, 100, -40, 44, -120, 124, -16, 20, -150, 154, 2, 180)   # where hair greys, the temples first
+
+
+def greyed(hair: str) -> str:
+    """The lighter tone that streaks greying hair of this colour."""
+    return mix(hair, GREY, .72)
+
+
+def grey_streaks(p: Params, H: float, a0: float, face_vis: bool) -> str:
+    """Path data for the grey streaks on the cap of a head turned to H: slivers down the hair from near the crown,
+    more of them as `greying` rises, each stopping at the hairline (the cap is cut at a0 degrees above the
+    middle), above the ear or, behind it, at the nape. Shapes to fill, not lines: a strip style's palette inks
+    every stroke, and would lose them in dark hair."""
+    lines = []
+    for i, k in enumerate(GREYING[:round(p.get("greying", 0)*len(GREYING))]):
+        L = H + k
+        if cs(L) < .12: continue
+        low = int(a0) + 6 if face_vis and abs(k) < 75 else 14 if abs(k) < 110 else -18   # the hairline, the ear, the nape
+        las = [*range(66 - 7*(i % 3), low, -8), low]
+        down = [(1.02*R*sn(L - 2.2)*cs(la), -1.02*R*sn(la)) for la in las[:-1]]
+        up = [(1.02*R*sn(L + 2.2)*cs(la), -1.02*R*sn(la)) for la in las[-2::-1]]
+        lines.append(poly([*down, (1.02*R*sn(L)*cs(low), -1.02*R*sn(low)), *up]))   # tapering to a point at its foot
+    return " ".join(lines)
+
+
+def mass_streaks(H: float, greying: float) -> str:
+    """Path data for the grey streaks down long or wavy hair: up to four slivers from the ear to near the ends."""
+    bx = -.4*R*sn(H)
+    return " ".join(f"M{f(bx + u*1.02*R - .8)} {f(.1*R)} Q{f(bx + u*1.2*R - .8)} {f(1.1*R)} {f(bx + u*.95*R)} {f(2.1*R)} "
+                    f"Q{f(bx + u*1.2*R + .8)} {f(1.1*R)} {f(bx + u*1.02*R + .8)} {f(.1*R)}Z"
+                    for u in (-.95, .95, -.68, .68)[:round(greying*4)])
+
+
 def head(p: Params) -> tuple[Markup, Markup]:
     H = p["hyaw"] if p["hyaw"] is not None else p["yaw"]
     pf, _ = pitched(p, H)
@@ -496,7 +547,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         return "" if o <= 0 else svg if o >= 1 else markup(t'<g opacity="{o:.2f}">{svg}</g>')
     face_vis = cs(H) > -0.25
     # face silhouette = hull(circle, chin, nose, jaw)
-    pts = face_points(H, pf)
+    pts = face_points(H, pf, p.get("head"))
     outline = poly(hull(pts))
     out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
     flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
@@ -549,6 +600,10 @@ def head(p: Params) -> tuple[Markup, Markup]:
             out.append(P(f"M{f(x1)} {f(y1)} L{f(bx)} {f(by)} L{f(x2)} {f(y2)}Z", fill=hr, stroke=lc, sw=1.6))
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
+    grey, greying = greyed(hr), p.get("greying", 0)
+    def streaked(d: str) -> Markup:   # grey slivers through the hair, lost as the outlines are
+        return fade(P(d, fill=grey, stroke="none", sw=0), keep(.2, .5)) if d else ""
+    out.append(streaked(grey_streaks(p, H, a0, face_vis)))
     # pony / long hair behind or in front
     match p["hairstyle"]:
         case "pony":
@@ -564,6 +619,12 @@ def head(p: Params) -> tuple[Markup, Markup]:
             (a, b, c), (d, e, g) = hair_mass("long", H)
             mass = P(f"M{f(a[0])} {f(a[1])} Q{f(b[0])} {f(b[1])} {f(c[0])} {f(c[1])} L{f(d[0])} {f(d[1])} Q{f(e[0])} {f(e[1])} {f(g[0])} {f(g[1])}Z", fill=hr, stroke=lc, sw=1.8)
             (out_back if cs(H) > -.2 else out).append(mass)
+            (out_back if cs(H) > -.2 else out).append(streaked(mass_streaks(H, greying)))
+        case "wavy":
+            edge = wavy_mass(H)
+            mass = P(f"M{f(edge[0][0][0])} {f(edge[0][0][1])} " + " ".join(wave(*stretch) for stretch in edge) + "Z", fill=hr, stroke=lc, sw=1.8)
+            (out_back if cs(H) > -.2 else out).append(mass)
+            (out_back if cs(H) > -.2 else out).append(streaked(mass_streaks(H, greying)))
     if face_vis:
         out.append(face_marks(p, H, pf=pf))
     if p["sweat"]:
@@ -897,6 +958,15 @@ def checked[T: Params](p: T) -> T:
     if not isinstance(pt, (int, float)) or isinstance(pt, bool) or not -PITCH_MAX <= pt <= PITCH_MAX:
         raise ValueError(f"pitch must be a number of degrees from -{PITCH_MAX} (looking up) to {PITCH_MAX} (looking "
                          f"down), not {pt!r}")
+    hs = p.get("hairstyle", "short")
+    if not isinstance(hs, str) or hs not in HAIRSTYLES:
+        raise ValueError(f"hairstyle: no {hs!r}; use one of {', '.join(HAIRSTYLES)}")
+    hd = p.get("head")
+    if hd is not None and (not isinstance(hd, str) or hd not in HEADS):
+        raise ValueError(f"head: no {hd!r}; use one of {', '.join(k for k in HEADS if k)}")
+    g = p.get("greying", 0)
+    if not isinstance(g, (int, float)) or isinstance(g, bool) or not 0 <= g <= 1:
+        raise ValueError(f"greying must be a number from 0 (none) to 1, not {g!r}")
     if not isinstance(p.get("hivis", False), bool):
         raise ValueError(f"hivis must be true or false, not {p['hivis']!r}")
     if p.get("pocket") not in (None, "A", "B", "both"):
@@ -978,7 +1048,7 @@ def figure(**kw: Any) -> Markup:
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
-                                 blank=True, lc="#6B4A2E", hairstyle="short" if p["hairstyle"] != "long" else "long")
+                                 blank=True, lc="#6B4A2E", hairstyle="long" if p["hairstyle"] in ("long", "wavy") else "short", greying=0)
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
                     + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
@@ -1209,13 +1279,15 @@ def _quad(p0: Point, c: Point, p1: Point, n: int = 16) -> list[Point]:
 def head_drawn(q: Params) -> list[Point]:
     """The hull round a head as `head` draws it, in its own coordinates (centred, radius R, before drift's scale):
     the hair cap, the bangs' roots, the face's chin, jaw and nose, spikes, a ponytail or long hair, and their
-    outline's ink. Not sweat, shock lines, emanations or a thinking ring, which stand off the head."""
+    outline's ink, wavy hair to its ripples. Not sweat, shock lines, emanations or a thinking ring, which stand off the head."""
     H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
     pf, _ = pitched(q, H)
     cut = lat(-.34*R, pf) - 2   # where the bangs root, as wide as .97 of the cap: past its round at the sides
-    pts = [(RH*cs(a), RH*sn(a)) for a in range(0, 360, 5)] + [(-.97*RH, cut), (.97*RH, cut)] + face_points(H, pf)
+    pts = [(RH*cs(a), RH*sn(a)) for a in range(0, 360, 5)] + [(-.97*RH, cut), (.97*RH, cut)] + face_points(H, pf, q.get("head"))
     if q["hairstyle"] in ("pony", "long"):
         pts += [c for curve in hair_mass(q["hairstyle"], H) for c in _quad(*curve)]
+    if q["hairstyle"] == "wavy":   # each ripple stays within its bulge of the straight stretch
+        pts += outset([pt for a, b, _, _ in wavy_mass(H) for pt in (a, b)], WAVE)
     spike = .38*(1 - ramp(q.get("degrade", 0), 0, .45))   # as `head` shrinks them
     if q["hairstyle"] == "spiky" and spike > .02:
         pts += [tip for _, tip, _ in spikes(H, spike)]
