@@ -41,7 +41,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/lottery.py`: a lottery's props, `lottery_ticket`, `kiosk` and `television` (its screen showing a draw), registered in `scenes.py`; the ticket a figure holds is in `held.py`.
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
-- `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`.
+- `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`; a trace is gzipped JSON (`.trace.json.gz`, read with `trace_text`).
 - `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads, as a pipeline of named stages (a dev tool; needs ImageMagick 7; `docs/tracing.md` is its guide).
 - `src/comicspec/shape.py`: the `shape` prop, a path or polygon drawn from the spec, registered in `scenes.py`.
 - `src/comicspec/painting.py`: the `painting` prop, a traced artwork (`mona-lisa`, `great-wave`, `pop-mona`, Kuniyoshi's triptych a sheet at a time, `takiyasha-left`, `-centre`, `-right`, and ten sample works, from `red-fuji` to `dance-class`, listed in `docs/spec-format.md`) hung in a frame, registered in `scenes.py`.

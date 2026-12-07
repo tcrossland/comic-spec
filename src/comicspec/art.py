@@ -3,7 +3,9 @@ embedded in the page as a data URI so the SVG stays one self-contained file (ADR
 colour blocks as named layers of vector paths (ADR 0002; `scripts/trace_art.py` writes them)."""
 import base64
 import functools
+import gzip
 import json
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +15,7 @@ from .keys import refuse_unknown
 
 ART = Path(__file__).parent / "art"
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
-TRACE = ".trace.json"
+TRACE = ".trace.json.gz"   # a trace is JSON, gzipped on disk to keep the checkout small
 DETAILS = ("rough", "low", "medium", "high")   # the levels of detail a trace comes in, a file each
 
 
@@ -56,9 +58,21 @@ def traces() -> list[str]:
     return sorted(n for n in found if all(trace_file(n, d).exists() for d in DETAILS))
 
 
+def trace_text(name: str, detail: str) -> str:
+    """A trace's JSON, unpacked: what its size and its hash in the README are taken from, since the packed bytes
+    vary with the zlib that wrote them."""
+    path = trace_file(name, detail)
+    try:
+        if not (data := path.read_bytes()):
+            raise EOFError("the file is empty")
+        return gzip.decompress(data).decode()
+    except (OSError, EOFError, zlib.error, UnicodeDecodeError) as e:
+        raise ValueError(f"{path.name} is not a readable trace ({e}): trace it again with scripts/trace_art.py") from e
+
+
 @functools.cache
 def _read(name: str, detail: str) -> Trace:
-    data = json.loads(trace_file(name, detail).read_text())
+    data = json.loads(trace_text(name, detail))
     return Trace(data["width"], data["height"], tuple(Layer(v["name"], v["fill"], v["d"]) for v in data["layers"]))
 
 

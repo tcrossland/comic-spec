@@ -288,11 +288,11 @@ def test_a_check_says_which_committed_files_a_fresh_trace_matches(tmp_path, monk
     px = wobbly()
     assert [same for _, same in tracer.check(art, px)] == [False]*4
     for level in tracer.LEVELS[:2]:
-        tracer.target(art, level).write_text(tracer.document(tracer.at_level(art, level), px))
-    tracer.target(art, "high").write_text("{}\n")
+        assert tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
+    assert tracer.write(tracer.target(art, "high"), "{}\n") and not tracer.write(tracer.target(art, "high"), "{}\n")
     assert [(path.name, same) for path, same in tracer.check(art, px)] == [
-        ("disc.rough.trace.json", True), ("disc.low.trace.json", True), ("disc.medium.trace.json", False),
-        ("disc.high.trace.json", False)]
+        ("disc.rough.trace.json.gz", True), ("disc.low.trace.json.gz", True), ("disc.medium.trace.json.gz", False),
+        ("disc.high.trace.json.gz", False)]
 
 
 def test_rough_is_looser_than_low_for_every_artwork():
@@ -344,3 +344,24 @@ def test_blocks_are_arranged_so_that_few_edges_are_redrawn():
     best = tracer.arrange(far)
     assert tracer.redrawn(far, best) == 21 and best.index(0) <= 1
     assert tracer.arrange(far) == best
+
+
+def test_a_trace_packs_alike_each_time_and_unpacks_to_its_text(tmp_path):
+    text = '{"width": 1, "height": 1, "layers": []}\n'
+    assert tracer.packed(text) == tracer.packed(text)
+    assert tracer.packed(text)[4:8] == b"\0\0\0\0"   # no timestamp in the gzip header
+    path = tmp_path / "x.trace.json.gz"
+    assert tracer.committed(path) is None and tracer.write(path, text) and tracer.committed(path) == text
+    before = path.read_bytes()
+    path.write_bytes(__import__("gzip").compress(text.encode(), compresslevel=1))   # as another zlib might pack it
+    assert not tracer.write(path, text) and path.read_bytes() != before
+
+
+def test_a_damaged_trace_file_counts_as_missing_and_is_written_again(tmp_path):
+    text = '{"width": 1, "height": 1, "layers": []}\n'
+    path = tmp_path / "x.trace.json.gz"
+    for bad in (tracer.packed(text)[:-9], b"not gzip", b""):
+        path.write_bytes(bad)
+        assert tracer.committed(path) is None
+        assert tracer.write(path, text) and tracer.committed(path) == text
+    assert [p.name for p in tmp_path.iterdir()] == [path.name]   # no part file left behind

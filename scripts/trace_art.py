@@ -26,7 +26,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
 
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
-(`great-wave.low.trace.json`), which a spec picks between with `detail`.
+(`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
 It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
 original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
@@ -34,6 +34,7 @@ with `rsvg-convert`, and leaves them out without it.
 """
 import argparse
 import dataclasses
+import gzip
 import hashlib
 import json
 import math
@@ -42,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -954,7 +956,32 @@ def within(art: Artwork, px: Pixels, budget: int, steps: int = 7) -> tuple[str, 
 
 
 def target(art: Artwork, level: str) -> Path:
-    return ART / f"{art.name}.{level}.trace.json"
+    return ART / f"{art.name}.{level}.trace.json.gz"
+
+
+def packed(text: str) -> bytes:
+    """A trace's JSON as its file holds it: gzipped, with no timestamp, so the same text packs alike each time."""
+    return gzip.compress(text.encode(), compresslevel=9, mtime=0)
+
+
+def committed(path: Path) -> str | None:
+    """The JSON in a trace's file, or None without one or with one that doesn't unpack, which a fresh trace
+    then replaces."""
+    try:
+        return gzip.decompress(path.read_bytes()).decode() or None   # an empty file unpacks to nothing
+    except (OSError, EOFError, zlib.error, UnicodeDecodeError):
+        return None
+
+
+def write(path: Path, text: str) -> bool:
+    """Write a trace's file, unless it already holds this text: another zlib packs the same text to other bytes,
+    and a file that says nothing new shouldn't change. Whether it was written."""
+    if committed(path) == text:
+        return False
+    part = path.with_name(path.name + ".part")   # written whole, then moved: a stopped run leaves no half file
+    part.write_bytes(packed(text))
+    part.replace(path)
+    return True
 
 
 def report(path: Path, text: str) -> str:
@@ -969,7 +996,7 @@ def check(art: Artwork, px: Pixels) -> list[tuple[Path, bool]]:
     out = []
     for level in LEVELS:
         path = target(art, level)
-        out.append((path, path.exists() and path.read_text() == document(at_level(art, level), px)))
+        out.append((path, committed(path) == document(at_level(art, level), px)))
     return out
 
 
@@ -1115,7 +1142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0 if all(same for _, same in fresh) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
-        path.write_text(text)
+        write(path, text)
         print(report(path, text))
     return 0
 

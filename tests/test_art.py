@@ -78,7 +78,8 @@ def test_no_example_reaches_outside_itself(path):
 
 # ---------------- traces ----------------
 
-BUDGET = 300_000   # bytes: a traced artwork is in every page that draws it
+BUDGET = 300_000   # bytes of JSON: a traced artwork is in every page that draws it
+FOLDER = 4_000_000   # bytes on disk: the whole art folder, traces gzipped, in every checkout and install
 NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
 SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chv](?: ?{NUMBER})+)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
@@ -124,14 +125,19 @@ def test_every_trace_names_its_source_licence_and_hash():
         assert "**Source:**" in body and "**Licence:**" in body and "**Traced:**" in body
         for detail in art.DETAILS:
             path = art.trace_file(name, detail)
-            assert f"`{path.name}`" in body and hashlib.sha256(path.read_bytes()).hexdigest() in body, path.name
+            text = art.trace_text(name, detail).encode()   # the README's figures are the unpacked JSON's
+            assert f"`{path.name}`: {len(text):,} bytes, SHA-256 `{hashlib.sha256(text).hexdigest()}`" in body, path.name
+
+
+def test_the_art_folder_stays_within_its_size_on_disk():
+    assert sum(p.stat().st_size for p in art.ART.iterdir() if p.is_file()) <= FOLDER
 
 
 @pytest.mark.parametrize("name, detail", EVERY)
 def test_a_trace_is_named_layers_of_closed_paths_in_hex_colours_within_its_budget(name, detail):
-    path = art.trace_file(name, detail)
-    assert path.stat().st_size <= BUDGETS.get(name, BUDGET)
-    data = json.loads(path.read_text())
+    text = art.trace_text(name, detail)
+    assert len(text.encode()) <= BUDGETS.get(name, BUDGET)
+    data = json.loads(text)
     assert set(data) == {"width", "height", "layers"} and data["width"] > 0 and data["height"] > 0
     assert [v["name"] for v in data["layers"]] == LAYERS[name]
     for v in data["layers"]:
@@ -321,3 +327,12 @@ def test_an_empty_layer_is_left_out_of_the_drawing():
     assert drawn.count("<path") == 2 and "#7C9BA6" not in drawn
     assert art.laid("painting", trace, 10, 10, layers=["sky"]).count("<path") == 0
     assert [v.name for v in art.traced("takiyasha-left", "rough").layers if not v.d] == ["sky"]
+
+
+@pytest.mark.parametrize("damage", [lambda b: b[:-9], lambda b: b"not gzip", lambda b: b""], ids=["cut short", "not gzip", "empty"])
+def test_a_damaged_trace_is_refused_by_name(tmp_path, monkeypatch, damage):
+    good = art.trace_file("great-wave", "rough").read_bytes()
+    monkeypatch.setattr(art, "ART", tmp_path)
+    (tmp_path / "great-wave.rough.trace.json.gz").write_bytes(damage(good))
+    with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz is not a readable trace"):
+        art.trace_text("great-wave", "rough")

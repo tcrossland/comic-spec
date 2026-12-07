@@ -13,7 +13,7 @@ carrying the line. Tracing each block on its own, and finding the key block as t
 neighbourhood, gives a drawing that reads as the print at about 300 KB, less than the scan's 330 KB.
 
 ## Decision
-A public-domain artwork may also be vendored as a **trace**: JSON files in `src/comicspec/art/` of named layers,
+A public-domain artwork may also be vendored as a **trace**: JSON files in `src/comicspec/art/` (gzipped since 0.16.0) of named layers,
 each a fill colour and SVG path data, written by `scripts/trace_art.py` from a scan at four levels of detail
 (`rough`, `low`, `medium`, `high`), which a spec picks between with `detail`. The rules of ADR 0001 carry
 over: public-domain works only, and an entry in that folder's README naming the work, the source file and its

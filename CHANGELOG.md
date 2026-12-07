@@ -11,6 +11,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A top-level `caption`, set beneath the panels with the page growing to hold it, for a single-panel cartoon; `mobile.caption` sets its `size` on a phone.
 - Example strip *El fantasma en la máquina* (Valeria asks Tom where Claudia is, in a data centre with a ghost in it).
 
+### Changed
+
+- The traced artworks are stored gzipped (`*.trace.json.gz`), so a checkout or an install is about 9 MB smaller. Pages are unchanged.
+
 ## [0.15.0] - 2026-12-07
 
 ### Added
