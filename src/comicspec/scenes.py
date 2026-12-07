@@ -24,8 +24,8 @@ from .lottery import LOTTERY_PROPS
 from .painting import painting
 from .piano import PIANO_PROPS
 from .shape import shape
-from .vectors import VECTOR_PROPS
 from .spectre import SPECTRE_PROPS, ruin
+from .vectors import VECTOR_PROPS
 from .watch import watch
 from .lettering import DISPLAY, FONTS, family, sfx as _sfx
 from .figure import figure as _figure
