@@ -38,7 +38,7 @@ mobile:
     - {h: 360, panels: [{w: 1}]}
   panels:   # a plain background runs from y -100 to 600, so no camera here looks past either
     1: {camera: [270, 215, .62], balloons: [{at: [.53, .19]}, {at: [.72, .41]}]}
-    4: {camera: [235, 176, .8], balloons: [{at: [.28, .19], width: 110}, {at: [.685, .37], width: 150}, {at: [.38, .63]}]}
+    4: {camera: [235, 176, .8], balloons: [{at: [.28, .19], width: 110}, {at: [.685, .37], width: 150}, {at: [.34, .62]}]}
     5: {camera: [324, 250, .52], balloons: [{at: [.2, .13]}, {at: [.36, .31], width: 90}]}
 
 cast:
