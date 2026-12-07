@@ -696,3 +696,148 @@ def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
     art = tracer.ARTWORKS["toy"]
     lifted = dataclasses.replace(art, levelled=(10, 70), saturation=160)
     assert tracer.measured(lifted, toy) == tracer.measured(art, toy)
+
+
+# ---------------- entries from a file ----------------
+
+ENTRY = '''
+[sketch]
+style = "woodcut"
+path = "sketch.ppm"
+sha256 = "abc"
+frame = [120, 80]
+median = 5
+levelled = [4, 90.5]
+region = [0, 0, 240, 160]
+corners = [[0, 0], [240, 0], [240, 160], [0, 160]]
+laid = ["paper", "ink", "tone"]
+[sketch.palette]
+paper = "#F0E8D0"
+tone = "#808080"
+ink = "#141210"
+[sketch.only]
+tone = [[0, 0, 60, 80]]
+[sketch.levels.high]
+tolerance = 1.2
+'''
+
+
+def entries_of(tmp_path, text: str):
+    path = tmp_path / "entries.toml"
+    path.write_text(text)
+    return tracer.entries(path)
+
+
+def test_the_number_settings_are_the_artworks_number_fields():
+    assert {"median", "mode", "saturation", "tolerance", "min_area", "key_threshold", "fills_width", "grid"} <= tracer.NUMBERS
+    assert not {"name", "palette", "line", "levels", "frame", "path", "style"} & tracer.NUMBERS
+
+
+def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
+    (art,) = entries_of(tmp_path, ENTRY).values()
+    assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abc", (120, 80), "woodcut")
+    assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
+    assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the style's
+    assert (art.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
+    assert art.corners == ((0, 0), (240, 0), (240, 160), (0, 160)) and art.only == {"tone": ((0, 0, 60, 80),)}
+    assert art.levels == {"high": {"tolerance": 1.2}}                     # its own levels go over the style's whole
+    assert art.path == str(tmp_path.resolve() / "sketch.ppm")             # beside the file that names it
+
+
+@pytest.mark.parametrize("change, said", [
+    (("median = 5", "median = nan"), "sketch: median must be a number, not nan"),
+    (("median = 5", "median = inf"), "sketch: median must be a number, not inf"),
+    (("median = 5", "median = true"), "sketch: median must be a number, not True"),
+    (("median = 5", 'median = "5"'), "sketch: median must be a number, not '5'"),
+    (("median = 5", "medain = 5"), "sketch: unknown key 'medain'; did you mean 'median'?"),
+    (("frame = [120, 80]", "frame = [120]"), "sketch: frame must be 2 numbers"),
+    (("frame = [120, 80]", "frame = [120, 0]"), "sketch: frame must be a width and a height over 0"),
+    (("frame = [120, 80]\n", ""), "sketch: frame is missing"),
+    (('sha256 = "abc"', "sha256 = 3"), "sketch: sha256 must be text, not 3"),
+    (('ink = "#141210"', 'ink = "black"'), "sketch: palette: ink must be a hex colour"),
+    (('laid = ["paper", "ink", "tone"]', 'laid = ["paper", "sky"]'), "sketch: laid names sky, which the palette doesn't have"),
+    (("tolerance = 1.2", "tolerance = nan"), "sketch: levels: high: tolerance must be a number, not nan"),
+    (("tolerance = 1.2", "median = 3"), "sketch: levels: high: unknown key 'median'"),
+    (("[sketch.levels.high]", "[sketch.levels.fine]"), "sketch: levels: unknown key 'fine'"),
+    (('style = "woodcut"', 'style = "etching"'), "no style 'etching'; there are print, painting, impasto, woodcut"),
+    (("levelled = [4, 90.5]", "levelled = [4, inf]"), "sketch: levelled must be a number, not inf"),
+])
+def test_an_entry_that_is_wrong_is_refused_by_file_name_and_key(tmp_path, change, said):
+    assert change[0] in ENTRY
+    with pytest.raises(ValueError, match=re.escape("entries.toml: " + said)):
+        entries_of(tmp_path, ENTRY.replace(*change))
+
+
+def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="can't be read as entries"):
+        entries_of(tmp_path, "[sketch\n")
+    with pytest.raises(ValueError, match="can't be read as entries"):
+        tracer.entries(tmp_path / "missing.toml")
+    with pytest.raises(ValueError, match="entries.toml: sketch must be a table of settings, not 3"):
+        entries_of(tmp_path, "sketch = 3\n")
+
+
+@pytest.fixture
+def toy_entries(tmp_path):
+    """The toy picture as a file, and a file that enters it under the name `tried`, by its path."""
+    data = toy_picture()
+    (tmp_path / "toy.ppm").write_bytes(data)
+    path = tmp_path / "entries.toml"
+    path.write_text(f'''
+[tried]
+path = "toy.ppm"
+sha256 = "{hashlib.sha256(data).hexdigest()}"
+frame = [120, 80]
+line = "#141210"
+fills_width = 240
+key_width = 480
+median = 3
+mode = 3
+key_window = 15
+[tried.palette]
+paper = "#F0E8D0"
+sea = "#2F5F9F"
+sun = "#D0402F"
+[tried.levels.low]
+tolerance = 1.5
+min_area = 8
+key_tolerance = 1.5
+key_min_area = 8
+''')
+    return path
+
+
+@needs_magick
+def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_path, capsys):
+    out = tmp_path / "stages"
+    assert tracer.main(["tried", "--config", str(toy_entries), "--stages", str(out)]) == 0
+    assert {"1-rectify.png", "2-quantise.png", "4-low.svg"} <= {Path(v).name for v in capsys.readouterr().out.split()}
+    assert tracer.main(["tried", "--config", str(toy_entries), "--style"]) == 0
+    assert "style: print" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--check"]])
+def test_no_trace_of_an_entry_from_a_file_is_written_to_the_package_or_checked(toy_entries, mode, capsys):
+    before = sorted(tracer.ART.iterdir())
+    with pytest.raises(SystemExit):
+        tracer.main(["tried", "--config", str(toy_entries), *mode])
+    assert "tried is entered in entries.toml, not vendored" in capsys.readouterr().err
+    assert sorted(tracer.ART.iterdir()) == before
+
+
+def test_an_entrys_file_must_be_the_one_its_hash_names(toy_entries, tmp_path):
+    (tmp_path / "toy.ppm").write_bytes(toy_picture()[:-3] + b"\x00\x00\x00")
+    with pytest.raises(SystemExit, match="isn't tried's original: its SHA-256 is"):
+        tracer.main(["tried", "--config", str(toy_entries), "--stages", str(tmp_path / "s")])
+
+
+def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_all(toy_entries, capsys):
+    toy_entries.write_text(toy_entries.read_text().replace("[tried", "[great-wave"))
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--config", str(toy_entries), "--style"])
+    assert "entries.toml enters great-wave, which this script already has" in capsys.readouterr().err
+    toy_entries.write_text(toy_entries.read_text().replace("[great-wave", "[tried"))
+    with pytest.raises(SystemExit):
+        tracer.main(["nothing", "--config", str(toy_entries), "--style"])
+    err = capsys.readouterr().err
+    assert "no artwork 'nothing'; there are" in err and "tried" in err and "great-wave" in err

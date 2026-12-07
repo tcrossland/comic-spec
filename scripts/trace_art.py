@@ -28,6 +28,9 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
+A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
+to the package.
+
 A new artwork's entry can start from a style's settings (`STYLES`, `styled`): `print`, `painting`, `impasto` or
 `woodcut`, each taken from an artwork of that kind already traced. `--style` suggests which, from five measures
 of the original (`measured`, `suggested`).
@@ -41,14 +44,17 @@ with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
 import dataclasses
+import difflib
 import gzip
 import hashlib
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import urllib.request
 import zlib
 from collections.abc import Mapping, Sequence
@@ -104,6 +110,7 @@ class Artwork:
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
     style: str | None = None                      # the style its settings started from (`styled`), if any
+    path: str | None = None                       # the original's file, for an entry that names one (`entries`)
 
 
 # Kuniyoshi's inks, as his triptych's three sheets share them
@@ -440,6 +447,120 @@ ARTWORKS = {a.name: a for a in (
     ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
+
+
+# ---------------- entries from a file ----------------
+
+HEX_INK = re.compile(r"#[0-9A-Fa-f]{6}")
+NUMBERS = frozenset(f.name for f in dataclasses.fields(Artwork) if f.type in (int, float, "int", "float"))
+LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
+
+
+def _finite(what: str, value: object) -> float:
+    """A number an entry gives: TOML has `nan`, `inf` and booleans, and none of them is a size."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{what} must be a number, not {value!r}")
+    return value
+
+
+def _numbers(what: str, value: object, count: int) -> tuple[float, ...]:
+    if not isinstance(value, list) or len(value) != count:
+        raise ValueError(f"{what} must be {count} numbers, not {value!r}")
+    return tuple(_finite(what, v) for v in value)
+
+
+def _ink(what: str, value: object) -> str:
+    if not isinstance(value, str) or not HEX_INK.fullmatch(value):
+        raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
+    return value
+
+
+def _names(what: str, value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"{what} must be a list of ink names, not {value!r}")
+    return tuple(value)
+
+
+def _known(what: str, given: Mapping[str, object], known: frozenset[str] | set[str]) -> None:
+    for key in given:
+        if key not in known:
+            near = difflib.get_close_matches(key, sorted(known), 1)
+            raise ValueError(f"{what}: unknown key {key!r}" + (f"; did you mean {near[0]!r}?" if near else ""))
+
+
+def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
+    """One artwork from its table in an entries file: an `Artwork`'s settings under their own names, `palette` a
+    table of ink names to colours in the order they are written, `path` the original's file (read from `folder`
+    if it isn't absolute) and `style` a style to start from."""
+    if not isinstance(given, Mapping):
+        raise ValueError(f"{name} must be a table of settings, not {given!r}")
+    _known(name, given, {f.name for f in dataclasses.fields(Artwork)} - {"name"})
+    for needed in ("sha256", "frame", "palette"):
+        if needed not in given:
+            raise ValueError(f"{name}: {needed} is missing")
+    out: dict[str, Any] = {"name": name, "url": ""}
+    for key, value in given.items():
+        what = f"{name}: {key}"
+        if key in NUMBERS:
+            out[key] = _finite(what, value)
+        elif key in ("line", "spray"):
+            out[key] = _ink(what, value)
+        elif key in ("url", "sha256", "style", "path"):
+            if not isinstance(value, str):
+                raise ValueError(f"{what} must be text, not {value!r}")
+            out[key] = str(folder / Path(value).expanduser()) if key == "path" else value
+        elif key == "palette":
+            if not isinstance(value, Mapping) or len(value) < 2:
+                raise ValueError(f"{what} must be a table of two or more ink names and their colours, not {value!r}")
+            out[key] = tuple((ink, _ink(f"{what}: {ink}", colour)) for ink, colour in value.items())
+        elif key == "frame":
+            out[key] = tuple(int(v) for v in _numbers(what, value, 2))
+            if min(out[key]) <= 0:
+                raise ValueError(f"{what} must be a width and a height over 0, not {value!r}")
+        elif key == "region":
+            out[key] = tuple(int(v) for v in _numbers(what, value, 4))
+        elif key == "levelled":
+            out[key] = _numbers(what, value, 2)
+        elif key == "corners":
+            if not isinstance(value, list) or len(value) != 4:
+                raise ValueError(f"{what} must be four points, clockwise from the top left, not {value!r}")
+            out[key] = tuple(_numbers(what, v, 2) for v in value)
+        elif key in ("laid", "spray_over"):
+            out[key] = _names(what, value)
+        elif key == "only":
+            if not isinstance(value, Mapping) or not all(isinstance(v, list) for v in value.values()):
+                raise ValueError(f"{what} must be a table of ink names, each a list of boxes, not {value!r}")
+            out[key] = {ink: tuple(_numbers(f"{what}: {ink}", box, 4) for box in boxes) for ink, boxes in value.items()}
+        elif key == "levels":
+            if not isinstance(value, Mapping) or not all(isinstance(v, Mapping) for v in value.values()):
+                raise ValueError(f"{what} must be a table of levels, each a table of settings, not {value!r}")
+            _known(what, value, set(LEVELS))
+            for level, settings in value.items():
+                _known(f"{what}: {level}", settings, LEVEL_SETTINGS)
+            out[key] = {level: {k: _finite(f"{what}: {level}: {k}", v) for k, v in settings.items()}
+                        for level, settings in value.items()}
+    inks = {ink for ink, _ in out["palette"]}
+    for key in ("laid", "spray_over", "only"):
+        if stray := sorted(set(out.get(key, ())) - inks):
+            raise ValueError(f"{name}: {key} names {', '.join(stray)}, which the palette doesn't have")
+    style = out.pop("style", None)
+    return Artwork(**out) if style is None else styled(style, **out)
+
+
+def entries(path: Path) -> dict[str, Artwork]:
+    """The artworks a TOML file enters, a table each under its name. They are for trying a picture out: nothing
+    here is vendored, so `main` writes no trace of one into the package."""
+    try:
+        tables = tomllib.loads(path.read_text())
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise ValueError(f"{path} can't be read as entries: {e}") from None
+    out = {}
+    for name, given in tables.items():
+        try:
+            out[name] = entered(name, given, path.resolve().parent)
+        except ValueError as e:
+            raise ValueError(f"{path.name}: {e}") from None
+    return out
 
 
 # ---------------- stage 7, budget: how fine a trace is ----------------
@@ -1088,6 +1209,8 @@ def source(art: Artwork, given: Path | None, cache: Path) -> Path:
     """The original's file, the one given or one downloaded into `cache`, refused unless its SHA-256 matches.
     `given` is a path and nothing else: one whose name ImageMagick could read as more than a file (a coder such as
     `msl:`, a frame such as `[0]`) is copied into `cache` under a plain name first."""
+    if given is None and art.path:
+        given = Path(art.path)
     if given is None and not art.url:
         raise SystemExit(f"{art.name}'s original isn't published: give its file with --source")
     if given is None:
@@ -1289,7 +1412,9 @@ def scored(path: Path, text: str, s: Score) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
-    parser.add_argument("name", choices=sorted(ARTWORKS))
+    parser.add_argument("name", help="an artwork entered in this script, or in the file --config names")
+    parser.add_argument("--config", type=Path, metavar="FILE",
+                        help="a TOML file of more entries, to try pictures out; no trace of one is written to the package")
     parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass if close; write nothing")
@@ -1305,7 +1430,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--score", action="store_true",
                         help="say how far each level's trace is from the original; write nothing")
     args = parser.parse_args(argv)
-    art = ARTWORKS[args.name]
+    tried: dict[str, Artwork] = {}
+    if args.config is not None:
+        try:
+            tried = entries(args.config)
+        except ValueError as e:
+            parser.error(str(e))
+        if clash := sorted(set(tried) & set(ARTWORKS)):
+            parser.error(f"{args.config.name} enters {', '.join(clash)}, which this script already has")
+    if args.name not in ARTWORKS and args.name not in tried:
+        parser.error(f"no artwork {args.name!r}; there are {', '.join(sorted({**ARTWORKS, **tried}))}")
+    art = tried[args.name] if args.name in tried else ARTWORKS[args.name]
+    if args.name in tried and (args.check or not any((args.budget is not None, args.palette is not None,
+                                                      args.stages is not None, args.order, args.score, args.style))):
+        parser.error(f"{args.name} is entered in {args.config.name}, not vendored: no trace of it is written to the "
+                     "package or checked there. Use --stages, --score, --style, --palette, --order or --budget with -o")
     if (args.budget is None) != (args.output is None):
         parser.error("--budget and -o go together")
     if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order,

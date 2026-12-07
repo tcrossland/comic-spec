@@ -184,6 +184,40 @@ gives as public domain.
 
 `painting` hangs any trace by name (`work: my-print`) without further code.
 
+### Trying a picture out: an entries file
+
+A picture can be tried without an entry in the script. `--config FILE` reads more entries from a TOML file, a
+table for each artwork under its name:
+
+```toml
+[my-print]
+path = "originals/my-print.jpg"   # read from the folder this file is in; or `url`, to download it
+sha256 = "9f2c..."
+frame = [800, 560]
+style = "print"                   # optional: a style to start from
+line = "#26324A"
+
+[my-print.palette]                # the inks, the paper first
+paper = "#F8F1DE"
+sky = "#F3E3C4"
+deep = "#284462"
+
+[my-print.levels.high]
+tolerance = 1.5
+min_area = 30
+```
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --config ~/tracing/entries.toml --stages out/stages/my-print
+```
+
+A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
+each a list of boxes, and `corners` a list of four points. A key it doesn't know, a number that is `nan`, `inf`
+or `true`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the key. An entry from a
+file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order` and `--budget` with `-o` work on it,
+and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it
+is ready and in the public domain.
+
 ## Which settings suit which picture
 
 | Picture | What helps |
