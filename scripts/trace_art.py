@@ -15,7 +15,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     trace      loops, corners, fitted curves and path data, a layer at a time                 `layers`
     order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
     budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
-    check      a fresh trace compared with the committed files                                `check`
+    check      how far the committed files are from a fresh trace                             `check`, `apart`
 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
@@ -991,12 +991,50 @@ def report(path: Path, text: str) -> str:
 
 # ---------------- stage 8, check ----------------
 
-def check(art: Artwork, px: Pixels) -> list[tuple[Path, bool]]:
-    """Each level's committed file, and whether a fresh trace is the same text."""
+CLOSE = .03   # how far apart a committed trace and a fresh one may be and still pass a check
+
+def apart(old: str | None, new: str) -> float | None:
+    """How far a committed trace's text is from a fresh one's: 0 only for the same text, else the larger of two
+    shares, the path data whose length differs, layer by layer, and the sub-paths whose number does. None when
+    they aren't one picture's layers (another frame, other inks or another order) or `old` isn't a trace at all.
+    Another build of ImageMagick maps a few pixels to another ink, which moves an edge here and drops a small
+    patch there: under one part in a hundred on the two artworks measured. A changed setting moves far more.
+    It measures sizes and counts, not coordinates: two texts of the same sizes are the least distance apart."""
+    if old == new:
+        return 0.0
+    try:
+        a, b = json.loads(old or ""), json.loads(new)
+        if (a["width"], a["height"]) != (b["width"], b["height"]):
+            return None
+        mine, fresh = ([(str(layer["name"]), str(layer["fill"]), str(layer["d"])) for layer in doc["layers"]]
+                       for doc in (a, b))
+    except (ValueError, TypeError, KeyError):
+        return None
+    if [v[:2] for v in mine] != [v[:2] for v in fresh]:
+        return None
+    chars = sum(abs(len(x[2]) - len(y[2])) for x, y in zip(mine, fresh))/max(1, sum(len(x[2]) for x in mine))
+    paths = (sum(abs(x[2].count("M") - y[2].count("M")) for x, y in zip(mine, fresh))
+             /max(1, sum(x[2].count("M") for x in mine)))
+    return max(chars, paths, sys.float_info.min)
+
+
+def verdict(far: float | None) -> str:
+    """What a check says of a level whose committed file is `far` from a fresh trace."""
+    if far is None:
+        return "differs from a fresh trace: not the same frame and inks"
+    if far == 0:
+        return "up to date"
+    if far == sys.float_info.min:
+        return "close to a fresh trace: the same sizes, other coordinates"
+    return f"{'close to' if far <= CLOSE else 'differs from'} a fresh trace: {far:.2%} apart"
+
+
+def check(art: Artwork, px: Pixels) -> list[tuple[Path, float | None]]:
+    """Each level's committed file, and how far it is from a fresh trace (`apart`)."""
     out = []
     for level in LEVELS:
         path = target(art, level)
-        out.append((path, committed(path) == document(at_level(art, level), px)))
+        out.append((path, apart(committed(path), document(at_level(art, level), px))))
     return out
 
 
@@ -1094,7 +1132,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
     parser.add_argument("name", choices=sorted(ARTWORKS))
     parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
-    parser.add_argument("--check", action="store_true", help="compare with the committed files; write nothing")
+    parser.add_argument("--check", action="store_true",
+                        help="compare with the committed files, which pass if close; write nothing")
     parser.add_argument("--budget", type=float, help="trace once, as fine as fits this many kilobytes; needs -o")
     parser.add_argument("-o", "--output", type=Path, help="where --budget writes its trace")
     parser.add_argument("--palette", type=int, metavar="N", help="suggest N inks for a new artwork; trace nothing")
@@ -1137,9 +1176,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.check:
         fresh = check(art, px)
-        for path, same in fresh:
-            print(f"{path.name}: {'up to date' if same else 'differs from a fresh trace'}")
-        return 0 if all(same for _, same in fresh) else 1
+        for path, far in fresh:
+            print(f"{path.name}: {verdict(far)}")
+        return 0 if all(far is not None and far <= CLOSE for _, far in fresh) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
         write(path, text)

@@ -2,6 +2,7 @@
 import dataclasses
 import hashlib
 import importlib.util
+import json
 import math
 import re
 import shutil
@@ -287,13 +288,92 @@ def test_a_check_says_which_committed_files_a_fresh_trace_matches(tmp_path, monk
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
     px = wobbly()
-    assert [same for _, same in tracer.check(art, px)] == [False]*4
+    assert [far for _, far in tracer.check(art, px)] == [None]*4
     for level in tracer.LEVELS[:2]:
         assert tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
     assert tracer.write(tracer.target(art, "high"), "{}\n") and not tracer.write(tracer.target(art, "high"), "{}\n")
-    assert [(path.name, same) for path, same in tracer.check(art, px)] == [
-        ("disc.rough.trace.json.gz", True), ("disc.low.trace.json.gz", True), ("disc.medium.trace.json.gz", False),
-        ("disc.high.trace.json.gz", False)]
+    assert [(path.name, far) for path, far in tracer.check(art, px)] == [
+        ("disc.rough.trace.json.gz", 0), ("disc.low.trace.json.gz", 0), ("disc.medium.trace.json.gz", None),
+        ("disc.high.trace.json.gz", None)]
+
+
+def trace_text(*layers, frame=(100, 80)):
+    """A trace's JSON text with these (name, fill, path data) layers."""
+    return json.dumps({"width": frame[0], "height": frame[1],
+                       "layers": [dict(name=n, fill=c, d=d) for n, c, d in layers]}) + "\n"
+
+
+PAPER = "M0 0H100V80H0Z"     # one sub-path, 14 characters
+PATCH = "M0 0L9 0L9 9Z"      # one sub-path, 13 characters
+SEA = PATCH*40
+
+
+def test_a_trace_is_no_distance_from_itself_and_some_from_any_other_text():
+    old = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))
+    assert tracer.apart(old, old) == 0
+    moved = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA.replace("9 9", "8 8")))
+    assert 0 < tracer.apart(old, moved) < 1e-9   # the same sizes and counts, but not the same text
+    assert tracer.verdict(tracer.apart(old, moved)) == "close to a fresh trace: the same sizes, other coordinates"
+
+
+def test_how_far_apart_two_traces_are_is_the_larger_share_of_path_data_or_sub_paths_that_differs():
+    size, paths = len(PAPER) + len(SEA), 41
+    old = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))
+    # a patch dropped: one sub-path of 41 is a larger share than its 13 characters
+    lost = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA[len(PATCH):]))
+    assert tracer.apart(old, lost) == pytest.approx(1/paths) and 1/paths > len(PATCH)/size
+    # an edge that takes more points: no sub-path more, so the characters are the share
+    longer = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA + "L5 5"*10))
+    assert tracer.apart(old, longer) == pytest.approx(40/size)
+    # layers that differ in opposite directions don't cancel
+    both = trace_text(("paper", "#FFFFFF", PAPER[:-1] + "L5 5"*10 + "Z"), ("sea", "#224466", SEA[:-41] + "Z"))
+    assert tracer.apart(old, both) == pytest.approx(80/size)
+    assert tracer.verdict(.0042) == "close to a fresh trace: 0.42% apart"
+    assert tracer.verdict(.031) == "differs from a fresh trace: 3.10% apart"
+
+
+@pytest.mark.parametrize("other", [
+    trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA), frame=(100, 81)),
+    trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224467", SEA)),
+    trace_text(("paper", "#FFFFFF", PAPER), ("sky", "#224466", SEA)),
+    trace_text(("sea", "#224466", SEA), ("paper", "#FFFFFF", PAPER)),
+    trace_text(("paper", "#FFFFFF", PAPER)),
+    "{}\n", "[1, 2]\n", "not json", '{"width": 100, "height": 80, "layers": [3]}\n', None,
+])
+def test_traces_of_another_frame_or_other_inks_and_files_that_arent_traces_have_no_distance(other):
+    old = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))
+    assert tracer.apart(other, old) is None
+    assert tracer.verdict(None) == "differs from a fresh trace: not the same frame and inks"
+
+
+def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(tracer, "ART", tmp_path)
+    art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
+    px = wobbly()
+    monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
+    monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
+    monkeypatch.setattr(tracer, "pixels", lambda *a: px)
+    for level in tracer.LEVELS:
+        tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
+    assert tracer.main([art.name, "--check"]) == 0
+    assert capsys.readouterr().out.count("up to date") == 4
+    # another build's trace: the same layers, a little more path data in one of them
+    high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
+    size = sum(len(layer["d"]) for layer in high["layers"])
+    high["layers"][-1]["d"] += "L1 1"*max(1, round(.01*size/4))
+    tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
+    assert tracer.main([art.name, "--check"]) == 0
+    assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: [01]\.\d\d% apart", capsys.readouterr().out)
+    high["layers"][-1]["d"] += "L1 1"*round(.05*size/4)
+    tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
+    assert tracer.main([art.name, "--check"]) == 1
+    assert "disc.high.trace.json.gz: differs from a fresh trace: " in capsys.readouterr().out
+
+
+def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass():
+    art, px = small(), wobbly()
+    texts = [tracer.document(dataclasses.replace(art, tolerance=t), px) for t in (1, 3)]
+    assert tracer.apart(*texts) > tracer.CLOSE
 
 
 def test_rough_is_looser_than_low_for_every_artwork():

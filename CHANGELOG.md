@@ -23,6 +23,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- `scripts/trace_art.py --check` says how far each committed trace is from a fresh one, and passes one within 3%, as another build of ImageMagick makes.
 - A `hairstyle` the figure doesn't know is an error that names the styles; it used to draw `short`.
 - A cast entry's `from` that climbs out of `cast/` (`../x`, an absolute path) is an error.
 - A `watch`'s `strap` that is not a colour, `true` or `false` is an error.
