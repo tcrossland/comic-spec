@@ -172,7 +172,9 @@ got one backwards. So use `--draft 0.5` for a change to the tracer's code or to 
 `median` and `mode` at full size, and confirm at full size before keeping anything.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
-and uses the ones already there; without it an original is downloaded again on every run. It works with every
+and uses the ones already there; without it an original is downloaded again on every run. A file there that
+isn't the original (a download cut short) is passed over and replaced by a fresh download, and a download is
+checked against its hash before it is kept. It works with every
 mode. An original with no `url`, such as `pop-mona`'s, is found there too if it is kept under a name that starts
 with those sixteen characters.
 
@@ -307,7 +309,9 @@ min_area = 30
 
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
 each a list of boxes, and `corners` a list of four points. A key it doesn't know, a number that is `nan`, `inf`
-or `true`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the key. An entry from a
+or `true`, a size in pixels that isn't whole (`frame`, `region`, the widths and windows), a `sha256` that isn't
+64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
+key. An entry from a
 file isn't vendored: `--stages`, `--score`, `--style`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
 work on it,
 and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it

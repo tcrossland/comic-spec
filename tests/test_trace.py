@@ -704,7 +704,7 @@ ENTRY = '''
 [sketch]
 style = "woodcut"
 path = "sketch.ppm"
-sha256 = "abc"
+sha256 = "abababababababababababababababababababababababababababababababab"
 frame = [120, 80]
 median = 5
 levelled = [4, 90.5]
@@ -735,7 +735,7 @@ def test_the_number_settings_are_the_artworks_number_fields():
 
 def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (art,) = entries_of(tmp_path, ENTRY).values()
-    assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abc", (120, 80), "woodcut")
+    assert (art.name, art.url, art.sha256, art.frame, art.style) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
     assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
     assert (art.median, art.mode, art.fills_width) == (5, 1, 1600)        # its own, then the style's
     assert (art.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
@@ -750,10 +750,19 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_style(tmp_path):
     (("median = 5", "median = true"), "sketch: median must be a number, not True"),
     (("median = 5", 'median = "5"'), "sketch: median must be a number, not '5'"),
     (("median = 5", "medain = 5"), "sketch: unknown key 'medain'; did you mean 'median'?"),
-    (("frame = [120, 80]", "frame = [120]"), "sketch: frame must be 2 numbers"),
+    (("frame = [120, 80]", "frame = [120]"), "sketch: frame must be 2 whole numbers"),
     (("frame = [120, 80]", "frame = [120, 0]"), "sketch: frame must be a width and a height over 0"),
     (("frame = [120, 80]\n", ""), "sketch: frame is missing"),
-    (('sha256 = "abc"', "sha256 = 3"), "sketch: sha256 must be text, not 3"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', "sha256 = 3"), "sketch: sha256 must be text, not 3"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', 'sha256 = "9f2c"'), "sketch: sha256 must be the original's SHA-256, 64 characters"),
+    (('sha256 = "abababababababababababababababababababababababababababababababab"', 'sha256 = "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"'), "sketch: sha256 must be the original's SHA-256, 64 characters"),
+    (("frame = [120, 80]", "frame = [120.7, 80]"), "sketch: frame must be a whole number, not 120.7"),
+    (("frame = [120, 80]", "frame = [120, true]"), "sketch: frame must be a number, not True"),
+    (("median = 5", "median = 5.5"), "sketch: median must be a whole number, not 5.5"),
+    (("region = [0, 0, 240, 160]", "region = [0, 0, 10.5, 10]"), "sketch: region must be a whole number, not 10.5"),
+    (("region = [0, 0, 240, 160]", "region = [10, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
+    (("region = [0, 0, 240, 160]", "region = [-1, 0, 10, 10]"), "sketch: region must be a box in the original's pixels"),
+    (("region = [0, 0, 240, 160]", "region = [0, 0, nan, 10]"), "sketch: region must be a number, not nan"),
     (('ink = "#141210"', 'ink = "black"'), "sketch: palette: ink must be a hex colour"),
     (('laid = ["paper", "ink", "tone"]', 'laid = ["paper", "sky"]'), "sketch: laid names sky, which the palette doesn't have"),
     (("tolerance = 1.2", "tolerance = nan"), "sketch: levels: high: tolerance must be a number, not nan"),
@@ -1052,3 +1061,58 @@ def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committ
         else:
             text = tracer.committed(tracer.target(tracer.ARTWORKS[name], level))
             assert coarser == "" and text is not None and len(text) == int(size), f"{name} {level}: write the baseline again"
+
+
+# ---------------- originals kept in a folder: a bad file doesn't stick ----------------
+
+class _Served:
+    """What `urlopen` hands back: the bytes of a download."""
+    def __init__(self, data: bytes): self.data = data
+    def __enter__(self): return self
+    def __exit__(self, *exc): return False
+    def read(self) -> bytes: return self.data
+
+
+def published(data: bytes) -> "tracer.Artwork":
+    return dataclasses.replace(small(), name="print", url="https://example.org/print.jpg", sha256=hashlib.sha256(data).hexdigest())
+
+
+def test_a_kept_file_that_isnt_the_original_is_passed_over_and_replaced_by_the_download(tmp_path, monkeypatch, capsys):
+    art = published(b"the print")
+    bad = tmp_path / (art.sha256[:16] + ".jpg")
+    bad.write_bytes(b"cut sho")                                            # a download cut short
+    (tmp_path / (art.sha256[:16] + ".jpg.bak")).write_bytes(b"something else")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
+    assert tracer.source(art, None, tmp_path) == bad and bad.read_bytes() == b"the print"
+    assert "downloading" in capsys.readouterr().err
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: pytest.fail("fetched again"))
+    assert tracer.source(art, None, tmp_path) == bad                       # now it is kept, and used
+    assert sorted(p.name for p in tmp_path.iterdir()) == [bad.name, bad.name + ".bak"]   # and no part file is left
+
+
+def test_a_download_that_isnt_the_original_is_refused_and_nothing_is_kept(tmp_path, monkeypatch):
+    art = published(b"the print")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"<html>not found</html>"))
+    with pytest.raises(SystemExit, match="https://example.org/print.jpg isn't print's original: its SHA-256 is"):
+        tracer.source(art, None, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_download_that_cant_be_moved_into_place_leaves_no_part_file(tmp_path, monkeypatch):
+    art = published(b"the print")
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
+    def full(self, target): raise OSError("no space left on device")
+    monkeypatch.setattr(Path, "replace", full)
+    with pytest.raises(OSError, match="no space left"):
+        tracer.source(art, None, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("where", ["missing/bench.csv", ".", "locked.csv"])
+def test_bench_refuses_a_table_it_couldnt_write_before_it_traces_anything(where, tmp_path, monkeypatch, capsys):
+    (tmp_path / "locked.csv").write_text("an earlier table")
+    (tmp_path / "locked.csv").chmod(0o444)
+    monkeypatch.setattr(tracer, "bench_one", lambda *a: pytest.fail("traced before the path was checked"))
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--bench", "-o", str(tmp_path / where)])
+    assert "can't be written: it must be a file in a folder that is there" in capsys.readouterr().err
