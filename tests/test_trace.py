@@ -698,7 +698,7 @@ def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch
 def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
-    assert "--stages, --score, --style and --bench are one at a time" in capsys.readouterr().err
+    assert "--stages, --score, --style, --bench and --tune are one" in capsys.readouterr().err
 
 
 # ---------------- styles: where a kind of picture's settings start ----------------
@@ -1057,9 +1057,9 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--draft", "0"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--bench", "--draft", "1.5"], "--draft takes from 0.1 to 1"),
     (["great-wave", "--bench", "--draft", "nan"], "--draft takes from 0.1 to 1"),
-    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
-    (["great-wave", "--set", "space=Oklab"], "--set goes with --bench, --score or --stages"),
-    (["great-wave", "--check", "--set", "space=Oklab"], "--set goes with --bench, --score or --stages"),
+    (["great-wave", "--draft", "0.5"], "--draft goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--set", "space=Oklab"], "--set goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--check", "--set", "space=Oklab"], "--set goes with --bench, --score, --stages or --tune"),
     (["great-wave", "--bench", "--set", "space"], "--set takes SETTING=VALUE, the setting one of "),
     (["great-wave", "--bench", "--set", "palette=3"], "--set takes SETTING=VALUE, the setting one of "),
     (["great-wave", "--bench", "--set", "tolerance=3"], "--set takes SETTING=VALUE, the setting one of "),
@@ -1070,7 +1070,22 @@ def test_a_benchs_table_leaves_out_the_seconds():
     (["great-wave", "--bench", "--set", "median=true"], "--set median must be a number, not 'true'"),
     (["great-wave", "--bench", "--set", "median="], "--set median must be a number, not ''"),
     (["great-wave", "--bench", "--set", "median=5.5"], "--set median must be a whole number, not 5.5"),
-    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score or --stages"),
+    (["great-wave", "--check", "--draft", "0.5"], "--draft goes with --bench, --score, --stages or --tune"),
+    (["great-wave", "--tune", "palette"], "--tune takes one of "),
+    (["great-wave", "--tune", "tolerance"], "--tune takes one of "),
+    (["great-wave", "--tune", ""], "--tune takes one of "),
+    (["great-wave", "--tune", "median=3,nan"], "--tune median must be a number, not nan"),
+    (["great-wave", "--tune", "median=inf"], "--tune median must be a number, not inf"),
+    (["great-wave", "--tune", "median=true"], "--tune median must be a number, not 'true'"),
+    (["great-wave", "--tune", "median="], "--tune median must be a number, not ''"),
+    (["great-wave", "--tune", "median=5.5"], "--tune median must be a whole number, not 5.5"),
+    (["great-wave", "--tune", "space=lab"], "--tune space must be one of sRGB, Oklab, not 'lab'"),
+    (["great-wave", "--tune", "median=7"], "--tune median: nothing either side of 7 to try; give values, median=A,B"),
+    (["great-wave", "--tune", "decimals"], "--tune decimals: nothing either side of 0 to try"),
+    (["great-wave", "--tune", "median", "--check"], "--bench and --tune are one"),
+    (["great-wave", "--tune", "median", "--bench"], "--bench and --tune are one"),
+    (["great-wave", "--tune", "median", "-o", "x.csv"], "-o goes with --budget or --bench"),
+    (["great-wave", "mona-lisa", "--tune", "median"], "name one artwork"),
 ])
 def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said, capsys):
     with pytest.raises(SystemExit):
@@ -1108,6 +1123,77 @@ def test_a_draft_scales_every_setting_counted_in_pixels_its_own_and_each_levels(
 @pytest.mark.parametrize("size, odd", [(.2, 1), (1, 1), (1.9, 1), (2.1, 3), (3.5, 3), (4.1, 5), (15.5, 15), (16.5, 17)])
 def test_a_window_is_the_nearest_odd_number(size, odd):
     assert tracer._odd(size) == odd
+
+
+def test_the_values_tried_either_side_of_a_setting_are_steps_that_suit_it():
+    assert tracer.either_side("median", 7) == [3, 5, 7, 9, 11]
+    assert tracer.either_side("median", 3) == [1, 3, 5, 7]                 # never under one pixel, always odd
+    assert tracer.either_side("key_window", 25) == [13, 19, 25, 31, 37]    # a wide window takes wider steps
+    assert tracer.either_side("key_smooth", 0) == [0, 3, 5]                # none, then the smallest two
+    assert tracer.either_side("key_threshold", 9) == [4.5, 6.75, 9, 11.25, 13.5]
+    assert tracer.either_side("fills_width", 1200) == [600, 900, 1200, 1500, 1800]
+    assert tracer.either_side("space", "sRGB") == ["sRGB", "Oklab"]
+    assert tracer.either_side("decimals", 0) == [0]
+
+
+def test_tuning_takes_a_setting_alone_or_with_values_and_always_tries_the_entrys_own():
+    art = tracer.ARTWORKS["great-wave"]
+    assert tracer.tuning(art, "median") == ("median", tracer.either_side("median", art.median))
+    key, values = tracer.tuning(art, "median=11,3")
+    assert key == "median" and values == sorted({3, 11, art.median})
+    assert tracer.tuning(art, "space=Oklab") == ("space", ["Oklab", "sRGB"])
+
+
+def row(level: str, colour: float, structure: float) -> "tracer.Benched":
+    return tracer.Benched("x", level, 1000, 300, colour, structure, 1.0, 1.5 if level == "fit" else None)
+
+
+def test_a_tuned_value_is_suggested_only_when_it_beats_the_entrys_by_more_than_noise():
+    as_entered = [row("high", 5.0, .200), row("fit", 5.0, .210)]
+    def verdict(*others, fitted=True):
+        results = [(5, as_entered), *[(v, [row("high", c, s), row("fit", c, s)]) for v, c, s in others]]
+        return tracer.tuned_verdict("median", 5, results, fitted)
+    assert verdict((3, 5.0, .206), (7, 5.1, .212)).startswith("none of these beats median 5, as entered")   # 0.004 is noise
+    assert verdict((3, 5.0, .200)).startswith("median 3 does better than 5, as entered, fitted to one size: "
+                                              "structure 0.2000 against 0.2100, colour 5.00% against 5.00%")
+    assert verdict((3, 4.7, .212)).startswith("median 3 does better")       # colour alone, by over 0.2
+    assert verdict((3, 5.3, .190)).startswith("none of these beats")        # better structure, colour worse by over 0.2
+    assert verdict((3, 4.7, .220)).startswith("none of these beats")        # and the other way round
+    assert verdict((3, 5.0, .200), (7, 5.0, .190)).startswith("median 7 does better")    # of two, the better
+    # with no fitted traces the finest level's are compared, and it says sizes differ
+    assert "at the finest level, where sizes differ" in verdict((3, 5.0, .180), fitted=False)
+    assert tracer.tuned_verdict("median", 5, [(3, as_entered)], True) == "median 5, as entered, has no trace to compare with"
+
+
+def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
+    line = tracer.tuned_line("median", 5, [row("low", 6.0, .3), row("high", 5.0, .2), row("fit", 5.5, .25)], own=True)
+    assert line == ("median 5: high 1,000 bytes, colour 5.00%, structure 0.2000; "
+                    "fit colour 5.50%, structure 0.2500, 1.50 times as coarse (as entered)")
+    assert tracer.tuned_line("median", 3, [], own=False) == "median 3: no trace"
+
+
+@needs_magick
+@needs_rsvg
+def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5"]) == 0
+    *lines, said = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0] for line in lines] == ["median 1", "median 3", "median 5"]     # the entry's 3 among them
+    assert lines[1].endswith("(as entered)") and all(re.search(r": low [\d,]+ bytes, colour [\d.]+%, structure [\d.]+", v) for v in lines)
+    assert "median" in said and "as entered" in said and sorted(tmp_path.iterdir()) == before   # nothing written
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--budget", "1.5", "--jobs", "2"]) == 0
+    *fitted, said = capsys.readouterr().out.splitlines()
+    assert all("; fit colour " in v and v.split(";")[0] == w.split(";")[0].removesuffix(" (as entered)")
+               for v, w in zip(fitted, lines))                                                 # the same levels, and a fit each
+    assert "fitted to one size" in said
+
+
+@needs_magick
+@needs_rsvg
+def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
+    assert tracer.main(["toy", "--source", str(toy), "--tune", "median=1,5", "--draft", "0.5"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1] == "at this draft 1 and 3 are one setting: tune median at full size"
 
 
 def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():

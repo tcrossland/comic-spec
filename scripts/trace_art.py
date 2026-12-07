@@ -24,6 +24,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
+    .venv/bin/python scripts/trace_art.py great-wave --tune median --budget 200   # median's values either side, scored
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
     .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
@@ -1689,6 +1690,90 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[flo
         return benched(art, original, Path(tmp), budget)
 
 
+# ---------------- tune: one setting's values either side of the entry's ----------------
+
+WINDOWS = frozenset({"median", "mode", "key_smooth", "key_window"})   # odd sizes in pixels; 0 is none
+# How far the scores move between two builds of ImageMagick: a smaller change is noise
+STRUCTURE_BAR, COLOUR_BAR = .007, .2
+
+
+def either_side(key: str, value: Any) -> list[Any]:
+    """Values of a setting to try round the one an entry has: for a window, odd sizes a step or two each way, the
+    step a quarter of the window; for the space, each there is; for another number, from half to half as much
+    again. The entry's own is among them. Nothing but it comes back where there is nothing to step from (a 0
+    that isn't a window): those values are given by hand."""
+    if key == "space":
+        return list(SPACES)
+    if key in WINDOWS:
+        if not value:
+            return [0, 3, 5]
+        step = max(2, 2*round(value/8))
+        return sorted({v for v in (value + k*step for k in (-2, -1, 0, 1, 2)) if v >= 1})
+    scaled = [value*k for k in (.5, .75, 1, 1.25, 1.5)]
+    return sorted({round(v) if key in WHOLE else round(v, 6) for v in scaled})
+
+
+def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
+    """The setting `--tune` names and the values to try: those given, `median=3,5,9`, with the entry's own
+    added, or the ones either side of it."""
+    key, parted, listed = given.partition("=")
+    if key not in SETTABLE:
+        raise ValueError(f"--tune takes one of {', '.join(sorted(SETTABLE))}, with values if you like "
+                         f"(median=3,5,9), not {given!r}")
+    own = getattr(art, key)
+    if not parted:
+        values = either_side(key, own)
+    else:
+        try:
+            values = [setting(f"{key}={text}")[1] for text in listed.split(",")]
+        except ValueError as e:
+            raise ValueError(str(e).replace("--set", "--tune")) from None
+    values = sorted({*values, own}, key=lambda v: (isinstance(v, str), v))
+    if len(values) < 2:
+        raise ValueError(f"--tune {key}: nothing either side of {own!r} to try; give values, {key}=A,B")
+    return key, values
+
+
+def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
+    """`benched` in a folder of its own, so several values can be tried at once."""
+    with tempfile.TemporaryDirectory() as tmp:
+        return benched(art, original, Path(tmp), budget)[1]
+
+
+def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
+    """One value's result: its finest level's size and scores, and its fitted trace's if it has one."""
+    levels = [r for r in rows if r.level != FIT]
+    fits = [r for r in rows if r.level == FIT]
+    said = [f"{r.level} {r.size:,} bytes, colour {r.colour:.2f}%, structure {r.structure:.4f}" for r in levels[-1:]]
+    said += [f"fit colour {r.colour:.2f}%, structure {r.structure:.4f}, {r.coarser:.2f} times as coarse" for r in fits]
+    return f"{key} {value}: " + "; ".join(said or ["no trace"]) + (" (as entered)" if own else "")
+
+
+def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benched]]], fitted: bool) -> str:
+    """Which value to prefer to the entry's, if any: one that is better by more than two builds differ in
+    `structure` or in `colour`, and not worse by that much in the other; of several, the best by structure. The
+    fitted traces are compared if there are any, the finest level's if not. It suggests; the entry is edited by
+    hand."""
+    def judged(rows: Sequence[Benched]) -> Benched | None:
+        mine = [r for r in rows if (r.level == FIT) == fitted]
+        return mine[-1] if mine else None
+    scores = {value: r for value, rows in results if (r := judged(rows)) is not None}
+    where = "fitted to one size" if fitted else "at the finest level, where sizes differ: give --budget to compare at one"
+    bars = f"structure {STRUCTURE_BAR}, colour {COLOUR_BAR}"
+    if own not in scores:
+        return f"{key} {own}, as entered, has no trace to compare with"
+    mine = scores[own]
+    better = [v for v, r in scores.items()
+              if (mine.structure - r.structure > STRUCTURE_BAR or mine.colour - r.colour > COLOUR_BAR)
+              and r.structure - mine.structure <= STRUCTURE_BAR and r.colour - mine.colour <= COLOUR_BAR]
+    if not better:
+        return f"none of these beats {key} {own}, as entered, by more than two builds differ ({bars}), {where}"
+    best = scores[min(better, key=lambda v: scores[v].structure)]
+    value = next(v for v in better if scores[v] is best)
+    return (f"{key} {value} does better than {own}, as entered, {where}: structure {best.structure:.4f} against "
+            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (two builds differ by {bars})")
+
+
 def bench_line(row: Benched) -> str:
     fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
@@ -1733,6 +1818,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--bench", action="store_true",
                         help="trace and score every artwork named, or every entry: each level's size, score and "
                              "seconds; write no trace")
+    parser.add_argument("--tune", metavar="SETTING",
+                        help="trace and score one artwork with a setting's values either side of its own, or with "
+                             "those given (median=3,5,9), and say which does best; with --budget, each fitted to that "
+                             "size; write nothing")
     parser.add_argument("--draft", type=float, metavar="F",
                         help="work at F times each width, from 0.1 to 1, its settings scaled with it: quicker and "
                              "rougher, for --bench, --score and --stages")
@@ -1760,20 +1849,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     art = known[names[0]]
     if not args.bench and names[0] in tried and (args.check or not any(
             (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
-             args.style))):
+             args.style, args.tune is not None))):
         parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench or "
-                     "--budget with -o")
-    if args.budget is not None and args.output is None and not args.bench:
+                     "package or checked there. Use --stages, --score, --style, --palette, --order, --bench, "
+                     "--tune or --budget with -o")
+    fits = args.bench or args.tune is not None   # the two that take --budget as a size to fit a trace to
+    if args.budget is not None and args.output is None and not fits:
         parser.error("--budget needs -o")
     if args.budget is not None and not 1 <= args.budget <= 100_000:   # a nan is refused here too
         parser.error("--budget takes kilobytes, from 1 to 100000")
-    if args.output is not None and args.budget is None and not args.bench:
+    if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
-    if sum(v is not None and v is not False for v in (None if args.bench else args.budget, args.palette, args.stages,
+    if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.score, args.style,
-                                                           args.bench)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages, --score, --style and --bench are one at a time")
+                                                           args.bench, args.tune)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages, --score, --style, --bench and --tune are one "
+                     "at a time")
     if args.bench and args.output is not None:
         folder = args.output.expanduser().resolve().parent   # found out now, not after minutes of tracing
         there = args.output.exists()
@@ -1783,23 +1874,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.bench and args.source is not None:
         parser.error("--source is one artwork's original: for --bench, keep the originals in --originals DIR")
     if args.settings:
-        if not (args.bench or args.score or args.stages is not None):
-            parser.error("--set goes with --bench, --score or --stages: a trace that is kept is made from its entry")
+        if not (args.bench or args.score or args.stages is not None or args.tune is not None):
+            parser.error("--set goes with --bench, --score, --stages or --tune: a trace that is kept is made from "
+                         "its entry")
         try:
             changes = dict(setting(given) for given in args.settings)
         except ValueError as e:
             parser.error(str(e))
         known = {name: dataclasses.replace(a, **changes) for name, a in known.items()}   # before a draft scales them
         art = known[names[0]]
+    tried_values: list[tuple[Any, Artwork]] = []
+    if args.tune is not None:
+        try:
+            tuned, values = tuning(art, args.tune)
+        except ValueError as e:
+            parser.error(str(e))
+        # each value goes in before a draft scales the settings, as --set's do
+        entered_value = getattr(art, tuned)
+        tried_values = [(v, dataclasses.replace(art, **{tuned: v})) for v in values]
+        if args.draft is not None and .1 <= args.draft <= 1:
+            tried_values = [(v, drafted(a, args.draft)) for v, a in tried_values]
     if args.draft is not None:
         if not .1 <= args.draft <= 1:   # a nan is refused here too: no comparison with it holds
             parser.error("--draft takes from 0.1 to 1")
-        if not (args.bench or args.score or args.stages is not None):
-            parser.error("--draft goes with --bench, --score or --stages: a trace that is kept is made at full size")
+        if not (args.bench or args.score or args.stages is not None or args.tune is not None):
+            parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
+                         "full size")
         known = {name: drafted(a, args.draft) for name, a in known.items()}
         art = known[names[0]]
-    if args.jobs < 1 or (args.jobs > 1 and not args.bench):
-        parser.error("--jobs takes 1 or more, and goes with --bench")
+    if args.jobs < 1 or (args.jobs > 1 and not fits):
+        parser.error("--jobs takes 1 or more, and goes with --bench or --tune")
     counts: list[int] = []
     if args.palette is not None:
         try:
@@ -1842,6 +1946,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
         original = source(art, args.source, cache)
+        if args.tune is not None:
+            budget = None if args.budget is None else round(args.budget*1000)
+            sys.path.insert(0, str(Path(__file__).resolve().parent))   # as for --bench: workers import this script
+            try:
+                with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
+                    arts = [a for _, a in tried_values]
+                    traced = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts)) if pool
+                              else (tune_one(a, original, budget) for a in arts))
+                    outcomes = []
+                    for (value, _), rows in zip(tried_values, traced):
+                        print(tuned_line(tuned, value, rows, value == entered_value))
+                        sys.stdout.flush()
+                        outcomes.append((value, rows))
+            finally:
+                sys.path.pop(0)
+            print(tuned_verdict(tuned, entered_value, outcomes, fitted=budget is not None))
+            same = [(v, w) for i, (v, a) in enumerate(tried_values) for w, b in tried_values[i + 1:] if a == b]
+            if same:   # a draft rounds a small window to the nearest odd size, and two values can land on one
+                print("at this draft " + ", ".join(f"{v} and {w}" for v, w in same)
+                      + f" are one setting: tune {tuned} at full size")
+            return 0
         if args.palette is not None:
             if len(counts) == 1:
                 for ink, share in surveyed(art, original, counts[0]):

@@ -179,6 +179,32 @@ got one backwards. So use `--draft 0.5` for a change to the tracer's code or to 
 of the settings a level of detail sets itself (the tolerances and least areas). A bench with it and a bench
 without are the two sides of a comparison; a trace that is kept is made from its entry.
 
+`--tune SETTING` tries one setting of one artwork at its own value and a few either side, traces and scores
+each, and says which to prefer. It takes the settings `--set` takes. A window (`median`, `mode`, `key_smooth`,
+`key_window`) is stepped by odd sizes, a number from half to half as much again, `space` through each there is;
+`--tune median=3,5,9` tries the values given, with the entry's own. Give `--budget KB` as well and each value's
+trace is fitted to that size, so they are compared at equal bytes; without it the finest level's are compared
+and their sizes differ. `--jobs N` tries N values at once.
+
+```text
+$ .venv/bin/python scripts/trace_art.py young-woman --tune median --budget 60 --jobs 5
+young-woman can't be traced in 60000 bytes: the coarsest trace is 77172
+median 1: high 123,238 bytes, colour 2.42%, structure 0.1417
+median 3: high 96,905 bytes, colour 2.42%, structure 0.1419; fit colour 2.52%, structure 0.1470, 4.18 times as coarse
+median 5: high 70,483 bytes, colour 2.44%, structure 0.1436; fit colour 2.45%, structure 0.1441, 1.24 times as coarse (as entered)
+median 7: high 58,238 bytes, colour 2.45%, structure 0.1442; fit colour 2.45%, structure 0.1441, 0.97 times as coarse
+median 9: high 50,810 bytes, colour 2.47%, structure 0.1454; fit colour 2.46%, structure 0.1453, 0.82 times as coarse
+none of these beats median 5, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
+```
+
+Read the two halves of a line together. At `high` a lighter median scores a little better and weighs far more
+(123 KB against 70 KB); fitted to 60 KB it scores worse, or can't be fitted at all. The last line prefers a
+value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
+in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
+hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
+is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value:
+a minute for these five at five jobs.
+
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. A file there that
 isn't the original (a download cut short) is passed over and replaced by a fresh download, and a download is
@@ -286,7 +312,8 @@ gives as public domain.
    worse traced than twelve: each extra ink makes small patches, and a level drops them.
 5. **Look at each stage** with `--stages`, and adjust. The usual order: `2-quantise.png` until the inks sit where
    the artwork has them, `3-key.png` until the line is the artwork's line and not its paper grain, then the
-   levels.
+   levels. `--tune SETTING` scores a setting's values either side of the entry's, where the pictures alone
+   don't settle it.
 6. **Set the four levels** in `levels`. `tolerance` is how far a curve may stray from the pixels' edge and
    `min_area` the smallest patch kept, both in pixels of the width worked at. `high` must stay under 300 KB.
 7. **Write the files**, then add a README entry in `src/comicspec/art/` naming the work, the source, the file and

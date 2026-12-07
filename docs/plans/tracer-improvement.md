@@ -101,7 +101,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
   Iterations)
 - [x] Score a palette: `--palette N` to report the `colour` each N would give, so the number of inks is chosen
   against a curve, not guessed
-- [ ] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
+- [x] `--tune SETTING`: try a setting's values either side of the entry's (`median`, `mode`, `key_threshold`,
   `key_window`) and print the score and size of each. It suggests; the entry is edited by hand
 - [ ] Check the `--style` thresholds on the bench's test pictures, which they were not set from: record how many
   it calls right, move a threshold only with the before and after for all pictures, and add a style if a group of
@@ -278,6 +278,13 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   curves say of the entries: the Great Wave's nine inks score 5.39 where nine surveyed score 5.26 and the floor
   is 5.18 from eleven; the Mona Lisa's ten hand-picked inks score what sixteen surveyed do (2.69). `structure`
   doesn't follow the count: red-fuji's is best at six inks (0.1435) and worse at sixteen (0.1573).
+- 2026-12-07 — Stage 3: `--tune SETTING`, for any setting `--set` takes, with `--budget` to compare the values at
+  equal bytes, as the Decisions ask. Not a change to a trace. It prefers a value only when it beats the entry's
+  by more than the noise bar in `structure` or `colour` and isn't worse by the bar in the other. First run,
+  young-woman's `median` at 1, 3, 5, 7 and 9 fitted to 60 KB, full size, 65 s at five jobs: the entry's 5 stands
+  (fit `structure` 0.1470, 0.1441, 0.1441, 0.1453 for 3, 5, 7, 9; 1 can't be fitted). At `high` the lighter
+  medians score better by 0.002 and weigh up to 75% more, which is the case for comparing at one size. At half
+  size 1 and 3 are one window, as are 5 and 7; the command says so.
 
 ## Deviations
 - 2026-12-07 — Stage 2: the path writer changed with no setting for the old behaviour, against "behind a setting
