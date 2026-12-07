@@ -6,4 +6,4 @@ from .spec import load, render, to_html, to_svg
 
 __all__ = ["figure", "mouth", "balloon", "letter", "caption", "sfx", "layout", "camera", "compose",
            "load", "render", "to_html", "to_svg"]
-__version__ = "0.15.0"
+__version__ = "0.16.0"

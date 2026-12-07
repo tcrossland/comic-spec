@@ -4,6 +4,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-07
+
 ### Added
 
 - `recolour` on a prop, a background, a figure, a cast entry or a layer: a map of hex colours swapped after drawing, such as `{"#F2C230": "#5FA8D8"}`.
