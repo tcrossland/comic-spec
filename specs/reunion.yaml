@@ -42,7 +42,7 @@ mobile:
       balloons: [{at: [.3, .37], width: 120}, {at: [.73, .29], width: 80}]
     2:
       camera: [325, 215, 1.2]   # Tom left of centre, his line beside him
-      balloons: [{at: [.3, .16]}, {at: [.71, .44], width: 92}]
+      balloons: [{at: [.3, .175]}, {at: [.71, .44], width: 92}]
 
 cast:
   lucia: {from: lucia, x: 170, y: 358, yaw: 30, hyaw: 25}

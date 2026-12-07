@@ -37,6 +37,19 @@ page:
     - h: 330
       panels: [{w: .333}, {w: .333}, {w: .334}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 320, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1, border: false}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+  panels:
+    5: {balloons: [{at: [.8, .3]}]}
+    6: {balloons: [{at: [.38, .25], width: 150}]}
+
 cast:
   kai: {from: kai, top: "#5C6066", bottom: "#3A3D42", shoes: "#E2B48C", x: 470, yaw: 180}
   surfer: {speaks: es, x: 420, y: 330, shape: feminine, hairstyle: pony, hair: "#2A1E16", skin: "#C98E62",
@@ -93,7 +106,7 @@ panels:
     figures:
       - {who: kai, x: 500, ground: 452, yaw: 200, hyaw: 210, legs: crouch, armA: [30, 40], armB: [-30, -40]}
     balloons:
-      - {text: "AHÍ. COMO HOKUSAI.", at: [.835, .3], width: 66, speaker: kai}
+      - {text: "AHÍ. COMO HOKUSAI.", at: [.822, .3], width: 66, speaker: kai}
 
   # 6. It breaks over him; the surfer wading out has the last word
   - camera: [340, 300, 1.0]

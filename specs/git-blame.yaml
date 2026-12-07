@@ -29,6 +29,15 @@ page:
     - h: 560
       panels: [{w: .333}, {w: .334}, {w: .333}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 500, panels: [{w: 1}]}
+    - {h: 500, panels: [{w: 1}]}
+    - {h: 500, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [.62, .25]}]}
+
 cast:
   lucia: {from: lucia, x: 20, ground: 425, yaw: 60, hyaw: 55, armA: [62, 55], armB: [48, 60], eyes: half, mouth: open}
   tom: {from: tom, x: 268, ground: 425, yaw: 55, hyaw: 60, pitch: -18, armB: [125, 20], hold: [keyboard, B], armA: [-25, -15],

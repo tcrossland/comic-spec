@@ -39,10 +39,11 @@ mobile:
   panels:
     1:
       camera: [363, 217, .66]   # the print to the desk's end, as much room at each side
-      balloons: [{at: [.19, .16], width: 90}]
-    2: {balloons: [{at: [.36, .17], width: 120}]}
+      balloons: [{at: [.19, .164], width: 90}]
+    2: {balloons: [{at: [.36, .185], width: 120}]}
     3: {balloons: [{at: [.5, .19], width: 175, size: 13}]}
-    5: {balloons: [{at: [.17, .3]}, {at: [.66, .37]}]}
+    4: {balloons: [{at: [.5, .152]}]}
+    5: {balloons: [{at: [.174, .3]}, {at: [.66, .37]}]}
 
 cast:
   lucia: {from: lucia, x: 256, y: 358, yaw: 55, hyaw: 45}

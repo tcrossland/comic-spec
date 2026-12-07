@@ -16,6 +16,19 @@ page:
     - h: 300
       panels: [{w: 0.44, border: false}, {w: 0.56}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 370, panels: [{w: 1}]}
+    - {h: 410, panels: [{w: 1, border: false}]}
+    - {h: 350, panels: [{w: 1}]}
+  panels:
+    1: {camera: [313.8, 211.4, 1.093], balloons: [{at: [.32, .12], width: 150}, {at: [.817, .118]}]}
+    2: {camera: [314.9, 180.5, 1.025], balloons: [{at: [.31, .2], width: 150}, {at: [.78, .3]}]}
+    3: {camera: [299.1, 180.4, 1.15], balloons: [{width: 150, at: [.68, .152]}, {at: [.32, .36]}]}
+    4: {camera: [310.4, 172.4, 1.027], balloons: [{at: [.311, .119]}, {at: [.68, .36]}]}
+
 cast:
   lucia: {from: lucia, x: 238, y: 330, yaw: 55, hyaw: 50, armA: [55, 45], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
   tom: {from: tom, x: 384, y: 330, yaw: -55, hyaw: -45, armB: [-55, -45], armA: [8, 0], legA: [6, 0], legB: [-6, 0],

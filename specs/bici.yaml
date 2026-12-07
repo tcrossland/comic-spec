@@ -41,6 +41,20 @@ page:
     - h: 330
       panels: [{w: .4}, {w: .6}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 410, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+  panels:
+    1: {camera: [285, 240, .7], balloons: [{at: [.42, .3]}]}
+    4: {camera: [506.2, 239.3, .919], balloons: [{at: [.211, .142]}, {at: [.719, .142]}]}
+    5: {camera: [300, 170.3, 1.312], balloons: [{at: [.275, .207]}]}
+
 cast:
   tom: {from: tom, x: 90, y: 330, top: "#7C93AE", legA: [6, 0], legB: [-6, 0]}
   worker: {speaks: en, x: 360, y: 330, shape: masculine, hairstyle: short, hair: "#9A9690", skin: "#B07A52", top: "#2E3A4F",
@@ -58,7 +72,7 @@ panels:
     captions:
       - {text: "*BRISTOL. LA NOCHE ANTES.*\nEL COCHE, SIN CERRAR.", at: top-left, fill: "#F2D04E"}
     balloons:
-      - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
+      - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .3], width: 122, speaker: tom}
 
   # 2. The morning: the tailgate up, the blanket flat, no bicycle, no glass broken; Tom stares, saving the swearing for panel 5
   - camera: [170, 292, 1.2]

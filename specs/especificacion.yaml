@@ -23,6 +23,19 @@ page:
     - h: 300
       panels: [{w: 1}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 430, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+  panels:
+    1: {camera: [296.1, 212.1, .675], balloons: [{at: [.38, .16]}, {at: [.68, .36], width: 150}]}
+    2: {camera: [302.9, 191.3, 1.15], balloons: [{at: [.37, .19]}, {at: [.72, .33], width: 150}, {width: 150, at: [.732, .475]}]}
+    3: {camera: [289.9, 187.5, 1.15], balloons: [{width: 190, at: [.42, .14]}, {at: [.76, .28]}, {at: [.3, .42]}]}
+    4: {camera: [288.7, 212.1, .675], balloons: [{at: [.68, .2], width: 150}, {at: [.44, .36]}]}
+
 cast:
   tom: {from: tom, x: 235, y: 330, yaw: 55, hyaw: 45}
   claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8}

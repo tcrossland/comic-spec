@@ -29,6 +29,24 @@ page:
     - h: 360
       panels: [{w: .64}, {w: .36}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+  panels:
+    4: {balloons: [{at: [.5, .2]}]}
+    9: {balloons: [{at: [.32, .2]}, null]}
+    10: {balloons: [null, {at: [.26, .4]}]}
+
 cast:
   tom: {from: tom, x: 230, y: 330, yaw: 55, hyaw: 50, legA: [6, 0], legB: [-6, 0]}
   lucia: {from: lucia, x: 420, y: 330, yaw: -55, hyaw: -50, legA: [6, 0], legB: [-6, 0]}
@@ -48,7 +66,7 @@ panels:
     captions:
       - {text: "0.6.0", at: bottom-left, size: 15}
     balloons:
-      - {text: "THIS ONE.", at: [.2, .14], width: 70, speaker: tom}
+      - {text: "THIS ONE.", at: [.2, .15], width: 70, speaker: tom}
       - {text: "¿CUÁL?", at: [.8, .16], width: 60, speaker: lucia}
 
   # 2. A thumbs-up that is a ball
@@ -79,7 +97,7 @@ panels:
       - {who: tom, pose: wave, hands: round}
       - {who: lucia, brows: worried, mouth: wavy}
     balloons:
-      - {text: "¿ME SALUDAS O ME AMENAZAS?", at: [.66, .17], width: 112, speaker: lucia}
+      - {text: "¿ME SALUDAS O ME AMENAZAS?", at: [.62, .185], width: 112, speaker: lucia}
 
   # 0.7.0: the same four beats with shaped hands. 5. The finger points at plan B
   - camera: [325, 250, 1.05]
@@ -93,7 +111,7 @@ panels:
     captions:
       - {text: "0.7.0", at: bottom-left, size: 15}
     balloons:
-      - {text: "THIS ONE.", at: [.2, .14], width: 70, speaker: tom}
+      - {text: "THIS ONE.", at: [.2, .15], width: 70, speaker: tom}
       - {text: "¡AH, EL B!", at: [.7, .16], width: 96, speaker: lucia}
 
   # 6. The thumb reads

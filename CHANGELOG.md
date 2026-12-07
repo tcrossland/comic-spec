@@ -13,7 +13,12 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- Every example strip now has a `mobile:` layout, one panel to a row on a phone, with its `examples/<name>.mobile.svg` and `.png`.
 - The traced artworks are stored gzipped (`*.trace.json.gz`), so a checkout or an install is about 9 MB smaller. Pages are unchanged.
+
+### Fixed
+
+- Lettering tangents in twelve example strips: balloons moved clear of borders, captions and heads, so only `comic`, `detras` and `raccord` still print lint warnings, by design.
 
 ## [0.15.0] - 2026-12-07
 

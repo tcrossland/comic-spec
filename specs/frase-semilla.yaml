@@ -20,6 +20,16 @@ page:
     - h: 440
       panels: [{w: 0.58}, {w: 0.42}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 420, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 420, panels: [{w: 1}]}
+  panels:
+    3: {balloons: [{width: 150}]}
+
 cast:
   tom: {from: tom, x: 235, y: 330, yaw: 55, hyaw: 45}
   claudia: {from: claudia, device: laptop, x: 345, y: 318, s: .8}

@@ -10,8 +10,8 @@
 # - `figure.py` draws every limb with two bones; an octopus has none.
 # - An SVG stroke has one width, so no zoom thickens it (`even_lines`) and no pressure can swell it.
 # - Nuria reads the lint's real message format in Catalan, where a speech balloon is a *bafarada*. Her 3,5 px is
-#   the gag's own: Tom's balloon sits just over 4 px from the border, the closest the lint allows, so the real lint
-#   stays quiet.
+#   the gag's own: Tom's balloon sits just over 8 px from the border, the closest the lint allows now, so the real
+#   lint stays quiet.
 # Tom speaks English, Lucía and Valeria Spanish, Mika and Octavia both, Décimo English, Claudia English in chat,
 # Nuria Catalan.
 title: La cadena / The Pipeline
@@ -31,6 +31,25 @@ page:
       panels: [{w: .3333}, {w: .3333}, {w: .3334}]
     - h: 330
       panels: [{w: .36}, {w: .64}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 370, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 360, panels: [{w: 1}]}
+  panels:
+    1: {camera: [294.8, 219.9, 1.15], balloons: [{at: [.236, .19]}, {at: [.732, .19]}]}
+    2: {camera: [296.8, 193.7, 1.15], balloons: [{at: [.516, .213]}]}
+    3: {camera: [292, 189.3, 1.455], balloons: [{at: [.566, .19]}]}
+    4: {camera: [321.5, 198.6, 1.15], balloons: [{at: [.451, .19]}]}
+    5: {camera: [295, 224.3, 1.182], balloons: [{at: [.295, .198]}, {at: [.69, .198]}]}
+    6: {camera: [330, 191.3, 1.15], balloons: [{at: [.5, .166]}]}
+    7: {camera: [345, 152, .5], balloons: [{at: [.775, .14]}, {at: [.385, .33], width: 190}]}
 
 cast:
   tom: {from: tom, x: 238, y: 358, yaw: 55, hyaw: 45}
@@ -73,7 +92,7 @@ panels:
     captions:
       - {text: "layout.py", at: top-left, size: 15, italic: false, width: 84}
     balloons:
-      - {text: "TRES FILAS, DOS VIÑETAS POR FILA. Y AIRE ENTRE ELLAS.", at: [.18, .25], width: 150, speaker: lucia}
+      - {text: "TRES FILAS, DOS VIÑETAS POR FILA. Y AIRE ENTRE ELLAS.", at: [.18, .29], width: 150, speaker: lucia}
 
   # 3. camera: Mika frames the shot with her hands and calls out Maravillas's first camera
   - camera: [292, 236, 1.6]
@@ -97,7 +116,7 @@ panels:
     captions:
       - {text: "figure.py", at: top-left, size: 15, italic: false, width: 84}
     balloons:
-      - {text: "¿DOS HUESOS POR BRAZO? YO NO TENGO NI UNO.", at: [.45, .165], width: 140, speaker: octavia}
+      - {text: "¿DOS HUESOS POR BRAZO? YO NO TENGO NI UNO.", at: [.485, .165], width: 140, speaker: octavia}
 
   # 5. even_lines: Décimo inks; pressing harder changes nothing, as an SVG stroke has one width
   - camera: [295, 255, 1.3]
@@ -149,5 +168,5 @@ panels:
     captions:
       - {text: "compose, lint", at: top-left, size: 15, italic: false, width: 150}
     balloons:
-      - {text: "WHERE DOES THIS GO?", at: [.903, .115], width: 90, speaker: tom}
+      - {text: "WHERE DOES THIS GO?", at: [.898, .1275], width: 90, speaker: tom}
       - {text: "VINYETA 7, «WHERE DOES THIS GO?»: LA BAFARADA TOCA LA VORA (3,5 PX LLIURES; DEIXA'N 4).", at: [.29, .25], width: 280, speaker: nuria}

@@ -31,14 +31,14 @@ mobile:
   # the opening balloons, 170 to 205 px wide on the desktop's 395 px panels, narrowed for a 360 px one
   panels:
     1: {balloons: [{at: [0.38, 0.17], width: 190}, {at: [0.7, 0.4]}]}
-    2: {balloons: [{at: [0.62, 0.15], width: 155}, {at: [0.3, 0.4]}]}
-    3: {balloons: [{at: [0.38, 0.15], width: 155}, {at: [0.68, 0.36]}]}
+    2: {balloons: [{at: [0.62, 0.16], width: 155}, {at: [0.3, 0.4]}]}
+    3: {balloons: [{at: [0.38, 0.16], width: 155}, {at: [0.68, 0.36]}]}
     4: {balloons: [{at: [0.62, 0.13], width: 155}]}
-    5: {balloons: [{at: [0.62, 0.15], width: 155}]}
+    5: {balloons: [{at: [0.62, 0.16], width: 155}]}
     6: {balloons: [{at: [0.38, 0.13], width: 155}]}
     7: {balloons: [{at: [0.62, 0.13], width: 155}]}
     8: {balloons: [{at: [0.38, 0.13], width: 155}]}
-    9: {balloons: [{at: [0.62, 0.15], width: 155}, {at: [0.3, 0.4]}]}
+    9: {balloons: [{at: [0.62, 0.16], width: 155}, {at: [0.3, 0.4]}]}
 
 cast:
   lucia: {from: lucia, x: 250, y: 330, yaw: 50, hyaw: 45, seed: 1, armA: [55, 45], armB: [-8, 0], legA: [6, 0],
@@ -52,21 +52,21 @@ panels:
     figures: [{who: lucia, degrade: 0.0}, {who: tom, degrade: 0.0}]
     over: [{type: table, x: 311, degrade: 0.0}]
     balloons:
-      - {text: "¿Viste? Entrenaron el modelo nuevo con imágenes del anterior.", at: [0.36, 0.14], width: 205, speaker: lucia, size: 12.5}
+      - {text: "¿Viste? Entrenaron el modelo nuevo con imágenes del anterior.", at: [0.366, 0.145], width: 205, speaker: lucia, size: 12.5}
       - {text: "Clever. Free data.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
   - camera: [311, 172, 0.82]
     background: {type: cafe, degrade: 0.125}
     figures: [{who: lucia, degrade: 0.125}, {who: tom, degrade: 0.125}]
     over: [{type: table, x: 311, degrade: 0.125}]
     balloons:
-      - {text: "And that one was trained on the one before.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "And that one was trained on the one before.", at: [0.69, 0.145], width: 175, speaker: tom, size: 12.5}
       - {text: "Y así hasta el original.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}
   - camera: [311, 172, 0.82]
     background: {type: cafe, degrade: 0.25}
     figures: [{who: lucia, degrade: 0.25}, {who: tom, degrade: 0.25}]
     over: [{type: table, x: 311, degrade: 0.25}]
     balloons:
-      - {text: "Dicen que cada copia sale un poquito peor.", at: [0.31, 0.13], width: 175, speaker: lucia, size: 12.5}
+      - {text: "Dicen que cada copia sale un poquito peor.", at: [0.317, 0.13], width: 175, speaker: lucia, size: 12.5}
       - {text: "Rubbish. Detail is overrated.", at: [0.6, 0.37], width: 120, speaker: tom, size: 12.5}
   - camera: [311, 172, 0.82]
     background: {type: cafe, degrade: 0.375}
@@ -80,7 +80,7 @@ panels:
     figures: [{who: lucia, degrade: 0.5}, {who: tom, degrade: 0.5}]
     over: [{type: table, x: 311, degrade: 0.5}]
     balloons:
-      - {text: "*Honestly*, the conversation's never been better.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "*Honestly*, the conversation's never been better.", at: [0.69, 0.145], width: 175, speaker: tom, size: 12.5}
   - camera: [311, 172, 0.82]
     background: {type: cafe, degrade: 0.625}
     figures: [{who: lucia, degrade: 0.625}, {who: tom, degrade: 0.625}]
@@ -107,5 +107,5 @@ panels:
     figures: [{who: lucia, degrade: 1.0}, {who: tom, degrade: 1.0}]
     over: [{type: table, x: 311, degrade: 1.0}]
     balloons:
-      - {text: "I think we've finally found our style.", at: [0.69, 0.13], width: 175, speaker: tom, size: 12.5}
+      - {text: "I think we've finally found our style.", at: [0.683, 0.13], width: 175, speaker: tom, size: 12.5}
       - {text: "Inconfundible.", at: [0.4, 0.37], width: 120, speaker: lucia, size: 12.5}

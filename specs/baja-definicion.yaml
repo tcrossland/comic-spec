@@ -30,6 +30,16 @@ page:
     - h: 590
       panels: [{w: .333}, {w: .334}, {w: .333}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 530, panels: [{w: 1}]}
+    - {h: 530, panels: [{w: 1}]}
+    - {h: 530, panels: [{w: 1}]}
+    - {h: 530, panels: [{w: 1}]}
+    - {h: 530, panels: [{w: 1}]}
+    - {h: 530, panels: [{w: 1}]}
+
 panels:
   # 1. The left sheet as traced at its finest: Takiyasha and her scroll
   - camera: [310, 230, 1]

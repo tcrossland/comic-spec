@@ -17,6 +17,19 @@ page:
     - h: 300
       panels: [{w: 0.36}, {w: 0.64}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 390, panels: [{w: 1}]}
+    - {h: 390, panels: [{w: 1}]}
+    - {h: 420, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+  panels:
+    1: {camera: [309.8, 197.8, .996], balloons: [{width: 150, at: [.281, .16]}, {at: [.715, .16]}]}
+    2: {camera: [309.8, 197.8, .996], balloons: [{at: [.74, .12]}, {at: [.309, .272]}]}
+    3: {camera: [384, 149.5, 1.667], balloons: [{at: [.588, .154]}]}
+    4: {camera: [318, 206.7, 1.014], balloons: [{width: 150, at: [.309, .142]}, {at: [.68, .36]}, {at: [.32, .84]}]}
+
 cast:
   lucia: {from: lucia, x: 218, y: 330, yaw: 55, hyaw: 50, armA: [70, 60], armB: [-8, 0], legA: [6, 0], legB: [-6, 0],
           hold: [phone, A]}
