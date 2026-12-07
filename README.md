@@ -93,6 +93,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [La cadena / The Pipeline](https://tcrossland.github.io/comic-spec/gallery/cadena/): comicspec's pipeline drawn as a comics studio, desk by desk, until Tom's balloon has nowhere to go.
 - [La bici / The Bike](https://tcrossland.github.io/comic-spec/gallery/bici/): Tom's bicycle goes from his unlocked car the night before the ferry, and the ferry turns out to be a year away.
 - [Bajo la ola / Under the Wave](https://tcrossland.github.io/comic-spec/gallery/bajo-la-ola/): Kai watches surfers wait for waves, day-dreams himself onto Hokusai's great wave, and gets down to the waterline to make one of his own.
+- [P = PH](https://tcrossland.github.io/comic-spec/gallery/p-ph/): Claudia tells Nuria she has proved that P = PH, which would end public-key cryptography, and then shows the proof.
 
 ## Make a strip
 
