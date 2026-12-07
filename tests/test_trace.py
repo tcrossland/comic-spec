@@ -578,11 +578,11 @@ def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch
         tracer.drawn(small(), tracer.document(small(), wobbly()), tmp_path / "a.png")
 
 
-@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"]])
+@pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--style"]])
 def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
-    assert "--stages and --score are one at a time" in capsys.readouterr().err
+    assert "--stages, --score and --style are one at a time" in capsys.readouterr().err
 
 
 # ---------------- styles: where a kind of picture's settings start ----------------
@@ -624,3 +624,75 @@ def test_a_style_there_isnt_is_refused_with_the_ones_there_are(style):
 
 def test_no_artwork_already_traced_takes_a_style():
     assert all(art.style is None for art in tracer.ARTWORKS.values())   # their committed traces are their own settings'
+
+
+# ---------------- which style: a picture measured ----------------
+
+# each artwork's measures as `--style` printed them on 2026-12-07 (ImageMagick 7.1.2-36), with the style its
+# settings were written for and whether the call is close
+MEASURED = {
+    "great-wave": (.129, .090, .129, .008, .555, "print", False),
+    "mona-lisa": (.121, .006, .027, .010, .330, "painting", False),
+    "pop-mona": (.140, .044, .077, .010, .479, "print", True),
+    "takiyasha-left": (.155, .111, .103, .022, .401, "print", False),
+    "takiyasha-centre": (.137, .098, .099, .012, .465, "print", False),
+    "takiyasha-right": (.133, .092, .103, .006, .570, "print", False),
+    "red-fuji": (.258, .079, .116, .009, .541, "print", True),
+    "young-woman": (.038, .001, .018, .006, .436, "painting", False),
+    "wheat-field": (.135, .068, .057, .018, .330, "impasto", True),
+    "grande-jatte-study": (.096, .010, .036, .014, .305, "impasto", True),
+    "rhinoceros": (.036, .208, .117, .033, .341, "woodcut", False),
+    "madame-x": (.091, .001, .011, .003, .518, "painting", False),
+    "sudden-shower": (.096, .110, .064, .015, .376, "print", False),
+    "harvesters": (.180, .065, .069, .015, .399, "painting", True),
+    "mada-primavesi": (.115, .028, .039, .011, .389, "painting", True),
+    "dance-class": (.103, .011, .033, .006, .476, "painting", False),
+}
+
+
+def test_every_artwork_has_its_measures_here():
+    assert set(MEASURED) == set(tracer.ARTWORKS)
+
+
+@pytest.mark.parametrize("name", sorted(MEASURED))
+def test_an_artworks_measures_suggest_the_style_its_settings_were_written_for(name):
+    *measures, style, close = MEASURED[name]
+    assert tracer.suggested(tracer.Measures(*measures)) == (style, close)
+    assert style in tracer.STYLES
+
+
+def test_a_suggestion_gives_the_measures_and_says_when_the_call_is_close():
+    assert tracer.suggestion(tracer.Measures(.129, .090, .129, .008, .555)) == (
+        "colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555\nstyle: print")
+    assert tracer.suggestion(tracer.Measures(.180, .065, .069, .015, .399)).endswith(
+        "style: painting, a close call: look at --stages before keeping it")
+
+
+def test_a_flat_picture_has_no_gradient_and_a_hard_edge_has_all_of_it_in_few_pixels():
+    assert tracer.gradient(8, 8, bytes(64)) == (0, 0, 0)
+    assert tracer.gradient(2, 2, bytes(4)) == (0, 0, 0)            # too small to have an inner pixel
+    w = 40
+    halves = bytes(255 if x >= w//2 else 0 for _ in range(w) for x in range(w))
+    edge, texture, spread = tracer.gradient(w, w, halves)
+    assert (edge, texture, spread) == (0, 0, 1)                    # two columns in forty: under one pixel in ten
+    ramp = bytes(x*6 for _ in range(w) for x in range(w))
+    edge, texture, spread = tracer.gradient(w, w, ramp)
+    assert edge == texture == pytest.approx(12/510) and spread == pytest.approx(.1, abs=.01)   # the same all over
+
+
+@needs_magick
+def test_style_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_line(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--style"]) == 0
+    measures, style = capsys.readouterr().out.splitlines()
+    found = re.fullmatch(r"colour ([\d.]+), line ([\d.]+), edge ([\d.]+), texture ([\d.]+), spread ([\d.]+)", measures)
+    colour, line, edge, texture, spread = map(float, found.groups())
+    assert style.startswith("style: print") and texture == 0 and spread > .9 and 0 < line < .2 and colour < 1
+    assert sorted(tmp_path.iterdir()) == before
+
+
+@needs_magick
+def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
+    art = tracer.ARTWORKS["toy"]
+    lifted = dataclasses.replace(art, levelled=(10, 70), saturation=160)
+    assert tracer.measured(lifted, toy) == tracer.measured(art, toy)

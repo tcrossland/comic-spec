@@ -24,11 +24,13 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --order            # suggest an order to lay the inks in
+    .venv/bin/python scripts/trace_art.py great-wave --style            # suggest a style from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
 A new artwork's entry can start from a style's settings (`STYLES`, `styled`): `print`, `painting`, `impasto` or
-`woodcut`, each taken from an artwork of that kind already traced.
+`woodcut`, each taken from an artwork of that kind already traced. `--style` suggests which, from five measures
+of the original (`measured`, `suggested`).
 
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
@@ -1168,6 +1170,80 @@ def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     return written
 
 
+# ---------------- which style: a picture measured ----------------
+
+MEASURE_WIDTH = 600   # the width a picture is measured at: the thresholds below were set at it
+
+@dataclass(frozen=True)
+class Measures:
+    """What tells one kind of picture from another, each from 0 to 1, measured on the rectified original before
+    it is levelled or resaturated."""
+    colour: float    # the middle pixel's chroma: next to none in a woodcut
+    line: float      # the share of pixels darker than their neighbourhood: a key block's line, a woodcut's strokes
+    edge: float      # the gradient that one pixel in ten exceeds: high where flat inks meet at hard edges
+    texture: float   # the middle pixel's gradient: high where paint stands in ridges or dots all over
+    spread: float    # the share of all gradient in the steepest tenth of pixels: low where texture is everywhere
+
+
+def gradient(w: int, h: int, grey: bytes) -> tuple[float, float, float]:
+    """A grey picture's `edge`, `texture` and `spread`: of its pixels' gradients, by central differences and as a
+    share of full scale, the one that nine in ten fall under, the middle one, and the steepest tenth's share of
+    their sum."""
+    mags = sorted(math.hypot(grey[i + 1] - grey[i - 1], grey[i + w] - grey[i - w])/510
+                  for y in range(1, h - 1) for i in range(y*w + 1, y*w + w - 1))
+    if not mags:
+        return 0.0, 0.0, 0.0
+    n, total = len(mags), sum(mags)
+    return mags[n*9//10], mags[n//2], sum(mags[n*9//10:])/total if total else 0.0
+
+
+def measured(art: Artwork, source: Path) -> Measures:
+    """The original's measures, at `MEASURE_WIDTH`."""
+    bare = dataclasses.replace(art, levelled=None, saturation=100)
+    w = MEASURE_WIDTH
+    h = round(w*art.frame[1]/art.frame[0])
+    flat = [*rectify(bare, source), "-resize", f"{w}x{h}!", "-alpha", "off"]
+    colour = float(magick(*flat, "-colorspace", "HCL", "-channel", "1", "-separate", "-format", "%[fx:median]", "info:"))
+    line = float(magick(*flat, "-colorspace", "Gray", "(", "+clone", "-statistic", "median", "9x9", ")", "+swap",
+                        "-compose", "MinusSrc", "-composite", "-threshold", "9%", "-format", "%[fx:mean]", "info:"))
+    pw, ph, pixels = read_ppm(magick(*flat, "-statistic", "median", "3x3", "-colorspace", "Gray", "-type", "TrueColor",
+                                     "-depth", "8", "ppm:-"))
+    edge, texture, spread = gradient(pw, ph, pixels[0::3])
+    return Measures(colour=colour, line=line, edge=edge, texture=texture, spread=spread)
+
+
+# The thresholds between styles, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
+# a picture unlike them may fall on the wrong side
+GREY, STROKES = .05, .15        # a woodcut has less colour than this and more line
+LINED, EDGED = .075, .075       # a print has this much line, or edges this hard,
+FLAT = .75                      # or, clean and sparse, this much of its gradient in a tenth of its pixels
+RIDGED, EVEN = .012, .35        # thick paint has this much texture, spread this evenly
+NEAR = .15                      # a measure within this share of its threshold makes the call a close one
+
+
+def suggested(m: Measures) -> tuple[str, bool]:
+    """The style a picture's measures suggest, and whether a measure that decided it was near its threshold."""
+    compared: list[tuple[float, float]] = []
+    def over(value: float, threshold: float) -> bool:
+        compared.append((value, threshold))
+        return value >= threshold
+    if not over(m.colour, GREY) and over(m.line, STROKES):
+        style = "woodcut"
+    elif over(m.line, LINED) or over(m.edge, EDGED) or over(m.spread, FLAT):
+        style = "print"
+    elif over(m.texture, RIDGED) and not over(m.spread, EVEN):
+        style = "impasto"
+    else:
+        style = "painting"
+    return style, any(abs(value/threshold - 1) < NEAR for value, threshold in compared)
+
+
+def suggestion(m: Measures) -> str:
+    style, close = suggested(m)
+    return (f"colour {m.colour:.3f}, line {m.line:.3f}, edge {m.edge:.3f}, texture {m.texture:.3f}, "
+            f"spread {m.spread:.3f}\nstyle: {style}" + (", a close call: look at --stages before keeping it" if close else ""))
+
+
 # ---------------- stage 9, score ----------------
 
 @dataclass(frozen=True)
@@ -1224,6 +1300,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
                         help="write each stage's picture into DIR; leave the committed files alone")
+    parser.add_argument("--style", action="store_true",
+                        help="suggest a style for a new artwork from the original's measures; trace nothing")
     parser.add_argument("--score", action="store_true",
                         help="say how far each level's trace is from the original; write nothing")
     args = parser.parse_args(argv)
@@ -1231,8 +1309,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if (args.budget is None) != (args.output is None):
         parser.error("--budget and -o go together")
     if sum(v is not None and v is not False for v in (args.budget, args.palette, args.stages, args.check, args.order,
-                                                           args.score)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages and --score are one at a time")
+                                                           args.score, args.style)) > 1:
+        parser.error("--check, --budget, --palette, --order, --stages, --score and --style are one at a time")
     if args.palette is not None and not 2 <= args.palette <= 64:
         parser.error("--palette takes from 2 to 64 inks")
     with tempfile.TemporaryDirectory() as tmp:
@@ -1240,6 +1318,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.palette is not None:
             for colour, share in surveyed(art, original, args.palette):
                 print(f"{colour}  {share:6.1%}")
+            return 0
+        if args.style:
+            print(suggestion(measured(art, original)))
             return 0
         if args.order:
             blocks, grid = quantise(art, original)

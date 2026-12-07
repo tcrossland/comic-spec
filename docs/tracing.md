@@ -156,7 +156,8 @@ gives as public domain.
 3. **Add an entry** to `ARTWORKS` in `scripts/trace_art.py`: a `name`, the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
    units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks.
-   Write it as `styled("painting", name=..., ...)` to start from a [style](#styles-a-place-to-start)'s settings.
+   Write it as `styled("painting", name=..., ...)` to start from a [style](#styles-a-place-to-start)'s settings;
+   `--style` suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -218,6 +219,39 @@ A style sets no inks and no `line`: the palette is the picture's own (`--palette
 depend on the photograph. The artworks already traced keep their own entries, so no committed trace changes.
 `--score` compares two settings within a style; a style that departs from the original on purpose scores further
 from it.
+
+`--style` measures the original and suggests one. It traces nothing and changes nothing: write the style into the
+entry yourself.
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --style
+```
+
+```text
+colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555
+style: print
+```
+
+The measures are taken at 600 pixels wide, after `region` and `corners` and before `levelled` and `saturation`,
+each from 0 to 1:
+
+| Measure | What it is | What it tells |
+|---|---|---|
+| `colour` | The middle pixel's chroma | A woodcut has next to none |
+| `line` | The share of pixels darker than their neighbourhood | A key block's line, or a woodcut's strokes |
+| `edge` | The gradient one pixel in ten exceeds | Flat inks meeting at hard edges |
+| `texture` | The middle pixel's gradient | Paint in ridges or dots all over |
+| `spread` | The steepest tenth of pixels' share of all gradient | Low where texture is everywhere; near 1 for a clean, flat picture |
+
+The rules, in order: `woodcut` for `colour` under 0.05 with `line` over 0.15; `print` for `line` or `edge` of
+0.075 or more, or `spread` of 0.75 or more; `impasto` for `texture` of 0.012 or more with `spread` under 0.35;
+otherwise `painting`.
+
+The thresholds were set by hand on 2026-12-07 from the sixteen artworks traced so far. They give each of the
+sixteen the style its settings were written for, which shows the rules fit those pictures and not that they
+hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--style` marks such a
+suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
+one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
 
 ### Many inks on a dark ground: lay them in another order
 
