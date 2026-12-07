@@ -156,6 +156,7 @@ gives as public domain.
 3. **Add an entry** to `ARTWORKS` in `scripts/trace_art.py`: a `name`, the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
    units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks.
+   Write it as `styled("painting", name=..., ...)` to start from a [style](#styles-a-place-to-start)'s settings.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -198,6 +199,25 @@ gives as public domain.
 
 A single trace of a large, busy work can't hold its fine marks in 300 KB. Split it by `region` before raising the
 budget.
+
+### Styles: a place to start
+
+A style is a named set of settings for a kind of picture, taken from an artwork of that kind already traced. An
+entry written `styled("woodcut", ...)` in place of `Artwork(...)` starts from them, and any setting the entry gives
+itself goes over the style's. This is the tracer's own `style`, not a strip's.
+
+| Style | For | What it sets | Taken from |
+|---|---|---|---|
+| `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
+| `painting` | A painting: tones and soft edges | `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
+| `impasto` | Thick paint or dots | `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
+| `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
+
+A style sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
+`woodcut` are meant without a line. It doesn't set `levelled`, `saturation`, `corners` or `region` either, which
+depend on the photograph. The artworks already traced keep their own entries, so no committed trace changes.
+`--score` compares two settings within a style; a style that departs from the original on purpose scores further
+from it.
 
 ### Many inks on a dark ground: lay them in another order
 

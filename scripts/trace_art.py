@@ -27,6 +27,9 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
+A new artwork's entry can start from a style's settings (`STYLES`, `styled`): `print`, `painting`, `impasto` or
+`woodcut`, each taken from an artwork of that kind already traced.
+
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
@@ -49,6 +52,7 @@ import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "src" / "comicspec" / "art"
@@ -97,6 +101,7 @@ class Artwork:
     spray_min_area: float = 24
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
+    style: str | None = None                      # the style its settings started from (`styled`), if any
 
 
 # Kuniyoshi's inks, as his triptych's three sheets share them
@@ -111,6 +116,39 @@ LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
     "medium": dict(tolerance=2.5, min_area=60, key_tolerance=3.5, key_min_area=90),
     "high": dict(tolerance=1.5, min_area=30, key_tolerance=2.5, key_min_area=50),
 }
+
+# A style is where a kind of picture's settings start: the ones that suited the artworks of that kind traced so
+# far, for a new entry to take whole and then change. The inks stay the entry's own, as a `line` does: `impasto`
+# and `woodcut` are meant without one, and their levels have no settings for it.
+STYLES: Mapping[str, Mapping[str, Any]] = {
+    # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
+    "print": dict(levels=LIKE_A_PRINT),
+    # a painting: tones, not blocks, and a soft edge. Smoothed before the line is looked for, as varnish cracks
+    "painting": dict(fills_width=1200, median=5, mode=3, key_width=1600, key_smooth=5, key_window=31,
+                     key_threshold=7, levels=LIKE_A_PRINT),
+    # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
+    "impasto": dict(fills_width=1200, median=7, mode=5, levels={
+        "rough": dict(grid=1, tolerance=9, min_area=900),
+        "low": dict(grid=1, tolerance=4, min_area=160),
+        "medium": dict(tolerance=3, min_area=90),
+        "high": dict(tolerance=2, min_area=45),
+    }),
+    # line alone, a woodcut or an engraving: smoothed little, so thin strokes survive, and no line of its own
+    "woodcut": dict(fills_width=1600, median=3, mode=1, levels={
+        "rough": dict(grid=1, tolerance=9, min_area=900),
+        "low": dict(grid=1, tolerance=4, min_area=160),
+        "medium": dict(tolerance=3, min_area=80),
+        "high": dict(tolerance=2.1, min_area=44),
+    }),
+}
+
+
+def styled(style: str, **settings: Any) -> Artwork:
+    """An artwork whose settings start from a style's: the style's first, then the entry's own over them."""
+    if not isinstance(style, str) or style not in STYLES:
+        raise ValueError(f"no style {style!r}; there are {', '.join(STYLES)}")
+    return Artwork(**{**STYLES[style], **settings, "style": style})
+
 
 ARTWORKS = {a.name: a for a in (
     Artwork(

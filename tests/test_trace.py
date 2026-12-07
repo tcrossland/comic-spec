@@ -583,3 +583,44 @@ def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--score", *other])
     assert "--stages and --score are one at a time" in capsys.readouterr().err
+
+
+# ---------------- styles: where a kind of picture's settings start ----------------
+
+def entry(**kw) -> dict:
+    return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
+
+
+@pytest.mark.parametrize("style, like, levels_like", [
+    ("print", "great-wave", "sudden-shower"), ("painting", "dance-class", "madame-x"),
+    ("impasto", "wheat-field", "wheat-field"), ("woodcut", "rhinoceros", "rhinoceros")])
+def test_a_styles_settings_are_those_of_an_artwork_of_its_kind_already_traced(style, like, levels_like):
+    art = tracer.styled(style, **entry())
+    given = set(tracer.STYLES[style]) - {"levels"}
+    assert {k: getattr(art, k) for k in given} == {k: getattr(tracer.ARTWORKS[like], k) for k in given}
+    assert art.levels == tracer.ARTWORKS[levels_like].levels and set(art.levels) == set(tracer.LEVELS)
+    plain = tracer.Artwork(**entry())
+    untouched = {f.name for f in dataclasses.fields(tracer.Artwork)} - set(tracer.STYLES[style]) - {"style"}
+    assert all(getattr(art, k) == getattr(plain, k) for k in untouched)   # a style sets nothing it doesn't name
+
+
+def test_an_entrys_own_settings_go_over_its_styles_and_the_style_is_kept():
+    art = tracer.styled("painting", **entry(key_threshold=6, median=9, line="#101010"))
+    assert (art.key_threshold, art.median, art.line, art.style) == (6, 9, "#101010", "painting")
+    assert (art.mode, art.key_window) == (3, 31)                           # the rest are still the style's
+    assert tracer.at_level(art, "high").tolerance == 1.5 and tracer.Artwork(**entry()).style is None
+
+
+def test_a_style_gives_no_line_and_no_inks():
+    assert not any({"line", "palette", "spray", "name", "url", "sha256", "frame", "style"} & set(v)
+                   for v in tracer.STYLES.values())
+
+
+@pytest.mark.parametrize("style", ["etching", "", None, 3, True])
+def test_a_style_there_isnt_is_refused_with_the_ones_there_are(style):
+    with pytest.raises(ValueError, match="no style .*; there are print, painting, impasto, woodcut"):
+        tracer.styled(style, **entry())
+
+
+def test_no_artwork_already_traced_takes_a_style():
+    assert all(art.style is None for art in tracer.ARTWORKS.values())   # their committed traces are their own settings'

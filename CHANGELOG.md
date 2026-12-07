@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
 - `scripts/trace_art.py --score` says how far each level's trace is from the original, in colour and in structure.
 
 ## [0.17.0] - 2026-12-07
