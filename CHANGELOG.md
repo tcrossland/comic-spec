@@ -4,6 +4,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
 ## [0.17.0] - 2026-12-07
 
 ### Added

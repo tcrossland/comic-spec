@@ -736,6 +736,15 @@ over:
   - {type: lottery_ticket, x: 100, y: 100, number: "01230", rot: -6}
 ```
 
+For a launch site, of our own design, with no company's name, logo or livery:
+
+- `launch_tower`: `x`, `y`, `h`, `side`, `ship`, `drop`, `catch`, `color`, `hull` (a lattice launch tower standing on `y` (default 425) and centred on `x`, `h` high to its cap (default 330, from 10 to 4000), in `color`, with two arms reaching to `side` (`right`, the default, or `left`), seen from the side as a pair of chopsticks, and a launch mount under them; the arms and the rocket scale with `h`. `ship: none`, the default, leaves the arms open and empty. `ship: coming` puts a rocket of `hull` between the open arms, its engine lit, `drop` above where they would hold it (default 110, from 0 to 4000, measured on a tower of the default height). `ship: caught` shuts the arms on it, the flame out. `catch: true`, with `ship: coming` only, brings the rocket down and shuts the arms on it within 4 s, and it stays caught; a click on the panel runs it again, and a PNG shows the rocket coming)
+
+```yaml
+under:
+  - {type: launch_tower, x: 250, ship: coming, drop: 90, catch: true}
+```
+
 `s` draws `produce`, `meat` or `tequenos` up to 4 times its size (default 1), about (`x`, `y`): the middle of its foot for `meat` and `tequenos`, the left end of the crates for `produce`, which grow rightwards. Its ink lines keep their usual width, so the goods read in a medium shot without a close-up.
 
 ```yaml
