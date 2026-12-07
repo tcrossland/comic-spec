@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- P = PH, a twenty-first example strip: Claudia proves that the polynomial hierarchy collapses, twice.
 - `scripts/trace_art.py` has styles, `print`, `painting`, `impasto` and `woodcut`: settings for a new artwork of that kind to start from (`styled`).
 - `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
 - `scripts/trace_art.py --bench` traces and scores every artwork named, or every entry, and `-o` writes the table as CSV; `--budget KB` adds a trace fitted to one size; `--jobs N` works on N at once; `--originals DIR` keeps downloaded originals.
