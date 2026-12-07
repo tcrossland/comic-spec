@@ -16,12 +16,15 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `eyes: stare` draws a wide-open eye that shows its `iris`.
 - `from: public/<name>` pulls in a cast file from a folder below `cast/`; `cast/public/` holds the first three caricatures.
 - `painting` takes a list of works as `work` and hangs them side by side in one frame, as a triptych's sheets.
+- `melt` on an analogue `watch`, from 0 to 1, sags it into drips, its hands' ends limp (`hands: straight` for straight ones), and `over` drapes it across an edge.
+- `strap: false` draws an analogue `watch` as a bare case, as a wall clock is.
 - Example strip *Se ve todo / You Can See It All*, a parody of the documentary *You Can See Everything*.
 
 ### Changed
 
 - A `hairstyle` the figure doesn't know is an error that names the styles; it used to draw `short`.
 - A cast entry's `from` that climbs out of `cast/` (`../x`, an absolute path) is an error.
+- A `watch`'s `strap` that is not a colour, `true` or `false` is an error.
 
 ### Fixed
 
