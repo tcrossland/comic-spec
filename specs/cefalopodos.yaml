@@ -104,4 +104,4 @@ panels:
     over:
       - {type: sfx, text: FSSSH, x: 175, y: 300, size: 34, rot: -10, fill: "#4A2659"}
     balloons:
-      - {text: "WHICH YOU JUST READ OUT.", at: [0.47, 0.12], width: 130, speaker: decimo}
+      - {text: "WHICH YOU JUST READ OUT.", at: [0.47, 0.13], width: 130, speaker: decimo}

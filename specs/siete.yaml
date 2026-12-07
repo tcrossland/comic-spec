@@ -55,7 +55,7 @@ mobile:
       balloons: [{at: [.27, .24], width: 112}, {at: [.73, .22], width: 118}]
     7:
       camera: [288, 205, 1.05]   # heads lower, so the balloon clears the caption and its tail the head
-      balloons: [{at: [.3, .27], width: 100}]
+      balloons: [{at: [.33, .288], width: 100}]
 
 cast:
   # Lucía's red top would be a second red in noir, where red is kept for the sins

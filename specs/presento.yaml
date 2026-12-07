@@ -28,12 +28,12 @@ mobile:
   panels:
     1:
       camera: [310, 236, 0.8]
-      balloons: [{at: [0.34, 0.14], width: 150}, {at: [0.5, 0.44]}]
-    2: {balloons: [{at: [0.3, 0.2]}]}
-    3: {balloons: [null, {at: [0.27, 0.12], size: 15.5}, {at: [0.73, 0.14], width: 110}]}
+      balloons: [{at: [0.34, 0.156], width: 150}, {at: [0.5, 0.44]}]
+    2: {balloons: [{at: [0.3, 0.21]}]}
+    3: {balloons: [null, {at: [0.26, 0.125], size: 14}, {at: [0.71, 0.156], width: 110}]}
     4:
       camera: [346, 244, 0.72]
-      balloons: [{at: [0.3, 0.15], width: 150}, {at: [0.55, 0.38], width: 170}, {at: [0.8, 0.76], width: 90}]
+      balloons: [{at: [0.308, 0.15], width: 150}, {at: [0.55, 0.38], width: 170}, {at: [0.796, 0.76], width: 90}]
 
 cast:
   # Valeria and Ren in black and white for this strip (a light grey skin keeps Valeria's skin tone)
@@ -84,6 +84,6 @@ panels:
       - {who: ren, x: 522, lean: 4, mouth: smile}
       - {who: claudia, state: confident}
     balloons:
-      - {text: "Claudia, resume la conversación.", at: [0.335, 0.12], width: 150, speaker: valeria}
+      - {text: "Claudia, resume la conversación.", at: [0.335, 0.14], width: 150, speaker: valeria}
       - {text: "Valeria me presenta. Ren me pone a prueba. Ren, con sus gafas nuevas, queda impresionado.", at: [0.6, 0.34], width: 200, speaker: claudia, kind: chat}
       - {text: "Muy thorough.", at: [0.72, 0.66], width: 96, speaker: ren}

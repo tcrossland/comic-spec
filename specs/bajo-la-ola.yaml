@@ -93,7 +93,7 @@ panels:
     figures:
       - {who: kai, x: 500, ground: 452, yaw: 200, hyaw: 210, legs: crouch, armA: [30, 40], armB: [-30, -40]}
     balloons:
-      - {text: "AHÍ. COMO HOKUSAI.", at: [.835, .3], width: 66, speaker: kai}
+      - {text: "AHÍ. COMO HOKUSAI.", at: [.822, .3], width: 66, speaker: kai}
 
   # 6. It breaks over him; the surfer wading out has the last word
   - camera: [340, 300, 1.0]

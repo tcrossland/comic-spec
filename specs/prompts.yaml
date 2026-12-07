@@ -75,7 +75,7 @@ panels:
       - {who: lucia, x: 585, s: .3, ground: 333, yaw: 0, hyaw: 0, armA: [-140, 0], armB: [140, 0], eyes: narrow,
          mouth: flat}
     balloons:
-      - {text: "Son círculos. Es lo que hay.", at: [0.93, 0.35], width: 70, speaker: lucia, kind: small, size: 12}
+      - {text: "Son círculos. Es lo que hay.", at: [0.93, 0.3], width: 70, speaker: lucia, kind: small, size: 12}
     captions:
       - text: "A woman on a beach at sunset, smiling, but happier. Not *that* happy. Natural smile, relaxed, candid,
           cinematic lighting, golden hour, shallow depth of field, 8K, trending, with normal hands, five fingers each,

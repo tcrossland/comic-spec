@@ -58,7 +58,7 @@ panels:
     captions:
       - {text: "*BRISTOL. LA NOCHE ANTES.*\nEL COCHE, SIN CERRAR.", at: top-left, fill: "#F2D04E"}
     balloons:
-      - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .235], width: 122, speaker: tom}
+      - {text: "BIKE'S IN. OUT OF SIGHT, OUT OF MIND.", at: [.34, .3], width: 122, speaker: tom}
 
   # 2. The morning: the tailgate up, the blanket flat, no bicycle, no glass broken; Tom stares, saving the swearing for panel 5
   - camera: [170, 292, 1.2]
