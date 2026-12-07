@@ -24,6 +24,19 @@ page:
     - h: 380
       panels: [{w: 0.4}, {w: 0.6}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+  panels:
+    1: {camera: [300, 215, .8], balloons: [{at: [.72, .82], width: 150}]}
+    2: {balloons: [{at: [.38, .2], width: 150}]}
+    3: {balloons: [{at: [.26, .15]}]}
+    4: {balloons: [{at: [.2, .15]}]}
+
 cast:
   valeria: {from: valeria, x: 200, y: 330, yaw: 40, hyaw: 35, armA: [8, 0], armB: [-8, 0], legA: [6, 0], legB: [-6, 0]}
   pulpo: {kind: cephalopod, species: octopus, glasses: aviator, pattern: rorschach, pattern_opacity: .35, seed: 3}

@@ -32,6 +32,25 @@ page:
     - h: 330
       panels: [{w: .36}, {w: .64}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 370, panels: [{w: 1}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 360, panels: [{w: 1}]}
+  panels:
+    1: {camera: [294.8, 219.9, 1.15], balloons: [{at: [.236, .19]}, {at: [.732, .19]}]}
+    2: {camera: [296.8, 193.7, 1.15], balloons: [{at: [.516, .213]}]}
+    3: {camera: [292, 189.3, 1.455], balloons: [{at: [.566, .19]}]}
+    4: {camera: [321.5, 198.6, 1.15], balloons: [{at: [.451, .19]}]}
+    5: {camera: [295, 224.3, 1.182], balloons: [{at: [.295, .198]}, {at: [.69, .198]}]}
+    6: {camera: [330, 191.3, 1.15], balloons: [{at: [.5, .166]}]}
+    7: {camera: [345, 152, .5], balloons: [{at: [.775, .14]}, {at: [.385, .33], width: 190}]}
+
 cast:
   tom: {from: tom, x: 238, y: 358, yaw: 55, hyaw: 45}
   claudia: {from: claudia, device: laptop, x: 360, y: 318, s: .8}

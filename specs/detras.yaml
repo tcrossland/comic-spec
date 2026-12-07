@@ -17,6 +17,19 @@ page:
     - h: 290
       panels: [{w: 0.62, slant: -22}, {w: 0.38}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 430, panels: [{w: 1, border: false}]}
+    - {h: 440, panels: [{w: 1}]}
+    - {h: 350, panels: [{w: 1}]}
+  panels:
+    1: {camera: [313.9, 191.3, 1.15], balloons: [{width: 150, at: [.328, .184]}, {at: [.56, .4]}]}
+    2: {camera: [322.5, 214.4, 1.15], balloons: [{at: [.26, .145]}, {at: [.72, .145]}]}
+    3: {camera: [311.1, 191.3, 1.15], balloons: [{at: [.688, .142]}, {width: 150, at: [.346, .365]}]}
+    4: {camera: [380, 258, 1.17], balloons: [{at: [.56, .14]}, {at: [.15, .47]}], captions: [{width: 336}]}
+
 cast:
   # Ren and Mika in black and white for this strip, with the round hands it was drawn with
   ren: {from: ren, x: 250, y: 330, yaw: 40, hyaw: 30, skin: "#fff", hair: "#1E1A16", top: "url(#t2)", bottom: "#1E1A16", iris: "#555", blush: false,

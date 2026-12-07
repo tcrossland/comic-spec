@@ -22,6 +22,22 @@ page:
     - h: 340
       panels: [{w: 0.5}, {w: 0.5}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 360, panels: [{w: 1}]}
+    - {h: 330, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+  panels:
+    1: {camera: [305, 300, .62]}
+    3: {balloons: [{at: [.295, .55]}]}
+    4: {camera: [338, 205, 1.27], balloons: [{at: [.5, .17], width: 225}]}
+    5: {balloons: [{at: [.44, .25], width: 150}]}
+    6: {balloons: [{at: [.44, .2]}]}
+
 cast:
   octavia: {from: octavia}
   decimo: {from: decimo}

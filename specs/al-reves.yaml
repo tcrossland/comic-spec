@@ -24,6 +24,18 @@ page:
     - h: 300
       panels: [{w: 0.38}, {w: 0.62}]
 
+# on a phone, one panel to a row
+mobile:
+  width: 368   # the laptop's title bar needs 364 px for its title beside the meter
+  tiers:
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [.665, .14], width: 180}, {at: [.76, .43]}]}
+    3: {balloons: [{at: [.68, .2]}]}
+
 cast:
   tom: {from: tom, x: 238, y: 358, yaw: 55, hyaw: 45}
   claudia: {from: claudia, device: laptop, x: 360, y: 318, s: .8}

@@ -28,6 +28,19 @@ page:
     - h: 320
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+  panels:
+    2: {balloons: [{at: [.32, .2]}, null]}
+    6: {balloons: [{at: [.6, .86], width: 200}]}
+
 cast:
   lucia: {from: lucia, y: 330}
   octavia: {from: octavia, s: .8, ground: 425}

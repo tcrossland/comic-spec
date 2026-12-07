@@ -28,6 +28,18 @@ page:
     - h: 320
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+  panels:
+    2: {camera: [350, 225, .7], balloons: [{at: [.305, .175]}]}
+
 cast:
   priya: {from: priya, y: 330}
   ren: {from: ren, y: 330}

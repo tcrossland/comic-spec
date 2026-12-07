@@ -29,6 +29,24 @@ page:
     - h: 360
       panels: [{w: .64}, {w: .36}]
 
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+  panels:
+    4: {balloons: [{at: [.5, .2]}]}
+    9: {balloons: [{at: [.32, .2]}, null]}
+    10: {balloons: [null, {at: [.26, .4]}]}
+
 cast:
   tom: {from: tom, x: 230, y: 330, yaw: 55, hyaw: 50, legA: [6, 0], legB: [-6, 0]}
   lucia: {from: lucia, x: 420, y: 330, yaw: -55, hyaw: -50, legA: [6, 0], legB: [-6, 0]}
