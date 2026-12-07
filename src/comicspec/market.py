@@ -8,6 +8,7 @@ lazy from collections.abc import Callable, Mapping, Sequence
 
 from .geometry import HEX, INK, Markup, E, P, cs, f, markup, mix, sn
 from .layout import even_lines
+from .lettering import DISPLAY, SERIF
 from . import segments
 from .segments import WATCH_FONT
 
@@ -167,7 +168,7 @@ def market(crowd: int = 16, seed: int = 3, wall: str = "#EFE4CC", floor: str = "
                        stroke_width=1.6)
                      + P(f"M{f(x + 75 - bw/2 + 20)} 138 V128 M{f(x + 75 + bw/2 - 20)} 138 V128", sw=1.2)
                      + E("text", _html.escape(name), x=x + 75, y=155, fill=BOARD_INK, font_size=11, font_weight=600,
-                         text_anchor="middle", font_family="Fraunces, serif", letter_spacing=".08em"))
+                         text_anchor="middle", font_family=SERIF, letter_spacing=".08em"))
     # the floor, tiled towards the reader
     s.append(E("rect", x=LEFT, y=BACK, width=RIGHT - LEFT, height=GROUND + 300 - BACK, fill=floor)
              + "".join(P(_floor_line(x, GROUND + 120), stroke=mix(floor, INK, .18), sw=1)
@@ -211,7 +212,7 @@ def stall(x1: float = 300, x2: float = 640, top: float = 300, awning: str | bool
         board = (E("rect", x=f((x1 + x2)/2 - w/2), y=f(roof - 44), width=f(w), height=26, rx=3, fill="#F4F1EC",
                    stroke=INK, stroke_width=1.8)
                  + E("text", _html.escape(sign), x=f((x1 + x2)/2), y=f(roof - 25), fill=INK, font_size=16,
-                     text_anchor="middle", font_family="Bangers, Kalam, cursive", letter_spacing="1"))
+                     text_anchor="middle", font_family=DISPLAY, letter_spacing="1"))
     return posts + shade + board + front
 
 
@@ -377,7 +378,7 @@ def ticket(x: float = 250, y: float = 266, number: int | str = 525, rot: float =
               stroke_width=1.4)
             + P(f"M{f(x - w/2 + 3)} {f(y - 6)} H{f(x + w/2 - 3)}", stroke="#B8B0A0", sw=.8)
             + E("text", _html.escape(text), x=f(x), y=f(y + 6.5), fill=INK, font_size=11, text_anchor="middle",
-                font_family="Bangers, Kalam, cursive", letter_spacing="1"))
+                font_family=DISPLAY, letter_spacing="1"))
     return _rotate(card, rot, x, y)
 
 

@@ -16,3 +16,16 @@ metadata:
   the built schemas; required keys stay non-null). Over-permissive now: the null sweep only covers page, panel,
   balloon, caption, tier panel and cast keys. Nested keys the render refuses on null (prop `x`, `seat`, panel
   figure `style`) now pass the schema. Sweep figure and prop keys too; compare render vs schema both ways.
+
+## recolour / shape / caption beneath / FONTS table (reviewed 2026-12-07, feat/cartoon-keys)
+- Probe recipe that worked: shell `run()` writing a 1-panel spec with `under: [{type: X, key: V}]` (a prop list key
+  is `under:`/`over:`, not `props:`), looping `.nan .inf true null "str" [1]` through `comicspec render`.
+- `sheet._cast_entry` drops `NOT_DRAWN`, so a new NOT_DRAWN key (recolour) is silently ignored on character sheets;
+  check what each new cast-entry key does on a sheet.
+- A panel's layer patch replaces a page layer's `recolour` map whole (no merge) and `recolour: null` is refused, so
+  a patch can't lift the page's swap; only `{}` can.
+- fonts_css refactor check: reimplement the old tail in a scratch script over `specs/*.yaml` and compare; a sign
+  `font` that is unhashable fails in the set comprehension before the sign drawer's own error only if fonts_css runs
+  first (it doesn't: render errors first).
+- `shape.PATH` bans exponents but a 400-digit literal passes (renders, no crash); the "1e999 is infinity" comment is
+  true of long literals too.

@@ -21,9 +21,10 @@ from .market import MARKET_PROPS, market
 from .kitchen import KITCHEN_PROPS
 from .lottery import LOTTERY_PROPS
 from .painting import painting
+from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
 from .watch import watch
-from .lettering import sfx as _sfx
+from .lettering import DISPLAY, FONTS, family, sfx as _sfx
 from .figure import figure as _figure
 from .poses import with_legs, with_pose
 
@@ -187,7 +188,7 @@ def airport(wall: str = "#DDE3E8", floor: str = "#B8BEC4", sky: str = "#BFDDF0",
                fill="#F4F1EC", sw=1.8))   # a plane climbing past the window
     s.append(E("rect", x=40, y=150, width=200, height=110, rx=4, fill="#22262C", stroke=INK, stroke_width=2.4)
              + E("text", _html.escape(title), x=140, y=170, fill="#F2C84B", font_size=11, text_anchor="middle",
-                 font_family="Bangers, Kalam, cursive", letter_spacing="1")
+                 font_family=DISPLAY, letter_spacing="1")
              + "".join(E("rect", x=54, y=180 + 14*i, width=w, height=6, fill="#F2C84B", opacity=".85")
                        + E("rect", x=54 + w + 10, y=180 + 14*i, width=40, height=6, fill="#8FD18A", opacity=".85")
                        for i, w in enumerate((90, 70, 110, 80, 60))))
@@ -502,7 +503,7 @@ def motion(d: str, color: str = INK, width: float = 2.4) -> Markup:
 
 
 def text(x: float, y: float, lines: Iterable[str], size: float = 10, color: str = "#6B4A2E",
-         font: str = "Bangers") -> Markup:
+         font: str = FONTS["bangers"].family) -> Markup:
     return "".join(markup(t'<text x="{x}" y="{y + i * size * 1.2}" text-anchor="middle" font-family="{font}, cursive" '
                           t'font-size="{size}" fill="{color}" letter-spacing="1">{t:text}</text>')
                    for i, t in enumerate(lines))
@@ -607,9 +608,9 @@ def suitcase(x: float = 310, color: str = "#3C6FB0", handle: bool = True) -> Mar
 
 
 # a sign's lettering: (font-family, font-weight, letter-spacing, average glyph width as a fraction of its size)
-SIGN_FONTS = {"bangers": ("Bangers, Kalam, cursive", "400", "1", .62),
-              "atkinson": ("'Atkinson Hyperlegible Next', sans-serif", "600", "0", .58),   # screen text
-              "encode": ("'Encode Sans Expanded', sans-serif", "700", "0", .78)}            # a departures board
+SIGN_FONTS = {"bangers": (DISPLAY, "400", "1", .62),
+              "atkinson": (family("atkinson", "sans-serif"), "600", "0", .58),   # screen text
+              "encode": (family("encode", "sans-serif"), "700", "0", .78)}       # a departures board
 
 
 def sign(x: float = 310, y: float = 250, lines: str | Sequence[str] = ("SIGN",), w: float = 130, h: float | None = None,
@@ -846,7 +847,7 @@ _SHOWS: frozendict[str, Callable[[float, float, int, int, str], Markup]] = froze
 SHOWS = tuple(_SHOWS)   # what a screen can show, in the order the docs give
 
 
-PROPS: frozendict[str, Callable[..., Markup]] = frozendict(table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
+PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=table, focus=focus, floor_glow=floor_glow, strut=strut, gloom=gloom,
                    motion=motion, text=text, sfx=sfx, desk=desk, chair=chair, page=page, duvet=duvet, phone=phone,
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,

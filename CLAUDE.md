@@ -30,7 +30,7 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, `cutout` gags.
 - `src/comicspec/held.py`: the objects a figure holds (`hold`), one function each, and the hands they go in.
 - `src/comicspec/hands.py`: the shape drawn at the end of each arm (`hands`, `handA`, `handB`), turned along the forearm.
-- `src/comicspec/lettering.py`: balloons, tails, captions, SFX.
+- `src/comicspec/lettering.py`: balloons, tails, captions, SFX; and `FONTS`, the one table of each font's family and Google Fonts fragment (`family`, `fonts_url`).
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).
 - `src/comicspec/market.py`: the `market` background and a market stall's props, registered in `scenes.py`.
@@ -43,12 +43,13 @@ Commands run from the venv in `.venv/` (gitignored), so they work without activa
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`.
 - `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads, as a pipeline of named stages (a dev tool; needs ImageMagick 7; `docs/tracing.md` is its guide).
+- `src/comicspec/shape.py`: the `shape` prop, a path or polygon drawn from the spec, registered in `scenes.py`.
 - `src/comicspec/painting.py`: the `painting` prop, a traced artwork (`mona-lisa`, `great-wave`, `pop-mona`, Kuniyoshi's triptych a sheet at a time, `takiyasha-left`, `-centre`, `-right`, and ten sample works, from `red-fuji` to `dance-class`, listed in `docs/spec-format.md`) hung in a frame, registered in `scenes.py`.
 - `src/comicspec/greatwave.py`: the `greatwave` background, Hokusai's print redrawn by hand in its own frame, the scan of it (`source: scan`) or a trace of the scan (`source: trace`), registered in `scenes.py`.
 - `src/comicspec/screen.py`: screen close-ups, a device's screen filling a panel with a chat inside.
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
-- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws.
+- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws; and `swapped`, an item's own `recolour`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/keys.py`: unknown keys refused with the nearest known one (`refuse_unknown`), colour keys' two spellings (`colour_spelled`), and `null` on a true-or-false key (`null_kept`).

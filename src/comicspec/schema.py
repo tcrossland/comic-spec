@@ -26,7 +26,7 @@ from .scenes import BACKGROUNDS, PROPS
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
-from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BLENDS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
+from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BENEATH_KEYS, BLENDS, MOBILE_BENEATH_KEYS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
                    PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
@@ -114,10 +114,10 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 # (`keys.null_default`). Elsewhere the render refuses `null`, so the schema refuses it; tests/test_comicspec.py
 # checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
-    "spec": ("title", "subtitle", "alt", "lang", "mobile", "$schema"), "page": ("layers",), "tier panel": ("slant",),
+    "spec": ("title", "subtitle", "alt", "lang", "caption", "mobile", "$schema"), "page": ("layers",), "tier panel": ("slant",),
     "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
-    "camera": ("margin", "headroom", "zoom", "shot"), "mobile": ("panels",),
+    "camera": ("margin", "headroom", "zoom", "shot"), "mobile": ("panels", "caption"),
     "mobile panel": ("camera", "balloons", "captions"), "mobile balloon": ("at", "width", "size"),
     "mobile caption": ("at", "width", "height", "size"),
     None: ("kind", "who", "id", "mood", "moods", "pose", "legs", "card", "balloon", "screen"),
@@ -130,6 +130,7 @@ CORNER = enum(*(f"{y}-{x}" for y in CORNER_Y for x in CORNER_X))
 POINT = tup(NUM, NUM)
 AT = either(CORNER, POINT)
 COLOUR = STR
+RECOLOURS: Schema = {"type": "object", "additionalProperties": COLOUR}   # `recolour`: hex colours to hex colours
 STYLE = enum(*STYLES)
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
@@ -175,7 +176,7 @@ EXTRA: dict[str, Schema] = {
     "who": STR, "id": STR, "kind": enum("ai", "cephalopod"), "screen": STR,
     "pose": enum(*POSES), "legs": enum(*LEG_POSES), "mood": STR,
     "card": obj({k: STR if k in ("name", "blurb") else {"type": "object"} if k == "pose" else ANY for k in CARD_KEYS}),
-    "style": STYLE, "speaks": one_or_list(STR),
+    "style": STYLE, "recolour": RECOLOURS, "recolor": RECOLOURS, "speaks": one_or_list(STR),
     "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": NUM}),
 }
 
@@ -284,7 +285,7 @@ def item(name: str, draw: Callable[..., Any]) -> Schema:
     """A prop or background given as a mapping: its parameters, its `type`, and the keys every item takes."""
     props = {k: from_annotation(p.annotation if p.annotation is not Parameter.empty else Any, p.default)
              for k, p in signature(draw).parameters.items()}
-    props.update(type={"const": name}, style=STYLE, degrade=NUM, saturate=NUM, id=STR)
+    props.update(type={"const": name}, style=STYLE, recolour=RECOLOURS, recolor=RECOLOURS, degrade=NUM, saturate=NUM, id=STR)
     return obj(props, ("type",))
 
 
@@ -309,7 +310,8 @@ def build() -> tuple[Schema, Schema]:
     scene_bg = either(enum(*BACKGROUNDS), NULL, background)
     defs["layer"] = keyed("layer", LAYER_KEYS, {
         "z": NUM, "items": either(arr(either(named, prop, background)), {"type": "object"}),
-        "visible": {"type": "boolean"}, "panels": arr(INT), "style": STYLE, "saturate": NUM, "degrade": NUM,
+        "visible": {"type": "boolean"}, "panels": arr(INT), "style": STYLE, "recolour": RECOLOURS,
+        "recolor": RECOLOURS, "saturate": NUM, "degrade": NUM,
         "opacity": NUM, "clip": arr(ANY), "blend": enum(*BLENDS), "parallax": NUM, "anchor": opt(POINT)})
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
@@ -343,9 +345,12 @@ def build() -> tuple[Schema, Schema]:
     mobile = keyed("mobile", MOBILE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "tiers": arr(tier),
         "panels": {"type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},
-                   "additionalProperties": either(mobile_panel, NULL)}}, ("tiers",))
+                   "additionalProperties": either(mobile_panel, NULL)},
+        "caption": keyed("mobile page caption", MOBILE_BENEATH_KEYS, {"size": NUM})}, ("tiers",))
     spec = keyed("spec", TOP_KEYS, {
         "title": STR, "subtitle": STR, "lang": STR, "alt": STR, "page": page,
+        "caption": either(STR, keyed("page caption", BENEATH_KEYS, {
+            "text": STR, "size": NUM, "font": enum(*CAPTION_FONTS), "italic": BOOL, "fill": COLOUR}, ("text",))),
         "cast": {"type": "object", "additionalProperties": cast_entry}, "panels": arr(panel), "mobile": mobile,
         "$schema": STR}, ("page", "panels"))
     cast_file = by_kind(kinds, {"$schema": STR})

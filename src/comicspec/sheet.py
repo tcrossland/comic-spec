@@ -11,7 +11,7 @@ from .cephalopod import bounds, face_at
 from .figure import DEF, grounded, head_outline
 from .geometry import Params
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, mood_names, with_mood
-from .spec import NOT_DRAWN
+from .spec import NOT_DRAWN, RECOLOUR
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
 TURNAROUND = (-90, -45, 0, 45, 90, 180)
@@ -34,8 +34,8 @@ def card_of(look: Params) -> dict[str, Any]:
 
 def _cast_entry(look: Params) -> dict[str, Any]:
     """A cast file's keys as a sheet's cast entry: its moods kept, for its figures to take, and its card and voice
-    left out."""
-    return {k: v for k, v in look.items() if k not in NOT_DRAWN or k in MOOD_CAST_KEYS}
+    left out. Its `recolour` stays too: the sheet shows the look as a strip draws it."""
+    return {k: v for k, v in look.items() if k not in NOT_DRAWN or k in MOOD_CAST_KEYS or k in RECOLOUR}
 
 
 def _standing(look: Params, **over: Any) -> dict[str, Any]:
