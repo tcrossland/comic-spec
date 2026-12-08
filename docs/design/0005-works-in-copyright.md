@@ -34,7 +34,9 @@ Such a work is held to these rules:
 ## Consequences
 - A strip can parody a work by showing it, which the earlier rule ruled out.
 - The repository now holds files that aren't free to reuse. They are the ones this ADR's README entries mark,
-  and nothing else in the art folder changes: every other trace is still public domain.
+  and nothing else in the art folder changes: every other trace is still public domain. A rendered strip that
+  shows one carries its paths, so the strips' CC BY 4.0 licence covers that strip's own drawing and lettering
+  and not the work in it; the licence file and the README say so.
 - Whether a given use is lawful depends on the country and on the use; this ADR records a decision, not a legal
   opinion. The remedy for a wrong call is removal.
 - `painting` hangs these works by name as it does any trace, so a spec outside the repository can hang one
