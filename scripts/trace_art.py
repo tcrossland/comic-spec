@@ -1474,30 +1474,62 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
 
 # ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
 
+def _line(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
+    return key(art, source)
+
+
+def _flecks(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
+    names = [n for n, _ in order]
+    return kept_over(key(art, source, light=True), grid, {names.index(n) for n in art.spray_over})
+
+
+def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float) -> str:
+    """A mask's pixels as filled outlines, in the frame times `grid`: the one way a layer is traced so far."""
+    fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
+    return trace(rows, 1, tolerance, min_area, fw/len(rows[0]), fh/len(rows), art.decimals)
+
+
+@dataclass(frozen=True)
+class Over:
+    """A layer laid over the blocks: where its ink and its pixels come from, and how they are traced. A new way
+    to draw part of a picture is an entry in `OVERS`, not a branch in `pixels`, `layers` and `pictures`."""
+    name: str                                      # the layer's name in a trace's file
+    ink: str                                       # the entry's setting that holds its colour; None there is no layer
+    mask: Callable[[Artwork, Path, Sequence[tuple[str, str]], Rows], list[bytearray]]   # its pixels, 0 or 1
+    tolerance: str                                 # the two of `Sizes` it is traced at
+    min_area: str
+    traced: Callable[[Artwork, Rows, float, float], str]   # its mask as path data
+    picture: str                                   # its mask's file among `--stages`' pictures
+
+
+OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm"),
+         Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", filled, "3-spray.ppm"))   # bottom up
+
+
 @dataclass(frozen=True)
 class Pixels:
-    """An artwork's pixels sorted into blocks, line and flecks: ImageMagick's part, the same at every level of
-    detail."""
+    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks): ImageMagick's
+    part, the same at every level of detail."""
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
-    line: tuple[bytes, ...] | None                # the key block's pixels, 0 or 1
-    flecks: tuple[bytes, ...] | None
+    masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
+
+    def mask(self, name: str) -> tuple[bytes, ...] | None:
+        return dict(self.masks).get(name)
 
 
 def pixels(art: Artwork, source: Path) -> Pixels:
     order, grid = quantise(art, source)
-    names = [n for n, _ in order]
-    line = key(art, source) if art.line else None
-    flecks = (kept_over(key(art, source, light=True), grid, {names.index(n) for n in art.spray_over})
-              if art.spray else None)
     frozen = lambda rows: tuple(bytes(r) for r in rows)
-    return Pixels(tuple(order), frozen(grid), frozen(line) if line else None, frozen(flecks) if flecks else None)
+    masks = tuple((over.name, frozen(over.mask(art, source, order, grid)))
+                  for over in OVERS if getattr(art, over.ink))
+    return Pixels(tuple(order), frozen(grid), masks)
 
 
 def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
     """The artwork's layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`:
-    the paper, each block (covering every later block too, so no gap opens between two fitted edges), then the
-    key block's line and the spray if the work has them."""
+    the paper, each block (covering every later block too, so no gap opens between two fitted edges), then each
+    of `OVERS` the work has, the key block's line and the spray."""
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
     out = [{"name": px.order[0][0], "fill": px.order[0][1], "d": f"M0 0h{fw}v{fh}h-{fw}z"}]
     sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
@@ -1506,12 +1538,11 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
         name, colour = px.order[level]
         out.append({"name": name, "fill": colour,
                     "d": trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals)})
-    for over, ink, mask, least in (("line", art.line, px.line, size.key_min_area),
-                                   ("spray", art.spray, px.flecks, size.spray_min_area)):
+    for over in OVERS:
+        ink, mask = getattr(art, over.ink), px.mask(over.name)
         if ink and mask:
-            kx, ky = fw/len(mask[0]), fh/len(mask)
-            out.append({"name": over, "fill": ink,
-                        "d": trace(mask, 1, size.key_tolerance, least, kx, ky, art.decimals)})
+            out.append({"name": over.name, "fill": ink,
+                        "d": over.traced(art, mask, getattr(size, over.tolerance), getattr(size, over.min_area))})
     return out
 
 
@@ -1765,12 +1796,12 @@ def svg(text: str) -> str:
 
 
 def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
-    """What each stage after `rectify` made, by file name: the blocks as a PPM in their own colours, the line and
-    the flecks as PPMs in black on white, and each level's trace as an SVG."""
+    """What each stage after `rectify` made, by file name: the blocks as a PPM in their own colours, each mask
+    over them (the line, the flecks) as a PPM in black on white, and each level's trace as an SVG."""
     out: dict[str, bytes | str] = {"2-quantise.ppm": ppm(px.blocks, [c for _, c in px.order])}
-    for name, mask in (("3-key.ppm", px.line), ("3-spray.ppm", px.flecks)):
-        if mask:
-            out[name] = ppm(mask, ["#FFFFFF", "#000000"])
+    for over in OVERS:
+        if mask := px.mask(over.name):
+            out[over.picture] = ppm(mask, ["#FFFFFF", "#000000"])
     for level in LEVELS:
         if level in art.levels:
             out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))

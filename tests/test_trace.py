@@ -233,15 +233,47 @@ def small(**kw):
 def wobbly() -> "tracer.Pixels":
     rows = tuple(bytes(1 if math.hypot(x - 60, y - 60) < 45 + 5*math.sin(math.atan2(y - 60, x - 60)*9) else 0
                        for x in range(120)) for y in range(120))
-    return tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), rows, None, None)
+    return tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), rows)
 
 
 def test_layers_are_the_paper_then_each_block_and_a_line_only_if_the_work_has_one():
     px = wobbly()
     plain = tracer.layers(small(), px)
     assert [v["name"] for v in plain] == ["paper", "ink"] and plain[0]["d"] == "M0 0h120v120h-120z"
-    lined = tracer.layers(small(line="#111111"), tracer.Pixels(px.order, px.blocks, px.blocks, None))
+    masked = tracer.Pixels(px.order, px.blocks, (("line", px.blocks),))
+    lined = tracer.layers(small(line="#111111"), masked)
     assert [(v["name"], v["fill"]) for v in lined] == [("paper", "#FFFFFF"), ("ink", "#000000"), ("line", "#111111")]
+    assert [v["name"] for v in tracer.layers(small(), masked)] == ["paper", "ink"]   # a mask with no ink draws nothing
+
+
+def test_layers_over_the_blocks_are_laid_in_the_lists_order_whatever_order_their_masks_come_in():
+    px = wobbly()
+    both = tracer.Pixels(px.order, px.blocks, (("spray", px.blocks), ("line", px.blocks)))
+    drawn = tracer.layers(small(line="#111111", spray="#EEEEEE"), both)
+    assert [v["name"] for v in drawn][2:] == [over.name for over in tracer.OVERS] == ["line", "spray"]
+
+
+def test_each_layer_over_the_blocks_names_settings_and_sizes_there_are():
+    settings = {f.name for f in dataclasses.fields(tracer.Artwork)}
+    for over in tracer.OVERS:
+        assert over.ink in settings and {over.tolerance, over.min_area} <= tracer.SIZED, over.name
+        assert over.picture.endswith(".ppm")
+    assert len({over.name for over in tracer.OVERS}) == len(tracer.OVERS)
+    assert len({over.picture for over in tracer.OVERS}) == len(tracer.OVERS)
+
+
+def test_pixels_hold_a_mask_only_for_a_layer_the_artwork_has_an_ink_for(monkeypatch):
+    grid = [bytearray([0, 1]), bytearray([1, 0])]
+    order = [("paper", "#FFFFFF"), ("ink", "#000000")]
+    monkeypatch.setattr(tracer, "quantise", lambda art, source: (order, grid))
+    monkeypatch.setattr(tracer, "key", lambda art, source, light=False: [bytearray([1, 1]), bytearray([int(light), 0])])
+    here = Path("unread")
+    assert tracer.pixels(small(), here).masks == ()
+    lined = tracer.pixels(small(line="#111111"), here)
+    assert lined.masks == (("line", (b"\x01\x01", b"\x00\x00")),) and lined.mask("spray") is None
+    sprayed = tracer.pixels(small(line="#111111", spray="#EEEEEE", spray_over=("ink",)), here)
+    assert [name for name, _ in sprayed.masks] == ["line", "spray"]
+    assert sprayed.mask("spray") == (b"\x00\x01", b"\x01\x00")   # the light pixels, kept where the ink is under them
 
 
 def test_a_level_of_detail_is_the_artwork_with_that_levels_settings():
@@ -436,7 +468,7 @@ def test_the_stages_pictures_are_the_blocks_the_line_and_each_level_there_is():
     assert tracer.read_ppm(plain["2-quantise.ppm"])[:2] == (120, 120)
     assert len(plain["4-rough.svg"]) < len(plain["4-high.svg"])
     lined = tracer.pictures(dataclasses.replace(art, line="#111111", spray="#FFFFFF"),
-                            tracer.Pixels(px.order, px.blocks, px.blocks, px.blocks))
+                            tracer.Pixels(px.order, px.blocks, (("line", px.blocks), ("spray", px.blocks))))
     assert list(lined) == ["2-quantise.ppm", "3-key.ppm", "3-spray.ppm", "4-rough.svg", "4-high.svg"]
     assert set(tracer.read_ppm(lined["3-key.ppm"])[2]) == {0, 255}
 

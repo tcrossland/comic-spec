@@ -180,7 +180,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
-- [ ] First, layers as a list. `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
+- [x] First, layers as a list (`OVERS`; Iterations). `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
   outlines. Make each layer an extractor, a mask and how it is traced, so a graded layer here and a stroked one in
   Stage 6 are added to a list and not written into both functions. Traces are byte-identical after it
 - [ ] A format version in a trace's file, which has none now (`width`, `height`, `layers`): this stage and the
@@ -532,6 +532,13 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `harvesters` at `rough` simpler with its tree and line kept, the Mona Lisa's mouth kept. Layers newly empty
   at a level: `great-wave`'s flecks at `rough`, `takiyasha-centre`'s `deep` at `rough`, `takiyasha-left`'s `sky`
   at `medium`.
+- 2026-12-08 — Stage 5: layers as a list. The line and the spray are two entries in `OVERS`, each an `Over`:
+  the layer's name, the entry's setting that holds its ink, how its mask is extracted, the sizes it is traced
+  at, how it is traced (`filled`, the one way so far) and its `--stages` picture. `Pixels` holds `masks` by
+  name in place of `line` and `flecks`, and `pixels`, `layers` and `pictures` loop over the list. The blocks
+  stay a loop over the palette: they join the list only if a graded layer has to sit between two of them.
+  All sixteen artworks traced afresh at four levels are byte for byte the committed files (105 s at six jobs),
+  so the baseline wasn't written again.
 
 ## Deviations
 - 2026-12-08 — Stage 4, levels as byte budgets, against its sub-points. The stopping rule is on `high` only:
