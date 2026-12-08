@@ -718,9 +718,10 @@ def test_a_trace_with_no_line_layer_pales_all_over():
     assert fills_of(plain)[-1] != fills_of(washed)[-1]
 
 
-def test_a_null_wash_is_one_left_out():
-    assert painting(work="sudden-shower", detail="rough", wash=None) == painting(work="sudden-shower", detail="rough")
-    assert greatwave(source="trace", detail="rough", wash=None) == greatwave(source="trace", detail="rough")
+@pytest.mark.parametrize("key", ["wash", "inks"])
+def test_a_null_wash_or_inks_is_the_key_left_out(key):
+    assert painting(work="sudden-shower", detail="rough", **{key: None}) == painting(work="sudden-shower", detail="rough")
+    assert greatwave(source="trace", detail="rough", **{key: None}) == greatwave(source="trace", detail="rough")
 
 
 def test_sheets_in_one_frame_wash_towards_the_palest_ink_of_them_all():
