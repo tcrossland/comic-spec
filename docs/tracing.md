@@ -853,7 +853,13 @@ Choose the length by looking. On a Kuniyoshi sheet 8 turned the strokes of its l
 than any stroke of a character, left the lettering alone and kept the hatching (`kept` at `rough` from 0.04 to
 0.09, at `high` from 0.40 to 0.42). Look at `--stages` with `--set key_stroke=8`: `3-key-outlined.png` shows
 what is left as outlines, and anything missing from it that isn't a free-standing stroke means the length is too
-short. The Great Wave and the engraved rhinoceros have almost no such strokes, and gain nothing.
+short. The Great Wave has almost no such strokes and gains nothing, and the engraved rhinoceros has no `line`
+layer for the setting to work on.
+
+It is for a print's free-standing strokes, and the score can't tell you when it is wrong for a picture. On
+`dance-class`, a painting, 8 takes 70 strokes and `kept` rises at every level (0.06 to 0.13 at `rough`), but
+they are pieces of soft edges, and at `rough`, where the rest of each edge is dropped, they read as stray
+dashes.
 
 No vendored artwork sets `key_stroke`.
 

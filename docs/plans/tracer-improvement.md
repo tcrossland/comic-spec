@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 6 of 8
+**Status:** in progress — Stage 7 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -195,7 +195,7 @@ where the tone grades evenly, in place of bands.
   the trace no more than 5% heavier than the banded one and `structure` no worse beyond the bar; flat pictures
   are byte-identical with the setting off.
 
-## Stage 6 — Thin line   [current]
+## Stage 6 — Thin line   [done 2026-12-08]
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
 middle, half the edges of a filled outline.
 
@@ -211,7 +211,7 @@ middle, half the edges of a filled outline.
   more of its line than it does outlined; lettering and hatching are looked at at `rough`; traces are
   byte-identical with the setting off.
 
-## Stage 7 — Detail where it matters   [not started]
+## Stage 7 — Detail where it matters   [current]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
 - [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink. Boxes given
@@ -609,7 +609,11 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `takiyasha-left`, `key_stroke = 24`: `rough` 5 KB 0.04 to 13 KB 0.09, `high` 121 KB 0.40 to 123 KB 0.42,
   lettering untouched; at 8 its characters became lenses. `great-wave` and `rhinoceros` (its `ink` block read
   as line, in the trial only) have 13 and 9 such strokes. The setting is off for every vendored artwork:
-  turning it on means finding that artwork's levels again, since `rough` and `low` grow.
+  turning it on means finding that artwork's levels again, since `rough` and `low` grow. Looked at beside
+  the outlined trace after it was built: the rain at `rough` and `high`, and `dance-class` at 8, a painting,
+  where the score and the eye disagree. Its 70 strokes raise `kept` at every level (`rough` 0.06 to 0.13) and
+  read as stray dashes at `rough`: pieces of a soft edge whose other pieces that level drops. The setting is
+  for a print's free-standing strokes. `rhinoceros` has no `line` layer, so it is unchanged.
 
 ## Deviations
 - 2026-12-08 — Stage 6: no stroked layer, so no version 3 file and no renderer change. A stroke along its
