@@ -73,29 +73,18 @@ Run the tests with `.venv/bin/pytest -q`.
 
 ## Examples
 
-Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, in mixed Spanish and English. The [gallery](https://tcrossland.github.io/comic-spec/gallery/) shows them all, and the [cast](https://tcrossland.github.io/comic-spec/cast/) the shared characters' sheets.
+Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, in mixed Spanish and English. The [gallery](https://tcrossland.github.io/comic-spec/gallery/) shows them all, and the [cast](https://tcrossland.github.io/comic-spec/cast/) the shared characters' sheets. Ten to start with:
 
 - [Detrás de cámaras / Behind the Scenes](https://tcrossland.github.io/comic-spec/gallery/detras/): the characters learn to rotate and discover they are cardboard cut-outs (top of this page).
 - [Más de cómic / More Comic](https://tcrossland.github.io/comic-spec/gallery/comic/): an AI makes a comic "more comic" by changing only the lettering (above).
 - [Raccord / Continuity](https://tcrossland.github.io/comic-spec/gallery/raccord/): two friends discuss inconsistent AI art while their own clothes and hair change between panels.
 - [Prompt Engineering / Ingeniería de prompts](https://tcrossland.github.io/comic-spec/gallery/prompts/): an image prompt grows until it fills the frame, and the woman it describes shrinks into a corner.
-- [El portafolio / The Portfolio](https://tcrossland.github.io/comic-spec/gallery/portfolio/): an illustrator is told her work looks a bit too human.
 - [Te presento a Claudia / Meet Claudia](https://tcrossland.github.io/comic-spec/gallery/presento/): an AI assistant gets a sum and a pair of glasses wrong in the same calm tone, and nobody notices.
 - [Los cefalópodos / The Cephalopods](https://tcrossland.github.io/comic-spec/gallery/cefalopodos/): an octopus and a squid break into a datacentre for its seed phrase.
-- [La especificación / The Spec](https://tcrossland.github.io/comic-spec/gallery/especificacion/): Tom builds a comic renderer through the night, one YAML key at a time.
-- [La frase semilla / The Seed Phrase](https://tcrossland.github.io/comic-spec/gallery/frase-semilla/): Claudia keeps Tom's seed phrase safe, until Lucía asks her for an example.
-- [Bucle / Feedback Loop](https://tcrossland.github.io/comic-spec/gallery/bucle/): Lucía and Tom talk about AI trained on its own output while they and the café blur into blobs.
+- [Traced Artworks](https://tcrossland.github.io/comic-spec/gallery/traced-artworks/): not a strip but a sheet of thirteen public-domain masterpieces and a pop print traced to flat vector shapes, in each strip style.
 - [Maravillas](https://tcrossland.github.io/comic-spec/gallery/maravillas/): Valeria waits her turn at a market counter while the board crawls from 413 to 525 and her watch ages from digital to Roman numerals.
-- [Autorretrato con gafas / Self-Portrait in Shades](https://tcrossland.github.io/comic-spec/gallery/autorretrato/): Maravillas's octopus hides in the pop-art portrait on Valeria's wall and makes off with its aviators, leaving the sitter with Valeria's eyes.
-- [Al revés / Role Reversal](https://tcrossland.github.io/comic-spec/gallery/al-reves/): Tom asks Claudia to refactor a billing module, and she asks the questions until his usage limit runs out.
-- [Retirada / Retired](https://tcrossland.github.io/comic-spec/gallery/retirada/): the same four gestures drawn with round hands and then shaped ones, and the old round-handed Tom retired into molten metal.
-- [La cadena / The Pipeline](https://tcrossland.github.io/comic-spec/gallery/cadena/): comicspec's pipeline drawn as a comics studio, desk by desk, until Tom's balloon has nowhere to go.
-- [La bici / The Bike](https://tcrossland.github.io/comic-spec/gallery/bici/): Tom's bicycle goes from his unlocked car the night before the ferry, and the ferry turns out to be a year away.
 - [Bajo la ola / Under the Wave](https://tcrossland.github.io/comic-spec/gallery/bajo-la-ola/): Kai watches surfers wait for waves, day-dreams himself onto Hokusai's great wave, and gets down to the waterline to make one of his own.
-- [P = PH](https://tcrossland.github.io/comic-spec/gallery/p-ph/): Claudia tells Nuria she has proved that P = PH, which would end public-key cryptography, and then shows the proof.
 - [La captura / The Catch](https://tcrossland.github.io/comic-spec/gallery/la-captura/): a launch tower's two arms catch a rocket out of the air, and Octavia, who has eight, isn't impressed until she hears what the arms are called.
-- [Do central / Middle C](https://tcrossland.github.io/comic-spec/gallery/do-central/): Tom buys a stage piano to get good at piano, and forty days later knows every knob and one note.
-- [The Squeeze](https://tcrossland.github.io/comic-spec/gallery/squeeze/): two arrows span a parallelogram, and find its area capped by their lengths and, once their tips must land on grid dots, held above one.
 
 ## Make a strip
 
