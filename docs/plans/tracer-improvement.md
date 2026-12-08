@@ -214,10 +214,11 @@ middle, half the edges of a filled outline.
 ## Stage 7 — Detail where it matters   [current]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
-- [ ] Boxes in an entry with their own `tolerance` and `min_area`, as `only` has boxes for an ink. Boxes given
-  by a person, and no weight map: one measured for a face needs a detector, which is a model's weights (Out of
-  scope)
-- [ ] A score weighted by the same boxes, so the bench sees a face improve
+- [x] First, a score over an entry's boxes (`focus`, `focus_score`; Iterations), so the bench sees a face
+  improve. The boxes change no trace
+- [ ] Trace the boxes finer: one number, `focus_detail`, how many times finer than the rest (Deviations), as
+  `only` has boxes for an ink. Boxes given by a person, and no weight map: one measured for a face needs a
+  detector, which is a model's weights (Out of scope). A trial first, with numbers and faces side by side
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
 
 ## Stage 8 — Treatments   [not started]
@@ -621,8 +622,29 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   unchanged (323 strokes); `dance-class` at 8 takes 69. Kept. Also found, and written into the guide: a mask
   under 500 pixels wide takes no two-pixel stroke, and a slanted stroke's staircase edge makes its width
   waver, so some are refused.
+- 2026-12-08 — Stage 7: a score over the boxes that matter. An entry's `focus` is a list of boxes in the frame;
+  `focus_score` takes `colour` and `structure` over them alone, each box a crop of the reference and of the
+  drawn trace, several put together by area. In `--score`, `--bench` and the baseline, which gains two columns
+  and is otherwise the committed one. Four portraits have a box round the face: `mona-lisa` (140, 75, 240,
+  220), `young-woman` (125, 90, 260, 270), `madame-x` (145, 90, 240, 185), `mada-primavesi` (170, 12, 235, 85).
+  Against the eye: `focus` `structure` improves level by level on all four (`mona-lisa` 0.1541, 0.1517, 0.1468,
+  0.1462; `young-woman` 0.1367, 0.1296, 0.1271, 0.1262; `madame-x` 0.0892, 0.0818, 0.0785, 0.0765;
+  `mada-primavesi` 0.2905, 0.2607, 0.2252, 0.2048), and with the face painted over flat at `high` it goes to
+  0.2930, 0.2573, 0.2423 and 0.3858 while the whole picture's moves by 0.011, 0.022, 0.005 and 0.005. Kept.
+  `focus` `colour` is not a measure of detail: on `mona-lisa` and `madame-x` it is better at `rough` than at
+  `high` (3.71% against 4.20%, 2.58% against 2.95%), a smoother face being nearer in colour. What it shows
+  before any box is traced finer: the levels differ little over a face (`young-woman` 0.1367 to 0.1262 across
+  four levels), so the tolerance may not be what a face is short of. The fitted rows say the same: at 200 KB
+  `young-woman` is traced four times as fine as its `high` (195 KB against 58 KB) and its face moves from
+  0.1262 to 0.1252; `madame-x`, twice as fine, from 0.0765 to 0.0737. The baseline took 320 s for its 80
+  traces at six jobs (309 s before): each portrait's row draws its trace once more.
 
 ## Deviations
+- 2026-12-08 — Stage 7: boxes take one number, not a `tolerance` and a `min_area` each. `focus` says where,
+  `focus_detail` (not built yet) how many times finer than the rest. A level already says how coarse the
+  picture is, so "twice as fine as the level" means the same at every level and under `--budget`, where a box
+  with tolerances of its own would be finer than `high` at `rough` and no finer at `high`. And with the boxes
+  apart from the number, a picture is scored over its boxes with every trace as it was.
 - 2026-12-08 — Stage 6: no stroked layer, so no version 3 file and no renderer change. A stroke along its
   middle needs a `stroke-width`, one per path, and a rain stroke tapers; a filled lens tapers, sits in the
   existing `line` layer and is re-inked with it. Only straight, free-standing strokes are taken: bent ones and

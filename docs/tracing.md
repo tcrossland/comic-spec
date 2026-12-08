@@ -154,6 +154,29 @@ It judges a level, and a way of tracing the same mask. It can't judge the settin
 (`key_window`, `key_threshold`, `key_smooth`, `key_width`): they decide what the trace is measured against, and
 a thinner mask is easier to cover.
 
+An artwork with a `focus` has two numbers more. `focus` is a list of boxes in the frame's units, each left,
+top, right and bottom, round what matters most in the picture: a face.
+
+```text
+mona-lisa.high.trace.json.gz: 221,234 bytes, colour 2.94%, structure 0.1526, accents 2.84%, line 0.446 kept, 0.000 stray, focus colour 4.20%, structure 0.1462
+```
+
+They are `colour` and `structure` again, over the boxes alone. A face is a twentieth of a portrait, and the
+whole picture's scores barely move when it goes wrong. Checked on 2026-12-08 on the four portraits that have a
+box (`mona-lisa`, `young-woman`, `madame-x`, `mada-primavesi`), each round the face:
+
+| Whole `structure`, then `focus` `structure` | `rough` | `high` | `high`, the face painted over flat |
+|---|---|---|---|
+| `mona-lisa` | 0.1650, 0.1541 | 0.1526, 0.1462 | 0.1636, 0.2930 |
+| `young-woman` | 0.1519, 0.1367 | 0.1442, 0.1262 | 0.1664, 0.2573 |
+| `madame-x` | 0.0533, 0.0892 | 0.0495, 0.0765 | 0.0547, 0.2423 |
+| `mada-primavesi` | 0.2671, 0.2905 | 0.2213, 0.2048 | 0.2262, 0.3858 |
+
+With the face painted over, `focus` `structure` doubles or trebles and the whole picture's moves by a tenth at
+most. Level by level it improves on all four. Go by `structure`: `focus` `colour` doesn't follow detail, since a
+coarser level is a smoother picture and a smooth face is close in colour (`mona-lisa`'s is 3.71% at `rough` and
+4.20% at `high`). Several boxes are put together by their areas. A box changes no trace.
+
 `accents` is there because `colour` is a mean over the frame, and a mean can't see a small shape. A red disc a
 hundredth of the picture, painted out, moves `colour` by a tenth of what it moves `accents`. So a palette that
 spends its inks on a ground's tones and has none for a sash or a sun can score better in `colour` than one that
@@ -200,8 +223,8 @@ mona-lisa: pixels sorted in 12.3 s
 ```
 
 For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
-bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, and the
-seconds to trace, draw and compare it. `-o` writes the table as
+bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, the two
+`focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
@@ -591,7 +614,7 @@ saturation = 135
 ```
 
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
-each a list of boxes. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
+each a list of boxes. `focus` is a list of boxes, `focus = [[140, 75, 240, 220]]`, each inside the frame. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
 in the script (`capture=Capture(...)`): `corners`, a list of four points, `denoise`, `levelled` and `saturation`. It holds
 what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
 nothing to do with what kind of picture it is; one of them written outside that table is refused.

@@ -1460,7 +1460,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
     assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
     assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
     table = out.read_text().splitlines()
-    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray" and len(table) == 4
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray,focus_colour,focus_structure" and len(table) == 4
     rough, low = (v.split(",") for v in table[1:3])
     assert 0 < float(rough[8]) <= float(low[8]) <= 1 and 0 <= float(low[9]) < .5   # the toy's line, mostly kept
     assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
@@ -1499,15 +1499,15 @@ def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_ent
 
 def test_a_benchs_table_leaves_out_the_seconds():
     rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 12.3456, 1.5)]
-    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray\n"
-                                      "disc,low,1234,321,7.939,0.29056,12.346,,,\n")
+    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray,focus_colour,focus_structure\n"
+                                      "disc,low,1234,321,7.939,0.29056,12.346,,,,,\n")
     assert tracer.bench_line(rows[0]) == ("disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, "
                                           "accents 12.35%, 1.5 s")
 
 
 def test_a_benchs_table_has_the_line_kept_and_stray_where_the_artwork_has_a_line():
     row = tracer.Benched("disc", "fit", 1234, 321, 7.9386, .29056, 12.3456, 1.5, 2.25, tracer.Line(kept=.81234, stray=.00456))
-    assert tracer.bench_csv([row]).splitlines()[1] == "disc,fit,1234,321,7.939,0.29056,12.346,2.250,0.8123,0.0046"
+    assert tracer.bench_csv([row]).splitlines()[1] == "disc,fit,1234,321,7.939,0.29056,12.346,2.250,0.8123,0.0046,,"
     assert tracer.bench_line(row) == ("disc fit: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, accents 12.35%, "
                                       "line 0.812 kept, 0.005 stray, 2.25 times as coarse as its finest level, 1.5 s")
 
@@ -1816,7 +1816,11 @@ def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committ
     rows = [v.split(",") for v in lines[1:]]
     assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
                                            for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
-    for name, level, size, packed, colour, structure, accents, coarser, kept, stray in rows:
+    for name, level, size, packed, colour, structure, accents, coarser, kept, stray, near, shape in rows:
+        if tracer.ARTWORKS[name].focus:
+            assert 0 < float(near) < 100 and 0 < float(shape) < 1
+        else:
+            assert near == shape == "", f"{name} has no focus to score"
         assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
         assert 0 < float(accents) < 100
         if tracer.ARTWORKS[name].line is None:
@@ -2383,3 +2387,95 @@ def test_a_least_stroke_length_that_is_not_a_length_is_refused(value, msg):
 
 def test_no_vendored_artwork_has_its_strokes_drawn_as_lenses_yet():
     assert {a.name for a in tracer.ARTWORKS.values() if a.key_stroke} == set()
+
+
+# ---------------- focus: the boxes that matter, scored on their own ----------------
+
+def flat_picture(path: Path, *patches: tuple[int, int, int, int, str], size: int = 40) -> Path:
+    """A grey picture with flat patches on it, each x0, y0, x1, y1 and a colour."""
+    drawn = [arg for x0, y0, x1, y1, colour in patches
+             for arg in ("-fill", colour, "-draw", f"rectangle {x0},{y0} {x1 - 1},{y1 - 1}")]
+    tracer.magick("-size", f"{size}x{size}", "xc:#808080", *drawn, str(path))
+    return path
+
+
+@needs_magick
+def test_a_focus_score_is_over_its_boxes_alone(tmp_path):
+    a = flat_picture(tmp_path / "a.png")
+    b = flat_picture(tmp_path / "b.png", (4, 4, 12, 12, "#FFFFFF"))            # changed inside the first box only
+    here, there = (0, 0, 20, 20), (20, 20, 40, 40)
+    changed = tracer.focus_difference(a, b, [here])
+    assert changed.colour > 5 and changed.structure > .01
+    assert tracer.focus_difference(a, b, [there]) == tracer.Focus(0, 0)        # a change outside leaves it alone
+    assert tracer.focus_difference(a, a, [here]) == tracer.Focus(0, 0)
+    whole = tracer.focus_difference(a, b, [(0, 0, 40, 40)])
+    assert whole.colour == pytest.approx(changed.colour/2, rel=.01)            # a quarter of the area: half the root
+
+
+@needs_magick
+def test_several_boxes_are_put_together_by_their_areas(tmp_path):
+    a = flat_picture(tmp_path / "a.png")
+    b = flat_picture(tmp_path / "b.png", (4, 4, 12, 12, "#FFFFFF"))
+    here, there = (0, 0, 20, 20), (20, 20, 40, 40)
+    one, both = tracer.focus_difference(a, b, [here]), tracer.focus_difference(a, b, [here, there])
+    assert both.colour == pytest.approx(one.colour/math.sqrt(2), rel=1e-6)
+    assert both.structure == pytest.approx(one.structure/2, rel=1e-6)
+    small_box = (20, 20, 30, 40)                                               # half the area of the other
+    mixed = tracer.focus_difference(a, b, [here, small_box])
+    assert mixed.structure == pytest.approx(one.structure*2/3, rel=1e-6)
+
+
+def test_a_box_is_whole_pixels_and_never_empty():
+    assert tracer.box_pixels((10.4, 20.6, 30.5, 40)) == (10, 21, 20, 19)
+    assert tracer.box_pixels((10, 20, 10.2, 20.2)) == (10, 20, 1, 1)
+
+
+@needs_magick
+def test_a_trace_is_scored_over_its_focus_only_if_the_artwork_has_one(tmp_path):
+    against = flat_picture(tmp_path / "reference.png", size=120)
+    text = tracer.document(small(), wobbly())
+    assert tracer.focus_score(small(), text, against, tmp_path) is None
+    centre = tracer.focus_score(small(focus=((40, 40, 80, 80),)), text, against, tmp_path)   # all ink, on a grey ground
+    corner = tracer.focus_score(small(focus=((0, 0, 10, 10),)), text, against, tmp_path)     # all paper
+    assert centre.colour > corner.colour > 0 and centre.structure >= 0
+
+
+ENTERED = {"sha256": "0"*64, "frame": [400, 300], "palette": {"paper": "#FFFFFF", "ink": "#000000"}}
+
+
+def test_an_entry_names_its_focus_as_boxes_in_the_frame():
+    art = tracer.entered("face", {**ENTERED, "focus": [[100, 50, 200, 150], [0, 0, 400, 300]]}, Path("."))
+    assert art.focus == ((100, 50, 200, 150), (0, 0, 400, 300))
+    assert tracer.entered("face", ENTERED, Path(".")).focus == ()
+
+
+@pytest.mark.parametrize("focus, msg", [
+    ([[100, 50, 200]], "must be 4 numbers"), ([[100, 50, 200, float("nan")]], "must be a number"),
+    ([[100, 50, 200, float("inf")]], "must be a number"), ([[100, 50, True, 150]], "must be a number"),
+    ([[100, 50, None, 150]], "must be a number"), ([[100, 50, "200", 150]], "must be a number"),
+    ([[200, 50, 100, 150]], "must be boxes in the frame, 400 by 300"),         # back to front
+    ([[100, 50, 401, 150]], "must be boxes in the frame, 400 by 300"),         # past the frame
+    ([[-1, 50, 200, 150]], "must be boxes in the frame, 400 by 300"),
+    ([[100, 50, 100, 150]], "must be boxes in the frame, 400 by 300"),         # no width
+    ([100, 50, 200, 150], "must be 4 numbers"), ("face", "must be a list of boxes"), (None, "must be a list of boxes"),
+    (True, "must be a list of boxes"),
+])
+def test_a_focus_that_is_not_boxes_in_the_frame_is_refused(focus, msg):
+    with pytest.raises(ValueError, match=f"face: focus {msg}"):
+        tracer.entered("face", {**ENTERED, "focus": focus}, Path("."))
+
+
+def test_a_benchs_table_has_the_focus_scores_where_the_artwork_has_a_focus():
+    row = tracer.Benched("face", "high", 1234, 321, 7.9386, .29056, 12.3456, 1.5, focus=tracer.Focus(4.19876, .146234))
+    assert tracer.bench_csv([row]).splitlines()[1] == "face,high,1234,321,7.939,0.29056,12.346,,,,4.199,0.14623"
+    assert tracer.bench_line(row) == ("face high: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, accents 12.35%, "
+                                      "focus colour 4.20%, structure 0.1462, 1.5 s")
+    assert tracer.scored(Path("face.high.trace.json.gz"), "x"*10, tracer.Score(7.9386, .29056, 12.3456),
+                         focus=tracer.Focus(4.19876, .146234)).endswith(", focus colour 4.20%, structure 0.1462")
+
+
+def test_the_benchs_portraits_have_a_focus_inside_their_frames():
+    focused = {a.name: a for a in tracer.ARTWORKS.values() if a.focus}
+    assert set(focused) == {"mona-lisa", "young-woman", "madame-x", "mada-primavesi"}
+    for a in focused.values():
+        assert all(0 <= x0 < x1 <= a.frame[0] and 0 <= y0 < y1 <= a.frame[1] for x0, y0, x1, y1 in a.focus)

@@ -117,6 +117,8 @@ class Artwork:
     budgets: Mapping[str, float] = field(default_factory=dict)   # what a level may weigh, in kilobytes, where
     #                                               that isn't `BUDGETS`: an entry says why
     only: Mapping[str, tuple[Box, ...]] = field(default_factory=dict)   # a block kept to these boxes
+    focus: tuple[Box, ...] = ()                   # the boxes that matter most, a face: a trace is scored over
+    #                                               them as well as over the whole picture (`focus_score`)
     space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
@@ -268,6 +270,7 @@ ARTWORKS = {a.name: a for a in (
             "1920px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg",
         sha256="276868845c54914913c965b208eec75db55c1675489e563852f155c5db58b536",
         frame=(400, 596),
+        focus=((140, 75, 240, 220),),   # the face
         # a painting has no blocks: these are ten of its tones, and each layer is a tone and all the darker ones.
         # The line is what a woodblock's key block would carry: the eyes, the nose, the mouth, the fingers
         palette=(("light", "#DBB75C"), ("flesh", "#A79B5C"), ("ochre", "#9A7033"), ("sage", "#818956"),
@@ -363,6 +366,7 @@ ARTWORKS = {a.name: a for a in (
         url="https://images.metmuseum.org/CRDImages/ep/original/DP353256.jpg",
         sha256="e36184c22ef6b2719c76185328722899c03d8fba95171962da7d6625898d2fd4",
         frame=(400, 452),
+        focus=((125, 90, 260, 270),),   # the face
         region=(66, 44, 3398, 3812),
         palette=(("light", "#D0AE96"), ("flesh", "#C39476"), ("silk", "#9D9C97"), ("clay", "#AB8468"),
                  ("fold", "#798486"), ("tan", "#8A6A52"), ("grey", "#5C6162"), ("brown", "#5F4A36"),
@@ -447,6 +451,7 @@ ARTWORKS = {a.name: a for a in (
         url="https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg",
         sha256="ecab5a2ec286266f190149823b54cbbfb591f8fad7066c1ab86ef21f94fb9aeb",
         frame=(400, 772),
+        focus=((145, 90, 240, 185),),   # the face
         region=(230, 172, 2114, 3806),
         palette=(("light", "#DCC8B4"), ("flesh", "#B6A697"), ("shade", "#907F72"), ("taupe", "#6A6057"),
                  ("table", "#684A38"), ("wall", "#4C3F30"), ("rust", "#472C1F"), ("umber", "#332D25"),
@@ -512,6 +517,7 @@ ARTWORKS = {a.name: a for a in (
         url="https://images.metmuseum.org/CRDImages/ep/original/DP243354.jpg",
         sha256="708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42",
         frame=(400, 543),
+        focus=((170, 12, 235, 85),),   # the face
         region=(40, 40, 2840, 3840),
         capture=Capture(levelled=(4, 92), saturation=140),
         palette=(("white", "#EFE9E0"), ("cream", "#E8D2AC"), ("pale", "#DCDAD8"), ("skin", "#E6C2AE"),
@@ -742,6 +748,10 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             if not isinstance(value, Mapping) or not all(isinstance(v, list) for v in value.values()):
                 raise ValueError(f"{what} must be a table of ink names, each a list of boxes, not {value!r}")
             out[key] = {ink: tuple(_numbers(f"{what}: {ink}", box, 4) for box in boxes) for ink, boxes in value.items()}
+        elif key == "focus":
+            if not isinstance(value, list):
+                raise ValueError(f"{what} must be a list of boxes, each left, top, right, bottom in the frame, not {value!r}")
+            out[key] = tuple(_numbers(what, box, 4) for box in value)
         elif key == "levels":
             if not isinstance(value, Mapping) or not all(isinstance(v, Mapping) for v in value.values()):
                 raise ValueError(f"{what} must be a table of levels, each a table of settings, not {value!r}")
@@ -761,6 +771,11 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     for key in ("laid", "spray_over", "only"):
         if stray := sorted(set(out.get(key, ())) - inks):
             raise ValueError(f"{name}: {key} names {', '.join(stray)}, which the palette doesn't have")
+    fw, fh = out["frame"]
+    for x0, y0, x1, y1 in out.get("focus", ()):
+        if not (0 <= x0 < x1 <= fw and 0 <= y0 < y1 <= fh):
+            raise ValueError(f"{name}: focus must be boxes in the frame, {fw} by {fh}, each left, top, right, "
+                             f"bottom, not {[x0, y0, x1, y1]!r}")
     kind, treatment = out.pop("kind", None), out.pop("treatment", None)
     if kind is None:
         if treatment is not None:
@@ -2662,6 +2677,50 @@ def line_score(art: Artwork, text: str, against: Path, tmp: Path) -> Line | None
     return line_difference(mask, png)
 
 
+@dataclass(frozen=True)
+class Focus:
+    """How far a drawn trace is from the original over the artwork's `focus` boxes alone: `colour` and
+    `structure` as a `Score` has them. A face is a twentieth of a portrait, and the whole picture's scores
+    barely move when it goes wrong."""
+    colour: float
+    structure: float
+
+
+def box_pixels(box: Box) -> tuple[int, int, int, int]:
+    """A box in the frame as whole pixels of a picture at the frame's size: left, top, width, height."""
+    x0, y0 = round(box[0]), round(box[1])
+    return x0, y0, max(1, round(box[2]) - x0), max(1, round(box[3]) - y0)
+
+
+def focus_difference(a: Path, b: Path, boxes: Sequence[Box]) -> Focus:
+    """How far picture `b` is from picture `a` over `boxes`, the two the same size and the boxes in their
+    pixels. Each box is scored as a picture of its own (`difference`), and several are put together by their
+    areas: `colour` as the root of the mean square, `structure` as the mean."""
+    squares = structure = total = 0.0
+    for x, y, w, h in map(box_pixels, boxes):
+        crop = lambda p: ("(", str(p), "-alpha", "off", "-crop", f"{w}x{h}+{x}+{y}", "+repage", ")")
+        measured = lambda *metric: float(magick(*crop(a), *crop(b), *metric, "-compare", "-format",
+                                                "%[distortion]", "info:"))
+        squares += w*h*(100*measured("-colorspace", "Lab", "-metric", "RMSE"))**2
+        structure += w*h*measured("-metric", "DSSIM")
+        total += w*h
+    return Focus(colour=math.sqrt(squares/total), structure=structure/total)
+
+
+def focus_score(art: Artwork, text: str, against: Path, tmp: Path) -> Focus | None:
+    """A trace's score over the artwork's `focus` boxes against the picture `reference` wrote, drawing it in
+    the folder `tmp`. None for an artwork with no boxes."""
+    if not art.focus:
+        return None
+    png = tmp / "focus.png"
+    drawn(art, text, png)
+    return focus_difference(against, png, art.focus)
+
+
+def focus_said(focus: Focus | None) -> str:
+    return "" if focus is None else f", focus colour {focus.colour:.2f}%, structure {focus.structure:.4f}"
+
+
 def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
     """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
     png = tmp / "trace.png"
@@ -2673,9 +2732,9 @@ def line_said(line: Line | None) -> str:
     return "" if line is None else f", line {line.kept:.3f} kept, {line.stray:.3f} stray"
 
 
-def scored(path: Path, text: str, s: Score, line: Line | None = None) -> str:
+def scored(path: Path, text: str, s: Score, line: Line | None = None, focus: Focus | None = None) -> str:
     return (f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}, "
-            f"accents {s.accents:.2f}%{line_said(line)}")
+            f"accents {s.accents:.2f}%{line_said(line)}{focus_said(focus)}")
 
 
 # ---------------- stage 10, bench: every entry traced and scored ----------------
@@ -2693,6 +2752,7 @@ class Benched:
     seconds: float     # to trace, draw and compare this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
     line: Line | None = None       # its line against the original's, if the artwork has one
+    focus: Focus | None = None     # its score over the artwork's `focus` boxes, if it has any
 
 
 FIT = "fit"     # the name a bench gives the trace fitted to a size, where a level's name goes
@@ -2717,8 +2777,9 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             text = document(at_level(art, level), px)
             s = score(art, text, against, tmp)
             line = line_score(art, text, against, tmp)
+            focus = focus_score(art, text, against, tmp)
             rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
-                                time.perf_counter() - start, line=line))
+                                time.perf_counter() - start, line=line, focus=focus))
     finest = [level for level in LEVELS if level in art.levels][-1:]
     if budget is not None and finest:
         start = time.perf_counter()
@@ -2729,8 +2790,9 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
         else:
             s = score(art, text, against, tmp)
             line = line_score(art, text, against, tmp)
+            focus = focus_score(art, text, against, tmp)
             rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
-                                time.perf_counter() - start, by, line))
+                                time.perf_counter() - start, by, line, focus))
     return sorting, rows
 
 
@@ -2843,16 +2905,18 @@ def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benc
 def bench_line(row: Benched) -> str:
     fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
-            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{line_said(row.line)}{fitted}, "
+            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{line_said(row.line)}"
+            f"{focus_said(row.focus)}{fitted}, "
             f"{row.seconds:.1f} s")
 
 
 def bench_csv(rows: Sequence[Benched]) -> str:
     """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
-    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray"]
+    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray,focus_colour,focus_structure"]
     lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},{r.accents:.3f},"
               + ("" if r.coarser is None else f"{r.coarser:.3f}")
-              + (",," if r.line is None else f",{r.line.kept:.4f},{r.line.stray:.4f}") for r in rows]
+              + (",," if r.line is None else f",{r.line.kept:.4f},{r.line.stray:.4f}")
+              + (",," if r.focus is None else f",{r.focus.colour:.3f},{r.focus.structure:.5f}") for r in rows]
     return "\n".join(lines) + "\n"
 
 
@@ -3128,7 +3192,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if level in art.levels:
                     text = document(at_level(art, level), px)
                     print(scored(target(art, level), text, score(art, text, against, Path(tmp)),
-                                 line_score(art, text, against, Path(tmp))))
+                                 line_score(art, text, against, Path(tmp)),
+                                 focus_score(art, text, against, Path(tmp))))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
