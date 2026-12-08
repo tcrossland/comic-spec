@@ -131,6 +131,29 @@ ImageMagick's structural dissimilarity (DSSIM): what the lost edges and patches 
 taken over the hundredth of the original's pixels with the most saturated colour and nowhere else. The bytes are
 the JSON's, before it is gzipped.
 
+An artwork with a `line` has two numbers more, each a share from 0 to 1:
+
+```text
+great-wave.rough.trace.json.gz: 68,394 bytes, colour 7.78%, structure 0.2162, accents 4.48%, line 0.230 kept, 0.093 stray
+great-wave.high.trace.json.gz: 269,449 bytes, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray
+```
+
+`kept` is how much of the original's line the trace's line covers, and `stray` how much of the trace's line
+isn't in the original. The original's line is the key block's mask as `key` took it, before any level smoothed
+it; the trace's is its `line` layer drawn alone at the mask's size. A pixel of one counts as covered within 1.5
+thousandths of the width of the other's, about a pixel, so a stroke drawn a pixel off is kept. That is what
+`colour` and `structure` get wrong about line: they count such a stroke twice, once as missing and once as
+wrong, and so score a print better with its rain left out.
+
+Checked against the eye on 2026-12-08, on three prints at four levels. `kept` falls level by level (the Great
+Wave's 0.84 at `high` to 0.23 at `rough`; `sudden-shower`'s 0.82 to 0.52). With every other stroke dropped it
+roughly halves. With the line moved a pixel it moves by 0.03 at most at `high`, and by nothing on the Great Wave. A Kuniyoshi
+sheet keeps 0.40 of its line at `high` and 0.04 at `rough`, where its lettering and hatching are gone.
+
+It judges a level, and a way of tracing the same mask. It can't judge the settings that take the mask
+(`key_window`, `key_threshold`, `key_smooth`, `key_width`): they decide what the trace is measured against, and
+a thinner mask is easier to cover.
+
 `accents` is there because `colour` is a mean over the frame, and a mean can't see a small shape. A red disc a
 hundredth of the picture, painted out, moves `colour` by a tenth of what it moves `accents`. So a palette that
 spends its inks on a ground's tones and has none for a sash or a sun can score better in `colour` than one that
@@ -177,7 +200,8 @@ mona-lisa: pixels sorted in 12.3 s
 ```
 
 For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
-bytes, the bytes gzipped, the three scores and the seconds to trace, draw and compare it. `-o` writes the table as
+bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, and the
+seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had is left out and named, and the run exits 1.
 
@@ -285,7 +309,8 @@ and their sizes differ. `--jobs N` tries N values at once.
 
 It judges a setting of the fills (`median`, `mode`, `space`). It can't judge a setting of the line (`key_window`,
 `key_threshold`, `key_smooth`, `key_width`, `spray_threshold`), and says so when asked to: both scores reward a
-line that is thinner or left out, since a stroke a pixel off costs more than no stroke. On nine prints with a
+line that is thinner or left out, since a stroke a pixel off costs more than no stroke. The line's own score,
+`kept` and `stray`, doesn't help here: those settings take the mask it is measured against. On nine prints with a
 line, a `key_window` smaller than the entry's scored better in `colour` on eight (the Great Wave's 5.62 at 25, 5.23
 at 13) and drew the wave's edge as a row of dots. Set the line by looking at `--stages`' `3-key.png`.
 

@@ -199,7 +199,7 @@ where the tone grades evenly, in place of bands.
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
 middle, half the edges of a filled outline.
 
-- [ ] First, a score for line: how much of the original's line mask a trace's line covers, and how much of the
+- [x] First, a score for line (`kept` and `stray`; Iterations): how much of the original's line mask a trace's line covers, and how much of the
   trace's line isn't in the original. `structure` over the whole frame barely sees a lattice lost
 - [ ] Thin the key mask to a skeleton and fit curves to its branches, with a width for each
 - [ ] Choose per stroke between centreline and outline: a line that swells stays an outline
@@ -574,6 +574,24 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   At `high` with `grade = 5`: `red-fuji` 198,467 to 204,901 bytes (+3.2%), `structure` 0.1531 to 0.1516;
   `sudden-shower` 278,895 to 278,448 (−0.2%), 0.1552 to 0.1531, its far shore whole; `great-wave` and
   `young-woman` unchanged. Kept.
+- 2026-12-08 — Stage 6: a score for line. Two shares: `kept`, how much of the original's line the trace's
+  line covers, and `stray`, how much of the trace's line isn't in the original. The original's line is the
+  key block's mask as `pixels` holds it; the trace's is its `line` layer drawn alone at the mask's size; a
+  pixel is covered within 1.5 thousandths of the width of the other's line (ImageMagick's `Dilate`), so a
+  stroke a pixel off is kept. In `--score`, `--bench` and the baseline, which gains two columns and is
+  otherwise the committed one figure for figure (80 traces in 309 s at six jobs). Against the eye, on
+  `sudden-shower`, `takiyasha-left` and `great-wave` at four levels: `kept` falls with each level (0.82,
+  0.74, 0.63, 0.52; 0.40, 0.25, 0.15, 0.04; 0.84, 0.77, 0.63, 0.23); with every other sub-path dropped it
+  roughly halves (0.82 to 0.35, 0.40 to 0.20, 0.84 to 0.51); with the line moved a pixel it moves 0.03 at
+  most at `high` and nothing on the Great Wave, and two pixels off a thin stroke is lost, as it should be.
+  Kept. What it shows before any centreline is traced: at `high` six artworks keep under 0.6 of their
+  line (`red-fuji` 0.18, `takiyasha-left` 0.40, `mona-lisa` 0.45, `takiyasha-centre` 0.55,
+  `mada-primavesi` 0.59 and `harvesters` 0.60), and at `rough` seven keep under 0.1, `mada-primavesi`
+  none. `madame-x`, whose `high` is 94 KB, keeps 0.90 there and 0.97 in its `fit` row, traced twice as
+  fine to fill 200 KB: the line lost at a level is lost to the level's coarseness, not to the mask. Thirteen of the sixteen have a line; `wheat-field`, `grande-jatte-study` and
+  `rhinoceros` have no `line` layer and no score. It can't judge the key settings, which take the mask it
+  is measured against: `--tune`'s note stands. `red-fuji`'s 0.18 is that case seen from the other side: its
+  wide `key_window` takes dark patches into the mask that no level then draws.
 
 ## Deviations
 - 2026-12-08 — Stage 5: `grade` stays off for `red-fuji` and `sudden-shower`, decided by eye from banded

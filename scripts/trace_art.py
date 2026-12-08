@@ -2296,6 +2296,71 @@ def difference(a: Path, b: Path) -> Score:
                  accents=100*math.sqrt(within/share))
 
 
+LINE = "line"      # the key block's layer, by its name in a trace's file and in `OVERS`
+LINE_REACH = 1.5   # how far, in thousandths of the width, a stroke may lie from where it was and still be the stroke
+
+
+@dataclass(frozen=True)
+class Line:
+    """How a trace's line compares with the original's, each a share from 0 to 1: `kept`, how much of the
+    original's line the trace's covers, and `stray`, how much of the trace's line isn't in the original. A pixel
+    counts as covered within `LINE_REACH` of the other's line, so a stroke drawn a pixel off is kept, where
+    `colour` and `structure` count it twice, once as missing and once as wrong."""
+    kept: float
+    stray: float
+
+
+def line_reference(px: Pixels, png: Path) -> bool:
+    """Write the line a trace's is scored against, white on black: the key block's mask as the tracer took it
+    from the original, before any level smoothed it. False, and nothing written, if the artwork has no line."""
+    rows = dict(px.masks).get(LINE)
+    if rows is None:
+        return False
+    data = b"P5\n%d %d\n255\n" % (len(rows[0]), len(rows)) + bytes(255 if v else 0 for row in rows for v in row)
+    magick("pgm:-", str(png), given=data)
+    return True
+
+
+def line_svg(text: str) -> str:
+    """A trace's line alone as a standalone SVG, white on black."""
+    data = json.loads(text)
+    d = "".join(str(v["d"]) for v in data["layers"] if v["name"] == LINE)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
+            f'<rect width="100%" height="100%" fill="#000"/><path d="{d}" fill="#FFF" fill-rule="evenodd"/></svg>\n')
+
+
+def line_difference(original: Path, traced: Path) -> Line:
+    """How the line in picture `traced` compares with the line in `original`, each white on black and the same
+    size. With no line in the original all of it is kept, and with none in the trace none of it is stray."""
+    w = int(magick(str(original), "-format", "%w", "info:"))
+    disk = f"Disk:{max(1.0, LINE_REACH*w/1000):.2f}"
+    bit = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%", ")")
+    near = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%",
+                      "-morphology", "Dilate", disk, ")")
+    mean = lambda *args: float(magick(*args, "-format", "%[fx:mean]", "info:"))
+    there, drawn_ = mean(*bit(original)), mean(*bit(traced))
+    kept = mean(*bit(original), *near(traced), "-compose", "Multiply", "-composite")/there if there else 1.0
+    lone = 1 - mean(*bit(traced), *near(original), "-compose", "Multiply", "-composite")/drawn_ if drawn_ else 0.0
+    return Line(kept=min(1.0, kept), stray=max(0.0, lone))
+
+
+def line_score(art: Artwork, text: str, against: Path, tmp: Path) -> Line | None:
+    """A trace's line against the mask `line_reference` wrote beside the picture `against`, if it wrote one:
+    the line drawn alone, at the mask's size, in the folder `tmp`."""
+    mask = against.with_name(against.stem + ".line.png")
+    if not mask.is_file():
+        return None
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
+    w, h = (int(v) for v in magick(str(mask), "-format", "%w %h", "info:").split())
+    png = tmp / "line.png"
+    subprocess.run([rsvg, "-w", str(w), "-h", str(h), "-o", str(png)], check=True, capture_output=True,
+                   input=line_svg(text).encode())
+    magick(str(png), "-resize", f"{w}x{h}!", str(png))   # rsvg keeps the frame's shape, a pixel off the mask's
+    return line_difference(mask, png)
+
+
 def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
     """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
     png = tmp / "trace.png"
@@ -2303,9 +2368,13 @@ def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
     return difference(against, png)
 
 
-def scored(path: Path, text: str, s: Score) -> str:
+def line_said(line: Line | None) -> str:
+    return "" if line is None else f", line {line.kept:.3f} kept, {line.stray:.3f} stray"
+
+
+def scored(path: Path, text: str, s: Score, line: Line | None = None) -> str:
     return (f"{path.name}: {len(text):,} bytes, colour {s.colour:.2f}%, structure {s.structure:.4f}, "
-            f"accents {s.accents:.2f}%")
+            f"accents {s.accents:.2f}%{line_said(line)}")
 
 
 # ---------------- stage 10, bench: every entry traced and scored ----------------
@@ -2322,6 +2391,7 @@ class Benched:
     accents: float
     seconds: float     # to trace, draw and compare this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
+    line: Line | None = None       # its line against the original's, if the artwork has one
 
 
 FIT = "fit"     # the name a bench gives the trace fitted to a size, where a level's name goes
@@ -2337,6 +2407,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
     px = pixels(art, original)
     against = tmp / "reference.png"
     reference(art, original, against)
+    line_reference(px, against.with_name(against.stem + ".line.png"))
     sorting = time.perf_counter() - start
     rows = []
     for level in LEVELS:
@@ -2344,8 +2415,9 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             start = time.perf_counter()
             text = document(at_level(art, level), px)
             s = score(art, text, against, tmp)
+            line = line_score(art, text, against, tmp)
             rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
-                                time.perf_counter() - start))
+                                time.perf_counter() - start, line=line))
     finest = [level for level in LEVELS if level in art.levels][-1:]
     if budget is not None and finest:
         start = time.perf_counter()
@@ -2355,8 +2427,9 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
             print(e, file=sys.stderr)
         else:
             s = score(art, text, against, tmp)
+            line = line_score(art, text, against, tmp)
             rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
-                                time.perf_counter() - start, by))
+                                time.perf_counter() - start, by, line))
     return sorting, rows
 
 
@@ -2469,14 +2542,16 @@ def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benc
 def bench_line(row: Benched) -> str:
     fitted = "" if row.coarser is None else f", {row.coarser:.2f} times as coarse as its finest level"
     return (f"{row.name} {row.level}: {row.size:,} bytes, {row.packed:,} gzipped, colour {row.colour:.2f}%, "
-            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{fitted}, {row.seconds:.1f} s")
+            f"structure {row.structure:.4f}, accents {row.accents:.2f}%{line_said(row.line)}{fitted}, "
+            f"{row.seconds:.1f} s")
 
 
 def bench_csv(rows: Sequence[Benched]) -> str:
     """A bench's table as CSV, without the seconds: two runs of one bench then write the same file."""
-    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser"]
+    lines = ["artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray"]
     lines += [f"{r.name},{r.level},{r.size},{r.packed},{r.colour:.3f},{r.structure:.5f},{r.accents:.3f},"
-              + ("" if r.coarser is None else f"{r.coarser:.3f}") for r in rows]
+              + ("" if r.coarser is None else f"{r.coarser:.3f}")
+              + (",," if r.line is None else f",{r.line.kept:.4f},{r.line.stray:.4f}") for r in rows]
     return "\n".join(lines) + "\n"
 
 
@@ -2747,10 +2822,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.score:
             against = Path(tmp) / "reference.png"
             reference(art, original, against)
+            line_reference(px, against.with_name(against.stem + ".line.png"))
             for level in LEVELS:
                 if level in art.levels:
                     text = document(at_level(art, level), px)
-                    print(scored(target(art, level), text, score(art, text, against, Path(tmp))))
+                    print(scored(target(art, level), text, score(art, text, against, Path(tmp)),
+                                 line_score(art, text, against, Path(tmp))))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))

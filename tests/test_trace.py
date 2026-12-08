@@ -906,9 +906,10 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
     lines = capsys.readouterr().out.splitlines()
     found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+), "
-                          r"accents [\d.]+%", v)
+                          r"accents [\d.]+%, line ([\d.]+) kept, ([\d.]+) stray", v)
              for v in lines]
     assert all(found) and [m.group(1) for m in found] == ["rough", "low"]   # only the levels it has
+    assert 0 < float(found[0].group(5)) <= float(found[1].group(5)) <= 1    # the finer level keeps as much line
     (rough_size, rough_colour, rough_structure), (low_size, low_colour, low_structure) = (
         (int(m.group(2).replace(",", "")), float(m.group(3)), float(m.group(4))) for m in found)
     assert rough_size < low_size and 0 < low_structure < rough_structure and 0 < low_colour < rough_colour
@@ -939,6 +940,9 @@ def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(t
 def test_a_score_is_reported_with_the_traces_size():
     line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056, accents=12.345))
     assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906, accents 12.35%"
+    with_line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(7.9386, .29056, 12.345),
+                              tracer.Line(kept=.5, stray=.125))
+    assert with_line == line + ", line 0.500 kept, 0.125 stray"
 
 
 def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
@@ -1431,7 +1435,7 @@ def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_
 # ---------------- the bench: every entry traced and scored ----------------
 
 BENCH_LINE = (r"(\w+) (\w+): ([\d,]+) bytes, ([\d,]+) gzipped, colour ([\d.]+)%, structure ([\d.]+), "
-              r"accents [\d.]+%, [\d.]+ s")
+              r"accents [\d.]+%(?:, line [\d.]+ kept, [\d.]+ stray)?, [\d.]+ s")
 
 
 @pytest.fixture
@@ -1456,8 +1460,9 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
     assert [v[:2] for v in found] == [("toy", "rough"), ("toy", "low"), ("tried", "low")]   # the levels each has
     assert re.fullmatch(r"3 traces of 2 artworks in \d+ s", lines[-1])
     table = out.read_text().splitlines()
-    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser" and len(table) == 4
+    assert table[0] == "artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray" and len(table) == 4
     rough, low = (v.split(",") for v in table[1:3])
+    assert 0 < float(rough[8]) <= float(low[8]) <= 1 and 0 <= float(low[9]) < .5   # the toy's line, mostly kept
     assert int(rough[2]) < int(low[2]) and 0 < int(low[3]) < int(low[2])       # gzipped is the smaller
     assert 0 < float(low[5]) < float(rough[5])                                # the finer level is nearer
     assert table[2].split(",")[2:] == table[3].split(",")[2:]                 # one picture, entered twice alike
@@ -1494,10 +1499,17 @@ def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_ent
 
 def test_a_benchs_table_leaves_out_the_seconds():
     rows = [tracer.Benched("disc", "low", 1234, 321, 7.9386, .29056, 12.3456, 1.5)]
-    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser\n"
-                                      "disc,low,1234,321,7.939,0.29056,12.346,\n")
+    assert tracer.bench_csv(rows) == ("artwork,level,bytes,gzipped,colour,structure,accents,coarser,kept,stray\n"
+                                      "disc,low,1234,321,7.939,0.29056,12.346,,,\n")
     assert tracer.bench_line(rows[0]) == ("disc low: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, "
                                           "accents 12.35%, 1.5 s")
+
+
+def test_a_benchs_table_has_the_line_kept_and_stray_where_the_artwork_has_a_line():
+    row = tracer.Benched("disc", "fit", 1234, 321, 7.9386, .29056, 12.3456, 1.5, 2.25, tracer.Line(kept=.81234, stray=.00456))
+    assert tracer.bench_csv([row]).splitlines()[1] == "disc,fit,1234,321,7.939,0.29056,12.346,2.250,0.8123,0.0046"
+    assert tracer.bench_line(row) == ("disc fit: 1,234 bytes, 321 gzipped, colour 7.94%, structure 0.2906, accents 12.35%, "
+                                      "line 0.812 kept, 0.005 stray, 2.25 times as coarse as its finest level, 1.5 s")
 
 
 @pytest.mark.parametrize("args, said", [
@@ -1804,9 +1816,13 @@ def test_the_baseline_has_each_artworks_levels_and_a_fit_and_matches_the_committ
     rows = [v.split(",") for v in lines[1:]]
     assert [(r[0], r[1]) for r in rows] == [(a.name, level) for a in tracer.ARTWORKS.values()
                                            for level in (*(v for v in tracer.LEVELS if v in a.levels), tracer.FIT)]
-    for name, level, size, packed, colour, structure, accents, coarser in rows:
+    for name, level, size, packed, colour, structure, accents, coarser, kept, stray in rows:
         assert 0 < int(packed) < int(size) and 0 < float(colour) < 100 and 0 < float(structure) < 1
         assert 0 < float(accents) < 100
+        if tracer.ARTWORKS[name].line is None:
+            assert kept == stray == "", f"{name} has no line to score"
+        else:
+            assert 0 <= float(kept) <= 1 and 0 <= float(stray) < 1   # a level may draw no line at all
         if level == tracer.FIT:
             assert int(size) <= 200_000 and tracer.FINER <= float(coarser) <= 8
         else:
@@ -2091,3 +2107,73 @@ def test_a_committed_graded_trace_whose_gradient_another_build_moved_is_close_no
     assert tracer.apart(json.dumps(data), text) == sys.float_info.min
     sky["grade"]["stops"][0][1] = "light"                              # another ink in a stop is another picture
     assert tracer.apart(json.dumps(data), text) is None
+
+
+# ---------------- a score for line ----------------
+
+def line_picture(path: Path, strokes: list[tuple[int, int, int, int]], size: int = 40) -> Path:
+    """A picture `size` square, black, with each stroke (x0, y0, x1, y1, ends included) in white."""
+    rows = [bytearray(size) for _ in range(size)]
+    for x0, y0, x1, y1 in strokes:
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                rows[y][x] = 255
+    path.write_bytes(b"P5\n%d %d\n255\n" % (size, size) + b"".join(bytes(r) for r in rows))
+    return path
+
+
+def test_a_line_drawn_where_it_was_is_all_kept_and_none_of_it_stray(tmp_path):
+    line = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 11), (20, 15, 21, 35)])
+    assert tracer.line_difference(line, line) == tracer.Line(kept=1, stray=0)
+
+
+def test_a_line_a_pixel_off_is_kept_and_one_further_off_is_not(tmp_path):
+    line = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 10)])                     # a stroke one pixel wide
+    near = tracer.line_difference(line, line_picture(tmp_path / "b.pgm", [(5, 11, 34, 11)]))
+    assert near == tracer.Line(kept=1, stray=0)                                     # within the reach
+    far = tracer.line_difference(line, line_picture(tmp_path / "c.pgm", [(5, 14, 34, 14)]))
+    assert far == tracer.Line(kept=0, stray=1)                                      # not the stroke at all
+
+
+def test_a_stroke_left_out_is_not_kept_and_a_stroke_added_is_stray(tmp_path):
+    both = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 10), (5, 30, 34, 30)])
+    one = line_picture(tmp_path / "b.pgm", [(5, 10, 34, 10)])
+    lost = tracer.line_difference(both, one)
+    assert lost.kept == pytest.approx(.5) and lost.stray == 0                       # what is drawn is the original's
+    added = tracer.line_difference(one, both)
+    assert added.kept == 1 and added.stray == pytest.approx(.5)                     # all of it there, and as much again
+
+
+def test_no_line_in_the_original_is_all_kept_and_no_line_in_the_trace_is_none_stray(tmp_path):
+    none = line_picture(tmp_path / "a.pgm", [])
+    some = line_picture(tmp_path / "b.pgm", [(5, 10, 34, 10)])
+    assert tracer.line_difference(none, some) == tracer.Line(kept=1, stray=1)
+    assert tracer.line_difference(some, none) == tracer.Line(kept=0, stray=0)
+
+
+def test_a_traces_line_is_drawn_alone_white_on_black():
+    text = json.dumps({"width": 10, "height": 10, "layers": [
+        {"name": "paper", "fill": "#FFFFFF", "d": "M0 0h10v10h-10z"}, {"name": "line", "fill": "#111111", "d": "M2 2h3v1h-3z"}]})
+    drawn = tracer.line_svg(text)
+    assert drawn.count("<path") == 1 and 'd="M2 2h3v1h-3z" fill="#FFF"' in drawn and 'fill="#000"' in drawn
+    assert 'd=""' in tracer.line_svg(text.replace('"line"', '"spray"'))            # a trace with no line draws none
+
+
+def line_pixels(with_line: bool) -> "tracer.Pixels":
+    grid = [bytes([0]*8) for _ in range(8)]
+    mask = tuple(bytes([1 if y == 3 else 0]*8) for y in range(8))
+    return tracer.Pixels((("paper", "#FFFFFF"),), tuple(grid), (("line", mask),) if with_line else (), ())
+
+
+def test_the_line_a_trace_is_scored_against_is_the_key_blocks_mask_and_an_artwork_with_none_has_no_score(tmp_path):
+    against = tmp_path / "reference.png"
+    mask = tmp_path / "reference.line.png"
+    text = json.dumps({"width": 8, "height": 8, "layers": [{"name": "line", "fill": "#111111", "d": "M0 3h8v1h-8z"}]})
+    assert tracer.line_reference(line_pixels(False), mask) is False and not mask.exists()
+    assert tracer.line_score(small(), text, against, tmp_path) is None
+    assert tracer.line_reference(line_pixels(True), mask) is True
+    w, h, data = tracer.read_ppm(tracer.magick(str(mask), "-type", "TrueColor", "-depth", "8", "ppm:-"))
+    assert (w, h) == (8, 8) and [data[3*(y*8)] for y in range(8)] == [0, 0, 0, 255, 0, 0, 0, 0]
+    assert tracer.line_score(small(), text, against, tmp_path) == tracer.Line(kept=1, stray=0)
+    gone = text.replace("M0 3h8v1h-8z", "")
+    assert tracer.line_score(small(), gone, against, tmp_path) == tracer.Line(kept=0, stray=0)
