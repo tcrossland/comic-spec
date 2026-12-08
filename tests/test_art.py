@@ -12,7 +12,7 @@ import pytest
 from comicspec import art, palette
 from comicspec.geometry import HEX, mix
 from comicspec.greatwave import greatwave
-from comicspec.painting import painting
+from comicspec.painting import _picture, painting
 from comicspec.palette import PALETTES, recoloured
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -696,6 +696,41 @@ def test_a_painting_and_the_wave_take_a_wash_and_keep_their_line():
     assert fills_of(wave) != fills_of(greatwave(source="trace", detail="rough"))
     three = painting(work=["takiyasha-left", "takiyasha-centre", "takiyasha-right"], detail="rough", wash=.5)
     assert three.count("<path") == painting(work=["takiyasha-left", "takiyasha-centre", "takiyasha-right"], detail="rough").count("<path")
+
+
+def test_a_wash_under_silhouette_makes_a_third_tone_and_draws_a_gradient_flat():
+    dark, light = art.RAMPS["silhouette"]
+    between = mix(dark, light, .5).upper()
+    cut = art.reinked("painting", LINED, None, "silhouette", None, .5)
+    assert cut == {"paper": light, "red": light, "sky": between, "line": dark}        # the line keeps the ramp's ink
+    flat = art.reinked("painting", GRADED, None, "silhouette", None, .5)
+    assert flat["sky"] == flat["dark"] == between                                     # no line layer: its dark pales
+    drawn = art.laid("painting", GRADED, 10, 10, ramp="silhouette", wash=.5)
+    assert stops_of(drawn) == [] and fills_of(drawn) == [light, light, between, between]
+
+
+def test_a_trace_with_no_line_layer_pales_all_over():
+    pale = art.washed("painting", FOUR, .5, {})
+    assert set(pale) == {"cream", "red", "rust", "blue"}                              # all but the paper itself
+    assert pale["blue"] == mix("#203060", "#F0E8D8", .5).upper()                      # its darkest ink too
+    assert "line" not in {v.name for v in art.traced("wheat-field", "rough").layers}
+    plain, washed = painting(work="wheat-field", detail="rough"), painting(work="wheat-field", detail="rough", wash=.5)
+    assert fills_of(plain)[-1] != fills_of(washed)[-1]
+
+
+def test_a_null_wash_is_one_left_out():
+    assert painting(work="sudden-shower", detail="rough", wash=None) == painting(work="sudden-shower", detail="rough")
+    assert greatwave(source="trace", detail="rough", wash=None) == greatwave(source="trace", detail="rough")
+
+
+def test_sheets_in_one_frame_wash_towards_the_palest_ink_of_them_all():
+    def sheet(*inks): return art.Trace(10, 10, tuple(art.Layer(n, c, "M0 0h1v1z") for n, c in inks), 2)
+    left, right = sheet(("paper", "#F0E8D8"), ("sky", "#203060")), sheet(("ground", "#C0C0C0"), ("sea", "#204060"))
+    (_, _, one), (_, _, two) = _picture([left, right], 21, 10, 1, None, None, None, None, .5)
+    assert fills_of(one) == ["#F0E8D8", mix("#203060", "#F0E8D8", .5).upper()]
+    assert fills_of(two) == [mix("#C0C0C0", "#F0E8D8", .5).upper(), mix("#204060", "#F0E8D8", .5).upper()]
+    alone = fills_of(art.laid("painting", right, 10, 10, wash=.5))                    # by itself, its ground is its paper
+    assert alone[0] == "#C0C0C0" and alone != fills_of(two)
 
 
 def test_a_gradient_runs_between_its_stops_new_colours():
