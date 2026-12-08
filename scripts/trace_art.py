@@ -127,6 +127,9 @@ class Artwork:
     key_window: float = 10.42                     # the neighbourhood a line is darker than, of `key_width`
     key_threshold: float = 9                      # by this much, in percent of full scale
     spray_threshold: float = 9
+    key_stroke: float = 0                         # the least length, in thousandths of `key_width`, of a thin
+    #                                               straight stroke of the line drawn as a lens along its middle
+    #                                               and kept at every level (`strokes`); 0 outlines every stroke
     # the next five are the finest a trace is drawn: a level of detail is so many times coarser (`coarseness`)
     tolerance: float = 1.25                       # how far a curve may stray from the pixels' edge, in thousandths
     key_tolerance: float = 1.0417                 # of `fills_width`, and the line's of `key_width`
@@ -1776,6 +1779,273 @@ def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float) -> str:
     return trace(rows, 1, tolerance, min_area, fw/len(rows[0]), fh/len(rows), art.decimals)
 
 
+# ---------------- thin line: a stroke drawn along its middle ----------------
+
+# A stroke of rain or hatching is two edges as an outline, and the first thing a coarser level smooths away. One
+# that is long, thin and straight is drawn as a lens instead: two curves from end to end, four points in all.
+# Lengths here are in thousandths of the mask's width.
+STROKE_THIN = 3.0       # the widest a stroke may be, at the middle of its widths
+STROKE_STEADY = 1.25    # and the most its width may vary, between its quartiles
+STROKE_BEND = 1.5       # how far its middle may lie from the straight line between its ends
+STROKE_TURN = -.7       # two runs that meet are one stroke if their directions' cosine is under this: within 45 degrees
+STROKE_MET = 2          # a line that others end on at this many places is a rail or a wall, not a stroke
+STROKE_LOOK = 5         # a run's direction where it meets another is taken to the pixel this many along
+STROKE_LEAST = 1.5      # the narrowest a lens is drawn, in pixels of the mask: a thinner one hardly draws
+STROKE_SWELL = 1.5      # a lens's width at its middle over its mean width: it covers two thirds of its box
+
+type Pixel = tuple[int, int]
+AROUND = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+
+
+@dataclass(frozen=True)
+class Stroke:
+    """A straight stroke in a mask's pixels: its two ends and its mean width."""
+    a: Point
+    b: Point
+    width: float
+
+
+@dataclass(frozen=True)
+class Strokes:
+    """A mask's strokes, and the mask less the pixels that were theirs: what is still traced as outlines."""
+    rest: tuple[bytes, ...]
+    found: tuple[Stroke, ...]
+
+
+def thinned(rows: Rows) -> list[bytearray]:
+    """The mask thinned to a line a pixel wide, each shape keeping its ends and its joins (Zhang and Suen's)."""
+    w, h = len(rows[0]), len(rows)
+    on = {(x, y) for y in range(h) for x in range(w) if rows[y][x]}
+    ring = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
+    changed = True
+    while changed:
+        changed = False
+        for second in (False, True):
+            gone = []
+            for x, y in on:
+                p = [(x + dx, y + dy) in on for dx, dy in ring]
+                if not 2 <= sum(p) <= 6 or sum(1 for i in range(8) if not p[i] and p[(i + 1) % 8]) != 1:
+                    continue
+                if (p[0] and p[2] and p[6]) or (p[0] and p[4] and p[6]) if second else \
+                        (p[0] and p[2] and p[4]) or (p[2] and p[4] and p[6]):
+                    continue
+                gone.append((x, y))
+            if gone:
+                on.difference_update(gone)
+                changed = True
+    out = [bytearray(w) for _ in range(h)]
+    for x, y in on:
+        out[y][x] = 1
+    return out
+
+
+def to_edge(rows: Rows) -> list[list[float]]:
+    """Each of the mask's pixels' distance to the nearest pixel outside it, 0 outside: a chamfer distance, in two
+    passes. Beyond the picture's edge counts as outside."""
+    w, h = len(rows[0]), len(rows)
+    far = float(w + h)
+    d = [[far if v else 0.0 for v in row] for row in rows]
+    diagonal = math.sqrt(2)
+    for ys, xs, step in ((range(h), range(w), -1), (range(h - 1, -1, -1), range(w - 1, -1, -1), 1)):
+        for y in ys:
+            row, beside = d[y], d[y + step] if 0 <= y + step < h else None
+            for x in xs:
+                if not row[x]:
+                    continue
+                inside = 0 <= x + step < w
+                best = min(row[x], (row[x + step] if inside else 0) + 1, (beside[x] if beside else 0) + 1)
+                if beside:
+                    if inside:
+                        best = min(best, beside[x + step] + diagonal)
+                    if 0 <= x - step < w:
+                        best = min(best, beside[x - step] + diagonal)
+                row[x] = best
+    return d
+
+
+def branches(skeleton: Rows) -> list[list[Pixel]]:
+    """A thinned mask as runs of pixels, each from an end or a join to the next, and each loop with neither. An
+    end is a pixel with one neighbour and a join one with three or more."""
+    w, h = len(skeleton[0]), len(skeleton)
+    on = lambda x, y: 0 <= x < w and 0 <= y < h and skeleton[y][x]
+
+    def around(x: int, y: int) -> list[Pixel]:
+        found = [(x + dx, y + dy) for dx, dy in AROUND if on(x + dx, y + dy)]
+        # a diagonal neighbour reached through a straight one is not a second way out
+        straight = {(p, q) for p, q in found if p == x or q == y}
+        return [(p, q) for p, q in found if (p, q) in straight or not ((p, y) in straight or (x, q) in straight)]
+    degree = {(x, y): len(around(x, y)) for y in range(h) for x in range(w) if skeleton[y][x]}
+    nodes = {p for p, n in degree.items() if n != 2}
+    seen: set[tuple[Pixel, Pixel]] = set()
+
+    def walk(start: Pixel, onward: Pixel) -> list[Pixel]:
+        run = [start, onward]
+        seen.update({(start, onward), (onward, start)})
+        before, here = start, onward
+        while here not in nodes:
+            ways = [p for p in around(*here) if p != before]
+            if not ways:
+                break
+            before, here = here, ways[0]
+            if here == run[0] and here not in nodes:
+                run.append(here)
+                break
+            seen.update({(before, here), (here, before)})
+            run.append(here)
+        return run
+    out = [walk(node, onward) for node in sorted(nodes) for onward in around(*node) if (node, onward) not in seen]
+    done = {p for run in out for p in run}
+    for p, n in sorted(degree.items()):   # what is left is loops with no end and no join
+        if n == 2 and p not in done:
+            run = walk(p, around(*p)[0])
+            done.update(run)
+            out.append(run)
+    return out
+
+
+def followed(runs: Sequence[list[Pixel]], spur: float = 0) -> list[tuple[list[Pixel], bool]]:
+    """Runs joined where one carries straight on into another, so a stroke is followed through the strokes that
+    cross it: at each meeting point the two whose directions are most nearly opposite are joined first, if
+    their cosine is under `STROKE_TURN`. With each, whether it holds other line together: other runs end on it at
+    `STROKE_MET` places or more along its length, as posts do on a rail and joints on a wall, where a stroke of
+    rain is crossed, or forks once. A run under `spur` pixels long with a free end doesn't count as one: the
+    thinning leaves such spurs on any stroke."""
+    ends: dict[Pixel, list[tuple[int, int]]] = {}
+    for i, run in enumerate(runs):
+        if len(run) > 1 and run[0] != run[-1]:
+            ends.setdefault(run[0], []).append((i, 0))
+            ends.setdefault(run[-1], []).append((i, 1))
+
+    def leaving(i: int, end: int) -> Point:
+        run = runs[i]
+        a = run[-1] if end else run[0]
+        b = run[max(-STROKE_LOOK - 1, -len(run))] if end else run[min(STROKE_LOOK, len(run) - 1)]
+        return _unit(b[0] - a[0], b[1] - a[1])
+    link: dict[tuple[int, int], tuple[int, int]] = {}
+    branched: set[tuple[int, int]] = set()   # the ends that carry on where another run stops
+    for meets in ends.values():
+        ways = {u: leaving(*u) for u in meets}
+        pairs = sorted((ways[u][0]*ways[v][0] + ways[u][1]*ways[v][1], u, v)
+                       for k, u in enumerate(meets) for v in meets[k + 1:] if u[0] != v[0])
+        for cosine, u, v in pairs:
+            if cosine > STROKE_TURN:
+                break
+            if u not in link and v not in link:
+                link[u], link[v] = v, u
+        solid = [u for u in meets if not (len(runs[u[0]]) < spur and len(ends[runs[u[0]][0 if u[1] else -1]]) == 1)]
+        if any(u not in link for u in solid):
+            branched.update(u for u in meets if u in link)
+    out: list[tuple[list[Pixel], bool]] = []
+    done: set[int] = set()
+
+    def chain(i: int, end: int) -> None:
+        path: list[Pixel] = []
+        touched = 0
+        while i not in done:
+            done.add(i)
+            run = runs[i][::-1] if end else runs[i]
+            path += run[1:] if path else run
+            onward = link.get((i, 1 - end))
+            if onward is None:
+                break
+            touched += (i, 1 - end) in branched
+            i, end = onward
+        out.append((path, touched >= STROKE_MET))
+    for i in range(len(runs)):   # from each run with a free end, then whatever rings of runs are left
+        if i not in done and ((i, 0) not in link or (i, 1) not in link):
+            chain(i, 0 if (i, 0) not in link else 1)
+    for i in range(len(runs)):
+        if i not in done:
+            chain(i, 0)
+    return out
+
+
+def nearest_run(mask: Rows, runs: Sequence[Sequence[Pixel]]) -> list[list[int]]:
+    """Each of the mask's pixels' run: the one nearest it, going through the mask's pixels only. -1 outside."""
+    w, h = len(mask[0]), len(mask)
+    own = [[-1]*w for _ in range(h)]
+    front: list[Pixel] = []
+    for i, run in enumerate(runs):
+        for x, y in run:
+            if own[y][x] < 0:
+                own[y][x] = i
+                front.append((x, y))
+    while front:
+        onward = []
+        for x, y in front:
+            for dx, dy in AROUND:
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h and mask[yy][xx] and own[yy][xx] < 0:
+                    own[yy][xx] = own[y][x]
+                    onward.append((xx, yy))
+        front = onward
+    return own
+
+
+def strokes(art: Artwork, mask: Rows) -> Strokes | None:
+    """The mask's long, thin, straight strokes, and the mask without them. The mask is thinned to its middle,
+    the middle followed through its crossings, and a run taken as a stroke if it is `key_stroke` long from end
+    to end, nowhere further than `STROKE_BEND` from the line between its ends, no wider than `STROKE_THIN`,
+    steady in width, and not a line that others end on (`followed`). Its pixels, those nearer its middle than any other run's, leave the mask, and their count
+    gives the lens its width, so it covers what the stroke did. None if `key_stroke` is 0 or nothing is found."""
+    if not art.key_stroke:
+        return None
+    w = len(mask[0])
+    per = w/1000
+    parts = branches(thinned(mask))
+    traced = followed(parts, STROKE_THIN*per)
+    runs = [run for run, _ in traced]
+    edge = to_edge(mask)
+    own = nearest_run(mask, runs)
+    owned = [0]*len(runs)
+    for row in own:
+        for i in row:
+            if i >= 0:
+                owned[i] += 1
+    found: dict[int, Stroke] = {}
+    for i, run in enumerate(runs):
+        (ax, ay), (bx, by) = run[0], run[-1]
+        chord = math.hypot(bx - ax, by - ay)
+        if not chord or chord < art.key_stroke*per:
+            continue
+        if traced[i][1]:   # it holds other line together: a lens's points would part it from them
+            continue
+        if max(abs((x - ax)*(by - ay) - (y - ay)*(bx - ax)) for x, y in run) > STROKE_BEND*per*chord:
+            continue
+        widths = sorted(2*edge[y][x] - .5 for x, y in run)   # a pixel's distance is to the next pixel's middle
+        n = len(widths)
+        if widths[n//2] > STROKE_THIN*per or widths[3*n//4] - widths[n//4] > STROKE_STEADY*per:
+            continue
+        width = min(STROKE_THIN*per, max(STROKE_LEAST/STROKE_SWELL, owned[i]/chord))
+        found[i] = Stroke((ax + .5, ay + .5), (bx + .5, by + .5), width)
+    if not found:
+        return None
+    rest = tuple(bytes(0 if k in found else v for v, k in zip(row, mine)) for row, mine in zip(mask, own))
+    return Strokes(rest, tuple(found.values()))
+
+
+def lens(stroke: Stroke, sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
+    """A stroke as a closed subpath of two quadratic curves, a point at each end and `STROKE_SWELL` times its
+    mean width at the middle, written as `path_data` writes an outline, to go in the same layer's path. Nothing
+    if rounding leaves it no width or no length."""
+    k = 10**decimals
+    snap = lambda x, y: (round(x*sx*k), round(y*sy*k))
+    (ax, ay), (bx, by) = stroke.a, stroke.b
+    length = math.hypot(bx - ax, by - ay) or 1
+    # a quadratic curve reaches half as far from its chord as its control point lies
+    reach = STROKE_SWELL*stroke.width/length
+    nx, ny = -(by - ay)*reach, (bx - ax)*reach
+    mx, my = (ax + bx)/2, (ay + by)/2
+    (x0, y0), (x1, y1) = snap(ax, ay), snap(bx, by)
+    (px, py), (qx, qy) = snap(mx + nx, my + ny), snap(mx - nx, my - ny)
+    dx, dy = x1 - x0, y1 - y0
+    if not (dx or dy) or not ((px - x0)*dy - (py - y0)*dx or (qx - x0)*dy - (qy - y0)*dx):
+        return ""
+    numbers = (px - x0, py - y0, dx, dy, qx - x1, qy - y1, -dx, -dy)
+    return ("M" + _joined([_number(x0, decimals), _number(y0, decimals)])
+            + "q" + _joined([_number(v, decimals) for v in numbers]) + "z")
+
+
 @dataclass(frozen=True)
 class Over:
     """A layer laid over the blocks: where its ink and its pixels come from, and how they are traced. A new way
@@ -1787,9 +2057,10 @@ class Over:
     min_area: str
     traced: Callable[[Artwork, Rows, float, float], str]   # its mask as path data
     picture: str                                   # its mask's file among `--stages`' pictures
+    strokes: Callable[[Artwork, Rows], Strokes | None] | None = None   # the strokes taken out of its mask first
 
 
-OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm"),
+OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm", strokes),
          Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", filled, "3-spray.ppm"))   # bottom up
 
 
@@ -1802,9 +2073,13 @@ class Pixels:
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
     grades: tuple[Grade, ...] = ()                # the regions drawn as a gradient, their pixels in `blocks`
     #                                               given the block each is laid over
+    strokes: tuple[tuple[str, Strokes], ...] = ()   # the strokes found in a mask, by its name, and what is left
 
     def mask(self, name: str) -> tuple[bytes, ...] | None:
         return dict(self.masks).get(name)
+
+    def stroked(self, name: str) -> Strokes | None:
+        return dict(self.strokes).get(name)
 
 
 def pixels(art: Artwork, source: Path) -> Pixels:
@@ -1815,7 +2090,9 @@ def pixels(art: Artwork, source: Path) -> Pixels:
     grades: tuple[Grade, ...] = ()
     if art.grade:   # after the masks, which are kept to the blocks as they were mapped
         grid, grades = graded(order, grid, toned(art, source, len(grid[0]), len(grid)), art.grade/100)
-    return Pixels(tuple(order), frozen(grid), masks, grades)
+    found = tuple((over.name, taken) for over in OVERS for name, mask in masks
+                  if over.strokes and name == over.name and (taken := over.strokes(art, mask)))
+    return Pixels(tuple(order), frozen(grid), masks, grades, found)
 
 
 def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
@@ -1840,8 +2117,12 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
     for over in OVERS:
         ink, mask = getattr(art, over.ink), px.mask(over.name)
         if ink and mask:
-            out.append({"name": over.name, "fill": ink,
-                        "d": over.traced(art, mask, getattr(size, over.tolerance), getattr(size, over.min_area))})
+            taken = px.stroked(over.name)   # its strokes are the same at every level: a lens is four points
+            d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area))
+            if taken:
+                mx, my = fw/len(mask[0]), fh/len(mask)
+                d += "".join(lens(s, mx, my, art.decimals) for s in taken.found)
+            out.append({"name": over.name, "fill": ink, "d": d})
     return out
 
 
@@ -2119,6 +2400,8 @@ def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
     for over in OVERS:
         if mask := px.mask(over.name):
             out[over.picture] = ppm(mask, ["#FFFFFF", "#000000"])
+            if taken := px.stroked(over.name):   # what is still outlined, the strokes taken out
+                out[over.picture.replace(".ppm", "-outlined.ppm")] = ppm(taken.rest, ["#FFFFFF", "#000000"])
     for level in LEVELS:
         if level in art.levels:
             out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))

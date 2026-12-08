@@ -94,7 +94,7 @@ names another.
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
-| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
+| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
@@ -256,7 +256,7 @@ and for its line. Every other size is a share of one of them, so a setting means
 | Setting | Unit | Of |
 |---|---|---|
 | `median`, `mode`, `tolerance` | thousandths of the width | `fills_width` |
-| `key_smooth`, `key_window`, `key_tolerance` | thousandths of the width | `key_width` |
+| `key_smooth`, `key_window`, `key_tolerance`, `key_stroke` | thousandths of the width | `key_width` |
 | `min_area` | millionths of the width squared | `fills_width` |
 | `key_min_area`, `spray_min_area` | millionths of the width squared | `key_width` |
 
@@ -356,6 +356,7 @@ with those sixteen characters.
 | `1-rectify.png` | the original as the flat picture the later stages work from |
 | `2-quantise.png` | every pixel in the ink it was given |
 | `3-key.png`, `3-spray.png` | the line and the flecks, black on white, for a work that has them |
+| `3-key-outlined.png` | with [`key_stroke`](#thin-strokes-key_stroke) set, the line still traced as outlines, its strokes taken out |
 | `4-<level>.svg` | the trace at that level |
 | `4-<level>.png` | the rectified original and the trace side by side |
 
@@ -628,7 +629,7 @@ strand of her hair went to the silk's grey while her `colour` improved.
 | A painting | No real blocks: choose eight to twelve tones, and expect a posterised reading. Set `key_smooth` so cracked varnish isn't traced as line, and lower `key_threshold`, since a painted edge is softer than a printed one. |
 | A painting in thick paint or in dots | Raise `levelled` and `saturation` before surveying: the smoothing that clears ridges and dots averages neighbouring colours towards grey, and the palette is picked from what is left. Leave `line` out, or the ridges' shadows become it. |
 | A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. [`grade`](#graded-tone-grade) to draw a graded sky as a gradient. |
-| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
+| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. [`key_stroke`](#thin-strokes-key_stroke) to keep free-standing strokes at the coarser levels. |
 | Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
 | Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. A `median` of 3 pixels and a `mode` of 1, so thin strokes survive. |
 | A photograph of a framed print | `corners` to pull it square, `levelled` to lift the haze glass lays over the blacks, `saturation` to bring the colour back. Work at the photograph's own width (`fills_width`, `key_width`): enlarging adds nothing. Reflections are traced with the picture. |
@@ -811,12 +812,58 @@ How a strip draws and re-inks a graded layer:
   `manga-bw` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
   `manga-bw` screentone can't be a stop's colour, so a stop takes the grey its dots average to.
 
+### Thin strokes: `key_stroke`
+
+A stroke of rain or hatching is traced as a filled outline, two edges for every stroke, and it is the first
+thing a coarser level smooths away. `key_stroke` draws a long, thin, straight stroke of the line as a **lens**
+instead: two curves from one end to the other, pointed at each end and widest at the middle. A lens is four
+points, about 30 bytes, and every level keeps every one. `key_stroke` is the least length a stroke must have,
+in thousandths of `key_width`: 0, the default, outlines every stroke as before.
+
+The tracer looks for strokes in the line's mask, once for all levels:
+
+1. The mask is thinned to a line a pixel wide along the middle of every stroke.
+2. That line is followed through crossings: where strokes meet, the two that carry straight on into each other
+   are one stroke.
+3. A stroke is taken if it is `key_stroke` long from end to end, strays no more than 1.5 thousandths of the
+   width from the straight line between its ends, is no wider than 3 thousandths, and keeps a steady width.
+4. A line that two or more others end on is left alone. That is a rail with its posts or a wall with its
+   joints, and a lens's pointed ends would part it from them. A stroke that is only crossed, or forks once, is
+   taken.
+
+Each stroke's pixels leave the mask, the rest is outlined as before, and the lenses are written after the
+outlines in the same `line` layer. The lens is as wide as it needs to be to cover the area the stroke had. The
+file doesn't change shape: a lens is a closed, filled subpath, so `layers`, `colours` and the palette styles
+treat the line as they did.
+
+| `sudden-shower`, `key_stroke = 8` | Line, outlined | `kept` | Line, with lenses | `kept` |
+|---|---|---|---|---|
+| `rough` | 51 KB | 0.52 | 83 KB | 0.64 |
+| `low` | 73 KB | 0.63 | 96 KB | 0.74 |
+| `medium` | 114 KB | 0.74 | 126 KB | 0.80 |
+| `high` | 151 KB | 0.82 | 146 KB | 0.84 |
+
+Measured on 2026-12-08, each level at the coarseness it has now; 1,690 strokes are taken. `kept` ([The stages](#the-stages))
+is the share of the original's line the trace's covers. Lenses cost bytes at the coarser levels, where the
+outline had dropped the rain and paid nothing for it, and buy line there: with lenses `low` keeps what `medium`
+kept outlined, in 15% fewer bytes of line, and `medium` nearly what `high` did, in 17% fewer. A level's budget
+is for the whole trace, so after setting `key_stroke` find the levels again with `--levels`.
+
+Choose the length by looking. On a Kuniyoshi sheet 8 turned the strokes of its lettering into lenses; 24, longer
+than any stroke of a character, left the lettering alone and kept the hatching (`kept` at `rough` from 0.04 to
+0.09, at `high` from 0.40 to 0.42). Look at `--stages` with `--set key_stroke=8`: `3-key-outlined.png` shows
+what is left as outlines, and anything missing from it that isn't a free-standing stroke means the length is too
+short. The Great Wave and the engraved rhinoceros have almost no such strokes, and gain nothing.
+
+No vendored artwork sets `key_stroke`.
+
 ## What the tracer can't do yet
 
 - **Graded tone** is one straight gradient or bands (`grade`, above). A tone that grades round a form, a cheek
   or a slope, is still bands, one per ink.
-- **Thin line** (calligraphy, hatching, a lattice) is traced as a filled outline, two edges for every stroke, so
-  it is the first thing lost as detail falls.
+- **Thin line** that bends or joins (calligraphy, a lattice, hatching that curves) is traced as a filled
+  outline, two edges for every stroke, so it is the first thing lost as detail falls. Only a straight,
+  free-standing stroke can be drawn along its middle (`key_stroke`, above).
 - **Photographs of people**: a dark photograph's noise traces as mottled skin, and nothing tells the tracer that a
   face deserves smaller patches than the wall behind it.
 - **Any image at render time**: the artworks are entries in the script and the traces live in the package.

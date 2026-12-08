@@ -22,6 +22,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.
+- `scripts/trace_art.py` entries take `key_stroke`, to draw long, thin, straight strokes of the line (rain, hatching) as lenses that every level of detail keeps; 0, the default, outlines every stroke, and no vendored artwork sets it.
 - A traced artwork may hold graded layers (a version 2 file): `colours` and palette styles re-ink their stops, and `noir` and `manga-bw` draw them stepped.
 - `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.
 - `scripts/trace_art.py --levels` finds how coarse each level of detail must be to fit its budget and prints the entry's `levels`; `budgets` in an entry gives a level more.

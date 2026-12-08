@@ -2177,3 +2177,166 @@ def test_the_line_a_trace_is_scored_against_is_the_key_blocks_mask_and_an_artwor
     assert tracer.line_score(small(), text, against, tmp_path) == tracer.Line(kept=1, stray=0)
     gone = text.replace("M0 3h8v1h-8z", "")
     assert tracer.line_score(small(), gone, against, tmp_path) == tracer.Line(kept=0, stray=0)
+
+
+# ---------------- thin line: a stroke drawn along its middle ----------------
+
+def bars(*boxes: tuple[int, int, int, int], size: tuple[int, int] = (1000, 100)) -> list[bytes]:
+    """A mask of filled boxes, each x0, y0, x1, y1 with the far edges left out, 1,000 pixels wide so that a
+    thousandth of the width is a pixel."""
+    w, h = size
+    return [bytes(1 if any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in boxes) else 0 for x in range(w))
+            for y in range(h)]
+
+
+def along(x0: int, y0: int, x1: int, y1: int) -> list[tuple[int, int]]:
+    """A run of pixels straight across or straight down, ends included."""
+    n = max(abs(x1 - x0), abs(y1 - y0))
+    return [(x0 + (x1 - x0)*k//n, y0 + (y1 - y0)*k//n) for k in range(n + 1)]
+
+
+STROKE = (100, 20, 200, 22)   # 100 long and 2 wide, free at both ends
+BAR = (100, 40, 300, 50)      # too wide
+DASH = (100, 70, 130, 72)     # too short
+ELBOW = ((400, 80, 480, 82), (478, 20, 480, 82))   # long and thin, but bent
+
+
+def test_a_bar_is_thinned_to_a_line_a_pixel_wide_along_its_middle():
+    thin = tracer.thinned(bars((10, 10, 60, 15), size=(80, 30)))
+    on = [(x, y) for y, row in enumerate(thin) for x, v in enumerate(row) if v]
+    assert {y for _, y in on} == {12} and 40 <= len(on) <= 50
+    assert len({x for x, _ in on}) == len(on)                       # a pixel wide: one to a column
+    assert not any(map(any, tracer.thinned(bars(size=(8, 8)))))     # nothing from nothing
+
+
+def test_a_pixels_distance_to_the_edge_counts_up_from_the_masks_edge_and_the_pictures():
+    d = tracer.to_edge(bars((0, 2, 9, 7), size=(9, 9)))
+    assert [d[y][4] for y in range(9)] == [0, 0, 1, 2, 3, 2, 1, 0, 0]
+    assert [d[4][x] for x in range(9)] == [1, 2, 3, 3, 3, 3, 3, 2, 1]   # past the picture's edge is outside
+
+
+def test_a_thinned_cross_is_four_runs_from_its_join_and_followed_it_is_two_strokes_that_cross():
+    skeleton = [bytearray(1 if x == 10 or y == 10 else 0 for x in range(21)) for y in range(21)]
+    runs = tracer.branches(skeleton)
+    assert sorted(len(r) for r in runs) == [11, 11, 11, 11] and all((10, 10) in (r[0], r[-1]) for r in runs)
+    paths = tracer.followed(runs)
+    assert sorted(len(p) for p, _ in paths) == [21, 21] and not any(met for _, met in paths)
+    assert all(p[0][0] == p[-1][0] or p[0][1] == p[-1][1] for p, _ in paths)   # each straight on, not round the corner
+
+
+def test_a_ring_with_no_end_is_one_run_back_to_its_start():
+    skeleton = [bytearray(1 if max(abs(x - 5), abs(y - 5)) == 3 else 0 for x in range(11)) for y in range(11)]
+    (ring,) = tracer.branches(skeleton)
+    assert ring[0] == ring[-1] and len(set(ring)) == 24
+
+
+def test_a_line_others_end_on_in_two_places_holds_them_together_and_a_fork_or_a_spur_does_not():
+    rail = [along(0, 0, 10, 0), along(10, 0, 20, 0), along(20, 0, 30, 0)]
+    posts = [along(10, 0, 10, 10), along(20, 0, 20, 10)]
+    held = {len(path): met for path, met in tracer.followed(rail + posts, spur=3)}
+    assert held == {31: True, 11: False}                                      # the rail, and each post
+    forked = {len(path): met for path, met in tracer.followed(rail + posts[:1], spur=3)}
+    assert forked == {31: False, 11: False}
+    spurs = [along(10, 0, 10, 1), along(20, 0, 20, 1)]
+    assert {len(path): met for path, met in tracer.followed(rail + spurs, spur=3)} == {31: False, 2: False}
+    assert {len(path): met for path, met in tracer.followed(rail + spurs)}[31] is True   # with no spur's length given
+
+
+def test_runs_that_meet_at_a_corner_are_not_one_stroke():
+    paths = tracer.followed([along(0, 0, 10, 0), along(10, 0, 10, 10)])
+    assert sorted(len(p) for p, _ in paths) == [11, 11]
+
+
+def test_each_pixel_of_a_mask_goes_to_the_run_nearest_it_through_the_mask():
+    rows = bars((0, 0, 9, 3), (0, 5, 9, 8), size=(9, 8))
+    own = tracer.nearest_run(rows, [along(0, 1, 8, 1), along(0, 6, 8, 6)])
+    assert [own[y][4] for y in range(8)] == [0, 0, 0, -1, -1, 1, 1, 1]
+
+
+def test_a_long_thin_straight_stroke_is_taken_out_of_the_mask_and_nothing_else_is():
+    rows = bars(STROKE, BAR, DASH, *ELBOW)
+    taken = tracer.strokes(small(key_stroke=50), rows)
+    (stroke,) = taken.found
+    (ax, ay), (bx, by) = sorted([stroke.a, stroke.b])
+    assert 100 <= ax <= 104 and 196 <= bx <= 200 and 20 <= ay <= 22 and ay == by
+    assert stroke.width == pytest.approx(2, abs=.3)                  # its pixels over its length
+    assert not any(any(row[100:200]) for row in taken.rest[20:22])   # the stroke's pixels are gone
+    assert [taken.rest[y] for y in range(30, 100)] == [rows[y] for y in range(30, 100)]
+    assert [row[400:] for row in taken.rest] == [row[400:] for row in rows]
+
+
+def test_no_strokes_are_looked_for_unless_the_artwork_asks_and_none_found_is_none():
+    rows = bars(STROKE, BAR)
+    assert tracer.strokes(small(), rows) is None
+    assert tracer.strokes(small(key_stroke=150), rows) is None       # nothing that long
+    assert tracer.strokes(small(key_stroke=50), bars(BAR, DASH)) is None
+
+
+def test_a_stroke_that_holds_other_line_together_stays_an_outline():
+    rail = (100, 20, 300, 22)
+    posts = [(150, 22, 152, 60), (250, 22, 252, 60)]
+    taken = tracer.strokes(small(key_stroke=50), bars(rail, *posts))
+    assert taken is None or all(s.a[1] != s.b[1] for s in taken.found)   # no lens along the rail
+    assert len(tracer.strokes(small(key_stroke=50), bars(rail)).found) == 1
+
+
+def test_a_lens_is_two_curves_from_end_to_end_as_wide_as_the_stroke_on_average():
+    stroke = tracer.Stroke((0, 10), (100, 10), 4)
+    assert tracer.lens(stroke, decimals=0) == "M0 10q50 6 100 0-50-6-100 0z"   # 6 wide at the middle: 4 on average
+    assert tracer.lens(stroke, 2, 2, 0) == "M0 20q100 12 200 0-100-12-200 0z"
+    assert tracer.lens(tracer.Stroke((0, 0), (0, 40), 2), decimals=0) == "M0 0q-3 20 0 40 3-20 0-40z"
+    assert tracer.lens(tracer.Stroke((0, 10), (100, 10), .1), decimals=0) == ""   # no width left once rounded
+    assert tracer.lens(tracer.Stroke((3.1, 10), (3.2, 10), 4), decimals=0) == ""  # nor length
+
+
+def stroked_pixels() -> "tracer.Pixels":
+    rows = tuple(bars(STROKE, BAR))
+    blank = tuple(bytes(1000) for _ in range(100))
+    taken = tracer.strokes(small(key_stroke=50), rows)
+    return tracer.Pixels((("paper", "#FFFFFF"),), blank, (("line", rows),), (), (("line", taken),))
+
+
+def test_a_lines_strokes_are_lenses_after_its_outlines_and_the_same_at_every_level():
+    art = dataclasses.replace(small(line="#111111", key_stroke=50), frame=(1000, 100))
+    px = stroked_pixels()
+    fine = tracer.layers(art, px)[-1]
+    coarse = tracer.layers(tracer.coarser(art, 4), px)[-1]
+    lens = re.compile(rf"M{NUMBER} ?{NUMBER}q[^zMcl]*z$")
+    assert fine["name"] == "line" and lens.search(fine["d"]) and fine["d"].count("q") == 1
+    assert lens.search(fine["d"])[0] == lens.search(coarse["d"])[0]
+    assert fine["d"].count("M") == 2                                 # the bar's outline, then the stroke
+    plain = tracer.layers(art, dataclasses.replace(px, strokes=()))[-1]
+    assert "q" not in plain["d"] and plain["d"].count("M") == 2      # both outlined
+    assert "version" not in json.loads(tracer.document(art, px))     # filled paths still: a version 1 file
+
+
+def test_the_stages_show_what_is_still_outlined_once_the_strokes_are_out():
+    art = dataclasses.replace(small(line="#111111", key_stroke=50), frame=(1000, 100))
+    shown = tracer.pictures(art, stroked_pixels())
+    assert list(shown) == ["2-quantise.ppm", "3-key.ppm", "3-key-outlined.ppm"]
+    w, h, data = tracer.read_ppm(shown["3-key-outlined.ppm"])
+    assert (w, h) == (1000, 100) and data[3*(21*1000 + 150)] == 255 and data[3*(45*1000 + 150)] == 0
+
+
+def test_pixels_look_for_strokes_only_if_the_artwork_asks(monkeypatch):
+    rows = bars(STROKE, BAR)
+    monkeypatch.setattr(tracer, "quantise", lambda art, source: ([("paper", "#FFFFFF")], [bytearray(1000) for _ in range(100)]))
+    monkeypatch.setattr(tracer, "key", lambda art, source, light=False: [bytearray(r) for r in rows])
+    plain = tracer.pixels(small(line="#111111"), Path("unread"))
+    assert plain.strokes == () and plain.stroked("line") is None
+    asked = tracer.pixels(small(line="#111111", key_stroke=50), Path("unread"))
+    assert len(asked.stroked("line").found) == 1 and asked.mask("line") == tuple(rows)   # the mask itself is whole
+
+
+@pytest.mark.parametrize("value, msg", [
+    (-1, "must be 0 or more"), (float("nan"), "must be a number"), (float("inf"), "must be a number"),
+    (True, "must be a number"), (None, "must be a number"), ("8", "must be a number"),
+])
+def test_a_least_stroke_length_that_is_not_a_length_is_refused(value, msg):
+    with pytest.raises(ValueError, match=f"rain's key_stroke {msg}"):
+        tracer._setting("rain's key_stroke", "key_stroke", value)
+    assert tracer.setting("key_stroke=8") == ("key_stroke", 8)
+
+
+def test_no_vendored_artwork_has_its_strokes_drawn_as_lenses_yet():
+    assert {a.name for a in tracer.ARTWORKS.values() if a.key_stroke} == set()

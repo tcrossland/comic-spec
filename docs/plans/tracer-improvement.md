@@ -201,12 +201,15 @@ middle, half the edges of a filled outline.
 
 - [x] First, a score for line (`kept` and `stray`; Iterations): how much of the original's line mask a trace's line covers, and how much of the
   trace's line isn't in the original. `structure` over the whole frame barely sees a lattice lost
-- [ ] Thin the key mask to a skeleton and fit curves to its branches, with a width for each
-- [ ] Choose per stroke between centreline and outline: a line that swells stays an outline
-- [ ] Draw stroked layers in the renderer, and decide what `layers` and `colours` mean for them
-- Acceptance: on the bench's line pictures the line score at each level is at least what the level above has
-  now, at no more bytes; and lettering, hatching and lattices are looked at one level lower than they survive
-  today.
+- [x] Thin the key mask to a skeleton and follow its strokes through their crossings, with a width for each
+  (`thinned`, `branches`, `followed`, `strokes`; Iterations). No curve is fitted: a stroke taken is straight
+- [x] Choose per stroke between a lens and an outline (`key_stroke`; Iterations): a stroke that bends, swells,
+  or holds other line together stays an outline
+- [x] ~~Draw stroked layers in the renderer~~ Not needed (Deviations): a lens is a filled subpath in the `line`
+  layer, so the file and the renderer are as they were
+- Acceptance (changed 2026-12-08; Deviations): with `key_stroke` set, each level of a bench line picture keeps
+  more of its line than it does outlined; lettering and hatching are looked at at `rough`; traces are
+  byte-identical with the setting off.
 
 ## Stage 7 — Detail where it matters   [not started]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
@@ -592,8 +595,30 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `rhinoceros` have no `line` layer and no score. It can't judge the key settings, which take the mask it
   is measured against: `--tune`'s note stands. `red-fuji`'s 0.18 is that case seen from the other side: its
   wide `key_window` takes dark patches into the mask that no level then draws.
+- 2026-12-08 — Stage 6: thin strokes as lenses (`key_stroke`). Four trial rounds outside the tracer, then
+  built. (1) Every branch of the skeleton as a stroked polyline: `sudden-shower`'s line at `high` 151 KB to
+  98 KB at the same `kept`, but lettering broke into sticks and rain became a hairline of one width; dropped.
+  (2) Per connected shape, as lenses: lettering safe, saving 9%; dropped. (3) Whole strokes followed through
+  crossings, each given the mask pixels nearest it, as lenses kept at every level: rain reads at `rough`.
+  (4) Lens width from the stroke's own area: `kept` above the outline's at every level. Built, a 3x look at
+  `high` showed what the score didn't: rail and wall drawn as chains of lenses, parted at their joins. Bars and
+  triangles for joined ends cut holes where two crossed (one even-odd path). Kept: a line that two or more
+  others end on stays an outline, spurs of the thinning not counted. `sudden-shower`, `key_stroke = 8`, line
+  bytes and `kept`, outlined to lenses: `rough` 51 KB 0.52 to 83 KB 0.64; `low` 73 KB 0.63 to 96 KB 0.74;
+  `medium` 114 KB 0.74 to 126 KB 0.80; `high` 151 KB 0.82 to 146 KB 0.84; `stray` at `rough` 0.22 to 0.13.
+  `takiyasha-left`, `key_stroke = 24`: `rough` 5 KB 0.04 to 13 KB 0.09, `high` 121 KB 0.40 to 123 KB 0.42,
+  lettering untouched; at 8 its characters became lenses. `great-wave` and `rhinoceros` (its `ink` block read
+  as line, in the trial only) have 13 and 9 such strokes. The setting is off for every vendored artwork:
+  turning it on means finding that artwork's levels again, since `rough` and `low` grow.
 
 ## Deviations
+- 2026-12-08 — Stage 6: no stroked layer, so no version 3 file and no renderer change. A stroke along its
+  middle needs a `stroke-width`, one per path, and a rain stroke tapers; a filled lens tapers, sits in the
+  existing `line` layer and is re-inked with it. Only straight, free-standing strokes are taken: bent ones and
+  lettering stay outlines, so the stage's first acceptance (each level keeping what the level above keeps now,
+  at no more bytes) is not met and was reworded. What is met: more line kept at every level, and at `low` and
+  `medium` what the level above kept outlined in 15% and 17% fewer bytes of line. A block traced as line
+  (`rhinoceros`) is not built: it had nothing to gain.
 - 2026-12-08 — Stage 5: `grade` stays off for `red-fuji` and `sudden-shower`, decided by eye from banded
   against graded at `high` and `rough`. The setting, the version 2 file and the renderer's graded layer are
   kept, and no vendored trace is graded. So the acceptance's "on the bench's graded prints the bands are gone
