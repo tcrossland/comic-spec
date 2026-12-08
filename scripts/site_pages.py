@@ -20,7 +20,7 @@ lazy from typing import Any
 
 import yaml
 
-from comicspec.art import DETAILS, RAMPS, laid, trace_text, traced, traces
+from comicspec.art import CUT, DETAILS, RAMPS, laid, trace_text, traced, traces
 from comicspec.geometry import Params
 from comicspec.greatwave import ORIGIN, PRINT_H, PRINT_W, greatwave
 from comicspec.palette import PALETTES, recoloured
@@ -333,8 +333,10 @@ def reinkings(name: str, ramps: Iterable[str] = ()) -> list[Picture]:
     blues, and on each of the `ramps` named."""
     return [(f"{name}.ukiyo-e", "In ukiyo-e", "The trace in a strip's `ukiyo-e` style: the great wave's inks.",
              trace_svg(name, REINKED, palette="ukiyo-e"))] + [
-        (f"{name}.{ramp}", f"On the {ramp} ramp", f"`ramp: {ramp}`: each layer a tone of one colour, by its rank "
-         f"in lightness.", trace_svg(name, REINKED, ramp=ramp)) for ramp in ramps]
+        (f"{name}.{ramp}", f"On the {ramp} ramp", f"`ramp: {ramp}`: " + (
+            "two tones and none between, the darker half of the inks black." if ramp in CUT else
+            "each layer a tone of one colour, by its rank in lightness."), trace_svg(name, REINKED, ramp=ramp))
+        for ramp in ramps]
 
 
 def art_pictures(name: str) -> list[Picture]:

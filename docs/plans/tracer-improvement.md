@@ -251,6 +251,8 @@ because tonal wants gradients and the line treatments want centrelines.
     on the faithful trace's inks reads well, so it is built as `ramp` (`sepia`, `grisaille`, `blueprint`) on
     `painting` and `greatwave`, and shown in the strip *Filtro*
   - [ ] Line only and inverted have no name yet: no strip has asked for either
+  - [x] **Silhouette** joins this list too (2026-12-08, Iterations): two tones laid on the faithful trace's
+    inks read on most of the works, so it is `ramp: silhouette`, shown in the strip *Siluetas*
   - [x] Shown on the site, not on the sheet (2026-12-08, Iterations): each traced artwork has a page of its
     own with its levels, and the great wave's, the Mona Lisa's and the pop print's carry the re-inkings. The
     *Traced Artworks* sheet is one panel a work, each opening its page
@@ -726,6 +728,14 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 
 
 ## Deviations
+- 2026-12-08 — Stage 8: silhouette is drawn, not traced. Fourteen works were drawn in two tones from their
+  faithful traces at `rough`, split three ways: at a lightness of 0.3, at 0.45, and at the middle ink by rank. No
+  one lightness serves every picture (Red Fuji is blank at 0.3, the Klimt nearly so at 0.45); the split by rank
+  reads on the wave, the rhinoceros, Madame X, the Mona Lisa, the Vermeer, the wheat field, the triptych's centre
+  sheet and the pop print, and comes out muddy on the Klimt and the Hiroshige. It is a threshold print, not the
+  stage's "largest shapes": small shapes stay, and the page carries the faithful trace's path data. A trace of
+  its own would merge the shapes of one tone; worth it only if a strip needs a silhouette smaller than the
+  faithful trace. A graded layer is drawn flat, in the tone of its stops' mean lightness.
 - 2026-12-08 — Stage 8: the comparisons moved from the sheet to a page an artwork. `scripts/site_pages.py`
   writes sixteen artwork pages (each trace at four levels, its longer side shown at 640 px), a gallery page lays a
   link over each panel that shows only an artwork, and the sheet went from thirty panels to fourteen: 1.5 MB as

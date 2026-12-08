@@ -9916,7 +9916,8 @@
           "enum": [
            "sepia",
            "grisaille",
-           "blueprint"
+           "blueprint",
+           "silhouette"
           ]
          },
          {
@@ -13623,7 +13624,8 @@
           "enum": [
            "sepia",
            "grisaille",
-           "blueprint"
+           "blueprint",
+           "silhouette"
           ]
          },
          {

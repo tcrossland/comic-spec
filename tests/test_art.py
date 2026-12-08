@@ -240,7 +240,7 @@ def test_a_list_of_details_steps_through_them_and_the_first_is_the_still():
       for bad in (True, "1", "0:30", 0, -1, .05, 1e-9, 5.5, 10**400, float("nan"), float("inf"), [1])],
     ({"detail": ["low", "high"], "step": 3}, "2 levels of detail at 3 s each run past 5 s; give fewer, or a shorter step"),
     ({"detail": "low", "step": 1}, "step only times a list of details; give detail two or more levels"),
-    *[({"ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, or left out, not {bad!r}")
+    *[({"ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, silhouette, or left out, not {bad!r}")
       for bad in (float("nan"), float("inf"), True, 3, "sepi", ["sepia"])],
     ({"step": 1}, "step only times a list of details; give detail two or more levels"),
 ])
@@ -359,7 +359,7 @@ def test_each_sheet_takes_the_layers_and_colours_it_has():
     *[({"frame": bad}, f"frame must be a hex colour such as #E9DFC9, not {bad!r}") for bad in (*BAD[:3], "wood")],
     ({"layers": ["lien"]}, "layers has no lien"),
     ({"work": "great-wave", "colours": {"deep": "blue"}}, "colours: deep must be a hex colour"),
-    *[({"work": work, "ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, or left out, not {bad!r}")
+    *[({"work": work, "ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, silhouette, or left out, not {bad!r}")
       for work in ("mona-lisa", ["takiyasha-left", "takiyasha-right"])
       for bad in (float("nan"), float("inf"), True, 3, "sepi", "Sepia", ["sepia"], {"sepia": 1})],
 ])
@@ -539,6 +539,26 @@ def test_a_ramp_tones_each_flat_layer_by_its_rank_in_lightness():
     assert art.tones("painting", one, "blueprint") == {"a": art.RAMPS["blueprint"][0]}   # one ink: the darkest tone
 
 
+def test_the_silhouette_ramp_has_two_tones_and_draws_a_graded_layer_flat():
+    ink, paper = art.RAMPS["silhouette"]
+    four = art.Trace(10, 10, tuple(art.Layer(n, c, "M0 0h1v1z") for n, c in (
+        ("a", "#101010"), ("b", "#404040"), ("c", "#404040"), ("d", "#a0a0a0"), ("e", "#ffffff"))), 2)
+    assert art.tones("painting", four, "silhouette") == {"a": ink, "b": ink, "c": ink, "d": paper, "e": paper}
+    three = art.Trace(10, 10, four.layers[:1] + four.layers[2:4], 2)   # an odd number: the middle goes with the light
+    assert art.tones("painting", three, "silhouette") == {"a": ink, "c": paper, "d": paper}
+    assert art.tones("painting", art.Trace(10, 10, four.layers[3:4], 2), "silhouette") == {"d": ink}   # a lone ink
+    toned = art.tones("painting", GRADED, "silhouette")
+    assert set(toned.values()) <= {ink, paper} and len(toned) == len(GRADED.layers)   # the graded layer too
+    drawn = art.laid("painting", GRADED, 10, 10, ramp="silhouette")
+    assert "Gradient" not in drawn and set(fills_of(drawn)) == {ink, paper}
+
+
+@pytest.mark.parametrize("work", sorted(art.traces()))
+def test_every_traced_work_is_two_tones_as_a_silhouette(work):
+    drawn = art.laid("painting", art.traced(work, "rough"), 100, 100, ramp="silhouette")
+    assert set(re.findall(r'(?:fill|stop-color)="(#[0-9A-Fa-f]+)"', drawn)) == set(art.RAMPS["silhouette"])
+
+
 def test_colours_go_over_a_ramp_and_null_keeps_the_artworks_own():
     dark, light = art.RAMPS["blueprint"]
     drawn = art.laid("painting", GRADED, 10, 10, ramp="blueprint", colours={"paper": "#112233", "dark": None})
@@ -562,7 +582,8 @@ def test_a_painting_and_the_wave_take_a_ramp(ramp):
     line = greatwave(source="trace", detail="rough", ramp=ramp, layers=["line"])   # ranked among all its inks
     assert fills_of(line) == [dark]
     stepped = greatwave(source="trace", detail=["rough", "low"], ramp=ramp)
-    assert stepped.count(f'fill="{dark}"') == 2                                     # every level, the same tones
+    one = wave.count(f'fill="{dark}"')                                               # 1, or several in two tones
+    assert stepped.count(f'fill="{dark}"') == 2 * one and (one == 1 or ramp in art.CUT)   # every level, the same tones
 
 
 def test_a_ramp_over_several_sheets_gives_a_shared_ink_one_tone():

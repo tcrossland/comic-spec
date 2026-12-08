@@ -24,10 +24,12 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
-- The documentation site has a page for each traced artwork, under Artworks: its trace at `rough`, `low`, `medium` and `high`, each shown with its longer side at 640 px, so a portrait is as tall as a landscape is wide, with the weight a page pays for it. The great wave's page also shows it in `manga-bw` and `noir`, its key block alone, reprinted in red, stepping through its levels, redrawn by hand, and as the scan; the Mona Lisa's shows her in `ukiyo-e` and on the three ramps, and the pop print's in `ukiyo-e`.
+- The documentation site has a page for each traced artwork, under Artworks: its trace at `rough`, `low`, `medium` and `high`, each shown with its longer side at 640 px, so a portrait is as tall as a landscape is wide, with the weight a page pays for it. The great wave's page also shows it in `manga-bw` and `noir`, its key block alone, reprinted in red, stepping through its levels, redrawn by hand, and as the scan; the Mona Lisa's shows her in `ukiyo-e` and on each ramp, and the pop print's in `ukiyo-e`.
 - On the site, a strip's page lists the traced artworks it hangs, each linked to its page, and a panel that shows only an artwork opens that page on a click. The strip's SVG holds no link.
 - A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
 - `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour: `sepia`, `grisaille` or `blueprint`.
+- `ramp: silhouette` draws a trace in two tones, the darker half of its inks black and the rest paper.
+- Example strip *Siluetas* (Tom names three works from their silhouettes, and Valeria the fourth).
 - Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).
 - `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds: `detail: [medium, low, rough, low, medium]`.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.

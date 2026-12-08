@@ -236,7 +236,8 @@ def _inks(what: str, trace: Trace, colours: object) -> dict[str, str]:
 
 
 RAMPS = {"sepia": ("#3A2414", "#F3E7D0"), "grisaille": ("#1E1E22", "#ECECE8"),   # a ramp's darkest and lightest tone
-         "blueprint": ("#12305C", "#E9F0F7")}
+         "blueprint": ("#12305C", "#E9F0F7"), "silhouette": ("#18181C", "#F1E9D8")}
+CUT = frozenset({"silhouette"})   # the ramps of two tones and none between: the darker half of the inks, and the rest
 
 
 def _lightness(c: str) -> float:
@@ -252,7 +253,9 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     drawing in one colour. A layer takes its place by its rank among the artwork's inks in order of lightness, not
     by the lightness itself, so the steps stay evenly apart on a dark picture and on a pale one; two layers of one
     lightness take one tone. A graded layer is left out: its gradient runs between the tones its stops name.
-    Nothing for no ramp."""
+    `silhouette` has two tones and none between: the darker half of the inks take its ink (of an odd number, the
+    middle one goes with the lighter half; a lone ink is dark) and the rest its paper, and a graded layer is drawn
+    flat in the tone of its stops' mean lightness, since a gradient would be a third tone. Nothing for no ramp."""
     if ramp is None:
         return {}
     if not isinstance(ramp, str) or ramp not in RAMPS:
@@ -260,6 +263,11 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     dark, light = RAMPS[ramp]
     flat = {v.name: _lightness(v.fill) for v in trace.layers if v.grade is None}
     steps = sorted(set(flat.values()))
+    if ramp in CUT:
+        split = steps[max(len(steps) // 2, 1):]   # the lightnesses that take the paper
+        graded = {v.name: sum(flat.get(n, 1) for _, n in v.grade.stops) / len(v.grade.stops)
+                  for v in trace.layers if v.grade is not None}
+        return {k: (light if split and y >= split[0] else dark) for k, y in {**flat, **graded}.items()}
     return {k: mix(dark, light, steps.index(y)/max(len(steps) - 1, 1)).upper() for k, y in flat.items()}
 
 

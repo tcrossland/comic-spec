@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Siluetas / Silhouettes. The room after Filtro's: the works hang as silhouettes, and Tom names each from its
+# shape, until one that has none. Valeria guards this room too.
+# References:
+# - The three he names are Hokusai's Under the Wave off Kanagawa (c. 1830-32), Dürer's Rhinoceros (1515) and
+#   Sargent's Madame X (1883-84), whose bare shoulder and fallen strap were the scandal of the 1884 Salon.
+# - The last is Malevich's Black Square (1915): a black square on a white ground, the one painting that is already
+#   its own silhouette. It is drawn here as two squares (`shape`), not traced.
+# - "Hasn't loaded": a grey or black box is what a picture is on a slow page until it arrives.
+# - Valeria's line answers her last in Filtro, "ES DE 1503".
+# The three silhouettes are the works' ordinary traces drawn with `ramp: silhouette`, two tones and none between.
+# Tom speaks English here; Valeria speaks Spanish.
+title: Siluetas / Silhouettes
+subtitle: Desde 1915
+lang: en
+alt: "Five panels in a museum room where the pictures hang as black silhouettes. Tom walks in past three of them: a great wave, a rhinoceros and a woman in a gown. Silhouettes? Easy. He points at the first two: Hokusai. Dürer. At the third: Sargent, that shoulder. Then he stops at a frame that holds only a black square, and squints: this one hasn't loaded. Valeria, the room's guard, is beside him: es un Malevich. Es así desde 1915."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 340
+      panels: [{w: .27}, {w: .3}, {w: .43}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 290, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 310, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [0.3, 0.2], width: 120}]}
+    2: {balloons: [{at: [.24, .15]}]}
+    3: {balloons: [{at: [.36, .15]}]}
+    5: {balloons: [{at: [0.58, 0.19], width: 150}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330, top: "#2B3A55", bottom: "#22262E"}
+
+panels:
+  # 1. the room
+  - camera: [330, 270, 1]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - &wave {type: painting, x: 290, y: 205, w: 150, work: great-wave, detail: rough, ramp: silhouette}
+      - &rhino {type: painting, x: 465, y: 205, w: 140, work: rhinoceros, detail: low, ramp: silhouette}
+      - &madame {type: painting, x: 615, y: 200, w: 72, work: madame-x, detail: rough, ramp: silhouette}
+    figures:
+      - {who: tom, x: 100, yaw: 55, hyaw: 50, mouth: smile}
+    balloons:
+      - {text: "SILHOUETTES? *EASY.*", speaker: tom, at: [.2, .15], width: 120}
+    captions:
+      - {text: "Sala 7.", at: top-right, width: 90, size: 15}
+
+  # 2. two named
+  - camera: [330, 255, 1.1]
+    background: *room
+    under:
+      - {<<: *wave, x: 310, y: 225, w: 140}
+      - {<<: *rhino, x: 470, y: 225, w: 132}
+    figures:
+      - {who: tom, x: 150, yaw: 55, hyaw: 45, pose: point, mouth: open}
+    balloons:
+      - {text: "HOKUSAI. DÜRER.", speaker: tom, at: [.22, .14], width: 100}
+
+  # 3. the third
+  - camera: [320, 245, 1.25]
+    background: *room
+    under:
+      - {<<: *madame, x: 392, y: 215, w: 84}
+    figures:
+      - {who: tom, x: 245, yaw: 55, hyaw: 45, pose: point, eyes: happy, mouth: smile}
+    balloons:
+      - {text: "SARGENT. *THAT SHOULDER.*", speaker: tom, at: [.34, .16], width: 105}
+
+  # 4. the one with no shape
+  - camera: [320, 245, 1.25]
+    background: *room
+    under:
+      - {type: shape, x: 392, y: 215, points: [[-52, -52], [52, -52], [52, 52], [-52, 52]], fill: "#6E5230", stroke: "#2A2018", width: 2}
+      - {type: shape, x: 392, y: 215, points: [[-42, -42], [42, -42], [42, 42], [-42, 42]], fill: "#EFE9DC", stroke: "#2A2018", width: 1}
+      - {type: shape, x: 392, y: 215, points: [[-32, -32], [32, -32], [32, 32], [-32, 32]], fill: "#18181C", stroke: none}
+    figures:
+      - {who: tom, x: 255, yaw: 55, hyaw: 50, eyes: half, brows: worried, mouth: flat}
+    balloons:
+      - {text: "...THIS ONE HASN'T LOADED.", speaker: tom, at: [.31, .16], width: 105}
+
+  # 5. the guard
+  - camera: [350, 270, 1]
+    background: *room
+    under:   # the same picture, further from the guard's balloon
+      - {type: shape, x: 305, y: 222, points: [[-52, -52], [52, -52], [52, 52], [-52, 52]], fill: "#6E5230", stroke: "#2A2018", width: 2}
+      - {type: shape, x: 305, y: 222, points: [[-42, -42], [42, -42], [42, 42], [-42, 42]], fill: "#EFE9DC", stroke: "#2A2018", width: 1}
+      - {type: shape, x: 305, y: 222, points: [[-32, -32], [32, -32], [32, 32], [-32, 32]], fill: "#18181C", stroke: none}
+    figures:
+      - {who: tom, x: 190, yaw: 45, hyaw: 80, eyes: half, brows: worried, mouth: flat}
+      - {who: valeria, x: 540, yaw: -35, hyaw: -30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "ES UN MALEVICH. ES ASÍ DESDE *1915.*", speaker: valeria, at: [.72, .16], width: 150}
