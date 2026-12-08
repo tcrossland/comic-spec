@@ -17,6 +17,7 @@ ART = Path(__file__).parent / "art"
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 TRACE = ".trace.json.gz"   # a trace is JSON, gzipped on disk to keep the checkout small
 DETAILS = ("rough", "low", "medium", "high")   # the levels of detail a trace comes in, a file each
+READS = 1   # the newest version of a trace's file this reads; a file that names none is version 1
 
 
 def names() -> list[str]:
@@ -42,10 +43,12 @@ class Layer:
 
 @dataclass(frozen=True)
 class Trace:
-    """A traced artwork: its layers from the bottom up, in a frame `width` by `height`."""
+    """A traced artwork: its layers from the bottom up, in a frame `width` by `height`, and the version of the
+    file it was read from."""
     width: int
     height: int
     layers: tuple[Layer, ...]
+    version: int = 1
 
 
 def trace_file(name: str, detail: str) -> Path:
@@ -70,10 +73,27 @@ def trace_text(name: str, detail: str) -> str:
         raise ValueError(f"{path.name} is not a readable trace ({e}): trace it again with scripts/trace_art.py") from e
 
 
+def version(file: str, data: object) -> int:
+    """The version a trace's JSON says its file is, 1 if it says none. Refused, naming the file, if it isn't a
+    whole number from 1, or is newer than this reads: a later tracer writes what this can't draw."""
+    if not isinstance(data, Mapping):
+        raise ValueError(f"{file} is not a trace (its JSON is not a mapping): trace it again with "
+                         "scripts/trace_art.py")
+    v = data.get("version", 1)
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        raise ValueError(f"{file}: version must be a whole number from 1, or left out for 1, not {v!r}")
+    if v > READS:
+        raise ValueError(f"{file} is a version {v} trace, and this comicspec reads up to version {READS}: update "
+                         "comicspec, or trace it again with this one's scripts/trace_art.py")
+    return v
+
+
 @functools.cache
 def _read(name: str, detail: str) -> Trace:
     data = json.loads(trace_text(name, detail))
-    return Trace(data["width"], data["height"], tuple(Layer(v["name"], v["fill"], v["d"]) for v in data["layers"]))
+    says = version(trace_file(name, detail).name, data)
+    return Trace(data["width"], data["height"], tuple(Layer(v["name"], v["fill"], v["d"]) for v in data["layers"]),
+                 says)
 
 
 def detailed(what: str, detail: object) -> str:

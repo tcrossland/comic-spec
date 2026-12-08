@@ -527,12 +527,22 @@ def test_how_far_apart_two_traces_are_is_the_larger_share_of_path_data_or_sub_pa
     trace_text(("paper", "#FFFFFF", PAPER), ("sky", "#224466", SEA)),
     trace_text(("sea", "#224466", SEA), ("paper", "#FFFFFF", PAPER)),
     trace_text(("paper", "#FFFFFF", PAPER)),
+    '{"version":2,' + trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))[1:],   # a later file's layers
     "{}\n", "[1, 2]\n", "not json", '{"width": 100, "height": 80, "layers": [3]}\n', None,
 ])
 def test_traces_of_another_frame_or_other_inks_and_files_that_arent_traces_have_no_distance(other):
     old = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))
     assert tracer.apart(other, old) is None
-    assert tracer.verdict(None) == "differs from a fresh trace: not the same frame and inks"
+    assert tracer.verdict(None) == "differs from a fresh trace: not the same version, frame and inks"
+
+
+def test_a_file_that_says_it_is_version_1_is_as_far_as_one_that_says_nothing():
+    old = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", SEA))
+    assert 0 < tracer.apart('{"version":1,' + old[1:], old) < 1e-9   # other text, the same layers
+
+
+def test_a_fresh_trace_says_no_version_so_it_is_version_1():
+    assert set(json.loads(tracer.document(small(), wobbly()))) == {"width", "height", "layers"}
 
 
 def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, monkeypatch, capsys):

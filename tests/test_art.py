@@ -1,6 +1,7 @@
 """Quoted artworks: a public-domain scan vendored with its source and licence and embedded as a data URI (ADR 0001),
 or traced to layers of vector paths (ADR 0002), and nothing a page draws reaching outside itself."""
 import base64
+import gzip
 import hashlib
 import json
 import re
@@ -398,3 +399,45 @@ def test_a_damaged_trace_is_refused_by_name(tmp_path, monkeypatch, damage):
     (tmp_path / "great-wave.rough.trace.json.gz").write_bytes(damage(good))
     with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz is not a readable trace"):
         art.trace_text("great-wave", "rough")
+
+
+def versioned(tmp_path, monkeypatch, version: str | None) -> tuple[art.Layer, ...]:
+    """Put a copy of a committed trace in a folder of its own, saying it is `version` (JSON, or None for nothing),
+    and give the committed trace's layers."""
+    text = art.trace_text("great-wave", "rough")
+    layers = art.traced("great-wave", "rough").layers
+    monkeypatch.setattr(art, "ART", tmp_path)
+    said = text if version is None else '{"version":' + version + "," + text[1:]
+    (tmp_path / "great-wave.rough.trace.json.gz").write_bytes(gzip.compress(said.encode()))
+    return layers
+
+
+@pytest.mark.parametrize("version", [None, "1"])
+def test_a_trace_that_says_no_version_or_version_1_is_read(tmp_path, monkeypatch, version):
+    committed = versioned(tmp_path, monkeypatch, version)
+    read = art._read.__wrapped__("great-wave", "rough")   # past the cache, which holds the committed file's
+    assert read.version == 1 == art.READS and read.layers == committed
+
+
+def test_a_trace_newer_than_this_reads_is_refused_by_name_and_version(tmp_path, monkeypatch):
+    versioned(tmp_path, monkeypatch, "2")
+    with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz is a version 2 trace, and this "
+                                         r"comicspec reads up to version 1"):
+        art._read.__wrapped__("great-wave", "rough")
+
+
+@pytest.mark.parametrize("version", ["0", "-1", "1.0", "2.5", "true", "null", '"1"', "[1]", "1e999"])
+def test_a_version_that_is_not_a_whole_number_from_1_is_refused(tmp_path, monkeypatch, version):
+    versioned(tmp_path, monkeypatch, version)
+    with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz: version must be a whole number from 1"):
+        art._read.__wrapped__("great-wave", "rough")
+
+
+@pytest.mark.parametrize("text", ["[1, 2]", '"a trace"', "3", "null"])
+def test_a_file_whose_json_is_not_a_mapping_is_not_a_trace(text):
+    with pytest.raises(ValueError, match=r"x\.trace\.json\.gz is not a trace"):
+        art.version("x.trace.json.gz", json.loads(text))
+
+
+def test_every_committed_trace_is_version_1():
+    assert {art.traced(name, detail).version for name in art.traces() for detail in art.DETAILS} == {1}

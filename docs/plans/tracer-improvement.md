@@ -183,7 +183,7 @@ where the tone grades evenly, in place of bands.
 - [x] First, layers as a list (`OVERS`; Iterations). `pixels` and `layers` know three kinds of layer (blocks, line, flecks), all filled
   outlines. Make each layer an extractor, a mask and how it is traced, so a graded layer here and a stroked one in
   Stage 6 are added to a list and not written into both functions. Traces are byte-identical after it
-- [ ] A format version in a trace's file, which has none now (`width`, `height`, `layers`): this stage and the
+- [x] A format version in a trace's file (`art.READS`; Iterations), which has none now (`width`, `height`, `layers`): this stage and the
   next both change what a file holds, and `art.traced` should refuse a file newer than it reads by saying so
 - [ ] Decide how palette styles and `colours` re-ink a graded layer, before the file's shape is fixed. A
   gradient's stops name inks and hold no colours of their own, or neither can reach them
@@ -539,6 +539,12 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   stay a loop over the palette: they join the list only if a graded layer has to sit between two of them.
   All sixteen artworks traced afresh at four levels are byte for byte the committed files (105 s at six jobs),
   so the baseline wasn't written again.
+- 2026-12-08 — Stage 5: a format version. A file that names no `version` is version 1, so no committed trace,
+  hash or baseline row changes, and a flat picture's file stays as it is whatever later steps add: the tracer
+  will write `"version": 2` only into a file that holds what version 1 can't say. `art._read` refuses a version
+  above `art.READS` by the file's name, and one that isn't a whole number from 1; `Trace` carries it. The
+  tracer's `--check` calls a committed file of another version not the same picture's layers (`apart`). `svg`
+  draws only text the tracer has just made, so it checks nothing.
 
 ## Deviations
 - 2026-12-08 — Stage 4, levels as byte budgets, against its sub-points. The stopping rule is on `high` only:

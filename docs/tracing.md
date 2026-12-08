@@ -37,6 +37,27 @@ few large shapes stays far under it: Vermeer's *Study of a Young Woman* is 22 KB
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
 every panel that hangs one.
 
+### The file and its version
+
+Unpacked, a trace is one JSON object. The Great Wave's at `rough` begins:
+
+```json
+{"width": 800, "height": 538,
+ "layers": [{"name": "paper", "fill": "#F8F1DE", "d": "M0 0h800v538h-800z"},
+            {"name": "sky", "fill": "#F3E3C4", "d": "M0 0h800c6 56 0 116 0 173..."}]}
+```
+
+| Key | What it holds |
+|---|---|
+| `width`, `height` | the frame the paths are drawn in |
+| `layers` | the layers, bottom up: each a `name`, the hex colour it is filled in (`fill`) and its path data (`d`), which is empty for a layer too small to draw at that level |
+| `version` | which version of this shape the file is in; left out, it is 1 |
+
+This is version 1, and every vendored trace is in it. A file that holds something version 1 can't say names a
+later `version`, and a comicspec that reads only up to version 1 refuses it by name, with the version it has and
+the one it reads, where it would otherwise draw the picture wrong. A `version` that isn't a whole number from 1 is
+refused too.
+
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).

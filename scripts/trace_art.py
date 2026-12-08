@@ -1547,7 +1547,8 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
 
 
 def document(art: Artwork, px: Pixels) -> str:
-    """The traced artwork as the JSON text the renderer reads."""
+    """The traced artwork as the JSON text the renderer reads. A file that says no `version` is version 1, which
+    this is: a frame and layers of filled paths. A file that holds more says so, and an older renderer refuses it."""
     data = {"width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": layers(art, px)}
     return json.dumps(data, separators=(",", ":")) + "\n"
 
@@ -1681,7 +1682,8 @@ CLOSE = .03   # how far apart a committed trace and a fresh one may be and still
 def apart(old: str | None, new: str) -> float | None:
     """How far a committed trace's text is from a fresh one's: 0 only for the same text, else the larger of two
     shares, the path data whose length differs, layer by layer, and the sub-paths whose number does. None when
-    they aren't one picture's layers (another frame, other inks or another order) or `old` isn't a trace at all.
+    they aren't one picture's layers (another frame, other inks or another order, or a file of another version,
+    whose layers hold other things) or `old` isn't a trace at all.
     Another build of ImageMagick maps a few pixels to another ink, which moves an edge here and drops a small
     patch there: under two parts in a hundred on the fifteen artworks measured. A changed setting moves far more.
     It measures sizes and counts, not coordinates: two texts of the same sizes are the least distance apart."""
@@ -1689,7 +1691,7 @@ def apart(old: str | None, new: str) -> float | None:
         return 0.0
     try:
         a, b = json.loads(old or ""), json.loads(new)
-        if (a["width"], a["height"]) != (b["width"], b["height"]):
+        if (a["width"], a["height"]) != (b["width"], b["height"]) or a.get("version", 1) != b.get("version", 1):
             return None
         mine, fresh = ([(str(layer["name"]), str(layer["fill"]), str(layer["d"])) for layer in doc["layers"]]
                        for doc in (a, b))
@@ -1706,7 +1708,7 @@ def apart(old: str | None, new: str) -> float | None:
 def verdict(far: float | None) -> str:
     """What a check says of a level whose committed file is `far` from a fresh trace."""
     if far is None:
-        return "differs from a fresh trace: not the same frame and inks"
+        return "differs from a fresh trace: not the same version, frame and inks"
     if far == 0:
         return "up to date"
     if far == sys.float_info.min:
