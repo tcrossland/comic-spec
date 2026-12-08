@@ -9935,6 +9935,9 @@
          }
         ]
        },
+       "mount": {
+        "type": "number"
+       },
        "type": {
         "const": "painting"
        },

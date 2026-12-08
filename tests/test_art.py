@@ -277,6 +277,18 @@ def test_a_painting_is_a_traced_work_in_a_frame_as_tall_as_its_shape():
     assert 'fill="#8A6A3A"' in art_
 
 
+def test_a_mount_is_a_card_between_the_picture_and_the_frame():
+    plain = rects(painting(x=300, y=200, w=100))
+    frame, inner, card, edge = rects(painting(x=300, y=200, w=100, mount=.1))
+    assert frame[2] == 100 and card[2] == pytest.approx(86) and edge[2] == pytest.approx(66)
+    assert edge[0] - card[0] == pytest.approx(10) and edge[1] - card[1] == pytest.approx(10)
+    assert frame[3] < plain[0][3]   # a narrower picture is a shorter one, and the frame with it
+    assert 'fill="#F1ECE0"' in painting(mount=.1) and 'fill="#F1ECE0"' not in painting()
+    card, edge = rects(painting(x=300, y=200, w=100, frame=None, mount=.1))
+    assert card[2] == 100 and edge[2] == pytest.approx(80)
+    assert painting(mount=0) == painting()
+
+
 def test_a_painting_with_no_frame_is_the_bare_picture_at_full_width():
     (edge,) = rects(painting(x=300, y=200, w=100, frame=None))
     assert edge[0] == 250 and edge[2] == 100
@@ -343,6 +355,7 @@ def test_each_sheet_takes_the_layers_and_colours_it_has():
 @pytest.mark.parametrize("kw, msg", [
     *[({key: bad}, f"{key} must be a number from ") for key in ("x", "y", "w") for bad in (*BAD, "12")],
     ({"w": 0}, "w must be a number from 1 to 10000, not 0"),
+    *[({"mount": bad}, "mount must be a number from ") for bad in (*BAD, "0.1", .31, -.1)],
     *[({"work": bad}, f"work must be one of {', '.join(LAYERS)}, or a list of them, not {bad!r}")
       for bad in (*BAD, "mona lisa", [], ["mona-lisa", "mona lisa"], ["mona-lisa", 3], ["mona-lisa", None], [["mona-lisa"]])],
     ({"work": ["takiyasha-left", "takiyasha-right"], "layers": ["lien"]}, "layers has no lien"),

@@ -10,6 +10,7 @@ from .collage import _hex, _number
 from .geometry import INK, Markup, E, f, shade
 
 FRAME = "#8A6A3A"
+MOUNT = "#F1ECE0"   # the card between a picture and its frame
 GAP = .012   # between two sheets in one frame, as a share of the picture's width
 SHEETS = 12   # the most works one frame holds: the gaps of many more would leave no room for the sheets
 
@@ -54,7 +55,7 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
              detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
              ramp: Literal["sepia", "grisaille", "blueprint", "silhouette"] | None = None,
-             inks: int | None = None) -> Markup:
+             inks: int | None = None, mount: float = 0) -> Markup:
     """A traced artwork hung on a wall, centred on (x, y) and `w` wide overall, as tall as the work's shape makes
     it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or
     another of `art.traces()`), or lists several to hang side by side in one frame, as a triptych's sheets are
@@ -63,7 +64,8 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
     `layers` names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do; with
     several sheets each takes the ones it has. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws
     the work in the tones of one colour, each ink by its rank in lightness; `colours` goes over it. `inks`
-    prints it in that many colours, as a poster is: the inks closest in colour become one."""
+    prints it in that many colours, as a poster is: the inks closest in colour become one. `mount` is the width
+    of a pale card mount round the picture, inside the frame, as a share of `w` from 0, the default, to 0.3."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)
     w = _number("painting", "w", w, 1, 10000)
     level = detailed("painting", detail)
@@ -71,21 +73,25 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
     if frame is not None:
         frame = _hex("painting", "frame", frame)
     border = .07*w if frame else 0
-    pw = w - 2*border
+    card = _number("painting", "mount", mount, 0, .3)*w
+    pad = border + card   # from the outside edge in to the picture
+    pw = w - 2*pad
     gap = GAP*pw if len(sheets) > 1 else 0
     tall = sheets[0].height   # the sheets' widths at this height add up to the picture's, less the gaps
     ph = (pw - gap*(len(sheets) - 1))*tall/sum(s.width*tall/s.height for s in sheets)
-    h = ph + 2*border
+    h = ph + 2*pad
     x0, y0 = x - w/2, y - h/2
     picture = edge = ""
     for sx, sw, drawn in _picture(sheets, pw, ph, gap, layers, colours, ramp, inks):
-        picture += E("g", drawn, transform=f"translate({f(x0 + border + sx)} {f(y0 + border)})")
-        edge += E("rect", x=f(x0 + border + sx), y=f(y0 + border), width=f(sw), height=f(ph), fill="none",
+        picture += E("g", drawn, transform=f"translate({f(x0 + pad + sx)} {f(y0 + pad)})")
+        edge += E("rect", x=f(x0 + pad + sx), y=f(y0 + pad), width=f(sw), height=f(ph), fill="none",
                   stroke=INK, stroke_width=1)
+    mounted = E("rect", x=f(x0 + border), y=f(y0 + border), width=f(w - 2*border), height=f(h - 2*border),
+                fill=MOUNT, stroke=INK, stroke_width=1) if card else ""
     if not frame:
-        return picture + edge
+        return mounted + picture + edge
     inner = border*.45
     return (E("rect", x=f(x0), y=f(y0), width=f(w), height=f(h), fill=frame, stroke=INK, stroke_width=1.6)
             + E("rect", x=f(x0 + inner), y=f(y0 + inner), width=f(w - 2*inner), height=f(h - 2*inner),
                 fill=shade(frame), stroke="none")
-            + picture + edge)
+            + mounted + picture + edge)
