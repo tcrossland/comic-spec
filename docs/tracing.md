@@ -754,21 +754,27 @@ The tracer looks for it in three steps:
 3. One linear gradient is fitted to each region, its stops placed where the tone passes each ink. The region is
    kept only if it covers `grade` percent of the picture and the gradient is no more than a tenth further from
    the original than the bands were.
+4. A patch inside a kept region stays a band if the gradient is 1.3 times further from the original over it
+   than its own flat ink is, and the gradient is fitted again to the rest. The fit in step 3 is a mean over the
+   region, and a faint shape in a wide sky, a far shore in haze, doesn't move it.
+
+A gradient within 10 degrees of straight down or across is drawn straight when that fits within 2% as well.
+Otherwise its tilt is the picture's own: the dark band along the top of `red-fuji` is printed about 3 degrees
+off level, and a level gradient is 9% further from it.
 
 A region kept is a layer named after its first and last inks (`deep-pale`), laid over the lightest of them and
 under every darker block. The bands' own layers lose the region.
 
 | Tried at `high`, `grade = 5` | Banded | Graded | `structure` |
 |---|---|---|---|
-| `red-fuji` | 198 KB | 204 KB | 0.1531 to 0.1514 |
-| `sudden-shower` | 279 KB | 274 KB | 0.1552 to 0.1540 |
+| `red-fuji` | 198 KB | 205 KB | 0.1531 to 0.1516 |
+| `sudden-shower` | 279 KB | 278 KB | 0.1552 to 0.1531 |
 | `great-wave`, `young-woman` | | unchanged: nothing fits | |
 
 Measured on 2026-12-08. A gradient doesn't save bytes: the graded shape has an outline of its own, which costs
-about what the band edges did. What it buys is the look of a graded sky. The last check is what keeps a face,
-a mountain's slope or a sky with a cloud in it as bands: one straight gradient fits none of them, and a face
-drawn as one reads as a mask. Look at `--stages` with `--set grade=5` before keeping it: a region
-can pass the check and still lose a shape the bands drew, such as a far shore in haze.
+about what the band edges did. What it buys is the look of a graded sky. Step 3 is what keeps a face, a
+mountain's slope or a sky with a cloud in it as bands: one straight gradient fits none of them, and a face
+drawn as one reads as a mask. Look at `--stages` with `--set grade=5` before keeping it.
 
 No vendored artwork sets `grade`.
 

@@ -1490,6 +1490,10 @@ GRADE_INK = .05        # an ink counts in a region, and gets a stop, from this s
 GRADE_SLACK = 1.1      # how much further from the original than its bands a gradient may be and still be taken:
 #                        bands follow the tone's own contours and a gradient's are straight. A sky passes at 1.0 to
 #                        1.1; at 1.2 the Great Wave's cloud dissolved; a face and a mountain are at 1.7 and over
+GRADE_LOST = 1.3       # a patch the gradient is this much further from the original over than its own flat ink is
+#                        a shape the gradient would lose (a far shore in haze): it stays a band
+GRADE_UPRIGHT = 10     # a gradient within this many degrees of straight down or across is drawn straight
+GRADE_SNAP = 1.02      # if that is no further from the original than this times the free fit
 GRADE_BINS = 64        # the steps the tone's profile along the gradient is taken in, to place the stops
 GRADE_SAMPLE = 2       # every so many pixels each way is enough to fit a gradient and to measure it
 
@@ -1585,7 +1589,28 @@ def soft_regions(blocks: Rows, tone: bytes, inks: Sequence[Colour], reach: int, 
     return [[index.get(find(v), -1) for v in lab] for lab in label], len(found)
 
 
-def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[Colour]
+def shaded(inks: Sequence[Colour], stops: Sequence[tuple[float, int]], s: float) -> Colour:
+    """A gradient's colour `s` along it: between the inks of the stops either side, and flat past its ends."""
+    if s <= stops[0][0]:
+        return inks[stops[0][1]]
+    for (s0, k0), (s1, k1) in zip(stops, stops[1:]):
+        if s <= s1:
+            f = (s - s0)/(s1 - s0) if s1 > s0 else 0
+            u, v = inks[k0], inks[k1]
+            return (u[0] + (v[0] - u[0])*f, u[1] + (v[1] - u[1])*f, u[2] + (v[2] - u[2])*f)
+    return inks[stops[-1][1]]
+
+
+def upright(direction: tuple[float, float]) -> tuple[float, float] | None:
+    """The axis a direction is within `GRADE_UPRIGHT` degrees of, if it is and isn't on it already."""
+    dx, dy = direction
+    axis = (0.0, math.copysign(1, dy)) if abs(dy) >= abs(dx) else (math.copysign(1, dx), 0.0)
+    off = math.degrees(math.acos(min(1, abs(dx*axis[0] + dy*axis[1]))))
+    return axis if 0 < off <= GRADE_UPRIGHT else None
+
+
+def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[Colour],
+                 direction: tuple[float, float] | None = None
                  ) -> tuple[tuple[float, float], list[tuple[float, int]], float, float]:
     """One linear gradient for a region's pixels, each an x, a y, its ink and the original's colour there: its
     direction, the least squares slope of the original's grey on position; a stop for each ink that fills
@@ -1603,7 +1628,7 @@ def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[
     syg = sum((p[1] - my)*(g - mg) for p, g in zip(points, grey))
     det = sxx*syy - sxy*sxy
     a, b = ((sxg*syy - syg*sxy)/det, (syg*sxx - sxg*sxy)/det) if det else (0.0, 1.0)
-    dx, dy = _unit(a, b) if a or b else (0.0, 1.0)
+    dx, dy = direction or (_unit(a, b) if a or b else (0.0, 1.0))
     along = [p[0]*dx + p[1]*dy for p in points]
     total: dict[int, float] = {}
     count: dict[int, int] = {}
@@ -1611,16 +1636,7 @@ def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[
         total[k] = total.get(k, 0) + s
         count[k] = count.get(k, 0) + 1
     stops = sorted((total[k]/count[k], k) for k in count if count[k] >= GRADE_INK*n)
-
-    def shade(placed: Sequence[tuple[float, int]], s: float) -> Colour:
-        if s <= placed[0][0]:
-            return inks[placed[0][1]]
-        for (s0, k0), (s1, k1) in zip(placed, placed[1:]):
-            if s <= s1:
-                f = (s - s0)/(s1 - s0) if s1 > s0 else 0
-                u, v = inks[k0], inks[k1]
-                return (u[0] + (v[0] - u[0])*f, u[1] + (v[1] - u[1])*f, u[2] + (v[2] - u[2])*f)
-        return inks[placed[-1][1]]
+    shade = lambda placed, s: shaded(inks, placed, s)
     lo, hi = min(along), max(along)
     step = (hi - lo)/GRADE_BINS or 1
     tally = [[0.0, 0.0, 0.0, 0.0] for _ in range(GRADE_BINS)]
@@ -1670,7 +1686,10 @@ def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: flo
     """The regions of `grid` whose bands are a tone grading evenly, each as a `Grade`, and the grid with their
     pixels given their lightest ink, so the bands between them are traced no more. A region is graded if it
     covers `least` of the picture and one linear gradient is no further from the original than `GRADE_SLACK`
-    times what its bands are."""
+    times what its bands are. A patch of it that the gradient is `GRADE_LOST` times further from than its own ink
+    is left out, to stay a band, and the gradient fitted again to the rest: the fit is a mean over the region,
+    and a small shape in a wide sky doesn't move it. A gradient nearly straight down or across is drawn straight
+    if that costs the fit little."""
     w, h = len(grid[0]), len(grid)
     inks: list[Colour] = [(c[0], c[1], c[2]) for c in (_hex(colour) for _, colour in order)]
     scaled = lambda size: max(1, round(size*w/1000))
@@ -1678,12 +1697,42 @@ def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: flo
     out = [bytearray(row) for row in grid]
     grades: list[Grade] = []
     grow = scaled(GRADE_GROW)
+    label = patches(grid)[0] if count else []
+
+    def sampled(r: int) -> list[tuple[int, int, int, Colour]]:
+        return [(x, y, grid[y][x], (tone[3*(y*w + x)], tone[3*(y*w + x) + 1], tone[3*(y*w + x) + 2]))
+                for y in range(0, h, GRADE_SAMPLE) for x in range(0, w, GRADE_SAMPLE) if member[y][x] == r]
+
+    def fitted(points: Sequence[tuple[int, int, int, Colour]]
+               ) -> tuple[tuple[float, float], list[tuple[float, int]], float, float]:
+        free = fitted_grade(points, inks)
+        if (axis := upright(free[0])) is not None:
+            straight = fitted_grade(points, inks, axis)
+            if straight[3] <= GRADE_SNAP*free[3]:
+                return straight
+        return free
     for r in range(count):
-        points = [(x, y, grid[y][x], (tone[3*(y*w + x)], tone[3*(y*w + x) + 1], tone[3*(y*w + x) + 2]))
-                  for y in range(0, h, GRADE_SAMPLE) for x in range(0, w, GRADE_SAMPLE) if member[y][x] == r]
-        if not points:
+        if not (points := sampled(r)):
             continue
-        (dx, dy), stops, banded, fit = fitted_grade(points, inks)
+        (dx, dy), stops, banded, fit = fitted(points)
+        if len(stops) < 2 or fit > GRADE_SLACK*banded:   # judged whole first: leaving its worst patches out
+            continue                                     # would pass a sky with a cloud in it
+        # each patch's distance from the original as its flat ink and as the gradient, squared and summed
+        err: dict[int, list[float]] = {}
+        for x, y, k, c in points:
+            e = err.setdefault(label[y][x], [0.0, 0.0])
+            e[0] += math.dist(c, inks[k])**2
+            e[1] += math.dist(c, shaded(inks, stops, x*dx + y*dy))**2
+        lost = {patch for patch, (flat, sloped) in err.items() if sloped > GRADE_LOST**2*max(flat, 1)}
+        if lost:
+            for y in range(h):
+                row, lab = member[y], label[y]
+                for x in range(w):
+                    if row[x] == r and lab[x] in lost:
+                        row[x] = -1
+            if len(points := sampled(r))*GRADE_SAMPLE**2 < least*w*h:
+                continue
+            (dx, dy), stops, banded, fit = fitted(points)
         if len(stops) < 2 or stops[-1][0] <= stops[0][0] or fit > GRADE_SLACK*banded:
             continue
         over = min(k for _, k in stops)

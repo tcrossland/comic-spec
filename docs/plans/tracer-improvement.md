@@ -561,6 +561,19 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   layer, drawn by `art.laid` as a `<linearGradient>` named by a hash of what it draws; `palette.regraded`
   maps its stops and steps them under `noir` and `manga-bw`. Kept. Open: whether `red-fuji` and
   `sudden-shower` turn it on, a by-eye call (on `sudden-shower` a region holding the far shore passes the fit).
+- 2026-12-08 — Stage 5: a shape a gradient would lose, and a gradient's tilt. On `sudden-shower` the far
+  shore's region (5.5% of the picture, one patch of sky and small patches of shore) passed the fit at 0.998:
+  the shore is 7% of it and doesn't move a mean. A per-ink ratio doesn't catch it either (1.10 for the shore's
+  ink, and 1.29 for a real sky's narrowest band). Per patch it does: the shore's patches are 1.3 to 1.6 times
+  further from the original as the gradient than as their own ink. So a patch over `GRADE_LOST` (1.3) stays a
+  band and the rest is fitted again; here the rest is one ink, and the region is dropped. The region is
+  judged whole first: judged after, the Great Wave's sky passed with its cloud left out, and half the cloud
+  went. For the tilt on `red-fuji`'s top band (3 degrees): a level gradient fits 9% worse (1.094 against
+  1.007), so the tilt is the print's and stays. A gradient within 10 degrees of an axis is drawn straight
+  only if that fits within 2% (`GRADE_SNAP`), which takes `red-fuji`'s horizon and `sudden-shower`'s water.
+  At `high` with `grade = 5`: `red-fuji` 198,467 to 204,901 bytes (+3.2%), `structure` 0.1531 to 0.1516;
+  `sudden-shower` 278,895 to 278,448 (−0.2%), 0.1552 to 0.1531, its far shore whole; `great-wave` and
+  `young-woman` unchanged. Kept.
 
 ## Deviations
 - 2026-12-08 — Stage 5's acceptance is changed, agreed before the tracer was touched. "For fewer bytes" can't

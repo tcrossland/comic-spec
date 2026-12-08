@@ -1992,3 +1992,66 @@ def test_a_grade_that_is_not_a_share_in_percent_is_refused(value, msg):
 
 def test_no_vendored_artwork_is_graded_yet():
     assert {a.name for a in tracer.ARTWORKS.values() if a.grade} == set()
+
+
+def test_a_gradients_colour_is_between_its_stops_inks_and_flat_past_its_ends():
+    inks = [(0, 0, 0), (100, 200, 40)]
+    stops = [(10, 0), (20, 1)]
+    assert tracer.shaded(inks, stops, 5) == (0, 0, 0) and tracer.shaded(inks, stops, 99) == (100, 200, 40)
+    assert tracer.shaded(inks, stops, 15) == (50, 100, 20)
+    assert tracer.shaded(inks, [(10, 0), (10, 1)], 10) == (0, 0, 0)     # two stops at one place: no division by zero
+
+
+@pytest.mark.parametrize("degrees, axis", [(0, None), (5, (0, 1)), (-9, (0, 1)), (11, None), (45, None),
+                                           (85, (1, 0)), (90, None), (175, (0, -1)), (-95, (-1, 0))])
+def test_a_direction_nearly_on_an_axis_has_that_axis_to_be_drawn_along(degrees, axis):
+    direction = (math.sin(math.radians(degrees)), math.cos(math.radians(degrees)))   # 0 is straight down
+    found = tracer.upright(direction)
+    assert found == axis if axis is None or found is None else found == pytest.approx(axis)
+
+
+def test_a_fitted_gradient_takes_a_direction_it_is_given():
+    inks = [(255, 255, 255), (170, 170, 170), (85, 85, 85)]
+    grid, tone = banded_sky(ramp=True)
+    points = [(x, y, grid[y][x], tuple(tone[3*(y*60 + x):3*(y*60 + x) + 3])) for y in range(60) for x in range(0, 60, 3)]
+    free = tracer.fitted_grade(points, inks)
+    across = tracer.fitted_grade(points, inks, (1.0, 0.0))
+    assert across[0] == (1.0, 0.0) and across[2] == free[2] and across[3] > 4*free[3]   # the same bands, a worse fit
+
+
+def tilted_sky(tilt: float) -> tuple[list[bytearray], bytes]:
+    """`banded_sky`'s bands over a tone that grades down the picture and, by `tilt` of that, across it."""
+    grid, _ = banded_sky(ramp=True)
+    return grid, b"".join(bytes([round(64 + 118*(y + tilt*x)/(59*(1 + tilt)))]*3) for y in range(60) for x in range(60))
+
+
+def test_a_gradient_nearly_straight_down_is_drawn_straight_only_if_that_fits_as_well(monkeypatch):
+    grid, tone = tilted_sky(.1)                                        # about six degrees off straight down
+    (g,) = tracer.graded(GRADED_ORDER, grid, tone, least=.05)[1]
+    assert g.end[0] - g.start[0] > 1                                   # the tilt is the picture's: kept
+    monkeypatch.setattr(tracer, "GRADE_SNAP", 100)
+    (g,) = tracer.graded(GRADED_ORDER, grid, tone, least=.05)[1]
+    assert g.start[0] == g.end[0] == 0 and g.start[1] < g.end[1]
+
+
+def test_a_shape_the_gradient_would_lose_stays_a_band():
+    grid, tone = banded_sky(ramp=True)
+    faint = bytearray(tone)
+    for y in range(34, 40):                 # a faint dark shape in the light band: soft at its edge, so it joins
+        for x in range(20, 26):             # the region, and nearer its own ink than the gradient there
+            grid[y][x] = 2
+            faint[3*(y*60 + x):3*(y*60 + x) + 3] = bytes([105]*3)
+    out, (g,) = tracer.graded(GRADED_ORDER, grid, bytes(faint), least=.05)
+    inside = {(x, y) for y in range(34, 40) for x in range(20, 26)}
+    assert all(out[y][x] == (2 if (x, y) in inside else 1) for y in range(60) for x in range(60))
+    # the gradient's shape reaches a pixel under the darker ink, which is laid over it, and no further
+    assert not any(g.mask[y][x] for y in range(35, 39) for x in range(21, 25)) and g.mask[0][0] == g.mask[59][59] == 1
+    assert g.stops == ((0, "dark"), (1, "light"))                      # the sky round it is graded all the same
+
+
+def test_a_region_is_judged_whole_before_a_shape_is_left_out_of_it(monkeypatch):
+    grid, tone = banded_sky(ramp=True)
+    monkeypatch.setattr(tracer, "GRADE_SLACK", 0)                      # nothing fits
+    monkeypatch.setattr(tracer, "GRADE_LOST", 0)                       # and every patch would be left out
+    out, grades = tracer.graded(GRADED_ORDER, grid, tone, least=.05)
+    assert grades == () and out == grid
