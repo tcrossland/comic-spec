@@ -1964,11 +1964,11 @@ def test_a_trace_with_a_graded_layer_says_it_is_version_2_and_draws_a_gradient()
     assert re.search(r'fill="url\(#g\d+\)"', drawn) and "<script" not in drawn
 
 
-def test_two_traces_with_the_same_gradient_are_no_distance_apart_and_another_gradient_is_another_picture():
+def test_two_traces_with_the_same_gradient_are_no_distance_apart_and_other_inks_in_it_are_another_picture():
     text = tracer.document(dataclasses.replace(small(), frame=(60, 60)), graded_pixels())
     assert tracer.apart(text, text) == 0
     assert 0 < tracer.apart(text.replace('"d":"M', '"d":"M ', 1), text) < .01
-    assert tracer.apart(text.replace('[0,"dark"]', '[0.2,"dark"]'), text) is None
+    assert tracer.apart(text.replace('[0,"dark"]', '[0,"paper"]'), text) is None
 
 
 def test_pixels_grade_nothing_unless_the_artwork_asks(monkeypatch):
@@ -2051,7 +2051,40 @@ def test_a_shape_the_gradient_would_lose_stays_a_band():
 
 def test_a_region_is_judged_whole_before_a_shape_is_left_out_of_it(monkeypatch):
     grid, tone = banded_sky(ramp=True)
-    monkeypatch.setattr(tracer, "GRADE_SLACK", 0)                      # nothing fits
-    monkeypatch.setattr(tracer, "GRADE_LOST", 0)                       # and every patch would be left out
-    out, grades = tracer.graded(GRADED_ORDER, grid, tone, least=.05)
-    assert grades == () and out == grid
+    cloud = bytearray(tone)
+    inside = lambda x, y: 10 <= x < 50 and 34 <= y < 50                # a soft shape wide enough to spoil the fit
+    for y in range(60):
+        for x in range(60):
+            if inside(x, y):
+                grid[y][x] = 2
+                cloud[3*(y*60 + x):3*(y*60 + x) + 3] = bytes([tone[3*(y*60 + x)] - 40]*3)
+    inks = [(255, 255, 255), (170, 170, 170), (85, 85, 85)]
+    points = [(x, y, grid[y][x], tuple(cloud[3*(y*60 + x):3*(y*60 + x) + 3])) for y in range(0, 60, 2) for x in range(0, 60, 2)]
+    _, _, banded, fit = tracer.fitted_grade(points, inks)
+    _, _, banded_rest, fit_rest = tracer.fitted_grade([p for p in points if not inside(p[0], p[1])], inks)
+    assert fit_rest/banded_rest < .5 < fit/banded                      # the sky alone fits; with its cloud it doesn't
+    monkeypatch.setattr(tracer, "GRADE_LOST", .9)                      # the cloud is the one patch left out
+    monkeypatch.setattr(tracer, "GRADE_SLACK", .5)
+    out, grades = tracer.graded(GRADED_ORDER, grid, bytes(cloud), least=.05)
+    assert grades == () and out == grid                                # so nothing is graded, and the cloud stays
+    monkeypatch.setattr(tracer, "GRADE_SLACK", 1.1)                    # where the whole does fit, the cloud is left
+    out, (g,) = tracer.graded(GRADED_ORDER, grid, bytes(cloud), least=.05)   # out of it and the rest is graded
+    assert out[40][30] == 2 and not g.mask[40][30] and out[55][30] == 1
+
+
+def test_a_graded_layers_name_is_no_block_or_overlays():
+    grid, tone = banded_sky(ramp=True)
+    order = (("dark-light", "#FFFFFF"), ("light", "#AAAAAA"), ("dark", "#555555"))
+    (g,) = tracer.graded(order, grid, tone, least=.05)[1]
+    assert g.name == "dark-light-2"
+
+
+def test_a_committed_graded_trace_whose_gradient_another_build_moved_is_close_not_another_picture():
+    text = tracer.document(small(), graded_pixels())
+    data = json.loads(text)
+    sky = next(v for v in data["layers"] if "grade" in v)
+    sky["grade"]["from"][1] += 1
+    sky["grade"]["stops"][0][0] = .05
+    assert tracer.apart(json.dumps(data), text) == sys.float_info.min
+    sky["grade"]["stops"][0][1] = "light"                              # another ink in a stop is another picture
+    assert tracer.apart(json.dumps(data), text) is None

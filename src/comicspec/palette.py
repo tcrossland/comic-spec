@@ -167,9 +167,10 @@ def regraded(svg: Markup, palette: Palette) -> Markup:
         return TONE_GREYS.get(to, to)
 
     def one(m: re.Match[str]) -> str:
-        stops = [(float(at), toned(c)) for at, c in STOP.findall(m[2])]
-        if not stops:
+        found = STOP.findall(m[2])
+        if not found or len(found) != m[2].count("<stop"):   # a stop written another way: not ours to rewrite
             return m[0]
+        stops = [(float(at), toned(c)) for at, c in found]
         if palette in STEPPED and all(a[0] < b[0] for a, b in zip(stops, stops[1:])):
             edges = [0.0, *((a[0] + b[0])/2 for a, b in zip(stops, stops[1:])), 1.0]
             stops = [(at, c) for (_, c), pair in zip(stops, zip(edges, edges[1:])) for at in pair]

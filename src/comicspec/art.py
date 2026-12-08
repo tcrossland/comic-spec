@@ -104,7 +104,10 @@ def version(file: str, data: object) -> int:
 
 
 def _number(v: object) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    try:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    except OverflowError:   # a whole number too large to be a float
+        return False
 
 
 def _grade(file: str, layer: str, given: object, inked: Sequence[str]) -> Grade:
@@ -119,6 +122,8 @@ def _grade(file: str, layer: str, given: object, inked: Sequence[str]) -> Grade:
         if not isinstance(point, list) or len(point) != 2 or not all(_number(v) for v in point):
             raise ValueError(f"{what}: {key} must be two numbers, not {point!r}")
         ends.append((float(point[0]), float(point[1])))
+    if ends[0] == ends[1]:
+        raise ValueError(f"{what}: from and to must be two different points, not both {given['from']!r}")
     stops = given.get("stops")
     if not isinstance(stops, list) or len(stops) < 2:
         raise ValueError(f"{what}: stops must be two or more, each an offset and a layer's name, not {stops!r}")
@@ -140,6 +145,9 @@ def _read(name: str, detail: str) -> Trace:
     file = trace_file(name, detail).name
     says = version(file, data)
     inked = [v["name"] for v in data["layers"] if "grade" not in v]
+    if says < 2 and len(inked) < len(data["layers"]):
+        raise ValueError(f"{file} has a graded layer and says it is a version {says} trace, which has none: trace "
+                         "it again with scripts/trace_art.py")
     layers = tuple(Layer(v["name"], v["fill"], v["d"]) if "grade" not in v else
                    Layer(v["name"], "", v["d"], _grade(file, v["name"], v["grade"], inked)) for v in data["layers"])
     return Trace(data["width"], data["height"], layers, says)

@@ -1753,7 +1753,7 @@ def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: flo
                                 mask[yy][xx] = 1
         s0, s1 = stops[0][0], stops[-1][0]
         name = f"{order[stops[0][1]][0]}-{order[stops[-1][1]][0]}"
-        taken = {g.name for g in grades}
+        taken = {g.name for g in grades} | {n for n, _ in order} | {v.name for v in OVERS}
         name = name if name not in taken else next(f"{name}-{i}" for i in range(2, len(grades) + 3) if f"{name}-{i}" not in taken)
         grades.append(Grade(name, over, tuple(bytes(m) for m in mask), (s0*dx, s0*dy), (s1*dx, s1*dy),
                             tuple((round((s - s0)/(s1 - s0), 3), order[k][0]) for s, k in stops)))
@@ -1994,10 +1994,12 @@ def apart(old: str | None, new: str) -> float | None:
         a, b = json.loads(old or ""), json.loads(new)
         if (a["width"], a["height"]) != (b["width"], b["height"]) or a.get("version", 1) != b.get("version", 1):
             return None
-        # a graded layer has no fill: its gradient stands for one, so another gradient is another picture
-        mine, fresh = ([(str(layer["name"]), str(layer["fill"] if "grade" not in layer else layer["grade"]),
+        # a graded layer has no fill: the inks its stops name stand for one. Its ends and offsets are
+        # coordinates, which another build moves as it moves an edge
+        mine, fresh = ([(str(layer["name"]), str(layer["fill"] if "grade" not in layer else
+                                                 [ink for _, ink in layer["grade"]["stops"]]),
                          str(layer["d"])) for layer in doc["layers"]] for doc in (a, b))
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, IndexError):
         return None
     if [v[:2] for v in mine] != [v[:2] for v in fresh]:
         return None

@@ -537,6 +537,9 @@ def test_a_version_2_trace_is_read_with_its_graded_layer(tmp_path, monkeypatch):
     ({"from": [0, 1], "to": [0, "5"], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
     ({"from": [0, 1], "to": [0, 1e999], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
     ({"from": [0, 1], "to": [0, 5, 9], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
+    ({"from": [0, 10**400], "to": [0, 5], "stops": [[0, "dark"], [1, "light"]]}, "from must be two numbers"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [10**400, "light"]]}, "a stop must be an offset"),
+    ({"from": [0, 5], "to": [0, 5.0], "stops": [[0, "dark"], [1, "light"]]}, "from and to must be two different points"),
     ({"from": [0, 1], "to": [0, 5]}, "stops must be two or more"),
     ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"]]}, "stops must be two or more"),
     ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1.5, "light"]]}, "a stop must be an offset from 0 to 1"),
@@ -552,6 +555,18 @@ def test_a_grade_a_trace_cant_draw_is_refused_by_file_and_layer(tmp_path, monkey
     graded_file(tmp_path, monkeypatch, grade)
     with pytest.raises(ValueError, match=rf"great-wave\.rough\.trace\.json\.gz: layer sky's grade.*{msg}"):
         art._read.__wrapped__("great-wave", "rough")
+
+
+def test_a_graded_layer_in_a_file_that_says_version_1_is_refused(tmp_path, monkeypatch):
+    graded_file(tmp_path, monkeypatch, {"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1, "light"]]}, version=1)
+    with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz has a graded layer and says it is a version 1"):
+        art._read.__wrapped__("great-wave", "rough")
+
+
+def test_a_gradient_whose_stops_are_written_another_way_is_left_as_it_is():
+    other = ('<linearGradient id="g"><stop offset="0" stop-color="#555555" stop-opacity=".5"></stop>'
+             '<stop offset="1" stop-color="#AAAAAA"></stop></linearGradient>')
+    assert palette.regraded(other, PALETTES["noir"]) == other
 
 
 def test_a_strip_with_a_graded_painting_keeps_the_output_plain(monkeypatch):

@@ -68,7 +68,7 @@ others have a `fill`:
 
 | Key | What it holds |
 |---|---|
-| `from`, `to` | the two ends of a linear gradient, in the frame |
+| `from`, `to` | the two ends of a linear gradient, in the frame: two different points |
 | `stops` | two or more, in order: how far along the gradient (0 to 1) and the name of a layer with a `fill`, whose colour the stop takes |
 
 A stop names a layer and holds no colour, so whatever re-inks that layer re-inks the gradient. The tracer writes
@@ -746,7 +746,7 @@ with a hard step between them. `grade` draws such a region as one shape with a l
 share of the picture, in percent, that a graded region must cover: 0, the default, grades nothing, 100 is the
 most it takes, and 5 kept the skies and left smaller patches alone on the prints it was tried on.
 
-The tracer looks for it in three steps:
+The tracer looks for it in four steps:
 
 1. A boundary between two inks is **soft** where the original, lightly blurred, changes across it by less than
    half the distance between the two inks. An edge in the picture changes by most of it.
