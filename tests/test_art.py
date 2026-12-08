@@ -235,8 +235,8 @@ def test_a_list_of_details_steps_through_them_and_the_first_is_the_still():
     *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2)],
     *[({"detail": bad}, f"detail as a list is the levels to step through, two or more of rough, low, medium, high, not {bad!r}")
       for bad in ([], ["low"], ["low", "fine"], ["low", None], ["low", 2], ["low", ["high"]])],
-    *[({"detail": ["low", "high"], "step": bad}, f"step must be a number of seconds above 0, not {bad!r}")
-      for bad in (True, "1", "0:30", 0, -1, float("nan"), float("inf"), [1])],
+    *[({"detail": ["low", "high"], "step": bad}, f"step must be a number of seconds from 0.1 to 5, not {bad!r}")
+      for bad in (True, "1", "0:30", 0, -1, .05, 1e-9, 5.5, 10**400, float("nan"), float("inf"), [1])],
     ({"detail": ["low", "high"], "step": 3}, "2 levels of detail at 3 s each run past 5 s; give fewer, or a shorter step"),
     ({"detail": "low", "step": 1}, "step only times a list of details; give detail two or more levels"),
     ({"step": 1}, "step only times a list of details; give detail two or more levels"),

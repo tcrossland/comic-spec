@@ -164,6 +164,7 @@ def detailed(what: str, detail: object) -> str:
 
 
 STEP = .5   # seconds a frame of a stepped trace is shown for, if the spec gives none
+QUICKEST = .1   # and the least a spec may give
 
 
 def frames(what: str, detail: object) -> tuple[str, ...]:
@@ -179,13 +180,14 @@ def frames(what: str, detail: object) -> tuple[str, ...]:
 
 def stepped(what: str, drawn: Mapping[str, Markup], order: Sequence[str], step: object = None) -> Markup:
     """A trace drawn at several levels of detail (`drawn`, each level's markup), shown one at a time in `order`,
-    each for `step` seconds (half a second if `None`), the last one staying. The still, and a PNG, is the first.
+    each for `step` seconds (half a second if `None`, a tenth at the least), the last one staying. The still, and a PNG, is the first.
     Each level is a group whose opacity an animation switches, so the page holds every level's paths; a run past
     5 s is refused, as all motion is. One level in `order` is drawn as it is."""
     if step is None:
         step = STEP
-    if isinstance(step, bool) or not isinstance(step, (int, float)) or not math.isfinite(step) or step <= 0:
-        raise ValueError(f"{what}: step must be a number of seconds above 0, not {step!r}")
+    if isinstance(step, bool) or not isinstance(step, (int, float)) or not QUICKEST <= step <= motion.LIMIT:
+        # a comparison, which `nan` fails and no int is too big for; a shorter step would be written as 1e-05s
+        raise ValueError(f"{what}: step must be a number of seconds from {QUICKEST} to {motion.LIMIT}, not {step!r}")
     levels = list(dict.fromkeys(order))
     if len(levels) == 1:
         return drawn[levels[0]]
