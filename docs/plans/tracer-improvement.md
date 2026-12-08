@@ -253,6 +253,8 @@ because tonal wants gradients and the line treatments want centrelines.
   - [ ] Line only and inverted have no name yet: no strip has asked for either
   - [x] **Silhouette** joins this list too (2026-12-08, Iterations): two tones laid on the faithful trace's
     inks read on most of the works, so it is `ramp: silhouette`, shown in the strip *Siluetas*
+  - [x] **Poster** joins this list (2026-12-08, Iterations): the faithful trace's inks grouped by colour read
+    as a poster at six, four and two inks, so it is `inks`, a number, shown in the strip *Recortes*
   - [x] Shown on the site, not on the sheet (2026-12-08, Iterations): each traced artwork has a page of its
     own with its levels, and the great wave's, the Mona Lisa's and the pop print's carry the re-inkings. The
     *Traced Artworks* sheet is one panel a work, each opening its page
@@ -728,6 +730,18 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 
 
 ## Deviations
+- 2026-12-08 — Stage 8: poster is drawn, not traced, and the rest were looked at. Eight works were drawn from
+  their faithful traces at `low` in each treatment the stage had left. **Poster**: grouping the inks by
+  lightness loses the hues (Red Fuji goes grey, the wheat field all green); merging the two inks closest in
+  Oklab, again and again, keeps them (the wheat field at four is sky, cypress, wheat and bush), on twelve works
+  at six, four, three and two inks. Every ink counts the same: weighting by a block's path length gave much the
+  same pictures, and without it the grouping is the same at every level, so a stepped wave doesn't change
+  colour. The group's mean reads better than its largest ink, which gave Madame X a blue ground. **Inverted**
+  reads as a negative on every work, and is not built: no strip has asked. **Line and wash** and **line only**
+  read on the prints, which have a whole line layer (the wave, Hiroshige, the triptych), and not on the
+  paintings, whose line layer is a few strokes. **Cut paper** is the one that needs the tracer: a curve
+  replaced by a straight line to its end changes almost nothing, the paths being many short segments, so it
+  wants a straight-line fit of its own.
 - 2026-12-08 — Stage 8: silhouette is drawn, not traced. Fourteen works were drawn in two tones from their
   faithful traces at `rough`, split three ways: at a lightness of 0.3, at 0.45, and at the middle ink by rank. No
   one lightness serves every picture (Red Fuji is blank at 0.3, the Klimt nearly so at 0.45); the split by rank

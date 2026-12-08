@@ -248,7 +248,8 @@ Detail = Literal["rough", "low", "medium", "high"]
 def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int = 7, source: str = "drawn",
               layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
               detail: Detail | list[Detail] | None = None, step: float | None = None,
-              ramp: Literal["sepia", "grisaille", "blueprint", "silhouette"] | None = None) -> Markup:
+              ramp: Literal["sepia", "grisaille", "blueprint", "silhouette"] | None = None,
+              inks: int | None = None) -> Markup:
     """Hokusai's great wave in the print's frame (see the module's docstring). `source: drawn`, the default, is the
     hand redraw; `source: scan` is the print itself, the Met's public-domain scan embedded as a data URI (ADR 0001);
     `source: trace` is that scan traced to vector paths, a layer for each of the print's colour blocks with the key
@@ -260,7 +261,8 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
     300; only a trace has them. A list of two or more levels as `detail` steps through them, each shown for
     `step` seconds (half a second if not given) and the last one staying: the first is the still, and the page
     holds every level's paths. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws the trace in the
-    tones of one colour, each ink by its rank in lightness, with `colours` over it."""
+    tones of one colour, each ink by its rank in lightness, with `colours` over it. `inks` prints the trace in
+    that many colours, the inks closest in colour becoming one."""
     if title is None:
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):
@@ -271,7 +273,7 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
         raise ValueError(f"greatwave: source must be one of {', '.join(SOURCES)}, not {source!r}")
     if source != "trace":
         own = [k for k, v in (("layers", layers), ("colours", colours), ("detail", detail), ("step", step),
-                                 ("ramp", ramp))
+                                 ("ramp", ramp), ("inks", inks))
                if v is not None]
         if own:
             raise ValueError(f"greatwave: {', '.join(own)} only shape a trace; use source: trace")
@@ -284,7 +286,7 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
         if step is not None and len(order) == 1:
             raise ValueError("greatwave: step only times a list of details; give detail two or more levels")
         art = stepped("greatwave", {v: laid("greatwave", traced("great-wave", v), PRINT_W, PRINT_H, layers, colours,
-                                                 ramp)
+                                                 ramp, inks)
                                     for v in dict.fromkeys(order)}, order, step)
     elif source == "scan":
         art = E("image", href=scan("great-wave.jpg"), x=0, y=0, width=PRINT_W, height=PRINT_H,

@@ -30,6 +30,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour: `sepia`, `grisaille` or `blueprint`.
 - `ramp: silhouette` draws a trace in two tones, the darker half of its inks black and the rest paper.
 - Example strip *Siluetas* (Tom names three works from their silhouettes, and Valeria the fourth).
+- `painting` and `greatwave` take `inks`, a whole number, to print a trace in that many colours as a poster is: the inks closest in colour become one.
+- Example strip *Recortes* (one Van Gogh in fourteen inks, four, two and one, as the museum's budget is cut).
 - Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).
 - `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds: `detail: [medium, low, rough, low, medium]`.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.

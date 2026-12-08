@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Recortes / Cuts. The room after Siluetas's: one painting hung four times, in fewer inks each time, and Tom
+# reading the plaques. Valeria guards this room too.
+# References:
+# - The painting is Van Gogh's Wheat Field with Cypresses (1889). Its trace has fourteen inks, the number on the
+#   first plaque.
+# - "Recortes" is Spanish for budget cuts, and for cut-outs.
+# - A monochrome, a canvas of one colour, has been a kind of painting since the 1910s; Tom takes the last one
+#   for one on purpose.
+# The four are one trace of the painting drawn with `inks`: all of them, 4, 2 and 1. The inks closest in colour
+# become one, so the four add no other trace to the page.
+# Tom speaks English here; Valeria speaks Spanish.
+title: Recortes / Cuts
+subtitle: Catorce tintas
+lang: en
+alt: "Four panels in a museum room, each with the same painting and a plaque under it. First a wheat field with cypresses under a swirling sky, in full colour; the plaque says 14 tintas, and Tom admires it: fourteen inks, now that's a sky. Then the same picture in four flat colours, 4 tintas: four? Then in two, 2 tintas, and Tom squints: two. Last, the frame holds one flat colour, 1 tinta. Tom nods: a monochrome, bold. Valeria, the room's guard, beside him: es el Van Gogh. Hubo recortes."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .42}, {w: .58}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 350, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 420, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [0.3, 0.18], width: 110}]}
+    4: {balloons: [{at: [.27, .13], width: 110}, {at: [.73, .13], width: 110}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330, top: "#2B3A55", bottom: "#22262E"}
+
+panels:
+  # 1. all fourteen
+  - camera: [330, 240, 1.1]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - &field {type: painting, x: 400, y: 195, w: 190, work: wheat-field, detail: low}
+      - &plaque {type: sign, x: 400, y: 290, w: 84, h: 22, post: false, size: 12, font: atkinson, color: "#F4F1E8", ink: "#2A2620", lines: ["14 tintas"]}
+    figures:
+      - {who: tom, x: 180, yaw: 55, hyaw: 45, eyes: happy, mouth: smile}
+    balloons:
+      - {text: "FOURTEEN INKS. NOW *THAT'S* A SKY.", speaker: tom, at: [.24, .17], width: 130}
+    captions:
+      - {text: "Sala 8.", at: top-right, width: 90, size: 15}
+
+  # 2. four
+  - camera: [330, 240, 1.1]
+    background: *room
+    under:
+      - {<<: *field, inks: 4}
+      - {<<: *plaque, lines: ["4 tintas"]}
+    figures:
+      - {who: tom, x: 180, yaw: 55, hyaw: 45, brows: worried, mouth: flat}
+    balloons:
+      - {text: "...FOUR?", speaker: tom, at: [.24, .16], width: 80}
+
+  # 3. two
+  - camera: [345, 240, 1.1]
+    background: *room
+    under:
+      - {<<: *field, inks: 2}
+      - {<<: *plaque, lines: ["2 tintas"]}
+    figures:
+      - {who: tom, x: 195, yaw: 55, hyaw: 45, eyes: half, brows: worried, mouth: flat}
+    balloons:
+      - {text: "TWO.", speaker: tom, at: [.2, .17], width: 70}
+
+  # 4. one, and the guard
+  - camera: [345, 240, 1.1]
+    background: *room
+    under:
+      - {<<: *field, x: 345, y: 212, inks: 1}
+      - {<<: *plaque, x: 345, y: 307, lines: ["1 tinta"]}
+    figures:
+      - {who: tom, x: 140, yaw: 55, hyaw: 45, eyes: happy, mouth: smile}
+      - {who: valeria, x: 545, yaw: -35, hyaw: -30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "A MONOCHROME. *BOLD.*", speaker: tom, at: [.2, .16], width: 130}
+      - {text: "ES EL VAN GOGH. HUBO *RECORTES.*", speaker: valeria, at: [.8, .16], width: 150}

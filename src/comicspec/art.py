@@ -9,7 +9,7 @@ import json
 import math
 import zlib
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import motion
@@ -248,6 +248,55 @@ def _lightness(c: str) -> float:
     return .2126*r + .7152*g + .0722*b
 
 
+INKS = 64   # the most inks a trace may be asked to keep; none has as many
+
+
+def _oklab(c: str) -> tuple[float, float, float]:
+    """A hex colour in Oklab, where equal distances look equally far apart."""
+    if len(c) == 4:
+        c = "#" + "".join(ch*2 for ch in c[1:])
+    r, g, b = ((v/12.92 if v <= .04045 else ((v + .055)/1.055)**2.4) for v in (int(c[i:i + 2], 16)/255 for i in (1, 3, 5)))
+    l = (.4122214708*r + .5363325363*g + .0514459929*b)**(1/3)
+    m = (.2119034982*r + .6806995451*g + .1073969566*b)**(1/3)
+    s = (.0883024619*r + .2817188376*g + .6299787005*b)**(1/3)
+    return (.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s,
+            .0259040371*l + .7827717662*m - .8086757660*s)
+
+
+def _hex(lab: tuple[float, float, float]) -> str:
+    """An Oklab colour as hex, clipped to what a screen shows."""
+    L, a, b = lab
+    l, m, s = (L + .3963377774*a + .2158037573*b)**3, (L - .1055613458*a - .0638541728*b)**3, (L - .0894841775*a - 1.2914855480*b)**3
+    linear = (4.0767416621*l - 3.3077115913*m + .2309699292*s, -1.2684380046*l + 2.6097574011*m - .3413193965*s,
+              -.0041960863*l - .7034186147*m + 1.7076147010*s)
+    return "#" + "".join(f"{round(min(1, max(0, 12.92*v if v <= .0031308 else 1.055*max(v, 0)**(1/2.4) - .055))*255):02X}"
+                         for v in linear)
+
+
+def fewer(what: str, trace: Trace, inks: object) -> dict[str, str]:
+    """A trace's flat layers in `inks` colours, as a poster is printed in few: the two inks closest in colour
+    (in Oklab) become one, their mean, again and again until `inks` are left, and each layer takes the colour
+    its own ink ended in. Every ink counts the same however large its block, so the grouping is the same at
+    every level of detail. Only the layers whose colour changes are named: nothing for no `inks`, or for as
+    many as the trace has. A graded layer has no ink of its own; its gradient runs between its stops' new
+    colours."""
+    if inks is None:
+        return {}
+    if isinstance(inks, bool) or not isinstance(inks, int) or not 1 <= inks <= INKS:
+        raise ValueError(f"{what}: inks must be a whole number from 1 to {INKS}, or left out, not {inks!r}")
+    flat = [v for v in trace.layers if v.grade is None]
+    groups = [([c], _oklab(c)) for c in dict.fromkeys(v.fill.upper() for v in flat)]
+    while len(groups) > inks:
+        i, j = min(((i, j) for i in range(len(groups)) for j in range(i + 1, len(groups))),
+                   key=lambda ij: math.dist(groups[ij[0]][1], groups[ij[1]][1]))
+        (a, at), (b, bt) = groups[i], groups[j]
+        mean = (at[0]*len(a) + bt[0]*len(b), at[1]*len(a) + bt[1]*len(b), at[2]*len(a) + bt[2]*len(b))
+        both = (a + b, (mean[0]/len(a + b), mean[1]/len(a + b), mean[2]/len(a + b)))
+        groups = [g for n, g in enumerate(groups) if n not in (i, j)] + [both]
+    to = {c: _hex(at) for members, at in groups if len(members) > 1 for c in members}
+    return {v.name: to[v.fill.upper()] for v in flat if v.fill.upper() in to}
+
+
 def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     """Each flat layer of a trace in a tone of the ramp named (`sepia`, `grisaille`, `blueprint` or
     `silhouette`): the trace as a drawing in one colour. A layer takes its place by its rank among the artwork's inks in order of lightness, not
@@ -272,32 +321,36 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     return {k: mix(dark, light, steps.index(y)/max(len(steps) - 1, 1)).upper() for k, y in flat.items()}
 
 
-def reinked(what: str, trace: Trace, colours: object, ramp: object) -> dict[str, str | None]:
-    """The colours a trace's layers are given: the ramp's tones, with `colours` over them. A layer `colours` gives
-    `null` keeps the artwork's own colour, under a ramp too."""
+def reinked(what: str, trace: Trace, colours: object, ramp: object, inks: object = None) -> dict[str, str | None]:
+    """The colours a trace's layers are given: its inks grouped into `inks` (see `fewer`), then the ramp's tones,
+    ranked among the inks that are left, with `colours` over them. A layer `colours` gives `null` keeps the
+    artwork's own colour, under a ramp or among fewer inks too."""
     _inks(what, trace, colours)
-    toned: dict[str, str | None] = dict(tones(what, trace, ramp))
+    few = fewer(what, trace, inks)
+    left = replace(trace, layers=tuple(replace(v, fill=few.get(v.name, v.fill)) for v in trace.layers)) if few else trace
+    toned: dict[str, str | None] = {**few, **tones(what, left, ramp)}
     if isinstance(colours, Mapping):
         toned.update(colours)
     return toned
 
 
 def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[str] | None = None,
-         colours: Mapping[str, str | None] | None = None, ramp: object = None) -> Markup:
+         colours: Mapping[str, str | None] | None = None, ramp: object = None, inks: object = None) -> Markup:
     """A traced artwork drawn `width` by `height` from the origin: the layers named in `layers` (all of them if
     it is left out), bottom up in the artwork's own order whatever order they are named in, each in its own
-    colour, the tone `ramp` gives it (see `tones`) or the one `colours` gives it. A graded layer is a linear
+    colour, the one its ink takes among `inks` (see `fewer`), the tone `ramp` gives it (see `tones`) or the one
+    `colours` gives it. A graded layer is a linear
     gradient between the colours of the layers its stops name, as `ramp` and `colours` re-ink them and whether or
     not those layers are drawn; `colours` naming the graded layer itself draws it flat in that colour. `what`
     names the item in an error."""
-    chosen, inks = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp))
-    own = {v.name: inks.get(v.name, v.fill) for v in trace.layers if v.grade is None}
+    chosen, given = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp, inks))
+    own = {v.name: given.get(v.name, v.fill) for v in trace.layers if v.grade is None}
     paths = ""
     for v in trace.layers:
         if v.name not in chosen or not v.d:   # a block too small for this detail is empty
             continue
-        fill = inks.get(v.name, v.fill)
-        if v.grade is not None and v.name not in inks:
+        fill = given.get(v.name, v.fill)
+        if v.grade is not None and v.name not in given:
             g = v.grade
             stops = "".join(E("stop", offset=f"{at:g}", stop_color=own[ink]) for at, ink in g.stops)
             # named by what it draws: the same gradient twice on a page is the same definition twice

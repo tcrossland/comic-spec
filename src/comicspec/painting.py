@@ -26,16 +26,18 @@ def _sheets(work: object) -> list[str]:
 
 
 def _picture(sheets: list[Trace], pw: float, ph: float, gap: float, layers: list[str] | None,
-             colours: dict[str, str | None] | None, ramp: object) -> list[tuple[float, float, Markup]]:
+             colours: dict[str, str | None] | None, ramp: object,
+             count: object = None) -> list[tuple[float, float, Markup]]:
     """Each sheet's left edge, width and markup, side by side from the origin at one height. `layers` and
     `colours` may name any layer a sheet has; each sheet takes the ones it has. A `ramp` is laid over the inks
-    of all the sheets together, so an ink two sheets share takes one tone."""
+    of all the sheets together, so an ink two sheets share takes one tone, and `count` inks are kept among them
+    all, not by each sheet."""
     if len(sheets) == 1:   # one sheet names its own layers in an error; several are checked against them all
-        return [(0, pw, laid("painting", sheets[0], pw, ph, layers, colours, ramp))]
+        return [(0, pw, laid("painting", sheets[0], pw, ph, layers, colours, ramp, count))]
     every = replace(sheets[0], layers=tuple({v.name: v for s in sheets for v in s.layers}.values()))
     _chosen("painting", every, layers)
-    if ramp is not None or colours is not None:
-        colours = reinked("painting", every, colours, ramp)
+    if ramp is not None or colours is not None or count is not None:
+        colours = reinked("painting", every, colours, ramp, count)
     out: list[tuple[float, float, Markup]] = []
     x = 0.0
     for i, s in enumerate(sheets):
@@ -51,7 +53,8 @@ def _picture(sheets: list[Trace], pw: float, ph: float, gap: float, layers: list
 def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[str] = "mona-lisa",
              detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
-             ramp: Literal["sepia", "grisaille", "blueprint", "silhouette"] | None = None) -> Markup:
+             ramp: Literal["sepia", "grisaille", "blueprint", "silhouette"] | None = None,
+             inks: int | None = None) -> Markup:
     """A traced artwork hung on a wall, centred on (x, y) and `w` wide overall, as tall as the work's shape makes
     it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or
     another of `art.traces()`), or lists several to hang side by side in one frame, as a triptych's sheets are
@@ -59,7 +62,8 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
     `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture.
     `layers` names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do; with
     several sheets each takes the ones it has. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws
-    the work in the tones of one colour, each ink by its rank in lightness; `colours` goes over it."""
+    the work in the tones of one colour, each ink by its rank in lightness; `colours` goes over it. `inks`
+    prints it in that many colours, as a poster is: the inks closest in colour become one."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)
     w = _number("painting", "w", w, 1, 10000)
     level = detailed("painting", detail)
@@ -74,7 +78,7 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
     h = ph + 2*border
     x0, y0 = x - w/2, y - h/2
     picture = edge = ""
-    for sx, sw, drawn in _picture(sheets, pw, ph, gap, layers, colours, ramp):
+    for sx, sw, drawn in _picture(sheets, pw, ph, gap, layers, colours, ramp, inks):
         picture += E("g", drawn, transform=f"translate({f(x0 + border + sx)} {f(y0 + border)})")
         edge += E("rect", x=f(x0 + border + sx), y=f(y0 + border), width=f(sw), height=f(ph), fill="none",
                   stroke=INK, stroke_width=1)

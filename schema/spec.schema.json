@@ -9925,6 +9925,16 @@
          }
         ]
        },
+       "inks": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "type": {
         "const": "painting"
        },
@@ -13627,6 +13637,16 @@
            "blueprint",
            "silhouette"
           ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "inks": {
+        "anyOf": [
+         {
+          "type": "number"
          },
          {
           "type": "null"

@@ -64,6 +64,7 @@ def test_the_drawn_wave_is_the_default():
     ({"detail": "low"}, "detail only shape a trace; use source: trace"),
     ({"step": 1}, "step only shape a trace; use source: trace"),
     ({"ramp": "sepia"}, "ramp only shape a trace; use source: trace"),
+    ({"inks": 4}, "inks only shape a trace; use source: trace"),
     ({"source": "scan", "detail": ["low", "high"], "step": 1}, "detail, step only shape a trace; use source: trace"),
     ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
@@ -584,6 +585,81 @@ def test_a_painting_and_the_wave_take_a_ramp(ramp):
     stepped = greatwave(source="trace", detail=["rough", "low"], ramp=ramp)
     one = wave.count(f'fill="{dark}"')                                               # 1, or several in two tones
     assert stepped.count(f'fill="{dark}"') == 2 * one and (one == 1 or ramp in art.CUT)   # every level, the same tones
+
+
+FOUR = art.Trace(10, 10, tuple(art.Layer(n, c, "M0 0h1v1z") for n, c in (
+    ("paper", "#F0E8D8"), ("cream", "#E8E0D0"), ("red", "#C03020"), ("rust", "#B83828"), ("blue", "#203060"))), 2)
+
+
+def test_fewer_inks_merge_the_closest_in_colour_and_leave_the_rest_their_own():
+    assert art.fewer("painting", FOUR, None) == {} == art.fewer("painting", FOUR, 5) == art.fewer("painting", FOUR, 64)
+    four = art.fewer("painting", FOUR, 4)
+    assert set(four) in ({"paper", "cream"}, {"red", "rust"}) and len(set(four.values())) == 1   # one pair, one colour
+    three = art.fewer("painting", FOUR, 3)
+    assert set(three) == {"paper", "cream", "red", "rust"} and three["paper"] == three["cream"] != three["red"] == three["rust"]
+    assert "blue" not in three                                    # an ink left alone keeps its own colour, unnamed
+    one = art.fewer("painting", FOUR, 1)
+    assert len(one) == 5 and len(set(one.values())) == 1
+    assert three["red"] not in ("#C03020", "#B83828")              # their mean, neither's own
+    assert all(art.HEX.fullmatch(c) for c in one.values())
+
+
+def test_a_mean_of_two_inks_lies_between_them_and_one_ink_comes_back_as_itself():
+    for c in ("#000000", "#FFFFFF", "#C03020", "#203060", "#7F7F7F"):
+        assert art._hex(art._oklab(c)) == c
+    assert art._oklab("#fff") == art._oklab("#FFFFFF")
+    two = art.Trace(10, 10, (art.Layer("a", "#000000", "M0 0h1v1z"), art.Layer("b", "#ffffff", "M0 0h1v1z")), 2)
+    grey = art.fewer("painting", two, 1)["a"]
+    assert grey[1:3] == grey[3:5] == grey[5:7] and 0 < int(grey[1:3], 16) < 255
+
+
+@pytest.mark.parametrize("bad", [0, -1, 65, 2.0, 2.5, float("nan"), float("inf"), True, False, "4", [4], {"n": 4}])
+def test_inks_must_be_a_whole_number_in_range(bad):
+    for draw in (lambda: art.fewer("painting", FOUR, bad), lambda: painting(inks=bad),
+                 lambda: greatwave(source="trace", inks=bad)):
+        with pytest.raises(ValueError, match=r"inks must be a whole number from 1 to 64, or left out, not "):
+            draw()
+
+
+def test_a_ramp_ranks_the_inks_that_are_left_and_colours_go_over_both():
+    dark, light = art.RAMPS["sepia"]
+    toned = art.reinked("painting", FOUR, None, "sepia", 3)
+    assert toned["paper"] == toned["cream"] == light and toned["blue"] == dark and toned["red"] == toned["rust"]
+    assert toned["red"] == mix(dark, light, .5).upper()                              # three inks, three tones
+    over = art.reinked("painting", FOUR, {"rust": "#112233", "cream": None}, None, 3)
+    assert over["rust"] == "#112233" and over["cream"] is None and over["red"] != "#C03020"
+    drawn = art.laid("painting", FOUR, 10, 10, colours={"cream": None}, inks=3)
+    assert fills_of(drawn)[1] == "#E8E0D0" and fills_of(drawn)[0] != "#F0E8D8"       # null keeps the artwork's own
+
+
+def test_a_gradient_runs_between_its_stops_new_colours():
+    plain, few = art.laid("painting", GRADED, 10, 10), art.laid("painting", GRADED, 10, 10, inks=2)
+    merged = art.fewer("painting", GRADED, 2)
+    assert set(merged) == {"paper", "light"}   # white and the light grey are the closer pair in Oklab
+    assert stops_of(few) == [("0", "#555555"), ("1", merged["light"])]
+    assert stops_of(plain) != stops_of(few)
+
+
+@pytest.mark.parametrize("work", sorted(art.traces()))
+def test_every_traced_work_prints_in_as_many_inks_as_asked(work):
+    trace = art.traced(work, "rough")
+    own = len({v.fill.upper() for v in trace.layers if v.grade is None})
+    for n in (1, 2, 4):
+        drawn = art.laid("painting", trace, 100, 100, inks=n)
+        assert len(set(re.findall(r'(?:fill|stop-color)="(#[0-9A-Fa-f]+)"', drawn))) == min(n, own)
+    assert art.laid("painting", trace, 100, 100, inks=own) == art.laid("painting", trace, 100, 100)
+
+
+def test_a_painting_and_the_wave_print_in_fewer_inks_and_several_sheets_share_them():
+    assert painting(work="wheat-field", detail="rough", inks=4) != painting(work="wheat-field", detail="rough")
+    assert len(set(fills_of(painting(work="wheat-field", detail="rough", inks=4, frame=None)))) == 4
+    pair = ["takiyasha-left", "takiyasha-right"]
+    assert len(set(fills_of(painting(work=pair, detail="rough", inks=3, frame=None)))) == 3   # among both, not each
+    wave = greatwave(source="trace", detail="rough", inks=3)
+    assert len(set(fills_of(wave))) == 3
+    stepped = greatwave(source="trace", detail=["rough", "low"], inks=3)
+    assert set(fills_of(stepped)) == set(fills_of(wave))                              # every level, the same inks
+    assert set(fills_of(greatwave(source="trace", detail="rough", inks=3, ramp="silhouette"))) == set(art.RAMPS["silhouette"])
 
 
 def test_a_silhouette_over_several_sheets_is_two_tones_across_them_all():
