@@ -1,4 +1,4 @@
-# The documentation site, built with Zensical. Run scripts/site_pages.py first: it writes the gallery and cast
+# The documentation site, built with Zensical. Run scripts/site_pages.py first: it writes the gallery, artwork and cast
 # pages, which the nav names, into folders git ignores.
 [project]
 site_name = "comicspec"
@@ -12,6 +12,7 @@ site_dir = "site"
 nav = [
   { "Home" = "index.md" },
   { "Gallery" = "gallery/index.md" },
+  { "Artworks" = "art/index.md" },
   { "Cast" = "cast/index.md" },
   { "Spec format" = "spec-format.md" },
   { "Lettering" = "lettering.md" },

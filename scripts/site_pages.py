@@ -1,9 +1,10 @@
-"""Write the documentation site's gallery and cast pages from the rendered examples.
+"""Write the documentation site's gallery, artwork and cast pages.
 
 Each strip in specs/ with an SVG in examples/, and each cast file with a sheet in examples/cast/, gets a page of
 its own in docs/gallery/<name>/ or docs/cast/<name>/, beside a copy of its SVG and PNG and a thumbnail of its first
-panel, and a card on its folder's index page. rsvg-convert draws the thumbnails with the bundled fonts. Both
-folders are generated and git ignores them: run this before `zensical build`.
+panel, and a card on its folder's index page. Each traced artwork gets a page in docs/art/<name>/, its trace
+drawn at every level of detail as SVG files written here. rsvg-convert draws the thumbnails with the bundled
+fonts. The three folders are generated and git ignores them: run this before `zensical build`.
 
     .venv/bin/python scripts/site_pages.py
 """
@@ -19,7 +20,10 @@ lazy from typing import Any
 
 import yaml
 
+from comicspec.art import DETAILS, RAMPS, laid, trace_text, traced, traces
 from comicspec.geometry import Params
+from comicspec.greatwave import ORIGIN, PRINT_H, PRINT_W, greatwave
+from comicspec.palette import PALETTES, recoloured
 from comicspec.png import FONTS_CONF, INSTALL, rsvg_command
 from comicspec.sheet import sheet_spec
 
@@ -225,6 +229,157 @@ def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any,
     return len(entries)
 
 
+type Work = tuple[str, str, str]   # who made it, its title, and when
+type Picture = tuple[str, str, str, str]   # its file's stem, its label, a line on what it shows, and its SVG
+
+# The traced artworks, in the order their pages go. A trace without a row here has no page, and a test fails.
+WORKS: dict[str, Work] = {
+    "great-wave": ("Katsushika Hokusai", "Under the Wave off Kanagawa (The Great Wave)", "c. 1830–32"),
+    "red-fuji": ("Katsushika Hokusai", "South Wind, Clear Sky (Red Fuji)", "c. 1830–32"),
+    "sudden-shower": ("Utagawa Hiroshige", "Sudden Shower over Shin-Ōhashi Bridge and Atake", "1857"),
+    "takiyasha-left": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, left sheet", "c. 1844"),
+    "takiyasha-centre": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, centre sheet", "c. 1844"),
+    "takiyasha-right": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, right sheet", "c. 1844"),
+    "mona-lisa": ("Leonardo da Vinci", "Mona Lisa", "c. 1503–19"),
+    "pop-mona": ("An AI image tool, for the repository's maintainer", "A pop-art print after the Mona Lisa", "undated"),
+    "rhinoceros": ("Albrecht Dürer", "The Rhinoceros", "1515"),
+    "harvesters": ("Pieter Bruegel the Elder", "The Harvesters", "1565"),
+    "young-woman": ("Johannes Vermeer", "Study of a Young Woman", "c. 1665–67"),
+    "dance-class": ("Edgar Degas", "The Dance Class", "1874"),
+    "madame-x": ("John Singer Sargent", "Madame X (Virginie Amélie Avegno Gautreau)", "1883–84"),
+    "grande-jatte-study": ("Georges Seurat", "Study for “A Sunday on La Grande Jatte”", "1884"),
+    "wheat-field": ("Vincent van Gogh", "Wheat Field with Cypresses", "1889"),
+    "mada-primavesi": ("Gustav Klimt", "Mäda Primavesi", "1912–13"),
+}
+ART_SIDE = 640   # px the longer side of an artwork's picture is shown at, so a portrait is as tall as a landscape
+                 # is wide: narrower than the column on a desktop, and scaled down to it on a phone, never up
+RED = {"deep": "#8C2B23", "mid": "#C4604E", "pale": "#F0CDB4", "line": "#4A1814"}   # the wave reprinted in red inks
+STEPS = ["medium", "rough", "low", "medium"]   # the levels the wave steps through, a second each
+REINKED = "medium"   # the level a page shows a trace at in other inks
+
+
+def standalone(markup: str, width: float, height: float) -> str:
+    """Markup drawn `width` by `height` from the origin, as an SVG file of its own."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{height:g}" '
+            f'viewBox="0 0 {width:g} {height:g}">{markup}</svg>')
+
+
+def trace_svg(name: str, detail: str, ramp: str | None = None, palette: str | None = None) -> str:
+    """The traced artwork `name` at a level of detail, alone: its longer side ART_SIDE, the other as its shape makes it.
+    With a `ramp`, in the tones of that one colour; with a `palette`, in that strip style's colours."""
+    trace = traced(name, detail)
+    scale = ART_SIDE / max(trace.width, trace.height)
+    width, height = round(trace.width * scale), round(trace.height * scale)
+    drawn = laid(name, trace, width, height, ramp=ramp)
+    if palette is not None:
+        drawn = recoloured(drawn, PALETTES[palette])
+    return standalone(drawn, width, height)
+
+
+def wave_svg(palette: str | None = None, **keys: Any) -> str:
+    """The `greatwave` background alone in its print's frame, drawn as `keys` ask (`source`, `layers`, `colours`,
+    `detail`, `step`) and, with a `palette`, in that strip style's colours."""
+    drawn = greatwave(**keys)
+    if palette is not None:
+        drawn = recoloured(drawn, PALETTES[palette])
+    return standalone(f'<g transform="translate({-ORIGIN[0]:g} {-ORIGIN[1]:g})">{drawn}</g>', PRINT_W, PRINT_H)
+
+
+def levels(name: str) -> list[Picture]:
+    """An artwork's trace at each level of detail, roughest first, each with the weight a page pays for it."""
+    return [(f"{name}.{level}", level.capitalize(),
+             f"{len(trace_text(name, level).encode()) / 1000:.0f} KB of paths.", trace_svg(name, level))
+            for level in DETAILS]
+
+
+def wave_extras() -> list[Picture]:
+    """What the great wave's page shows besides its levels: the one trace in two strip styles, its key block
+    alone, a reprint in other inks, the trace stepping through its levels, and what it is a trace of."""
+    trace = {"source": "trace", "detail": "low"}
+    return [
+        ("great-wave.manga-bw", "In manga-bw", "The trace in a strip's `manga-bw` style.", wave_svg("manga-bw", **trace)),
+        ("great-wave.noir", "In noir", "The trace in a strip's `noir` style.", wave_svg("noir", **trace)),
+        ("great-wave.line", "The key block alone", "`layers: [paper, line]`: the print's line on its paper.",
+         wave_svg(**trace, layers=["paper", "line"])),
+        ("great-wave.red", "Reprinted in red", "`colours` gives four of the blocks other inks.",
+         wave_svg(**trace, colours=RED)),
+        ("great-wave.stepped", "Stepping through its levels",
+         f"`detail: [{', '.join(STEPS)}]`, a second each: an animation with no script.",
+         wave_svg(source="trace", detail=STEPS, step=1)),
+        ("great-wave.drawn", "Redrawn by hand", "`source: drawn`: the same print as geometry written by hand.",
+         wave_svg()),
+        ("great-wave.scan", "The scan", "`source: scan`: the museum's photograph the trace was made from.",
+         wave_svg(source="scan")),
+    ]
+
+
+def reinkings(name: str, ramps: Iterable[str] = ()) -> list[Picture]:
+    """An artwork's trace printed in other inks, at REINKED: in a strip's `ukiyo-e` style, the great wave's own
+    blues, and on each of the `ramps` named."""
+    return [(f"{name}.ukiyo-e", "In ukiyo-e", "The trace in a strip's `ukiyo-e` style: the great wave's inks.",
+             trace_svg(name, REINKED, palette="ukiyo-e"))] + [
+        (f"{name}.{ramp}", f"On the {ramp} ramp", f"`ramp: {ramp}`: each layer a tone of one colour, by its rank "
+         f"in lightness.", trace_svg(name, REINKED, ramp=ramp)) for ramp in ramps]
+
+
+def art_pictures(name: str) -> list[Picture]:
+    """Every picture on an artwork's page, in order: its levels, then what its page alone shows (the great
+    wave's variants, the Mona Lisa and the pop print after her in other inks)."""
+    more = {"great-wave": wave_extras, "mona-lisa": lambda: reinkings("mona-lisa", RAMPS),
+            "pop-mona": lambda: reinkings("pop-mona")}
+    return levels(name) + (more[name]() if name in more else [])
+
+
+def art_label(name: str) -> tuple[str, str]:
+    """An artwork's title and a line describing its page's pictures."""
+    who, title, _ = WORKS[name]
+    return title, f"{title}, by {who}, traced to flat vector shapes."
+
+
+def art_page(name: str, pictures: Iterable[tuple[str, str, str, tuple[str, str]]]) -> str:
+    """An artwork's page: its title, who made it and when, then each picture under its label at the column's
+    size, its longer side the same on every page, the first loaded with the page and the rest as they scroll into view; and where its source and
+    licence are recorded. A picture is (stem, label, line, size)."""
+    who, title, when = WORKS[name]
+    parts = [f"# {heading_text(title)}", paragraph(f"{who}, {when}. Traced to flat vector shapes at four levels "
+                                                  f"of detail; a strip hangs it with the painting prop.")]
+    for i, (stem, label, line, size) in enumerate(pictures):
+        scale = ART_SIDE / max(float(size[0]), float(size[1]))   # whatever size its file is drawn at
+        w, h = round(float(size[0]) * scale), round(float(size[1]) * scale)
+        alt = html.escape(f"{title}: {label.lower()}", quote=True)
+        lazy = "" if i == 0 else ' loading="lazy"'
+        parts += [f"## {heading_text(label)}",
+                  f'<img src="{stem}.svg" alt="{alt}" width="{w}" height="{h}"{lazy} '
+                  f'class="artwork" style="max-width: {w}px">',
+                  f"{line} [SVG]({stem}.svg)"]
+    parts.append(f"[Source and licence]({SOURCE}/src/comicspec/art/README.md) · [How it was traced](../../tracing.md)")
+    return "\n\n".join(parts) + "\n"
+
+
+def write_art(folder: Path) -> int:
+    """Replace `folder` with a page for each traced artwork, its pictures beside it as SVG files, and an index
+    of them, each shown by a thumbnail of its trace at `low`."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    names = [n for n in WORKS if n in traces()]
+    titles = [(n, art_label(n)[0]) for n in names]
+    entries = []
+    for i, name in enumerate(names):
+        here = folder / name
+        here.mkdir(parents=True)
+        shown = []
+        for stem, label, line, svg in art_pictures(name):
+            (here / f"{stem}.svg").write_text(svg)
+            shown.append((stem, label, line, svg_size(svg)))
+        side = steps(titles[i - 1] if i else None, titles[i + 1] if i + 1 < len(titles) else None)
+        (here / "index.md").write_text(art_page(name, shown) + (side and "\n" + side))
+        entries.append((name, *art_label(name), write_thumb(here / f"{name}.low.svg", here / THUMB)))
+    (folder / "index.md").write_text(index_page(
+        "Artworks", "The public-domain artworks traced to vector paths, each at every level of detail. A strip "
+        "hangs one with the `painting` prop.", entries))
+    return len(entries)
+
+
 def main() -> None:
     docs = ROOT / "docs"
     strips = collect(ROOT / "specs", ROOT / "examples")
@@ -239,7 +394,9 @@ def main() -> None:
         "The shared characters, as character sheets rendered by `comicspec sheet`. A strip pulls one in with "
         "`from:`.",
         cast_label)
-    print(f"wrote {n} strip pages to docs/gallery/ and {m} character pages to docs/cast/", file=sys.stderr)
+    a = write_art(docs / "art")
+    print(f"wrote {n} strip pages to docs/gallery/, {a} artwork pages to docs/art/ and {m} character pages to "
+          f"docs/cast/", file=sys.stderr)
 
 
 if __name__ == "__main__":

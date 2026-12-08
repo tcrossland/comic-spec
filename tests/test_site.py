@@ -308,3 +308,70 @@ def test_the_site_loads_the_arrow_key_script_and_it_is_wired_to_the_step_links_a
     js = (ROOT / "docs" / "javascripts" / "steps.js").read_text()
     assert 'ArrowLeft: "prev", ArrowRight: "next"' in js and '.steps a[rel="${rel}"]' in js
     assert 'querySelectorAll("object")' in js and "contentDocument" in js
+
+
+def test_every_traced_artwork_has_a_row_and_so_a_page():
+    assert set(site.traces()) == set(site.WORKS)
+
+
+def test_a_traces_picture_is_an_svg_of_its_own_in_the_artworks_shape():
+    svg = site.trace_svg("young-woman", "rough")
+    trace = site.traced("young-woman", "rough")
+    w, h = site.svg_size(svg)   # a portrait: its height is the longer side
+    assert h == "640" and int(w) == round(640 * trace.width / trace.height)
+    assert site.svg_size(site.trace_svg("red-fuji", "rough"))[0] == "640"
+    assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"') and "<path" in svg
+    assert not re.search(r"<script|<foreignObject|href=", svg)
+
+
+def test_an_artwork_has_a_picture_at_each_level_and_the_great_wave_has_more():
+    assert [stem for stem, *_ in site.levels("young-woman")] == [f"young-woman.{d}" for d in site.DETAILS]
+    assert all(re.fullmatch(r"\d+ KB of paths\.", line) for _, _, line, _ in site.levels("young-woman"))
+    stems = [stem for stem, *_ in site.wave_extras()]
+    assert stems == [f"great-wave.{n}" for n in ("manga-bw", "noir", "line", "red", "stepped", "drawn", "scan")]
+
+
+def test_the_mona_lisa_and_the_pop_print_are_shown_in_other_inks_and_no_other_work_is():
+    stems = lambda name: [stem for stem, *_ in site.art_pictures(name)][len(site.DETAILS):]
+    assert stems("mona-lisa") == ["mona-lisa.ukiyo-e"] + [f"mona-lisa.{r}" for r in site.RAMPS]
+    assert stems("pop-mona") == ["pop-mona.ukiyo-e"] and stems("young-woman") == []
+    plain = site.trace_svg("young-woman", "rough")
+    fills = lambda svg: set(re.findall(r'fill="(#[0-9A-Fa-f]{6})"', svg))
+    assert fills(site.trace_svg("young-woman", "rough", ramp="sepia")) != fills(plain)
+    assert fills(site.trace_svg("young-woman", "rough", palette="ukiyo-e")) != fills(plain)
+
+
+def test_the_stepping_wave_stops_within_the_limit_and_the_scan_is_embedded():
+    extras = {stem: svg for stem, _, _, svg in site.wave_extras()}
+    durs = [float(d) for d in re.findall(r'dur="([\d.]+)s"', extras["great-wave.stepped"])]
+    assert durs and max(durs) <= 5 and "indefinite" not in extras["great-wave.stepped"]
+    assert 'href="data:image/' in extras["great-wave.scan"] and 'href="http' not in extras["great-wave.scan"]
+
+
+def test_an_artworks_page_names_it_and_loads_all_but_its_first_picture_lazily():
+    page = site.art_page("mona-lisa", [("mona-lisa.rough", "Rough", "109 KB of paths.", ("537", "800")),
+                                       ("mona-lisa.low", "Low", "129 KB of paths.", ("800", "538"))])
+    assert page.startswith("# Mona Lisa\n") and "<p>Leonardo da Vinci, c. 1503–19." in page
+    first, second = re.findall(r"<img[^>]*>", page)
+    assert 'src="mona-lisa.rough.svg"' in first and "loading" not in first and 'alt="Mona Lisa: rough"' in first
+    assert 'loading="lazy"' in second and 'width="640" height="430"' in second   # the wave's frame, drawn larger
+    assert 'width="430" height="640" class="artwork" style="max-width: 430px"' in first
+    assert "## Low" in page and "129 KB of paths. [SVG](mona-lisa.low.svg)" in page
+    assert "/blob/main/src/comicspec/art/README.md)" in page and "(../../tracing.md)" in page
+
+
+@needs_rsvg
+def test_the_artworks_section_writes_a_page_and_pictures_for_each_and_an_index(tmp_path, monkeypatch):
+    monkeypatch.setattr(site, "WORKS", {n: site.WORKS[n] for n in ("young-woman", "red-fuji")})
+    assert site.write_art(tmp_path / "art") == 2
+    here = tmp_path / "art" / "young-woman"
+    assert sorted(p.name for p in here.iterdir()) == sorted(
+        ["index.md", site.THUMB] + [f"young-woman.{d}.svg" for d in site.DETAILS])
+    assert "](../red-fuji/index.md){ rel=next }" in (here / "index.md").read_text()
+    index = (tmp_path / "art" / "index.md").read_text()
+    assert index.startswith("# Artworks\n") and "young-woman/index.md" in index and "red-fuji/index.md" in index
+
+
+def test_the_nav_lists_the_artworks_between_the_gallery_and_the_cast():
+    nav = (ROOT / "zensical.toml").read_text()
+    assert nav.index('"Gallery" = "gallery/index.md"') < nav.index('"Artworks" = "art/index.md"') < nav.index('"Cast"')

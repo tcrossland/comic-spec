@@ -9,6 +9,10 @@
                   transform: translateX(-50%); }
 }
 
+/* A picture on an artwork's page: centred, at the size it is drawn (its own max-width) or the column's width if
+   that is narrower. */
+.md-typeset img.artwork { display: block; width: 100%; height: auto; margin: 0 auto; }
+
 /* The links to the strip or character before and after this one, at the foot of its page: the previous one at the
    left, the next at the right, even alone. */
 .steps { display: flex; gap: 1em; margin-top: 2em; }

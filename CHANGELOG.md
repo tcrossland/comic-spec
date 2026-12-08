@@ -24,6 +24,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- The documentation site has a page for each traced artwork, under Artworks: its trace at `rough`, `low`, `medium` and `high`, each shown with its longer side at 640 px, so a portrait is as tall as a landscape is wide, with the weight a page pays for it. The great wave's page also shows it in `manga-bw` and `noir`, its key block alone, reprinted in red, stepping through its levels, redrawn by hand, and as the scan; the Mona Lisa's shows her in `ukiyo-e` and on the three ramps, and the pop print's in `ukiyo-e`.
 - A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
 - `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour: `sepia`, `grisaille` or `blueprint`.
 - Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).
