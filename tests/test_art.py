@@ -117,7 +117,8 @@ DANCE = ["white", "tulle", "skin", "floor", "wall", "tan", "wood", "sage", "red"
 CAN = ["paper", "canvas", "gold", "red", "black", "line"]
 CARTON = ["paper", "pale", "light", "bright", "mid", "deep", "shade", "dark", "line"]
 CUBES = ["paper", "steam", "pale", "yellow", "crust", "haze", "sky", "roast", "band", "sauce", "navy", "red", "line"]
-LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "grande-jatte-study": JATTE, "great-wave": WAVE, "harvesters": HARVEST,
+LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "grande-jatte-study": JATTE,
+          "great-wave": WAVE, "harvesters": HARVEST,
           "mada-primavesi": MADA, "madame-x": MADAME, "mona-lisa": MONA, "pop-mona": POP,
           "red-fuji": FUJI, "rhinoceros": RHINO, "soup-can": CAN, "sudden-shower": SHOWER,
           **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)},

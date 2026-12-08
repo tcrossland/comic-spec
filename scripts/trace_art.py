@@ -634,7 +634,7 @@ ARTWORKS = {a.name: a for a in (
         },
     ),
 )}
-LEVELS =("rough", "low", "medium", "high")
+LEVELS = ("rough", "low", "medium", "high")
 # The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own, mapped by ImageMagick. In
 # Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
 # it looks like: on the bench that suits a painting's tones and not a print's flat inks
