@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 7 of 8
+**Status:** in progress — Stage 8 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -211,7 +211,7 @@ middle, half the edges of a filled outline.
   more of its line than it does outlined; lettering and hatching are looked at at `rough`; traces are
   byte-identical with the setting off.
 
-## Stage 7 — Detail where it matters   [current]
+## Stage 7 — Detail where it matters   [done 2026-12-08]
 The backlog's "Tracing photographs", widened: any picture where one region deserves finer settings than the rest.
 
 - [x] First, a score over an entry's boxes (`focus`, `focus_score`; Iterations), so the bench sees a face
@@ -225,9 +225,14 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
   numbers and faces side by side, of two candidates: the smoothing (`median`, `mode`) smaller inside the boxes,
   and inks surveyed from the boxes and kept to them, as `only` keeps a block to its boxes. Built as a survey,
   `--palette N --focus`, that suggests the inks and changes no trace (Iterations)
-- Acceptance: on the bench's portraits the boxed region scores better at the same total size.
+- Acceptance: on the bench's portraits the boxed region scores better at the same total size. Met as tried, not
+  as vendored: at 200 KB each of the four has a way to a better face (`mona-lisa` and `mada-primavesi` with
+  `focus_detail` 3, 0.1464 to 0.1435 and 0.2243 to 0.1955; `young-woman` and `madame-x` with three inks from
+  `--palette 3 --focus`, 0.1252 to 0.0939 and 0.0737 to 0.0601). No entry sets `focus_detail` or has the inks,
+  so the committed traces and the baseline are as they were: changing a picture's entry means tracing it again
+  and re-rendering its examples, a choice a picture at a time.
 
-## Stage 8 — Treatments   [not started]
+## Stage 8 — Treatments   [current]
 Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
 judged by eye in a strip that uses it, and one is built only when a strip asks for it. After Stages 5 and 6,
 because tonal wants gradients and the line treatments want centrelines.
