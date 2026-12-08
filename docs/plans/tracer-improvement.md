@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 5 of 8
+**Status:** in progress — Stage 6 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -176,7 +176,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
   within its budget, `high` is no worse on any vendored artwork, and an entry holds no level block of its own
   unless it says why.
 
-## Stage 5 — Graded tone   [current]
+## Stage 5 — Graded tone   [done 2026-12-08]
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
@@ -195,7 +195,7 @@ where the tone grades evenly, in place of bands.
   the trace no more than 5% heavier than the banded one and `structure` no worse beyond the bar; flat pictures
   are byte-identical with the setting off.
 
-## Stage 6 — Thin line   [not started]
+## Stage 6 — Thin line   [current]
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
 middle, half the edges of a filled outline.
 
@@ -576,6 +576,10 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `young-woman` unchanged. Kept.
 
 ## Deviations
+- 2026-12-08 — Stage 5: `grade` stays off for `red-fuji` and `sudden-shower`, decided by eye from banded
+  against graded at `high` and `rough`. The setting, the version 2 file and the renderer's graded layer are
+  kept, and no vendored trace is graded. So the acceptance's "on the bench's graded prints the bands are gone
+  at `high`" holds only for a trace made with `--set grade=5`, not for the committed ones.
 - 2026-12-08 — Stage 5's acceptance is changed, agreed before the tracer was touched. "For fewer bytes" can't
   be met: a trial on `red-fuji`, `great-wave`, `sudden-shower` and `young-woman` (soft boundaries joined into
   regions, one least-squares gradient each) left a graded trace 0.1% to 3% heavier, since a sky's two or three
