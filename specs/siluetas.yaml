@@ -7,13 +7,13 @@
 # - The last is Malevich's Black Square (1915): a black square on a white ground, the one painting that is already
 #   its own silhouette. It is drawn here as two squares (`shape`), not traced.
 # - "Hasn't loaded": a grey or black box is what a picture is on a slow page until it arrives.
-# - Valeria's line answers her last in Filtro, "ES DE 1503".
+# - Valeria's line answers her last in Filtro, the one with 1503 in it.
 # The three silhouettes are the works' ordinary traces drawn with `ramp: silhouette`, two tones and none between.
 # Tom speaks English here; Valeria speaks Spanish.
 title: Siluetas / Silhouettes
 subtitle: Desde 1915
 lang: en
-alt: "Five panels in a museum room where the pictures hang as black silhouettes. Tom walks in past three of them: a great wave, a rhinoceros and a woman in a gown. Silhouettes? Easy. He points at the first two: Hokusai. Dürer. At the third: Sargent, that shoulder. Then he stops at a frame that holds only a black square, and squints: this one hasn't loaded. Valeria, the room's guard, is beside him: es un Malevich. Es así desde 1915."
+alt: "Five panels in a museum room where the pictures hang as black silhouettes. Tom stands in front of three of them: a great wave, a rhinoceros and a woman in a gown. Silhouettes? Easy. He points at the first two: Hokusai. Dürer. At the third: Sargent, that shoulder. Then he stops at a frame that holds only a black square, and squints: this one hasn't loaded. Valeria, the room's guard, faces him: es un Malevich. Es así desde 1915."
 
 page:
   width: 1216

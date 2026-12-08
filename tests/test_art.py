@@ -586,6 +586,12 @@ def test_a_painting_and_the_wave_take_a_ramp(ramp):
     assert stepped.count(f'fill="{dark}"') == 2 * one and (one == 1 or ramp in art.CUT)   # every level, the same tones
 
 
+def test_a_silhouette_over_several_sheets_is_two_tones_across_them_all():
+    pair = ["takiyasha-left", "takiyasha-right"]
+    hung = painting(work=pair, detail="rough", ramp="silhouette", frame=None)
+    assert set(fills_of(hung)) == set(art.RAMPS["silhouette"])   # no third tone where the sheets' inks differ
+
+
 def test_a_ramp_over_several_sheets_gives_a_shared_ink_one_tone():
     pair = ["takiyasha-left", "takiyasha-right"]
     left, right = (art.traced(v, "rough") for v in pair)

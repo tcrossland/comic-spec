@@ -58,8 +58,8 @@ def painting(x: float = 310, y: float = 170, w: float = 120, work: str | list[st
     mounted: at one height, with a thin gap between them. `detail` (`rough`, `low`, `medium`, the default, or
     `high`) picks how finely it is traced; `frame` is the wooden frame's colour, or `null` for the bare picture.
     `layers` names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do; with
-    several sheets each takes the ones it has. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws the work in the
-    tones of one colour, each ink by its rank in lightness; `colours` goes over it."""
+    several sheets each takes the ones it has. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws
+    the work in the tones of one colour, each ink by its rank in lightness; `colours` goes over it."""
     x, y = _number("painting", "x", x, -10000, 10000), _number("painting", "y", y, -10000, 10000)
     w = _number("painting", "w", w, 1, 10000)
     level = detailed("painting", detail)

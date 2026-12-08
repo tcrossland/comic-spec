@@ -249,8 +249,8 @@ def _lightness(c: str) -> float:
 
 
 def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
-    """Each flat layer of a trace in a tone of the ramp named (`sepia`, `grisaille`, `blueprint`): the trace as a
-    drawing in one colour. A layer takes its place by its rank among the artwork's inks in order of lightness, not
+    """Each flat layer of a trace in a tone of the ramp named (`sepia`, `grisaille`, `blueprint` or
+    `silhouette`): the trace as a drawing in one colour. A layer takes its place by its rank among the artwork's inks in order of lightness, not
     by the lightness itself, so the steps stay evenly apart on a dark picture and on a pale one; two layers of one
     lightness take one tone. A graded layer is left out: its gradient runs between the tones its stops name.
     `silhouette` has two tones and none between: the darker half of the inks take its ink (of an odd number, the
@@ -265,6 +265,7 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     steps = sorted(set(flat.values()))
     if ramp in CUT:
         split = steps[max(len(steps) // 2, 1):]   # the lightnesses that take the paper
+        # a stop names a flat layer; one that named anything else would count as paper
         graded = {v.name: sum(flat.get(n, 1) for _, n in v.grade.stops) / len(v.grade.stops)
                   for v in trace.layers if v.grade is not None}
         return {k: (light if split and y >= split[0] else dark) for k, y in {**flat, **graded}.items()}
