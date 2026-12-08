@@ -91,7 +91,7 @@ names another.
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
 | `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `denoise`, `levelled`, `saturation` |
-| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
+| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke`, `focus_detail` |
@@ -947,9 +947,58 @@ how the picture was mapped to inks (`median`, `mode`, the palette), which no tol
 portrait's fitted size with its `high` before setting it: if `--bench --budget 200` says the fit is finer than
 `high`, `focus_detail` has nothing to give.
 
+A portrait already at its pixels wants [more inks](#more-inks-for-a-focus-palette-n-focus), not a finer
+trace.
+
 No vendored artwork sets it. Try it for a run with `--set focus_detail=2`, read the `focus` scores from
 `--score` or `--bench`, and look at the face in `--stages`: the score can't see a speck. After setting it in an
 entry, find the levels again with `--levels`, since each level then weighs more.
+
+### More inks for a focus: `--palette N --focus`
+
+A palette is chosen over the whole picture, where a face is a twentieth, so a face can be left with two or
+three inks and its modelling inside one of them. `--palette N --focus` surveys the entry's `focus` boxes alone
+and suggests N more inks: of the colours there, the ones furthest from every ink the entry has, a colour's
+share of the boxes counting as `--accents` counts it.
+
+```bash
+.venv/bin/python scripts/trace_art.py young-woman --palette 3 --focus
+```
+
+```text
+#040402    4.0% of the focus
+#745B48    3.3% of the focus
+#43352A    2.1% of the focus
+with 3 more inks: colour 1.98%, focus colour 2.22%
+the entry's 11 inks: colour 2.42%, focus colour 2.75%
+```
+
+The inks come in the order chosen, the one the palette is shortest of first, each with its share of the boxes.
+The two lines under them are the picture mapped to the palette with and without them, nothing traced:
+`colour` over the whole picture, as `--palette` gives it, and over the boxes. It writes nothing. To keep an
+ink, add it to the entry's `palette` under a name of your own, and find the levels again with `--levels`.
+
+Add the inks to the palette and leave them free. An ink kept to the focus with `only` cuts the box's outline
+into the picture: on `young-woman` a dark rectangle round the head, where the same colours outside the box fall
+back to the old inks. Free, the same inks left no edge and the whole picture scored better too.
+
+Tried on 2026-12-08, each portrait fitted to 200 KB with the inks suggested added. The numbers are `focus`
+`structure`, then the whole picture's:
+
+| Fitted to 200 KB | As entered | 3 more inks | 6 more inks |
+|---|---|---|---|
+| `young-woman` | 0.1252, 0.1434 | 0.0939, 0.1039 | 0.0856, 0.0975 |
+| `madame-x` | 0.0737, 0.0490 | 0.0601, 0.0431 | 0.0599, 0.0415 |
+| `mona-lisa` | 0.1464, 0.1535 | 0.1241, 0.1515 | 0.1231, 0.1573 |
+| `mada-primavesi` | 0.2243, 0.2319 | 0.2380, 0.2407 | 0.2639, 0.2538 |
+
+More inks are more edges, and a size pays for them by tracing everything coarser. So they help a picture that
+has bytes to spare and hurt one that hasn't: `young-woman`, traced finer than its `high` at 200 KB, gains the
+modelling of its face; `mada-primavesi`, with fourteen inks and already coarser than its `high` there, gets worse
+with every ink, and is the one [`focus_detail`](#finer-in-a-box-focus_detail) helps. `mona-lisa` is between:
+three inks help the face at no cost to the picture, and six make the fit four times as coarse and lose the
+dark strokes of the eyes. Ask for few, and compare the fitted trace (`--bench --budget 200`) before keeping
+them.
 
 No vendored artwork sets `key_stroke`.
 

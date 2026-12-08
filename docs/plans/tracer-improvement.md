@@ -220,6 +220,11 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
   `only` has boxes for an ink. Boxes given by a person, and no weight map: one measured for a face needs a
   detector, which is a model's weights (Out of scope). A trial first, with numbers and faces side by side
   (Iterations). Set on no vendored artwork
+- [x] A face already traced as fine as its pixels allow: `focus_detail` gives it nothing (`young-woman`,
+  `madame-x` at 200 KB), since what it lacks is in how the picture is mapped to inks. A trial first, with
+  numbers and faces side by side, of two candidates: the smoothing (`median`, `mode`) smaller inside the boxes,
+  and inks surveyed from the boxes and kept to them, as `only` keeps a block to its boxes. Built as a survey,
+  `--palette N --focus`, that suggests the inks and changes no trace (Iterations)
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
 
 ## Stage 8 — Treatments   [not started]
@@ -661,6 +666,22 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   at 1 for every vendored artwork, whose traces are the same bytes. Splitting a run where it
   crosses a box's edge was not tried: nothing outside the boxes showed a cost. What it leaves: a face already
   at its pixels needs its inks or its smoothing chosen inside the box, a different change.
+- 2026-12-08 — Stage 7: a face already at its pixels. Trial, patched in memory, four portraits fitted to 200 KB.
+  The smoothing halved inside the box gained about 0.005 of `focus` `structure` (`young-woman` 0.1252 to
+  0.1187) and none at all speckled the forehead: dropped. Inks surveyed from the box, the colours there furthest
+  from the entry's own, and kept to it with `only`: `young-woman` 0.0941 with three and 0.0837 with six,
+  `madame-x` 0.0603 and 0.0593, `mona-lisa` 0.1242 and 0.1185, and the low-light photograph from 0.0834 to
+  0.0456 with six, a face of one flat ink become one with a nose, a cheek and lips. But kept to the box they
+  cut its outline into the picture (a dark rectangle round `young-woman`'s head). The same inks free: no edge,
+  the face the same (`young-woman` 0.0845 with six), and the whole picture better (`structure` 0.1434 to
+  0.0819; the photograph's 0.0928 to 0.0668). So nothing in the trace changes: built as `--palette N --focus`
+  (`focus_surveyed`, `further`), which suggests the inks and says what the picture mapped to them would score,
+  whole and over the boxes. With the inks it suggests, at 200 KB: `young-woman` 0.0939 and 0.0856, `madame-x`
+  0.0601 and 0.0599, `mona-lisa` 0.1241 and 0.1231 (six make its fit 4.65 times as coarse as `high` and lose
+  the strokes of the eyes), and `mada-primavesi` worse with every ink, 0.2243 to 0.2380 and 0.2639: it is short
+  of bytes, not of inks, and is the one `focus_detail` helps. Each of the four portraits is helped by one of
+  the two. No vendored artwork's palette is changed: that is a choice a picture at a time, and means tracing it
+  again.
 
 ## Deviations
 - 2026-12-08 — Stage 7: boxes take one number, not a `tolerance` and a `min_area` each. `focus` says where,

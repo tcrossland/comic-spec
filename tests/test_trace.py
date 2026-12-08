@@ -2603,3 +2603,78 @@ def test_no_vendored_artwork_is_traced_finer_in_its_focus():
     assert all(a.focus_detail == 1 for a in tracer.ARTWORKS.values())
     with pytest.raises(ValueError, match="--set focus_detail must be 1 or more"):
         tracer.setting("focus_detail=0.5")
+
+
+# ---------------- --palette N --focus: the inks a focus is short of ----------------
+
+DISC = ((55, 10, 95, 50),)   # round the toy's red disc, in its frame of 120 by 80
+
+
+def test_the_colours_added_are_the_ones_furthest_from_those_had():
+    pool = [("#F0E8D0", .5), ("#EEE6CE", .2), ("#D0402F", .2), ("#2F5F9F", .099), ("#00FF00", .001)]
+    assert tracer.further(pool, ["#F0E8D0"], 2) == [("#2F5F9F", .099), ("#D0402F", .2)]    # the near cream last of all
+    assert tracer.further(pool, ["#F0E8D0"], 9) == [("#2F5F9F", .099), ("#D0402F", .2), ("#EEE6CE", .2)]
+    assert tracer.further(pool, ["#F0E8D0", "#D0402F"], 1) == [("#2F5F9F", .099)]          # one it has is not offered
+    assert tracer.further(pool, [], 1)[0][0] in {c for c, _ in pool}
+    assert tracer.further([], ["#F0E8D0"], 3) == [] and tracer.further(pool, ["#F0E8D0"], 0) == []
+    assert "#00FF00" not in [c for c, _ in tracer.further(pool, ["#F0E8D0"], 9)]           # a speck is no ink
+
+
+def test_an_artwork_with_inks_added_keeps_its_own_first():
+    art = tracer.with_inks(small(), ["#D0402F", "#2F5F9F"])
+    assert art.palette == (("paper", "#FFFFFF"), ("ink", "#000000"), ("focus1", "#D0402F"), ("focus2", "#2F5F9F"))
+
+
+@needs_magick
+def test_a_focus_survey_finds_the_ink_the_palette_has_none_for(toy):
+    art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)   # paper and sea: no red
+    found = tracer.focus_surveyed(art, toy, 2)
+    assert len(found) == 2 and near(found[0][0], "#D0402F") and found[0][1] > .3          # the disc, most of the box
+    assert all(0 < share <= 1 for _, share in found)
+    whole = dataclasses.replace(art, palette=TOY_INKS)
+    first = tracer.focus_surveyed(whole, toy, 1)[0][0]
+    assert not near(first, "#D0402F") and int(first[1:3], 16) < 80                         # with the red had: the dark line
+    away = dataclasses.replace(art, focus=((0, 0, 30, 20),))                               # a corner of bare paper
+    assert all(share < .5 for _, share in tracer.focus_surveyed(away, toy, 3))
+
+
+@needs_magick
+def test_the_mapped_colour_over_a_focus_falls_when_its_ink_is_added(toy):
+    art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)
+    without, with_red = tracer.mapped_focus(art, toy), tracer.mapped_focus(tracer.with_inks(art, ["#D0402F"]), toy)
+    assert with_red < without/2 and without > 15
+    assert tracer.mapped_focus(art, toy) > tracer.mapped_colour(art, toy)                  # the disc is most of the box
+
+
+@needs_magick
+def test_palette_with_focus_lists_more_inks_and_what_they_would_score(toy, monkeypatch, capsys):
+    art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)
+    monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
+    assert tracer.main(["toy", "--source", str(toy), "--palette", "2", "--focus"]) == 0
+    *inks, more, own = capsys.readouterr().out.splitlines()
+    assert len(inks) == 2 and all(re.fullmatch(r"#[0-9A-F]{6} +[\d.]+% of the focus", line) for line in inks)
+    assert near(inks[0].split()[0], "#D0402F")
+    scored = re.fullmatch(r"with 2 more inks: colour ([\d.]+)%, focus colour ([\d.]+)%", more).groups()
+    mine = re.fullmatch(r"the entry's 2 inks: colour ([\d.]+)%, focus colour ([\d.]+)%", own).groups()
+    assert float(scored[0]) < float(mine[0]) and float(scored[1]) < float(mine[1])/2
+
+
+@pytest.mark.parametrize("flags, msg", [
+    (["--focus"], "--focus goes with --palette, and not with --accents"),
+    (["--palette", "3", "--accents", "--focus"], "--focus goes with --palette, and not with --accents"),
+])
+def test_focus_goes_with_palette_alone(flags, msg, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["mona-lisa", *flags])
+    assert msg in capsys.readouterr().err
+
+
+@needs_magick
+def test_palette_with_focus_needs_boxes_and_one_count(toy, monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["toy", "--source", str(toy), "--palette", "3", "--focus"])
+    assert "--focus surveys an entry's focus boxes, and toy has none" in capsys.readouterr().err
+    monkeypatch.setitem(tracer.ARTWORKS, "toy", dataclasses.replace(tracer.ARTWORKS["toy"], focus=DISC))
+    with pytest.raises(SystemExit):
+        tracer.main(["toy", "--source", str(toy), "--palette", "2-4", "--focus"])
+    assert "--focus takes one count of inks, --palette 3, not a range" in capsys.readouterr().err

@@ -1358,6 +1358,62 @@ def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> li
     return far_apart(found, inks) if accents else found
 
 
+def further(pool: Sequence[tuple[str, float]], have: Sequence[str], inks: int) -> list[tuple[str, float]]:
+    """At most `inks` of the surveyed colours to add to the colours an artwork has: each time the one whose share
+    (raised to `LIFT`) times its squared distance in Oklab from the nearest colour had or already chosen is
+    greatest, as `far_apart` chooses. A colour under `LEAST` of what was surveyed, or one the artwork has, is
+    left out. In the order chosen: the one the artwork is shortest of first."""
+    pool = [cs for cs in pool if cs[1] >= LEAST and cs[0] not in have]
+    at = {c: in_oklab(_hex(c)) for c in [*have, *(c for c, _ in pool)]}
+    chosen = list(have)
+    far = lambda c: min(sum((a - b)**2 for a, b in zip(at[c], at[k])) for k in chosen) if chosen else 1.0
+    out: list[tuple[str, float]] = []
+    while len(out) < min(inks, len(pool)):
+        best = max((cs for cs in pool if cs[0] not in chosen), key=lambda cs: cs[1]**LIFT * far(cs[0]))
+        chosen.append(best[0])
+        out.append(best)
+    return out
+
+
+def focus_surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
+    """At most `inks` more inks suggested for the artwork from its `focus` boxes: the boxes' pixels, smoothed as
+    `surveyed` smooths them and reduced to `POOL` colours, and of those the ones furthest from every ink the
+    artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one flat ink: the
+    palette was chosen over the whole picture, where a face is a twentieth."""
+    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
+    w, _, pixels = read_ppm(magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median",
+                                   "3x3", "-depth", "8", "ppm:-"))
+    kx, ky = SURVEY_WIDTH/art.frame[0], h/art.frame[1]
+    boxed = bytearray()
+    for x0, y0, x1, y1 in art.focus:
+        left, top, wide, high = box_pixels((x0*kx, y0*ky, x1*kx, y1*ky))
+        for y in range(top, min(top + high, h)):
+            boxed += pixels[(y*w + left)*3:(y*w + min(left + wide, w))*3]
+    strip = b"P6\n%d 1\n255\n" % (len(boxed)//3) + bytes(boxed)
+    reduced = magick("ppm:-", "+dither", "-colors", str(POOL), "-depth", "8", "ppm:-", given=strip)
+    return further(survey(read_ppm(reduced)[2]), [c for _, c in art.palette], inks)
+
+
+def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
+    """The artwork with inks added to its palette, named `focus1` and on, to see what they would score."""
+    return dataclasses.replace(art, palette=art.palette + tuple((f"focus{i}", c) for i, c in enumerate(colours, 1)),
+                               laid=())
+
+
+def mapped_focus(art: Artwork, source: Path) -> float:
+    """`mapped_colour` over the artwork's `focus` boxes alone: how far the picture mapped to its palette is from
+    the picture itself there, several boxes put together by their areas."""
+    small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
+    order, grid = quantise(small, source)
+    w, h = len(grid[0]), len(grid)
+    kx, ky = w/art.frame[0], h/art.frame[1]
+    with tempfile.TemporaryDirectory() as tmp:
+        mapped, picture = Path(tmp)/"mapped.png", Path(tmp)/"picture.png"
+        magick("ppm:-", str(mapped), given=ppm(grid, [c for _, c in order]))
+        magick(*rectify(art, source), "-resize", f"{w}x{h}!", str(picture))
+        return focus_difference(picture, mapped, [(x0*kx, y0*ky, x1*kx, y1*ky) for x0, y0, x1, y1 in art.focus]).colour
+
+
 def mapped_colour(art: Artwork, source: Path) -> float:
     """How far the picture mapped to the artwork's palette is from the picture itself, as `--score` measures
     colour: found at the survey's width with the settings scaled to it, and with nothing traced. It is what the
@@ -2984,6 +3040,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--accents", action="store_true",
                         help="with --palette, choose inks far apart in colour as well as common, so a small "
                              "saturated shape keeps an ink a graded ground would take")
+    parser.add_argument("--focus", action="store_true",
+                        help="with --palette, suggest N more inks from the artwork's focus boxes, the colours "
+                             "there furthest from the inks it has, and say what they would score")
     parser.add_argument("--levels", action="store_true",
                         help="find how coarse each level of detail must be to weigh what it may, and print the "
                              "levels for the entry; write nothing")
@@ -3094,6 +3153,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         draft = lambda a: drafted(a, args.draft)
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
+    if args.focus and (args.palette is None or args.accents):
+        parser.error("--focus goes with --palette, and not with --accents")
     if args.jobs < 1 or (args.jobs > 1 and not fits):
         parser.error("--jobs takes 1 or more, and goes with --bench or --tune")
     counts: list[int] = []
@@ -3189,6 +3250,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             if same:   # a window is the nearest odd size in pixels, and at a draft two values can land on one
                 print("at this width " + ", ".join(f"{v} and {w}" for v, w in same)
                       + f" are one setting, the same window in pixels: tune {tuned} at full size")
+            return 0
+        if args.palette is not None and args.focus:
+            if not art.focus:
+                parser.error(f"--focus surveys an entry's focus boxes, and {art.name} has none")
+            if len(counts) != 1:
+                parser.error("--focus takes one count of inks, --palette 3, not a range")
+            suggested_inks = focus_surveyed(art, original, counts[0])
+            for ink, share in suggested_inks:
+                print(f"{ink}  {share:6.1%} of the focus")
+            more = with_inks(art, [ink for ink, _ in suggested_inks])
+            print(f"with {len(suggested_inks)} more inks: colour {mapped_colour(more, original):.2f}%, "
+                  f"focus colour {mapped_focus(more, original):.2f}%")
+            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%, "
+                  f"focus colour {mapped_focus(art, original):.2f}%")
             return 0
         if args.palette is not None:
             if len(counts) == 1:
