@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- `takiyasha-left`, `takiyasha-centre`, `rhinoceros` and `harvesters` are traced finer where they matter most (the witch, the warriors' heads, the head, the meal) and a little coarser elsewhere.
 - `mona-lisa`, `young-woman`, `madame-x` and `mada-primavesi` are traced finer in the face (`focus_detail`), the first three with three more inks found there: eyes and mouths survive at `rough`, and `young-woman` and `madame-x` weigh 111 KB and 146 KB at `high`, from 58 KB and 94 KB.
 - Traced artworks are 6 to 27% smaller in the page and draw the same: `scripts/trace_art.py` writes straight segments as `h`, `v` and `l`, and a command's letter once for a run.
 - `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.

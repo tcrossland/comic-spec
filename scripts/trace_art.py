@@ -217,16 +217,16 @@ def entry(kind: str, treatment: str | None = None, **own: Any) -> Artwork:
 # The triptych's levels, a sheet at a time
 SHEET_LEVELS = {
     "left": {
-        "rough": dict(grid=1, coarseness=9.03),
-        "low": dict(grid=1, coarseness=4.59),
-        "medium": dict(grid=2, coarseness=3.32),
-        "high": dict(grid=2, coarseness=2.15),
+        "rough": dict(grid=1, coarseness=10.13),
+        "low": dict(grid=1, coarseness=5.58),
+        "medium": dict(grid=2, coarseness=3.98),
+        "high": dict(grid=2, coarseness=2.41),
     },
     "centre": {
-        "rough": dict(grid=1, coarseness=9.2),
-        "low": dict(grid=1, coarseness=4.99),
-        "medium": dict(grid=2, coarseness=3.39),
-        "high": dict(grid=2, coarseness=2.19),
+        "rough": dict(grid=1, coarseness=10.8),
+        "low": dict(grid=1, coarseness=5.76),
+        "medium": dict(grid=2, coarseness=3.97),
+        "high": dict(grid=2, coarseness=2.57),
     },
     "right": {
         "rough": dict(grid=1, coarseness=5.21),
@@ -323,6 +323,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="87b0418e4177ffc07b0d721594da71a520bd45fb062537d35c2f06085d45e13b",
         frame=(400, 600),
         region=(x, y, x + 1230, y + 1845),
+        focus=focus, focus_detail=finer,
         capture=Capture(levelled=(12, 100)),   # the ground is black ink, which the photograph shows as dark brown
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
@@ -335,13 +336,18 @@ ARTWORKS = {a.name: a for a in (
         # fills clears only its remains
         fills_width=800, median=8.75, mode=6.25,
         key_width=1230, key_window=12.2,
-    ) for sheet, x, y, laid in (
-        ("left", 80, 88, ("paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey",
-                          "black", "dusk", "blue", "deep", "sky")),
-        ("centre", 1336, 88, ("sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey",
-                              "dusk", "black", "rust", "red", "blue", "deep")),
-        ("right", 2596, 88, ("sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black",
-                             "dusk", "shade", "grey", "ash")))),   # this sheet has no blue or deep
+    ) for sheet, x, y, focus, finer, laid in (
+        # the witch, and the two warriors' heads, less fine: at 3 the centre sheet's `rough` paid for them with the
+        # skull's teeth. The right sheet is ribs from edge to edge
+        ("left", 80, 88, ((95, 120, 215, 270),), 3,
+         ("paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk",
+          "blue", "deep", "sky")),
+        ("centre", 1336, 88, ((40, 320, 260, 440),), 2,
+         ("sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust",
+          "red", "blue", "deep")),
+        ("right", 2596, 88, (), 1,
+         ("sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black",
+          "dusk", "shade", "grey", "ash")))),   # this sheet has no blue or deep
     entry(
         "print",
         name="red-fuji",
@@ -444,13 +450,14 @@ ARTWORKS = {a.name: a for a in (
         url="https://images.metmuseum.org/CRDImages/dp/original/DT241450.jpg",
         sha256="0ef189016f40f7edd267b263ca1984d1deeb5e586ff3d9d45cc91f82e7f62988",
         frame=(800, 564),
+        focus=((640, 115, 795, 455),), focus_detail=3,   # the head
         region=(20, 340, 3790, 3000),
         palette=(("paper", "#EEEEE2"), ("tone", "#B4B4AA"), ("ink", "#2A2C30")),
         levels={
-            "rough": dict(grid=1, coarseness=3.87),
-            "low": dict(grid=1, coarseness=2),
-            "medium": dict(grid=2, coarseness=1.4),
-            "high": dict(grid=2, coarseness=0.92),
+            "rough": dict(grid=1, coarseness=4.88),
+            "low": dict(grid=1, coarseness=2.44),
+            "medium": dict(grid=2, coarseness=1.69),
+            "high": dict(grid=2, coarseness=1.16),
         },
     ),
     entry(
@@ -506,6 +513,7 @@ ARTWORKS = {a.name: a for a in (
         url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
         sha256="3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49",
         frame=(800, 587),
+        focus=((420, 400, 745, 555),), focus_detail=3,   # the meal under the tree
         region=(20, 20, 3791, 2789),
         capture=Capture(levelled=(2, 88), saturation=120),
         palette=(("sky", "#F5DFC7"), ("haze", "#EAD2B5"), ("grey", "#BFAC96"), ("wheat", "#DFA251"),
@@ -515,10 +523,10 @@ ARTWORKS = {a.name: a for a in (
         line="#2C1F0B",
         space="sRGB",
         levels={
-            "rough": dict(grid=1, coarseness=11.01),
-            "low": dict(grid=1, coarseness=7.99),
-            "medium": dict(grid=2, coarseness=3.98),
-            "high": dict(grid=2, coarseness=2.12),
+            "rough": dict(grid=1, coarseness=17.06),
+            "low": dict(grid=1, coarseness=10.19),
+            "medium": dict(grid=2, coarseness=5),
+            "high": dict(grid=2, coarseness=2.66),
         },
     ),
     entry(

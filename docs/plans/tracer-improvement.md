@@ -230,7 +230,7 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
   `focus_detail` 3, 0.1464 to 0.1435 and 0.2243 to 0.1955; `young-woman` and `madame-x` with three inks from
   `--palette 3 --focus`, 0.1252 to 0.0939 and 0.0737 to 0.0601). Vendored after the stage closed, on
   2026-12-08 (Iterations): the four entries set `focus_detail`, three have the inks, and all four are traced
-  again.
+  again; four more artworks then took a focus of their own.
 
 ## Stage 8 — Treatments   [current]
 Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
@@ -671,6 +671,14 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   at 1 for every vendored artwork, whose traces are the same bytes. Splitting a run where it
   crosses a box's edge was not tried: nothing outside the boxes showed a cost. What it leaves: a face already
   at its pixels needs its inks or its smoothing chosen inside the box, a different change.
+- 2026-12-08 — After Stage 7: a focus for four more. The other eight artworks with something to box were each
+  given one for a run and fitted to 200 KB with and without `focus_detail` 3. Four gained by eye and by score
+  and now set it: `takiyasha-left` (the witch, 3), `takiyasha-centre` (the warriors' heads, 2: at 3 its `rough`
+  lost the skull's teeth), `rhinoceros` (the head, 3) and `harvesters` (the meal, 3). Levels found again, each
+  coarser; the whole picture's `structure` at `high` is worse by 0.004 to 0.013. `great-wave`, `sudden-shower`,
+  `pop-mona` and `dance-class` are left: the box cost more than it gave, or gave specks. `pop-mona` gained from
+  three inks from its face (0.2179 to 0.1960) and hasn't got them.
+
 - 2026-12-08 — After Stage 7: the four portraits' entries take what the trials found. Tried first at each
   portrait's own levels, with and without three inks from the focus and at `focus_detail` 1, 2 and 3, faces
   looked at side by side. `young-woman` (three inks, 2) and `madame-x` (three inks, 3) keep their levels and

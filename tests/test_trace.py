@@ -1025,7 +1025,7 @@ def test_every_artwork_traced_names_its_kind_and_is_traced_as_that_kind():
         "takiyasha-right": "print", "red-fuji": "print", "sudden-shower": "print", "wheat-field": "impasto",
         "grande-jatte-study": "impasto", "rhinoceros": "woodcut"}
     assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette",
-                                                               "levels"}
+                                                               "levels", "focus", "focus_detail"}
 
 
 def test_an_artwork_is_recast_with_its_own_settings_over_the_new_start():
@@ -2474,9 +2474,10 @@ def test_a_benchs_table_has_the_focus_scores_where_the_artwork_has_a_focus():
                          focus=tracer.Focus(4.19876, .146234)).endswith(", focus colour 4.20%, structure 0.1462")
 
 
-def test_the_benchs_portraits_have_a_focus_inside_their_frames():
+def test_the_vendored_artworks_with_a_focus_have_it_inside_their_frames():
     focused = {a.name: a for a in tracer.ARTWORKS.values() if a.focus}
-    assert set(focused) == {"mona-lisa", "young-woman", "madame-x", "mada-primavesi"}
+    assert set(focused) == {"mona-lisa", "young-woman", "madame-x", "mada-primavesi", "takiyasha-left",
+                            "takiyasha-centre", "rhinoceros", "harvesters"}
     for a in focused.values():
         assert all(0 <= x0 < x1 <= a.frame[0] and 0 <= y0 < y1 <= a.frame[1] for x0, y0, x1, y1 in a.focus)
 
@@ -2599,9 +2600,10 @@ def test_a_focus_detail_that_is_not_a_number_from_1_to_16_is_refused(value, msg)
         tracer.entered("face", {**ENTERED, "focus_detail": value}, Path("."))
 
 
-def test_only_the_vendored_portraits_are_traced_finer_in_their_focus():
+def test_the_vendored_artworks_traced_finer_are_the_ones_with_a_focus():
     finer = {a.name: a.focus_detail for a in tracer.ARTWORKS.values() if a.focus_detail != 1}
-    assert finer == {"mona-lisa": 3, "young-woman": 2, "madame-x": 3, "mada-primavesi": 3}
+    assert finer == {"mona-lisa": 3, "young-woman": 2, "madame-x": 3, "mada-primavesi": 3, "takiyasha-left": 3,
+                     "takiyasha-centre": 2, "rhinoceros": 3, "harvesters": 3}
     assert all(tracer.ARTWORKS[name].focus for name in finer)
     with pytest.raises(ValueError, match="--set focus_detail must be 1 or more"):
         tracer.setting("focus_detail=0.5")

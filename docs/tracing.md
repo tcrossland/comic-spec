@@ -164,7 +164,7 @@ mona-lisa.high.trace.json.gz: 279,749 bytes, colour 2.82%, structure 0.1492, acc
 They are `colour` and `structure` again, over the boxes alone. A face is a twentieth of a portrait, and the
 whole picture's scores barely move when it goes wrong. Checked on 2026-12-08 on the four portraits that have a
 box (`mona-lisa`, `young-woman`, `madame-x`, `mada-primavesi`), each round the face, as their entries were
-before [they were traced finer there](#what-the-vendored-portraits-set):
+before [they were traced finer there](#what-the-vendored-artworks-set):
 
 | Whole `structure`, then `focus` `structure` | `rough` | `high` | `high`, the face painted over flat |
 |---|---|---|---|
@@ -1007,7 +1007,7 @@ three inks help the face at no cost to the picture, and six make the fit four ti
 dark strokes of the eyes. Ask for few, and compare the fitted trace (`--bench --budget 200`) before keeping
 them.
 
-### What the vendored portraits set
+### What the vendored artworks set
 
 The four portraits were traced again on 2026-12-08 with what the two trials found. The numbers are `focus`
 `structure` at each portrait's own `rough` and `high`, before and after, from
@@ -1030,6 +1030,29 @@ The four portraits were traced again on 2026-12-08 with what the two trials foun
 - `mada-primavesi` takes no inks: three more made its face and the whole picture worse at 200 KB, and at its own
   levels turned her hair grey-brown. Its levels are a little coarser (1.98 times at `high` from 1.86), and the
   whole picture's `structure` moved by 0.001 at the most.
+
+Four more have a box that isn't a portrait's face, and no inks from it. Each went over at its levels, so they
+were found again, and the rest of the picture pays:
+
+| Entry | `focus` | `focus_detail` | `rough` | `high` | Whole picture at `high` |
+|---|---|---|---|---|---|
+| `takiyasha-left` | the witch | 3 | 0.3194 to 0.2585 | 0.2253 to 0.1754 | 0.2340 to 0.2417 |
+| `takiyasha-centre` | the two warriors' heads | 2 | 0.2877 to 0.2654 | 0.2055 to 0.1799 | 0.1712 to 0.1748 |
+| `rhinoceros` | the head | 3 | 0.2386 to 0.1956 | 0.1575 to 0.1068 | 0.1739 to 0.1864 |
+| `harvesters` | the meal under the tree | 3 | 0.3346 to 0.2919 | 0.2370 to 0.2164 | 0.2226 to 0.2260 |
+
+- The witch and Mitsukuni have eyes and a mouth at `medium`, where they had none.
+- `takiyasha-centre` is at 2: at 3 its `rough` was 12.48 times as coarse, from 9.2, and the skull lost its teeth
+  to pay for two heads a tenth its size. At 2 it keeps them.
+- `rhinoceros` gives up the most elsewhere: the hide's scales are plainer at `high`, and the head has its eye
+  and its hatching.
+- `harvesters` is 17.06 times as coarse at `rough`, from 11.01. The meal's figures separate there, and the
+  branch against the sky, which was line, is gone (`kept` 0.025 from 0.067).
+
+Tried and left as they are: `great-wave` (a box round the boats cost the whole picture 0.016 of `structure` at
+200 KB), `sudden-shower` (no different to the eye), `pop-mona` and `dance-class` (specks, no clearer).
+`pop-mona` gained from three inks from its face (`focus` `structure` 0.2179 to 0.1960 at 200 KB, the whole
+picture's 0.2711 to 0.2365) and doesn't have them yet.
 
 ## What the tracer can't do yet
 
@@ -1201,8 +1224,8 @@ Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many 
 
 - **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
   group under the tree survives as shapes in white and brown; no face does, at any level.
-- It is the coarsest trace here: `high` is 2.12 times as coarse as a painting's sizes, drops patches under 135
-  pixels and still fills its 280 KB. The next step would
+- It is the coarsest trace here: `high` is 2.66 times as coarse as a painting's sizes, drops patches under 213
+  pixels outside the meal under the tree and still fills its 280 KB. The next step would
   be `region`, a trace of the picnic alone.
 - The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
   smaller than a patch.
