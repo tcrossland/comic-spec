@@ -5,14 +5,15 @@
 # layer of paths for each colour block with the key block's line and the spray over them, in four strip styles.
 # Second row: the key block alone (`layers`), the blocks reprinted in other inks (`colours`), and for comparison
 # the hand redraw (`source: drawn`) and the scan (`source: scan`).
-# Third row: levels of detail. The wave steps through all four (`detail` as a list, an animation that a click
-# plays again; a PNG shows its first, `high`), and Vermeer's Study of a Young Woman (c. 1665-67) hangs at each.
+# Third row: levels of detail. The wave steps through three of the four, `medium`, `rough`, `low` and back to
+# `medium` (`detail` as a list, an animation that a click plays again; a PNG shows its first), and Vermeer's Study
+# of a Young Woman (c. 1665-67) is shown close up at each of the four.
 # Fourth row: the `painting` prop. Leonardo's Mona Lisa (c. 1503-19) in colour, in `ukiyo-e`, the painting printed
 # in the wave's own inks, and on each `ramp`; `work: pop-mona`, an AI-generated pop-art print after her, traced from
-# a photograph of it; and Sargent's Madame X (1883-84), a few large shapes.
+# a photograph of it; and Degas's The Dance Class (1874), white on pale.
 # Fifth row: the three sheets of Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844) in one
 # frame (`work` as a list); Klimt's Mäda Primavesi (1912-13), pattern; Hiroshige's Sudden Shower over Shin-Ōhashi
-# Bridge and Atake (1857), its rain in line; Degas's The Dance Class (1874), white on pale.
+# Bridge and Atake (1857), its rain in line; Sargent's Madame X (1883-84), a few large shapes.
 # Sixth row: Hokusai's South Wind, Clear Sky (Red Fuji, c. 1830-32), flat blocks and graded ones; Van Gogh's Wheat
 # Field with Cypresses (1889), brushwork; Seurat's study for A Sunday on La Grande Jatte (1884), dots; Bruegel's
 # The Harvesters (1565), small figures; Dürer's Rhinoceros (1515), line alone.
@@ -76,10 +77,10 @@ panels:
   - camera: [310, 231.5, 0.365]
     background: {type: greatwave, source: scan}
     captions: [{text: "HOKUSAI\nSOURCE: SCAN", at: top-right, size: 9, width: 95}]
-  # levels of detail: the wave stepping through all four, and a face at each
+  # levels of detail: the wave stepping through three, and a face at each of the four
   - camera: [310, 231.5, 0.5475]
     background: {type: greatwave, source: trace, detail: [medium, rough, low, medium], step: 1}
-    captions: [{text: "HOKUSAI\nDETAIL: EACH LEVEL IN TURN", at: top-right, size: 9, width: 188}]
+    captions: [{text: "HOKUSAI\nDETAIL: MEDIUM, ROUGH, LOW", at: top-right, size: 9, width: 188}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}

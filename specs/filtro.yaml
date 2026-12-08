@@ -2,9 +2,9 @@
 # Filtro / Filter. Tom photographs the Mona Lisa and ages it with his phone's filters; Valeria guards the room.
 # References:
 # - Leonardo began the portrait in about 1503, the date the guard gives.
-# - The filters run backwards. Sepia toning belongs to photographs of the 1880s on, which is what "vintage" on a
+# - None of the filters is old. Sepia toning belongs to photographs of the 1880s on, which is what "vintage" on a
 #   phone imitates; a grey photograph is no older; and the blueprint, the "oldest" of Tom's three, is the
-#   cyanotype John Herschel invented in 1842. Each step is centuries younger than the painting.
+#   cyanotype John Herschel invented in 1842. Each is centuries younger than the painting.
 # - "Original plans": a blueprint is a copy of a drawing, never the original, and a painting has no plans.
 # The three screens are one trace of the painting drawn with `ramp`: `sepia`, `grisaille` and `blueprint`. A ramp
 # re-inks the trace's layers, so the three add no other trace to the page.
@@ -12,7 +12,7 @@
 title: Filtro / Filter
 subtitle: Hacia 1503
 lang: en
-alt: "Six panels in a museum. Tom photographs the Mona Lisa with his phone while Valeria, the room's guard, stands by. He looks at the phone: it needs to look older. The phone's screen shows the painting in sepia, under a filter named Vintage: older, he says. Then in greys, under 1900: much older. Then in blueprint blue, under Original plans: there, authentic. He holds the phone out to her, pleased, the real painting on the wall behind him. Valeria, who has not moved: sir, it is from 1503."
+alt: "Six panels in a museum. Tom photographs the Mona Lisa with his phone while Valeria, the room's guard, stands by. He looks at the phone: it needs to look older. The phone's screen shows the painting in sepia, under a filter named Vintage: older, he says. Then in greys, under 1900: much older. Then in blueprint blue, under Original plans: there, authentic. He holds the phone out to her, pleased, the real painting on the wall between them. Valeria, who has not moved: sir, it is from 1503."
 
 page:
   width: 1216

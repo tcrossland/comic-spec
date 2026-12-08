@@ -579,6 +579,9 @@ def test_a_ramp_over_several_sheets_gives_a_shared_ink_one_tone():
         drawn = [v.name for v in sheet.layers if v.d]
         assert fills_of(part) == [want[k] for k in drawn]
     assert painting(work=pair, detail="rough", ramp="sepia", colours={"blue": "#112233"}).count('fill="#112233"') >= 1
+    own = next(v.fill for v in left.layers if v.name == shared[0])                   # null keeps the artwork's own
+    assert f'fill="{own}"' in painting(work=pair, detail="rough", ramp="sepia", colours={shared[0]: None})
+    assert f'fill="{own}"' not in hung
 
 
 def test_a_print_palette_keeps_a_gradient_smooth_and_a_palette_of_flat_tones_steps_it():
