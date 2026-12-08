@@ -360,6 +360,86 @@ def test_an_artworks_page_names_it_and_loads_all_but_its_first_picture_lazily():
     assert "/blob/main/src/comicspec/art/README.md)" in page and "(../../tracing.md)" in page
 
 
+def test_every_panels_box_comes_from_its_clip_path_in_order():
+    svg = ('<svg><defs><clipPath id="cp1"><path d="M754.0 0.0 L1216.0 0.0 L1216.0 300.0 L718.5 300.0Z"></path>'
+           '</clipPath><clipPath id="cp0"><path d="M10.0 0.0 L738.0 0.0 L702.5 300.0 L10.0 300.0Z"></path></clipPath>'
+           '</defs></svg>')
+    assert site.panel_boxes(svg) == [(10.0, 0.0, 728.0, 300.0), (718.5, 0.0, 497.5, 300.0)]
+    assert site.panel_boxes("<svg><rect/></svg>") == []
+
+
+@pytest.mark.parametrize("part, works", [
+    ({"over": [{"type": "painting", "work": "red-fuji"}]}, ["red-fuji"]),
+    ({"over": [{"type": "painting"}]}, ["mona-lisa"]),   # the prop's default
+    ({"over": [{"type": "painting", "work": ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]}]},
+     ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]),
+    ({"background": {"type": "greatwave", "source": "trace"}}, ["great-wave"]),
+    ({"background": {"type": "greatwave", "source": "scan"}}, ["great-wave"]),
+    ({"background": {"type": "greatwave"}}, []),   # redrawn by hand: no trace of it in the panel
+    ({"background": {"type": "greatwave", "source": "drawn"}}, []),
+    ({"over": [{"type": "painting", "work": "no-such-work"}, {"type": "painting", "work": 7}]}, []),
+    ({"over": [{"type": "painting", "work": "rhinoceros"}, {"type": "painting", "work": "rhinoceros"}]}, ["rhinoceros"]),
+    ({"over": [{"type": "plant"}]}, []),
+    ("painting", []), (None, []),
+])
+def test_the_traced_works_a_part_of_a_spec_draws(part, works):
+    assert site.works_shown(part) == works
+
+
+def _clips(n: int) -> str:
+    return "<svg>" + "".join(f'<clipPath id="cp{i}"><path d="M{100 * i}.0 0.0 L{100 * i + 90}.0 0.0 '
+                             f'L{100 * i + 90}.0 50.0 L{100 * i}.0 50.0Z"></path></clipPath>' for i in range(n)) + "</svg>"
+
+
+def test_only_a_panel_of_an_artwork_alone_and_still_links_its_page():
+    hung = {"over": [{"type": "painting", "work": "rhinoceros"}]}
+    spec = {"panels": [
+        hung,
+        {**hung, "figures": [{"who": "a"}]},
+        {**hung, "balloons": [{"text": "OH."}]},
+        {**hung, "inset": {"camera": [0, 0, 1]}},
+        {"background": {"type": "greatwave"}},
+        {"over": [{"type": "painting", "work": ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]}]},
+        {"background": {"type": "greatwave", "source": "trace"}},
+        {**hung, "caption": "DÜRER"},
+    ]}
+    svg = _clips(8).replace("</svg>", '<animate begin="0s;panel6.click"/></svg>')   # the seventh panel replays
+    assert site.panel_links(spec, svg) == [((0.0, 0.0, 90.0, 50.0), "rhinoceros"),
+                                           ((500.0, 0.0, 90.0, 50.0), "takiyasha-centre"),
+                                           ((700.0, 0.0, 90.0, 50.0), "rhinoceros")]
+    assert site.panel_links(spec, "") == [] and site.panel_links({}, _clips(2)) == []
+    assert site.panel_links({"panels": [None, "x"]}, _clips(2)) == []
+
+
+def test_a_strips_page_lays_a_link_over_each_such_panel_and_lists_the_works_it_hangs():
+    spec = {"title": "Sheet", "alt": "Two.", "panels": [
+        {"over": [{"type": "painting", "work": "rhinoceros"}]},
+        {"over": [{"type": "painting", "work": "grande-jatte-study"}], "figures": [{"who": "a"}]}]}
+    page = site.strip_page("sheet", spec, ("200", "50"), svg=_clips(2))
+    assert ('<div class="strip-links"><object data="sheet.svg"' in page and page.count("<a href=") == 1
+            and '<a href="../../art/rhinoceros/" title="The Rhinoceros" aria-label="The Rhinoceros" '
+                'style="left: 0.000%; top: 0.000%; width: 45.000%; height: 100.000%"></a></div>' in page)
+    assert ("\n\nTraced here: [The Rhinoceros](../../art/rhinoceros/index.md) · [Study for “A Sunday on La Grande "
+            "Jatte”](../../art/grande-jatte-study/index.md)\n\n") in page
+
+
+def test_a_mobile_copy_has_no_links_and_a_strip_without_artworks_has_neither():
+    spec = {"title": "Sheet", "alt": "One.", "panels": [{"over": [{"type": "painting", "work": "rhinoceros"}]}]}
+    page = site.strip_page("sheet", spec, ("100", "50"), ("36", "80"), _clips(1))
+    assert '<div class="strip-links strip-desktop"><object data="sheet.svg" type' in page
+    assert page.count("<a href=") == 1 and page.index("<a href=") < page.index("sheet.mobile.svg")
+    plain = site.strip_page("x", {"title": "X", "alt": "X.", "panels": [{"figures": []}]}, ("1", "1"), svg=_clips(1))
+    assert "strip-links" not in plain and "Traced here" not in plain
+
+
+def test_the_site_stylesheet_places_the_links_and_hides_them_with_the_desktop_copy():
+    css = (ROOT / "docs" / "stylesheets" / "comicspec.css").read_text()
+    assert ".md-typeset img.artwork { display: block; width: 100%; height: auto; margin: 0 auto; }" in css
+    assert ".strip-links { position: relative; }" in css and ".strip-links > a { position: absolute;" in css
+    assert ".strip-links > a:hover, .strip-links > a:focus-visible { outline:" in css
+    assert "@media (max-width: 720px) { .strip-links.strip-desktop { display: none; } }" in css
+
+
 @needs_rsvg
 def test_the_artworks_section_writes_a_page_and_pictures_for_each_and_an_index(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "WORKS", {n: site.WORKS[n] for n in ("young-woman", "red-fuji")})

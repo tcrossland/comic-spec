@@ -114,20 +114,29 @@ def write_thumb(svg: Path, dest: Path) -> tuple[int, int]:
     return THUMB_WIDTH, height
 
 
-def figure(name: str, alt: str, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
+def figure(name: str, alt: str, size: tuple[str, str], mobile: tuple[str, str] | None = None,
+           links: Iterable[Link] = ()) -> str:
     """The SVG in an <object>, so its own fonts load, at full width; the PNG inside it for readers without SVG.
     With a mobile layout's size, its copy follows in an <object> of its own, and the site's stylesheet shows one
-    or the other by the screen's width."""
+    or the other by the screen's width. `links` lays a link over each of its panels that opens an artwork's
+    page: the SVG itself holds none, so the file is the same wherever it is shown."""
     a = html.escape(alt, quote=True)
+    over = "".join(
+        f'<a href="../../art/{work}/" title="{html.escape(WORKS[work][1], quote=True)}" '
+        f'aria-label="{html.escape(WORKS[work][1], quote=True)}" style="left: {100 * x / float(size[0]):.3f}%; '
+        f'top: {100 * y / float(size[1]):.3f}%; width: {100 * w / float(size[0]):.3f}%; '
+        f'height: {100 * h / float(size[1]):.3f}%"></a>' for (x, y, w, h), work in links)
     def obj(file: str, size: tuple[str, str], cls: str = "", cap: str = "") -> str:
         w, h = size
         return (f'<object{cls} data="{file}.svg" type="image/svg+xml" role="img" aria-label="{a}" '
                 f'style="width: 100%; height: auto; aspect-ratio: {w} / {h}{cap}">'
                 f'<img src="{file}.png" alt="{a}"></object>')
     if mobile is None:
-        return obj(name, size)
-    return (obj(name, size, ' class="strip-desktop"')   # the mobile copy no wider than drawn, so it never scales up
-            + obj(f"{name}.mobile", mobile, ' class="strip-mobile"', f"; max-width: {mobile[0]}px"))
+        return f'<div class="strip-links">{obj(name, size)}{over}</div>' if over else obj(name, size)
+    desktop = (f'<div class="strip-links strip-desktop">{obj(name, size)}{over}</div>' if over
+               else obj(name, size, ' class="strip-desktop"'))
+    # the mobile copy no wider than drawn, so it never scales up; its panels sit elsewhere, so it has no links
+    return desktop + obj(f"{name}.mobile", mobile, ' class="strip-mobile"', f"; max-width: {mobile[0]}px")
 
 
 def strip_label(name: str, spec: Params) -> tuple[str, str]:
@@ -142,20 +151,25 @@ def cast_label(name: str, cast: Params) -> tuple[str, str]:
     return (cast.get("card") or {}).get("name", name.capitalize()), sheet_spec(name, cast)["alt"]
 
 
-def strip_page(name: str, spec: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
-    """A strip's page: its title, the strip (and its mobile layout, if it has one), its description and where its
-    spec lives."""
+def strip_page(name: str, spec: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None,
+               svg: str = "") -> str:
+    """A strip's page: its title, the strip (and its mobile layout, if it has one), its description, the traced
+    artworks it hangs, each linked to its page, and where its spec lives. Given the strip's `svg`, a panel that
+    shows only an artwork is a link to it too (`panel_links`)."""
     title, alt = strip_label(name, spec)
     more = f" · [Mobile SVG]({name}.mobile.svg)" if mobile else ""
-    return "\n\n".join([
+    hung = " · ".join(f"[{heading_text(WORKS[w][1])}](../../art/{w}/index.md)" for w in works_shown(spec))
+    return "\n\n".join([p for p in [
         f"# {heading_text(title)}",
-        figure(name, alt, size, mobile),
+        figure(name, alt, size, mobile, panel_links(spec, svg)),
         paragraph(alt),
+        hung and f"Traced here: {hung}",
         f"[Spec]({SOURCE}/specs/{name}.yaml) · [SVG]({name}.svg) · [PNG]({name}.png){more}",
-    ]) + "\n"
+    ] if p]) + "\n"
 
 
-def cast_page(name: str, cast: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None) -> str:
+def cast_page(name: str, cast: Params, size: tuple[str, str], mobile: tuple[str, str] | None = None,
+              svg: str = "") -> str:
     """A character's page: their name, their sheet with the alt text `comicspec sheet` gives it, the blurb from
     their card and their cast file."""
     title, alt = cast_label(name, cast)
@@ -201,7 +215,8 @@ def collect(sources: Path, rendered: Path) -> list[Item]:
     return out
 
 
-def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any, tuple[str, str], tuple[str, str] | None], str], title: str,
+def write_section(folder: Path, items: Iterable[Item],
+                  page: Callable[[str, Any, tuple[str, str], tuple[str, str] | None, str], str], title: str,
                   intro: str, label: Callable[[str, Any], tuple[str, str]]) -> int:
     """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
     `label(name, data)` and shown by a thumbnail of its first panel. Each page ends with links to the pages either
@@ -223,7 +238,8 @@ def write_section(folder: Path, items: Iterable[Item], page: Callable[[str, Any,
             shutil.copyfile(m_svg.with_suffix(".png"), here / f"{name}.mobile.png")
             mobile = svg_size(m_svg.read_text())
         side = steps(titles[i - 1] if i else None, titles[i + 1] if i + 1 < len(titles) else None)
-        (here / "index.md").write_text(page(name, data, svg_size(svg.read_text()), mobile) + (side and "\n" + side))
+        drawn = svg.read_text()
+        (here / "index.md").write_text(page(name, data, svg_size(drawn), mobile, drawn) + (side and "\n" + side))
         entries.append((name, *label(name, data), write_thumb(here / svg.name, here / THUMB)))
     (folder / "index.md").write_text(index_page(title, intro, entries))
     return len(entries)
@@ -378,6 +394,55 @@ def write_art(folder: Path) -> int:
         "Artworks", "The public-domain artworks traced to vector paths, each at every level of detail. A strip "
         "hangs one with the `painting` prop.", entries))
     return len(entries)
+
+
+type Link = tuple[Box, str]   # a panel's box on the page, and the artwork its click opens
+
+
+def panel_boxes(svg: str) -> list[Box]:
+    """The box round each of a page's panels, in order, from the clip paths `layout.compose` gives them (`cp0`,
+    `cp1`, …); a slanted panel's box takes in the corners of its gutter."""
+    boxes = []
+    for i, d in sorted((int(m[1]), m[2]) for m in re.finditer(r'<clipPath id="cp(\d+)"><path d="([^"]*)"', svg)):
+        nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", d)]
+        xs, ys = nums[0::2], nums[1::2]
+        boxes.append((min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)))
+    return boxes
+
+
+def works_shown(part: Any) -> list[str]:
+    """The traced artworks a panel, or any part of a spec, draws, in the order it names them: each `painting`'s
+    `work` (the Mona Lisa if it names none) and a `greatwave` drawn from its trace or its scan. Only works with
+    a page are named, each once."""
+    found: list[str] = []
+    if isinstance(part, dict):
+        if part.get("type") == "painting":
+            work = part.get("work", "mona-lisa")
+            found += [w for w in (work if isinstance(work, list) else [work]) if isinstance(w, str)]
+        elif part.get("type") == "greatwave" and part.get("source") in ("trace", "scan"):
+            found.append("great-wave")
+        for value in part.values():
+            found += works_shown(value)
+    elif isinstance(part, list):
+        for value in part:
+            found += works_shown(value)
+    return [w for w in dict.fromkeys(found) if w in WORKS]
+
+
+def panel_links(spec: Params, svg: str) -> list[Link]:
+    """The panels of a strip that click through to an artwork's page, each with its box: a panel that shows a
+    traced work and nothing else, with no figure, balloon or inset, and no animation, since a link over the panel
+    would take the click that plays it again. A frame of several sheets links the middle one, whose page steps
+    to the others."""
+    links = []
+    panels = spec.get("panels") or []
+    for i, box in enumerate(panel_boxes(svg)[:len(panels)]):
+        panel = panels[i] if isinstance(panels[i], dict) else {}
+        works = works_shown(panel)
+        if (works and not any(panel.get(k) for k in ("figures", "balloons", "inset", "screen"))
+                and f"panel{i}.click" not in svg):
+            links.append((box, works[len(works) // 2]))
+    return links
 
 
 def main() -> None:

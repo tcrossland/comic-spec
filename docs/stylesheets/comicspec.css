@@ -13,6 +13,14 @@
    that is narrower. */
 .md-typeset img.artwork { display: block; width: 100%; height: auto; margin: 0 auto; }
 
+/* A strip whose panels open an artwork's page: a link laid over each such panel, sized as a share of the page so it
+   keeps its place as the strip scales. It shows only as an outline, on hover and on keyboard focus. */
+.strip-links { position: relative; }
+.strip-links > object { display: block; }
+.strip-links > a { position: absolute; display: block; }
+.strip-links > a:hover, .strip-links > a:focus-visible { outline: 3px solid var(--md-accent-fg-color); outline-offset: -3px; }
+@media (max-width: 720px) { .strip-links.strip-desktop { display: none; } }
+
 /* The links to the strip or character before and after this one, at the foot of its page: the previous one at the
    left, the next at the right, even alone. */
 .steps { display: flex; gap: 1em; margin-top: 2em; }
