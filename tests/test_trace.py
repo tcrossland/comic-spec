@@ -332,6 +332,7 @@ def test_a_level_whose_rounded_coarseness_is_over_its_budget_is_stepped_up_until
     monkeypatch.setattr(tracer, "within", lambda art, px, budget, **kw: ("", over/2))   # a fit a little too fine
     found = levels_found(tight, px, lambda text: .1)["low"]
     assert found.size <= tracer.budget(tight, "low") and over < found.coarseness <= fair.coarseness
+    # with `within` still the stand-in, this is the stepping itself giving up after a hundred steps
     with pytest.raises(SystemExit, match="disc's low can't be traced in 40 bytes: at .* times as coarse it is still"):
         tracer.found_levels(dataclasses.replace(plain, budgets={"low": .04}), px, lambda text: .1)
 

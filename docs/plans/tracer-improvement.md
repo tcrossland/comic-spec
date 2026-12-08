@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 4 of 8
+**Status:** in progress — Stage 5 of 8
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -141,7 +141,7 @@ The quantise stage decides most of the colour score. Iterate on how inks are cho
 - Acceptance: the headline number improves on at least the pictures each change was for, none worse beyond the
   bar; `--style`'s record on pictures it wasn't fitted to is written in the guide.
 
-## Stage 4 — The shape of the settings   [current]
+## Stage 4 — The shape of the settings   [done 2026-12-08]
 Changes to where a setting lives, not to what a trace looks like. Each step but the byte budgets leaves every
 committed trace byte-identical, and a difference that can't be avoided is explained in Iterations.
 
@@ -176,7 +176,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
   within its budget, `high` is no worse on any vendored artwork, and an entry holds no level block of its own
   unless it says why.
 
-## Stage 5 — Graded tone   [not started]
+## Stage 5 — Graded tone   [current]
 The backlog's "Fitted gradients for graded tone". A second tracer for a layer: a shape with a linear gradient
 where the tone grades evenly, in place of bands.
 
