@@ -23,4 +23,4 @@ Text from specs and cast files reaching the documentation site (first noted 2026
 
 **Probe recipe.** Single-page probes in-process, then a full build: `git archive <branch> | tar -x` into a scratch folder, `git init -q`, edit a few `title:` lines, run `scripts/site_pages.py` and `zensical build --strict`, then read `site/gallery/<n>/index.html` (`<h1>`, `<title>`) and `site/search.json` (`items[].title`, `items[].path`, the breadcrumb). Remove with `chmod -R u+w` then `rm -r`.
 
-**CI.** Every test that calls `_zensical()` importorskips, so it skips in CI's test job (`.[dev]`) and runs only in the site job (`.[docs,dev]`, with an import guard step). Moving an existing test's other assertions behind `_zensical()` drops them from the test job.
+**CI.** Every test that calls `_zensical()` importorskips, so it skips in CI's test job (`uv sync --locked`) and runs only in the site job (`uv sync --locked --group docs`, with an import guard step). Moving an existing test's other assertions behind `_zensical()` drops them from the test job.
