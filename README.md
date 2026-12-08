@@ -48,16 +48,15 @@ panels:
 
 ## Install and render
 
-You need Python 3.15 or later. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
+You need Python 3.15 or later and [uv](https://docs.astral.sh/uv/), which makes the environment. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
 
 ```bash
 git clone https://github.com/tcrossland/comic-spec.git
 cd comic-spec
-python3.15 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
+uv sync
 ```
 
-From the repository root:
+`uv sync` makes `.venv/` and installs comicspec there with its development tools, at the versions `uv.lock` pins. From the repository root:
 
 ```bash
 .venv/bin/comicspec render specs/raccord.yaml -o out/raccord.html   # or .svg, or .png

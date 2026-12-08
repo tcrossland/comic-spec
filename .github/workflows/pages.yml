@@ -29,7 +29,11 @@ jobs:
           python-version: "3.15"
       - name: Install rsvg-convert, for the index thumbnails
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin
-      - run: pip install -e ".[docs]"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.13"   # pinned while uv is pre-1.0
+      - name: Install from uv.lock, failing if it no longer matches pyproject.toml
+        run: uv sync --locked --no-dev --group docs && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - run: python scripts/site_pages.py
         env:
           SITE_REF: ${{ github.ref_name }}   # pages link the sources at this tag
