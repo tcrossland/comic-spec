@@ -22,6 +22,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.
 - `scripts/trace_art.py --levels` finds how coarse each level of detail must be to fit its budget and prints the entry's `levels`; `budgets` in an entry gives a level more.
+- `lattice`, `arrow` and `span` props, for a vector diagram: graph paper with optional dots, an arrow with a face and stick arms, and the parallelogram two arrows span.
+- Example strip *The Squeeze*: two arrows find their area capped by their lengths and, on a grid, held above one.
 - `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its three-pedal unit, and its control panel seen from above.
 - Example strip *Do central / Middle C*: forty days at a stage piano, and one note to show for them.
 - `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.

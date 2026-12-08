@@ -96,6 +96,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [P = PH](https://tcrossland.github.io/comic-spec/gallery/p-ph/): Claudia tells Nuria she has proved that P = PH, which would end public-key cryptography, and then shows the proof.
 - [La captura / The Catch](https://tcrossland.github.io/comic-spec/gallery/la-captura/): a launch tower's two arms catch a rocket out of the air, and Octavia, who has eight, isn't impressed until she hears what the arms are called.
 - [Do central / Middle C](https://tcrossland.github.io/comic-spec/gallery/do-central/): Tom buys a stage piano to get good at piano, and forty days later knows every knob and one note.
+- [The Squeeze](https://tcrossland.github.io/comic-spec/gallery/squeeze/): two arrows span a parallelogram, and find its area capped by their lengths and, once their tips must land on grid dots, held above one.
 
 ## Make a strip
 
