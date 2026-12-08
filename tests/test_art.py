@@ -87,7 +87,8 @@ MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "s
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
-EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
+EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"}, ("takiyasha-left", "medium"): {"sky"},
+         ("takiyasha-centre", "rough"): {"deep"}, ("great-wave", "rough"): {"spray"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
 FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]

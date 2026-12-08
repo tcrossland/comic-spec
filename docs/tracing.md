@@ -24,15 +24,15 @@ that is exactly a line once rounded, with a command's letter written once for a 
 
 Each artwork is traced at four **levels of detail**, a file each, which a spec chooses between with `detail`:
 
-| Level | What it keeps | Great Wave |
-|---|---|---|
-| `rough` | the shapes the picture is made of, and little of its line | 63 KB |
-| `low` | enough to read as the artwork in a small panel | 128 KB |
-| `medium` | the default | 202 KB |
-| `high` | the finest line and the smallest marks | 269 KB |
+| Level | What it keeps | May weigh | Great Wave |
+|---|---|---|---|
+| `rough` | the shapes the picture is made of, and little of its line | 110 KB | 68 KB |
+| `low` | enough to read as the artwork in a small panel | 130 KB | 127 KB |
+| `medium` | the default | 200 KB | 200 KB |
+| `high` | the finest line and the smallest marks | 280 KB | 269 KB |
 
-A picture of a few large shapes costs far less: Vermeer's *Study of a Young Woman* is 20 KB at `rough` and 58 KB at
-`high`.
+A level is a [budget](#levels-are-budgets): what its trace may weigh, as JSON before it is gzipped. A picture of a
+few large shapes stays far under it: Vermeer's *Study of a Young Woman* is 22 KB at `rough` and 58 KB at `high`.
 
 A test refuses a trace file over 300 KB (450 KB for a sheet of Kuniyoshi's triptych): a page carries the paths of
 every panel that hangs one.
@@ -58,7 +58,7 @@ names another.
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
-| budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `--budget` |
+| budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
 | bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
@@ -233,7 +233,7 @@ got one backwards. So use `--draft 0.5` for a change to the tracer's code or to 
 
 `--set SETTING=VALUE` changes one setting of every artwork for the run, for `--bench`, `--score` and `--stages`:
 `--set space=Oklab`, `--set median=4.17`, and more than one if given again. It takes a number or `space`, and none
-of the settings a level of detail sets itself (the tolerances and least areas). `--set line=none` traces an
+of the settings a level of detail sets or scales (`grid`, `coarseness`, the tolerances and least areas). `--set line=none` traces an
 artwork without its line, to see what the line costs and what it draws. A bench with it and a bench
 without are the two sides of a comparison; a trace that is kept is made from its entry.
 
@@ -323,8 +323,8 @@ inks named in `spray_over`.
 
 ![The print redrawn in broad flat shapes with a few heavy lines](img/tracing/4-rough.png)
 
-`4-rough.svg`: the trace at `rough`, 63 KB before it is gzipped. Its fills' curves stray up to nine pixels and its line's up to ten, and small
-patches are dropped.
+`4-rough.svg`: the trace at `rough`, 68 KB before it is gzipped. Its fills' curves stray up to six pixels and its
+line's up to ten, and small patches are dropped.
 
 ![The print redrawn with its fine line, the foam's fingers and the lettering in the cartouche](img/tracing/4-high.png)
 
@@ -333,6 +333,71 @@ patches are dropped.
 The print is Katsushika Hokusai's *Under the Wave off Kanagawa*, c. 1830–32, from the Metropolitan Museum of
 Art's [Open Access image of object 45434](https://www.metmuseum.org/art/collection/search/45434), which the Met
 gives as public domain.
+
+### Levels are budgets
+
+A level of detail is set by what it may weigh, not by tolerances chosen by hand. The four budgets are in
+kilobytes of the trace's JSON, before it is gzipped:
+
+| Level | May weigh | Step from `high` | Grid |
+|---|---|---|---|
+| `rough` | 110 KB | 4.2 | 1 |
+| `low` | 130 KB | 2 | 1 |
+| `medium` | 200 KB | 1.4 | 2 |
+| `high` | 280 KB | 1 | 2 |
+
+An artwork's own tolerances and least areas, its [kind](#kinds-and-treatment)'s unless the entry says
+otherwise, are the finest it is drawn at. A level multiplies them by its `coarseness`: the tolerances by that
+number and the least areas by its square, so a level 2 times as coarse lets a curve stray twice as far and
+drops patches of four times the area. `grid` is how many units of the path data go to a pixel of the frame.
+
+`--levels` finds each level's coarseness and prints the block an entry carries, with each trace's size, and
+`high`'s `structure`. It writes nothing:
+
+```bash
+.venv/bin/python scripts/trace_art.py sudden-shower --levels
+```
+
+```text
+levels={
+    "rough": dict(grid=1, coarseness=5.46),   # 87,480 bytes
+    "low": dict(grid=1, coarseness=3.27),   # 128,838 bytes
+    "medium": dict(grid=2, coarseness=2.11),   # 198,161 bytes
+    "high": dict(grid=2, coarseness=1.3),   # 278,895 bytes, structure 0.1552
+},
+```
+
+The rules it follows:
+
+- **`high` starts at 1**, the artwork's own sizes. Over its budget, it is coarsened until it fits.
+- **Under its budget, `high` goes finer only if that shows.** The trace that fills the budget (as fine as a
+  quarter of the sizes) is scored against the one at 1, and kept only if its `structure` is better by more than
+  0.007, [what two builds differ by](#the-bench-between-runs-and-builds). A simple picture stays where it is:
+  *Study of a Young Woman* weighs 58 KB at `high`, and tracing it finer buys nothing the score can see.
+- **Each other level is its step coarser than `high`**, or coarser still if its budget needs it.
+- **A level that can't fit at eight times its step stops the run**, naming the size its coarsest trace has.
+  Give the entry fewer inks or more smoothing, or a budget of its own.
+
+An entry that needs more than a budget says so in `budgets`, with its reason beside it. One does:
+`takiyasha-left`, whose `high` may weigh 330 KB. It weighed 327 KB before levels had budgets, and at 280 KB its
+`structure` is worse by 0.0136, twice the bar.
+
+The levels are written into the entry, so a trace that is kept doesn't search again: finding them traces the
+artwork some twenty times, which took about nine minutes for the sixteen artworks, six at a time. An entry with no
+`levels` of its own has its kind's, each at its step from `high` whatever it weighs. Run `--levels` again after
+a change to the entry that moves a trace's size (its inks, its smoothing, its widths).
+
+Found on 2026-12-08 for the sixteen artworks, against the levels set by hand before. Seven `high` traces weigh
+what they did, within 3 KB. Eight are heavier, up to their budget, and two of those are better by more than the
+bar: `takiyasha-right` (`structure` 0.1291 to 0.1051, 168 KB to 276 KB) and `sudden-shower` (0.1744 to 0.1552,
+229 KB to 279 KB). `red-fuji` is 198 KB where it was 261 KB, at a `structure` 0.0049 worse, inside the noise.
+No `high` is worse by more than the bar.
+
+The busy pictures gave up bytes below `high`, where their hand-set levels had been heavy: *The Harvesters* is
+109 KB at `rough` where it was 142 KB, and 129 KB at `low` where it was 208 KB. A `rough` budget of 80 KB was
+tried first and was too tight for them. To reach it *The Harvesters* had to be 54 times as coarse as its sizes
+and the Mona Lisa 15 times, far past their steps, and at that coarseness a whole layer comes out empty: the
+line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near its step.
 
 ## Adding an artwork
 
@@ -399,8 +464,14 @@ gives as public domain.
    the artwork has them, `3-key.png` until the line is the artwork's line and not its paper grain, then the
    levels. `--tune SETTING` scores a setting's values either side of the entry's, where the pictures alone
    don't settle it.
-6. **Set the four levels** in `levels`. `tolerance` is how far a curve may stray from the pixels' edge and
-   `min_area` the smallest patch kept, both [shares of the width worked at](#sizes-are-shares-of-the-width). `high` must stay under 300 KB.
+6. **Find the four levels** with `--levels`, and paste the block it prints into the entry as `levels`. Each
+   is how coarse the trace must be to weigh what [its level may](#levels-are-budgets). Run it again after any
+   change to the entry that moves a trace's size:
+
+    ```bash
+    .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --levels
+    ```
+
 7. **Write the files**, then add a README entry in `src/comicspec/art/` naming the work, the source, the file and
    its hash, the licence as the source states it, and the files the script reported:
 
@@ -439,9 +510,12 @@ paper = "#F8F1DE"
 sky = "#F3E3C4"
 deep = "#284462"
 
-[my-print.levels.high]
-tolerance = 1.25                  # 1.5 pixels at 1,200 wide
-min_area = 20.833                 # 30 pixels
+[my-print.levels.high]            # a table for each level, as `--levels` finds them; with none, the kind's steps
+grid = 2
+coarseness = 1.3
+
+[my-print.budgets]                # only where a level needs more than every artwork gets, in kilobytes
+high = 330
 
 [my-print.capture]                # what the photograph did, undone first: see below
 levelled = [14, 90]
@@ -509,10 +583,10 @@ tracer's own `kind`, not a strip's `style`.
 
 | Kind | For | What it sets | Entries of that kind |
 |---|---|---|---|
-| `print` | A print in flat colours with a key line | The defaults, and the four levels | `great-wave`, `sudden-shower` |
-| `painting` | A painting: tones and soft edges | `space` (Oklab), `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and the levels | `dance-class`, `madame-x` |
-| `impasto` | Thick paint or dots | `space` (Oklab), `fills_width`, heavier `median` and `mode`, and levels with no line | `wheat-field` |
-| `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and levels with no line | `rhinoceros` |
+| `print` | A print in flat colours with a key line | The defaults | `great-wave`, `sudden-shower` |
+| `painting` | A painting: tones and soft edges | `space` (Oklab), `fills_width`, `median`, `mode`, the `key_*` settings with `key_smooth`, and a looser line at its finest | `dance-class`, `madame-x` |
+| `impasto` | Thick paint or dots | `space` (Oklab), `fills_width`, heavier `median` and `mode`, and looser fills at their finest | `wheat-field` |
+| `woodcut` | Line alone | `fills_width`, light `median` and `mode`, and its own finest tolerance and least area | `rhinoceros` |
 
 A kind sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
 `woodcut` are meant without a line. It doesn't set `region` or anything in the entry's `capture` (`levelled`,
@@ -738,7 +812,7 @@ every stroke with a lit edge and a shadow.
 - **No line.** The darkest thin marks in the picture are the shadows of ridges, and as a line layer they covered
   the sky in dashes.
 - Brushwork survives as the shape of the patches: the sky's swirls and the cypress's flames are there, and the
-  wheat is specks. Fourteen inks and small patches are dear, so its levels are looser than a print's.
+  wheat is specks. Fourteen inks and small patches are dear, so its kind's finest sizes are looser than a print's.
 
 ### Study for La Grande Jatte (`grande-jatte-study`)
 
@@ -792,7 +866,8 @@ Bruegel's panel, from the Met's 3,811 px photograph: a wide landscape with many 
 
 - **Small figures cost what Kuniyoshi's did.** A reaper is a few dozen pixels tall at the width worked at. The
   group under the tree survives as shapes in white and brown; no face does, at any level.
-- It is the loosest trace here: `high` drops patches under 150 px and still weighs 274 KB. The next step would
+- It is the coarsest trace here: `high` is 2.12 times as coarse as a painting's sizes, drops patches under 135
+  pixels and still fills its 280 KB. The next step would
   be `region`, a trace of the picnic alone.
 - The line layer does most of the drawing of the tree: its leaves are darker than the sky behind them, and
   smaller than a patch.
@@ -807,7 +882,7 @@ Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a viole
 - **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
   features vanished. The line layer draws the eyes, the mouth and the hands.
 - The wall's brushwork is three violets in ragged patches, which is where the bytes go. A `median` of 7 pixels and
-  a `mode` of 5 calm it, and the levels are loose.
+  a `mode` of 5 calm it, and its `high` is 1.86 times as coarse as a painting's sizes.
 
 ### The Dance Class (`dance-class`)
 

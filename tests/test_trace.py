@@ -271,6 +271,68 @@ def test_a_budget_gets_the_finest_trace_that_fits_it():
         tracer.within(art, px, 40)
 
 
+def test_a_level_may_weigh_what_every_artwork_may_or_what_its_entry_says():
+    assert [tracer.budget(small(), level) for level in tracer.LEVELS] == [110_000, 130_000, 200_000, 280_000]
+    own = small(budgets={"high": 330.5})
+    assert (tracer.budget(own, "high"), tracer.budget(own, "low")) == (330_500, 130_000)
+    for art in tracer.ARTWORKS.values():   # and the levels of the artworks traced are in step, coarser as they get rougher
+        by = [tracer.at_level(art, level).coarseness for level in tracer.LEVELS]
+        assert by == sorted(by, reverse=True) and len(set(by)) == 4
+        assert [tracer.at_level(art, level).grid for level in tracer.LEVELS] == [1, 1, 2, 2]
+
+
+def levels_found(art, px, structure=len):
+    return {f.level: f for f in tracer.found_levels(art, px, structure)}
+
+
+def test_levels_found_step_down_from_high_which_stays_where_it_is_when_finer_gains_nothing():
+    art, px = small(tolerance=.5), wobbly()
+    found = tracer.found_levels(art, px, lambda text: .1)   # every trace scores the same: finer isn't better
+    assert [f.level for f in found] == list(tracer.LEVELS)
+    assert [f.coarseness for f in found] == [4.2, 2, 1.4, 1] and [f.grid for f in found] == [1, 1, 2, 2]
+    assert found[-1].size == len(tracer.document(dataclasses.replace(art, grid=2), px))
+    assert found[-1].structure == .1 and all(f.structure is None for f in found[:-1])
+
+
+def test_high_goes_finer_only_when_the_finer_trace_is_better_by_more_than_the_bar():
+    art, px = small(tolerance=2), wobbly()
+    worse = lambda gain: lambda text: gain*len(text)**-1   # a longer trace scores lower, which is better
+    longest = len(tracer.document(tracer.coarser(dataclasses.replace(art, grid=2), .25), px))
+    shortest = len(tracer.document(dataclasses.replace(art, grid=2), px))
+    assert longest > shortest
+    gain = 1/(1/shortest - 1/longest)   # the score falls by `gain` times this from coarseness 1 to .25
+    assert levels_found(art, px, worse(gain*tracer.STRUCTURE_BAR*.9))["high"].coarseness == 1
+    finer = levels_found(art, px, worse(gain*tracer.STRUCTURE_BAR*1.1))
+    assert finer["high"].coarseness == .25 and finer["high"].size == longest
+    assert [finer[level].coarseness for level in ("rough", "low", "medium")] == [1.05, .5, .35]   # each its step from it
+
+
+def test_a_level_over_its_budget_is_coarsened_until_it_fits():
+    px = wobbly()
+    plain = small(tolerance=.5)
+    full = {f.level: f.size for f in tracer.found_levels(plain, px, lambda text: .1)}
+    tight = dataclasses.replace(plain, budgets={"high": full["high"]*.8/1000, "low": full["low"]*.8/1000})
+    found = levels_found(tight, px, lambda text: .1)
+    assert found["high"].coarseness > 1 and found["high"].size <= tracer.budget(tight, "high")
+    assert found["medium"].coarseness == tracer._up(1.4*found["high"].coarseness)   # in step with the `high` found
+    assert found["low"].size <= tracer.budget(tight, "low")
+    assert found["low"].coarseness >= tracer._up(2*found["high"].coarseness)
+    with pytest.raises(SystemExit, match="can't be traced in"):
+        tracer.found_levels(dataclasses.replace(plain, budgets={"rough": .04}), px, lambda text: .1)
+
+
+def test_a_coarseness_found_is_rounded_up_so_the_trace_still_fits():
+    assert [tracer._up(v) for v in (1, 1.234, 1.2301, 2.3, .92)] == [1, 1.24, 1.24, 2.3, .92]
+
+
+def test_the_levels_found_are_written_as_an_entry_writes_them():
+    found = [tracer.Found("low", 2.86, 1, 129_871), tracer.Found("high", 1.24, 2, 276_004, .1051)]
+    assert tracer.levels_block(found) == ('levels={\n'
+                                          '    "low": dict(grid=1, coarseness=2.86),   # 129,871 bytes\n'
+                                          '    "high": dict(grid=2, coarseness=1.24),   # 276,004 bytes, structure 0.1051\n'
+                                          '},')
+
+
 def test_an_original_that_isnt_published_must_be_given(tmp_path):
     with pytest.raises(SystemExit, match="pop-mona's original isn't published: give its file with --source"):
         tracer.source(tracer.ARTWORKS["pop-mona"], None, tmp_path)
@@ -450,7 +512,7 @@ def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass():
 
 def test_rough_is_looser_than_low_for_every_artwork():
     for work in tracer.ARTWORKS.values():
-        rough, low = tracer.at_level(work, "rough"), tracer.at_level(work, "low")
+        rough, low = (tracer.sizes(tracer.at_level(work, level)) for level in ("rough", "low"))
         assert rough.tolerance > low.tolerance and rough.min_area > low.min_area
         if work.line:   # a work with no line has no settings for one
             assert rough.key_tolerance > low.key_tolerance and rough.key_min_area > low.key_min_area
@@ -789,6 +851,26 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
     assert sorted(tmp_path.iterdir()) == before and not tracer.target(tracer.ARTWORKS["toy"], "low").exists()
 
 
+@needs_magick
+@needs_rsvg
+def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys):
+    before = sorted(tmp_path.iterdir())
+    assert tracer.main(["toy", "--source", str(toy), "--levels"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "levels={" and lines[-1] == "},"
+    rows = [re.fullmatch(r'    "(\w+)": dict\(grid=(\d), coarseness=([\d.]+)\),   # ([\d,]+) bytes(, structure [\d.]+)?', v)
+            for v in lines[1:-1]]
+    assert all(rows) and [m.group(1) for m in rows] == list(tracer.LEVELS)   # all four, whichever the entry has
+    assert [bool(m.group(5)) for m in rows] == [False, False, False, True]   # the finest is the one scored
+    by = [float(m.group(3)) for m in rows]
+    assert by == sorted(by, reverse=True) and by[-1] <= 1                    # a small picture is never over a budget
+    assert sorted(tmp_path.iterdir()) == before and not tracer.target(tracer.ARTWORKS["toy"], "low").exists()
+    for other in (["--score"], ["--check"], ["--budget", "200"], ["-o", str(tmp_path / "x")]):
+        with pytest.raises(SystemExit):
+            tracer.main(["toy", "--source", str(toy), "--levels", *other])
+        assert "error" in capsys.readouterr().err
+
+
 def test_a_score_is_reported_with_the_traces_size():
     line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(colour=7.9386, structure=.29056, accents=12.345))
     assert line == "disc.low.trace.json.gz: 1,234 bytes, colour 7.94%, structure 0.2906, accents 12.35%"
@@ -873,7 +955,8 @@ def test_every_artwork_traced_names_its_kind_and_is_traced_as_that_kind():
         "great-wave": "print", "pop-mona": "print", "takiyasha-left": "print", "takiyasha-centre": "print",
         "takiyasha-right": "print", "red-fuji": "print", "sudden-shower": "print", "wheat-field": "impasto",
         "grande-jatte-study": "impasto", "rhinoceros": "woodcut"}
-    assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette"}
+    assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette",
+                                                               "levels"}
 
 
 def test_an_artwork_is_recast_with_its_own_settings_over_the_new_start():
@@ -1120,6 +1203,17 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (("tolerance = 1.2", "min_area = nan"), "sketch: levels: high: min_area must be a number, not nan"),
     (("tolerance = 1.2", "min_area = true"), "sketch: levels: high: min_area must be a number, not True"),
     (("tolerance = 1.2", 'min_area = "9"'), "sketch: levels: high: min_area must be a number, not '9'"),
+    (("tolerance = 1.2", "coarseness = nan"), "sketch: levels: high: coarseness must be a number, not nan"),
+    (("tolerance = 1.2", "coarseness = 0"), "sketch: levels: high: coarseness must be 0.01 or more, not 0"),
+    (("median = 5", "budgets = {high = nan}"), "sketch: budgets: high must be a number, not nan"),
+    (("median = 5", "budgets = {high = inf}"), "sketch: budgets: high must be a number, not inf"),
+    (("median = 5", "budgets = {high = true}"), "sketch: budgets: high must be a number, not True"),
+    (("median = 5", 'budgets = {high = "300"}'), "sketch: budgets: high must be a number, not '300'"),
+    (("median = 5", "budgets = {high = 0}"), "sketch: budgets: high must be from 1 to 100000 kilobytes, not 0"),
+    (("median = 5", "budgets = {high = 1e6}"), "sketch: budgets: high must be from 1 to 100000 kilobytes, not 1000000.0"),
+    (("median = 5", "budgets = {fine = 300}"), "sketch: budgets: unknown key 'fine'"),
+    (("median = 5", "budgets = 300"),
+     "sketch: budgets must be a table of levels and what each may weigh, in kilobytes, not 300"),
     (("median = 5", "fills_width = 0"), "sketch: fills_width must be 1 or more, not 0"),
     (("median = 5", "saturation = 140"), "sketch: saturation goes in the table [sketch.capture]"),
     (("median = 5", "key_threshold = 1e300"), "sketch: key_threshold must be a number, not 1e+300"),

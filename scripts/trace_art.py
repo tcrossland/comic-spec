@@ -111,7 +111,10 @@ class Artwork:
     capture: Capture = Capture()                  # what the scan or photograph did to it
     spray: str | None = None                      # the colour of the light flecks laid over the dark blocks
     spray_over: tuple[str, ...] = ()              # the blocks a fleck may lie on
-    levels: Mapping[str, Mapping[str, float]] = field(default_factory=dict)   # each level of detail's settings
+    levels: Mapping[str, Mapping[str, float]] = field(default_factory=dict)   # each level of detail's settings:
+    #                                               how coarse it is and its grid, as `--levels` finds them
+    budgets: Mapping[str, float] = field(default_factory=dict)   # what a level may weigh, in kilobytes, where
+    #                                               that isn't `BUDGETS`: an entry says why
     only: Mapping[str, tuple[Box, ...]] = field(default_factory=dict)   # a block kept to these boxes
     space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
@@ -123,12 +126,13 @@ class Artwork:
     key_window: float = 10.42                     # the neighbourhood a line is darker than, of `key_width`
     key_threshold: float = 9                      # by this much, in percent of full scale
     spray_threshold: float = 9
+    # the next five are the finest a trace is drawn: a level of detail is so many times coarser (`coarseness`)
     tolerance: float = 1.25                       # how far a curve may stray from the pixels' edge, in thousandths
-    key_tolerance: float = .625                   # of `fills_width`, and the line's of `key_width`
-    min_area: float = 8.333                       # a block's patch smaller than this is dropped, in millionths of
-    key_min_area: float = 4.1667                  # `fills_width` squared, and the line's and the spray's of
+    key_tolerance: float = 1.0417                 # of `fills_width`, and the line's of `key_width`
+    min_area: float = 20.833                      # a block's patch smaller than this is dropped, in millionths of
+    key_min_area: float = 8.6806                  # `fills_width` squared, and the line's and the spray's of
     spray_min_area: float = 4.1667                # `key_width` squared
-    coarseness: float = 1                         # how many times as loosely as its level it is traced (`coarser`)
+    coarseness: float = 1                         # how many times as loosely as that it is traced (`coarser`)
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
     kind: str | None = None                       # what the original is (`KINDS`): where its settings start
@@ -142,42 +146,33 @@ TAKIYASHA = (("paper", "#F7E8D0"), ("bone", "#E9DAC8"), ("mist", "#D5C6B2"), ("s
              ("ash", "#8C766B"), ("red", "#D06845"), ("rust", "#A56F57"), ("grey", "#6D6660"),
              ("blue", "#6591A0"), ("dusk", "#4A382C"), ("deep", "#415B65"), ("black", "#241A14"))
 
-LIKE_A_PRINT: Mapping[str, Mapping[str, float]] = {
-    "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=4.1667, key_min_area=156.25),
-    "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=2.0833, key_min_area=27.7778),
-    "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=1.4583, key_min_area=15.625),
-    "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.0417, key_min_area=8.6806),
-}
+# What a level of detail may weigh, in kilobytes of its trace's JSON. An entry that needs more says so (`budgets`)
+BUDGETS: Mapping[str, float] = {"rough": 110, "low": 130, "medium": 200, "high": 280}
+# How many times coarser than `high` a level is at the least, so a simple picture, which fits any budget, still
+# has four levels that differ; and the grid each is written on
+STEPS: Mapping[str, float] = {"rough": 4.2, "low": 2, "medium": 1.4, "high": 1}
+GRIDS: Mapping[str, int] = {"rough": 1, "low": 1, "medium": 2, "high": 2}
+# The levels of an entry whose own haven't been found yet (`--levels`): each its step from `high`, whatever it weighs
+STEPPED: Mapping[str, Mapping[str, float]] = {
+    level: dict(grid=GRIDS[level], coarseness=step) for level, step in STEPS.items()}
 
 # A kind says what an original is, and is where its settings start: the ones that suited the artworks of that
 # kind traced so far, for an entry to take whole and then change. It sets nothing of how the picture reached us
-# (`Capture`) and none of its inks, which stay the entry's own, as a `line` does.
+# (`Capture`) and none of its inks, which stay the entry's own, as a `line` does. Its tolerances and least areas
+# are the finest a picture of that kind is drawn, and each level is so many times coarser.
 KINDS: Mapping[str, Mapping[str, Any]] = {
     # a print in flat colours, a key block's line over them: the defaults, as the great wave has them
-    "print": dict(levels=LIKE_A_PRINT),
+    "print": dict(levels=STEPPED),
     # a painting: tones, not blocks, and a soft edge, its inks mapped in Oklab, which suits tones that grade. Smoothed
-    # before the line is looked for, as varnish cracks; give the entry a `line` only if the picture has one
-    "painting": dict(space="Oklab", fills_width=1200, median=4.17, mode=2.5, key_width=1600, key_smooth=3.12, key_window=19.38,
-                     key_threshold=7, levels={   # a print's levels in pixels, its line found at 1,600 and not 2,400
-        "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=351.5625),
-        "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=3.125, key_min_area=62.5),
-        "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=2.1875, key_min_area=35.1563),
-        "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.5625, key_min_area=19.5313),
-    }),
+    # before the line is looked for, as varnish cracks; give the entry a `line` only if the picture has one. A
+    # print's tolerances in pixels, its line being found at 1,600 and not 2,400
+    "painting": dict(space="Oklab", fills_width=1200, median=4.17, mode=2.5, key_width=1600, key_smooth=3.12,
+                     key_window=19.38, key_threshold=7, key_tolerance=1.5625, key_min_area=19.5313, levels=STEPPED),
     # thick paint or dots: smoothed hard to clear the ridges, and no line, which would be their shadows
-    "impasto": dict(space="Oklab", fills_width=1200, median=5.83, mode=4.17, levels={
-        "rough": dict(grid=1, tolerance=7.5, min_area=625),
-        "low": dict(grid=1, tolerance=3.333, min_area=111.111),
-        "medium": dict(tolerance=2.5, min_area=62.5),
-        "high": dict(tolerance=1.667, min_area=31.25),
-    }),
+    "impasto": dict(space="Oklab", fills_width=1200, median=5.83, mode=4.17, tolerance=1.667, min_area=31.25,
+                    levels=STEPPED),
     # line alone, a woodcut or an engraving: smoothed little, so thin strokes survive, and no line of its own
-    "woodcut": dict(fills_width=1600, median=1.88, mode=0.62, levels={
-        "rough": dict(grid=1, tolerance=5.625, min_area=351.5625),
-        "low": dict(grid=1, tolerance=2.5, min_area=62.5),
-        "medium": dict(tolerance=1.875, min_area=31.25),
-        "high": dict(tolerance=1.3125, min_area=17.1875),
-    }),
+    "woodcut": dict(fills_width=1600, median=1.88, mode=0.62, tolerance=1.3125, min_area=17.1875, levels=STEPPED),
 }
 # The kinds meant without a line: their levels have no settings for one
 LINELESS = frozenset({"impasto", "woodcut"})
@@ -208,8 +203,32 @@ def entry(kind: str, treatment: str | None = None, **own: Any) -> Artwork:
         settings["line"] = None
     return Artwork(**{**settings, "kind": kind, "treatment": treatment})
 
-# Each artwork as its kind and what it differs by. An entry of a kind that maps in Oklab which says `space="sRGB"`
-# was traced so before the kind was: its committed trace is of that setting, and stays until it is traced again
+# The triptych's levels, a sheet at a time
+SHEET_LEVELS = {
+    "left": {
+        "rough": dict(grid=1, coarseness=9.03),
+        "low": dict(grid=1, coarseness=4.59),
+        "medium": dict(grid=2, coarseness=3.32),
+        "high": dict(grid=2, coarseness=2.15),
+    },
+    "centre": {
+        "rough": dict(grid=1, coarseness=9.2),
+        "low": dict(grid=1, coarseness=4.99),
+        "medium": dict(grid=2, coarseness=3.39),
+        "high": dict(grid=2, coarseness=2.19),
+    },
+    "right": {
+        "rough": dict(grid=1, coarseness=5.21),
+        "low": dict(grid=1, coarseness=2.48),
+        "medium": dict(grid=2, coarseness=1.77),
+        "high": dict(grid=2, coarseness=1.24),
+    },
+}
+
+# Each artwork as its kind and what it differs by. Its `levels` are how coarse each must be to weigh what it
+# may (`BUDGETS`), as `--levels` found them: run it again after a change to the entry that moves a trace's
+# size. An entry of a kind that maps in Oklab which says `space="sRGB"` was traced so before the kind was: its
+# committed trace is of that setting, and stays until it is traced again
 ARTWORKS = {a.name: a for a in (
     entry(
         "print",
@@ -225,12 +244,12 @@ ARTWORKS = {a.name: a for a in (
         spray_over=("mid", "deep"),
         # the sheet's top left corner is stained: no boat's wood up there, and no haze
         only={"wood": ((0, 230, 800, 538),), "haze": ((130, 0, 800, 538), (0, 200, 130, 538))},
-        spray_threshold=12,
+        spray_threshold=12, spray_min_area=6.9444,   # a fleck under 40 pixels is grain
         levels={
-            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=4.1667, key_min_area=156.25, spray_min_area=86.8056),
-            "low": dict(grid=1, tolerance=2.917, min_area=83.333, key_tolerance=2.0833, key_min_area=27.7778, spray_min_area=34.7222),
-            "medium": dict(tolerance=2.083, min_area=41.667, key_tolerance=1.4583, key_min_area=15.625, spray_min_area=15.625),
-            "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.0417, key_min_area=8.6806, spray_min_area=6.9444),
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.47),
+            "high": dict(grid=2, coarseness=1),
         },
     ),
     entry(
@@ -250,10 +269,10 @@ ARTWORKS = {a.name: a for a in (
         line="#191021",
         space="sRGB", key_threshold=6,
         levels={
-            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=351.5625),
-            "low": dict(grid=1, tolerance=2.917, min_area=111.111, key_tolerance=3.125, key_min_area=62.5),
-            "medium": dict(tolerance=2.083, min_area=55.5556, key_tolerance=2.1875, key_min_area=39.0625),
-            "high": dict(tolerance=1.25, min_area=20.833, key_tolerance=1.5625, key_min_area=27.3438),
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
         },
     ),
     entry(
@@ -274,10 +293,10 @@ ARTWORKS = {a.name: a for a in (
         fills_width=800, median=6.25, mode=6.25,
         key_width=800, key_smooth=3.75, key_window=31.25, key_threshold=10,
         levels={
-            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=12.5, key_min_area=1406.25),
-            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=5, key_min_area=187.5),
-            "medium": dict(tolerance=3.125, min_area=78.125, key_tolerance=3.125, key_min_area=93.75),
-            "high": dict(tolerance=1.875, min_area=31.25, key_tolerance=1.875, key_min_area=46.875),
+            "rough": dict(grid=1, coarseness=5.21),
+            "low": dict(grid=1, coarseness=3.07),
+            "medium": dict(grid=2, coarseness=1.92),
+            "high": dict(grid=2, coarseness=1.24),
         },
     ),
     *(entry(
@@ -293,16 +312,14 @@ ARTWORKS = {a.name: a for a in (
         laid=laid,   # sixteen inks on a black ground: laid light to dark, an edge is drawn 3.5 times; so, 2.5
         palette=tuple(ink for ink in TAKIYASHA if ink[0] in laid),
         line="#221F1C",
+        # the left sheet's `high` may weigh 330 KB: it weighed 327 before levels had budgets, and at 280 its
+        # structure score is worse by 0.0136, twice the bar
+        budgets={"high": 330} if sheet == "left" else {},
+        levels=SHEET_LEVELS[sheet],
         # a median of 7 pixels, a print's at 1,200, kept at 800: the line is a layer of its own, so smoothing the
         # fills clears only its remains
         fills_width=800, median=8.75, mode=6.25,
         key_width=1230, key_window=12.2,
-        levels={
-            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=8.13, key_min_area=594.884),
-            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=4.065, key_min_area=105.757),
-            "medium": dict(tolerance=3.5, min_area=125, key_tolerance=2.8455, key_min_area=66.098),
-            "high": dict(tolerance=2.75, min_area=78.125, key_tolerance=2.439, key_min_area=46.269),
-        },
     ) for sheet, x, y, laid in (
         ("left", 80, 88, ("paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey",
                           "black", "dusk", "blue", "deep", "sky")),
@@ -326,10 +343,10 @@ ARTWORKS = {a.name: a for a in (
         line="#1F3A55",
         key_window=4.58, key_threshold=12,
         levels={
-            "rough": dict(grid=1, tolerance=5.625, min_area=351.5625, key_tolerance=4.1667, key_min_area=234.375),
-            "low": dict(grid=1, tolerance=2.1875, min_area=39.0625, key_tolerance=1.875, key_min_area=26.0417),
-            "medium": dict(tolerance=1.25, min_area=15.625, key_tolerance=1.25, key_min_area=10.4167),
-            "high": dict(tolerance=0.9375, min_area=7.8125, key_tolerance=1.0417, key_min_area=5.2083),
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
         },
     ),
     entry(
@@ -347,6 +364,12 @@ ARTWORKS = {a.name: a for a in (
         # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
         # goes to the silk's grey, so the inks stay mapped in sRGB
         space="sRGB", median=5.83, key_threshold=8,
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
     ),
     entry(
         "impasto",
@@ -363,6 +386,12 @@ ARTWORKS = {a.name: a for a in (
                  ("gold", "#AE8E23"), ("leaf", "#668E50"), ("ochre", "#9F751B"), ("deep", "#44769A"),
                  ("cypress", "#385736"), ("dark", "#1E3A2A")),
         space="sRGB",
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2.64),
+            "medium": dict(grid=2, coarseness=1.5),
+            "high": dict(grid=2, coarseness=1),
+        },
     ),
     entry(
         "impasto",
@@ -379,12 +408,12 @@ ARTWORKS = {a.name: a for a in (
                  ("rose", "#976957"), ("green", "#4F6F4D"), ("red", "#AC5333"), ("olive", "#526739"),
                  ("mauve", "#5C5470"), ("pine", "#3A5F53"), ("dark", "#464B43")),
         # mapped in Oklab, as its kind is: dots of two colours side by side go to the ink their mixture resembles,
-        # not the nearest by number. Its levels are looser than the kind's
+        # not the nearest by number
         levels={
-            "rough": dict(grid=1, tolerance=8.333, min_area=833.333),
-            "low": dict(grid=1, tolerance=3.75, min_area=180.5556),
-            "medium": dict(tolerance=2.667, min_area=90.278),
-            "high": dict(tolerance=2.083, min_area=55.5556),
+            "rough": dict(grid=1, coarseness=4.56),
+            "low": dict(grid=1, coarseness=3.11),
+            "medium": dict(grid=2, coarseness=1.63),
+            "high": dict(grid=2, coarseness=1),
         },
     ),
     entry(
@@ -397,6 +426,12 @@ ARTWORKS = {a.name: a for a in (
         frame=(800, 564),
         region=(20, 340, 3790, 3000),
         palette=(("paper", "#EEEEE2"), ("tone", "#B4B4AA"), ("ink", "#2A2C30")),
+        levels={
+            "rough": dict(grid=1, coarseness=3.87),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=0.92),
+        },
     ),
     entry(
         "painting",
@@ -411,6 +446,12 @@ ARTWORKS = {a.name: a for a in (
                  ("sheen", "#2A2B2E"), ("black", "#131213")),
         line="#131213",
         space="sRGB", key_threshold=6,
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
     ),
     entry(
         "print",
@@ -425,19 +466,19 @@ ARTWORKS = {a.name: a for a in (
                  ("brown", "#8C7666"), ("red", "#CB6456"), ("slate", "#6A7678"), ("grey", "#5D6161"),
                  ("deep", "#314A5E"), ("black", "#3A3B39")),
         line="#2A2A2C",
-        # a print's settings in pixels, at these widths
+        # the windows a print has in pixels at its own widths, at these
         fills_width=800, median=8.75, mode=8.75, key_width=1184, key_window=12.67,
         levels={
-            "rough": dict(grid=1, tolerance=11.25, min_area=1406.25, key_tolerance=8.446, key_min_area=642.006),
-            "low": dict(grid=1, tolerance=4.375, min_area=187.5, key_tolerance=4.223, key_min_area=114.1344),
-            "medium": dict(tolerance=3.125, min_area=93.75, key_tolerance=2.956, key_min_area=64.2006),
-            "high": dict(tolerance=1.875, min_area=46.875, key_tolerance=2.1115, key_min_area=35.667),
+            "rough": dict(grid=1, coarseness=5.46),
+            "low": dict(grid=1, coarseness=3.27),
+            "medium": dict(grid=2, coarseness=2.11),
+            "high": dict(grid=2, coarseness=1.3),
         },
     ),
     entry(
         "painting",
         name="harvesters",
-        # Bruegel's *The Harvesters*: a panorama of small figures. Thirteen inks and loose levels to fit it
+        # Bruegel's *The Harvesters*: a panorama of small figures in thirteen inks, the coarsest of the traces
         url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",
         sha256="3d2a611f7787bee1a38ba1e9976535ea5497c2e4a26cd52ae2142c5f74dc6a49",
         frame=(800, 587),
@@ -450,10 +491,10 @@ ARTWORKS = {a.name: a for a in (
         line="#2C1F0B",
         space="sRGB",
         levels={
-            "rough": dict(grid=1, tolerance=8.333, min_area=833.333, key_tolerance=6.875, key_min_area=703.125),
-            "low": dict(grid=1, tolerance=3.75, min_area=180.5556, key_tolerance=3.4375, key_min_area=152.3438),
-            "medium": dict(tolerance=3.167, min_area=131.9444, key_tolerance=3, key_min_area=111.328),
-            "high": dict(tolerance=2.833, min_area=104.167, key_tolerance=2.75, key_min_area=87.8906),
+            "rough": dict(grid=1, coarseness=11.01),
+            "low": dict(grid=1, coarseness=7.99),
+            "medium": dict(grid=2, coarseness=3.98),
+            "high": dict(grid=2, coarseness=2.12),
         },
     ),
     entry(
@@ -474,10 +515,10 @@ ARTWORKS = {a.name: a for a in (
         # a heavier median and mode than a painting's calm the wall's brushwork, three violets in ragged patches
         space="sRGB", median=5.83, mode=4.17, key_threshold=8,
         levels={
-            "rough": dict(grid=1, tolerance=8.333, min_area=833.333, key_tolerance=6.875, key_min_area=703.125),
-            "low": dict(grid=1, tolerance=4.167, min_area=208.333, key_tolerance=3.75, key_min_area=175.7812),
-            "medium": dict(tolerance=3.333, min_area=138.889, key_tolerance=3.125, key_min_area=117.1875),
-            "high": dict(tolerance=2.5, min_area=83.333, key_tolerance=2.5, key_min_area=70.3125),
+            "rough": dict(grid=1, coarseness=7.82),
+            "low": dict(grid=1, coarseness=4.04),
+            "medium": dict(grid=2, coarseness=2.88),
+            "high": dict(grid=2, coarseness=1.86),
         },
     ),
     entry(
@@ -495,10 +536,10 @@ ARTWORKS = {a.name: a for a in (
         line="#281C0D",
         space="sRGB",
         levels={
-            "rough": dict(grid=1, tolerance=7.5, min_area=625, key_tolerance=6.25, key_min_area=527.3438),
-            "low": dict(grid=1, tolerance=3.167, min_area=104.167, key_tolerance=3, key_min_area=87.8906),
-            "medium": dict(tolerance=2.333, min_area=55.5556, key_tolerance=2.375, key_min_area=46.875),
-            "high": dict(tolerance=1.667, min_area=33.333, key_tolerance=1.875, key_min_area=28.125),
+            "rough": dict(grid=1, coarseness=5.03),
+            "low": dict(grid=1, coarseness=3.37),
+            "medium": dict(grid=2, coarseness=1.89),
+            "high": dict(grid=2, coarseness=1.14),
         },
     ),
 )}
@@ -512,7 +553,7 @@ SPACES = ("sRGB", "Oklab")
 def own(art: Artwork) -> dict[str, Any]:
     """An artwork's own settings: those its kind and treatment don't give it, the ones it differs by."""
     given = {f.name: f.default for f in dataclasses.fields(Artwork) if f.default is not dataclasses.MISSING}
-    given |= {"levels": {}, "only": {}} | _laid(art.kind, art.treatment)
+    given |= {"levels": {}, "only": {}, "budgets": {}} | _laid(art.kind, art.treatment)
     return {f.name: getattr(art, f.name) for f in dataclasses.fields(Artwork)
             if f.name not in ("kind", "treatment") and (f.name not in given or getattr(art, f.name) != given[f.name])}
 
@@ -548,7 +589,8 @@ def altered(art: Artwork, **changes: Any) -> Artwork:
         mine["capture"] = dataclasses.replace(art.capture, **captured)
     return dataclasses.replace(art, **mine)
 SHA256 = re.compile(r"[0-9a-f]{64}")
-LEVEL_SETTINGS = frozenset({"grid", "tolerance", "min_area", "key_tolerance", "key_min_area", "spray_min_area"})
+LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_tolerance", "key_min_area",
+                            "spray_min_area"})
 
 
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
@@ -701,6 +743,13 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
                 _known(f"{what}: {level}", settings, LEVEL_SETTINGS)
             out[key] = {level: {k: _setting(f"{what}: {level}: {k}", k, v) for k, v in settings.items()}
                         for level, settings in value.items()}
+        elif key == "budgets":
+            if not isinstance(value, Mapping):
+                raise ValueError(f"{what} must be a table of levels and what each may weigh, in kilobytes, not {value!r}")
+            _known(what, value, set(LEVELS))
+            out[key] = {level: _finite(f"{what}: {level}", kb) for level, kb in value.items()}
+            if low := [level for level, kb in out[key].items() if not 1 <= kb <= 100_000]:
+                raise ValueError(f"{what}: {low[0]} must be from 1 to 100000 kilobytes, not {value[low[0]]!r}")
     inks = {ink for ink, _ in out["palette"]}
     for key in ("laid", "spray_over", "only"):
         if stray := sorted(set(out.get(key, ())) - inks):
@@ -1494,6 +1543,65 @@ def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float 
     return best, by
 
 
+def budget(art: Artwork, level: str) -> int:
+    """What a level may weigh, in bytes: the entry's own budget for it, or the one every artwork has."""
+    return round({**BUDGETS, **art.budgets}[level]*1000)
+
+
+@dataclass(frozen=True)
+class Found:
+    """A level as `--levels` found it: how coarse, on what grid, what it weighs, and its score if it was scored."""
+    level: str
+    coarseness: float
+    grid: int
+    size: int
+    structure: float | None = None
+
+
+def _up(by: float) -> float:
+    """A coarseness to two decimals, never finer than the one found: what an entry is given must still fit."""
+    return math.ceil(round(by*100, 6))/100
+
+
+def found_levels(art: Artwork, px: Pixels, structure: Callable[[str], float]) -> list[Found]:
+    """Each level's coarseness, from what it may weigh (`budget`). `high` starts at the artwork's own tolerances,
+    the finest its kind is drawn: over its budget it is coarsened to fit, and under it goes finer only if the
+    trace at the budget is better by more than two builds differ (`structure` scores a trace's text), so a
+    simple picture doesn't spend bytes for nothing. Each other level is its step coarser than `high` (`STEPS`),
+    or coarser still if its budget needs it. A level that can't fit at eight times its step ends the run, as
+    `within` does."""
+    def traced(level: str, by: float) -> tuple[Artwork, str]:
+        at = dataclasses.replace(art, grid=GRIDS[level], coarseness=by)
+        return at, document(at, px)
+    out = []
+    at, text = traced("high", 1)
+    high = 1.0
+    if len(text) > budget(art, "high"):
+        text, by = within(at, px, budget(art, "high"))
+        high = _up(by)
+    else:
+        finer, by = within(at, px, budget(art, "high"), finest=FINER)
+        if by < 1 and structure(text) - structure(finer) > STRUCTURE_BAR:
+            high = _up(by)
+    at, text = traced("high", high)
+    out.append(Found("high", high, GRIDS["high"], len(text), structure(text)))
+    for level in ("medium", "low", "rough"):
+        step = _up(STEPS[level]*high)
+        at, text = traced(level, step)
+        if len(text) > budget(art, level):
+            step = _up(step*within(at, px, budget(art, level))[1])
+            at, text = traced(level, step)
+        out.append(Found(level, step, GRIDS[level], len(text)))
+    return out[::-1]
+
+
+def levels_block(found: Sequence[Found]) -> str:
+    """The levels found, as an entry writes them."""
+    lines = [f'    "{f.level}": dict(grid={f.grid}, coarseness={f.coarseness:g}),   # {f.size:,} bytes'
+             + ("" if f.structure is None else f", structure {f.structure:.4f}") for f in found]
+    return "levels={\n" + "\n".join(lines) + "\n},"
+
+
 def target(art: Artwork, level: str) -> Path:
     return ART / f"{art.name}.{level}.trace.json.gz"
 
@@ -2039,6 +2147,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--accents", action="store_true",
                         help="with --palette, choose inks far apart in colour as well as common, so a small "
                              "saturated shape keeps an ink a graded ground would take")
+    parser.add_argument("--levels", action="store_true",
+                        help="find how coarse each level of detail must be to weigh what it may, and print the "
+                             "levels for the entry; write nothing")
     parser.add_argument("--order", action="store_true",
                         help="suggest an order to lay the blocks in that redraws fewer edges; trace nothing")
     parser.add_argument("--stages", type=Path, metavar="DIR",
@@ -2088,12 +2199,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     suggests = args.kind is True   # a bare --kind is a thing to do; with a kind it is a setting for a run
     # the runs whose trace is kept: written to the package, checked against it, or written where -o says
     kept = not (args.bench or args.score or args.stages is not None or args.tune is not None or suggests
-                or args.order or args.palette is not None)
+                or args.order or args.levels or args.palette is not None)
     if not args.bench and names[0] in tried and (args.check or not any(
-            (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.score,
+            (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.levels, args.score,
              suggests, args.tune is not None))):
         parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --kind, --palette, --order, --bench, "
+                     "package or checked there. Use --stages, --score, --kind, --palette, --order, --levels, --bench, "
                      "--tune or --budget with -o")
     fits = args.bench or args.tune is not None   # the two that take --budget as a size to fit a trace to
     if args.budget is not None and args.output is None and not fits:
@@ -2103,9 +2214,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
-                                                           args.check, args.order, args.score, suggests,
+                                                           args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
-        parser.error("--check, --budget, --palette, --order, --stages, --score, --kind, --bench and --tune are one "
+        parser.error("--check, --budget, --palette, --order, --levels, --stages, --score, --kind, --bench and --tune are one "
                      "at a time")
     if args.bench and args.output is not None:
         folder = args.output.expanduser().resolve().parent   # found out now, not after minutes of tracing
@@ -2267,6 +2378,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
         px = pixels(art, original)
+        if args.levels:
+            with tempfile.TemporaryDirectory() as scoring:
+                against = Path(scoring) / "reference.png"
+                reference(art, original, against)
+                fitted = found_levels(art, px, lambda text: score(art, text, against, Path(scoring)).structure)
+            print(levels_block(fitted))
+            return 0
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):
                 print(path)

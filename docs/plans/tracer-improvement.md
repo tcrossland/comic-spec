@@ -163,7 +163,7 @@ committed trace byte-identical, and a difference that can't be avoided is explai
 - [x] Sizes relative to the working width (`sizes`; Iterations; the frame was the first idea), not in pixels of a working width (`median`, `mode`, `key_window`, the least
   areas), so `drafted` rescales nothing. A draft still can't judge a small window, since a window of 3 pixels
   has no half: the Decision that `median` and `mode` are tuned at full size stands
-- [ ] Levels as byte budgets, the one step here that changes traces. An entry says what each level may weigh and
+- [x] Levels as byte budgets (`BUDGETS`, `--levels`; Iterations, Deviations), the one step here that changes traces. An entry says what each level may weigh and
   `within` finds its coarseness, in place of four blocks of hand-set tolerances; this is where Stage 2's saving
   is spent on `high`
   - A stopping rule as well as a ceiling: a level stops short of its budget once a finer trace improves
@@ -510,8 +510,37 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   tolerances: an artwork carries a `coarseness`, applied after the pixels are derived, which keeps a fitted
   trace's arithmetic as it was and is where step 5 can record what `within` finds. `--tune` steps a window in
   pixels and writes each value as its share. The private test entries were converted the same way.
+- 2026-12-08 — Stage 4: levels as byte budgets. A level is what it may weigh (`BUDGETS`: 110, 130, 200 and
+  280 KB of JSON for `rough` to `high`) and a `coarseness`, which multiplies the artwork's tolerances and
+  squares into its least areas; a kind's own sizes are the finest it is drawn at, the old `high`. `--levels`
+  finds each (`found_levels`): `high` from 1, coarsened to fit or taken finer (to a quarter) only if the trace
+  at the budget beats it by more than the bar; each other level its step from `high` (`STEPS`: 4.2, 2, 1.4) or
+  what its budget needs. The block it prints is written into the entry, so a kept trace searches nothing.
+  `budgets` in an entry gives a level more: `takiyasha-left`'s `high` has 330 KB, having weighed 327 and
+  scoring 0.0136 worse at 280. First the curve: 176 traces of the sixteen at eleven coarsenesses (318 s)
+  showed a simple picture's `structure` barely moving (`young-woman` 0.004 over 20 to 195 KB) and a busy one's
+  never levelling off, hence a ceiling with a one-way rule for finer and not a stopping rule on every level.
+  Three searches (the first 440 s at six jobs). The first, at steps of 6, 2.3 and 1.7 with `rough` at 80 KB,
+  emptied the line layer at `rough` on three paintings: 6 squared is 36 times the least area where the old
+  tables had 18. The second, at 4.2, 2 and 1.4, changed nothing for the eight pictures whose `rough` the
+  budget set and not the step: `harvesters` needed 54 times its sizes and `mona-lisa` 15, and lost the line.
+  Measured at their steps, `rough` weighs 68 to 121 KB, so the third raised its budget to 110 KB, and every
+  `rough` is at or near its step. Against the baseline before: no `high` worse beyond the bar; `takiyasha-right`
+  0.1291 to 0.1051 (168 to 276 KB) and `sudden-shower` 0.1744 to 0.1552 (229 to 279 KB) better beyond it;
+  `red-fuji` 261 to 198 KB at +0.0049; `harvesters` 142, 208 and 258 KB below `high` to 109, 129 and 197. By
+  eye, all sixteen at four levels and the changed ones beside what was committed: `high` the same or finer,
+  `harvesters` at `rough` simpler with its tree and line kept, the Mona Lisa's mouth kept. Layers newly empty
+  at a level: `great-wave`'s flecks at `rough`, `takiyasha-centre`'s `deep` at `rough`, `takiyasha-left`'s `sky`
+  at `medium`.
 
 ## Deviations
+- 2026-12-08 — Stage 4, levels as byte budgets, against its sub-points. The stopping rule is on `high` only:
+  the other levels are steps from it, so a simple picture's lower levels stay light without a search each. A
+  level's coarseness is written in the entry, not the baseline. And "an entry holds no level block of its own
+  unless it says why" is met differently: every entry holds its `levels`, as `--levels` found them, and what
+  needs a reason is a budget of its own (`budgets`), of which there is one.
+- 2026-12-08 — Stage 4: the `rough` budget is 110 KB, not the 80 KB first agreed, after two searches showed 80
+  costing the busy pictures a layer (Iterations).
 - 2026-12-07 — Stage 3 was accepted with its acceptance line met on three of the five artworks whose settings
   changed, not all five. The headline (`structure` fitted to 200 KB, before the stage → after): `takiyasha-centre`
   0.2051 → 0.1948, `takiyasha-right` 0.1245 → 0.1189 with `colour` 6.92 → 6.71, `grande-jatte-study` 0.3256 →

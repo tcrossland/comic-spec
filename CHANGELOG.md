@@ -11,6 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py`'s `painting` and `impasto` kinds map inks in Oklab.
 - `scripts/trace_art.py` enters each of the sixteen artworks as its kind and what it differs by; no trace changes.
 - `scripts/trace_art.py` sizes are shares of the width worked at, not pixels: `median`, `mode`, `key_smooth`, `key_window` and the tolerances in thousandths of it, the least areas in millionths of its square, in entries, `--set` and `--tune`. `median = 7` at 1,200 wide is now `median = 5.83`; no trace changes.
+- The sixteen traced artworks are traced again at levels found from what each may weigh (110, 130, 200 and 280 KB): `high` is as fine or finer (`takiyasha-right`, `sudden-shower`), and the busy pictures are lighter below it (`harvesters` at `low` 129 KB, from 208 KB).
 - `scripts/trace_art.py` entries keep `corners`, `levelled` and `saturation` in a `capture` record (`[name.capture]` in a `--config` file), apart from how the picture is traced; no trace changes.
 
 ### Fixed
@@ -20,6 +21,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.
+- `scripts/trace_art.py --levels` finds how coarse each level of detail must be to fit its budget and prints the entry's `levels`; `budgets` in an entry gives a level more.
 - `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its three-pedal unit, and its control panel seen from above.
 - Example strip *Do central / Middle C*: forty days at a stage piano, and one note to show for them.
 - `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
