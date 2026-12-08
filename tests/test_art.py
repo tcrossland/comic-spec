@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from comicspec import art, palette
-from comicspec.geometry import HEX
+from comicspec.geometry import HEX, mix
 from comicspec.greatwave import greatwave
 from comicspec.painting import painting
 from comicspec.palette import PALETTES, recoloured
@@ -63,6 +63,7 @@ def test_the_drawn_wave_is_the_default():
     ({"layers": ["line"]}, "layers only shape a trace; use source: trace"),
     ({"detail": "low"}, "detail only shape a trace; use source: trace"),
     ({"step": 1}, "step only shape a trace; use source: trace"),
+    ({"ramp": "sepia"}, "ramp only shape a trace; use source: trace"),
     ({"source": "scan", "detail": ["low", "high"], "step": 1}, "detail, step only shape a trace; use source: trace"),
     ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
@@ -239,6 +240,8 @@ def test_a_list_of_details_steps_through_them_and_the_first_is_the_still():
       for bad in (True, "1", "0:30", 0, -1, .05, 1e-9, 5.5, 10**400, float("nan"), float("inf"), [1])],
     ({"detail": ["low", "high"], "step": 3}, "2 levels of detail at 3 s each run past 5 s; give fewer, or a shorter step"),
     ({"detail": "low", "step": 1}, "step only times a list of details; give detail two or more levels"),
+    *[({"ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, or left out, not {bad!r}")
+      for bad in (float("nan"), float("inf"), True, 3, "sepi", ["sepia"])],
     ({"step": 1}, "step only times a list of details; give detail two or more levels"),
 ])
 def test_a_trace_refuses_layers_colours_and_detail_it_cant_read(kw, msg):
@@ -356,6 +359,9 @@ def test_each_sheet_takes_the_layers_and_colours_it_has():
     *[({"frame": bad}, f"frame must be a hex colour such as #E9DFC9, not {bad!r}") for bad in (*BAD[:3], "wood")],
     ({"layers": ["lien"]}, "layers has no lien"),
     ({"work": "great-wave", "colours": {"deep": "blue"}}, "colours: deep must be a hex colour"),
+    *[({"work": work, "ramp": bad}, f"ramp must be one of sepia, grisaille, blueprint, or left out, not {bad!r}")
+      for work in ("mona-lisa", ["takiyasha-left", "takiyasha-right"])
+      for bad in (float("nan"), float("inf"), True, 3, "sepi", "Sepia", ["sepia"], {"sepia": 1})],
 ])
 def test_a_painting_refuses_what_it_cant_read(kw, msg):
     with pytest.raises(ValueError, match=rf"^painting: {re.escape(msg)}"):
@@ -511,6 +517,68 @@ def test_a_graded_layer_drawn_alone_still_takes_its_stops_inks():
     drawn = art.laid("painting", GRADED, 10, 10, layers=["sky"], colours={"light": "#E8B98A"})
     assert drawn.count("<path") == 1 and stops_of(drawn) == [("0", "#555555"), ("1", "#E8B98A")]
     assert art.laid("painting", GRADED, 10, 10, layers=["paper", "dark"]).count("<linearGradient") == 0
+
+
+def fills_of(drawn: str) -> list[str]:
+    return re.findall(r'<path d="[^"]*" fill="([^"]+)"', drawn)
+
+
+def test_a_ramp_tones_each_flat_layer_by_its_rank_in_lightness():
+    dark, light = art.RAMPS["sepia"]
+    assert art.tones("painting", GRADED, "sepia") == {"paper": light, "light": mix(dark, light, .5), "dark": dark}
+    assert art.tones("painting", GRADED, None) == {}
+    drawn = art.laid("painting", GRADED, 10, 10, ramp="sepia")
+    assert stops_of(drawn) == [("0", dark), ("1", mix(dark, light, .5))]             # the gradient runs between tones
+    assert [v for v in fills_of(drawn) if v.startswith("#")] == [light, mix(dark, light, .5), dark]
+    two = art.Trace(10, 10, (art.Layer("a", "#808080", "M0 0h1v1z"), art.Layer("b", "#808080", "M0 0h2v2z"),
+                             art.Layer("c", "#101010", "M0 0h3v3z"), art.Layer("d", "#fff", "M0 0h4v4z")), 2)
+    assert art.tones("painting", two, "grisaille") == {
+        "a": mix(*art.RAMPS["grisaille"], .5), "b": mix(*art.RAMPS["grisaille"], .5),     # one lightness, one tone
+        "c": art.RAMPS["grisaille"][0], "d": art.RAMPS["grisaille"][1]}
+    one = art.Trace(10, 10, (art.Layer("a", "#808080", "M0 0h1v1z"),), 2)
+    assert art.tones("painting", one, "blueprint") == {"a": art.RAMPS["blueprint"][0]}   # one ink: the darkest tone
+
+
+def test_colours_go_over_a_ramp_and_null_keeps_the_artworks_own():
+    dark, light = art.RAMPS["blueprint"]
+    drawn = art.laid("painting", GRADED, 10, 10, ramp="blueprint", colours={"paper": "#112233", "dark": None})
+    assert fills_of(drawn)[0] == "#112233" and fills_of(drawn)[-1] == "#555555"
+    assert stops_of(drawn) == [("0", "#555555"), ("1", mix(dark, light, .5))]
+    flat = art.laid("painting", GRADED, 10, 10, ramp="blueprint", colours={"sky": "#284462"})
+    assert "<linearGradient" not in flat and fills_of(flat)[2] == "#284462"
+
+
+@pytest.mark.parametrize("ramp", sorted(art.RAMPS))
+def test_a_painting_and_the_wave_take_a_ramp(ramp):
+    dark, light = art.RAMPS[ramp]
+    own = {v.fill.upper() for v in art.traced("mona-lisa", "rough").layers}
+    hung = painting(work="mona-lisa", detail="rough", ramp=ramp)
+    inks = set(fills_of(hung))
+    assert dark in inks and light in inks and not inks & own
+    assert hung != painting(work="mona-lisa", detail="rough") and hung.count("<path") == len(fills_of(hung))
+    assert painting(work="mona-lisa", detail="rough", ramp=None) == painting(work="mona-lisa", detail="rough")
+    wave = greatwave(source="trace", detail="rough", ramp=ramp)
+    assert dark in fills_of(wave) and light in fills_of(wave)
+    line = greatwave(source="trace", detail="rough", ramp=ramp, layers=["line"])   # ranked among all its inks
+    assert fills_of(line) == [dark]
+    stepped = greatwave(source="trace", detail=["rough", "low"], ramp=ramp)
+    assert stepped.count(f'fill="{dark}"') == 2                                     # every level, the same tones
+
+
+def test_a_ramp_over_several_sheets_gives_a_shared_ink_one_tone():
+    pair = ["takiyasha-left", "takiyasha-right"]
+    left, right = (art.traced(v, "rough") for v in pair)
+    shared = [v.name for v in left.layers if v.name in {w.name for w in right.layers} and v.d
+              and next(w for w in right.layers if w.name == v.name).d]
+    assert shared
+    hung = painting(work=pair, detail="rough", ramp="sepia", frame=None)
+    a, b = hung.split("</g></g>")[:2]
+    every = art.Trace(left.width, left.height, tuple({v.name: v for s in (left, right) for v in s.layers}.values()), 2)
+    want = art.tones("painting", every, "sepia")
+    for sheet, part in ((left, a), (right, b)):
+        drawn = [v.name for v in sheet.layers if v.d]
+        assert fills_of(part) == [want[k] for k in drawn]
+    assert painting(work=pair, detail="rough", ramp="sepia", colours={"blue": "#112233"}).count('fill="#112233"') >= 1
 
 
 def test_a_print_palette_keeps_a_gradient_smooth_and_a_palette_of_flat_tones_steps_it():

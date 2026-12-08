@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import motion
-from .geometry import HEX, Markup, E
+from .geometry import HEX, Markup, E, mix
 from .keys import refuse_unknown
 
 ART = Path(__file__).parent / "art"
@@ -235,14 +235,53 @@ def _inks(what: str, trace: Trace, colours: object) -> dict[str, str]:
     return {k: v for k, v in colours.items() if v is not None}
 
 
+RAMPS = {"sepia": ("#3A2414", "#F3E7D0"), "grisaille": ("#1E1E22", "#ECECE8"),   # a ramp's darkest and lightest tone
+         "blueprint": ("#12305C", "#E9F0F7")}
+
+
+def _lightness(c: str) -> float:
+    """A hex colour's lightness from 0 to 1: the Rec. 709 luma of its sRGB values."""
+    if len(c) == 4:
+        c = "#" + "".join(ch*2 for ch in c[1:])
+    r, g, b = (int(c[i:i + 2], 16)/255 for i in (1, 3, 5))
+    return .2126*r + .7152*g + .0722*b
+
+
+def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
+    """Each flat layer of a trace in a tone of the ramp named (`sepia`, `grisaille`, `blueprint`): the trace as a
+    drawing in one colour. A layer takes its place by its rank among the artwork's inks in order of lightness, not
+    by the lightness itself, so the steps stay evenly apart on a dark picture and on a pale one; two layers of one
+    lightness take one tone. A graded layer is left out: its gradient runs between the tones its stops name.
+    Nothing for no ramp."""
+    if ramp is None:
+        return {}
+    if not isinstance(ramp, str) or ramp not in RAMPS:
+        raise ValueError(f"{what}: ramp must be one of {', '.join(RAMPS)}, or left out, not {ramp!r}")
+    dark, light = RAMPS[ramp]
+    flat = {v.name: _lightness(v.fill) for v in trace.layers if v.grade is None}
+    steps = sorted(set(flat.values()))
+    return {k: mix(dark, light, steps.index(y)/max(len(steps) - 1, 1)).upper() for k, y in flat.items()}
+
+
+def reinked(what: str, trace: Trace, colours: object, ramp: object) -> dict[str, str | None]:
+    """The colours a trace's layers are given: the ramp's tones, with `colours` over them. A layer `colours` gives
+    `null` keeps the artwork's own colour, under a ramp too."""
+    _inks(what, trace, colours)
+    toned: dict[str, str | None] = dict(tones(what, trace, ramp))
+    if isinstance(colours, Mapping):
+        toned.update(colours)
+    return toned
+
+
 def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[str] | None = None,
-         colours: Mapping[str, str | None] | None = None) -> Markup:
+         colours: Mapping[str, str | None] | None = None, ramp: object = None) -> Markup:
     """A traced artwork drawn `width` by `height` from the origin: the layers named in `layers` (all of them if
     it is left out), bottom up in the artwork's own order whatever order they are named in, each in its own
-    colour or the one `colours` gives it. A graded layer is a linear gradient between the colours of the layers
-    its stops name, as `colours` re-inks them and whether or not those layers are drawn; `colours` naming the
-    graded layer itself draws it flat in that colour. `what` names the item in an error."""
-    chosen, inks = _chosen(what, trace, layers), _inks(what, trace, colours)
+    colour, the tone `ramp` gives it (see `tones`) or the one `colours` gives it. A graded layer is a linear
+    gradient between the colours of the layers its stops name, as `ramp` and `colours` re-ink them and whether or
+    not those layers are drawn; `colours` naming the graded layer itself draws it flat in that colour. `what`
+    names the item in an error."""
+    chosen, inks = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp))
     own = {v.name: inks.get(v.name, v.fill) for v in trace.layers if v.grade is None}
     paths = ""
     for v in trace.layers:

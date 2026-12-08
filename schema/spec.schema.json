@@ -9910,6 +9910,20 @@
          }
         ]
        },
+       "ramp": {
+        "anyOf": [
+         {
+          "enum": [
+           "sepia",
+           "grisaille",
+           "blueprint"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "type": {
         "const": "painting"
        },
@@ -13597,6 +13611,20 @@
         "anyOf": [
          {
           "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "ramp": {
+        "anyOf": [
+         {
+          "enum": [
+           "sepia",
+           "grisaille",
+           "blueprint"
+          ]
          },
          {
           "type": "null"

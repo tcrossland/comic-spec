@@ -24,6 +24,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
+- `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour: `sepia`, `grisaille` or `blueprint`.
 - `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds: `detail: [medium, low, rough, low, medium]`.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.
 - `scripts/trace_art.py` entries take `key_stroke`, to draw long, thin, straight strokes of the line (rain, hatching) as lenses that every level of detail keeps; 0, the default, outlines every stroke, and no vendored artwork sets it.
