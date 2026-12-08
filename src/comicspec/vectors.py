@@ -75,7 +75,8 @@ def span(x: float = 160, y: float = 380, a: tuple[float, float] = (400, 380), b:
     dashed = {"stroke_dasharray": "7 6"} if _bool("span", "dash", dash) else {}
     corners = [(x, y), (ax, ay), (ax + bx - x, ay + by - y), (bx, by)]
     outline = poly(corners)
-    if abs((ax - x)*(by - y) - (ay - y)*(bx - x)) < 1e-9:
+    # on one line to within a billionth of the area the two lengths could span, whatever the span's size
+    if abs((ax - x)*(by - y) - (ay - y)*(bx - x)) <= 1e-9*math.hypot(ax - x, ay - y)*math.hypot(bx - x, by - y):
         # no area: the line between its far ends, once, so a dashed one's dashes don't fall on each other
         (px, py), (qx, qy) = min(corners), max(corners)
         if (px, py) == (qx, qy):

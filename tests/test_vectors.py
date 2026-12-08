@@ -92,10 +92,19 @@ def test_a_dashed_span_dashes_its_outline_and_may_be_empty():
     ({"x": 100, "y": 200, "a": (500, 200), "b": (100, 200)}, "M100.0 200.0 L500.0 200.0"),
     ({"x": 100, "y": 200, "a": (300, 100), "b": (0, 250)}, "M0.0 250.0 L300.0 100.0"),
     ({"x": 100, "y": 200, "a": (100, 300), "b": (100, 350)}, "M100.0 200.0 L100.0 450.0"),
+    # a hair off the line is still the line, and an arrow of no length leaves the other's
+    ({"x": 160, "y": 380, "a": (400, 380 + 1e-10), "b": (200, 380)}, "M160.0 380.0 L440.0 380.0"),
+    ({"x": 100, "y": 200, "a": (100, 200), "b": (300, 100)}, "M100.0 200.0 L300.0 100.0"),
 ])
 def test_a_span_with_no_area_is_one_line_between_its_far_ends(kw, ends):
     path = _parsed(span(dash=True, fill="none", **kw)).find("path")
     assert path.get("d") == ends and path.get("stroke-dasharray")
+
+
+def test_a_thin_span_far_from_one_line_keeps_its_four_corners():
+    # an area of 1e-10, but the arrows are at right angles: a tolerance on the area alone would call it a line
+    path = _parsed(span(x=0, y=0, a=(1e-5, 0), b=(0, 1e-5), width=.01)).find("path")
+    assert path.get("d").count("L") == 3 and path.get("d").endswith("Z")
 
 
 def test_a_span_shows_by_its_outline_or_its_fill_alone():
