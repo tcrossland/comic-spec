@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Gotera / The Leak. The room after Caldo's: one print hung four times, its colours washing out while its line
+# stays. Valeria guards this room too.
+# References:
+# - The print is Hiroshige's Sudden Shower over Shin-Ōhashi Bridge and Atake (1857), a downpour in thin black
+#   line: the rain has come through the picture.
+# - "Gotera" is Spanish for a leak in the roof.
+# - Line and wash is a way of drawing: an ink line over thin tints of colour.
+# The four are one trace of the print drawn with `wash`: none, 0.45, 0.8 and 0.8 again. A wash lightens every
+# layer but the line, so the four add no other trace to the page.
+# Tom speaks English here; Valeria speaks Spanish.
+title: Gotera / The Leak
+subtitle: Aguada
+lang: en
+alt: "Four panels in a museum room, each with the same Japanese print of people crossing a bridge in a downpour. First it hangs in full colour over a plaque, Hiroshige, 1857, and Tom admires it: you can almost hear it. Then its colours are paler, and a drop falls past the frame: plic. Then it is almost all pale, only its black line strong, and Tom looks up: is it fading? Last, a damp streak runs down the wall to the frame and a bucket stands under it. Valeria, the room's guard, beside her mop: no. Es que llueve."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .42}, {w: .58}]
+
+# on a phone, one panel to a row, each come in on the print so its line can be read; the last leaves Tom
+# off to the left, where he has nothing to say
+mobile:
+  tiers:
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 360, panels: [{w: 1}]}
+  panels:
+    1: {camera: [305, 240, 1.05], balloons: [{at: [0.32, 0.16], width: 120}]}
+    2: {camera: [305, 240, 1.05]}
+    3: {camera: [320, 240, 1.05], balloons: [{at: [0.3, 0.16], width: 110}]}
+    4: {camera: [466, 268, .86], balloons: [{at: [0.66, 0.16], width: 120}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330, top: "#2B3A55", bottom: "#22262E"}
+
+panels:
+  # 1. dry
+  - camera: [330, 240, 1.1]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - &shower {type: painting, x: 405, y: 196, w: 104, work: sudden-shower, detail: low}
+      - &plaque {type: sign, x: 405, y: 298, w: 104, h: 22, post: false, size: 12, font: atkinson, color: "#F4F1E8", ink: "#2A2620", lines: ["Hiroshige, 1857"]}
+    figures:
+      - {who: tom, x: 180, yaw: 55, hyaw: 45, eyes: happy, mouth: smile}
+    balloons:
+      - {text: "YOU CAN ALMOST *HEAR* IT.", speaker: tom, at: [.24, .17], width: 130}
+    captions:
+      - {text: "Sala 10.", at: top-right, width: 96, size: 15}
+
+  # 2. the first drop
+  - camera: [330, 240, 1.1]
+    background: *room
+    under:
+      - {<<: *shower, wash: .45}
+      - *plaque
+    over:
+      - &drop {type: shape, d: "M0 -8C5 -1 5 5 0 5C-5 5 -5 -1 0 -8Z", x: 405, y: 338, fill: "#7FB2D9", stroke: "#2A4A66", width: 1.2}
+      - {type: sfx, text: "PLIC", x: 356, y: 350, size: 22, rot: -8}
+    figures:
+      - {who: tom, x: 180, yaw: 55, hyaw: 45, eyes: wide, brows: up, mouth: flat}
+
+  # 3. only the line left
+  - camera: [345, 240, 1.1]
+    background: *room
+    under:
+      - {<<: *shower, x: 420, wash: .8}
+      - {<<: *plaque, x: 420}
+    over:
+      - {<<: *drop, x: 420, y: 338}
+    figures:
+      - {who: tom, x: 195, yaw: 55, hyaw: 45, tilt: -10, gaze: up, brows: worried, mouth: open}
+    balloons:
+      - {text: "...IS IT *FADING?*", speaker: tom, at: [.2, .17], width: 110}
+
+  # 4. the bucket
+  - camera: [345, 283, 1.02]
+    background: *room
+    under:
+      - {type: shape, points: [[306, 100], [358, 100], [350, 180], [344, 318], [338, 300], [332, 330], [326, 296], [320, 312], [314, 180]], fill: "#BDB5A2", stroke: none}
+      - {<<: *shower, x: 332, y: 212, wash: .8}
+      # the bucket, and the mop against the wall
+      - {type: shape, points: [[-17, -30], [17, -30], [13, 0], [-13, 0]], x: 332, y: 425, fill: "#8FA3AD", width: 1.6}
+      - {type: shape, d: "M-17 -30a17 5 0 1 0 34 0a17 5 0 1 0 -34 0Z", x: 332, y: 425, fill: "#5F7F92", width: 1.6}
+      - {type: shape, d: "M0 0L-26 -150", x: 652, y: 422, width: 4, stroke: "#8A6A3A"}
+      - {type: shape, points: [[-14, -6], [14, -6], [18, 6], [-18, 6]], x: 652, y: 422, fill: "#E9E4D6", width: 1.4}
+    over:
+      - {<<: *drop, x: 332, y: 362}
+    figures:
+      - {who: tom, x: 130, yaw: 55, hyaw: 45, brows: worried, mouth: flat}
+      - {who: valeria, x: 570, yaw: -35, hyaw: -30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "NO. ES QUE *LLUEVE.*", speaker: valeria, at: [.7, .17], width: 130}

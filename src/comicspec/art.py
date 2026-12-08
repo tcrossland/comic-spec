@@ -321,29 +321,54 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     return {k: mix(dark, light, steps.index(y)/max(len(steps) - 1, 1)).upper() for k, y in flat.items()}
 
 
-def reinked(what: str, trace: Trace, colours: object, ramp: object, inks: object = None) -> dict[str, str | None]:
+LINE = "line"   # the layer a wash leaves alone: the key block's line, or the marks traced as one
+
+
+def washed(what: str, trace: Trace, wash: object, given: Mapping[str, str]) -> dict[str, str]:
+    """Each layer of a trace but its line lightened towards the paper by `wash`, from 0 (as it is) to 1 (all
+    paper): the line over pale tints, as a drawing in line and wash is. `given` holds the colours the layers
+    already take from `inks` and a `ramp`; the paper is the lightest of them, so it stays as it is. Only the
+    layers whose colour changes are named: nothing for no `wash`, or for 0. A graded layer follows its stops
+    unless `given` drew it flat."""
+    if wash is None:
+        return {}
+    if isinstance(wash, bool) or not isinstance(wash, (int, float)) or not 0 <= wash <= 1:   # nan fails both
+        raise ValueError(f"{what}: wash must be a number from 0 to 1, or left out, not {wash!r}")
+    now = {v.name: given.get(v.name, v.fill) for v in trace.layers if v.name != LINE and (v.grade is None or v.name in given)}
+    if not now or not wash:
+        return {}
+    paper = max(now.values(), key=_lightness)
+    paler = {k: mix(c, paper, wash).upper() for k, c in now.items()}
+    return {k: c for k, c in paler.items() if c != now[k].upper()}
+
+
+def reinked(what: str, trace: Trace, colours: object, ramp: object, inks: object = None,
+            wash: object = None) -> dict[str, str | None]:
     """The colours a trace's layers are given: its inks grouped into `inks` (see `fewer`), then the ramp's tones,
-    ranked among the inks that are left, with `colours` over them. A layer `colours` gives `null` keeps the
-    artwork's own colour, under a ramp or among fewer inks too."""
+    ranked among the inks that are left, then all but the line lightened by `wash` (see `washed`), with
+    `colours` over them. A layer `colours` gives `null` keeps the artwork's own colour, under a ramp, among
+    fewer inks or in a wash too."""
     _inks(what, trace, colours)
     few = fewer(what, trace, inks)
     left = replace(trace, layers=tuple(replace(v, fill=few.get(v.name, v.fill)) for v in trace.layers)) if few else trace
-    toned: dict[str, str | None] = {**few, **tones(what, left, ramp)}
+    inked = {**few, **tones(what, left, ramp)}
+    toned: dict[str, str | None] = {**inked, **washed(what, trace, wash, inked)}
     if isinstance(colours, Mapping):
         toned.update(colours)
     return toned
 
 
 def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[str] | None = None,
-         colours: Mapping[str, str | None] | None = None, ramp: object = None, inks: object = None) -> Markup:
+         colours: Mapping[str, str | None] | None = None, ramp: object = None, inks: object = None,
+         wash: object = None) -> Markup:
     """A traced artwork drawn `width` by `height` from the origin: the layers named in `layers` (all of them if
     it is left out), bottom up in the artwork's own order whatever order they are named in, each in its own
-    colour, the one its ink takes among `inks` (see `fewer`), the tone `ramp` gives it (see `tones`) or the one
-    `colours` gives it. A graded layer is a linear
+    colour, the one its ink takes among `inks` (see `fewer`), the tone `ramp` gives it (see `tones`), that
+    lightened by `wash` (see `washed`) or the one `colours` gives it. A graded layer is a linear
     gradient between the colours of the layers its stops name, as `ramp` and `colours` re-ink them and whether or
     not those layers are drawn; `colours` naming the graded layer itself draws it flat in that colour. `what`
     names the item in an error."""
-    chosen, given = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp, inks))
+    chosen, given = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp, inks, wash))
     own = {v.name: given.get(v.name, v.fill) for v in trace.layers if v.grade is None}
     paths = ""
     for v in trace.layers:

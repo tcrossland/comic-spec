@@ -9938,6 +9938,16 @@
        "mount": {
         "type": "number"
        },
+       "wash": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "type": {
         "const": "painting"
        },
@@ -13647,6 +13657,16 @@
         ]
        },
        "inks": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "wash": {
         "anyOf": [
          {
           "type": "number"

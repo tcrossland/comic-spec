@@ -65,6 +65,7 @@ def test_the_drawn_wave_is_the_default():
     ({"step": 1}, "step only shape a trace; use source: trace"),
     ({"ramp": "sepia"}, "ramp only shape a trace; use source: trace"),
     ({"inks": 4}, "inks only shape a trace; use source: trace"),
+    ({"wash": .5}, "wash only shape a trace; use source: trace"),
     ({"source": "scan", "detail": ["low", "high"], "step": 1}, "detail, step only shape a trace; use source: trace"),
     ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
@@ -648,6 +649,53 @@ def test_a_ramp_ranks_the_inks_that_are_left_and_colours_go_over_both():
     assert over["rust"] == "#112233" and over["cream"] is None and over["red"] != "#C03020"
     drawn = art.laid("painting", FOUR, 10, 10, colours={"cream": None}, inks=3)
     assert fills_of(drawn)[1] == "#E8E0D0" and fills_of(drawn)[0] != "#F0E8D8"       # null keeps the artwork's own
+
+
+LINED = art.Trace(10, 10, tuple(art.Layer(n, c, "M0 0h1v1z") for n, c in (
+    ("paper", "#F0E8D8"), ("sky", "#203060"), ("red", "#C03020"), ("line", "#101010"))), 2)
+
+
+def test_a_wash_lightens_every_layer_but_the_line_towards_the_paper():
+    assert art.washed("painting", LINED, None, {}) == {} == art.washed("painting", LINED, 0, {})
+    half = art.washed("painting", LINED, .5, {})
+    assert half == {"sky": mix("#203060", "#F0E8D8", .5).upper(), "red": mix("#C03020", "#F0E8D8", .5).upper()}
+    assert art.washed("painting", LINED, 1, {}) == {"sky": "#F0E8D8", "red": "#F0E8D8"}   # all paper, and the line
+    drawn = fills_of(art.laid("painting", LINED, 10, 10, wash=.5))
+    assert drawn == ["#F0E8D8", half["sky"], half["red"], "#101010"]
+    assert art.laid("painting", LINED, 10, 10, wash=0) == art.laid("painting", LINED, 10, 10)
+
+
+def test_a_wash_goes_over_fewer_inks_and_a_ramp_and_under_colours():
+    dark, light = art.RAMPS["sepia"]
+    toned = art.reinked("painting", LINED, None, "sepia", None, .5)
+    assert toned["paper"] == light and toned["line"] == dark                         # the ramp's paper and its line
+    assert toned["sky"] == mix(art.reinked("painting", LINED, None, "sepia")["sky"], light, .5).upper()
+    few = art.reinked("painting", LINED, None, None, 3, .5)
+    assert few["sky"] == mix(art.fewer("painting", LINED, 3).get("sky", "#203060"), few.get("paper", "#F0E8D8"), .5).upper()
+    over = art.reinked("painting", LINED, {"red": "#112233", "sky": None}, None, None, .5)
+    assert over["red"] == "#112233" and over["sky"] is None
+    graded = art.laid("painting", GRADED, 10, 10, wash=.5)                            # a gradient follows its stops
+    assert stops_of(graded) != stops_of(art.laid("painting", GRADED, 10, 10))
+
+
+@pytest.mark.parametrize("bad", [-.1, 1.1, float("nan"), float("inf"), True, False, "0.5", [.5], {"n": .5}])
+def test_a_wash_must_be_a_number_from_0_to_1(bad):
+    for draw in (lambda: art.washed("painting", LINED, bad, {}), lambda: painting(wash=bad),
+                 lambda: greatwave(source="trace", wash=bad)):
+        with pytest.raises(ValueError, match=r"wash must be a number from 0 to 1, or left out, not "):
+            draw()
+
+
+def test_a_painting_and_the_wave_take_a_wash_and_keep_their_line():
+    plain, pale = painting(work="sudden-shower", detail="rough"), painting(work="sudden-shower", detail="rough", wash=.6)
+    assert fills_of(plain)[-1] == fills_of(pale)[-1] and fills_of(plain)[1:-1] != fills_of(pale)[1:-1]
+    assert plain.count("<path") == pale.count("<path")                               # no other trace, no more paths
+    wave = greatwave(source="trace", detail="rough", wash=.6)
+    assert fills_of(greatwave(source="trace", detail="rough", layers=["line"])) == fills_of(
+        greatwave(source="trace", detail="rough", layers=["line"], wash=.6))
+    assert fills_of(wave) != fills_of(greatwave(source="trace", detail="rough"))
+    three = painting(work=["takiyasha-left", "takiyasha-centre", "takiyasha-right"], detail="rough", wash=.5)
+    assert three.count("<path") == painting(work=["takiyasha-left", "takiyasha-centre", "takiyasha-right"], detail="rough").count("<path")
 
 
 def test_a_gradient_runs_between_its_stops_new_colours():

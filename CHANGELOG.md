@@ -32,6 +32,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Example strip *Siluetas* (Tom names three works from their silhouettes, and Valeria the fourth).
 - `painting` and `greatwave` take `inks`, a whole number, to print a trace in that many colours as a poster is: the inks closest in colour become one.
 - Example strip *Recortes* (one Van Gogh in fourteen inks, four, two and one, as the museum's budget is cut).
+- `painting` and `greatwave` take `wash`, from 0 to 1, to lighten a trace's colours under its line: line and wash.
+- Example strip *Gotera* (a Hiroshige downpour washes out as the roof leaks).
 - `painting` takes `mount`, a card mount between the picture and its frame, as a share of `w`.
 - Example strip *Caldo* (a Warhol soup can, and the stock a Spanish kitchen has instead), with three traces of works in copyright kept for it alone: see ADR 0005.
 - Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).

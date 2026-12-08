@@ -255,6 +255,8 @@ because tonal wants gradients and the line treatments want centrelines.
     inks read on most of the works, so it is `ramp: silhouette`, shown in the strip *Siluetas*
   - [x] **Poster** joins this list (2026-12-08, Iterations): the faithful trace's inks grouped by colour read
     as a poster at six, four and two inks, so it is `inks`, a number, shown in the strip *Recortes*
+  - [x] **Line and wash** joins this list (2026-12-08, Iterations): the fills lightened towards the paper under
+    the line read on a print, so it is `wash`, a number from 0 to 1, shown in the strip *Gotera*
   - [x] Shown on the site, not on the sheet (2026-12-08, Iterations): each traced artwork has a page of its
     own with its levels, and the great wave's, the Mona Lisa's and the pop print's carry the re-inkings. The
     *Traced Artworks* sheet is one panel a work, each opening its page
@@ -730,6 +732,11 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 
 
 ## Deviations
+- 2026-12-08 — Stage 8: line and wash is drawn, not traced. Every layer but `line` is mixed towards the
+  trace's lightest ink, its paper, by `wash`. On Hiroshige's *Sudden Shower* at 0.45 the colours are pale and
+  at 0.8 the picture is the rain and the bridge in line on tan paper. "Three or four tints" is `inks` beside
+  it, not a setting of its own. It is offered on every trace and reads only where the line is a whole layer:
+  a painting's few strokes leave it a pale picture.
 - 2026-12-08 — Stage 8: poster is drawn, not traced, and the rest were looked at. Eight works were drawn from
   their faithful traces at `low` in each treatment the stage had left. **Poster**: grouping the inks by
   lightness loses the hues (Red Fuji goes grey, the wheat field all green); merging the two inks closest in
