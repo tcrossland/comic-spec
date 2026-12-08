@@ -251,6 +251,9 @@ because tonal wants gradients and the line treatments want centrelines.
     on the faithful trace's inks reads well, so it is built as `ramp` (`sepia`, `grisaille`, `blueprint`) on
     `painting` and `greatwave`, and shown in the strip *Filtro*
   - [ ] Line only and inverted have no name yet: no strip has asked for either
+  - [x] Shown on the site, not on the sheet (2026-12-08, Iterations): each traced artwork has a page of its
+    own with its levels, and the great wave's, the Mona Lisa's and the pop print's carry the re-inkings. The
+    *Traced Artworks* sheet is one panel a work, each opening its page
 - [ ] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
 - A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
   combination. How small a picture is shown is the level's business, not a treatment's.
@@ -723,6 +726,12 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 
 
 ## Deviations
+- 2026-12-08 — Stage 8: the comparisons moved from the sheet to a page an artwork. `scripts/site_pages.py`
+  writes sixteen artwork pages (each trace at four levels, its longer side shown at 640 px), a gallery page lays a
+  link over each panel that shows only an artwork, and the sheet went from thirty panels to fourteen: 1.5 MB as
+  SVG, from 3.9. The strip's SVG holds no link, so no invariant changed. Not in the stage as written: it came
+  from the sheet's weight. One deviation from what was agreed: the wave's page has no `grey` picture, since
+  `grey` is a filter the renderer applies and not a palette; it shows `manga-bw` and `noir`.
 - 2026-12-08 — Stage 8: tonal is drawn, not traced. The stage listed it among the treatments that need their own
   quantise, on lightness alone. Laid on the faithful trace's inks by their rank in lightness it reads as a
   drawing in one colour on a print and on two paintings, costs no files, and one trace serves every ramp. A
