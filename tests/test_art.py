@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from comicspec import art
+from comicspec import art, palette
 from comicspec.geometry import HEX
 from comicspec.greatwave import greatwave
 from comicspec.painting import painting
@@ -416,13 +416,13 @@ def versioned(tmp_path, monkeypatch, version: str | None) -> tuple[art.Layer, ..
 def test_a_trace_that_says_no_version_or_version_1_is_read(tmp_path, monkeypatch, version):
     committed = versioned(tmp_path, monkeypatch, version)
     read = art._read.__wrapped__("great-wave", "rough")   # past the cache, which holds the committed file's
-    assert read.version == 1 == art.READS and read.layers == committed
+    assert read.version == 1 and read.layers == committed
 
 
 def test_a_trace_newer_than_this_reads_is_refused_by_name_and_version(tmp_path, monkeypatch):
-    versioned(tmp_path, monkeypatch, "2")
-    with pytest.raises(ValueError, match=r"great-wave\.rough\.trace\.json\.gz is a version 2 trace, and this "
-                                         r"comicspec reads up to version 1"):
+    versioned(tmp_path, monkeypatch, str(art.READS + 1))
+    with pytest.raises(ValueError, match=rf"great-wave\.rough\.trace\.json\.gz is a version {art.READS + 1} trace, and this "
+                                         rf"comicspec reads up to version {art.READS}"):
         art._read.__wrapped__("great-wave", "rough")
 
 
@@ -441,3 +441,121 @@ def test_a_file_whose_json_is_not_a_mapping_is_not_a_trace(text):
 
 def test_every_committed_trace_is_version_1():
     assert {art.traced(name, detail).version for name in art.traces() for detail in art.DETAILS} == {1}
+
+
+# ---------------- graded layers ----------------
+
+GRADED = art.Trace(10, 10, (
+    art.Layer("paper", "#FFFFFF", "M0 0h10v10h-10z"), art.Layer("light", "#AAAAAA", "M0 0h10v6h-10z"),
+    art.Layer("sky", "", "M0 0h10v6h-10z", art.Grade((0, 1), (0, 5), ((0, "dark"), (1, "light")))),
+    art.Layer("dark", "#555555", "M0 0h10v1h-10z")), 2)
+
+
+def stops_of(drawn: str) -> list[tuple[str, str]]:
+    return re.findall(r'<stop offset="([^"]+)" stop-color="([^"]+)"></stop>', drawn)
+
+
+def test_a_graded_layer_is_a_linear_gradient_between_the_colours_of_the_layers_its_stops_name():
+    drawn = art.laid("painting", GRADED, 10, 10)
+    assert drawn.count("<linearGradient") == 1 and drawn.count("<path") == 4
+    assert 'gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" y2="5"' in drawn
+    assert stops_of(drawn) == [("0", "#555555"), ("1", "#AAAAAA")]
+    (name,) = re.findall(r'<linearGradient id="([^"]+)"', drawn)
+    assert f'fill="url(#{name})"' in drawn and "<foreignObject" not in drawn and "<script" not in drawn
+    assert drawn.index("<linearGradient") < drawn.index(f"url(#{name})")
+    assert art.laid("painting", GRADED, 10, 10) == drawn                # the same picture is named the same
+
+
+def test_colours_on_a_block_reach_every_stop_that_names_it():
+    drawn = art.laid("painting", GRADED, 10, 10, colours={"dark": "#3B1F4F"})
+    assert stops_of(drawn) == [("0", "#3B1F4F"), ("1", "#AAAAAA")] and 'fill="#3B1F4F"' in drawn
+    plain = re.findall(r'<linearGradient id="([^"]+)"', art.laid("painting", GRADED, 10, 10))
+    assert re.findall(r'<linearGradient id="([^"]+)"', drawn) != plain   # another gradient, another name
+
+
+def test_colours_on_the_graded_layer_itself_paint_it_flat():
+    drawn = art.laid("painting", GRADED, 10, 10, colours={"sky": "#284462"})
+    assert "<linearGradient" not in drawn and drawn.count('fill="#284462"') == 1 and drawn.count("<path") == 4
+
+
+def test_a_graded_layer_drawn_alone_still_takes_its_stops_inks():
+    drawn = art.laid("painting", GRADED, 10, 10, layers=["sky"], colours={"light": "#E8B98A"})
+    assert drawn.count("<path") == 1 and stops_of(drawn) == [("0", "#555555"), ("1", "#E8B98A")]
+    assert art.laid("painting", GRADED, 10, 10, layers=["paper", "dark"]).count("<linearGradient") == 0
+
+
+def test_a_print_palette_keeps_a_gradient_smooth_and_a_palette_of_flat_tones_steps_it():
+    drawn = art.laid("painting", GRADED, 10, 10)
+    printed = stops_of(recoloured(drawn, PALETTES["ukiyo-e"]))
+    assert [at for at, _ in printed] == ["0", "1"] and all(c in palette.PRINT_INKS for _, c in printed)
+    stepped = stops_of(recoloured(drawn, PALETTES["noir"]))
+    assert [at for at, _ in stepped] == ["0", "0.5", "0.5", "1"]        # each tone flat, changing halfway
+    assert [c for _, c in stepped] == ["#45454A", "#45454A", "#8A8A8E", "#8A8A8E"]
+
+
+def test_a_screentone_in_a_gradient_is_the_grey_its_dots_average_to():
+    drawn = recoloured(art.laid("painting", GRADED, 10, 10), PALETTES["manga-bw"])
+    assert [c for _, c in stops_of(drawn)] == [palette.TONE_GREYS[palette.T2]]*2 + [palette.TONE_GREYS[palette.T1]]*2
+    assert "url(#t" not in "".join(c for _, c in stops_of(drawn))
+    light, dark = (palette.luma(palette.TONE_GREYS[t]) for t in (palette.T1, palette.T2))
+    assert .2 < dark < light < 1
+
+
+@pytest.mark.parametrize("style", sorted(PALETTES))
+def test_a_palette_applied_twice_to_a_gradient_is_applied_once(style):
+    once = recoloured(art.laid("painting", GRADED, 10, 10), PALETTES[style])
+    assert recoloured(once, PALETTES[style]) == once
+
+
+def test_a_swap_reaches_a_gradients_stops():
+    drawn = palette.swapped(art.laid("painting", GRADED, 10, 10), {"#555555": "#102030"})
+    assert stops_of(drawn) == [("0", "#102030"), ("1", "#AAAAAA")]
+
+
+def graded_file(tmp_path, monkeypatch, grade: object, version: int = 2) -> None:
+    """A trace in a folder of its own with one graded layer, its `grade` as given."""
+    monkeypatch.setattr(art, "ART", tmp_path)
+    layers = [{"name": "paper", "fill": "#FFFFFF", "d": "M0 0h10v10h-10z"}, {"name": "light", "fill": "#AAAAAA", "d": "M0 0h10v6h-10z"},
+              {"name": "sky", "d": "M0 0h10v6h-10z", "grade": grade}, {"name": "dark", "fill": "#555555", "d": ""}]
+    text = json.dumps({"version": version, "width": 10, "height": 10, "layers": layers})
+    (tmp_path / "great-wave.rough.trace.json.gz").write_bytes(gzip.compress(text.encode()))
+
+
+def test_a_version_2_trace_is_read_with_its_graded_layer(tmp_path, monkeypatch):
+    graded_file(tmp_path, monkeypatch, {"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [0.5, "light"], [1, "paper"]]})
+    read = art._read.__wrapped__("great-wave", "rough")
+    assert read.version == 2 == art.READS and [v.name for v in read.layers] == ["paper", "light", "sky", "dark"]
+    sky = read.layers[2]
+    assert sky.fill == "" and sky.grade == art.Grade((0, 1), (0, 5), ((0, "dark"), (.5, "light"), (1, "paper")))
+    assert all(v.grade is None for v in read.layers if v.name != "sky")
+
+
+@pytest.mark.parametrize("grade, msg", [
+    (None, "must be a mapping"), ([1, 2], "must be a mapping"), ("sky", "must be a mapping"),
+    ({"to": [0, 5], "stops": [[0, "dark"], [1, "light"]]}, "from must be two numbers"),
+    ({"from": [0, True], "to": [0, 5], "stops": [[0, "dark"], [1, "light"]]}, "from must be two numbers"),
+    ({"from": [0, 1], "to": [0, "5"], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
+    ({"from": [0, 1], "to": [0, 1e999], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
+    ({"from": [0, 1], "to": [0, 5, 9], "stops": [[0, "dark"], [1, "light"]]}, "to must be two numbers"),
+    ({"from": [0, 1], "to": [0, 5]}, "stops must be two or more"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"]]}, "stops must be two or more"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1.5, "light"]]}, "a stop must be an offset from 0 to 1"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[.6, "dark"], [.4, "light"]]}, "no less than the one before"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [None, "light"]]}, "a stop must be an offset"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [True, "light"]]}, "a stop must be an offset"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], "light"]}, "a stop must be an offset"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1, "sea"]]}, "names a layer that has a colour"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1, "sky"]]}, "names a layer that has a colour"),
+    ({"from": [0, 1], "to": [0, 5], "stops": [[0, "dark"], [1, None]]}, "names a layer that has a colour"),
+])
+def test_a_grade_a_trace_cant_draw_is_refused_by_file_and_layer(tmp_path, monkeypatch, grade, msg):
+    graded_file(tmp_path, monkeypatch, grade)
+    with pytest.raises(ValueError, match=rf"great-wave\.rough\.trace\.json\.gz: layer sky's grade.*{msg}"):
+        art._read.__wrapped__("great-wave", "rough")
+
+
+def test_a_strip_with_a_graded_painting_keeps_the_output_plain(monkeypatch):
+    monkeypatch.setattr(art, "traced", lambda name, detail="medium": GRADED)
+    monkeypatch.setattr("comicspec.painting.traced", lambda name, detail="medium": GRADED)
+    drawn = painting(work="great-wave")
+    assert drawn.count("<linearGradient") == 1 and "http" not in drawn and "<image" not in drawn

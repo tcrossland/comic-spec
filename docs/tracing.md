@@ -54,9 +54,26 @@ Unpacked, a trace is one JSON object. The Great Wave's at `rough` begins:
 | `version` | which version of this shape the file is in; left out, it is 1 |
 
 This is version 1, and every vendored trace is in it. A file that holds something version 1 can't say names a
-later `version`, and a comicspec that reads only up to version 1 refuses it by name, with the version it has and
-the one it reads, where it would otherwise draw the picture wrong. A `version` that isn't a whole number from 1 is
-refused too.
+later `version`, and a comicspec that reads only up to an earlier one refuses it by name, with the version it has
+and the one it reads, where it would otherwise draw the picture wrong. A `version` that isn't a whole number from
+1 is refused too.
+
+Version 2 adds the **graded layer**, which [`grade`](#graded-tone-grade) makes. It has a `grade` where the
+others have a `fill`:
+
+```json
+{"name": "deep-pale", "d": "M0 0h800v212c-90 4...",
+ "grade": {"from": [400, 12], "to": [400, 208], "stops": [[0, "deep"], [0.4, "blue"], [1, "pale"]]}}
+```
+
+| Key | What it holds |
+|---|---|
+| `from`, `to` | the two ends of a linear gradient, in the frame |
+| `stops` | two or more, in order: how far along the gradient (0 to 1) and the name of a layer with a `fill`, whose colour the stop takes |
+
+A stop names a layer and holds no colour, so whatever re-inks that layer re-inks the gradient. The tracer writes
+`"version": 2` only into a file that has a graded layer; a file without one is written as before, with no
+`version`.
 
 ## What you need
 
@@ -585,7 +602,7 @@ strand of her hair went to the silk's grey while her `colour` improved.
 | A print in flat colours | The defaults. One palette entry per ink. `only` boxes for an ink the scan shows where the print has none (a stain read as a colour). |
 | A painting | No real blocks: choose eight to twelve tones, and expect a posterised reading. Set `key_smooth` so cracked varnish isn't traced as line, and lower `key_threshold`, since a painted edge is softer than a printed one. |
 | A painting in thick paint or in dots | Raise `levelled` and `saturation` before surveying: the smoothing that clears ridges and dots averages neighbouring colours towards grey, and the palette is picked from what is left. Leave `line` out, or the ridges' shadows become it. |
-| A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. |
+| A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. [`grade`](#graded-tone-grade) to draw a graded sky as a gradient. |
 | Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
 | Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
 | Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. A `median` of 3 pixels and a `mode` of 1, so thin strokes survive. |
@@ -722,9 +739,51 @@ after. The first ink named becomes the bottom layer, a plain rectangle. The pict
 longer in order of darkness, so a spec that picks `layers` gets each named ink together with every ink laid after
 it.
 
+### Graded tone: `grade`
+
+A colour printed graded, a sky from deep blue down to pale, maps to two or three inks and comes out as bands
+with a hard step between them. `grade` draws such a region as one shape with a linear gradient. It is the least
+share of the picture, in percent, that a graded region must cover: 0, the default, grades nothing, 100 is the
+most it takes, and 5 kept the skies and left smaller patches alone on the prints it was tried on.
+
+The tracer looks for it in three steps:
+
+1. A boundary between two inks is **soft** where the original, lightly blurred, changes across it by less than
+   half the distance between the two inks. An edge in the picture changes by most of it.
+2. Patches of flat ink are joined into a region when most of the boundary they share is soft.
+3. One linear gradient is fitted to each region, its stops placed where the tone passes each ink. The region is
+   kept only if it covers `grade` percent of the picture and the gradient is no more than a tenth further from
+   the original than the bands were.
+
+A region kept is a layer named after its first and last inks (`deep-pale`), laid over the lightest of them and
+under every darker block. The bands' own layers lose the region.
+
+| Tried at `high`, `grade = 5` | Banded | Graded | `structure` |
+|---|---|---|---|
+| `red-fuji` | 198 KB | 204 KB | 0.1531 to 0.1514 |
+| `sudden-shower` | 279 KB | 274 KB | 0.1552 to 0.1540 |
+| `great-wave`, `young-woman` | | unchanged: nothing fits | |
+
+Measured on 2026-12-08. A gradient doesn't save bytes: the graded shape has an outline of its own, which costs
+about what the band edges did. What it buys is the look of a graded sky. The last check is what keeps a face,
+a mountain's slope or a sky with a cloud in it as bands: one straight gradient fits none of them, and a face
+drawn as one reads as a mask. Look at `--stages` with `--set grade=5` before keeping it: a region
+can pass the check and still lose a shape the bands drew, such as a far shore in haze.
+
+No vendored artwork sets `grade`.
+
+How a strip draws and re-inks a graded layer:
+
+- `layers` draws it when it is named, with its stops' colours whether or not their layers are drawn.
+- `colours` on a block re-inks every stop that names it; `colours` on the graded layer itself paints it flat.
+- A palette style maps each stop's colour as it maps a fill. `ukiyo-e` keeps the gradient smooth. `noir` and
+  `manga-bw` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
+  `manga-bw` screentone can't be a stop's colour, so a stop takes the grey its dots average to.
+
 ## What the tracer can't do yet
 
-- **Graded tone** comes out as bands, one per ink. More inks soften the steps and cost bytes.
+- **Graded tone** is one straight gradient or bands (`grade`, above). A tone that grades round a form, a cheek
+  or a slope, is still bands, one per ink.
 - **Thin line** (calligraphy, hatching, a lattice) is traced as a filled outline, two edges for every stroke, so
   it is the first thing lost as detail falls.
 - **Photographs of people**: a dark photograph's noise traces as mottled skin, and nothing tells the tracer that a
@@ -800,7 +859,8 @@ blocks and two colours printed graded (*bokashi*), the sky from deep blue down t
 to red.
 
 - **A graded block is bands.** The slope is three inks (`peak`, `red`, `rose`) and the sky three more. The steps
-  show, and where the grade is slow their edges wander.
+  show, and where the grade is slow their edges wander. [`grade`](#graded-tone-grade) draws the sky as a
+  gradient; the vendored trace doesn't set it.
 - **A narrow `key_window`.** At the default 25 px, the sky under every cloud was darker than a neighbourhood that
   was mostly cloud, and each cloud got a shadow of line. At 11 px, with a higher `key_threshold`, the line is the
   mountain's outline, the cartouche and the trees.

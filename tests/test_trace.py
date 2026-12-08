@@ -1867,3 +1867,128 @@ def test_bench_refuses_a_table_it_couldnt_write_before_it_traces_anything(where,
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--bench", "-o", str(tmp_path / where)])
     assert "can't be written: it must be a file in a folder that is there" in capsys.readouterr().err
+
+
+# ---------------- graded tone ----------------
+
+GRADED_ORDER = (("paper", "#FFFFFF"), ("light", "#AAAAAA"), ("dark", "#555555"))
+
+
+def banded_sky(ramp: bool, size: int = 60) -> tuple[list[bytearray], bytes]:
+    """Two bands, dark over light, and the original they were mapped from: a tone grading evenly down the
+    picture (`ramp`), or the two flat inks meeting at an edge."""
+    grid = [bytearray([2 if y < size//2 else 1]*size) for y in range(size)]
+    grey = (lambda y: round(64 + 128*y/(size - 1))) if ramp else (lambda y: 0x55 if y < size//2 else 0xAA)
+    return grid, b"".join(bytes([grey(y)]*3)*size for y in range(size))
+
+
+def test_patches_are_connected_areas_of_one_ink():
+    grid = [bytearray([1, 1, 2, 1]), bytearray([1, 2, 2, 1]), bytearray([2, 2, 1, 1])]
+    label, ink, area = tracer.patches(grid)
+    assert sorted((ink[r], n) for r, n in area.items()) == [(1, 3), (1, 4), (2, 5)]   # the two 1s don't touch
+    assert label[0][0] == label[1][0] != label[0][3] == label[2][2] and len({v for row in label for v in row}) == 3
+
+
+def test_bands_over_a_tone_that_grades_are_one_region_and_two_inks_at_an_edge_are_none():
+    inks = [(255, 255, 255), (170, 170, 170), (85, 85, 85)]
+    grid, tone = banded_sky(ramp=True)
+    member, count = tracer.soft_regions(grid, tone, inks, reach=4, shared=2, least=.05)
+    assert count == 1 and {v for row in member for v in row} == {0}
+    grid, tone = banded_sky(ramp=False)
+    assert tracer.soft_regions(grid, tone, inks, reach=4, shared=2, least=.05)[1] == 0
+
+
+def test_a_region_smaller_than_the_least_share_or_of_one_ink_is_no_region():
+    inks = [(255, 255, 255), (170, 170, 170), (85, 85, 85)]
+    grid, tone = banded_sky(ramp=True)
+    assert tracer.soft_regions(grid, tone, inks, reach=4, shared=2, least=1.01)[1] == 0   # more than the picture
+    flat = [bytearray([1]*60) for _ in range(60)]
+    assert tracer.soft_regions(flat, tone, inks, reach=4, shared=2, least=.05)[1] == 0
+
+
+def test_a_fitted_gradient_runs_down_a_tone_that_grades_down_and_is_nearer_it_than_the_bands():
+    inks = [(255, 255, 255), (170, 170, 170), (85, 85, 85)]
+    grid, tone = banded_sky(ramp=True)
+    points = [(x, y, grid[y][x], tuple(tone[3*(y*60 + x):3*(y*60 + x) + 3])) for y in range(60) for x in range(0, 60, 3)]
+    (dx, dy), stops, banded, graded = tracer.fitted_grade(points, inks)
+    assert abs(dx) < 1e-6 and dy == pytest.approx(1)                 # lighter down the picture
+    assert [k for _, k in stops] == [2, 1] and stops[0][0] < stops[1][0]
+    assert 5 < stops[0][0] < 15 and 44 < stops[1][0] < 54            # where the tone is each ink's, not the bands' middles
+    assert graded < banded/2
+
+
+def test_graded_gives_a_region_its_lightest_ink_and_a_gradient_between_its_inks():
+    grid, tone = banded_sky(ramp=True)
+    out, grades = tracer.graded(GRADED_ORDER, grid, tone, least=.05)
+    assert {v for row in out for v in row} == {1}                    # the dark band is traced no more
+    (g,) = grades
+    assert g.name == "dark-light" and g.over == 1 and g.stops == ((0, "dark"), (1, "light"))
+    assert g.start[1] < g.end[1] and g.start[0] == pytest.approx(0) and {v for row in g.mask for v in row} == {1}
+    assert grid[0][0] == 2                                           # the grid given is left as it was
+
+
+def test_graded_leaves_an_edge_and_a_region_a_gradient_fits_badly_as_bands():
+    grid, tone = banded_sky(ramp=False)
+    out, grades = tracer.graded(GRADED_ORDER, grid, tone, least=.05)
+    assert grades == () and out == grid
+    # soft boundaries, but the tone runs across the bands: no gradient through these inks is near it
+    grid, _ = banded_sky(ramp=True)
+    across = b"".join(bytes([round(64 + 128*x/59)]*3) for _ in range(60) for x in range(60))
+    assert tracer.graded(GRADED_ORDER, grid, across, least=.05)[1] == ()
+
+
+def graded_pixels() -> "tracer.Pixels":
+    grid, tone = banded_sky(ramp=True)
+    out, grades = tracer.graded(GRADED_ORDER, grid, tone, least=.05)
+    return tracer.Pixels(GRADED_ORDER, tuple(bytes(r) for r in out), (), grades)
+
+
+def test_a_graded_layer_follows_the_block_it_is_laid_over_and_has_a_grade_and_no_fill():
+    laid = tracer.layers(dataclasses.replace(small(), frame=(60, 60)), graded_pixels())
+    assert [v["name"] for v in laid] == ["paper", "light", "dark-light", "dark"]
+    graded = laid[2]
+    assert "fill" not in graded and graded["d"].startswith("M")
+    assert graded["grade"]["stops"] == [[0, "dark"], [1, "light"]]
+    (x1, y1), (x2, y2) = graded["grade"]["from"], graded["grade"]["to"]
+    assert x1 == x2 == 0 and 5 < y1 < 15 and 44 < y2 < 54            # in the frame's units, which here are pixels
+    assert laid[3]["d"] == ""                                        # the dark block has nothing left to draw
+
+
+def test_a_trace_with_a_graded_layer_says_it_is_version_2_and_draws_a_gradient():
+    text = tracer.document(dataclasses.replace(small(), frame=(60, 60)), graded_pixels())
+    data = json.loads(text)
+    assert list(data) == ["version", "width", "height", "layers"] and data["version"] == 2
+    drawn = tracer.svg(text)
+    assert drawn.count("<linearGradient") == 1 and 'gradientUnits="userSpaceOnUse"' in drawn
+    assert '<stop offset="0" stop-color="#555555"/><stop offset="1" stop-color="#AAAAAA"/>' in drawn
+    assert re.search(r'fill="url\(#g\d+\)"', drawn) and "<script" not in drawn
+
+
+def test_two_traces_with_the_same_gradient_are_no_distance_apart_and_another_gradient_is_another_picture():
+    text = tracer.document(dataclasses.replace(small(), frame=(60, 60)), graded_pixels())
+    assert tracer.apart(text, text) == 0
+    assert 0 < tracer.apart(text.replace('"d":"M', '"d":"M ', 1), text) < .01
+    assert tracer.apart(text.replace('[0,"dark"]', '[0.2,"dark"]'), text) is None
+
+
+def test_pixels_grade_nothing_unless_the_artwork_asks(monkeypatch):
+    grid, tone = banded_sky(ramp=True)
+    monkeypatch.setattr(tracer, "quantise", lambda art, source: (list(GRADED_ORDER), [bytearray(r) for r in grid]))
+    monkeypatch.setattr(tracer, "toned", lambda art, source, w, h: tone)
+    plain = tracer.pixels(small(), Path("unread"))
+    assert plain.grades == () and plain.blocks == tuple(bytes(r) for r in grid)
+    asked = tracer.pixels(small(grade=5), Path("unread"))
+    assert [g.name for g in asked.grades] == ["dark-light"] and {v for row in asked.blocks for v in row} == {1}
+
+
+@pytest.mark.parametrize("value, msg", [
+    (-1, "must be 0 or more"), (101, "must be 100 or less"), (float("nan"), "must be a number"),
+    (float("inf"), "must be a number"), (True, "must be a number"), (None, "must be a number"), ("5", "must be a number"),
+])
+def test_a_grade_that_is_not_a_share_in_percent_is_refused(value, msg):
+    with pytest.raises(ValueError, match=f"sky's grade {msg}"):
+        tracer._setting("sky's grade", "grade", value)
+
+
+def test_no_vendored_artwork_is_graded_yet():
+    assert {a.name for a in tracer.ARTWORKS.values() if a.grade} == set()

@@ -185,14 +185,15 @@ where the tone grades evenly, in place of bands.
   Stage 6 are added to a list and not written into both functions. Traces are byte-identical after it
 - [x] A format version in a trace's file (`art.READS`; Iterations), which has none now (`width`, `height`, `layers`): this stage and the
   next both change what a file holds, and `art.traced` should refuse a file newer than it reads by saying so
-- [ ] Decide how palette styles and `colours` re-ink a graded layer, before the file's shape is fixed. A
+- [x] Decide how palette styles and `colours` re-ink a graded layer (Decisions, 2026-12-08), before the file's shape is fixed. A
   gradient's stops name inks and hold no colours of their own, or neither can reach them
-- [ ] Find graded regions: neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
-- [ ] Fit one linear gradient to the region and write it as a layer the renderer draws (`art.laid`, a
+- [x] Find graded regions (`soft_regions`; Iterations): neighbouring inks whose boundary follows the tone's contour, not an edge in the picture
+- [x] Fit one linear gradient to the region (`fitted_grade`; Iterations) and write it as a layer the renderer draws (`art.laid`, a
   `<linearGradient>` in plain SVG) — files: `scripts/trace_art.py`, `src/comicspec/art.py`, `schema/` if a key
   changes
-- Acceptance: on the bench's graded pictures the bands are gone at `high` for fewer bytes than the banded trace;
-  flat pictures are byte-identical with the setting off.
+- Acceptance (changed 2026-12-08; Deviations): on the bench's graded prints the bands are gone at `high` by eye,
+  the trace no more than 5% heavier than the banded one and `structure` no worse beyond the bar; flat pictures
+  are byte-identical with the setting off.
 
 ## Stage 6 — Thin line   [not started]
 The backlog's "Centreline tracing for line art". A third tracer: a thin stroke as one stroked path along its
@@ -545,8 +546,31 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   above `art.READS` by the file's name, and one that isn't a whole number from 1; `Trace` carries it. The
   tracer's `--check` calls a committed file of another version not the same picture's layers (`apart`). `svg`
   draws only text the tracer has just made, so it checks nothing.
+- 2026-12-08 — Stage 5: graded regions, found and fitted, behind `grade` (off by default; no vendored artwork
+  sets it, so no committed trace changes). A boundary between two inks is soft where the blurred original
+  changes across it by less than half the inks' distance; patches are joined when 60% of their shared boundary
+  is soft; one least-squares linear gradient is fitted per region, its stops placed on the tone's profile, and
+  kept if the region covers `grade` percent of the picture and the gradient's error is within 1.1 times the
+  bands'. Two things dropped on the way: stops fixed at the inks' means, which rejected real skies (their
+  tone doesn't pass each ink at an even pace), and a mask grown under every darker ink, which cost 47 KB on
+  `red-fuji` (the region now grows a few pixels under them). A slack of 1.2 dissolved the Great Wave's
+  cloud into its sky; 1.1 keeps it. At `high` with `grade = 5`: `red-fuji` 198,467 to 203,997 bytes (+2.8%),
+  `structure` 0.1531 to 0.1514; `sudden-shower` 278,895 to 274,294 (−1.6%), 0.1552 to 0.1540; `great-wave` and
+  `young-woman` unchanged, nothing fitting (ratios of 1.17 for the wave's sky and 1.7 to 2.3 for a face, a
+  slope and a dark ground, against 1.01 to 1.07 for the two skies). The file is version 2 when it has a graded
+  layer, drawn by `art.laid` as a `<linearGradient>` named by a hash of what it draws; `palette.regraded`
+  maps its stops and steps them under `noir` and `manga-bw`. Kept. Open: whether `red-fuji` and
+  `sudden-shower` turn it on, a by-eye call (on `sudden-shower` a region holding the far shore passes the fit).
 
 ## Deviations
+- 2026-12-08 — Stage 5's acceptance is changed, agreed before the tracer was touched. "For fewer bytes" can't
+  be met: a trial on `red-fuji`, `great-wave`, `sudden-shower` and `young-woman` (soft boundaries joined into
+  regions, one least-squares gradient each) left a graded trace 0.1% to 3% heavier, since a sky's two or three
+  band edges cost less than the graded shape's own outline, and moved `structure` by 0.002 at most, inside the
+  bar. What a gradient buys is the look of a graded sky on the prints that have one. So: on the bench's graded
+  prints the bands are gone at `high` by eye, the trace no more than 5% heavier and `structure` no worse beyond
+  the bar; off by default, and flat pictures byte-identical with it off. The trial also showed what not to
+  grade: a face as one gradient reads as a mask, and the bands traced today read better.
 - 2026-12-08 — Stage 4, levels as byte budgets, against its sub-points. The stopping rule is on `high` only:
   the other levels are steps from it, so a simple picture's lower levels stay light without a search each. A
   level's coarseness is written in the entry, not the baseline. And "an entry holds no level block of its own
@@ -672,5 +696,16 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   against themselves, a change judged by whether their own `structure` moves, and when the mean is quoted for a
   change that doesn't aim at them it may be quoted without them. Stage 8's treatments meet this again: a
   treatment departs on purpose and wants a look, not a score.
+- 2026-12-08 — how a graded layer is re-inked (Stage 5) — because a hand-made graded sky on `red-fuji`, drawn
+  plain, with `colours` and under each palette, as bands, smooth, stepped and flat, showed where each goes wrong.
+  A graded layer holds `name`, `d` and a `grade` (two points and stops) and no `fill`; a stop is an offset and
+  the name of a block in the same file, so `colours` on a block reaches every stop that names it. With a colour
+  of its own the sky stayed blue under a dusk re-inking. `colours` naming the graded layer paints it flat in
+  that colour; `layers` draws it when chosen, its stops inked whether or not their blocks are drawn. A palette
+  treats a stop's colour as a fill: `ukiyo-e` keeps the gradient smooth, and `noir` and `manga-bw` step it
+  (hard stops in the one `<linearGradient>`), since smooth put greys between their four tones. A stop can't
+  take a pattern, so in a gradient a `manga-bw` screentone is its average grey, which is what a hung trace's
+  dots already come to. A file with a graded layer is version 2. Left to the steps that find and fit: the
+  layer's name, and ids when a painting hangs twice with different `colours`.
 
 ## Corrections

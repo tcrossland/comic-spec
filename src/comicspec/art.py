@@ -4,7 +4,9 @@ colour blocks as named layers of vector paths (ADR 0002; `scripts/trace_art.py` 
 import base64
 import functools
 import gzip
+import hashlib
 import json
+import math
 import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -17,7 +19,8 @@ ART = Path(__file__).parent / "art"
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 TRACE = ".trace.json.gz"   # a trace is JSON, gzipped on disk to keep the checkout small
 DETAILS = ("rough", "low", "medium", "high")   # the levels of detail a trace comes in, a file each
-READS = 1   # the newest version of a trace's file this reads; a file that names none is version 1
+READS = 2   # the newest version of a trace's file this reads; a file that names none is version 1. Version 2
+#             has graded layers: a `grade` where the others have a `fill`
 
 
 def names() -> list[str]:
@@ -34,11 +37,23 @@ def scan(name: str) -> str:
 
 
 @dataclass(frozen=True)
+class Grade:
+    """A graded layer's gradient: its two ends in the trace's frame and its stops, each how far along (0 to 1)
+    and the name of the layer whose colour it takes. It holds no colour of its own, so re-inking a block
+    re-inks every stop that names it."""
+    start: tuple[float, float]
+    end: tuple[float, float]
+    stops: tuple[tuple[float, str], ...]
+
+
+@dataclass(frozen=True)
 class Layer:
-    """One block of a traced artwork: its name, the colour it is printed in and its path data."""
+    """One block of a traced artwork: its name, the colour it is printed in and its path data. A graded layer
+    has a `grade` and no colour (`fill` is empty)."""
     name: str
     fill: str
     d: str
+    grade: Grade | None = None
 
 
 @dataclass(frozen=True)
@@ -88,12 +103,46 @@ def version(file: str, data: object) -> int:
     return v
 
 
+def _number(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _grade(file: str, layer: str, given: object, inked: Sequence[str]) -> Grade:
+    """A graded layer's gradient as its file gives it, refused by the file's and the layer's names unless it is
+    two points and two stops or more, each a share from 0 to 1, in order, and a layer that has a colour."""
+    what = f"{file}: layer {layer}'s grade"
+    if not isinstance(given, Mapping):
+        raise ValueError(f"{what} must be a mapping of from, to and stops, not {given!r}")
+    ends = []
+    for key in ("from", "to"):
+        point = given.get(key)
+        if not isinstance(point, list) or len(point) != 2 or not all(_number(v) for v in point):
+            raise ValueError(f"{what}: {key} must be two numbers, not {point!r}")
+        ends.append((float(point[0]), float(point[1])))
+    stops = given.get("stops")
+    if not isinstance(stops, list) or len(stops) < 2:
+        raise ValueError(f"{what}: stops must be two or more, each an offset and a layer's name, not {stops!r}")
+    read: list[tuple[float, str]] = []
+    for stop in stops:
+        if (not isinstance(stop, list) or len(stop) != 2 or not _number(stop[0]) or not 0 <= stop[0] <= 1
+                or (read and stop[0] < read[-1][0])):
+            raise ValueError(f"{what}: a stop must be an offset from 0 to 1, no less than the one before, and a "
+                             f"layer's name, not {stop!r}")
+        if not isinstance(stop[1], str) or stop[1] not in inked:
+            raise ValueError(f"{what}: a stop names a layer that has a colour ({', '.join(inked)}), not {stop[1]!r}")
+        read.append((float(stop[0]), stop[1]))
+    return Grade(ends[0], ends[1], tuple(read))
+
+
 @functools.cache
 def _read(name: str, detail: str) -> Trace:
     data = json.loads(trace_text(name, detail))
-    says = version(trace_file(name, detail).name, data)
-    return Trace(data["width"], data["height"], tuple(Layer(v["name"], v["fill"], v["d"]) for v in data["layers"]),
-                 says)
+    file = trace_file(name, detail).name
+    says = version(file, data)
+    inked = [v["name"] for v in data["layers"] if "grade" not in v]
+    layers = tuple(Layer(v["name"], v["fill"], v["d"]) if "grade" not in v else
+                   Layer(v["name"], "", v["d"], _grade(file, v["name"], v["grade"], inked)) for v in data["layers"])
+    return Trace(data["width"], data["height"], layers, says)
 
 
 def detailed(what: str, detail: object) -> str:
@@ -142,9 +191,24 @@ def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[
          colours: Mapping[str, str | None] | None = None) -> Markup:
     """A traced artwork drawn `width` by `height` from the origin: the layers named in `layers` (all of them if
     it is left out), bottom up in the artwork's own order whatever order they are named in, each in its own
-    colour or the one `colours` gives it. `what` names the item in an error."""
+    colour or the one `colours` gives it. A graded layer is a linear gradient between the colours of the layers
+    its stops name, as `colours` re-inks them and whether or not those layers are drawn; `colours` naming the
+    graded layer itself draws it flat in that colour. `what` names the item in an error."""
     chosen, inks = _chosen(what, trace, layers), _inks(what, trace, colours)
-    paths = "".join(E("path", d=v.d, fill=inks.get(v.name, v.fill), fill_rule="evenodd")
-                    for v in trace.layers if v.name in chosen and v.d)   # a block too small for this detail is empty
+    own = {v.name: inks.get(v.name, v.fill) for v in trace.layers if v.grade is None}
+    paths = ""
+    for v in trace.layers:
+        if v.name not in chosen or not v.d:   # a block too small for this detail is empty
+            continue
+        fill = inks.get(v.name, v.fill)
+        if v.grade is not None and v.name not in inks:
+            g = v.grade
+            stops = "".join(E("stop", offset=f"{at:g}", stop_color=own[ink]) for at, ink in g.stops)
+            # named by what it draws: the same gradient twice on a page is the same definition twice
+            said = hashlib.sha256(f"{v.d}{g.start}{g.end}{stops}".encode()).hexdigest()[:12]
+            paths += E("linearGradient", stops, id=f"grade{said}", gradientUnits="userSpaceOnUse",
+                       x1=f"{g.start[0]:g}", y1=f"{g.start[1]:g}", x2=f"{g.end[0]:g}", y2=f"{g.end[1]:g}")
+            fill = f"url(#grade{said})"
+        paths += E("path", d=v.d, fill=fill, fill_rule="evenodd")
     # five significant figures: `f` keeps one decimal, which is too coarse for a scale
     return E("g", paths, transform=f"scale({width/trace.width:.5g} {height/trace.height:.5g})")

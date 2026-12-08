@@ -114,6 +114,23 @@ def ukiyo_e(c: str, attr: str) -> str:
 
 
 PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": ukiyo_e}
+# A gradient (a traced artwork's graded layer) under a palette: each stop's colour is mapped as a fill. A palette
+# of a few flat tones steps the gradient, each tone held to halfway to the next, since a smooth one would put
+# colours between its tones; a print's palette keeps it smooth, as a printer grades an ink.
+STEPPED: frozenset[Palette] = frozenset({manga_bw, noir})
+GRADIENT = re.compile(r"(<linearGradient [^>]*>)(.*?)(</linearGradient>)")
+STOP = re.compile(r'<stop offset="([^"]+)" stop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"></stop>')
+STOP_COLOUR = re.compile(r'\bstop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"')
+
+
+def _tone(share: float) -> str:
+    """The grey a screentone of `share` ink on white averages to."""
+    return "#" + "".join(f"{round(255*(1 - share + c*share)):02X}" for c in rgb(INK))
+
+
+# A stop can't take a pattern, so in a gradient a screentone is the grey its dots average to: the share of each
+# tile of `scenes.PATTERNS` that its dot covers
+TONE_GREYS = {T1: _tone(.113), T2: _tone(.358)}
 # the outline a shape filled in the style's darkest colour takes instead of its darkest line, so black clothes,
 # hair and arms read apart
 KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E", "ukiyo-e": PRINT["mid"]}
@@ -132,13 +149,38 @@ def swapped(svg: Markup, mapping: Mapping[str, str]) -> Markup:
     if not mapping:
         return svg
     paint = lambda p: f'{p[1]}="{mapping.get(hex6(p[2]), p[2])}"'
-    return TAG.sub(lambda m: PAINT.sub(paint, m[0]), svg)
+    stop = lambda p: f'stop-color="{mapping.get(hex6(p[1]), p[1])}"'   # a gradient's stop is swapped as a fill is
+    return TAG.sub(lambda m: STOP_COLOUR.sub(stop, PAINT.sub(paint, m[0])), svg)
+
+
+def regraded(svg: Markup, palette: Palette) -> Markup:
+    """`svg` with each gradient's stops in the palette's colours, mapped as fills, a screentone as the grey it
+    averages to. Under a palette in `STEPPED` the gradient is stepped: each stop's colour held flat and changing
+    halfway to the next. One already stepped (two stops at one offset) or already in those greys stays as it is,
+    so twice is once."""
+    greys = frozenset(TONE_GREYS.values())
+
+    def toned(c: str) -> str:
+        if hex6(c) in greys:
+            return c
+        to = palette(c, "fill")
+        return TONE_GREYS.get(to, to)
+
+    def one(m: re.Match[str]) -> str:
+        stops = [(float(at), toned(c)) for at, c in STOP.findall(m[2])]
+        if not stops:
+            return m[0]
+        if palette in STEPPED and all(a[0] < b[0] for a, b in zip(stops, stops[1:])):
+            edges = [0.0, *((a[0] + b[0])/2 for a, b in zip(stops, stops[1:])), 1.0]
+            stops = [(at, c) for (_, c), pair in zip(stops, zip(edges, edges[1:])) for at in pair]
+        return m[1] + "".join(f'<stop offset="{at:g}" stop-color="{c}"></stop>' for at, c in stops) + m[3]
+    return GRADIENT.sub(one, svg)
 
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:
     """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; pattern fills, `none` and
     colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
-    colour for the skin they print. A limb, an outline stroked with a narrower fill stroke over
+    colour for the skin they print, and a gradient's stops (`regraded`). A limb, an outline stroked with a narrower fill stroke over
     it along the same path, takes its fill stroke's colour as a fill's. With a `keyline`, a shape or a limb
     whose fill and outline both come out as the palette draws ink is outlined in the keyline's colour instead,
     unless its fill was one of the colours in `keep` (a figure's hair, whose outline stays ink)."""
@@ -171,4 +213,4 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
     # with no `keep`, the palettes map their own colours to themselves, so twice is once; with one, the kept
     # outlines come out keylined on a second pass, so a `keep` set must not be reapplied
     svg = svg.replace(f'fill="{BENDAY}"', f'fill="{SKIN}"')
-    return TAG.sub(tag, LIMB.sub(pair, svg))
+    return regraded(TAG.sub(tag, LIMB.sub(pair, svg)), palette)

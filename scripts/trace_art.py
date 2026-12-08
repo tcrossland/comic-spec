@@ -132,6 +132,9 @@ class Artwork:
     min_area: float = 20.833                      # a block's patch smaller than this is dropped, in millionths of
     key_min_area: float = 8.6806                  # `fills_width` squared, and the line's and the spray's of
     spray_min_area: float = 4.1667                # `key_width` squared
+    grade: float = 0                              # the least share of the picture, in percent, that a region
+    #                                               whose tone grades evenly covers to be drawn as one gradient
+    #                                               and not as bands (`graded`); 0 grades nothing
     coarseness: float = 1                         # how many times as loosely as that it is traced (`coarser`)
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
@@ -596,7 +599,7 @@ LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
 AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01}
-AT_MOST = {"denoise": 100}   # a threshold in percent
+AT_MOST = {"denoise": 100, "grade": 100}   # a threshold and a share, in percent
 
 
 def _finite(what: str, value: object) -> float:
@@ -1474,6 +1477,240 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
 
 # ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
 
+# ---------------- graded tone: bands that are one gradient ----------------
+
+# Lengths here are in thousandths of `fills_width`, as an entry's are
+GRADE_BLUR = 1.25      # the blur the original is read through: a band's boundary is judged on tone, not on grain
+GRADE_REACH = 2.5      # how far behind each side of a boundary the original is read
+GRADE_SHARED = 37.5    # the boundary two patches must share to be judged at all
+GRADE_GROW = 1.9       # how far a graded shape reaches under a darker ink beside it
+GRADE_SOFT = .5        # a crossing is soft if the original changes by under this share of the two inks' distance
+GRADE_JOIN = .6        # two patches are one region if this share of their boundary is soft
+GRADE_INK = .05        # an ink counts in a region, and gets a stop, from this share of it
+GRADE_SLACK = 1.1      # how much further from the original than its bands a gradient may be and still be taken:
+#                        bands follow the tone's own contours and a gradient's are straight. A sky passes at 1.0 to
+#                        1.1; at 1.2 the Great Wave's cloud dissolved; a face and a mountain are at 1.7 and over
+GRADE_BINS = 64        # the steps the tone's profile along the gradient is taken in, to place the stops
+GRADE_SAMPLE = 2       # every so many pixels each way is enough to fit a gradient and to measure it
+
+type Colour = tuple[float, float, float]
+
+
+def patches(blocks: Rows) -> tuple[list[list[int]], dict[int, int], dict[int, int]]:
+    """Each pixel's patch, a connected area of one ink (by its four neighbours), as rows of ids; and each patch's
+    ink and its area in pixels."""
+    w, h = len(blocks[0]), len(blocks)
+    parent: list[int] = []
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    label = [[0]*w for _ in range(h)]
+    for y in range(h):
+        row, lab = blocks[y], label[y]
+        x = 0
+        while x < w:
+            v, x0 = row[x], x
+            while x < w and row[x] == v:
+                x += 1
+            k = len(parent)
+            parent.append(k)
+            if y:
+                up, upl = blocks[y - 1], label[y - 1]
+                for i in range(x0, x):
+                    if up[i] == v and (a := find(upl[i])) != (b := find(k)):
+                        parent[b] = a
+            lab[x0:x] = [k]*(x - x0)
+    ink: dict[int, int] = {}
+    area: dict[int, int] = {}
+    for y in range(h):
+        lab = label[y]
+        for x in range(w):
+            r = lab[x] = find(lab[x])
+            area[r] = area.get(r, 0) + 1
+            ink[r] = blocks[y][x]
+    return label, ink, area
+
+
+def soft_regions(blocks: Rows, tone: bytes, inks: Sequence[Colour], reach: int, shared: int,
+                 least: float) -> tuple[list[list[int]], int]:
+    """The regions whose bands are a graded tone's: each pixel's region as rows of indices, -1 for none, and how
+    many there are, largest first. `tone` is the blurred original, three bytes a pixel. A crossing, two
+    neighbouring pixels of different inks, is soft if the original `reach` pixels behind each differs by less
+    than `GRADE_SOFT` of what the two inks do: at an edge in the picture it differs by all of it. Two patches
+    that share `shared` crossings, most of them soft, are one region; one counts if two inks or more each fill
+    `GRADE_INK` of it and it covers `least` of the picture."""
+    w, h = len(blocks[0]), len(blocks)
+    label, ink, area = patches(blocks)
+    far = lambda a, b: math.dist(a, b)
+    met: dict[tuple[int, int], int] = {}
+    gentle: dict[tuple[int, int], int] = {}
+    for y in range(h):
+        row, lab = blocks[y], label[y]
+        for x in range(w):
+            a = row[x]
+            for dx, dy in ((1, 0), (0, 1)):
+                x2, y2 = x + dx, y + dy
+                if x2 >= w or y2 >= h or (b := blocks[y2][x2]) == a:
+                    continue
+                xa, ya, xb, yb = x - dx*reach, y - dy*reach, x2 + dx*reach, y2 + dy*reach
+                if xa < 0 or ya < 0 or xb >= w or yb >= h:
+                    continue
+                p, q = 3*(ya*w + xa), 3*(yb*w + xb)
+                one, other = lab[x], label[y2][x2]
+                pair = (one, other) if one < other else (other, one)
+                met[pair] = met.get(pair, 0) + 1
+                if far(tone[p:p + 3], tone[q:q + 3]) < GRADE_SOFT*max(1, far(inks[a], inks[b])):
+                    gentle[pair] = gentle.get(pair, 0) + 1
+    group = {r: r for r in area}
+
+    def find(a: int) -> int:
+        while group[a] != a:
+            group[a] = group[group[a]]
+            a = group[a]
+        return a
+    for (a, b), n in met.items():
+        if n >= shared and gentle.get((a, b), 0) >= GRADE_JOIN*n:
+            group[find(b)] = find(a)
+    held: dict[int, dict[int, int]] = {}
+    for r, n in area.items():
+        by = held.setdefault(find(r), {})
+        by[ink[r]] = by.get(ink[r], 0) + n
+    found = sorted(((sum(by.values()), g) for g, by in held.items()
+                    if sum(by.values()) >= least*w*h and sum(n >= GRADE_INK*sum(by.values()) for n in by.values()) >= 2),
+                   key=lambda v: (-v[0], v[1]))
+    index = {g: i for i, (_, g) in enumerate(found)}
+    return [[index.get(find(v), -1) for v in lab] for lab in label], len(found)
+
+
+def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[Colour]
+                 ) -> tuple[tuple[float, float], list[tuple[float, int]], float, float]:
+    """One linear gradient for a region's pixels, each an x, a y, its ink and the original's colour there: its
+    direction, the least squares slope of the original's grey on position; a stop for each ink that fills
+    `GRADE_INK` of the region, how far along that direction it sits; and how far the original is, root mean
+    square in RGB, from the bands and from the gradient. The stops start at the mean of each ink's pixels and are
+    then moved, in turn and keeping their order, to where the gradient through them all is nearest the tone's
+    profile along the direction: a narrow dark band above a wide flat one puts the wide one's stop at its near
+    edge, not its middle."""
+    n = len(points)
+    grey = [.2126*c[0] + .7152*c[1] + .0722*c[2] for _, _, _, c in points]
+    mx, my, mg = sum(p[0] for p in points)/n, sum(p[1] for p in points)/n, sum(grey)/n
+    sxx, syy = sum((p[0] - mx)**2 for p in points), sum((p[1] - my)**2 for p in points)
+    sxy = sum((p[0] - mx)*(p[1] - my) for p in points)
+    sxg = sum((p[0] - mx)*(g - mg) for p, g in zip(points, grey))
+    syg = sum((p[1] - my)*(g - mg) for p, g in zip(points, grey))
+    det = sxx*syy - sxy*sxy
+    a, b = ((sxg*syy - syg*sxy)/det, (syg*sxx - sxg*sxy)/det) if det else (0.0, 1.0)
+    dx, dy = _unit(a, b) if a or b else (0.0, 1.0)
+    along = [p[0]*dx + p[1]*dy for p in points]
+    total: dict[int, float] = {}
+    count: dict[int, int] = {}
+    for (_, _, k, _), s in zip(points, along):
+        total[k] = total.get(k, 0) + s
+        count[k] = count.get(k, 0) + 1
+    stops = sorted((total[k]/count[k], k) for k in count if count[k] >= GRADE_INK*n)
+
+    def shade(placed: Sequence[tuple[float, int]], s: float) -> Colour:
+        if s <= placed[0][0]:
+            return inks[placed[0][1]]
+        for (s0, k0), (s1, k1) in zip(placed, placed[1:]):
+            if s <= s1:
+                f = (s - s0)/(s1 - s0) if s1 > s0 else 0
+                u, v = inks[k0], inks[k1]
+                return (u[0] + (v[0] - u[0])*f, u[1] + (v[1] - u[1])*f, u[2] + (v[2] - u[2])*f)
+        return inks[placed[-1][1]]
+    lo, hi = min(along), max(along)
+    step = (hi - lo)/GRADE_BINS or 1
+    tally = [[0.0, 0.0, 0.0, 0.0] for _ in range(GRADE_BINS)]
+    for (_, _, _, c), s in zip(points, along):
+        cell = tally[min(GRADE_BINS - 1, int((s - lo)/step))]
+        cell[0] += 1
+        cell[1] += c[0]
+        cell[2] += c[1]
+        cell[3] += c[2]
+    profile = [(lo + (i + .5)*step, m, (r/m, g/m, b/m)) for i, (m, r, g, b) in enumerate(tally) if m]
+    miss = lambda placed: sum(m*math.dist(c, shade(placed, s))**2 for s, m, c in profile)
+    for _ in range(4):
+        for i in range(len(stops)):
+            low = stops[i - 1][0] if i else lo
+            high = stops[i + 1][0] if i + 1 < len(stops) else hi
+            tries = [low + (high - low)*j/24 for j in range(25)]
+            best = min(tries, key=lambda s: miss([*stops[:i], (s, stops[i][1]), *stops[i + 1:]]))
+            stops[i] = (best, stops[i][1])
+    banded = math.sqrt(sum(math.dist(c, inks[k])**2 for _, _, k, c in points)/n)
+    graded = math.sqrt(sum(math.dist(c, shade(stops, s))**2 for (_, _, _, c), s in zip(points, along))/n)
+    return (dx, dy), stops, banded, graded
+
+
+@dataclass(frozen=True)
+class Grade:
+    """A region drawn as one gradient: its layer's name, the block it is laid over (the lightest of its inks,
+    which its pixels are given), its pixels and a little of the darker inks beside it, the two ends of the
+    gradient in pixels and its stops, each an offset between the ends and the name of a block."""
+    name: str
+    over: int
+    mask: tuple[bytes, ...]
+    start: Point
+    end: Point
+    stops: tuple[tuple[float, str], ...]
+
+
+def toned(art: Artwork, source: Path, w: int, h: int) -> bytes:
+    """The rectified original at the blocks' size, blurred, three bytes a pixel: what a graded region is judged on."""
+    blur = max(.5, GRADE_BLUR*w/1000)
+    pw, ph, data = read_ppm(magick(*rectify(art, source), "-resize", f"{w}x{h}!", "-blur", f"0x{blur:g}",
+                                   "-type", "TrueColor", "-depth", "8", "ppm:-"))
+    return data
+
+
+def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: float
+           ) -> tuple[list[bytearray], tuple[Grade, ...]]:
+    """The regions of `grid` whose bands are a tone grading evenly, each as a `Grade`, and the grid with their
+    pixels given their lightest ink, so the bands between them are traced no more. A region is graded if it
+    covers `least` of the picture and one linear gradient is no further from the original than `GRADE_SLACK`
+    times what its bands are."""
+    w, h = len(grid[0]), len(grid)
+    inks: list[Colour] = [(c[0], c[1], c[2]) for c in (_hex(colour) for _, colour in order)]
+    scaled = lambda size: max(1, round(size*w/1000))
+    member, count = soft_regions(grid, tone, inks, scaled(GRADE_REACH), scaled(GRADE_SHARED), least)
+    out = [bytearray(row) for row in grid]
+    grades: list[Grade] = []
+    grow = scaled(GRADE_GROW)
+    for r in range(count):
+        points = [(x, y, grid[y][x], (tone[3*(y*w + x)], tone[3*(y*w + x) + 1], tone[3*(y*w + x) + 2]))
+                  for y in range(0, h, GRADE_SAMPLE) for x in range(0, w, GRADE_SAMPLE) if member[y][x] == r]
+        if not points:
+            continue
+        (dx, dy), stops, banded, fit = fitted_grade(points, inks)
+        if len(stops) < 2 or stops[-1][0] <= stops[0][0] or fit > GRADE_SLACK*banded:
+            continue
+        over = min(k for _, k in stops)
+        mask = [bytearray(w) for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                if member[y][x] == r:
+                    out[y][x] = over
+                    mask[y][x] = 1
+        # grown a little under the darker inks beside it, which are laid later and cover the overlap: no sliver
+        # of the flat ink shows where two fitted edges part
+        for y in range(h):
+            for x in range(w):
+                if member[y][x] == r:
+                    for yy in range(max(0, y - grow), min(h, y + grow + 1)):
+                        for xx in range(max(0, x - grow), min(w, x + grow + 1)):
+                            if out[yy][xx] > over and member[yy][xx] != r:
+                                mask[yy][xx] = 1
+        s0, s1 = stops[0][0], stops[-1][0]
+        name = f"{order[stops[0][1]][0]}-{order[stops[-1][1]][0]}"
+        taken = {g.name for g in grades}
+        name = name if name not in taken else next(f"{name}-{i}" for i in range(2, len(grades) + 3) if f"{name}-{i}" not in taken)
+        grades.append(Grade(name, over, tuple(bytes(m) for m in mask), (s0*dx, s0*dy), (s1*dx, s1*dy),
+                            tuple((round((s - s0)/(s1 - s0), 3), order[k][0]) for s, k in stops)))
+    return out, tuple(grades)
+
+
 def _line(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
     return key(art, source)
 
@@ -1513,6 +1750,8 @@ class Pixels:
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
+    grades: tuple[Grade, ...] = ()                # the regions drawn as a gradient, their pixels in `blocks`
+    #                                               given the block each is laid over
 
     def mask(self, name: str) -> tuple[bytes, ...] | None:
         return dict(self.masks).get(name)
@@ -1523,21 +1762,31 @@ def pixels(art: Artwork, source: Path) -> Pixels:
     frozen = lambda rows: tuple(bytes(r) for r in rows)
     masks = tuple((over.name, frozen(over.mask(art, source, order, grid)))
                   for over in OVERS if getattr(art, over.ink))
-    return Pixels(tuple(order), frozen(grid), masks)
+    grades: tuple[Grade, ...] = ()
+    if art.grade:   # after the masks, which are kept to the blocks as they were mapped
+        grid, grades = graded(order, grid, toned(art, source, len(grid[0]), len(grid)), art.grade/100)
+    return Pixels(tuple(order), frozen(grid), masks, grades)
 
 
-def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
+def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
     """The artwork's layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`:
     the paper, each block (covering every later block too, so no gap opens between two fitted edges), then each
-    of `OVERS` the work has, the key block's line and the spray."""
+    of `OVERS` the work has, the key block's line and the spray. A graded region's layer comes straight after
+    the block it is laid over, and has a `grade` where the others have a `fill`: the gradient's two ends and its
+    stops, each an offset and the name of the block whose ink it takes."""
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
-    out = [{"name": px.order[0][0], "fill": px.order[0][1], "d": f"M0 0h{fw}v{fh}h-{fw}z"}]
+    out: list[dict[str, Any]] = []
     sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
     size = sizes(art)
-    for level in range(1, len(px.order)):
+    for level in range(len(px.order)):
         name, colour = px.order[level]
-        out.append({"name": name, "fill": colour,
-                    "d": trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals)})
+        out.append({"name": name, "fill": colour, "d": f"M0 0h{fw}v{fh}h-{fw}z" if level == 0 else
+                    trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals)})
+        for g in px.grades:
+            if g.over == level:
+                ends = {"from": [round(g.start[0]*sx), round(g.start[1]*sy)], "to": [round(g.end[0]*sx), round(g.end[1]*sy)]}
+                out.append({"name": g.name, "d": filled(art, g.mask, size.tolerance, size.min_area),
+                            "grade": {**ends, "stops": [[at if at % 1 else int(at), ink] for at, ink in g.stops]}})
     for over in OVERS:
         ink, mask = getattr(art, over.ink), px.mask(over.name)
         if ink and mask:
@@ -1548,8 +1797,11 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, str]]:
 
 def document(art: Artwork, px: Pixels) -> str:
     """The traced artwork as the JSON text the renderer reads. A file that says no `version` is version 1, which
-    this is: a frame and layers of filled paths. A file that holds more says so, and an older renderer refuses it."""
-    data = {"width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": layers(art, px)}
+    this is: a frame and layers of filled paths. A file that holds more says so, and an older renderer refuses
+    it: one with a graded layer is version 2."""
+    laid = layers(art, px)
+    version = {"version": 2} if any("grade" in v for v in laid) else {}
+    data = {**version, "width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": laid}
     return json.dumps(data, separators=(",", ":")) + "\n"
 
 
@@ -1693,8 +1945,9 @@ def apart(old: str | None, new: str) -> float | None:
         a, b = json.loads(old or ""), json.loads(new)
         if (a["width"], a["height"]) != (b["width"], b["height"]) or a.get("version", 1) != b.get("version", 1):
             return None
-        mine, fresh = ([(str(layer["name"]), str(layer["fill"]), str(layer["d"])) for layer in doc["layers"]]
-                       for doc in (a, b))
+        # a graded layer has no fill: its gradient stands for one, so another gradient is another picture
+        mine, fresh = ([(str(layer["name"]), str(layer["fill"] if "grade" not in layer else layer["grade"]),
+                         str(layer["d"])) for layer in doc["layers"]] for doc in (a, b))
     except (ValueError, TypeError, KeyError):
         return None
     if [v[:2] for v in mine] != [v[:2] for v in fresh]:
@@ -1792,7 +2045,17 @@ def ppm(rows: Rows, colours: Sequence[str]) -> bytes:
 def svg(text: str) -> str:
     """A trace's JSON text as a standalone SVG, drawn as the renderer draws it."""
     data = json.loads(text)
-    paths = "".join(f'<path d="{v["d"]}" fill="{v["fill"]}" fill-rule="evenodd"/>' for v in data["layers"])
+    inks = {v["name"]: v["fill"] for v in data["layers"] if "fill" in v}
+    paths = ""
+    for i, v in enumerate(data["layers"]):
+        fill = v.get("fill")
+        if "grade" in v:   # a gradient between the inks its stops name
+            g = v["grade"]
+            stops = "".join(f'<stop offset="{at}" stop-color="{inks[ink]}"/>' for at, ink in g["stops"])
+            paths += (f'<linearGradient id="g{i}" gradientUnits="userSpaceOnUse" x1="{g["from"][0]}" '
+                      f'y1="{g["from"][1]}" x2="{g["to"][0]}" y2="{g["to"][1]}">{stops}</linearGradient>')
+            fill = f"url(#g{i})"
+        paths += f'<path d="{v["d"]}" fill="{fill}" fill-rule="evenodd"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
             f"{paths}</svg>\n")
 
