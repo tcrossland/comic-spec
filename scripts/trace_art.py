@@ -273,18 +273,21 @@ ARTWORKS = {a.name: a for a in (
         sha256="276868845c54914913c965b208eec75db55c1675489e563852f155c5db58b536",
         frame=(400, 596),
         focus=((140, 75, 240, 220),),   # the face
-        # a painting has no blocks: these are ten of its tones, and each layer is a tone and all the darker ones.
-        # The line is what a woodblock's key block would carry: the eyes, the nose, the mouth, the fingers
-        palette=(("light", "#DBB75C"), ("flesh", "#A79B5C"), ("ochre", "#9A7033"), ("sage", "#818956"),
-                 ("moss", "#677249"), ("umber", "#744A29"), ("olive", "#4F533E"), ("earth", "#4E332A"),
-                 ("shadow", "#322028"), ("dark", "#191021")),
+        focus_detail=3,
+        # a painting has no blocks: these are thirteen of its tones, and each layer is a tone and all the darker ones.
+        # The line is what a woodblock's key block would carry: the eyes, the nose, the mouth, the fingers.
+        # `gold`, `amber` and `sienna` are the face's own tones (`--palette 3 --focus`)
+        palette=(("light", "#DBB75C"), ("gold", "#CCA34A"), ("flesh", "#A79B5C"), ("amber", "#AC8339"),
+                 ("ochre", "#9A7033"), ("sage", "#818956"), ("moss", "#677249"), ("sienna", "#855A29"),
+                 ("umber", "#744A29"), ("olive", "#4F533E"), ("earth", "#4E332A"), ("shadow", "#322028"),
+                 ("dark", "#191021")),
         line="#191021",
         space="sRGB", key_threshold=6,
         levels={
-            "rough": dict(grid=1, coarseness=4.2),
-            "low": dict(grid=1, coarseness=2),
-            "medium": dict(grid=2, coarseness=1.4),
-            "high": dict(grid=2, coarseness=1),
+            "rough": dict(grid=1, coarseness=7.68),
+            "low": dict(grid=1, coarseness=3.66),
+            "medium": dict(grid=2, coarseness=1.95),
+            "high": dict(grid=2, coarseness=1.14),
         },
     ),
     entry(
@@ -369,10 +372,14 @@ ARTWORKS = {a.name: a for a in (
         sha256="e36184c22ef6b2719c76185328722899c03d8fba95171962da7d6625898d2fd4",
         frame=(400, 452),
         focus=((125, 90, 260, 270),),   # the face
+        focus_detail=2,
         region=(66, 44, 3398, 3812),
+        # `hazel`, `bark` and `black` are the face's shadows (`--palette 3 --focus`): without them her cheek
+        # goes to the silk's greys
         palette=(("light", "#D0AE96"), ("flesh", "#C39476"), ("silk", "#9D9C97"), ("clay", "#AB8468"),
-                 ("fold", "#798486"), ("tan", "#8A6A52"), ("grey", "#5C6162"), ("brown", "#5F4A36"),
-                 ("slate", "#3B4443"), ("umber", "#33291C"), ("dark", "#17120A")),
+                 ("fold", "#798486"), ("tan", "#8A6A52"), ("hazel", "#745B48"), ("grey", "#5C6162"),
+                 ("brown", "#5F4A36"), ("slate", "#3B4443"), ("bark", "#43352A"), ("umber", "#33291C"),
+                 ("dark", "#17120A"), ("black", "#040402")),
         line="#0F0D07",
         # a median of 7 reads as 5 does at every level and weighs a sixth less. In Oklab a strand of her hair
         # goes to the silk's grey, so the inks stay mapped in sRGB
@@ -454,10 +461,13 @@ ARTWORKS = {a.name: a for a in (
         sha256="ecab5a2ec286266f190149823b54cbbfb591f8fad7066c1ab86ef21f94fb9aeb",
         frame=(400, 772),
         focus=((145, 90, 240, 185),),   # the face
+        focus_detail=3,
         region=(230, 172, 2114, 3806),
-        palette=(("light", "#DCC8B4"), ("flesh", "#B6A697"), ("shade", "#907F72"), ("taupe", "#6A6057"),
-                 ("table", "#684A38"), ("wall", "#4C3F30"), ("rust", "#472C1F"), ("umber", "#332D25"),
-                 ("sheen", "#2A2B2E"), ("black", "#131213")),
+        # `pearl`, `russet` and `hair` are the head's own tones (`--palette 3 --focus`)
+        palette=(("light", "#DCC8B4"), ("pearl", "#C5B4A9"), ("flesh", "#B6A697"), ("shade", "#907F72"),
+                 ("russet", "#8C6957"), ("taupe", "#6A6057"), ("table", "#684A38"), ("wall", "#4C3F30"),
+                 ("rust", "#472C1F"), ("umber", "#332D25"), ("sheen", "#2A2B2E"), ("hair", "#281D18"),
+                 ("black", "#131213")),
         line="#131213",
         space="sRGB", key_threshold=6,
         levels={
@@ -520,6 +530,7 @@ ARTWORKS = {a.name: a for a in (
         sha256="708f5e75a0d13796630a208308d61dcbbefeb0222917dada970f1c3d1e28ba42",
         frame=(400, 543),
         focus=((170, 12, 235, 85),),   # the face
+        focus_detail=3,
         region=(40, 40, 2840, 3840),
         capture=Capture(levelled=(4, 92), saturation=140),
         palette=(("white", "#EFE9E0"), ("cream", "#E8D2AC"), ("pale", "#DCDAD8"), ("skin", "#E6C2AE"),
@@ -530,10 +541,10 @@ ARTWORKS = {a.name: a for a in (
         # a heavier median and mode than a painting's calm the wall's brushwork, three violets in ragged patches
         space="sRGB", median=5.83, mode=4.17, key_threshold=8,
         levels={
-            "rough": dict(grid=1, coarseness=7.82),
-            "low": dict(grid=1, coarseness=4.04),
-            "medium": dict(grid=2, coarseness=2.88),
-            "high": dict(grid=2, coarseness=1.86),
+            "rough": dict(grid=1, coarseness=8.32),
+            "low": dict(grid=1, coarseness=4.23),
+            "medium": dict(grid=2, coarseness=2.97),
+            "high": dict(grid=2, coarseness=1.98),
         },
     ),
     entry(

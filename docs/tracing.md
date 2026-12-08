@@ -158,12 +158,13 @@ An artwork with a `focus` has two numbers more. `focus` is a list of boxes in th
 top, right and bottom, round what matters most in the picture: a face.
 
 ```text
-mona-lisa.high.trace.json.gz: 221,234 bytes, colour 2.94%, structure 0.1526, accents 2.84%, line 0.446 kept, 0.000 stray, focus colour 4.20%, structure 0.1462
+mona-lisa.high.trace.json.gz: 279,749 bytes, colour 2.82%, structure 0.1492, accents 2.47%, line 0.397 kept, 0.000 stray, focus colour 3.85%, structure 0.1186
 ```
 
 They are `colour` and `structure` again, over the boxes alone. A face is a twentieth of a portrait, and the
 whole picture's scores barely move when it goes wrong. Checked on 2026-12-08 on the four portraits that have a
-box (`mona-lisa`, `young-woman`, `madame-x`, `mada-primavesi`), each round the face:
+box (`mona-lisa`, `young-woman`, `madame-x`, `mada-primavesi`), each round the face, as their entries were
+before [they were traced finer there](#what-the-vendored-portraits-set):
 
 | Whole `structure`, then `focus` `structure` | `rough` | `high` | `high`, the face painted over flat |
 |---|---|---|---|
@@ -905,6 +906,8 @@ What it can't take, as tried on 2026-12-08:
 `--tune key_stroke=4,8,16` runs, with the warning it gives for every setting of the line: its verdict goes by
 `colour` and `structure`, which reward a line left out. Read `kept` and `stray` from `--score`.
 
+No vendored artwork sets `key_stroke`.
+
 ### Finer in a box: `focus_detail`
 
 A trace has one tolerance and one least area for the whole picture, so a face gets the same coarse patches as
@@ -925,7 +928,8 @@ It is relative, so "twice as fine as the level" means the same at `rough` and at
 the fit coarsens the whole picture until it weighs what it may, the boxes still that much finer than the rest.
 The bytes a face takes are paid for a little everywhere else.
 
-Tried on 2026-12-08 on the four portraits that have a `focus`, each fitted to a size (`--budget`). The numbers
+Tried on 2026-12-08 on the four portraits that have a `focus`, before any entry set it, each fitted to a size
+(`--budget`). The numbers
 are `focus` `structure`, lower the nearer; the whole picture's moved by 0.0012 at the most.
 
 | Fitted to | `focus_detail` 1 | 2 | 3 |
@@ -950,7 +954,7 @@ portrait's fitted size with its `high` before setting it: if `--bench --budget 2
 A portrait already at its pixels wants [more inks](#more-inks-for-a-focus-palette-n-focus), not a finer
 trace.
 
-No vendored artwork sets it. Try it for a run with `--set focus_detail=2`, read the `focus` scores from
+Try it for a run with `--set focus_detail=2`, read the `focus` scores from
 `--score` or `--bench`, and look at the face in `--stages`: the score can't see a speck. After setting it in an
 entry, find the levels again with `--levels`, since each level then weighs more.
 
@@ -964,6 +968,8 @@ share of the boxes counting as `--accents` counts it.
 ```bash
 .venv/bin/python scripts/trace_art.py young-woman --palette 3 --focus
 ```
+
+Run on `young-woman` when its entry had eleven inks, it said:
 
 ```text
 #040402    4.0% of the focus
@@ -982,7 +988,8 @@ Add the inks to the palette and leave them free. An ink kept to the focus with `
 into the picture: on `young-woman` a dark rectangle round the head, where the same colours outside the box fall
 back to the old inks. Free, the same inks left no edge and the whole picture scored better too.
 
-Tried on 2026-12-08, each portrait fitted to 200 KB with the inks suggested added. The numbers are `focus`
+Tried on 2026-12-08, before any entry took such inks, each portrait fitted to 200 KB with the inks suggested
+added. The numbers are `focus`
 `structure`, then the whole picture's:
 
 | Fitted to 200 KB | As entered | 3 more inks | 6 more inks |
@@ -1000,7 +1007,29 @@ three inks help the face at no cost to the picture, and six make the fit four ti
 dark strokes of the eyes. Ask for few, and compare the fitted trace (`--bench --budget 200`) before keeping
 them.
 
-No vendored artwork sets `key_stroke`.
+### What the vendored portraits set
+
+The four portraits were traced again on 2026-12-08 with what the two trials found. The numbers are `focus`
+`structure` at each portrait's own `rough` and `high`, before and after, from
+`scripts/trace_art.baseline.csv`:
+
+| Entry | Inks from its focus | `focus_detail` | `rough` | `high` |
+|---|---|---|---|---|
+| `mona-lisa` | `gold`, `amber`, `sienna` | 3 | 0.1541 to 0.1286 | 0.1462 to 0.1186 |
+| `young-woman` | `hazel`, `bark`, `black` | 2 | 0.1367 to 0.1004 | 0.1262 to 0.0938 |
+| `madame-x` | `pearl`, `russet`, `hair` | 3 | 0.0892 to 0.0659 | 0.0765 to 0.0590 |
+| `mada-primavesi` | none | 3 | 0.2905 to 0.2268 | 0.2048 to 0.1907 |
+
+- `young-woman` and `madame-x` had bytes to spare at every level and keep their levels. They weigh more, 111 KB
+  and 146 KB at `high` from 58 KB and 94 KB, and the whole picture scores better too (`young-woman`'s
+  `structure` at `high` is 0.1054 from 0.1442). On `young-woman` 3 scored as 2 does and weighed a sixth more.
+- `mona-lisa` had none to spare at `rough`, so its levels were found again and are coarser: 7.68 times at
+  `rough` from 4.2. The whole picture's `structure` is within 0.001 at `rough` and `low` and better above. The
+  cost is in the line outside the face: `kept` at `low` is 0.140 from 0.215, and the strokes between the fingers
+  and along the neckline are gone there.
+- `mada-primavesi` takes no inks: three more made its face and the whole picture worse at 200 KB, and at its own
+  levels turned her hair grey-brown. Its levels are a little coarser (1.98 times at `high` from 1.86), and the
+  whole picture's `structure` moved by 0.001 at the most.
 
 ## What the tracer can't do yet
 
@@ -1032,7 +1061,7 @@ settings came of it.
 ### The Mona Lisa (`mona-lisa`)
 
 Leonardo's painting, from Wikimedia Commons' 1,920 px copy of the C2RMF reproduction. A painting has no blocks,
-so the palette is ten of its tones and the result reads as a screen print of it.
+so the palette is thirteen of its tones and the result reads as a screen print of it.
 
 - **`key_smooth`** smooths the picture before the line is looked for. Without it the varnish's cracks were the
   darkest thin marks in the picture and became the line layer.
@@ -1097,9 +1126,10 @@ black.
 
 - **A dark ground should be one ink.** With two near-black inks in the palette, the photograph's noise decided
   which a pixel went to and the ground came out mottled. One ink made it one shape, and half the picture then
-  costs nothing: the whole trace is 58 KB at `high`.
-- **Tone needs inks where the eye looks.** Six of the eleven inks are spent on the face and the silk. A shadow
-  ink too grey for skin read as dirt on her cheek, so the face's shadows have browns of their own (`clay`, `tan`).
+  costs nothing: the whole trace is 111 KB at `high`.
+- **Tone needs inks where the eye looks.** A shadow ink too grey for skin read as dirt on her cheek, so the
+  face's shadows have browns of their own (`clay`, `tan`), and three darker ones that `--palette 3 --focus` found
+  (`hazel`, `bark`, `black`).
 - The line's threshold is higher than the Mona Lisa's. At 6 it drew her mouth as one long stroke.
 - **`median`** is 7 pixels, not the `painting` kind's 5. Side by side the two read the same at every level, and 7 is
   17 to 28% lighter: large plain shapes lose nothing to more smoothing.
@@ -1148,11 +1178,12 @@ Dürer's woodcut, from the Met's 3,811 px scan, without the letterpress above th
 
 Sargent's portrait, from the Met's 2,336 px photograph: a black dress and pale skin on a brown wall.
 
-- **A picture of a few large shapes is cheap.** 94 KB at `high`, on the settings the Mona Lisa uses. The
+- **A picture of a few large shapes is cheap.** 146 KB at `high`, at the `painting` kind's own sizes. The
   likeness is in the silhouette's edge, which a trace keeps at any level.
 - **A graded wall is better as one ink.** With two browns, the boundary between them wandered across the wall in
   blotches that the painting doesn't have. One ink loses the grade and keeps the wall quiet.
-- The red of her hair and ear is too small an area to earn an ink from a survey; it went to the nearest brown.
+- The red of her hair and ear is too small an area to earn an ink from a survey of the picture. A survey of the
+  face alone (`--palette 3 --focus`) found it: `russet`.
 
 ### Sudden Shower over Shin-Ōhashi Bridge (`sudden-shower`)
 
@@ -1186,7 +1217,7 @@ Klimt's portrait, from the Met's 2,876 px photograph: a girl in white on a viole
 - **A pale face needs the line.** Her skin, her dress and the highlights are a step apart, and as fills her
   features vanished. The line layer draws the eyes, the mouth and the hands.
 - The wall's brushwork is three violets in ragged patches, which is where the bytes go. A `median` of 7 pixels and
-  a `mode` of 5 calm it, and its `high` is 1.86 times as coarse as a painting's sizes.
+  a `mode` of 5 calm it, and its `high` is 1.98 times as coarse as a painting's sizes.
 
 ### The Dance Class (`dance-class`)
 

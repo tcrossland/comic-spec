@@ -2599,8 +2599,10 @@ def test_a_focus_detail_that_is_not_a_number_from_1_to_16_is_refused(value, msg)
         tracer.entered("face", {**ENTERED, "focus_detail": value}, Path("."))
 
 
-def test_no_vendored_artwork_is_traced_finer_in_its_focus():
-    assert all(a.focus_detail == 1 for a in tracer.ARTWORKS.values())
+def test_only_the_vendored_portraits_are_traced_finer_in_their_focus():
+    finer = {a.name: a.focus_detail for a in tracer.ARTWORKS.values() if a.focus_detail != 1}
+    assert finer == {"mona-lisa": 3, "young-woman": 2, "madame-x": 3, "mada-primavesi": 3}
+    assert all(tracer.ARTWORKS[name].focus for name in finer)
     with pytest.raises(ValueError, match="--set focus_detail must be 1 or more"):
         tracer.setting("focus_detail=0.5")
 

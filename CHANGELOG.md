@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- `mona-lisa`, `young-woman`, `madame-x` and `mada-primavesi` are traced finer in the face (`focus_detail`), the first three with three more inks found there: eyes and mouths survive at `rough`, and `young-woman` and `madame-x` weigh 111 KB and 146 KB at `high`, from 58 KB and 94 KB.
 - Traced artworks are 6 to 27% smaller in the page and draw the same: `scripts/trace_art.py` writes straight segments as `h`, `v` and `l`, and a command's letter once for a run.
 - `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.
 - `scripts/trace_art.py`'s `painting` and `impasto` kinds map inks in Oklab.
@@ -23,7 +24,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.
 - `scripts/trace_art.py` entries take `key_stroke`, to draw long, thin, straight strokes of the line (rain, hatching) as lenses that every level of detail keeps; 0, the default, outlines every stroke, and no vendored artwork sets it.
-- `scripts/trace_art.py` entries take `focus`, boxes round what matters most (a face), which `--score` and `--bench` score on their own, and `focus_detail`, how many times finer those boxes are traced; 1, the default, is no finer, and no vendored artwork sets it.
+- `scripts/trace_art.py` entries take `focus`, boxes round what matters most (a face), which `--score` and `--bench` score on their own, and `focus_detail`, how many times finer those boxes are traced; 1, the default, is no finer.
 - `scripts/trace_art.py --palette N --focus` suggests N more inks from an entry's `focus` boxes, the colours a face has that the palette lacks, and says what they would score.
 - A traced artwork may hold graded layers (a version 2 file): `colours` and palette styles re-ink their stops, and `noir` and `manga-bw` draw them stepped.
 - `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.

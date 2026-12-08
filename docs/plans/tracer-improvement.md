@@ -228,9 +228,9 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size. Met as tried, not
   as vendored: at 200 KB each of the four has a way to a better face (`mona-lisa` and `mada-primavesi` with
   `focus_detail` 3, 0.1464 to 0.1435 and 0.2243 to 0.1955; `young-woman` and `madame-x` with three inks from
-  `--palette 3 --focus`, 0.1252 to 0.0939 and 0.0737 to 0.0601). No entry sets `focus_detail` or has the inks,
-  so the committed traces and the baseline are as they were: changing a picture's entry means tracing it again
-  and re-rendering its examples, a choice a picture at a time.
+  `--palette 3 --focus`, 0.1252 to 0.0939 and 0.0737 to 0.0601). Vendored after the stage closed, on
+  2026-12-08 (Iterations): the four entries set `focus_detail`, three have the inks, and all four are traced
+  again.
 
 ## Stage 8 — Treatments   [current]
 Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
@@ -671,6 +671,16 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   at 1 for every vendored artwork, whose traces are the same bytes. Splitting a run where it
   crosses a box's edge was not tried: nothing outside the boxes showed a cost. What it leaves: a face already
   at its pixels needs its inks or its smoothing chosen inside the box, a different change.
+- 2026-12-08 — After Stage 7: the four portraits' entries take what the trials found. Tried first at each
+  portrait's own levels, with and without three inks from the focus and at `focus_detail` 1, 2 and 3, faces
+  looked at side by side. `young-woman` (three inks, 2) and `madame-x` (three inks, 3) keep their levels and
+  weigh 111 KB and 146 KB at `high`; `mona-lisa` (three inks, 3) went over at `rough`, `low` and `medium`, so
+  its levels were found again, 7.68 times as coarse at `rough` from 4.2, the whole picture's `structure` within
+  0.001 and its line outside the face thinner (`kept` 0.140 from 0.215 at `low`); `mada-primavesi` (no inks,
+  3) has levels a little coarser. Inks turned `mada-primavesi`'s hair grey-brown and are left out. `focus`
+  `structure` at `rough`: 0.1541 to 0.1286, 0.1367 to 0.1004, 0.0892 to 0.0659, 0.2905 to 0.2268. The baseline
+  is written again, its other twelve artworks' rows unchanged.
+
 - 2026-12-08 — Stage 7: a face already at its pixels. Trial, patched in memory, four portraits fitted to 200 KB.
   The smoothing halved inside the box gained about 0.005 of `focus` `structure` (`young-woman` 0.1252 to
   0.1187) and none at all speckled the forehead: dropped. Inks surveyed from the box, the colours there furthest

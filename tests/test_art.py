@@ -84,22 +84,25 @@ FOLDER = 4_000_000   # bytes on disk: the whole art folder, traces gzipped, in e
 NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive, so path data that doesn't match is refused at once
 SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chvl](?: ?{NUMBER})++)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
-MONA = ["light", "flesh", "sage", "ochre", "moss", "olive", "umber", "earth", "shadow", "dark", "line"]
+MONA = ["light", "gold", "flesh", "amber", "sage", "ochre", "moss", "sienna", "olive", "umber", "earth", "shadow",
+        "dark", "line"]
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
 EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"}, ("takiyasha-left", "medium"): {"sky"},
-         ("takiyasha-centre", "rough"): {"deep"}, ("great-wave", "rough"): {"spray"}, ("mada-primavesi", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
+         ("takiyasha-centre", "rough"): {"deep"}, ("great-wave", "rough"): {"spray"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
 FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]
-WOMAN = ["light", "silk", "flesh", "clay", "fold", "tan", "grey", "brown", "slate", "umber", "dark", "line"]
+WOMAN = ["light", "silk", "flesh", "clay", "fold", "tan", "grey", "hazel", "brown", "slate", "bark", "umber", "dark",
+         "black", "line"]
 WHEAT = ["cream", "cloud", "mint", "sky", "haze", "straw", "blue", "teal", "gold", "leaf", "ochre", "deep", "cypress",
          "dark"]
 JATTE = ["cream", "grey", "sand", "lime", "grass", "leaf", "moss", "water", "rose", "green", "red", "olive", "mauve",
          "pine", "dark"]
 RHINO = ["paper", "tone", "ink"]
-MADAME = ["light", "flesh", "shade", "taupe", "table", "wall", "rust", "umber", "sheen", "black", "line"]
+MADAME = ["light", "pearl", "flesh", "shade", "russet", "taupe", "table", "wall", "rust", "umber", "sheen", "hair",
+          "black", "line"]
 SHOWER = ["paper", "tan", "water", "wood", "brown", "red", "slate", "grey", "deep", "black", "line"]
 HARVEST = ["sky", "haze", "grey", "wheat", "gold", "straw", "tan", "sage", "ochre", "olive", "brown", "umber", "dark",
            "line"]
