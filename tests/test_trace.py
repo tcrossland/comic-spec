@@ -321,6 +321,28 @@ def test_a_level_over_its_budget_is_coarsened_until_it_fits():
         tracer.found_levels(dataclasses.replace(plain, budgets={"rough": .04}), px, lambda text: .1)
 
 
+def test_a_level_whose_rounded_coarseness_is_over_its_budget_is_stepped_up_until_it_fits(monkeypatch):
+    px = wobbly()
+    plain = small(tolerance=.5)
+    full = {f.level: f.size for f in tracer.found_levels(plain, px, lambda text: .1)}
+    tight = dataclasses.replace(plain, budgets={"low": full["low"]*.8/1000})
+    fair = levels_found(tight, px, lambda text: .1)["low"]
+    size = lambda by: len(tracer.document(dataclasses.replace(tight, grid=1, coarseness=by), px))
+    over = next(by for by in (round(fair.coarseness - n/100, 2) for n in range(1, 90)) if size(by) > tracer.budget(tight, "low"))
+    monkeypatch.setattr(tracer, "within", lambda art, px, budget, **kw: ("", over/2))   # a fit a little too fine
+    found = levels_found(tight, px, lambda text: .1)["low"]
+    assert found.size <= tracer.budget(tight, "low") and over < found.coarseness <= fair.coarseness
+    with pytest.raises(SystemExit, match="disc's low can't be traced in 40 bytes: at .* times as coarse it is still"):
+        tracer.found_levels(dataclasses.replace(plain, budgets={"low": .04}), px, lambda text: .1)
+
+
+def test_every_committed_trace_weighs_what_its_level_may():
+    for art in tracer.ARTWORKS.values():
+        for level in tracer.LEVELS:
+            text = tracer.committed(tracer.target(art, level))
+            assert text is not None and len(text.encode()) <= tracer.budget(art, level), f"{art.name} {level}: run --levels"
+
+
 def test_a_coarseness_found_is_rounded_up_so_the_trace_still_fits():
     assert [tracer._up(v) for v in (1, 1.234, 1.2301, 2.3, .92)] == [1, 1.24, 1.24, 2.3, .92]
 

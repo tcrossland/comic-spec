@@ -227,8 +227,8 @@ SHEET_LEVELS = {
 
 # Each artwork as its kind and what it differs by. Its `levels` are how coarse each must be to weigh what it
 # may (`BUDGETS`), as `--levels` found them: run it again after a change to the entry that moves a trace's
-# size. An entry of a kind that maps in Oklab which says `space="sRGB"` was traced so before the kind was: its
-# committed trace is of that setting, and stays until it is traced again
+# size. An entry of a kind that maps in Oklab which says `space="sRGB"` was settled so before the kind was, and
+# its committed trace is of that setting
 ARTWORKS = {a.name: a for a in (
     entry(
         "print",
@@ -1573,24 +1573,31 @@ def found_levels(art: Artwork, px: Pixels, structure: Callable[[str], float]) ->
     def traced(level: str, by: float) -> tuple[Artwork, str]:
         at = dataclasses.replace(art, grid=GRIDS[level], coarseness=by)
         return at, document(at, px)
+    def kept(level: str, by: float) -> tuple[float, str]:
+        """The level at the coarseness found, rounded up, and its trace: a rounded one can weigh a little more
+        than the one `within` found, so it is stepped up until it fits."""
+        for step in range(100):
+            text = traced(level, by)[1]
+            if len(text) <= budget(art, level):
+                return by, text
+            by = _up(by + .01)
+        raise SystemExit(f"{art.name}'s {level} can't be traced in {budget(art, level)} bytes: at {by:g} times "
+                         f"as coarse it is still {len(text)}")
     out = []
     at, text = traced("high", 1)
     high = 1.0
     if len(text) > budget(art, "high"):
-        text, by = within(at, px, budget(art, "high"))
-        high = _up(by)
+        high, text = kept("high", _up(within(at, px, budget(art, "high"))[1]))
     else:
         finer, by = within(at, px, budget(art, "high"), finest=FINER)
         if by < 1 and structure(text) - structure(finer) > STRUCTURE_BAR:
-            high = _up(by)
-    at, text = traced("high", high)
+            high, text = kept("high", _up(by))
     out.append(Found("high", high, GRIDS["high"], len(text), structure(text)))
     for level in ("medium", "low", "rough"):
         step = _up(STEPS[level]*high)
         at, text = traced(level, step)
         if len(text) > budget(art, level):
-            step = _up(step*within(at, px, budget(art, level))[1])
-            at, text = traced(level, step)
+            step, text = kept(level, _up(step*within(at, px, budget(art, level))[1]))
         out.append(Found(level, step, GRIDS[level], len(text)))
     return out[::-1]
 

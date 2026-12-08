@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py`'s `painting` and `impasto` kinds map inks in Oklab.
 - `scripts/trace_art.py` enters each of the sixteen artworks as its kind and what it differs by; no trace changes.
 - `scripts/trace_art.py` sizes are shares of the width worked at, not pixels: `median`, `mode`, `key_smooth`, `key_window` and the tolerances in thousandths of it, the least areas in millionths of its square, in entries, `--set` and `--tune`. `median = 7` at 1,200 wide is now `median = 5.83`; no trace changes.
-- The sixteen traced artworks are traced again at levels found from what each may weigh (110, 130, 200 and 280 KB): `high` is as fine or finer (`takiyasha-right`, `sudden-shower`), and the busy pictures are lighter below it (`harvesters` at `low` 129 KB, from 208 KB).
+- The sixteen traced artworks are traced again at levels found from what each may weigh (110, 130, 200 and 280 KB): `high` is as fine or finer (`takiyasha-right`, `sudden-shower`), and the busy pictures are lighter below it (`harvesters` at `low` 129 KB, from 208 KB), where three small layers come out empty at a level (`takiyasha-left`'s `sky` at `medium`).
 - `scripts/trace_art.py` entries keep `corners`, `levelled` and `saturation` in a `capture` record (`[name.capture]` in a `--config` file), apart from how the picture is traced; no trace changes.
 
 ### Fixed
