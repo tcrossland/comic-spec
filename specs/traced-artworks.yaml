@@ -1,31 +1,31 @@
 # yaml-language-server: $schema=../schema/spec.schema.json
 # Traced Artworks. Not a strip but a sheet of the public-domain artworks traced to vector paths (ADRs 0002, 0003).
-# Top two rows: the `greatwave` background with `source: trace`, Hokusai's Under the Wave off Kanagawa (c. 1831),
-# a layer of paths for each colour block with the key block's line and the spray over them. First in each strip
-# style; then the key block alone (`layers`), the blocks reprinted in other inks (`colours`), and for comparison
+# Each caption names the artist, and under it what the panel sets.
+# First row: the `greatwave` background with `source: trace`, Hokusai's Under the Wave off Kanagawa (c. 1831), a
+# layer of paths for each colour block with the key block's line and the spray over them, in four strip styles.
+# Second row: the key block alone (`layers`), the blocks reprinted in other inks (`colours`), and for comparison
 # the hand redraw (`source: drawn`) and the scan (`source: scan`).
-# Third row: the `painting` prop, Leonardo's Mona Lisa (c. 1503-19) traced as ten flat tones and a line, in a
-# strip style, the last of them `ukiyo-e`: the painting printed in the wave's own inks.
-# Bottom row: `painting` with `work: pop-mona`, an AI-generated pop-art print after the Mona Lisa, traced from a
-# photograph of it as fourteen flat inks and a line, in the same four styles.
-# Fifth row: the three sheets of Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844), each
-# a `painting` of its own (`work: takiyasha-left`, `-centre`, `-right`), and the centre sheet in `manga-bw`.
-# Sixth row: four more works as `painting`s, each chosen for what it asks of the tracer. Hokusai's South Wind, Clear
-# Sky (Red Fuji, c. 1830-32), flat blocks and graded ones; Van Gogh's Wheat Field with Cypresses (1889), brushwork;
-# Seurat's study for A Sunday on La Grande Jatte (1884), dots; Dürer's Rhinoceros (1515), line alone.
-# Seventh row: Vermeer's Study of a Young Woman (c. 1665-67), soft tone on a dark ground; Sargent's Madame X
-# (1883-84), a few large shapes, in colour and in `noir`; and the rhinoceros again at `detail: rough`.
-# Eighth row: Hiroshige's Sudden Shower over Shin-Ōhashi Bridge and Atake (1857), its rain in line; Bruegel's
-# The Harvesters (1565), small figures; Klimt's Mäda Primavesi (1912-13), pattern; Degas's The Dance Class (1874),
-# white on pale.
+# Third row: levels of detail. The wave steps through all four (`detail` as a list, an animation that a click
+# plays again; a PNG shows its first, `high`), and Vermeer's Study of a Young Woman (c. 1665-67) hangs at each.
+# Fourth row: the `painting` prop. Leonardo's Mona Lisa (c. 1503-19) in colour, in `ukiyo-e`, the painting printed
+# in the wave's own inks, and on each `ramp`; `work: pop-mona`, an AI-generated pop-art print after her, traced from
+# a photograph of it; and Sargent's Madame X (1883-84), a few large shapes.
+# Fifth row: the three sheets of Kuniyoshi's triptych Takiyasha the Witch and the Skeleton Spectre (c. 1844) in one
+# frame (`work` as a list); Klimt's Mäda Primavesi (1912-13), pattern; Hiroshige's Sudden Shower over Shin-Ōhashi
+# Bridge and Atake (1857), its rain in line; Degas's The Dance Class (1874), white on pale.
+# Sixth row: Hokusai's South Wind, Clear Sky (Red Fuji, c. 1830-32), flat blocks and graded ones; Van Gogh's Wheat
+# Field with Cypresses (1889), brushwork; Seurat's study for A Sunday on La Grande Jatte (1884), dots; Bruegel's
+# The Harvesters (1565), small figures; Dürer's Rhinoceros (1515), line alone.
+# A panel carries its trace's paths whole, so each work hangs at the lightest level that reads at its size: `rough`,
+# or `low` where `rough` loses something (the wave's cartouche and spray, Red Fuji's title, the woodcut's line).
 # References:
 # - The red reprint nods to another print of the same series, Fine Wind, Clear Morning, known as Red Fuji.
-# - The pop print hangs under the portrait it parodies: sunglasses and a cigar on the most copied face in art.
+# - The pop print hangs beside the portrait it parodies: sunglasses and a cigar on the most copied face in art.
 # - The Mona Lisa in flat tones is how a screen printer would cut her: pop art has been doing it since the 1960s.
 title: Traced Artworks
 subtitle: Thirteen masterpieces and a pop print as flat vector shapes
 lang: en
-alt: "Thirty-two small panels. Eight show Hokusai's print of the great wave: the wave rearing from the left with claws of foam, Mount Fuji small in the trough, three boats. Top row, the print traced to flat vector shapes, in four styles: in colour, in grey, in black and white with screentone, and in noir's dark greys. Second row: the traced line alone on plain paper; the trace reprinted in reds; the hand redraw, simpler and bolder; and the museum's scan of the print itself. Third row: the Mona Lisa in a wooden frame on a plain wall, traced as flat tones of gold, green and brown with her eyes and smile in line, in colour, in black and white with screentone, in noir's greys, and last printed in the great wave's own blues and creams. Bottom row: a pop-art print of the same sitter in aviator sunglasses with a cigar, over a collage of red, blue and yellow paint drips, in a wooden frame, in the same four styles. Fifth row: the three sheets of a Japanese print of a giant skeleton, each framed on its own: a princess reading a scroll, a skull leaning over two warriors, and a ribcage; then the skull again in black and white with screentone. Sixth row, four framed pictures: a red mountain under a blue sky ribbed with white cloud; a yellow wheat field under a swirling sky, with a dark cypress; a riverside park of small stiff figures in flat patches of green, ochre and red; and a woodcut of an armoured rhinoceros in black line and grey. Seventh row: a girl's pale face and blue-grey wrap against black; a woman in a black evening dress standing in profile by a small table, in colour and then in greys; and the rhinoceros once more, coarser, its hatching gone to blots. Eighth row: travellers running across a wooden bridge in slanting rain; reapers resting under a tree beside a field of ripe wheat; a girl in a white dress standing against a violet wall on a flowered carpet; and ballet dancers in white tutus in a green rehearsal room."
+alt: "Thirty panels in six rows. Each is captioned with the artist and what the panel sets. Rows one and two show Hokusai's print of the great wave, the wave rearing from the left with claws of foam, Mount Fuji small in the trough and three boats: traced to flat vector shapes in colour, in grey, in black-and-white manga tone and in noir; then its key line alone on the paper, the print in red inks, a hand redraw of it and the scan the trace was made from. Row three: the traced wave larger, stepping through its levels of detail, and four close-ups of the face of Vermeer's Study of a Young Woman, from rough to high, the patches of tone smaller at each. Row four, framed on a wall: the Mona Lisa in her own colours, in the wave's blues, in sepia, in greys and in blueprint blue; a pop-art print of her in sunglasses with a cigar, in colour and in the wave's blues; and Degas's ballet class. Row five: Kuniyoshi's triptych in one wide frame, a princess with a scroll at the left and a giant skeleton leaning in over two warriors from the right; Klimt's girl in a white dress on patterned ground; Hiroshige's bridge in driving rain; and Sargent's Madame X in profile in a black gown. Row six: Hokusai's red Mount Fuji, Van Gogh's wheat field with cypresses under a swirling sky, Seurat's park of figures on a riverbank, Bruegel's harvesters resting under a tree, and Dürer's armoured rhinoceros."
 
 page:
   width: 1216
@@ -37,165 +37,154 @@ page:
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
     - h: 196
       panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
-    - h: 196
-      panels: [{w: .25}, {w: .25}, {w: .25}, {w: .25}]
+    - h: 294
+      panels: [{w: .38}, {w: .155}, {w: .155}, {w: .155}, {w: .155}]
+    - h: 236
+      panels: [{w: .125}, {w: .125}, {w: .125}, {w: .125}, {w: .125}, {w: .125}, {w: .125}, {w: .125}]
+    - h: 340
+      panels: [{w: .55}, {w: .15}, {w: .15}, {w: .15}]
+    - h: 184
+      panels: [{w: .2}, {w: .2}, {w: .2}, {w: .2}, {w: .2}]
 
 panels:
-  - camera: [310, 231.5, .365]
+  # the great wave: one trace in each strip style
+  - camera: [310, 231.5, 0.365]
     background: {type: greatwave, source: trace, detail: low}
-    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nCOLOUR", at: top-right, size: 9, width: 62}]
+  - camera: [310, 231.5, 0.365]
     style: grey
     background: {type: greatwave, source: trace, detail: low}
-    captions: [{text: "GREY", at: bottom-left, size: 9, width: 56}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nGREY", at: top-right, size: 9, width: 62}]
+  - camera: [310, 231.5, 0.365]
     style: manga-bw
     background: {type: greatwave, source: trace, detail: low}
-    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nMANGA-BW", at: top-right, size: 9, width: 69}]
+  - camera: [310, 231.5, 0.365]
     style: noir
     background: {type: greatwave, source: trace, detail: low}
-    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nNOIR", at: top-right, size: 9, width: 62}]
+  # its key block alone, the blocks in other inks, and what it is a trace of
+  - camera: [310, 231.5, 0.365]
     background: {type: greatwave, source: trace, detail: low, layers: [paper, line]}
-    captions: [{text: "LAYERS: PAPER, LINE", at: bottom-left, size: 9, width: 150}]
-  - camera: [310, 231.5, .365]
-    background: {type: greatwave, source: trace, detail: low,
-                 colours: {deep: "#8C2B23", mid: "#C4604E", pale: "#F0CDB4", line: "#4A1814"}}
-    captions: [{text: "COLOURS: RED INKS", at: bottom-left, size: 9, width: 140}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nLAYERS: PAPER, LINE", at: top-right, size: 9, width: 141}]
+  - camera: [310, 231.5, 0.365]
+    background: {type: greatwave, source: trace, detail: low, colours: {deep: "#8C2B23", mid: "#C4604E", pale: "#F0CDB4", line: "#4A1814"}}
+    captions: [{text: "HOKUSAI\nCOLOURS: RED INKS", at: top-right, size: 9, width: 128}]
+  - camera: [310, 231.5, 0.365]
     background: {type: greatwave}
-    captions: [{text: "SOURCE: DRAWN", at: bottom-left, size: 9, width: 118}]
-  - camera: [310, 231.5, .365]
+    captions: [{text: "HOKUSAI\nSOURCE: DRAWN", at: top-right, size: 9, width: 102}]
+  - camera: [310, 231.5, 0.365]
     background: {type: greatwave, source: scan}
-    captions: [{text: "SOURCE: SCAN", at: bottom-left, size: 9, width: 110}]
+    captions: [{text: "HOKUSAI\nSOURCE: SCAN", at: top-right, size: 9, width: 95}]
+  # levels of detail: the wave stepping through all four, and a face at each
+  - camera: [310, 231.5, 0.5475]
+    background: {type: greatwave, source: trace, detail: [medium, rough, low, medium], step: 1}
+    captions: [{text: "HOKUSAI\nDETAIL: EACH LEVEL IN TURN", at: top-right, size: 9, width: 188}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
-    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
+    over: [{type: painting, x: 337, y: 245, w: 334, work: young-woman, detail: rough, frame: null}]
+    captions: [{text: "VERMEER\nDETAIL: ROUGH", at: top-left, size: 9, width: 102}]
   - camera: [310, 230, 1]
-    style: manga-bw
+    style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
-    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+    over: [{type: painting, x: 337, y: 245, w: 334, work: young-woman, detail: low, frame: null}]
+    captions: [{text: "VERMEER\nDETAIL: LOW", at: top-left, size: 9, width: 89}]
   - camera: [310, 230, 1]
-    style: noir
+    style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
-    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
+    over: [{type: painting, x: 337, y: 245, w: 334, work: young-woman, detail: medium, frame: null}]
+    captions: [{text: "VERMEER\nDETAIL: MEDIUM", at: top-left, size: 9, width: 108}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 337, y: 245, w: 334, work: young-woman, detail: high, frame: null}]
+    captions: [{text: "VERMEER\nDETAIL: HIGH", at: top-left, size: 9, width: 95}]
+  # the Mona Lisa: in colour, in the wave's inks, and on each ramp; and the pop print after her
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 199, w: 118, work: mona-lisa, detail: rough}]
+    captions: [{text: "LEONARDO\nCOLOUR", at: bottom-left, size: 9, width: 69}]
   - camera: [310, 230, 1]
     style: ukiyo-e
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, detail: low}]
-    captions: [{text: "UKIYO-E", at: bottom-left, size: 9, width: 80}]
+    over: [{type: painting, x: 310, y: 199, w: 118, work: mona-lisa, detail: rough}]
+    captions: [{text: "LEONARDO\nUKIYO-E", at: bottom-left, size: 9, width: 69}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
-    captions: [{text: "COLOUR", at: bottom-left, size: 9, width: 70}]
+    over: [{type: painting, x: 310, y: 199, w: 118, work: mona-lisa, detail: rough, ramp: sepia}]
+    captions: [{text: "LEONARDO\nRAMP: SEPIA", at: bottom-left, size: 9, width: 89}]
   - camera: [310, 230, 1]
-    style: manga-bw
+    style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
-    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+    over: [{type: painting, x: 310, y: 199, w: 118, work: mona-lisa, detail: rough, ramp: grisaille}]
+    captions: [{text: "LEONARDO\nRAMP: GRISAILLE", at: bottom-left, size: 9, width: 115}]
   - camera: [310, 230, 1]
-    style: noir
+    style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
-    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
+    over: [{type: painting, x: 310, y: 199, w: 118, work: mona-lisa, detail: rough, ramp: blueprint}]
+    captions: [{text: "LEONARDO\nRAMP: BLUEPRINT", at: bottom-left, size: 9, width: 115}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 189, w: 118, work: pop-mona, detail: rough}]
+    captions: [{text: "POP PRINT\nCOLOUR", at: bottom-left, size: 9, width: 75}]
   - camera: [310, 230, 1]
     style: ukiyo-e
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: pop-mona, detail: low}]
-    captions: [{text: "UKIYO-E", at: bottom-left, size: 9, width: 80}]
+    over: [{type: painting, x: 310, y: 189, w: 118, work: pop-mona, detail: rough}]
+    captions: [{text: "POP PRINT\nUKIYO-E", at: bottom-left, size: 9, width: 75}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-left, detail: low}]
-    captions: [{text: "KUNIYOSHI: LEFT", at: bottom-left, size: 9, width: 124}]
+    over: [{type: painting, x: 310, y: 199, w: 118, work: dance-class, detail: rough}]
+    captions: [{text: "DEGAS", at: bottom-left, size: 9, width: 49}]
+  # Kuniyoshi's triptych in one frame, and three more portraits
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-centre, detail: low}]
-    captions: [{text: "CENTRE", at: bottom-left, size: 9, width: 70}]
+    over: [{type: painting, x: 310, y: 216, w: 520, work: [takiyasha-left, takiyasha-centre, takiyasha-right], detail: rough}]
+    captions: [{text: "KUNIYOSHI", at: bottom-left, size: 9, width: 75}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-right, detail: low}]
-    captions: [{text: "RIGHT", at: bottom-left, size: 9, width: 60}]
-  - camera: [310, 230, 1]
-    style: manga-bw
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 230, w: 120, work: takiyasha-centre, detail: low}]
-    captions: [{text: "MANGA-BW", at: bottom-left, size: 9, width: 90}]
+    over: [{type: painting, x: 310, y: 216, w: 158, work: mada-primavesi, detail: rough}]
+    captions: [{text: "KLIMT", at: bottom-left, size: 9, width: 49}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 200, work: red-fuji, detail: medium}]
-    captions: [{text: "HOKUSAI", at: bottom-left, size: 9, width: 76}]
+    over: [{type: painting, x: 310, y: 216, w: 158, work: sudden-shower, detail: rough}]
+    captions: [{text: "HIROSHIGE", at: bottom-left, size: 9, width: 75}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 186, work: wheat-field, detail: medium}]
-    captions: [{text: "VAN GOGH", at: bottom-left, size: 9, width: 84}]
-  - camera: [310, 230, 1]
+    over: [{type: painting, x: 310, y: 216, w: 150, work: madame-x, detail: low}]
+    captions: [{text: "SARGENT", at: bottom-left, size: 9, width: 62}]
+  # five landscapes
+  - camera: [310, 230, 0.8]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 204, work: grande-jatte-study, detail: medium}]
-    captions: [{text: "SEURAT", at: bottom-left, size: 9, width: 68}]
-  - camera: [310, 230, 1]
+    over: [{type: painting, x: 310, y: 210, w: 200, work: red-fuji, detail: low}]
+    captions: [{text: "HOKUSAI", at: bottom-left, size: 9, width: 62}]
+  - camera: [310, 230, 0.8]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 196, work: rhinoceros, detail: medium}]
-    captions: [{text: "DÜRER", at: bottom-left, size: 9, width: 62}]
-  - camera: [310, 230, 1]
+    over: [{type: painting, x: 310, y: 210, w: 200, work: wheat-field, detail: rough}]
+    captions: [{text: "VAN GOGH", at: bottom-left, size: 9, width: 69}]
+  - camera: [310, 230, 0.8]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 126, work: young-woman, detail: medium}]
-    captions: [{text: "VERMEER", at: bottom-left, size: 9, width: 78}]
-  - camera: [310, 230, 1]
+    over: [{type: painting, x: 310, y: 210, w: 200, work: grande-jatte-study, detail: rough}]
+    captions: [{text: "SEURAT", at: bottom-left, size: 9, width: 56}]
+  - camera: [310, 230, 0.8]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 220, w: 84, work: madame-x, detail: medium}]
-    captions: [{text: "SARGENT", at: bottom-left, size: 9, width: 78}]
-  - camera: [310, 230, 1]
-    style: noir
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 220, w: 84, work: madame-x, detail: medium}]
-    captions: [{text: "NOIR", at: bottom-left, size: 9, width: 56}]
-  - camera: [310, 230, 1]
+    over: [{type: painting, x: 310, y: 210, w: 200, work: harvesters, detail: rough}]
+    captions: [{text: "BRUEGEL", at: bottom-left, size: 9, width: 62}]
+  - camera: [310, 230, 0.8]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 196, work: rhinoceros, detail: rough}]
-    captions: [{text: "ROUGH", at: bottom-left, size: 9, width: 62}]
-  - camera: [310, 230, 1]
-    style: colour
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 220, w: 104, work: sudden-shower, detail: medium}]
-    captions: [{text: "HIROSHIGE", at: bottom-left, size: 9, width: 88}]
-  - camera: [310, 230, 1]
-    style: colour
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 196, work: harvesters, detail: medium}]
-    captions: [{text: "BRUEGEL", at: bottom-left, size: 9, width: 76}]
-  - camera: [310, 230, 1]
-    style: colour
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 220, w: 112, work: mada-primavesi, detail: medium}]
-    captions: [{text: "KLIMT", at: bottom-left, size: 9, width: 60}]
-  - camera: [310, 230, 1]
-    style: colour
-    background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 218, w: 130, work: dance-class, detail: medium}]
-    captions: [{text: "DEGAS", at: bottom-left, size: 9, width: 62}]
+    over: [{type: painting, x: 310, y: 210, w: 200, work: rhinoceros, detail: low}]
+    captions: [{text: "DÜRER", at: bottom-left, size: 9, width: 49}]
