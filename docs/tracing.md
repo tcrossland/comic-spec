@@ -492,7 +492,9 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 
 1. **Check the licence.** Only a work in the public domain, by age or by its owner's dedication, may be vendored
    ([ADR 0001](design/0001-embedded-artwork-scans.md), [ADR 0003](design/0003-dedicated-artworks.md)). Read the
-   licence on the source's own page, not an aggregator's.
+   licence on the source's own page, not an aggregator's. The one exception is a work in copyright traced for
+   the strip that parodies it, which the maintainer decides a work at a time
+   ([ADR 0005](design/0005-works-in-copyright.md)).
 2. **Get the largest original** the source offers and take its SHA-256:
 
     ```bash
