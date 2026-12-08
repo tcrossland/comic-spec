@@ -310,8 +310,16 @@ def test_the_site_loads_the_arrow_key_script_and_it_is_wired_to_the_step_links_a
     assert 'querySelectorAll("object")' in js and "contentDocument" in js
 
 
-def test_every_traced_artwork_has_a_row_and_so_a_page():
-    assert set(site.traces()) == set(site.WORKS)
+def test_every_traced_artwork_has_a_row_and_so_a_page_but_a_work_in_copyright():
+    assert set(site.traces()) == set(site.WORKS) | site.STRIP_ONLY and not set(site.WORKS) & site.STRIP_ONLY
+
+
+def test_a_work_in_copyright_has_no_page_no_link_and_no_place_in_a_strips_list():
+    hung = {"type": "painting", "work": "soup-can"}
+    assert site.works_shown({"panels": [{"under": [hung, {"type": "painting", "work": "mona-lisa"}]}]}) == ["mona-lisa"]
+    spec = site.yaml.safe_load((ROOT / "specs" / "caldo.yaml").read_text())
+    assert site.works_shown(spec) == []
+    assert site.STRIP_ONLY <= set(site.traces())
 
 
 def test_a_traces_picture_is_an_svg_of_its_own_in_the_artworks_shape():

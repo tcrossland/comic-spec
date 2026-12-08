@@ -33,6 +33,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` and `greatwave` take `inks`, a whole number, to print a trace in that many colours as a poster is: the inks closest in colour become one.
 - Example strip *Recortes* (one Van Gogh in fourteen inks, four, two and one, as the museum's budget is cut).
 - `painting` takes `mount`, a card mount between the picture and its frame, as a share of `w`.
+- Example strip *Caldo* (a Warhol soup can, and the stock a Spanish kitchen has instead). It hangs three traces of works in copyright, `soup-can`, `aneto-caldo` and `avecrem`, kept for that strip alone (ADR 0005).
 - Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).
 - `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds: `detail: [medium, low, rough, low, medium]`.
 - `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.

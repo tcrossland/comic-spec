@@ -113,9 +113,13 @@ HARVEST = ["sky", "haze", "grey", "wheat", "gold", "straw", "tan", "sage", "ochr
 MADA = ["white", "pale", "cream", "skin", "mint", "blush", "pink", "lilac", "green", "violet", "rose", "brown", "blue",
         "hair", "line"]
 DANCE = ["white", "tulle", "skin", "floor", "wall", "tan", "wood", "sage", "red", "brown", "umber", "dark", "line"]
-LAYERS = {"dance-class": DANCE, "grande-jatte-study": JATTE, "great-wave": WAVE, "harvesters": HARVEST,
+# the three works in copyright, traced for the strip Caldo (ADR 0005)
+CAN = ["paper", "canvas", "gold", "red", "black", "line"]
+CARTON = ["paper", "pale", "light", "bright", "mid", "deep", "shade", "dark", "line"]
+CUBES = ["paper", "steam", "pale", "yellow", "crust", "haze", "sky", "roast", "band", "sauce", "navy", "red", "line"]
+LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "grande-jatte-study": JATTE, "great-wave": WAVE, "harvesters": HARVEST,
           "mada-primavesi": MADA, "madame-x": MADAME, "mona-lisa": MONA, "pop-mona": POP,
-          "red-fuji": FUJI, "rhinoceros": RHINO, "sudden-shower": SHOWER,
+          "red-fuji": FUJI, "rhinoceros": RHINO, "soup-can": CAN, "sudden-shower": SHOWER,
           **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)},
           "wheat-field": WHEAT, "young-woman": WOMAN}
 BUDGETS = {name: 450_000 for name in LAYERS if name.startswith("takiyasha-")}   # a sheet of sixteen inks

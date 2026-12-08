@@ -4,7 +4,9 @@ Artworks in the public domain that a strip quotes, by age or by their owner's de
 [ADR 0003](../../../docs/design/0003-dedicated-artworks.md)): a scan, embedded in its SVG as a data URI (see
 [ADR 0001](../../../docs/design/0001-embedded-artwork-scans.md)), or a trace of one, its colour blocks as layers of
 vector paths (see [ADR 0002](../../../docs/design/0002-traced-artworks.md)). Every file here has an entry below
-naming its source and licence; a test fails on a file without one. A trace is JSON, gzipped on disk
+naming its source and licence; a test fails on a file without one. Three traces at the end are not in the public
+domain: works in copyright, traced for the strip that parodies them and marked so under **Licence** (see
+[ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The repository's MIT licence doesn't cover them. A trace is JSON, gzipped on disk
 (`.trace.json.gz`): the bytes and SHA-256 its entry gives are the unpacked JSON's, which is what a page carries and
 doesn't change with the zlib that packed it. How a trace is made, and how to add one, is in
 [the tracing guide](../../../docs/tracing.md).
@@ -373,3 +375,68 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   `floor`, `wall`, `tan`, `wood`, `sage`, `red`, `brown`, `umber`, `dark`), each also covering the darker ones,
   and `line`. The photograph's levels and saturation are raised before its colours are mapped. A posterised
   reading of the painting, not a copy; the canvas's edges are cropped away.
+
+## soup-can.*.trace.json.gz
+
+- **Work:** Andy Warhol, a painting of a can of Campbell's tomato soup, from the series he began in 1962.
+- **Source:** an auction photograph of the canvas, found on Christie's website as
+  `2010_NYR_02355_0012_000(andy_warhol_campbells_soup_can).jpg` (the lot's own page wasn't read). 2358 × 2919,
+  1,842,075 bytes, SHA-256 `9e991560814aece25404f92206b67dcd7fd4b0ed24490dee79e33156a7e176d4`. It isn't kept
+  here, and the script doesn't download it.
+- **Licence:** none. The work is in copyright: Warhol died in 1987, and the can's label carries Campbell's trademarks. It is traced for the strip *Caldo*, which parodies
+  it, and shown in that strip only ([ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The
+  repository's MIT licence doesn't cover these files, and they come down if the holder asks.
+- **Traced:** 2026-12-08 by `scripts/trace_art.py soup-can --source <the file>`, with the settings its
+  `soup-can` entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `soup-can.rough.trace.json.gz`: 23,808 bytes, SHA-256 `1d34757072bd98f46699dfb906a3ef7e1f0f3c89a5caffc082c3a3bf8e827c0f`
+  - `soup-can.low.trace.json.gz`: 43,872 bytes, SHA-256 `1108997e038c1ba23b074b47d73dd0989e1ba0eb5baf769e2c96a8394a2b14ab`
+  - `soup-can.medium.trace.json.gz`: 75,384 bytes, SHA-256 `c770b83ef214b2d112454a690d4b0a0d24a414ca5057d30eb51e3e2b2ed57aef`
+  - `soup-can.high.trace.json.gz`: 96,095 bytes, SHA-256 `dc5d7db2e112727d8059efc01ae1ae5eaf959aaffd2c353bce78566d7f0ccb0f`
+
+  Six layers, bottom up: the photograph's white margin (`paper`), the bare canvas (`canvas`), `gold`, `red` and
+  `black`, each also covering the darker ones, and `line`. The fleurs-de-lis along the foot of the label break
+  into specks.
+
+## aneto-caldo.*.trace.json.gz
+
+- **Work:** a one-litre carton of Aneto's *Caldo Natural de Verduras* (vegetable stock): green gingham, dark
+  green lettering, a drawing of the vegetables and the recipe down one side.
+- **Source:** a product photograph of the carton at an angle, from an Amazon listing,
+  <https://m.media-amazon.com/images/I/71gbvDC+x3L._AC_SL1500_.jpg>, fetched 2026-12-08. 940 × 1500, 171,763
+  bytes, SHA-256 `2fcef23710a2e847b76690b3c914c122c66d0bef024fd844c79d5cb3a7e87ab1`. It isn't kept here, and
+  the script doesn't download it.
+- **Licence:** none. The work is in copyright, the pack's design and its photograph both, and it carries Aneto's trademarks. It is traced for the strip *Caldo*, which parodies
+  it, and shown in that strip only ([ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The
+  repository's MIT licence doesn't cover these files, and they come down if the holder asks.
+- **Traced:** 2026-12-08 by `scripts/trace_art.py aneto-caldo --source <the file>`, with the settings its
+  `aneto-caldo` entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `aneto-caldo.rough.trace.json.gz`: 72,682 bytes, SHA-256 `6e9e81441ad4527916b2c3094743c78196a26f84224f0f9ff471aaf8e9afcf63`
+  - `aneto-caldo.low.trace.json.gz`: 114,015 bytes, SHA-256 `da8182efd50bf41674c31be9dd3a6b1ea86e8152e3dbb3ffd687089939cf3b55`
+  - `aneto-caldo.medium.trace.json.gz`: 165,305 bytes, SHA-256 `22f9131b62cb22675087e17795832f8cd79186525f5584a8463f9a181fb5cc45`
+  - `aneto-caldo.high.trace.json.gz`: 202,461 bytes, SHA-256 `6ce7d0e6f57f6fb1adc5006176887c76a3faacda199eac12f7eefda4079ce695`
+
+  Nine layers, bottom up: the photograph's white ground (`paper`), seven greens from lightest to darkest
+  (`pale`, `light`, `bright`, `mid`, `deep`, `shade`, `dark`), each also covering the darker ones, and `line`.
+  The smallest print on the top flap is lost.
+
+## avecrem.*.trace.json.gz
+
+- **Work:** the front of a pack of ten Gallina Blanca *Avecrem* chicken stock cubes: a white hen, the name in red
+  on yellow, and a photograph of a casserole.
+- **Source:** a product picture of the pack's front, from an Amazon listing,
+  <https://m.media-amazon.com/images/I/71Et2yFE8AL._AC_SL1500_.jpg>, fetched 2026-12-08. 1500 × 740, 114,763
+  bytes, SHA-256 `9ead071803bac015a54c39e2c126866ad7ac0beca317841935efb6c3cc140f58`. It isn't kept here, and
+  the script doesn't download it.
+- **Licence:** none. The work is in copyright, the pack's design and its photograph both, and it carries Gallina Blanca's trademarks. It is traced for the strip *Caldo*, which parodies
+  it, and shown in that strip only ([ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The
+  repository's MIT licence doesn't cover these files, and they come down if the holder asks.
+- **Traced:** 2026-12-08 by `scripts/trace_art.py avecrem --source <the file>`, with the settings its
+  `avecrem` entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `avecrem.rough.trace.json.gz`: 33,648 bytes, SHA-256 `efce74ac855a6064ed472c3c8e5f9298dbf3dd66971cd1634ec942bc3eba336e`
+  - `avecrem.low.trace.json.gz`: 62,116 bytes, SHA-256 `4cb6e0d08cb285af31811cf7ac32baf99f249485e0997a89768d8a19aecb4266`
+  - `avecrem.medium.trace.json.gz`: 88,911 bytes, SHA-256 `df70f9929b38c93dfd3362a3ae03aa271621de568ec64c42fbf14fa74cf2d9d6`
+  - `avecrem.high.trace.json.gz`: 108,269 bytes, SHA-256 `a66518920b606a935bc4d8b654500accba7dcf7d9e9294992f37e4c7288ae5bf`
+
+  Thirteen layers, bottom up: twelve inks (`paper`, `steam`, `pale`, `yellow`, `crust`, `haze`, `sky`, `roast`,
+  `band`, `sauce`, `navy`, `red`), each also covering the darker ones, and `line`. The flat areas trace cleanly;
+  the casserole, a photograph, comes out as patches of brown, and its steam takes the crust's ink.

@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Caldo / Stock. The room after Recortes's: a Warhol soup can, and what a Spanish kitchen has instead.
+# Valeria guards this room too.
+# The three works hung here are in copyright, and two are packs with their makers' trademarks. They are traced
+# for this strip, which parodies them, and shown nowhere else (ADR 0005).
+# References:
+# - Panel 1 is one of Warhol's Campbell's Soup Cans (1962), thirty-two canvases hung in a grid.
+# - Panel 2's grid, one carton re-inked eight ways, is after that grid and his Marilyns in changing colours.
+# - "The late period": art historians' name for an artist's last manner.
+# - A cup of caldo, stock, is an ordinary lunch in Spain; Valeria has drunk one of the exhibits.
+# Tom speaks English here; Valeria speaks Spanish.
+title: Caldo / Stock
+subtitle: Hora de comer
+lang: en
+alt: "Four panels in a museum room. Tom admires a painting of a tomato soup can: a soup can, genius. Next, a wall of eight cartons of vegetable stock, each in different colours; Tom: and Spain answers. Then a pack of chicken stock cubes alone in a frame; Tom leans in: chicken, the late period. Last, the wall of cartons again with one frame empty. Tom: one's missing. Valeria, the guard, holding a steaming mug: era la hora de comer."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .36}, {w: .64}]
+    - h: 340
+      panels: [{w: .36}, {w: .64}]
+
+# on a phone, one panel to a row. The two wide panels come in on the cartons, close enough to read them, and
+# leave Tom off to the left: his balloon's tail runs to that edge, over the top of the frames
+mobile:
+  tiers:
+    - {h: 330, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 330, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+  panels:
+    2: {camera: [328, 155, 1.0], balloons: [{at: [0.22, 0.13], width: 100}]}
+    4: {camera: [490, 160, 1.05], balloons: [{at: [0.22, 0.13], width: 90}, {at: [0.72, 0.13], width: 110}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330, top: "#2B3A55", bottom: "#22262E"}
+
+panels:
+  # 1. the can
+  - camera: [300, 235, 1.1]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - {type: painting, x: 375, y: 208, w: 125, work: soup-can, detail: high}
+      - &plaque {type: sign, x: 375, y: 308, w: 96, h: 22, post: false, size: 12, font: atkinson, color: "#F4F1E8", ink: "#2A2620", lines: ["Warhol, 1962"]}
+    figures:
+      - {who: tom, x: 200, yaw: 55, hyaw: 45, eyes: happy, mouth: smile}
+    balloons:
+      - {text: "A SOUP CAN. *GENIUS.*", speaker: tom, at: [.27, .15], width: 120}
+    captions:
+      - {text: "Sala 9.", at: top-right, width: 90, size: 15}
+
+  # 2. the grid
+  - camera: [330, 235, 1.1]
+    background: *room
+    under:
+      - &c1 {type: painting, x: 200, y: 148, w: 70, mount: .06, work: aneto-caldo, detail: rough}
+      - &c2 {<<: *c1, x: 285, ramp: sepia}
+      - &c3 {<<: *c1, x: 370, ramp: blueprint}
+      - &c4 {<<: *c1, x: 455, ramp: grisaille}
+      - &c5 {<<: *c1, y: 262, colours: {light: "#F6B8CF", bright: "#F58FB6", mid: "#E0609A", deep: "#C93C82", shade: "#7A1F52", dark: "#3A0A28", line: "#3A0A28"}}
+      - &c6 {<<: *c1, x: 285, y: 262, colours: {light: "#FBD9A0", bright: "#F9B94A", mid: "#F09A2A", deep: "#DD7A1C", shade: "#8A3F12", dark: "#3E1A08", line: "#3E1A08"}}
+      - &c7 {<<: *c1, x: 370, y: 262, colours: {light: "#A9E3E0", bright: "#62D0CC", mid: "#2FB3B0", deep: "#1C9391", shade: "#125A5E", dark: "#082E33", line: "#082E33"}}
+      - &c8 {<<: *c1, x: 455, y: 262, colours: {light: "#D2C2F0", bright: "#B49AE8", mid: "#9070D8", deep: "#7350C4", shade: "#40287E", dark: "#1E1040", line: "#1E1040"}}
+      - {<<: *plaque, x: 560, y: 205, w: 82, lines: ["Caldo, 2026"]}
+    figures:
+      - {who: tom, x: 60, yaw: 55, hyaw: 45, eyes: wide, brows: up, mouth: open}
+    balloons:
+      - {text: "AND SPAIN *ANSWERS.*", speaker: tom, at: [.14, .15], width: 110}
+
+  # 3. the cubes
+  - camera: [300, 235, 1.1]
+    background: *room
+    under:
+      - {type: painting, x: 378, y: 198, w: 176, mount: .05, work: avecrem, detail: high}
+      - {<<: *plaque, x: 378, y: 274, w: 104, lines: ["Pollo de corral"]}
+    figures:
+      - {who: tom, x: 200, yaw: 60, hyaw: 50, lean: 8, eyes: half, brows: up, mouth: flat}
+    balloons:
+      - {text: "CHICKEN. THE *LATE* PERIOD.", speaker: tom, at: [.28, .15], width: 130}
+
+  # 4. one short
+  - camera: [330, 235, 1.1]
+    background: *room
+    under:
+      - *c1
+      - *c2
+      - *c3
+      - *c4
+      - *c5
+      - *c6
+      - {<<: *c1, x: 370, y: 262, layers: [paper]}   # the one she drank
+      - *c8
+    figures:
+      - {who: tom, x: 60, yaw: 55, hyaw: 45, brows: worried, mouth: flat}
+      - {who: valeria, x: 590, yaw: -35, hyaw: -30, eyes: half, mouth: flat, armB: [-15, 120], hold: [tea, B]}
+    balloons:
+      - {text: "ONE'S *MISSING.*", speaker: tom, at: [.14, .15], width: 100}
+      - {text: "ERA LA HORA DE COMER.", speaker: valeria, at: [.87, .15], width: 120}

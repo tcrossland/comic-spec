@@ -247,7 +247,10 @@ def write_section(folder: Path, items: Iterable[Item],
 type Work = tuple[str, str, str]   # who made it, its title, and when
 type Picture = tuple[str, str, str, str]   # its file's stem, its label, a line on what it shows, and its SVG
 
-# The traced artworks, in the order their pages go. A trace without a row here has no page, and a test fails.
+# Works in copyright, traced for the strip that parodies them (ADR 0005): shown in that strip only, so none has
+# a page, a link from a panel or a place in a strip's list of the works it hangs.
+STRIP_ONLY = frozenset({"soup-can", "aneto-caldo", "avecrem"})
+# The traced artworks, in the order their pages go. A trace with no row here and not in STRIP_ONLY fails a test.
 WORKS: dict[str, Work] = {
     "great-wave": ("Katsushika Hokusai", "Under the Wave off Kanagawa (The Great Wave)", "c. 1830–32"),
     "red-fuji": ("Katsushika Hokusai", "South Wind, Clear Sky (Red Fuji)", "c. 1830–32"),

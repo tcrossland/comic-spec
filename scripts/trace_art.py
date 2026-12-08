@@ -576,8 +576,65 @@ ARTWORKS = {a.name: a for a in (
             "high": dict(grid=2, coarseness=1.14),
         },
     ),
+    # ---- works in copyright, traced for the strip that parodies them (ADR 0005). Their originals aren't
+    # downloaded: there is no url, and the README says where each was found ----
+    entry(
+        "print",
+        name="soup-can",
+        # one of Warhol's paintings of a Campbell's tomato soup can: a canvas in four flat colours
+        url="",
+        sha256="9e991560814aece25404f92206b67dcd7fd4b0ed24490dee79e33156a7e176d4",
+        frame=(400, 495),
+        palette=(("paper", "#FCFCFB"), ("canvas", "#D8D2CA"), ("gold", "#CDA037"), ("red", "#CF2A33"),
+                 ("black", "#322427")),
+        line="#322427",
+        # flat enough to fit every level's budget at these, the finest steps `--levels` tries
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
+    ),
+    entry(
+        "print",
+        name="aneto-caldo",
+        # a carton of Aneto's vegetable stock, photographed at an angle: green gingham and dark green lettering
+        url="",
+        sha256="2fcef23710a2e847b76690b3c914c122c66d0bef024fd844c79d5cb3a7e87ab1",
+        frame=(300, 479),
+        palette=(("paper", "#FBFBFB"), ("pale", "#E5EDE8"), ("light", "#BAD4A8"), ("bright", "#A9D075"),
+                 ("mid", "#8CAF72"), ("deep", "#719F58"), ("shade", "#345E37"), ("dark", "#053512")),
+        line="#053512",
+        # flat enough to fit every level's budget at these, the finest steps `--levels` tries
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
+    ),
+    entry(
+        "print",
+        name="avecrem",
+        # the front of a pack of Gallina Blanca's Avecrem stock cubes: flat inks, and a photograph of a casserole
+        url="",
+        sha256="9ead071803bac015a54c39e2c126866ad7ac0beca317841935efb6c3cc140f58",
+        frame=(500, 247),
+        palette=(("paper", "#FBFBFB"), ("steam", "#D3E6EC"), ("pale", "#CBD0B0"), ("yellow", "#FDCF02"),
+                 ("crust", "#DCA244"), ("haze", "#5DB0D3"), ("sky", "#26B2E6"), ("roast", "#B95F26"),
+                 ("band", "#027DC3"), ("sauce", "#674935"), ("navy", "#0D4E91"), ("red", "#E10811")),
+        line="#0D4E91",
+        # flat enough to fit every level's budget at these, the finest steps `--levels` tries
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
+    ),
 )}
-LEVELS = ("rough", "low", "medium", "high")
+LEVELS =("rough", "low", "medium", "high")
 # The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own, mapped by ImageMagick. In
 # Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
 # it looks like: on the bench that suits a painting's tones and not a print's flat inks

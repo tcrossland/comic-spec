@@ -1,7 +1,8 @@
 """The `painting` prop: a traced public-domain artwork hung on a wall in a plain wooden frame (ADR 0002). The works
 are the traces in `art/`: Leonardo's *Mona Lisa* (c. 1503-19), Hokusai's *Under the Wave off Kanagawa* (c. 1831)
 an AI-generated pop-art print after the *Mona Lisa*, dedicated to the public domain (ADR 0003), and the three
-sheets of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* (c. 1844)."""
+sheets of Kuniyoshi's triptych *Takiyasha the Witch and the Skeleton Spectre* (c. 1844). Three are works in
+copyright, traced for the one strip that parodies them (ADR 0005)."""
 from dataclasses import replace
 from typing import Literal
 

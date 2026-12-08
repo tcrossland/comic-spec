@@ -1023,7 +1023,8 @@ def test_every_artwork_traced_names_its_kind_and_is_traced_as_that_kind():
     assert {name: art.kind for name, art in tracer.ARTWORKS.items() if art.kind != "painting"} == {
         "great-wave": "print", "pop-mona": "print", "takiyasha-left": "print", "takiyasha-centre": "print",
         "takiyasha-right": "print", "red-fuji": "print", "sudden-shower": "print", "wheat-field": "impasto",
-        "grande-jatte-study": "impasto", "rhinoceros": "woodcut"}
+        "grande-jatte-study": "impasto", "rhinoceros": "woodcut", "soup-can": "print", "aneto-caldo": "print",
+        "avecrem": "print"}
     assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette",
                                                                "levels", "focus", "focus_detail"}
 
@@ -1094,6 +1095,10 @@ MEASURED = {
     "harvesters": (.180, .065, .069, .015, .399, "painting", True),
     "mada-primavesi": (.115, .028, .039, .011, .389, "painting", True),
     "dance-class": (.103, .011, .033, .006, .476, "painting", False),
+    # measured 2026-12-08
+    "soup-can": (.058, .054, .118, .004, .783, "print", False),
+    "aneto-caldo": (.188, .057, .117, .003, .722, "print", False),
+    "avecrem": (.761, .045, .129, .002, .677, "print", False),
 }
 
 
