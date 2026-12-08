@@ -122,8 +122,7 @@ def figure(name: str, alt: str, size: tuple[str, str], mobile: tuple[str, str] |
     page: the SVG itself holds none, so the file is the same wherever it is shown."""
     a = html.escape(alt, quote=True)
     over = "".join(
-        f'<a href="../../art/{work}/" title="{html.escape(WORKS[work][1], quote=True)}" '
-        f'aria-label="{html.escape(WORKS[work][1], quote=True)}" style="left: {100 * x / float(size[0]):.3f}%; '
+        f'<a href="../../art/{work}/" aria-label="{html.escape(WORKS[work][1], quote=True)}" style="left: {100 * x / float(size[0]):.3f}%; '
         f'top: {100 * y / float(size[1]):.3f}%; width: {100 * w / float(size[0]):.3f}%; '
         f'height: {100 * h / float(size[1]):.3f}%"></a>' for (x, y, w, h), work in links)
     def obj(file: str, size: tuple[str, str], cls: str = "", cap: str = "") -> str:
@@ -431,17 +430,24 @@ def works_shown(part: Any) -> list[str]:
 
 def panel_links(spec: Params, svg: str) -> list[Link]:
     """The panels of a strip that click through to an artwork's page, each with its box: a panel that shows a
-    traced work and nothing else, with no figure, balloon or inset, and no animation, since a link over the panel
-    would take the click that plays it again. A frame of several sheets links the middle one, whose page steps
-    to the others."""
+    traced work and nothing else. So none with a figure, balloon, inset or screen; none with layers of its own
+    or the page's, which may hold a figure; none hung in a drawn room, only on a plain wall or as the great wave
+    itself; and none with an animation, since a link over the panel would take the click that plays it again. A
+    frame of several sheets links the middle one, the earlier of a middle two, whose page steps to the
+    others."""
     links = []
     panels = spec.get("panels") or []
+    page = spec.get("page")
+    shared = isinstance(page, dict) and bool(page.get("layers"))
     for i, box in enumerate(panel_boxes(svg)[:len(panels)]):
         panel = panels[i] if isinstance(panels[i], dict) else {}
         works = works_shown(panel)
-        if (works and not any(panel.get(k) for k in ("figures", "balloons", "inset", "screen"))
+        ground = panel.get("background")
+        ground = ground.get("type") if isinstance(ground, dict) else ground
+        if (works and not shared and ground in (None, "none", "plain", "greatwave")
+                and not any(panel.get(k) for k in ("figures", "balloons", "inset", "screen", "layers"))
                 and f"panel{i}.click" not in svg):
-            links.append((box, works[len(works) // 2]))
+            links.append((box, works[(len(works) - 1) // 2]))
     return links
 
 

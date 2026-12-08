@@ -401,12 +401,20 @@ def test_only_a_panel_of_an_artwork_alone_and_still_links_its_page():
         {"background": {"type": "greatwave"}},
         {"over": [{"type": "painting", "work": ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]}]},
         {"background": {"type": "greatwave", "source": "trace"}},
-        {**hung, "caption": "DÜRER"},
+        {**hung, "captions": [{"text": "DÜRER"}], "background": {"type": "plain", "color": "#B9A98F"}},
+        {**hung, "layers": {"front": {"z": 40, "items": [{"type": "figure", "who": "a"}]}}},
+        {**hung, "background": {"type": "gallery"}},
+        {**hung, "background": "street"},
+        {"over": [{"type": "painting", "work": ["takiyasha-left", "takiyasha-right"]}], "background": "none"},
     ]}
-    svg = _clips(8).replace("</svg>", '<animate begin="0s;panel6.click"/></svg>')   # the seventh panel replays
+    svg = _clips(12).replace("</svg>", '<animate begin="0s;panel6.click"/></svg>')   # the seventh panel replays
     assert site.panel_links(spec, svg) == [((0.0, 0.0, 90.0, 50.0), "rhinoceros"),
                                            ((500.0, 0.0, 90.0, 50.0), "takiyasha-centre"),
-                                           ((700.0, 0.0, 90.0, 50.0), "rhinoceros")]
+                                           ((700.0, 0.0, 90.0, 50.0), "rhinoceros"),
+                                           ((1100.0, 0.0, 90.0, 50.0), "takiyasha-left")]   # the earlier of two
+    layered = {"page": {"layers": {"front": {"z": 40, "items": [{"type": "figure", "who": "a"}]}}}, "panels": [hung]}
+    assert site.panel_links(layered, _clips(1)) == []   # the page's layers draw in every panel
+    assert site.panel_links({"page": None, "panels": [hung]}, _clips(1)) == [((0.0, 0.0, 90.0, 50.0), "rhinoceros")]
     assert site.panel_links(spec, "") == [] and site.panel_links({}, _clips(2)) == []
     assert site.panel_links({"panels": [None, "x"]}, _clips(2)) == []
 
@@ -417,7 +425,7 @@ def test_a_strips_page_lays_a_link_over_each_such_panel_and_lists_the_works_it_h
         {"over": [{"type": "painting", "work": "grande-jatte-study"}], "figures": [{"who": "a"}]}]}
     page = site.strip_page("sheet", spec, ("200", "50"), svg=_clips(2))
     assert ('<div class="strip-links"><object data="sheet.svg"' in page and page.count("<a href=") == 1
-            and '<a href="../../art/rhinoceros/" title="The Rhinoceros" aria-label="The Rhinoceros" '
+            and '<a href="../../art/rhinoceros/" aria-label="The Rhinoceros" '
                 'style="left: 0.000%; top: 0.000%; width: 45.000%; height: 100.000%"></a></div>' in page)
     assert ("\n\nTraced here: [The Rhinoceros](../../art/rhinoceros/index.md) · [Study for “A Sunday on La Grande "
             "Jatte”](../../art/grande-jatte-study/index.md)\n\n") in page
