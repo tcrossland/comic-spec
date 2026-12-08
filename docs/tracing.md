@@ -817,7 +817,8 @@ How a strip draws and re-inks a graded layer:
 A stroke of rain or hatching is traced as a filled outline, two edges for every stroke, and it is the first
 thing a coarser level smooths away. `key_stroke` draws a long, thin, straight stroke of the line as a **lens**
 instead: two curves from one end to the other, pointed at each end and widest at the middle. A lens is four
-points, about 30 bytes, and every level keeps every one. `key_stroke` is the least length a stroke must have,
+points, 26 to 27 bytes on `sudden-shower`, whose numbers are whole (more where an artwork writes decimals),
+and every level keeps every one. `key_stroke` is the least length a stroke must have,
 in thousandths of `key_width`: 0, the default, outlines every stroke as before.
 
 The tracer looks for strokes in the line's mask, once for all levels:
@@ -870,6 +871,11 @@ What it can't take, as tried on 2026-12-08:
   count as thin, and a hairline wants a wider `key_width`.
 - **Some slanted strokes.** A slanted stroke's edge is a staircase in pixels, so its measured width wavers: at
   45 degrees one three pixels across was taken and ones of two and four were not.
+- **Strokes packed close.** Rule 5 looks at where two strokes' middles cross. A lens is half as wide again at
+  its middle as its stroke is on average, so two lenses side by side, or a lens beside an outline, can overlap
+  by a fraction of a pixel and cut a sliver from each other. None showed on the pictures tried.
+- **Every stroke that could be one.** The longer of two crossing strokes is taken first, so one long stroke
+  across two short ones leaves both as outlines.
 
 `--tune key_stroke=4,8,16` runs, with the warning it gives for every setting of the line: its verdict goes by
 `colour` and `structure`, which reward a line left out. Read `kept` and `stray` from `--score`.

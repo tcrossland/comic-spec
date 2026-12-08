@@ -1983,7 +1983,8 @@ def nearest_run(mask: Rows, runs: Sequence[Sequence[Pixel]]) -> list[list[int]]:
 
 
 def crossing(s: Stroke, t: Stroke) -> bool:
-    """Whether two strokes' middles cross or touch."""
+    """Whether two strokes' middles cross or touch. Their widths aren't looked at: two lenses side by side may
+    still overlap at their middles by a fraction of a pixel."""
     (ax, ay), (bx, by), (cx, cy), (dx, dy) = s.a, s.b, t.a, t.b
     if max(ax, bx) < min(cx, dx) or max(cx, dx) < min(ax, bx) or max(ay, by) < min(cy, dy) or max(cy, dy) < min(ay, by):
         return False
