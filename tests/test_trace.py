@@ -2077,6 +2077,9 @@ def test_a_graded_layers_name_is_no_block_or_overlays():
     order = (("dark-light", "#FFFFFF"), ("light", "#AAAAAA"), ("dark", "#555555"))
     (g,) = tracer.graded(order, grid, tone, least=.05)[1]
     assert g.name == "dark-light-2"
+    order += (("dark-light-2", "#000000"), ("dark-light-3", "#000000"), ("dark-light-4", "#000000"))
+    (g,) = tracer.graded(order, grid, tone, least=.05)[1]
+    assert g.name == "dark-light-5"                                    # past every name taken, however many
 
 
 def test_a_committed_graded_trace_whose_gradient_another_build_moved_is_close_not_another_picture():

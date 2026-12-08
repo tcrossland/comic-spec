@@ -53,6 +53,7 @@ import difflib
 import functools
 import gzip
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -1754,7 +1755,7 @@ def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: flo
         s0, s1 = stops[0][0], stops[-1][0]
         name = f"{order[stops[0][1]][0]}-{order[stops[-1][1]][0]}"
         taken = {g.name for g in grades} | {n for n, _ in order} | {v.name for v in OVERS}
-        name = name if name not in taken else next(f"{name}-{i}" for i in range(2, len(grades) + 3) if f"{name}-{i}" not in taken)
+        name = name if name not in taken else next(f"{name}-{i}" for i in itertools.count(2) if f"{name}-{i}" not in taken)
         grades.append(Grade(name, over, tuple(bytes(m) for m in mask), (s0*dx, s0*dy), (s1*dx, s1*dy),
                             tuple((round((s - s0)/(s1 - s0), 3), order[k][0]) for s, k in stops)))
     return out, tuple(grades)
