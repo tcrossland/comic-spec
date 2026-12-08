@@ -9,7 +9,8 @@
 # - The title is the literal sense of the print's own: 神奈川沖浪裏, "under the wave off Kanagawa". The print (c. 1831)
 #   is public domain; panel 3 is a trace of the Met's scan of it (`greatwave` with `source: trace`, ADR 0002), the
 #   print's colour blocks and key line as vector paths, and the cartouche over the print's own carries this strip's
-#   title instead. A comic boy riding the masterpiece itself is the day-dream.
+#   title instead. A comic boy riding the masterpiece itself is the day-dream. It wavers as a day-dream does: the
+#   trace drops to its roughest level and comes back, twice in 3.6 s, and a click on the panel plays it again.
 # - The print belongs to the series Thirty-six Views of Mount Fuji, which ran to forty-six prints; the subtitle makes
 #   Kai's the forty-seventh (checked against the series' Wikipedia article, 2026-12-06).
 # - Panel 5 is the print's trick: Hokusai's wave dwarfs Fuji only because the viewpoint is low, down in the trough.
@@ -78,7 +79,8 @@ panels:
 
   # 3. The day-dream: Hokusai's print itself, and Kai riding the wave's face under the lip
   - camera: [310, 176, 1.02]
-    background: {type: greatwave, source: trace, detail: high, title: "BAJO\nLA OLA"}
+    background: {type: greatwave, source: trace, step: .4, title: "BAJO\nLA OLA",
+                 detail: [medium, low, rough, low, medium, low, rough, low, medium]}
     over:
       - {type: surfboard, x: 262, y: 268, rot: -38, length: 74}
     figures:

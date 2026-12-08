@@ -13578,6 +13578,27 @@
           ]
          },
          {
+          "type": "array",
+          "items": {
+           "enum": [
+            "rough",
+            "low",
+            "medium",
+            "high"
+           ]
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "step": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
           "type": "null"
          }
         ]

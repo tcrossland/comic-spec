@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import motion
 from .geometry import HEX, Markup, E
 from .keys import refuse_unknown
 
@@ -160,6 +161,43 @@ def detailed(what: str, detail: object) -> str:
     if not isinstance(detail, str) or detail not in DETAILS:
         raise ValueError(f"{what}: detail must be one of {', '.join(DETAILS)}, not {detail!r}")
     return detail
+
+
+STEP = .5   # seconds a frame of a stepped trace is shown for, if the spec gives none
+
+
+def frames(what: str, detail: object) -> tuple[str, ...]:
+    """The levels of detail a spec's `detail` asks for, in turn: one, as `detailed` reads it, or a list of two or
+    more to step through, the first the still."""
+    if not isinstance(detail, list):
+        return (detailed(what, detail),)
+    if len(detail) < 2 or any(not isinstance(v, str) or v not in DETAILS for v in detail):
+        raise ValueError(f"{what}: detail as a list is the levels to step through, two or more of "
+                         f"{', '.join(DETAILS)}, not {detail!r}")
+    return tuple(detail)
+
+
+def stepped(what: str, drawn: Mapping[str, Markup], order: Sequence[str], step: object = None) -> Markup:
+    """A trace drawn at several levels of detail (`drawn`, each level's markup), shown one at a time in `order`,
+    each for `step` seconds (half a second if `None`), the last one staying. The still, and a PNG, is the first.
+    Each level is a group whose opacity an animation switches, so the page holds every level's paths; a run past
+    5 s is refused, as all motion is. One level in `order` is drawn as it is."""
+    if step is None:
+        step = STEP
+    if isinstance(step, bool) or not isinstance(step, (int, float)) or not math.isfinite(step) or step <= 0:
+        raise ValueError(f"{what}: step must be a number of seconds above 0, not {step!r}")
+    levels = list(dict.fromkeys(order))
+    if len(levels) == 1:
+        return drawn[levels[0]]
+    if step*len(order) > motion.LIMIT:
+        raise ValueError(f"{what}: {len(order)} levels of detail at {step:g} s each run past {motion.LIMIT} s; "
+                         f"give fewer, or a shorter step")
+    out = ""
+    for level in levels:
+        shown = ["1" if v == level else "0" for v in order]
+        out += (f'<g opacity="{shown[0]}">' + motion.animate("opacity", shown, step*len(order), hold=True,
+                                                             mode="discrete") + drawn[level] + "</g>")
+    return out
 
 
 def traced(name: str, detail: str = "medium") -> Trace:

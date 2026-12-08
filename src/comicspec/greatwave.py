@@ -10,7 +10,7 @@ from html import escape
 lazy from collections.abc import Sequence
 from typing import Literal
 
-from .art import detailed, laid, scan, traced
+from .art import frames, laid, scan, stepped, traced
 from .collage import _seed
 from .geometry import Markup, Point, E, P, cubic, f
 from .lettering import SERIF
@@ -242,11 +242,12 @@ def _cartouche(title: str) -> Markup:
 
 
 SOURCES = ("drawn", "scan", "trace")
+Detail = Literal["rough", "low", "medium", "high"]
 
 
 def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int = 7, source: str = "drawn",
               layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
-              detail: Literal["rough", "low", "medium", "high"] | None = None) -> Markup:
+              detail: Detail | list[Detail] | None = None, step: float | None = None) -> Markup:
     """Hokusai's great wave in the print's frame (see the module's docstring). `source: drawn`, the default, is the
     hand redraw; `source: scan` is the print itself, the Met's public-domain scan embedded as a data URI (ADR 0001);
     `source: trace` is that scan traced to vector paths, a layer for each of the print's colour blocks with the key
@@ -255,7 +256,9 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
     off, to put something else there; `seed` varies the redraw's foam. A scan or a trace can't leave them off or
     vary. `layers` names the trace's layers to draw, `colours` gives a layer another colour, and `detail` (`rough`,
     `low`, `medium`, the default, or `high`) picks how finely it is traced, from about 75 KB of paths to about
-    300; only a trace has them."""
+    300; only a trace has them. A list of two or more levels as `detail` steps through them, each shown for
+    `step` seconds (half a second if not given) and the last one staying: the first is the still, and the page
+    holds every level's paths."""
     if title is None:
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):
@@ -265,7 +268,8 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
     if not isinstance(source, str) or source not in SOURCES:
         raise ValueError(f"greatwave: source must be one of {', '.join(SOURCES)}, not {source!r}")
     if source != "trace":
-        own = [k for k, v in (("layers", layers), ("colours", colours), ("detail", detail)) if v is not None]
+        own = [k for k, v in (("layers", layers), ("colours", colours), ("detail", detail), ("step", step))
+               if v is not None]
         if own:
             raise ValueError(f"greatwave: {', '.join(own)} only shape a trace; use source: trace")
     if source != "drawn":
@@ -273,8 +277,11 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
         if changed:
             raise ValueError(f"greatwave: {', '.join(changed)} can't change a {source}; use source: drawn")
     if source == "trace":
-        art = laid("greatwave", traced("great-wave", detailed("greatwave", detail)), PRINT_W, PRINT_H, layers,
-                   colours)
+        order = frames("greatwave", detail)
+        if step is not None and len(order) == 1:
+            raise ValueError("greatwave: step only times a list of details; give detail two or more levels")
+        art = stepped("greatwave", {v: laid("greatwave", traced("great-wave", v), PRINT_W, PRINT_H, layers, colours)
+                                    for v in dict.fromkeys(order)}, order, step)
     elif source == "scan":
         art = E("image", href=scan("great-wave.jpg"), x=0, y=0, width=PRINT_W, height=PRINT_H,
                 preserveAspectRatio="none")

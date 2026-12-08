@@ -62,6 +62,8 @@ def test_the_drawn_wave_is_the_default():
     ({"source": "trace", "seed": 8}, "seed can't change a trace; use source: drawn"),
     ({"layers": ["line"]}, "layers only shape a trace; use source: trace"),
     ({"detail": "low"}, "detail only shape a trace; use source: trace"),
+    ({"step": 1}, "step only shape a trace; use source: trace"),
+    ({"source": "scan", "detail": ["low", "high"], "step": 1}, "detail, step only shape a trace; use source: trace"),
     ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
 def test_the_great_wave_refuses_a_source_it_cant_draw(kw, msg):
@@ -206,6 +208,23 @@ def test_colours_gives_a_layer_another_colour():
     assert greatwave(source="trace", colours={}) == greatwave(source="trace", colours={"mid": None}) == greatwave(source="trace")
 
 
+def test_a_list_of_details_steps_through_them_and_the_first_is_the_still():
+    low, medium = (greatwave(source="trace", detail=d) for d in ("low", "medium"))
+    inner = lambda page: page[len('<g transform="translate(-90.0 -37.5)">'):-len("</g>")]
+    page = greatwave(source="trace", detail=["medium", "low", "medium"])
+    first = '<animate attributeName="opacity" values="1;0;1" dur="1.5s" fill="freeze" calcMode="discrete"/>'
+    second = '<animate attributeName="opacity" values="0;1;0" dur="1.5s" fill="freeze" calcMode="discrete"/>'
+    assert inner(page) == f'<g opacity="1">{first}{inner(medium)}</g><g opacity="0">{second}{inner(low)}</g>'
+    quick = greatwave(source="trace", detail=["low", "medium"], step=.25)            # two values: from and to
+    assert '<g opacity="0"><animate attributeName="opacity" from="0" to="1" dur="0.5s" fill="freeze"' in quick
+    assert greatwave(source="trace", detail=["low", "low"]) == low                   # one level: nothing to step
+    assert greatwave(source="trace", detail=["low"]*10, step=.5) == low              # 5 s is within the limit
+    titled = greatwave(source="trace", detail=["medium", "low"], title="BAJO")
+    assert titled.count("<text") == 4 and titled.index("<text") > titled.rindex("<animate")   # one cartouche, on top
+    recoloured = greatwave(source="trace", detail=["medium", "low"], layers=["line", "paper"], colours={"line": "#7A1F1F"})
+    assert recoloured.count('fill="#7A1F1F"') == 2 and "#284462" not in recoloured   # every level, the same layers
+
+
 @pytest.mark.parametrize("kw, msg", [
     *[({"layers": bad}, "layers must be a list of layer names (paper, sky, ") for bad in (*BAD[:3], "line", [], [1], [None], {"line": 1})],
     ({"layers": ["lime"]}, "layers has no lime; did you mean line?"),
@@ -213,7 +232,14 @@ def test_colours_gives_a_layer_another_colour():
     ({"colours": {"dep": "#000000"}}, "colours has no dep; did you mean deep?"),
     *[({"colours": {"deep": bad}}, "colours: deep must be a hex colour such as #284462, or null for the artwork's own, not ")
       for bad in (*BAD[:3], "red", "#12345", ["#000000"])],
-    *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2, ["low"])],
+    *[({"detail": bad}, f"detail must be one of rough, low, medium, high, not {bad!r}") for bad in (*BAD[:3], "fine", 2)],
+    *[({"detail": bad}, f"detail as a list is the levels to step through, two or more of rough, low, medium, high, not {bad!r}")
+      for bad in ([], ["low"], ["low", "fine"], ["low", None], ["low", 2], ["low", ["high"]])],
+    *[({"detail": ["low", "high"], "step": bad}, f"step must be a number of seconds above 0, not {bad!r}")
+      for bad in (True, "1", "0:30", 0, -1, float("nan"), float("inf"), [1])],
+    ({"detail": ["low", "high"], "step": 3}, "2 levels of detail at 3 s each run past 5 s; give fewer, or a shorter step"),
+    ({"detail": "low", "step": 1}, "step only times a list of details; give detail two or more levels"),
+    ({"step": 1}, "step only times a list of details; give detail two or more levels"),
 ])
 def test_a_trace_refuses_layers_colours_and_detail_it_cant_read(kw, msg):
     with pytest.raises(ValueError, match=rf"^greatwave: {re.escape(msg)}"):
