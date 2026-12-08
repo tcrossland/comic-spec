@@ -2280,6 +2280,49 @@ def test_a_stroke_that_holds_other_line_together_stays_an_outline():
     assert len(tracer.strokes(small(key_stroke=50), bars(rail)).found) == 1
 
 
+def test_two_strokes_cross_or_touch_only_where_their_middles_do():
+    across = tracer.Stroke((0, 10), (100, 10), 2)
+    assert tracer.crossing(across, tracer.Stroke((50, 0), (50, 20), 2))
+    assert tracer.crossing(across, tracer.Stroke((50, 10), (50, 40), 2))        # one ends on the other
+    assert not tracer.crossing(across, tracer.Stroke((50, 11), (50, 40), 2))
+    assert not tracer.crossing(across, tracer.Stroke((0, 14), (100, 14), 2))    # side by side
+    assert not tracer.crossing(across, tracer.Stroke((150, 0), (150, 20), 2))
+
+
+def test_of_two_strokes_that_cross_the_longer_is_a_lens_and_the_other_stays_an_outline():
+    longer, shorter = (100, 40, 300, 42), (199, 0, 201, 100)
+    taken = tracer.strokes(small(key_stroke=50), bars(longer, shorter))
+    (stroke,) = taken.found                                          # two lenses would cut a hole where they cross
+    assert stroke.a[1] == stroke.b[1] == 40.5 and abs(stroke.a[0] - stroke.b[0]) > 190
+    assert any(taken.rest[10][199:201]) and any(taken.rest[90][199:201])   # the shorter is still in the mask
+    assert not any(taken.rest[40][100:190])
+    assert len(tracer.strokes(small(key_stroke=50), bars(shorter)).found) == 1   # alone, it is a stroke
+
+
+def test_a_stroke_whose_width_changes_along_it_stays_an_outline(monkeypatch):
+    swelling = bars((100, 20, 160, 21), (160, 19, 200, 22))          # a pixel wide, then three
+    assert tracer.strokes(small(key_stroke=50), swelling) is None
+    monkeypatch.setattr(tracer, "STROKE_STEADY", 5)
+    assert len(tracer.strokes(small(key_stroke=50), swelling).found) == 1   # its width was all that refused it
+
+
+def test_a_stroke_at_the_pictures_edge_is_taken():
+    taken = tracer.strokes(small(key_stroke=50), bars((0, 0, 150, 2)))
+    (stroke,) = taken.found
+    assert min(stroke.a[0], stroke.b[0]) < 4 and stroke.a[1] == stroke.b[1] <= 1.5
+    assert not any(map(any, taken.rest))
+
+
+def test_a_mask_too_narrow_for_a_stroke_two_pixels_wide_takes_none():
+    bar = lambda w: bars((20, 10, w - 20, 12), size=(w, 40))
+    assert tracer.strokes(small(key_stroke=100), bar(400)) is None   # 3 thousandths of 400 is under a stroke's width
+    assert len(tracer.strokes(small(key_stroke=100), bar(600)).found) == 1
+
+
+def test_tuning_the_least_stroke_length_carries_the_lines_caveat():
+    assert "key_stroke" in tracer.LINE_SETTINGS and "key_stroke" in tracer.SETTABLE
+
+
 def test_a_lens_is_two_curves_from_end_to_end_as_wide_as_the_stroke_on_average():
     stroke = tracer.Stroke((0, 10), (100, 10), 4)
     assert tracer.lens(stroke, decimals=0) == "M0 10q50 6 100 0-50-6-100 0z"   # 6 wide at the middle: 4 on average

@@ -830,6 +830,8 @@ The tracer looks for strokes in the line's mask, once for all levels:
 4. A line that two or more others end on is left alone. That is a rail with its posts or a wall with its
    joints, and a lens's pointed ends would part it from them. A stroke that is only crossed, or forks once, is
    taken.
+5. Of two strokes that cross or touch, the longer is taken and the other stays an outline. The layer is filled
+   even-odd, so two lenses that overlapped would cut a hole in each other.
 
 Each stroke's pixels leave the mask, the rest is outlined as before, and the lenses are written after the
 outlines in the same `line` layer. The lens is as wide as it needs to be to cover the area the stroke had. The
@@ -843,7 +845,7 @@ treat the line as they did.
 | `medium` | 114 KB | 0.74 | 126 KB | 0.80 |
 | `high` | 151 KB | 0.82 | 146 KB | 0.84 |
 
-Measured on 2026-12-08, each level at the coarseness it has now; 1,690 strokes are taken. `kept` ([The stages](#the-stages))
+Measured on 2026-12-08, each level at the coarseness it has now; 1,667 strokes are taken. `kept` ([The stages](#the-stages))
 is the share of the original's line the trace's covers. Lenses cost bytes at the coarser levels, where the
 outline had dropped the rain and paid nothing for it, and buy line there: with lenses `low` keeps what `medium`
 kept outlined, in 15% fewer bytes of line, and `medium` nearly what `high` did, in 17% fewer. A level's budget
@@ -857,9 +859,20 @@ short. The Great Wave has almost no such strokes and gains nothing, and the engr
 layer for the setting to work on.
 
 It is for a print's free-standing strokes, and the score can't tell you when it is wrong for a picture. On
-`dance-class`, a painting, 8 takes 70 strokes and `kept` rises at every level (0.06 to 0.13 at `rough`), but
+`dance-class`, a painting, 8 takes 69 strokes and `kept` rises at every level (0.06 to 0.13 at `rough`), but
 they are pieces of soft edges, and at `rough`, where the rest of each edge is dropped, they read as stray
 dashes.
+
+What it can't take, as tried on 2026-12-08:
+
+- **A line found too small.** Widths are measured in the mask's pixels, and a stroke under about two pixels wide
+  there thins away to nothing, so the mask needs to be 500 pixels wide at the least for a two-pixel stroke to
+  count as thin, and a hairline wants a wider `key_width`.
+- **Some slanted strokes.** A slanted stroke's edge is a staircase in pixels, so its measured width wavers: at
+  45 degrees one three pixels across was taken and ones of two and four were not.
+
+`--tune key_stroke=4,8,16` runs, with the warning it gives for every setting of the line: its verdict goes by
+`colour` and `structure`, which reward a line left out. Read `kept` and `stray` from `--score`.
 
 No vendored artwork sets `key_stroke`.
 

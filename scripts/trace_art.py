@@ -1982,12 +1982,25 @@ def nearest_run(mask: Rows, runs: Sequence[Sequence[Pixel]]) -> list[list[int]]:
     return own
 
 
+def crossing(s: Stroke, t: Stroke) -> bool:
+    """Whether two strokes' middles cross or touch."""
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = s.a, s.b, t.a, t.b
+    if max(ax, bx) < min(cx, dx) or max(cx, dx) < min(ax, bx) or max(ay, by) < min(cy, dy) or max(cy, dy) < min(ay, by):
+        return False
+    side = lambda px, py, qx, qy, rx, ry: (qx - px)*(ry - py) - (qy - py)*(rx - px)
+    return (side(ax, ay, bx, by, cx, cy)*side(ax, ay, bx, by, dx, dy) <= 0
+            and side(cx, cy, dx, dy, ax, ay)*side(cx, cy, dx, dy, bx, by) <= 0)
+
+
 def strokes(art: Artwork, mask: Rows) -> Strokes | None:
     """The mask's long, thin, straight strokes, and the mask without them. The mask is thinned to its middle,
     the middle followed through its crossings, and a run taken as a stroke if it is `key_stroke` long from end
     to end, nowhere further than `STROKE_BEND` from the line between its ends, no wider than `STROKE_THIN`,
-    steady in width, and not a line that others end on (`followed`). Its pixels, those nearer its middle than any other run's, leave the mask, and their count
-    gives the lens its width, so it covers what the stroke did. None if `key_stroke` is 0 or nothing is found."""
+    steady in width, and not a line that others end on (`followed`). Of two such strokes that cross, the longer
+    is taken and the other stays an outline: lenses are filled even-odd with the layer's outlines, and two that
+    overlapped would cut a hole in each other. A stroke's pixels, those nearer its middle than any other run's,
+    leave the mask, and their count gives the lens its width, so it covers what the stroke did. None if
+    `key_stroke` is 0 or nothing is found."""
     if not art.key_stroke:
         return None
     w = len(mask[0])
@@ -2002,7 +2015,7 @@ def strokes(art: Artwork, mask: Rows) -> Strokes | None:
         for i in row:
             if i >= 0:
                 owned[i] += 1
-    found: dict[int, Stroke] = {}
+    fit: list[tuple[float, int, Stroke]] = []
     for i, run in enumerate(runs):
         (ax, ay), (bx, by) = run[0], run[-1]
         chord = math.hypot(bx - ax, by - ay)
@@ -2017,11 +2030,15 @@ def strokes(art: Artwork, mask: Rows) -> Strokes | None:
         if widths[n//2] > STROKE_THIN*per or widths[3*n//4] - widths[n//4] > STROKE_STEADY*per:
             continue
         width = min(STROKE_THIN*per, max(STROKE_LEAST/STROKE_SWELL, owned[i]/chord))
-        found[i] = Stroke((ax + .5, ay + .5), (bx + .5, by + .5), width)
+        fit.append((chord, i, Stroke((ax + .5, ay + .5), (bx + .5, by + .5), width)))
+    found: dict[int, Stroke] = {}
+    for _, i, stroke in sorted(fit, key=lambda v: (-v[0], v[1])):   # the longest first
+        if not any(crossing(stroke, other) for other in found.values()):
+            found[i] = stroke
     if not found:
         return None
     rest = tuple(bytes(0 if k in found else v for v, k in zip(row, mine)) for row, mine in zip(mask, own))
-    return Strokes(rest, tuple(found.values()))
+    return Strokes(rest, tuple(found[i] for i in sorted(found)))
 
 
 def lens(stroke: Stroke, sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
@@ -2782,7 +2799,7 @@ def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
 # no stroke. On nine lined prints a smaller `key_window` scored better in colour on eight and drew a broken line
-LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold"})
+LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold", "key_stroke"})
 LINE_CAVEAT = ("{key} sets the line, and both scores reward a line that is thinner or left out: look at --stages' "
                "3-key.png before taking a value from this")
 

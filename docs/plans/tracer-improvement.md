@@ -614,6 +614,13 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   where the score and the eye disagree. Its 70 strokes raise `kept` at every level (`rough` 0.06 to 0.13) and
   read as stray dashes at `rough`: pieces of a soft edge whose other pieces that level drops. The setting is
   for a print's free-standing strokes. `rhinoceros` has no `line` layer, so it is unchanged.
+- 2026-12-08 — Stage 6, from the review: two lenses that cross cut a hole in each other, the layer being filled
+  even-odd (a 3 by 3 pixel hole where a 2-pixel bar crossed another). Of two strokes that cross or touch the
+  longer is now taken and the other stays an outline. `sudden-shower` at 8 takes 1,667 strokes where it took
+  1,690, its line bytes and `kept` the same to three figures at every level; `takiyasha-left` at 24 is
+  unchanged (323 strokes); `dance-class` at 8 takes 69. Kept. Also found, and written into the guide: a mask
+  under 500 pixels wide takes no two-pixel stroke, and a slanted stroke's staircase edge makes its width
+  waver, so some are refused.
 
 ## Deviations
 - 2026-12-08 — Stage 6: no stroked layer, so no version 3 file and no renderer change. A stroke along its
