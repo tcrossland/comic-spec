@@ -7752,7 +7752,10 @@
       "launch_tower",
       "stage_piano",
       "pedals",
-      "stage_panel"
+      "stage_panel",
+      "lattice",
+      "arrow",
+      "span"
      ]
     }
    },
@@ -12039,6 +12042,342 @@
          ]
         }
        }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "lattice"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "step": {
+        "type": "number"
+       },
+       "dots": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "color": {
+        "type": "string"
+       },
+       "dot": {
+        "type": "string"
+       },
+       "width": {
+        "type": "number"
+       },
+       "type": {
+        "const": "lattice"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "arrow"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "to": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "color": {
+        "type": "string"
+       },
+       "width": {
+        "type": "number"
+       },
+       "r": {
+        "type": "number"
+       },
+       "at": {
+        "type": "number"
+       },
+       "eyes": {
+        "enum": [
+         "open",
+         "closed",
+         "wide"
+        ]
+       },
+       "mouth": {
+        "enum": [
+         "smile",
+         "flat",
+         "frown",
+         "open"
+        ]
+       },
+       "arms": {
+        "anyOf": [
+         {
+          "enum": [
+           "down",
+           "up",
+           "out",
+           "none"
+          ]
+         },
+         {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "string"
+           }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+         }
+        ]
+       },
+       "face": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "dot": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "arrow"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "span"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "a": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "b": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "fill": {
+        "type": "string"
+       },
+       "stroke": {
+        "type": "string"
+       },
+       "opacity": {
+        "type": "number"
+       },
+       "width": {
+        "type": "number"
+       },
+       "dash": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "span"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
       ]
      }
     }
