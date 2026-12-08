@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Filtro / Filter. Tom photographs the Mona Lisa and ages it with his phone's filters; Valeria guards the room.
+# References:
+# - Leonardo began the portrait in about 1503, the date the guard gives.
+# - The filters run backwards. Sepia toning belongs to photographs of the 1880s on, which is what "vintage" on a
+#   phone imitates; a grey photograph is no older; and the blueprint, the "oldest" of Tom's three, is the
+#   cyanotype John Herschel invented in 1842. Each step is centuries younger than the painting.
+# - "Original plans": a blueprint is a copy of a drawing, never the original, and a painting has no plans.
+# The three screens are one trace of the painting drawn with `ramp`: `sepia`, `grisaille` and `blueprint`. A ramp
+# re-inks the trace's layers, so the three add no other trace to the page.
+# Tom speaks English here; Valeria speaks Spanish.
+title: Filtro / Filter
+subtitle: Hacia 1503
+lang: en
+alt: "Six panels in a museum. Tom photographs the Mona Lisa with his phone while Valeria, the room's guard, stands by. He looks at the phone: it needs to look older. The phone's screen shows the painting in sepia, under a filter named Vintage: older, he says. Then in greys, under 1900: much older. Then in blueprint blue, under Original plans: there, authentic. He holds the phone out to her, pleased, the real painting on the wall behind him. Valeria, who has not moved: sir, it is from 1503."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 340
+      panels: [{w: .21}, {w: .21}, {w: .21}, {w: .37}]
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 250, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 310, panels: [{w: 1}]}
+  panels:
+    6: {balloons: [{at: [.78, .15]}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330, top: "#2B3A55", bottom: "#22262E"}
+
+panels:
+  # 1. the room, and the photograph
+  - camera: [330, 270, 1]
+    background: &room {type: office, wall: "#D9D3C4", floor: "#8A6B4E", print: false, window: false}
+    under:
+      - {type: painting, x: 350, y: 205, w: 104, work: mona-lisa, detail: low}
+    figures:
+      - {who: tom, x: 180, yaw: 55, hyaw: 50, armB: [95, 60], hold: [phone, B], mouth: smile}
+      - {who: valeria, x: 560, yaw: -35, hyaw: -30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "GOT HER.", speaker: tom, at: [.2, .16], width: 90}
+    captions:
+      - {text: "Sala 6.", at: top-right, width: 90, size: 15}
+
+  # 2. not old enough
+  - camera: [300, 250, 1.5]
+    background: *room
+    figures:
+      - {who: tom, x: 330, yaw: 25, hyaw: 20, armA: [48, 78], hold: [phone, A], eyes: half, brows: worried, mouth: flat}
+    balloons:
+      - {text: "HM. NEEDS TO LOOK *OLDER.*", speaker: tom, at: [.28, .17], width: 130}
+
+  # 3. sepia
+  - camera: [310, 230, 1]
+    background: &screen {type: plain, color: "#1E2228"}
+    over:
+      - {type: painting, x: 310, y: 244, w: 138, work: mona-lisa, detail: low, frame: null, ramp: sepia}
+      - {type: sign, x: 310, y: 370, w: 96, h: 24, post: false, size: 13, font: atkinson, color: "#3A404A", ink: "#F4F6F8", lines: ["Vintage"]}
+      - {type: motion, d: "M290 392 h40", color: "#4A4F58", width: 4}   # the phone's home bar
+    balloons:
+      - {text: "OLDER.", at: [.5, .12], width: 80, offpanel: [1, .12]}
+
+  # 4. grisaille
+  - camera: [310, 230, 1]
+    background: *screen
+    over:
+      - {type: painting, x: 310, y: 244, w: 138, work: mona-lisa, detail: low, frame: null, ramp: grisaille}
+      - {type: sign, x: 310, y: 370, w: 96, h: 24, post: false, size: 13, font: atkinson, color: "#3A404A", ink: "#F4F6F8", lines: ["1900"]}
+      - {type: motion, d: "M290 392 h40", color: "#4A4F58", width: 4}   # the phone's home bar
+    balloons:
+      - {text: "*MUCH* OLDER.", at: [.46, .12], width: 120, offpanel: [1, .12]}
+
+  # 5. blueprint
+  - camera: [310, 230, 1]
+    background: *screen
+    over:
+      - {type: painting, x: 310, y: 244, w: 138, work: mona-lisa, detail: low, frame: null, ramp: blueprint}
+      - {type: sign, x: 310, y: 370, w: 96, h: 24, post: false, size: 13, font: atkinson, color: "#3A404A", ink: "#F4F6F8", lines: ["Original plans"]}
+      - {type: motion, d: "M290 392 h40", color: "#4A4F58", width: 4}   # the phone's home bar
+    balloons:
+      - {text: "...THERE. *AUTHENTIC.*", at: [.44, .13], width: 120, offpanel: [1, .13]}
+
+  # 6. the guard
+  - camera: [350, 270, 1]
+    background: *room
+    under:
+      - {type: painting, x: 345, y: 205, w: 104, work: mona-lisa, detail: low}
+    figures:
+      - {who: tom, x: 172, yaw: 45, hyaw: 40, armB: [95, 40], hold: [phone, B], eyes: happy, mouth: smile}
+      - {who: valeria, x: 505, yaw: -35, hyaw: -30, eyes: half, mouth: flat}
+    balloons:
+      - {text: "SEÑOR. ES DE *1503.*", speaker: valeria, at: [.8, .15], width: 100}

@@ -247,6 +247,10 @@ because tonal wants gradients and the line treatments want centrelines.
 - [ ] Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a
   given palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in
   the spec
+  - [x] Looked at on 2026-12-08 (Iterations). **Tonal** joins this list and leaves the traced one: a ramp laid
+    on the faithful trace's inks reads well, so it is built as `ramp` (`sepia`, `grisaille`, `blueprint`) on
+    `painting` and `greatwave`, and shown in the strip *Filtro*
+  - [ ] Line only and inverted have no name yet: no strip has asked for either
 - [ ] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
 - A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
   combination. How small a picture is shown is the level's business, not a treatment's.
@@ -706,7 +710,27 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   the two. No vendored artwork's palette is changed: that is a choice a picture at a time, and means tracing it
   again.
 
+- 2026-12-08 — Stage 8: the treatments that need no files, looked at. `mona-lisa`, `great-wave`, `madame-x`,
+  `rhinoceros` and `sudden-shower` at `medium`, each drawn faithful, line only, inverted (each ink's RGB complement)
+  and on three ramps, a ramp's tones given to the inks by their rank in lightness. No score: a treatment departs
+  from the original on purpose. The ramps read on every picture looked at, the face and the hands of the Mona Lisa
+  as clear in sepia as in her own inks: built, as `ramp`. Line only carries the great wave and the sudden shower and
+  is scattered marks on the two paintings, whose line is accents (eyes, mouth, fingers): it is a print's treatment,
+  and `layers: [line]` already draws it. Inverted reads as a photographic negative: nothing built. By rank and not
+  by lightness itself, because nine of Madame X's fourteen inks are darker than 0.4 of the way from black to white,
+  and by lightness they would crowd a ramp's dark end. The strip *Filtro* hangs the Mona Lisa on all three ramps at
+  `low`; its page is 693 KB with five panels of the one trace, the three ramps adding no trace to it.
+
+
 ## Deviations
+- 2026-12-08 — Stage 8: tonal is drawn, not traced. The stage listed it among the treatments that need their own
+  quantise, on lightness alone. Laid on the faithful trace's inks by their rank in lightness it reads as a
+  drawing in one colour on a print and on two paintings, costs no files, and one trace serves every ramp. A
+  quantise on lightness would merge inks of one lightness and another hue into one shape, which a ramp by rank
+  keeps as two shapes of one tone: the same picture, with more path data than it needs. Worth a trace of its
+  own only if a strip needs a tonal picture smaller than the faithful one.
+- 2026-12-08 — Stage 8: the spec's key is `ramp`, not `palette`. A strip's `style` already has palettes
+  (`manga-bw`, `noir`, `ukiyo-e`), which recolour everything an item draws; a ramp re-inks one trace's layers.
 - 2026-12-08 — Stage 7: boxes take one number, not a `tolerance` and a `min_area` each. `focus` says where,
   `focus_detail` how many times finer than the rest. A level already says how coarse the
   picture is, so "twice as fine as the level" means the same at every level and under `--budget`, where a box
