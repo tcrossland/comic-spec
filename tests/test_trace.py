@@ -2479,3 +2479,127 @@ def test_the_benchs_portraits_have_a_focus_inside_their_frames():
     assert set(focused) == {"mona-lisa", "young-woman", "madame-x", "mada-primavesi"}
     for a in focused.values():
         assert all(0 <= x0 < x1 <= a.frame[0] and 0 <= y0 < y1 <= a.frame[1] for x0, y0, x1, y1 in a.focus)
+
+
+# ---------------- focus_detail: the boxes that matter, traced finer ----------------
+
+def wavy() -> list[bytes]:
+    """A disc with a rippled edge and no corners sharp enough to pin a curve: a tolerance shows in its curves."""
+    return list(wobbly().blocks)
+
+
+def specks() -> list[bytes]:
+    """Two 3 by 3 patches, one in the left half and one in the right."""
+    return [bytes(1 if 10 <= y < 13 and (10 <= x < 13 or 40 <= x < 43) else 0 for x in range(60)) for y in range(30)]
+
+
+LEFT = ((0, 0, 30, 30),)
+
+
+def test_a_trace_with_no_boxes_or_no_finer_is_the_trace_it_was():
+    rows, box = wavy(), ((0, 0, 60, 120),)
+    plain = tracer.trace(rows, 1, 4.0, 12)
+    assert tracer.trace(rows, 1, 4.0, 12, boxes=box, detail=1) == plain
+    assert tracer.trace(rows, 1, 4.0, 12, boxes=(), detail=4) == plain
+    assert tracer.trace(rows, 1, 4.0, 12, boxes=((0, 0, 5, 5),), detail=4) == plain   # a box the shape isn't in
+
+
+def test_an_edge_in_a_box_is_fitted_closer():
+    rows = wavy()
+    plain, fine = tracer.trace(rows, 1, 4.0, 12), tracer.trace(rows, 1, 1.0, 12)
+    boxed = tracer.trace(rows, 1, 4.0, 12, boxes=((0, 0, 120, 120),), detail=4)
+    assert boxed == fine                                                    # the whole shape in a box: four times finer
+    assert curves_in(plain) < curves_in(boxed)
+    loop = max(tracer.loops(rows, 1), key=lambda found: abs(tracer.area(found)))
+    assert tracer.outline(loop, 4.0, ((0, 0, 120, 120),), 4) == tracer.outline(loop, 1.0)
+
+
+def test_a_patch_in_a_box_is_kept_smaller_and_one_outside_is_not():
+    rows = specks()                                                         # each of 9 pixels
+    assert tracer.trace(rows, 1, 1.0, 16) == ""
+    kept = tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2)             # from 4 pixels in the box
+    assert kept.count("M") == 1 and kept.startswith("M1")                   # the left one alone
+    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=1.3) == ""     # from 9.5: still too small
+    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2, least=10) == ""          # a least area given: 9 is under it
+    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2, least=9).count("M") == 1
+    assert tracer.trace(rows, 1, 1.0, 4, boxes=LEFT, detail=2, least=99).count("M") == 2   # never above the picture's own
+    assert tracer.trace(rows, 1, 1.0, 4, boxes=LEFT, detail=2).count("M") == 2   # one big enough anywhere stays
+
+
+def test_a_point_on_a_boxs_edge_is_in_it():
+    assert tracer.boxed([(5, 5)], [(5, 0, 9, 9)]) and tracer.boxed([(0, 0), (9, 9)], [(5, 0, 9, 9)])
+    assert not tracer.boxed([(4.9, 5)], [(5, 0, 9, 9)]) and not tracer.boxed([(5, 5)], [])
+
+
+def test_an_artworks_focus_is_traced_finer_only_with_a_focus_detail():
+    px = wobbly()
+    plain = tracer.document(small(tolerance=4), px)
+    assert tracer.document(small(tolerance=4, focus=((0, 0, 120, 120),)), px) == plain
+    assert tracer.document(small(tolerance=4, focus_detail=4), px) == plain          # nowhere to be finer
+    finer = tracer.document(small(tolerance=4, focus=((0, 0, 120, 120),), focus_detail=4), px)
+    assert finer == tracer.document(small(tolerance=1), px) != plain
+    half = tracer.document(small(tolerance=4, focus=((0, 0, 30, 120),), focus_detail=4), px)
+    assert len(plain) < len(half) < len(finer)                                       # only the edge in the box
+
+
+def test_a_focus_is_scaled_from_the_frame_to_the_pixels_it_is_traced_in():
+    art = small(focus=((30, 60, 60, 120),), focus_detail=2)                          # a frame of 120 by 120
+    assert tracer.focused(art, [bytes(240)]*480) == [(60, 240, 120, 480)]
+    assert tracer.focused(small(focus=((30, 60, 60, 120),)), [bytes(240)]*480) == []
+
+
+def lined(**kw) -> "tracer.Artwork":
+    """An artwork 60 by 30 whose line is the two specks, each of 9 pixels, the left one in its focus."""
+    return dataclasses.replace(small(line="#000000", focus=LEFT, **kw), frame=(60, 30))
+
+
+def line_of(art: "tracer.Artwork") -> str:
+    rows = tuple(specks())
+    px = tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), tuple(bytes(60) for _ in range(30)), (("line", rows),))
+    return next(v["d"] for v in tracer.layers(art, px) if v["name"] == "line")
+
+
+def test_a_line_in_a_focus_keeps_a_patch_its_level_would_drop():
+    coarse = dict(key_min_area=8, coarseness=2)                                      # 8 at its finest, 32 at this level
+    assert line_of(lined(**coarse)) == ""
+    assert line_of(lined(**coarse, focus_detail=2)).count("M") == 1                  # from 8 in the box: the left one
+    assert line_of(lined(**coarse, focus_detail=1.5)) == ""                          # from 14.2: still too small
+
+
+def test_a_line_in_a_focus_keeps_nothing_its_finest_trace_would_drop():
+    coarse = dict(key_min_area=10, coarseness=2)                                     # 10 at its finest, 40 at this level
+    assert line_of(lined(**coarse, focus_detail=4)) == ""                            # 40/16 is 2.5, and the floor is 10
+    assert line_of(lined(key_min_area=10, focus_detail=4)) == ""                     # at its finest: no smaller either
+    assert line_of(lined(key_min_area=9, focus_detail=4)).count("M") == 2            # what the level keeps anywhere
+    assert tracer.FOCUS_SPECK == 1
+
+
+def test_a_graded_regions_patch_in_a_focus_is_kept_smaller():
+    art = dataclasses.replace(small(focus=LEFT, focus_detail=2), frame=(60, 30))
+    assert tracer.filled(art, specks(), 1.0, 16).count("M") == 1                     # from 4, as a block's is
+    assert tracer.filled(art, specks(), 1.0, 16, 10) == ""
+    assert all(over.traced is tracer.filled for over in tracer.OVERS)
+
+
+def test_an_entry_and_set_take_a_focus_detail_of_one_or_more():
+    assert tracer.entered("face", {**ENTERED, "focus_detail": 2}, Path(".")).focus_detail == 2
+    assert tracer.entered("face", ENTERED, Path(".")).focus_detail == 1
+    assert tracer.setting("focus_detail=2.5") == ("focus_detail", 2.5)
+    assert tracer.either_side("focus_detail", 1) == [1, 1.25, 1.5]                   # nothing under no finer
+    assert tracer.either_side("focus_detail", 2) == [1, 1.5, 2, 2.5, 3]
+
+
+@pytest.mark.parametrize("value, msg", [
+    (float("nan"), "must be a number"), (float("inf"), "must be a number"), (True, "must be a number"),
+    (None, "must be a number"), ("2", "must be a number"), (.5, "must be 1 or more"), (0, "must be 1 or more"),
+    (17, "must be 16 or less"),
+])
+def test_a_focus_detail_that_is_not_a_number_from_1_to_16_is_refused(value, msg):
+    with pytest.raises(ValueError, match=f"face: focus_detail {msg}"):
+        tracer.entered("face", {**ENTERED, "focus_detail": value}, Path("."))
+
+
+def test_no_vendored_artwork_is_traced_finer_in_its_focus():
+    assert all(a.focus_detail == 1 for a in tracer.ARTWORKS.values())
+    with pytest.raises(ValueError, match="--set focus_detail must be 1 or more"):
+        tracer.setting("focus_detail=0.5")

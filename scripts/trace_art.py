@@ -119,6 +119,8 @@ class Artwork:
     only: Mapping[str, tuple[Box, ...]] = field(default_factory=dict)   # a block kept to these boxes
     focus: tuple[Box, ...] = ()                   # the boxes that matter most, a face: a trace is scored over
     #                                               them as well as over the whole picture (`focus_score`)
+    focus_detail: float = 1                       # how many times finer than the rest of the picture those boxes
+    #                                               are traced, at any level (`trace`); 1 is no finer
     space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
@@ -608,8 +610,9 @@ LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_
 
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
-AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01}
-AT_MOST = {"denoise": 100, "grade": 100}   # a threshold and a share, in percent
+AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01, "focus_detail": 1}
+AT_MOST = {"denoise": 100, "grade": 100, "focus_detail": 16}   # a threshold and a share, in percent; and so many
+#                                                                times finer is past any picture's pixels
 
 
 def _finite(what: str, value: object) -> float:
@@ -1096,20 +1099,28 @@ def _end_tangent(pts: Sequence[Point], last: bool = False) -> Point:
     return _unit(b[0] - a[0], b[1] - a[1])
 
 
-def outline(loop: Sequence[Corner], tolerance: float) -> list[Cubic]:
-    """A closed loop of pixel corners as cubics, end to end: sharp where the loop turns a corner, smooth between."""
+def boxed(pts: Sequence[Point], boxes: Sequence[Box]) -> bool:
+    """Whether any of the points is in any of the boxes, edges included."""
+    return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in boxes for x, y in pts)
+
+
+def outline(loop: Sequence[Corner], tolerance: float, boxes: Sequence[Box] = (), detail: float = 1) -> list[Cubic]:
+    """A closed loop of pixel corners as cubics, end to end: sharp where the loop turns a corner, smooth between.
+    A run between two corners with a point in one of `boxes`, which are in the loop's pixels, is fitted `detail`
+    times as closely, along its whole length."""
     pts = midpoints(loop)
     n = len(pts)
     if n <= 2*TANGENT:
         return [(p, p, q, q) for p, q in zip(pts, [*pts[1:], pts[0]])]
+    close = lambda run: tolerance/detail if boxes and boxed(run, boxes) else tolerance
     at = corners(pts)
     if not at:   # smooth all the way round: one run from the first point back to it, with one tangent there
         t = _unit(pts[TANGENT][0] - pts[-TANGENT][0], pts[TANGENT][1] - pts[-TANGENT][1])
-        return fit([*pts, pts[0]], t, (-t[0], -t[1]), tolerance)
+        return fit([*pts, pts[0]], t, (-t[0], -t[1]), close(pts))
     out = []
     for a, b in zip(at, [*at[1:], at[0] + n]):
         run = [pts[i % n] for i in range(a, b + 1)]
-        out += fit(run, _end_tangent(run), _end_tangent(run, last=True), tolerance)
+        out += fit(run, _end_tangent(run), _end_tangent(run, last=True), close(run))
     return out
 
 
@@ -1173,11 +1184,20 @@ def path_data(curves: Sequence[Cubic], sx: float = 1, sy: float = 1, decimals: i
 
 
 def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float = 1, sy: float = 1,
-          decimals: int = 1) -> str:
+          decimals: int = 1, boxes: Sequence[Box] = (), detail: float = 1, least: float | None = None) -> str:
     """The path data of the pixels valued `level` or more: a subpath per patch and per hole, patches and holes
-    under `min_area` pixels left out. Fill it with `fill-rule="evenodd"`."""
-    return "".join(path_data(outline(loop, tolerance), sx, sy, decimals)
-                   for loop in loops(rows, level) if abs(area(loop)) >= min_area)
+    under `min_area` pixels left out. Fill it with `fill-rule="evenodd"`.
+    `boxes`, in the rows' pixels, are traced `detail` times finer: a run of an edge with a point in one is fitted
+    that much closer, and a patch or hole with a point in one is kept from an area of `least` pixels, which is
+    `min_area` over `detail` squared unless given. With no boxes, or a `detail` of 1, the trace is the same as
+    without them."""
+    if not boxes or detail == 1:
+        return "".join(path_data(outline(loop, tolerance), sx, sy, decimals)
+                       for loop in loops(rows, level) if abs(area(loop)) >= min_area)
+    least = min_area/detail**2 if least is None else min(least, min_area)
+    return "".join(path_data(outline(loop, tolerance, boxes, detail), sx, sy, decimals)
+                   for loop in loops(rows, level)
+                   if (size := abs(area(loop))) >= min_area or size >= least and boxed(midpoints(loop), boxes))
 
 
 # ---------------- pixels: reading what ImageMagick hands back ----------------
@@ -1788,10 +1808,25 @@ def _flecks(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: 
     return kept_over(key(art, source, light=True), grid, {names.index(n) for n in art.spray_over})
 
 
-def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float) -> str:
-    """A mask's pixels as filled outlines, in the frame times `grid`: the one way a layer is traced so far."""
+FOCUS_SPECK = 1.0   # the smallest patch of the line or the spray kept in a focus, over the least area the
+#                     artwork has at a coarseness of 1
+
+
+def focused(art: Artwork, rows: Rows) -> list[Box]:
+    """The artwork's `focus` in a grid's pixels, if it is traced finer there (`focus_detail`); none if it isn't."""
+    if art.focus_detail <= 1:
+        return []
+    kx, ky = len(rows[0])/art.frame[0], len(rows)/art.frame[1]
+    return [(x0*kx, y0*ky, x1*kx, y1*ky) for x0, y0, x1, y1 in art.focus]
+
+
+def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float, least: float | None = None) -> str:
+    """A mask's pixels as filled outlines, in the frame times `grid`: the one way a layer is traced so far. In the
+    artwork's `focus` its edges are fitted `focus_detail` times closer, and a patch is kept from `least` pixels,
+    `focus_detail` squared times smaller than `min_area` unless given."""
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
-    return trace(rows, 1, tolerance, min_area, fw/len(rows[0]), fh/len(rows), art.decimals)
+    return trace(rows, 1, tolerance, min_area, fw/len(rows[0]), fh/len(rows), art.decimals,
+                 focused(art, rows), art.focus_detail, least)
 
 
 # ---------------- thin line: a stroke drawn along its middle ----------------
@@ -2088,7 +2123,8 @@ class Over:
     mask: Callable[[Artwork, Path, Sequence[tuple[str, str]], Rows], list[bytearray]]   # its pixels, 0 or 1
     tolerance: str                                 # the two of `Sizes` it is traced at
     min_area: str
-    traced: Callable[[Artwork, Rows, float, float], str]   # its mask as path data
+    traced: Callable[[Artwork, Rows, float, float, float | None], str]   # its mask as path data, and the least
+    #                                                area of a patch in the artwork's `focus`
     picture: str                                   # its mask's file among `--stages`' pictures
     strokes: Callable[[Artwork, Rows], Strokes | None] | None = None   # the strokes taken out of its mask first
 
@@ -2138,10 +2174,12 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
     size = sizes(art)
+    boxes = focused(art, px.blocks)
+    finest = sizes(dataclasses.replace(art, coarseness=1))
     for level in range(len(px.order)):
         name, colour = px.order[level]
         out.append({"name": name, "fill": colour, "d": f"M0 0h{fw}v{fh}h-{fw}z" if level == 0 else
-                    trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals)})
+                    trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals, boxes, art.focus_detail)})
         for g in px.grades:
             if g.over == level:
                 ends = {"from": [round(g.start[0]*sx), round(g.start[1]*sy)], "to": [round(g.end[0]*sx), round(g.end[1]*sy)]}
@@ -2151,7 +2189,11 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
         ink, mask = getattr(art, over.ink), px.mask(over.name)
         if ink and mask:
             taken = px.stroked(over.name)   # its strokes are the same at every level: a lens is four points
-            d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area))
+            # in a focus the line keeps a patch a level would drop, down to a share of what its finest trace
+            # keeps: under that they are specks, and a forehead shows them first
+            least = max(getattr(size, over.min_area)/art.focus_detail**2, getattr(finest, over.min_area)*FOCUS_SPECK)
+            d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area),
+                            least)
             if taken:
                 mx, my = fw/len(mask[0]), fh/len(mask)
                 d += "".join(lens(s, mx, my, art.decimals) for s in taken.found)
@@ -2825,7 +2867,7 @@ def either_side(key: str, value: Any) -> list[Any]:
             return [0, 3, 5]
         step = max(2, 2*round(value/8))
         return sorted({v for v in (value + k*step for k in (-2, -1, 0, 1, 2)) if v >= 1})
-    scaled = [value*k for k in (.5, .75, 1, 1.25, 1.5)]
+    scaled = [value*k for k in (.5, .75, 1, 1.25, 1.5) if value*k >= AT_LEAST.get(key, 0)]
     return sorted({round(v) if key in WHOLE else round(v, 6) for v in scaled})
 
 

@@ -94,7 +94,7 @@ names another.
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
-| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke` |
+| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
@@ -175,7 +175,8 @@ box (`mona-lisa`, `young-woman`, `madame-x`, `mada-primavesi`), each round the f
 With the face painted over, `focus` `structure` doubles or trebles and the whole picture's moves by a tenth at
 most. Level by level it improves on all four. Go by `structure`: `focus` `colour` doesn't follow detail, since a
 coarser level is a smoother picture and a smooth face is close in colour (`mona-lisa`'s is 3.71% at `rough` and
-4.20% at `high`). Several boxes are put together by their areas. A box changes no trace.
+4.20% at `high`). Several boxes are put together by their areas. A box changes no trace by itself:
+[`focus_detail`](#finer-in-a-box-focus_detail) traces the boxes finer.
 
 `accents` is there because `colour` is a mean over the frame, and a mean can't see a small shape. A red disc a
 hundredth of the picture, painted out, moves `colour` by a tenth of what it moves `accents`. So a palette that
@@ -614,7 +615,8 @@ saturation = 135
 ```
 
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
-each a list of boxes. `focus` is a list of boxes, `focus = [[140, 75, 240, 220]]`, each inside the frame. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
+each a list of boxes. `focus` is a list of boxes, `focus = [[140, 75, 240, 220]]`, each inside the frame, and
+`focus_detail` a number from 1 to 16. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
 in the script (`capture=Capture(...)`): `corners`, a list of four points, `denoise`, `levelled` and `saturation`. It holds
 what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
 nothing to do with what kind of picture it is; one of them written outside that table is refused.
@@ -902,6 +904,52 @@ What it can't take, as tried on 2026-12-08:
 
 `--tune key_stroke=4,8,16` runs, with the warning it gives for every setting of the line: its verdict goes by
 `colour` and `structure`, which reward a line left out. Read `kept` and `stray` from `--score`.
+
+### Finer in a box: `focus_detail`
+
+A trace has one tolerance and one least area for the whole picture, so a face gets the same coarse patches as
+the wall behind it, and on a portrait the face is the first thing to read wrong as a level gets coarser.
+`focus_detail` traces an entry's [`focus`](#the-stages) boxes that many times finer than the rest, at every
+level: 1, the default, is no finer, and 16 is the most.
+
+- An edge is fitted that many times closer where it runs through a box. An edge is fitted in runs from one
+  corner to the next, and a run with a point in a box is fitted closer along its whole length.
+- A block's patch or hole with a point in a box is kept from an area that many times smaller each way: at 2, a
+  quarter of the least area.
+- The line and the spray are fitted closer too, and keep a patch the level would drop, but none smaller than
+  the artwork's finest trace keeps (its least area at a coarseness of 1). Under that they are specks, and a
+  forehead shows them first: with no such floor, 3 brought a dozen out on `mona-lisa`'s at 200 KB. Above it
+  they are the strokes of an eye or a mouth, which a coarse level drops with the rest of the line.
+
+It is relative, so "twice as fine as the level" means the same at `rough` and at `high`, and under `--budget`
+the fit coarsens the whole picture until it weighs what it may, the boxes still that much finer than the rest.
+The bytes a face takes are paid for a little everywhere else.
+
+Tried on 2026-12-08 on the four portraits that have a `focus`, each fitted to a size (`--budget`). The numbers
+are `focus` `structure`, lower the nearer; the whole picture's moved by 0.0012 at the most.
+
+| Fitted to | `focus_detail` 1 | 2 | 3 |
+|---|---|---|---|
+| `mada-primavesi`, 110 KB | 0.2779 | 0.2331 | 0.2142 |
+| `mada-primavesi`, 200 KB | 0.2243 | 0.1999 | 0.1955 |
+| `mona-lisa`, 110 KB | 0.1574 | 0.1497 | 0.1490 |
+| `mona-lisa`, 200 KB | 0.1464 | 0.1447 | 0.1435 |
+| `madame-x`, 110 KB | 0.0759 | 0.0736 | 0.0735 |
+| `madame-x`, 200 KB | 0.0737 | 0.0740 | 0.0743 |
+| `young-woman`, 110 KB | 0.1252 | 0.1254 | 0.1254 |
+| `young-woman`, 200 KB | 0.1252 | 0.1251 | 0.1251 |
+
+It helps a picture that is traced coarser than its pixels. `mada-primavesi` at 110 KB has no eyes or mouth at
+1; at 2 it has both, and at 3 a nose and lips. `mona-lisa` at 110 KB gains the dark strokes of its eyes, nostril
+and mouth at 2. It does nothing for one already traced as fine as its pixels allow:
+`young-woman` at 200 KB is a quarter as coarse as its `high` with or without it, and what its face lacks is in
+how the picture was mapped to inks (`median`, `mode`, the palette), which no tolerance reaches. Compare a
+portrait's fitted size with its `high` before setting it: if `--bench --budget 200` says the fit is finer than
+`high`, `focus_detail` has nothing to give.
+
+No vendored artwork sets it. Try it for a run with `--set focus_detail=2`, read the `focus` scores from
+`--score` or `--bench`, and look at the face in `--stages`: the score can't see a speck. After setting it in an
+entry, find the levels again with `--levels`, since each level then weighs more.
 
 No vendored artwork sets `key_stroke`.
 

@@ -216,9 +216,10 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
 
 - [x] First, a score over an entry's boxes (`focus`, `focus_score`; Iterations), so the bench sees a face
   improve. The boxes change no trace
-- [ ] Trace the boxes finer: one number, `focus_detail`, how many times finer than the rest (Deviations), as
+- [x] Trace the boxes finer: one number, `focus_detail`, how many times finer than the rest (Deviations), as
   `only` has boxes for an ink. Boxes given by a person, and no weight map: one measured for a face needs a
   detector, which is a model's weights (Out of scope). A trial first, with numbers and faces side by side
+  (Iterations). Set on no vendored artwork
 - Acceptance: on the bench's portraits the boxed region scores better at the same total size.
 
 ## Stage 8 — Treatments   [not started]
@@ -638,10 +639,32 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
   `young-woman` is traced four times as fine as its `high` (195 KB against 58 KB) and its face moves from
   0.1262 to 0.1252; `madame-x`, twice as fine, from 0.0765 to 0.0737. The baseline took 320 s for its 80
   traces at six jobs (309 s before): each portrait's row draws its trace once more.
+- 2026-12-08 — Stage 7: the boxes traced finer (`focus_detail`). A run of an edge with a point in a box is
+  fitted that many times closer, and a block's patch with a point in one kept from an area that much smaller
+  each way. Trial first, patched in memory: five portraits, each fitted to 110 KB and 200 KB at 1, 2 and 3.
+  It helped the two traced coarser than their pixels (`mada-primavesi` at 110 KB, `focus` `structure` 0.2779,
+  0.2331, 0.2142, a face with no eyes or mouth gaining both; `mona-lisa` at 110 KB 0.1574, 0.1497, 0.1490) and
+  did nothing for the three traced as fine as their pixels allow (`young-woman` 0.1252 at every setting, a
+  quarter as coarse as its `high`; `madame-x` at 200 KB; the low-light photograph, whose finest trace is 40 KB
+  and whose face is one ink). The trial divided the line's least area too, and at 3 `mona-lisa` at 200 KB had
+  a dozen specks on the forehead and scored worse (0.1469 against 0.1464). Tried next with the line's and the
+  spray's least areas left alone: no speck, and `mona-lisa` scored best of all (0.1482, 0.1450 at 110 KB;
+  0.1443, 0.1425 at 200 KB), but at 110 KB it lost the dark strokes of the eyes and mouth the trial's smaller
+  line patches had brought back, and read worse: the score prefers the soft face with no mouth. Then a floor:
+  in a box the line keeps a patch the level would drop, down to a share of the least area the artwork has at a
+  coarseness of 1. At a share of 1, 0.5 and 0.25, `mona-lisa` at 200 KB and 3 scored 0.1435, 0.1441 and 0.1462
+  with two marks by the brow (the two the level has at 1), a few more, and a dozen; at 110 KB the floor never
+  binds and every share gives the trial's face. Built at 1 (`FOCUS_SPECK`), a rule with nothing to tune:
+  `mona-lisa` 0.1574, 0.1497, 0.1490 at 110 KB and 0.1464, 0.1447, 0.1435 at 200 KB; `mada-primavesi` 0.2779,
+  0.2331, 0.2142 and 0.2243, 0.1999, 0.1955; `madame-x` 0.0759, 0.0736, 0.0735 and 0.0737, 0.0740, 0.0743;
+  `young-woman` 0.1252 to 0.1254 throughout. The whole picture's `structure` moves by 0.0012 at the most. Kept,
+  at 1 for every vendored artwork, whose traces are the same bytes. Splitting a run where it
+  crosses a box's edge was not tried: nothing outside the boxes showed a cost. What it leaves: a face already
+  at its pixels needs its inks or its smoothing chosen inside the box, a different change.
 
 ## Deviations
 - 2026-12-08 — Stage 7: boxes take one number, not a `tolerance` and a `min_area` each. `focus` says where,
-  `focus_detail` (not built yet) how many times finer than the rest. A level already says how coarse the
+  `focus_detail` how many times finer than the rest. A level already says how coarse the
   picture is, so "twice as fine as the level" means the same at every level and under `--budget`, where a box
   with tolerances of its own would be finer than `high` at `rough` and no finer at `high`. And with the boxes
   apart from the number, a picture is scored over its boxes with every trace as it was.
