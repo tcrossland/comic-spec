@@ -406,12 +406,20 @@ def test_only_a_panel_of_an_artwork_alone_and_still_links_its_page():
         {**hung, "background": {"type": "gallery"}},
         {**hung, "background": "street"},
         {"over": [{"type": "painting", "work": ["takiyasha-left", "takiyasha-right"]}], "background": "none"},
+        {**hung, "under": [{"type": "figure", "who": "a"}]},
+        {"over": hung["over"] + [{"type": "plant"}]},
+        {"over": hung["over"] + [{"type": "painting", "work": "red-fuji"}]},   # two works: which would it open?
+        {"background": {"type": "greatwave", "source": "trace"}, "over": hung["over"]},
+        {"background": {"type": "greatwave"}, "over": hung["over"]},   # a painting on the wave redrawn by hand
+        {**hung, "over": {"type": "painting", "work": "rhinoceros"}},   # not a list
+        {**hung, "style": "noir", "font": "hand", "camera": [310, 230, 1]},
     ]}
-    svg = _clips(12).replace("</svg>", '<animate begin="0s;panel6.click"/></svg>')   # the seventh panel replays
+    svg = _clips(19).replace("</svg>", '<animate begin="0s;panel6.click"/></svg>')   # the seventh panel replays
     assert site.panel_links(spec, svg) == [((0.0, 0.0, 90.0, 50.0), "rhinoceros"),
                                            ((500.0, 0.0, 90.0, 50.0), "takiyasha-centre"),
                                            ((700.0, 0.0, 90.0, 50.0), "rhinoceros"),
-                                           ((1100.0, 0.0, 90.0, 50.0), "takiyasha-left")]   # the earlier of two
+                                           ((1100.0, 0.0, 90.0, 50.0), "takiyasha-left"),   # the earlier of two
+                                           ((1800.0, 0.0, 90.0, 50.0), "rhinoceros")]
     layered = {"page": {"layers": {"front": {"z": 40, "items": [{"type": "figure", "who": "a"}]}}}, "panels": [hung]}
     assert site.panel_links(layered, _clips(1)) == []   # the page's layers draw in every panel
     assert site.panel_links({"page": None, "panels": [hung]}, _clips(1)) == [((0.0, 0.0, 90.0, 50.0), "rhinoceros")]

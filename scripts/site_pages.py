@@ -396,6 +396,7 @@ def write_art(folder: Path) -> int:
 
 
 type Link = tuple[Box, str]   # a panel's box on the page, and the artwork its click opens
+BARE = {"camera", "background", "over", "captions", "font", "style"}   # the keys a panel of an artwork alone may have
 
 
 def panel_boxes(svg: str) -> list[Box]:
@@ -430,22 +431,26 @@ def works_shown(part: Any) -> list[str]:
 
 def panel_links(spec: Params, svg: str) -> list[Link]:
     """The panels of a strip that click through to an artwork's page, each with its box: a panel that shows a
-    traced work and nothing else. So none with a figure, balloon, inset or screen; none with layers of its own
-    or the page's, which may hold a figure; none hung in a drawn room, only on a plain wall or as the great wave
-    itself; and none with an animation, since a link over the panel would take the click that plays it again. A
-    frame of several sheets links the middle one, the earlier of a middle two, whose page steps to the
+    traced work and nothing else. That is one `painting` alone on a plain wall, or the great wave's trace or scan
+    as the background with nothing over it, in a panel with no key but those in BARE: any other (a figure, a
+    balloon, an inset, a layer, `under`) may draw something a link would cover, and the page's own layers draw
+    in every panel. Nor a panel with an animation, since a link over it would take the click that plays it
+    again. A frame of several sheets links the middle one, the earlier of a middle two, whose page steps to the
     others."""
     links = []
     panels = spec.get("panels") or []
     page = spec.get("page")
-    shared = isinstance(page, dict) and bool(page.get("layers"))
+    if isinstance(page, dict) and page.get("layers"):
+        return []
     for i, box in enumerate(panel_boxes(svg)[:len(panels)]):
         panel = panels[i] if isinstance(panels[i], dict) else {}
-        works = works_shown(panel)
         ground = panel.get("background")
         ground = ground.get("type") if isinstance(ground, dict) else ground
-        if (works and not shared and ground in (None, "none", "plain", "greatwave")
-                and not any(panel.get(k) for k in ("figures", "balloons", "inset", "screen", "layers"))
+        over = panel.get("over") or []
+        hung = (isinstance(over, list) and len(over) == 1 and isinstance(over[0], dict)
+                and over[0].get("type") == "painting" and ground in (None, "none", "plain"))
+        works = works_shown(panel)
+        if (works and (hung or (ground == "greatwave" and not over)) and set(panel) <= BARE
                 and f"panel{i}.click" not in svg):
             links.append((box, works[(len(works) - 1) // 2]))
     return links
