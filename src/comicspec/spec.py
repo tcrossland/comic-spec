@@ -12,7 +12,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
-from .figure import DEF, HAIRSTYLES, LIGHTS, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
+from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
@@ -62,7 +62,7 @@ PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_wi
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
-              "font", "style", "light")
+              "font", "style", "light", "line")
 BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang", "italic")
 BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
@@ -188,6 +188,7 @@ def _spec_checked(spec: Params) -> None:
             continue
         refuse_unknown(f"panel {n}", ps, PANEL_KEYS, "panels")
         _light(f"panel {n}", ps)
+        _line(f"panel {n}", ps)
         refuse_null(f"panel {n}", ps, NOT_NULL["panel"])
         for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
             for i, b in enumerate(ps.get(key) or [], 1):
@@ -203,6 +204,15 @@ def _light(where: str, of: Params) -> str | None:
     if light is not None and (not isinstance(light, str) or light not in LIGHTS):
         raise ValueError(f"{where}: light: no {light!r}; use one of {', '.join(LIGHTS)}")
     return light
+
+
+def _line(where: str, of: Params) -> str | None:
+    """The line a panel draws its figures and scenery in, checked, or None where it sets none: `null` is the key
+    left out. An inset sets none."""
+    line = of.get("line")
+    if line is not None and (not isinstance(line, str) or line not in LINES):
+        raise ValueError(f"{where}: line: no {line!r}; use one of {', '.join(LINES)}")
+    return line
 
 
 def _quoted(b: Params) -> str:
@@ -1109,8 +1119,9 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 poses[item.get("id", item.get("who"))] = pose
                 shifts[item.get("id", item.get("who"))] = shift
                 fs = _figure_style(cast, item, st)
-                if fs in STYLE_LINES and pose.get("line") is None and _kind(pose) is not KINDS["ai"]:
-                    pose["line"] = STYLE_LINES[fs]   # an AI is a mark on a device, with no line of its own
+                if (drawn_in := _line(where, ps) or STYLE_LINES.get(fs)) and pose.get("line") is None \
+                        and _kind(pose) is not KINDS["ai"]:
+                    pose["line"] = drawn_in   # its panel's, then its style's; an AI is a mark on a device, with no line
                 if pose.get("light") is None and _kind(pose) is not KINDS["ai"]:   # nor a lit side
                     if (lit := _light(where, ps) or light or _light("page", page)) is not None:
                         pose["light"] = lit   # the panel's, an inset's panel's (`light`), then the page's
@@ -1128,7 +1139,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
             else:
                 lit = _light(where, ps) or light or _light("page", page)
                 named, its = (item.get("type"), item.get("style", st)) if isinstance(item, dict) else (item, st)
-                line = STYLE_LINES.get(its) if isinstance(its, str) else None   # its own style's, as `_drawn` draws it
+                # its panel's line, else its own style's, as `_drawn` draws it
+                line = _line(where, ps) or (STYLE_LINES.get(its) if isinstance(its, str) else None)
                 if line and kind != "background" and isinstance(item, dict) and named == "page" \
                         and isinstance(item.get("figure"), dict):
                     sheet = {"line": line, **({"light": lit} if lit else {}), **item["figure"]}

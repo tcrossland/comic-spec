@@ -7491,6 +7491,21 @@
         "type": "null"
        }
       ]
+     },
+     "line": {
+      "anyOf": [
+       {
+        "enum": [
+         "clean",
+         "wobbly",
+         "ligne-claire",
+         "hatched"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false

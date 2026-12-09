@@ -330,7 +330,7 @@ def build() -> tuple[Schema, Schema]:
         "banner": opt(STR), "meter": opt(NUM), "battery": opt(NUM), "scroll": BOOL}, ("device", "who"))
     panel = keyed("panel", PANEL_KEYS, {**scene, "layers": layers, "balloons": arr(balloon), "captions": arr(caption),
                                        "inset": inset, "screen": screen, "font": enum(*LETTERING),
-                                       "light": opt(enum(*LIGHTS))})
+                                       "light": opt(enum(*LIGHTS)), "line": opt(enum(*LINES))})
     tier = keyed("tier", TIER_KEYS, {
         "h": NUM, "dy": NUM,
         "panels": arr(keyed("tier panel", TIER_PANEL_KEYS, {"w": NUM, "slant": NUM, "border": BOOL}))}, ("h", "panels"))

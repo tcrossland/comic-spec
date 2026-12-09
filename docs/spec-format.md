@@ -403,6 +403,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   # font: comic                                    # this panel's balloons in Comic Neue
   # style: grey                                    # this panel's strip style
   # light: right                                   # the side this panel's `shadow: solid` or `line: hatched` figures are lit from, over the page's
+  # line: ligne-claire                             # the line this panel's figures and scenery are drawn in: see Strip styles
   # inset: {at: top-right, w: .3, h: .4, camera: [310, 230, .5], over: [{type: watch}]}   # see Insets
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
@@ -832,7 +833,9 @@ given twice in two spellings.
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
+
+A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
 
 `manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
