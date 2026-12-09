@@ -18,6 +18,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A page or panel under `style: manga-bw` letters its balloons in `comic` unless a `font` says otherwise; it lettered them in `kalam` before.
 - Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
 - A figure's `line` is checked: a value other than `clean`, `wobbly`, `ligne-claire` or `hatched` is refused, where it drew as `clean` before.
+- The *Traced Artworks* sheet has a fourth row, seven prints by Yoshida Hiroshi. Its page is about 2 MB, from 1.5.
 
 ## [0.18.0] - 2026-12-09
 
