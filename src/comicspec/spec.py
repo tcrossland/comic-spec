@@ -1327,6 +1327,21 @@ def _mobile(spec: Params) -> dict[str, Any]:
     return out
 
 
+HEAD_CLIP = re.compile(r'<clipPath id="(?:fr|hd|sh)[0-9a-f]{10}[ie]?">.*?</clipPath>')
+
+
+def _once(svg: Markup) -> Markup:
+    """svg with each of a head's clip paths defined once. A head names its clips by what they hold (`figure.head`),
+    so two heads drawn alike on a page define the same one: the later copies go, and their uses find the first."""
+    seen: set[str] = set()
+    def one(m: re.Match[str]) -> str:
+        if m[0] in seen:
+            return ""
+        seen.add(m[0])
+        return m[0]
+    return HEAD_CLIP.sub(one, svg)
+
+
 def _prefixed(svg: Markup, prefix: str) -> Markup:
     """svg with `prefix` on each id it defines and on each reference to one (`url(#…)`, `href="#…"`, an
     animation's `begin` on a click), looked for only inside tags, so lettering that reads `url(#t1)` stays as
@@ -1402,7 +1417,7 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             drawn.append(ipn)
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
                                _style(f"{where} inset", ips.get("style", style)), light=_light(where, ps)))
-    svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
+    svg = _once(compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3)))
     if (under := _beneath(spec, width)) is not None:   # the page grows to hold a caption beneath its panels
         svg += markup(t'<g transform="translate(0 {f(height + BENEATH_GAP)})">{under[0]}</g>')
         height += BENEATH_GAP + under[1]

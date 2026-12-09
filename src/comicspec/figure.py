@@ -65,6 +65,7 @@ BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
 LINES = ("clean", "wobbly", "ligne-claire", "hatched")   # how a figure's line is drawn
 CLAIRE = 1.2   # the one width `ligne-claire` draws every ink line at: a pen's, where `clean` is a marker's
+FRINGE = 1.6   # the width of the line round the cap and fringe in the other lines
 LIGHTS: frozendict[str, Point] = frozendict(left=(-1, 0), right=(1, 0))   # the way to each light, on the page
 LIT = .5   # how much of a limb's width `shadow: solid` leaves lit when the light is square on to it
 SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
@@ -668,7 +669,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
     # top cap + bangs
     cut = lat(-.34*R, pf)   # the hairline: more of the crown shows as the head nods
     a0 = math.degrees(math.asin(-cut/RH))
-    cap = [(RH*cs(a), -RH*sn(a)) for a in range(int(a0), int(180-a0)+1, 6)]
+    steps = max(2, math.ceil((180 - 2*a0)/6))   # from hairline to hairline exactly, so its lower edge is level
+    cap = [(RH*cs(a), -RH*sn(a)) for a in (a0 + (180 - 2*a0)*i/steps for i in range(steps + 1))]
     locks = [poly(cap)]   # the cap and each bang: drawn one by one, or as one inked shape (`ligne-claire`)
     tipY = lat(-.02*R if p["fringe"] else -.2*R, pf)
     ks = (-62, -40, -18, 4, 26, 48, 66) if p["fringe"] else (-58, -30, -6, 22, 50)
@@ -682,19 +684,36 @@ def head(p: Params) -> tuple[Markup, Markup]:
             half = math.sqrt(max(RH*RH - (cut - 2)**2, 0))
             x1, x2, xt = (min(max(v, -half), half) for v in (x1, x2, xt))
         locks.append(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z")
-    if p.get("line") == "ligne-claire" and face_vis:
+    if face_vis:
         # a closed shape: ink round the cap and bangs together, the fill over its inner half, kept inside the head
-        # so the crown has the one line of the cap's outline below. `clear` sets this width again; a portrait,
-        # which it doesn't pass over, takes it from here
+        # so the crown has the one line of the cap's outline below. Under `ligne-claire`, `clear` sets this width
+        # again; a portrait, which it doesn't pass over, takes it from here
+        inked = CLAIRE if p.get("line") == "ligne-claire" else FRINGE
         whole = " ".join(locks)
-        fid = "fr" + hashlib.md5(whole.encode(), usedforsecurity=False).hexdigest()[:10]
+        # the side hair below the cap is left out of what the fringe may draw on: there its edge and a lock's are
+        # hair on hair, and take no line
+        low = cut - inked - 1   # clear of the ink on the cap's edge. Only the ink is cut away: the fill, drawn whole,
+        # covers the seam
+        sides = ""
+        for L, side in ((H-75, -1), (H+75, 1)):
+            if cs(L) <= 0 or abs(low) >= R: continue
+            top_m, top_a = math.degrees(math.asin(-low/R)), math.degrees(math.asin(-low/RH))
+            mer = [(R*sn(L)*cs(a), -R*sn(a)) for a in (-30 + (top_m + 30)*i/8 for i in range(9))]   # straight but for its foreshortening
+            arc = [(side*RH*cs(a), -RH*sn(a)) for a in (top_a - (top_a + 30)*i/40 for i in range(41))]   # fine steps: a coarse arc leaves a sliver of ink at the head's edge
+            sides += " " + poly(mer + arc)
+        kept = f"M{f(RH)} 0 A{f(RH)} {f(RH)} 0 1 0 {f(-RH)} 0 A{f(RH)} {f(RH)} 0 1 0 {f(RH)} 0Z{sides}"
+        fid = "fr" + hashlib.md5((whole + kept).encode(), usedforsecurity=False).hexdigest()[:10]
+        ink = fade(P(whole, fill=hr, stroke=lc, sw=1 + 2*inked, clip_path=f"url(#{fid}i)"), keep(.2, .5))
         out.append(markup(t'<clipPath id="{fid}"><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
-                   + markup(t'<g clip-path="url(#{fid})">{P(whole, fill=hr, stroke=lc, sw=1 + 2*CLAIRE)}{P(whole, fill=hr, stroke=hr, sw=1)}</g>'))
+                   + markup(t'<clipPath id="{fid}i"><path d="{kept}" clip-rule="evenodd"></path></clipPath>')
+                   + markup(t'<g clip-path="url(#{fid})">{ink}{P(whole, fill=hr, stroke=hr, sw=1)}</g>'))
     else:
         out.extend(P(d, fill=hr, stroke=hr, sw=1) for d in locks)
     if face_vis and p["fringe"]:   # a fringe falls over the brows and the glasses' rims: draw them over it
         out.append(inside(over_fringe(p, H, pf)))
     arcs: list[tuple[float, float]] = [(20, 80), (60, 120)]   # the cap's outline; a raised hairline shortens it to the cap that is left
+    if face_vis:   # the closed fringe's ink is kept inside the head: the cap's whole edge is this line
+        arcs = [(a0, 180 - a0)]
     if pf:
         arcs = [(max(a, a0), min(b, 180 - a0)) for a, b in arcs if min(b, 180 - a0) > max(a, a0)]
     out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(b))} {f(-RH*sn(b))}" for a, b in arcs), stroke=lc, sw=1.9), keep(.2, .5)))

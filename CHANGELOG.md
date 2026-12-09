@@ -17,6 +17,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- A person's fringe and the top of the hair are outlined in every line: the fringe had no line round it, and the hair's outline stopped short of the hairline on a turned head. Every strip's figures change a little; light hair shows it most.
 - A page or panel under `style: manga-bw` letters its balloons in `comic` unless a `font` says otherwise; it lettered them in `kalam` before.
 - Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
 - A figure's `line` is checked: a value other than `clean`, `wobbly`, `ligne-claire` or `hatched` is refused, where it drew as `clean` before.

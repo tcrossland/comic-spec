@@ -5,7 +5,7 @@ import yaml
 from comicspec import figure, to_svg
 from comicspec import spec as spec_module
 from comicspec.cephalopod import cephalopod
-from comicspec.figure import LINES
+from comicspec.figure import FRINGE, LINES
 from comicspec.schema import build
 
 
@@ -115,7 +115,7 @@ def test_a_null_shadow_or_light_is_the_default():
 def test_a_light_alone_draws_nothing_and_true_keeps_the_face_shadow():
     assert figure(light="left") == figure() and cephalopod(light="right") == cephalopod()
     assert 'opacity="0.38"' in figure(shadow=True) and 'opacity="0.38"' in cephalopod(shadow=True)
-    assert "clipPath" not in figure(shadow=True)
+    assert '<clipPath id="sh' not in figure(shadow=True)
     assert figure(shadow=True, light="left") == figure(shadow=True)
 
 
@@ -291,8 +291,9 @@ def test_ligne_claire_inks_the_fringe_as_one_shape_inside_the_head():
     fringe = lambda **kw: re.findall(r'<g clip-path="url\(#fr\w+\)"><path d="([^"]+)"[^>]*stroke="([^"]+)" stroke-width="([\d.]+)"', figure(**kw))
     (d, stroke, w), = fringe(line="ligne-claire")
     assert stroke == INK and float(w) == pytest.approx(1 + 2*CLAIRE) and d.count("Z") >= 5   # the cap and its bangs
-    assert not fringe() and not fringe(line="wobbly")                        # the other lines leave it open
-    assert not fringe(line="ligne-claire", yaw=180)                          # the back of the head has none
+    (d2, stroke, w), = fringe()                                              # the clean line closes it too, in a wider line
+    assert d2 == d and stroke == INK and float(w) == pytest.approx(1 + 2*FRINGE)
+    assert not fringe(line="ligne-claire", yaw=180) and not fringe(yaw=180)   # the back of the head has none
 
 
 def test_ligne_claire_keeps_clean_and_wobbly_as_they_were_and_reaches_a_cephalopod():

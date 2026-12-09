@@ -374,6 +374,17 @@ def _as_fixed(pose):
     return {**pose, "brows": swap[pose["brows"]]} if pose.get("brows") in swap else pose
 
 
+def _capless(svg):
+    """A figure's markup without its hair cap, fringe and the cap's outline. The fixtures draw those the old way:
+    each lock a shape of its own with no line round it, and the outline an arc over the crown alone. Today they are
+    one inked shape, clipped to the head, and the outline runs from hairline to hairline (`tests/test_quiff.py`)."""
+    svg = re.sub(r'<clipPath id="fr\w+">.*?</clipPath>', "", svg)
+    svg = re.sub(r'<g clip-path="url\(#fr\w+\)">(?:<g opacity="[\d.]+">.*?</g>)?.*?</g>', "", svg)   # its ink fades when degraded
+    svg = re.sub(r'<path d="[^"]*"[^>]* fill="(#\w+)" stroke="\1" stroke-width="1(?:\.\d+)?"[^>]*></path>', "", svg)   # 1.2 once degraded
+    svg = re.sub(r'<path d="M[-\d. ]+ A25\.7 25\.7 0 0 0 [^"]*" fill="none"[^>]*></path>', "", svg)
+    return re.sub(r'<g opacity="[\d.]+"></g>', "", svg)   # what faded the outline, left empty
+
+
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
 def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     pose = _as_fixed(_tupled(case["pose"]))
@@ -381,7 +392,9 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     # in another order
     def elements(svg):
         return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
-    same = (lambda a, b: elements(a) == elements(b)) if pose.get("fringe") else (lambda a, b: a == b)
+    same = ((lambda a, b: elements(_capless(a)) == elements(_capless(b))) if pose.get("fringe")
+            else (lambda a, b: _capless(a) == _capless(b)))
+    assert _capless(case["svg"]) != case["svg"] or pose.get("cutout") or abs(pose.get("hyaw", pose.get("yaw", 0))) > 100
     pose["hands"] = "round"   # the fixtures predate hand shapes: round hands draw them byte for byte
     assert same(figure(**pose), case["svg"])
     assert same(figure(**pose, degrade=0, line="clean", ground=None, pocket=None), case["svg"])
@@ -393,7 +406,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
 def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
-    assert figure(**_as_fixed(_tupled(case["pose"])), hands="round") == case["svg"]
+    assert _capless(figure(**_as_fixed(_tupled(case["pose"])), hands="round")) == _capless(case["svg"])
 
 
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
@@ -4362,7 +4375,7 @@ def test_nod_moves_a_feature_by_its_depth():
 
 def test_a_nodding_face_is_kept_inside_its_head():
     assert '<clipPath id="hd' in figure(yaw=40, hyaw=40, pitch=-30)
-    assert "clipPath" not in figure() and "clipPath" not in figure(yaw=90, hyaw=90, pitch=30)
+    assert '<clipPath id="hd' not in figure() and '<clipPath id="hd' not in figure(yaw=90, hyaw=90, pitch=30)
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", 41, -41, 10**400])   # null: its default
@@ -5141,7 +5154,7 @@ def _zoomed(fig, background="cafe", zoom=2):
                        for k in (1, zoom)]}
     root = ET.fromstring(to_svg(spec))
     ns = "{http://www.w3.org/2000/svg}"
-    panels = [g for g in root.iter(f"{ns}g") if g.get("clip-path")]
+    panels = [g for g in root.iter(f"{ns}g") if (g.get("clip-path") or "").startswith("url(#cp")]   # not a head's own clips
     assert len(panels) == 2
     return [[(e.tag.removeprefix(ns), e.get("stroke"), e.get("fill"), float(e.get("stroke-width")), e.get("d"))
              for e in g.iter() if e.get("stroke-width") is not None] for g in panels]
@@ -5170,7 +5183,7 @@ def test_a_coloured_stroke_keeps_its_width_when_the_camera_zooms(zoom):
     near, far = _zoomed({"x": 310, "y": 330}, zoom=zoom)
     assert len(near) == len(far)
     coloured = [(a, b) for a, b in zip(near, far) if a[1] != "#1E1A16"]   # the café's and the figure's own colours
-    assert len(coloured) >= 8 and all(a[3] == b[3] for a, b in coloured)
+    assert len(coloured) >= 5 and all(a[3] == b[3] for a, b in coloured)
 
 
 def test_a_stroke_in_its_own_fill_colour_is_part_of_the_shape_not_a_line():
@@ -7868,7 +7881,7 @@ TURNED = [-90, -45, 0, 45, 90]   # every yaw that shows the face
 def test_a_beard_is_drawn_in_its_colour_inside_the_heads_outline(beard, yaw):
     svg = figure(beard=beard, beard_colour="#7A6450", yaw=yaw)
     ET.fromstring(f"<svg>{svg}</svg>")
-    assert 'fill="#7A6450"' in svg and svg.count("<clipPath") == 1 and "clip-path=" in svg
+    assert 'fill="#7A6450"' in svg and svg.count('<clipPath id="hd') == 1 and 'clip-path="url(#hd' in svg
 
 
 def test_a_beard_takes_the_hairs_colour_unless_it_has_its_own():
