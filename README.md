@@ -43,7 +43,7 @@ panels:
 ## What it does
 
 - **Posable figures** that turn in pseudo-3D, bend, change expression and temperament, give off hearts, gloom or sleep, and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
-- **Other cast members**: cephalopods, whose numbered arms pose and hold, and AI assistants, drawn as a mark on a phone, a laptop or the air.
+- **Other cast members**: cephalopods, whose numbered arms pose and hold, and AI assistants, drawn as a mark on a phone, tablet, laptop or monitor, or in the air.
 - **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone, the dot patterns manga prints its greys in (`manga-bw`), in `noir` greys with a red accent, or in the inks of a Japanese woodblock print (`ukiyo-e`).
 - **Page layout** in tiers (rows of panels), with slanted gutters (the gaps between panels) and borderless panels. Each panel is a camera onto a wider scene, and a `mobile:` block lays the same panels out again for a phone.
 - **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and sound effects (SFX). Rendering warns when a tail lands on a head, a balloon touches a border, or a character speaks a language they don't.
@@ -53,7 +53,7 @@ panels:
 
 ## Install and render
 
-comicspec is installed from a clone of this repository; it is not published as a package. You need Python 3.15 or later and [uv](https://docs.astral.sh/uv/), which makes the environment. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
+Install it from a clone of this repository; there is no package on PyPI yet. You need Python 3.15 or later and [uv](https://docs.astral.sh/uv/), which makes the environment. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
 
 ```bash
 git clone https://github.com/tcrossland/comic-spec.git
@@ -99,7 +99,7 @@ With [Claude Code](https://claude.com/claude-code), run `/new-strip <idea>` in t
 
 ```bash
 .venv/bin/pytest -q                  # every test
-.venv/bin/pytest -q -m "not slow"    # without the artwork tracer's tests, which take a third of the time
+.venv/bin/pytest -q -m "not slow"    # without the artwork tracer's tests, which are slow
 .venv/bin/mypy                       # type check
 .venv/bin/ruff check                 # lint
 ```
@@ -121,6 +121,6 @@ comicspec is a personal project, actively developed and pre-1.0: spec keys can s
 | Code and documentation | [MIT](LICENSE) |
 | The strips: the specs in `specs/` and the rendered pages in `examples/` | [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland |
 | The fonts in `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam | [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt` |
-| The scans and traces of artworks in `src/comicspec/art/` | public domain, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source |
+| The scans and traces of artworks in `src/comicspec/art/` | public domain, by age or dedication, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source |
 
 Three traced artworks in `src/comicspec/art/` (`soup-can`, `aneto-caldo` and `avecrem`) are under none of these: they are works in copyright, traced for the one strip that parodies them, and stay their holders'. That goes for the three as they appear in the strip *Caldo* too (`examples/caldo.*`): CC BY covers the strip's own drawing and lettering, not the works it shows.
