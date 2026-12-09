@@ -11,6 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
 - `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
 - `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
+- `painting` hangs six more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935) and `yomei-gate` (1937).
 
 ### Changed
 

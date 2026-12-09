@@ -86,7 +86,7 @@ def test_no_example_reaches_outside_itself(path):
 # ---------------- traces ----------------
 
 BUDGET = 300_000   # bytes of JSON: a traced artwork is in every page that draws it
-FOLDER = 4_000_000   # bytes on disk: the whole art folder, traces gzipped, in every checkout and install
+FOLDER = 4_500_000   # bytes on disk: the whole art folder, traces gzipped, in every checkout and install
 NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive, so path data that doesn't match is refused at once
 SUBPATH = rf"M{NUMBER} ?{NUMBER}(?:[chvl](?: ?{NUMBER})++)+z"
 WAVE = ["paper", "sky", "pale", "haze", "wood", "dusk", "dark", "mid", "deep", "line", "spray"]
@@ -96,7 +96,8 @@ SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "sh
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
 EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"},
-         ("great-wave", "rough"): {"spray"}, ("glittering-sea", "rough"): {"spray"}}   # blocks with no patch big enough at that level of detail
+         ("great-wave", "rough"): {"spray"}, ("glittering-sea", "rough"): {"spray"},
+         ("yomei-gate", "rough"): {"line"}, ("hirosaki-castle", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
 FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]
@@ -116,17 +117,27 @@ MADA = ["white", "pale", "cream", "skin", "mint", "blush", "pink", "lilac", "gre
         "hair", "line"]
 SEA = ["paper", "glint", "blush", "mint", "sand", "haze", "grey", "sea", "hull", "teal", "slate", "dusk", "blue", "sail",
        "deep", "black", "line", "spray"]
+# Yoshida's prints from the Minneapolis Institute of Art
+EVENING = ["glow", "blush", "peach", "rose", "mauve", "lilac", "dusk", "wood", "slate", "hull", "shadow", "dark", "line"]
+NIGHT = ["sail", "glow", "jade", "sea", "night", "hull", "dark", "line", "spray"]
+MIST = ["paper", "haze", "grey", "sail", "shade", "hull", "dark", "line"]
+TAJ = ["paper", "sand", "haze", "mist", "marble", "terrace", "stone", "gold", "shade", "pink", "orange", "coat", "rust",
+       "slate", "maroon", "dark", "line"]
+CASTLE = ["sky", "cream", "ochre", "moss", "peach", "sage", "amber", "slate", "rust", "brown", "line"]
+GATE = ["sky", "sand", "stone", "gold", "tan", "sage", "wood", "orange", "moss", "amber", "clay", "green", "rust", "slate",
+        "brown", "dark", "line"]
 DANCE = ["white", "tulle", "skin", "floor", "wall", "tan", "wood", "sage", "red", "brown", "umber", "dark", "line"]
 # the three works in copyright, traced for the strip Caldo (ADR 0005)
 CAN = ["paper", "canvas", "gold", "red", "black", "line"]
 CARTON = ["paper", "pale", "light", "bright", "mid", "deep", "shade", "dark", "line"]
 CUBES = ["paper", "steam", "pale", "yellow", "crust", "haze", "sky", "roast", "band", "sauce", "navy", "red", "line"]
 LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "glittering-sea": SEA, "grande-jatte-study": JATTE,
-          "great-wave": WAVE, "harvesters": HARVEST,
+          "great-wave": WAVE, "harvesters": HARVEST, "hirosaki-castle": CASTLE,
           "mada-primavesi": MADA, "madame-x": MADAME, "mona-lisa": MONA, "pop-mona": POP,
-          "red-fuji": FUJI, "rhinoceros": RHINO, "soup-can": CAN, "sudden-shower": SHOWER,
+          "red-fuji": FUJI, "rhinoceros": RHINO, "sailing-boats-evening": EVENING, "sailing-boats-mist": MIST,
+          "sailing-boats-night": NIGHT, "soup-can": CAN, "sudden-shower": SHOWER, "taj-mahal-mist": TAJ,
           **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)},
-          "wheat-field": WHEAT, "young-woman": WOMAN}
+          "wheat-field": WHEAT, "yomei-gate": GATE, "young-woman": WOMAN}
 BUDGETS = {name: 450_000 for name in LAYERS if name.startswith("takiyasha-")}   # a sheet of sixteen inks
 EVERY = [(name, detail) for name in LAYERS for detail in art.DETAILS]
 

@@ -1025,7 +1025,7 @@ def test_every_artwork_traced_names_its_kind_and_is_traced_as_that_kind():
     assert {name: art.kind for name, art in tracer.ARTWORKS.items() if art.kind != "painting"} == {
         "great-wave": "print", "pop-mona": "print", "takiyasha-left": "print", "takiyasha-centre": "print",
         "takiyasha-right": "print", "red-fuji": "print", "sudden-shower": "print", "wheat-field": "impasto",
-        "grande-jatte-study": "impasto", "rhinoceros": "woodcut", "soup-can": "print", "aneto-caldo": "print",
+        "grande-jatte-study": "impasto", "hirosaki-castle": "impasto", "rhinoceros": "woodcut", "soup-can": "print", "aneto-caldo": "print",
         "avecrem": "print"}
     assert tracer.own(tracer.ARTWORKS["rhinoceros"]).keys() == {"name", "url", "sha256", "frame", "region", "palette",
                                                                "levels", "focus", "focus_detail"}
@@ -1103,6 +1103,12 @@ MEASURED = {
     "avecrem": (.761, .045, .129, .002, .677, "print", False),
     # measured 2026-12-09
     "glittering-sea": (.155, .020, .031, .007, .475, "painting", False),
+    "sailing-boats-evening": (.125, .018, .025, .006, .498, "painting", False),
+    "sailing-boats-night": (.123, .004, .014, .006, .352, "painting", False),
+    "sailing-boats-mist": (.098, .012, .022, .008, .366, "painting", False),
+    "taj-mahal-mist": (.065, .016, .032, .006, .535, "painting", False),
+    "hirosaki-castle": (.266, .050, .058, .017, .330, "impasto", True),
+    "yomei-gate": (.196, .034, .051, .010, .395, "painting", False),
 }
 
 

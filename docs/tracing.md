@@ -1273,3 +1273,32 @@ the middle and small glints all over.
   straight gradient fits neither it nor the sky. Both stay bands.
 - The sails are two inks (`sail`, `dusk`) where the print grades one. At `rough` the `spray` layer is empty, and
   the only light on the water is the `glint` ink down the sun's path.
+
+### Six more of Yoshida's prints
+
+From the Minneapolis Institute of Art's scans: three of the six *Sailing Boats* of 1926 (`sailing-boats-evening`,
+`sailing-boats-night`, `sailing-boats-mist`), *The Taj Mahal in Morning Mist, No. 5* (`taj-mahal-mist`), *Hirosaki
+Castle* (`hirosaki-castle`) and *Yōmei Gate* (`yomei-gate`).
+
+- **One set of blocks, three palettes, and not one tuning.** The *Sailing Boats* share their blocks and differ in
+  their inks. Each measures as a painting, but they aren't traced alike: the evening keeps twelve inks, smoothed at
+  17 pixels, with a `key_threshold` of 9; the night and the mist have seven, smoothed at 11 as *Glittering Sea* is,
+  with a threshold of 6.
+- **Fewer inks for a grained ground.** With fourteen surveyed inks a step apart, the paper's grain in the night
+  sea and the fog came out as blotches. At seven they are flat. Smoothing those two at 17 pixels cleared the
+  blotches too but took their masts, which are fainter than the evening's.
+- **A line dark on dark.** At a `key_threshold` of 9 the night boat had no rigging. At 6 it has, and the mist's
+  is firmer.
+- **Lamps are `spray`.** The lights along the night shore are found as the Great Wave's foam is, over every ink.
+- **Pick a small figure's ink by hand.** A survey of the Taj Mahal's colours, even with `--accents`, gave the saris
+  one orange between them. Their pink, gold and maroon were read from the scan. `maroon` then also drew a fringe
+  round the cypresses, and `only` keeps it to the figures and their reflections.
+- **Lift a flat scan before finding its inks.** The Taj Mahal, the castle and the gate are scanned low in contrast,
+  and their surveys were browns a step apart. With `capture` levelling the scan and raising its saturation, the
+  blue trees, the green water and the gold carving each got an ink. Raised to 145 the castle turned orange all
+  over; it is at 120.
+- **Blossom doesn't fit.** The castle's first trace was 1.4 MB at `high`. Ten inks and a coarseness of 2.19 bring
+  it to 278 KB, with single flowers lost and the sprays as patches. It measures as impasto, a close call, and
+  is entered as that, with a `line`, a print's key settings and a print's tolerance as its own: a kind meant
+  without a line doesn't take an entry's line away. The gate's carving is the same in less: 276 KB at a coarseness of
+  2.79.

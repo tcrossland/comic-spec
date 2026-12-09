@@ -342,6 +342,159 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   glints of light on the water, which `rough` has none of. The sheet's margins are cropped away. The sea and
   the sky are printed graded and come out as bands.
 
+## sailing-boats-evening.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Sailing Boats: Evening (Hansen, yū)*, from *The Inland Sea Series (Seto naikai shū)*,
+  1926, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 2013.29.389, <https://collections.artsmia.org/art/117464>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/117000/400/60/117464/mia_9001768_full.jpg>
+  (9654 × 13036, 21,639,056 bytes, SHA-256 `04fefdcf3b7d442f727e5fff914f532d7ae11e970d91c37ee663f3a392500187`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  It was published in 1926, so its term in the United States (95 years from publication) ended with 2021.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py sailing-boats-evening`, with the settings its
+  `sailing-boats-evening` entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `sailing-boats-evening.rough.trace.json.gz`: 30,078 bytes, SHA-256 `aa2d14a692949e895ca739ba5392582dd8a0794057e909f1cce1d4fef297354a`
+  - `sailing-boats-evening.low.trace.json.gz`: 57,151 bytes, SHA-256 `270b757e56b7f6e53e8f54c14d0ea4280123231f2141d22cfbf15b186b059528`
+  - `sailing-boats-evening.medium.trace.json.gz`: 92,978 bytes, SHA-256 `87ce0e8b2acc865bd3f9131d48460949afaa316ec61f87c73047113638751109`
+  - `sailing-boats-evening.high.trace.json.gz`: 115,731 bytes, SHA-256 `3b5acaa4bb71049475a989acc1f21783e7bb81893223087d80c709c64afe9f3c`
+
+  Thirteen layers, bottom up: twelve inks from `glow`, the sky's light, to `dark` (`blush`, `peach`, `rose`, `mauve`, `lilac`,
+  `dusk`, `wood`, `slate`, `hull`, `shadow`), each also covering the darker ones, and `line`, the key block (the
+  masts, the rigging and the ripples). The sheet's margins are cropped away. The sky and the sea are printed graded
+  and come out as bands.
+
+## sailing-boats-night.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Sailing Boats: Night (Hansen, yoru)*, from *The Inland Sea Series (Seto naikai shū)*,
+  1926, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 87.85.50, <https://collections.artsmia.org/art/58666>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/058000/600/60/58666/mia_9001769_full.jpg>
+  (9649 × 12988, 29,448,070 bytes, SHA-256 `dbca0890eb6db9ebeb8e7d0d55b143e168db6de2e6800b538553afdca56fbdb1`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  It was published in 1926, so its term in the United States (95 years from publication) ended with 2021.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py sailing-boats-night`, with the settings its `sailing-boats-night`
+  entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `sailing-boats-night.rough.trace.json.gz`: 10,978 bytes, SHA-256 `8bfbc017223faa8f15266ad4d69506967e049c88a3d1128bff3e492cbf650163`
+  - `sailing-boats-night.low.trace.json.gz`: 21,321 bytes, SHA-256 `bc02a72d2b64b00860e2296bc571b0946bbcb9de60350533cdaaad75fdc48453`
+  - `sailing-boats-night.medium.trace.json.gz`: 38,713 bytes, SHA-256 `f193905fb718b3c6976533666e12fc8ff9f46ebd1bc1f8df53ffc359de99d12e`
+  - `sailing-boats-night.high.trace.json.gz`: 53,104 bytes, SHA-256 `49295dc327c979833b1ab103ec8aa474d19bf99d68abeb3df205eac7a94c4cfd`
+
+  Nine layers, bottom up: seven inks from the lit `sail` to `dark` (`glow`, `jade`, `sea`, `night`, `hull`), each also
+  covering the darker ones, `line`, the key block, and `spray`, the lamps along the far shore and their glints by the
+  hull. The sheet's margins are cropped away.
+
+## sailing-boats-mist.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Sailing Boats: Mist (Hansen, kiri)*, from *The Inland Sea Series (Seto naikai shū)*,
+  1926, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 87.85.49, <https://collections.artsmia.org/art/58315>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/058000/300/10/58315/mia_9001767_full.jpg>
+  (9970 × 12767, 25,032,330 bytes, SHA-256 `f09ca413d14be4d664144ef26f64a5012a19a6f5387045998da487dffdf7ed82`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  It was published in 1926, so its term in the United States (95 years from publication) ended with 2021.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py sailing-boats-mist`, with the settings its `sailing-boats-mist`
+  entry holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `sailing-boats-mist.rough.trace.json.gz`: 23,252 bytes, SHA-256 `e1bbc51e05f95a7cac41722a8d1b7e4d72fc4b0ec57f81d3066c58b8a2ae707c`
+  - `sailing-boats-mist.low.trace.json.gz`: 56,789 bytes, SHA-256 `2fdb12da40e1ad69a6c1159a1d1a2f5c0960ccf98a419290310bae4df70e8fdb`
+  - `sailing-boats-mist.medium.trace.json.gz`: 110,538 bytes, SHA-256 `ceb948f7ad3cb46f07deffe70a6873757df6368ca2e53b8f456aa31d4c38450e`
+  - `sailing-boats-mist.high.trace.json.gz`: 142,566 bytes, SHA-256 `42122b3379f0aa69a8227ba3ec47887d0bb373e754503786789b06fa1cf4d069`
+
+  Eight layers, bottom up: the paper, six inks from `haze` to `dark` (`grey`, `sail`, `shade`, `hull`), each also
+  covering the darker ones, and `line`, the key block. The sheet's margins are cropped away. The fog is two tones
+  where the print grades one.
+
+## taj-mahal-mist.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *The Taj Mahal in Morning Mist, No. 5 (Taji Maharu no asagiri dai-go)*, from the untitled
+  series known as *India and Southeast Asia*, 1932, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 87.85.24, <https://collections.artsmia.org/art/58320>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/058000/300/20/58320/mia_25161b_full.jpg>
+  (2718 × 1965, 955,938 bytes, SHA-256 `3375fb8556c46da25c381dfb7d1637f1c660d29e760788c21b9d55f5ee40637c`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  The print was published in 1932, so in the United States, where the term for a foreign work of that year is 95 years
+  from publication if its copyright was restored in 1996, it may be protected to the end of 2027; the museum's
+  statement is the ground it is used on here.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py taj-mahal-mist`, with the settings its `taj-mahal-mist` entry holds
+  and ImageMagick 7.1.2-36, at four levels of detail:
+  - `taj-mahal-mist.rough.trace.json.gz`: 50,409 bytes, SHA-256 `76154d5275fe3b402093141784977826372ef83be9ab4685112f5065f4ec9d82`
+  - `taj-mahal-mist.low.trace.json.gz`: 80,328 bytes, SHA-256 `99b46b894dd37b4001f7231e21b4d21b0ce40618ca0e542aa16ba6062c0d544b`
+  - `taj-mahal-mist.medium.trace.json.gz`: 126,629 bytes, SHA-256 `c0e87d7f6a95d9fbb67e718a56fa132d3eb5215fe1d8af82521e0e1a0125cfe7`
+  - `taj-mahal-mist.high.trace.json.gz`: 173,735 bytes, SHA-256 `c236ee84fbbdf891f0964f581b1866feaf901e8718037960731a8b19ba5b5d26`
+
+  Seventeen layers, bottom up: the paper, fifteen inks (`sand`, `haze`, `mist`, `marble`, `terrace`, `stone`, `gold`,
+  `shade`, `pink`, `orange`, `coat`, `rust`, `slate`, `maroon`, `dark`), each also covering the darker ones, and
+  `line`, the key block. `maroon` is drawn only on the figures and their reflections. The scan's colour is lifted
+  before the inks are found. The sheet's margins are cropped away. The sky is printed graded and comes out as bands.
+
+## hirosaki-castle.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Hirosaki Castle (Hirosaki jō)*, from *Eight Scenes of Cherry Blossom (Sakura hachidai)*,
+  1935, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 2003.241.11, <https://collections.artsmia.org/art/63285>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/063000/200/80/63285/mia_7007163_full.jpg>
+  (4841 × 7034, 7,313,278 bytes, SHA-256 `5c638da81846d00f558982ee44a3843ee3f8eeca5449b1511d12006e274ef065`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  The print was published in 1935, so in the United States, where the term for a foreign work of that year is 95 years
+  from publication if its copyright was restored in 1996, it may be protected to the end of 2030; the museum's
+  statement is the ground it is used on here.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py hirosaki-castle`, with the settings its `hirosaki-castle` entry
+  holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `hirosaki-castle.rough.trace.json.gz`: 80,828 bytes, SHA-256 `3d1cb21e922c1716c8d0a2f24e675221ed101cf87515068b18bd5793760d8adc`
+  - `hirosaki-castle.low.trace.json.gz`: 125,507 bytes, SHA-256 `26c662f853112d9c9400788b899b2b772a88992512fd757e7bbb816449012947`
+  - `hirosaki-castle.medium.trace.json.gz`: 193,550 bytes, SHA-256 `5609f4e14a0228343f24bc68e2cb0e85601175532d4c7a322bf0b9a45b1d151c`
+  - `hirosaki-castle.high.trace.json.gz`: 277,869 bytes, SHA-256 `d535cafd8dcc62ada79b8fc001e5b7ac46465eea3f68466af4069a404f591c47`
+
+  Eleven layers, bottom up: ten inks from `sky` to `brown` (`cream`, `ochre`, `moss`, `peach`, `sage`, `amber`,
+  `slate`, `rust`), each also covering the darker ones, and `line`, the key block, which `rough` has none of. The
+  scan's colour is lifted before the inks are found. The sheet's margins and the printed border are cropped away. The
+  blossom is far coarser than the print's at every level: single flowers are lost, and the hanging sprays are patches.
+
+## yomei-gate.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Yōmei Gate (Yōmeimon)*, 1937, woodblock print.
+- **Source:** Minneapolis Institute of Art, accession 2013.29.437, <https://collections.artsmia.org/art/117518>.
+- **File:** traced from the museum's full-size image,
+  <https://img.artsmia.org/web_objects_cache/117000/500/10/117518/mia_7007092_full.jpg>
+  (4756 × 7034, 7,178,709 bytes, SHA-256 `a8ad2372acb6aacad794d35e93c6f3cc47dd9cec4e0cc62bec25380fdc7837b0`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Rights: Public
+  Domain". Yoshida died in 1950: the print's copyright ended in Japan with 2000 (the author's life and 50 years,
+  before the term was lengthened in 2018 for works still protected) and in countries of life and 70 years with 2020.
+  The print was published in 1937, so in the United States, where the term for a foreign work of that year is 95 years
+  from publication if its copyright was restored in 1996, it may be protected to the end of 2032; the museum's
+  statement is the ground it is used on here.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py yomei-gate`, with the settings its `yomei-gate` entry holds and
+  ImageMagick 7.1.2-36, at four levels of detail:
+  - `yomei-gate.rough.trace.json.gz`: 93,668 bytes, SHA-256 `03a5451a9c4affc1a17c5413daf373aa81f42bce9aba164fb72b72a75638e2b9`
+  - `yomei-gate.low.trace.json.gz`: 129,589 bytes, SHA-256 `43f63a3838539a70e981bcb10816bf9e2c64ba664f9bf6821f955612ebdd19e1`
+  - `yomei-gate.medium.trace.json.gz`: 198,678 bytes, SHA-256 `9e97a8c849b4c10495a06c25adc33071edf4a8c2ec561420006e3d544661eda9`
+  - `yomei-gate.high.trace.json.gz`: 276,284 bytes, SHA-256 `7710badc89aed8c2619c202970163208955e4f0480b8c08d9898a393abc9aa0a`
+
+  Seventeen layers, bottom up: sixteen inks from `sky` to `dark` (`sand`, `stone`, `gold`, `tan`, `sage`, `wood`,
+  `orange`, `moss`, `amber`, `clay`, `green`, `rust`, `slate`, `brown`), each also covering the darker ones, and
+  `line`, the key block, which `rough` has none of. The scan's colour is lifted before the inks are found. The
+  sheet's margins are cropped away. The carving under the eaves is patches at every level.
+
 ## harvesters.*.trace.json.gz
 
 - **Work:** Pieter Bruegel the Elder, *The Harvesters*, 1565, oil on oak.
