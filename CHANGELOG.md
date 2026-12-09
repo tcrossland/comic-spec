@@ -14,6 +14,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` hangs seven more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935), `yomei-gate` and `toshogu-shrine` (1937).
 - `line` on a panel draws its figures and its scenery in that line: `ligne-claire` evens a background's and props' outlines, and `hatched` shades their fills in pen strokes.
 - `hairstyle: quiff`: short hair with one tuft swept up over the forehead.
+- The strip *El estilo de…*: one office drawn as manga, noir, clear line and pen hatching, a panel each.
 
 ### Changed
 

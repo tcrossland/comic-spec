@@ -95,6 +95,16 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 7 — every figure's hair changes, against "existing examples byte-identical". A blond
+  head in the strip showed that `clean` left the fringe with no line and the cap's outline short of the
+  hairline, and that `ligne-claire` differed from `clean` by little else. The maintainer chose to move the
+  closed fringe and the whole outline into every line, and to give `ligne-claire` dot eyes unless a figure
+  sets `eyes`. Every example was rendered again. A head's fringe now carries two clip paths, so a page
+  defines each head clip once (`spec._once`). Stage 7 also added `hairstyle: quiff`, for the strip.
+- 2026-12-09, Stage 7 — the comicspec version is a new script, not a port. The maintainer chose a script
+  written from the roadmap's premise over a port of the hand-built art, so "panel for panel" doesn't apply.
+  The strip needed scenery in a line, which Stage 5 built but no spec could reach: a panel takes `line`,
+  for its figures and its scenery (`spec._line`). The noir panel stays in Kalam; no font was added.
 - 2026-12-09, Stage 6 — no new font. The trial lettered one strip under each of the five styles in the two
   balloon fonts bundled. `manga-bw` reads better in Comic Neue, whose even weight sits with the screentone,
   and takes it as its default (`spec.STYLE_FONTS`); the others stay on Kalam. `noir` is the one neither font
