@@ -1197,6 +1197,7 @@
        "clean",
        "wobbly",
        "ligne-claire",
+       "hatched",
        null
       ]
      },
@@ -3325,6 +3326,7 @@
        "clean",
        "wobbly",
        "ligne-claire",
+       "hatched",
        null
       ]
      },

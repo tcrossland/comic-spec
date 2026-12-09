@@ -55,10 +55,10 @@ and looked at before a key's name or values are fixed.
 - Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
 
 ## Stage 4 — `line: hatched`   [current]
-- [ ] Hatching on the shadow side, from Stage 2's light and shapes, with a second set crossing it where the
+- [x] Hatching on the shadow side, from Stage 2's light and shapes, with a second set crossing it where the
   shadow is deepest
-- [ ] The trial decides between an SVG `<pattern>`, which is cheap but changes with zoom as the screentone
-  does, and strokes generated from `seed` and clipped to the shape, which stay even at any zoom
+- [x] The trial decides between an SVG `<pattern>`, which is cheap but changes with zoom as the screentone
+  does, and strokes generated from `seed` and clipped to the shape, which stay even at any zoom: strokes
 - Acceptance: a figure reads as hatched at zoom 0.6 and at 1.5; the page's size measured and recorded against
   a strip of its length.
 
@@ -95,6 +95,15 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 4 — strokes, not a pattern. In the trial the pattern's lines thickened at zoom 1.5 and
+  closed into a dark mass at 0.6, and its edge towards the light was a straight cut; generated strokes keep
+  the page's line width (`layout.even_lines` finds them) and end raggedly. Their spacing still follows the
+  zoom: the figure doesn't know its camera. Measured on four committed strips with every person hatched: about
+  7.6 KB a figure, so a four-panel strip of seven or eight figures grows from about 70 KB to about 125 KB
+  (x1.8). Whole-unit coordinates and one set of strokes on limbs brought that down from 12 KB a figure.
+- 2026-12-09, Stage 4 — `line: hatched` shades without `shadow: solid`; with it, flat ink takes the deep part
+  and limbs stay ink. A limb is hatched through a `<mask>`, since a clip can't follow a stroke. Not hatched:
+  what solid shadow leaves lit (hands, shoes, hair behind the head, a cephalopod's arms).
 - 2026-12-09, Stage 3 — the pass as first planned (even width, flat far limb, no blush lines) came out almost
   the same as `clean`, which already draws outlines at 1.6 to 2.0 in flat colour. To read as its own style,
   `ligne-claire` also draws a finer line than `clean`, drops the cheek blush, and inks the fringe, the one

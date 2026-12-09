@@ -17,7 +17,7 @@ lazy from collections.abc import Sequence
 lazy from typing import Any
 
 from .keys import colour_spelled, null_default, refuse_unknown
-from .figure import FLUSH, R, SHADOW_TO, SHOCK, clear, expression_checked, face, face_marks, marks_of, shadow, unlit, wobble
+from .figure import FLUSH, R, SHADOW_TO, SHOCK, boxed, clear, expression_checked, face, face_marks, hatching, inked, marks_of, shadow, unlit, wobble
 from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, halved, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
@@ -321,7 +321,9 @@ def cephalopod(**kw: Any) -> Markup:
         dark = shadow(_body(p["species"], p["yaw"]), fy + k*SHADOW_TO*R) if p["shadow"] is True else ""   # under the face
         if away := unlit({**p, "hyaw": H}):   # flat ink over the side of the mantle away from the light, under the face
             edge = _outline(p["species"], H)
-            dark = P(poly(halved(edge, _shape(p["species"], H)[0], away)), fill=INK, stroke="none", sw=0) + P(poly(edge), stroke=lc, sw=2)
+            centre = _shape(p["species"], H)[0]
+            dark = ((inked(poly(edge), away, centre, boxed(edge), h) if (h := hatching(p)) else
+                     P(poly(halved(edge, centre, away)), fill=INK, stroke="none", sw=0)) + P(poly(edge), stroke=lc, sw=2))
         look = dark + markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{marks}</g>')
         if "shock" in marks_of(p):
             look += _shock(p["species"], H, lc)

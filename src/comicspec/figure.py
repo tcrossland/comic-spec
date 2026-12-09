@@ -12,6 +12,7 @@ Conventions
   spikes, line weights even out and the silhouette is smoothed into a blob. 0 draws the figure unchanged.
 """
 import hashlib
+from dataclasses import dataclass
 import math
 import random
 import re
@@ -62,7 +63,7 @@ SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as th
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half", "glint", "stare")
 BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
-LINES = ("clean", "wobbly", "ligne-claire")   # how a figure's line is drawn
+LINES = ("clean", "wobbly", "ligne-claire", "hatched")   # how a figure's line is drawn
 CLAIRE = 1.2   # the one width `ligne-claire` draws every ink line at: a pen's, where `clean` is a marker's
 LIGHTS: frozendict[str, Point] = frozendict(left=(-1, 0), right=(1, 0))   # the way to each light, on the page
 LIT = .5   # how much of a limb's width `shadow: solid` leaves lit when the light is square on to it
@@ -694,11 +695,15 @@ def head(p: Params) -> tuple[Markup, Markup]:
         return fade(P(d, fill=grey, stroke="none", sw=0), keep(.2, .5)) if d else ""
     out.append(streaked(grey_streaks(p, H, a0, face_vis)))
     if dark:   # flat ink over the side of the head away from the light, hair and all; the eyes show in the black
-        shade_d = poly(halved([(-2*R, -2*R), (2*R, -2*R), (2*R, 2*R), (-2*R, 2*R)], (0, 0), dark))
+        h = hatching(p)   # hatched: strokes there, and the ink, if any, over the deep part alone
+        deep = (1 if dark[0] > 0 else -1)*HATCH_DEEP*2*RH if h else 0
+        shade_d = poly(halved([(-2*R + deep, -2*R), (2*R + deep, -2*R), (2*R + deep, 2*R), (-2*R + deep, 2*R)], (deep, 0), dark))
         hid = "sh" + hashlib.md5((outline + shade_d).encode(), usedforsecurity=False).hexdigest()[:10]
         whole = markup(t'<clipPath id="{hid}"><path d="{outline}"></path><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
-        black = markup(t'<g clip-path="url(#{hid})">{P(shade_d, fill=INK, stroke="none", sw=0)}</g>')
-        if face_vis:
+        black = markup(t'<g clip-path="url(#{hid})">{P(shade_d, fill=INK, stroke="none", sw=0)}</g>') if not h or h.solid else ""
+        if h:
+            black = markup(t'<g clip-path="url(#{hid})">{hatched((-RH, -RH, RH, 1.5*R), dark, 0, h, "head")}</g>') + black
+        if face_vis and (not h or h.solid):
             eyes = face(dict(p, mouth="none", blush=False, freckles=False, marks=None), H, nose=False, fringe=p["fringe"], pf=pf)
             black += (markup(t'<clipPath id="{hid}e"><path d="{shade_d}"></path></clipPath>')
                       + markup(t'<g clip-path="url(#{hid})"><g clip-path="url(#{hid}e)">{eyes}</g></g>'))
@@ -742,23 +747,87 @@ def head(p: Params) -> tuple[Markup, Markup]:
     return "".join(out_back), "".join(out)
 
 def unlit(p: Params) -> Point | None:
-    """The way `shadow: solid` falls across a figure on the page, away from its light, or None without one. With
-    no `light`, the light is on the side the head faces, so the face is the lit part."""
-    if p.get("shadow") != "solid":
+    """The way a shadow falls across a figure on the page, away from its light, or None without one: under
+    `shadow: solid`, and under `line: hatched`, which draws its shadow in strokes. With no `light`, the light is
+    on the side the head faces, so the face is the lit part."""
+    if p.get("shadow") != "solid" and p.get("line") != "hatched":
         return None
     H = p["hyaw"] if p.get("hyaw") is not None else p["yaw"]
     lx, ly = LIGHTS[p.get("light") or ("right" if sn(H) > 0 else "left")]
     return (-lx, -ly)
 
 
-def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dark: Point | None = None) -> Markup:
+HATCH_GAP, HATCH_W, HATCH_RAG, HATCH_DEEP = 3.2, .9, 5, .25
+SQUARE = ((-200, -200), (200, -200), (200, 200), (-200, 200))   # wider than any figure: a half-plane, once `halved`
+
+
+@dataclass(frozen=True)
+class Hatch:
+    """How `line: hatched` shades a figure: the line's colour, the seed its strokes come from, and whether
+    `shadow: solid` lays flat ink over the deep part of the shadow, leaving the hatching as its edge."""
+    lc: str
+    seed: int
+    solid: bool
+
+
+def hatching(p: Params) -> Hatch | None:
+    """A hatched figure's hatching, or None for any other line."""
+    return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid") if p.get("line") == "hatched" else None
+
+
+def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False) -> str:
+    """Path data for hatching over `box` (x0, y0, x1, y1) on the side of x = `at_x` away from the light: strokes
+    at 45 degrees about `HATCH_GAP` apart, each ending at its own length near that line, as a pen's do. `cross`
+    is the set that crosses them. Empty when the box has no such side."""
+    x0, y0, x1, y1 = box
+    out, step, s = [], HATCH_GAP*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
+    cs_ = [y0 - s*x0, y0 - s*x1, y1 - s*x0, y1 - s*x1]
+    c, hi = min(cs_) + rnd.uniform(0, step), max(cs_)
+    while c < hi:
+        xa, xb = sorted(((y0 - c)/s, (y1 - c)/s))
+        xa, xb = max(x0, xa), min(x1, xb)
+        edge = at_x + rnd.uniform(-HATCH_RAG, HATCH_RAG)
+        if dark[0] > 0: xa = max(xa, edge)
+        else: xb = min(xb, edge)
+        if xb - xa > 1.5:
+            out.append(f"M{xa:.0f} {s*xa + c:.0f} L{xb:.0f} {s*xb + c:.0f}")   # whole units: a ragged stroke needs no finer, and a figure has hundreds
+        c += step*rnd.uniform(.85, 1.15)
+    return " ".join(out)
+
+
+def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, crossed: bool | None = None) -> Markup:
+    """The hatching of one part's shadow, to be clipped or masked to the part: strokes over `box` past x = `at_x`,
+    and a set crossing them over the deep part, a quarter of the box's width further from the light. Under
+    `shadow: solid` flat ink takes the deep part, so the crossing set is left out. `crossed` crosses the whole
+    of it or none of it (a limb, which is hatched from edge to edge and keeps one set). `key` names the part, so each part's strokes are
+    its own and the same on every render."""
+    rnd = random.Random(f"{h.seed}|{key}")
+    deep = at_x + (1 if dark[0] > 0 else -1)*HATCH_DEEP*(box[2] - box[0])
+    d = hatch_d(box, dark, at_x, rnd)
+    if crossed or (crossed is None and not h.solid):
+        d += " " + hatch_d(box, dark, at_x if crossed else deep, rnd, cross=True)
+    return P(d.strip(), stroke=h.lc, sw=HATCH_W) if d.strip() else ""
+
+
+def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dark: Point | None = None,
+            hatch: Hatch | None = None) -> Markup:
     """A line through `pts` drawn as a limb is: an outline `outer` wide with its colour, `w` wide, over it. With
     `dark`, the way a shadow falls, the line is ink and each stretch keeps its colour along the edge towards the
-    light: half its width where the light meets it square on, all of it where the light runs along it."""
+    light: half its width where the light meets it square on, all of it where the light runs along it. With
+    `hatch` and no solid shadow, the ink is hatching, masked to the line."""
     d = "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts)
     if dark is None:
         return P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
-    s = P(d, stroke=lc, sw=outer) + P(d, stroke=INK, sw=w)
+    if hatch is None or hatch.solid:
+        s = P(d, stroke=lc, sw=outer) + P(d, stroke=INK, sw=w)
+    else:   # a mask, since a clip can't follow a stroke; `white` by name, so no palette recolours it
+        xs, ys = [x for x, _ in pts], [y for _, y in pts]
+        box = (min(xs) - w, min(ys) - w, max(xs) + w, max(ys) + w)
+        mid = "hm" + hashlib.md5(f"{d}{w}".encode(), usedforsecurity=False).hexdigest()[:10]
+        lines = hatched(box, dark, -1e6 if dark[0] > 0 else 1e6, hatch, d, crossed=False)
+        s = (P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
+             + markup(t'<mask id="{mid}" maskUnits="userSpaceOnUse" x="{f(box[0])}" y="{f(box[1])}" width="{f(box[2] - box[0])}" height="{f(box[3] - box[1])}">{P(d, stroke="white", sw=w)}</mask>')
+             + markup(t'<g mask="url(#{mid})">{lines}</g>'))
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         n = math.hypot(bx - ax, by - ay) or 1
         nx, ny = (by - ay)/n, -(bx - ax)/n               # across the stretch
@@ -770,21 +839,32 @@ def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dar
 
 
 def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str,
-         dark: Point | None = None) -> tuple[Markup, Point]:
+         dark: Point | None = None, hatch: Hatch | None = None) -> tuple[Markup, Point]:
     """A two-bone limb from `a`, an outline with a fill over it, and where it ends: the hand or the foot. `dark`
-    is the way a solid shadow falls across it (`stroked`)."""
+    is the way a shadow falls across it, and `hatch` draws that shadow in strokes (`stroked`)."""
     x0, y0 = a
     x1, y1 = x0 + L1*sn(A1), y0 + L1*cs(A1)
     x2, y2 = x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2)
-    return stroked([(x0, y0), (x1, y1), (x2, y2)], w, w+3.6, col, lc, dark), (x2, y2)
+    return stroked([(x0, y0), (x1, y1), (x2, y2)], w, w+3.6, col, lc, dark, hatch), (x2, y2)
 
 
-def inked(d: str, dark: Point, at: Point) -> Markup:
-    """Flat ink over the part of a closed path `d` that lies away from the light, past the line through `at`."""
+def inked(d: str, dark: Point, at: Point, box: Box | None = None, hatch: Hatch | None = None) -> Markup:
+    """Flat ink over the part of a closed path `d` that lies away from the light, past the line through `at`.
+    With `hatch`, that part is hatched over `box`, which holds the path, and flat ink covers only its deep part,
+    and only under `shadow: solid`."""
     cid = "sd" + hashlib.md5(f"{d}{dark}{at}".encode(), usedforsecurity=False).hexdigest()[:10]
-    over = halved([(at[0] - 200, at[1] - 200), (at[0] + 200, at[1] - 200), (at[0] + 200, at[1] + 200), (at[0] - 200, at[1] + 200)], at, dark)
-    return (markup(t'<clipPath id="{cid}"><path d="{d}"></path></clipPath>')
-            + markup(t'<g clip-path="url(#{cid})">{P(poly(over), fill=INK, stroke="none", sw=0)}</g>'))
+    clip = markup(t'<clipPath id="{cid}"><path d="{d}"></path></clipPath>')
+    ink = lambda x: P(poly(halved([(x + a, at[1] + b) for a, b in SQUARE], (x, at[1]), dark)), fill=INK, stroke="none", sw=0)
+    if hatch is None or box is None:
+        return clip + markup(t'<g clip-path="url(#{cid})">{ink(at[0])}</g>')
+    deep = at[0] + (1 if dark[0] > 0 else -1)*HATCH_DEEP*(box[2] - box[0])
+    return clip + markup(t'<g clip-path="url(#{cid})">{hatched(box, dark, at[0], hatch, d)}{ink(deep) if hatch.solid else ""}</g>')
+
+
+def boxed(pts: Sequence[Point]) -> Box:
+    """The box round some points."""
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    return (min(xs), min(ys), max(xs), max(ys))
 
 # A leg posed in the body (`legA: {forward: 90, knee: 90}`): each key's range in degrees, all defaulting to 0
 LEG_KEYS: frozendict[str, tuple[float, float]] = frozendict(forward=(-45, 140), knee=(0, 160), out=(-20, 80), turn=(-45, 90))
@@ -851,20 +931,21 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     skirt the thigh is the skirt's lap, in its colour, and the shin is bare."""
     knee, ft, depth, (fx, fy) = posed_leg(root, root_depth, leg, side, p["yaw"])
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
-    dark = unlit(p)
+    dark, hatch = unlit(p), hatching(p)
     if p["skirt"]:
-        drawn = stroked([knee, ft], 6.5, 10, p["skin"], lc, dark) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark)
+        drawn = stroked([knee, ft], 6.5, 10, p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch)
     elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
         rk = (w/2 + 1.8)*(1 + .3*fore)
         ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]
         round_knee = hull(ring(root, w/2 + 1.8) + ring(knee, rk))
-        drawn = (stroked([knee, ft], w, w + 3.6, p["bottom"], lc, dark)
+        drawn = (stroked([knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch)
                  + P(poly(round_knee), fill=p["bottom"], stroke=lc, sw=1.8))
         if dark:
             mid = ((root[0] + knee[0])/2, (root[1] + knee[1])/2)
-            drawn += P(poly(halved(round_knee, mid, dark)), fill=INK, stroke="none", sw=0) + P(poly(round_knee), stroke=lc, sw=1.8)
+            drawn += ((inked(poly(round_knee), dark, mid, boxed(round_knee), hatch) if hatch else
+                       P(poly(halved(round_knee, mid, dark)), fill=INK, stroke="none", sw=0)) + P(poly(round_knee), stroke=lc, sw=1.8))
     else:
-        drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark)
+        drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch)
     if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
         cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
         shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=9, ry=5, transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
@@ -1250,22 +1331,25 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
-    dark = unlit(p)
+    dark, hatch = unlit(p), hatching(p)
     if dark:   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink
-        torso += inked(torso_d(p), dark, (chest, -33)) + P(torso_d(p), stroke=lc, sw=2)
+        torso += inked(torso_d(p), dark, (chest, -33), (-42, -76, 42, 6), hatch) + P(torso_d(p), stroke=lc, sw=2)
     if p["hivis"]:
         torso += hivis(torso_d(p), lc)
     if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
         if dark:
-            torso += inked(skirt_d(p), dark, (chest, 10)) + P(skirt_d(p), stroke=lc, sw=2)
+            torso += inked(skirt_d(p), dark, (chest, 10), (-48, -6, 48, 46), hatch) + P(skirt_d(p), stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
     if dark:
         nk = [(-5 + chest*.5, -66), (-5 + chest*.5, -80), (5 + chest*.5, -80), (5 + chest*.5, -66)]
-        neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
+        if hatch:
+            neck += inked(poly(nk), dark, (chest*.5, -73), boxed(nk), hatch) + P(poly(nk), stroke=lc, sw=1.6)
+        else:
+            neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None, freckles=False, beard=None))
     hx, hy = chest*.5 + hdx, -104
     sc = f" scale({hs:.2f})" if hs != 1 else ""
@@ -1278,7 +1362,7 @@ def figure(**kw: Any) -> Markup:
         a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((-82 - hy)/hs)}"
         hd_g += motion.transform("rotate", ("0" + pivot, f"{a:g}" + pivot, "0" + pivot), run(th), add=True)
     la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
-    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc, dark)
+    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc, dark, hatch)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
     for w, sh in (("A", shA), ("B", shB)):
         if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
@@ -1286,7 +1370,7 @@ def figure(**kw: Any) -> Markup:
             p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
     shapes = hand_shapes(p)
     def arm(a: Point, ang: Sequence[float], w: str) -> tuple[Markup, Point]:
-        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, dark)
+        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, dark, hatch)
         if w in pockets:
             return s, end
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
@@ -1295,7 +1379,7 @@ def figure(**kw: Any) -> Markup:
     if th is not None and "tap" in moves:
         aA, aB = tapped(th, p, {"A": (aA, shA, hA, zA), "B": (aB, shB, hB, zB)}, (hx, hy), pockets, sY)
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
-    skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], 6.5, 10, p["skin"], lc, dark) if dark else
+    skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], 6.5, 10, p["skin"], lc, dark, hatch) if dark else
                                 P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
                                 + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
     posed = isinstance(p["legA"], Mapping) or isinstance(p["legB"], Mapping)

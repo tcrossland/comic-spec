@@ -12,7 +12,7 @@ from comicspec.schema import build
 @pytest.mark.parametrize("bad", ["sketchy", "Wobbly", "", float("nan"), float("inf"), True, False, 1, ["wobbly"]])
 def test_a_line_a_figure_cannot_draw_is_refused(bad):
     for draw in (figure, cephalopod):
-        with pytest.raises(ValueError, match=r"line: no .*; use one of clean, wobbly, ligne-claire"):
+        with pytest.raises(ValueError, match=r"line: no .*; use one of clean, wobbly, ligne-claire, hatched"):
             draw(line=bad)
 
 
@@ -319,3 +319,111 @@ def test_a_style_keeps_hair_in_ink_whether_its_colour_is_given_or_the_default(st
         strip["panels"][0]["figures"] = [{"who": "ana", "line": line, **ana}]
         return to_svg(strip)
     assert drawn() == drawn(hair=DEF["hair"])        # no keyline round a default fringe, as round a given one
+
+
+# ---------------- hatched ----------------
+import random  # noqa: E402
+
+from comicspec.figure import HATCH_GAP, HATCH_RAG, HATCH_W, Hatch, hatch_d, hatched, inked  # noqa: E402
+
+STROKES = r'<path d="((?:M-?\d+ -?\d+ L-?\d+ -?\d+ ?)+)" fill="none" stroke="([^"]+)" stroke-width="([\d.]+)"'
+FLAT = r'<path d="[^"]*" ' + BLACK                                           # a shadow's flat ink
+
+
+def segments(d):
+    """A hatching path's strokes as ((x0, y0), (x1, y1))."""
+    return [((float(a), float(b)), (float(c), float(e))) for a, b, c, e in re.findall(r"M(-?\d+) (-?\d+) L(-?\d+) (-?\d+)", d)]
+
+
+@pytest.mark.parametrize("dark, at_x", [((1, 0), 0), ((-1, 0), 0), ((1, 0), 12), ((-1, 0), -20)])
+@pytest.mark.parametrize("cross", [False, True])
+def test_hatching_lies_at_45_degrees_in_its_box_on_the_side_away_from_the_light(dark, at_x, cross):
+    box = (-40, -70, 40, 10)
+    segs = segments(hatch_d(box, dark, at_x, random.Random(1), cross))
+    assert len(segs) > 10
+    for (x0, y0), (x1, y1) in segs:
+        assert x1 > x0 and abs(abs(y1 - y0) - (x1 - x0)) <= 1 and (y1 > y0) is cross   # whole units, so within one
+        assert box[0] - 1 <= x0 and x1 <= box[2] + 1 and box[1] - 1 <= min(y0, y1) and max(y0, y1) <= box[3] + 1
+        assert (x0 >= at_x - HATCH_RAG - 1) if dark[0] > 0 else (x1 <= at_x + HATCH_RAG + 1)
+    ends = {x0 if dark[0] > 0 else x1 for (x0, _), (x1, _) in segs}
+    assert len(ends) > 5                                                     # ragged: each stroke its own length
+
+
+def test_hatching_is_about_a_gap_apart_and_none_where_the_box_is_all_lit():
+    box = (-40, -70, 40, 10)
+    n = len(segments(hatch_d(box, (1, 0), -1e6, random.Random(3))))
+    assert .8 < n/((80 + 80)/(HATCH_GAP*2**.5)) < 1.2                        # strokes cross the box's two sides
+    assert hatch_d(box, (1, 0), 60, random.Random(3)) == "" and hatch_d(box, (-1, 0), -60, random.Random(3)) == ""
+    assert hatched(box, (1, 0), 60, Hatch(INK, 1, False), "k") == ""
+
+
+def test_a_parts_hatching_is_its_own_and_the_same_every_time():
+    h, box = Hatch(INK, 7, False), (-40, -70, 40, 10)
+    one = hatched(box, (1, 0), 0, h, "torso")
+    assert one == hatched(box, (1, 0), 0, h, "torso")
+    assert one != hatched(box, (1, 0), 0, h, "head") and one != hatched(box, (1, 0), 0, Hatch(INK, 8, False), "torso")
+    assert figure(line="hatched", seed=3) == figure(line="hatched", seed=3) != figure(line="hatched", seed=4)
+
+
+def test_hatching_crosses_only_the_deep_part_and_solid_shadow_inks_it():
+    box = (-40, -70, 40, 10)
+    slopes = lambda m: {y1 > y0 for (_, y0), (_, y1) in segments(m)}
+    assert slopes(hatched(box, (1, 0), 0, Hatch(INK, 1, False), "k")) == {False, True}
+    assert slopes(hatched(box, (1, 0), 0, Hatch(INK, 1, True), "k")) == {False}          # ink takes the deep part
+    crossing = [s for s in segments(hatched(box, (1, 0), 0, Hatch(INK, 1, False), "k")) if s[1][1] > s[0][1]]
+    assert min(x0 for (x0, _), _ in crossing) >= 20 - HATCH_RAG - 1         # a quarter of the box past the line
+    d = "M-30 -60 L30 -60 L30 0 L-30 0Z"
+    plain, both = inked(d, (1, 0), (0, -30), box, Hatch(INK, 1, False)), inked(d, (1, 0), (0, -30), box, Hatch(INK, 1, True))
+    assert not re.search(FLAT, plain) and len(re.findall(FLAT, both)) == 1 and re.search(STROKES, both)
+    assert inked(d, (1, 0), (0, -30)) == inked(d, (1, 0), (0, -30), box, None)            # no hatch: flat ink, as it was
+
+
+@pytest.mark.parametrize("pose", [{}, {"yaw": 40}, {"yaw": -60, "skirt": True}, {"yaw": 180}, {"legs": "sit"},
+                                  {"light": "left", "yaw": 40}, {"pitch": 20}, {"degrade": .3}, {"hairstyle": "long", "yaw": 150}])
+def test_a_hatched_figure_is_shaded_in_strokes_with_no_flat_ink(pose):
+    svg = figure(line="hatched", **pose)
+    drawn = re.findall(STROKES, svg)
+    assert len(drawn) >= 5 and sum(d.count("M") for d, _, _ in drawn) > 80   # head, neck, torso and limbs
+    assert len(re.findall(FLAT, svg)) == len(re.findall(FLAT, figure(**pose)))             # no more flat ink than clean
+    assert unlit({**pose, "line": "hatched", "yaw": pose.get("yaw", 0), "hyaw": None}) is not None
+    assert "foreignObject" not in svg and "<script" not in svg
+
+
+def test_a_hatched_figures_strokes_take_its_line_colour_and_one_width():
+    assert {(c, float(w)) for _, c, w in re.findall(STROKES, figure(line="hatched"))} == {(INK, HATCH_W)}
+    assert {c for _, c, _ in re.findall(STROKES, figure(line="hatched", lc="#336699"))} == {"#336699"}
+
+
+def test_hatched_with_solid_shadow_keeps_the_ink_and_hatches_its_edge():
+    solid, both = figure(shadow="solid", yaw=30), figure(shadow="solid", yaw=30, line="hatched")
+    assert len(re.findall(FLAT, both)) == len(re.findall(FLAT, solid)) and re.search(STROKES, both)
+    assert both.count("<mask") == 0 and figure(yaw=30, line="hatched").count("<mask") >= 4   # limbs: ink, or masked strokes
+
+
+def test_a_hatched_limbs_mask_is_white_by_name_so_no_style_recolours_it():
+    strip = yaml.safe_load(STRIP)
+    strip["panels"][0]["figures"] = [{"who": "ana", "line": "hatched"}]
+    for style in ("colour", "noir", "manga-bw", "ukiyo-e"):
+        strip["page"]["style"] = style
+        masks = re.findall(r"<mask [^>]*>(.*?)</mask>", to_svg(strip))
+        assert len(masks) >= 4 and all('stroke="white"' in m and "#" not in m for m in masks)
+
+
+def test_a_hatched_figures_strokes_keep_their_width_on_the_page_at_any_zoom():
+    strip = yaml.safe_load(STRIP)
+    strip["panels"][0]["figures"] = [{"who": "ana", "line": "hatched"}]
+    for zoom in (.6, 1, 2):
+        strip["panels"][0]["camera"] = [310, 230, zoom]
+        assert {round(float(w)*zoom, 2) for _, _, w in re.findall(STROKES, to_svg(strip))} == {HATCH_W}
+
+
+def test_a_cephalopod_hatches_its_mantle_and_a_strip_style_can_take_the_line(monkeypatch):
+    plain, hatch = cephalopod(yaw=25), cephalopod(yaw=25, line="hatched")
+    assert not re.search(STROKES, plain) and re.search(STROKES, hatch) and not re.search(FLAT, hatch)
+    assert len(re.findall(FLAT, cephalopod(yaw=25, line="hatched", shadow="solid"))) == 1
+    assert re.search(STROKES, drawn(monkeypatch, {"grey": "hatched"}, style="grey"))
+
+
+def test_hatching_adds_no_more_than_nine_kilobytes_to_a_figure():
+    for pose in ({}, {"yaw": 40, "skirt": True}, {"legs": "sit"}):
+        assert len(figure(line="hatched", **pose)) - len(figure(**pose)) < 9000
