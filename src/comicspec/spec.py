@@ -1068,7 +1068,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
-          shared: Shared | None = None) -> dict[str, Any]:
+          shared: Shared | None = None, light: str | None = None) -> dict[str, Any]:
     """What compose needs to draw one panel or inset (`where` names it in an error, and it is the page's `i`th
     shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
     lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
@@ -1105,8 +1105,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 if fs in STYLE_LINES and pose.get("line") is None and _kind(pose) is not KINDS["ai"]:
                     pose["line"] = STYLE_LINES[fs]   # an AI is a mark on a device, with no line of its own
                 if pose.get("light") is None and _kind(pose) is not KINDS["ai"]:   # nor a lit side
-                    if (light := _light(where, ps) or _light("page", page)) is not None:
-                        pose["light"] = light
+                    if (lit := _light(where, ps) or light or _light("page", page)) is not None:
+                        pose["light"] = lit   # the panel's, an inset's panel's (`light`), then the page's
                 hair = pose.get("hair")
                 who = item.get("who")
                 own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}
@@ -1372,7 +1372,7 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             ipn, ips = ins
             drawn.append(ipn)
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
-                               _style(f"{where} inset", ips.get("style", style))))
+                               _style(f"{where} inset", ips.get("style", style)), light=_light(where, ps)))
     svg = compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3))
     if (under := _beneath(spec, width)) is not None:   # the page grows to hold a caption beneath its panels
         svg += markup(t'<g transform="translate(0 {f(height + BENEATH_GAP)})">{under[0]}</g>')

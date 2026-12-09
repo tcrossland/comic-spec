@@ -197,3 +197,22 @@ def test_the_schema_names_the_shadows_and_lights():
     spec = json.dumps(build()[0])
     assert spec.count('"light": {"anyOf": [{"enum": ["left", "right"]}') >= 3     # a figure's, a panel's, the page's
     assert '"shadow": {"anyOf": [{"type": ["boolean", "null"]}, {"enum": ["solid"]}]}' in spec
+
+
+def test_an_insets_figures_take_their_panels_light():
+    def inset(panel=None, page=None):
+        strip = yaml.safe_load(LIT_STRIP)
+        strip["page"].update(page or {})
+        strip["panels"][0] = {"camera": [310, 230, 1], **(panel or {}),
+                              "inset": {"at": "top-right", "w": .4, "h": .5, "camera": [150, 250, 1.5], "figures": [{"who": "ana"}]}}
+        return to_svg(strip)
+    assert inset({"light": "left"}) != inset() and inset({"light": "right"}) == inset()   # ana faces right
+    assert inset({"light": "left"}, {"light": "right"}) == inset({"light": "left"})      # the panel's over the page's
+    assert inset(page={"light": "left"}) == inset({"light": "left"})
+
+
+def test_a_solid_shadow_does_not_fade_as_a_figure_degrades():
+    worn = figure(shadow="solid", degrade=.6)
+    inks = re.findall(rf'<path d="[^"]*" {BLACK}[^>]*>', worn)
+    assert inks and not any("opacity" in i for i in inks)
+    assert '<g opacity="0.00">' not in worn

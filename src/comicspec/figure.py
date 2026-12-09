@@ -63,7 +63,6 @@ EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful"
 BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
 LINES = ("clean", "wobbly")   # how a figure's line is drawn
-SHADOWS = (False, True, "solid")   # no shadow, ink over the upper face, or flat black on the side away from the light
 LIGHTS: frozendict[str, Point] = frozendict(left=(-1, 0), right=(1, 0))   # the way to each light, on the page
 LIT = .5   # how much of a limb's width `shadow: solid` leaves lit when the light is square on to it
 SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
@@ -135,8 +134,9 @@ def expression_checked[T: Params](p: T) -> T:
         raise ValueError(f"gaze: no {g!r}; use one of {', '.join(GAZES)}")
     if not any(p.get("glasses", False) is v if isinstance(v, bool) else p.get("glasses") == v for v in GLASSES):
         raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
-    if not any(sh is v if isinstance(v, bool) else sh == v for v in SHADOWS if isinstance(sh := p.get("shadow", False), (bool, str))):
-        raise ValueError(f"shadow must be true, false or solid, not {p.get('shadow')!r}")
+    sh = p.get("shadow", False)
+    if not (isinstance(sh, bool) or (isinstance(sh, str) and sh == "solid")):   # not 1 or 0, which equal true and false
+        raise ValueError(f"shadow must be true, false or solid, not {sh!r}")
     if (lt := p.get("light")) is not None and (not isinstance(lt, str) or lt not in LIGHTS):
         raise ValueError(f"light: no {lt!r}; use one of {', '.join(LIGHTS)}")
     if (ln := p.get("line")) is not None and (not isinstance(ln, str) or ln not in LINES):   # a null draws the default
@@ -691,7 +691,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
             eyes = face(dict(p, mouth="none", blush=False, freckles=False, marks=None), H, nose=False, fringe=p["fringe"], pf=pf)
             black += (markup(t'<clipPath id="{hid}e"><path d="{shade_d}"></path></clipPath>')
                       + markup(t'<g clip-path="url(#{hid})"><g clip-path="url(#{hid}e)">{eyes}</g></g>'))
-        out.append(whole + fade(black, keep(.05, .4)))
+        out.append(whole + black)
     # pony / long hair behind or in front
     match p["hairstyle"]:
         case "pony":

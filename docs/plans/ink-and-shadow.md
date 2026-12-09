@@ -100,7 +100,9 @@ and looked at before a key's name or values are fixed.
   across the torso. A light from above or below needs shapes of its own (eye sockets, under the chin) and is
   left for later.
 - 2026-12-09, Stage 2 — not shaded: hands, shoes, ears, hair that hangs behind the head, a cross-legged lap, and
-  a cephalopod's arms, fins and frill. An inset takes the page's `light`, not its panel's.
+  a cephalopod's arms, fins and frill, and hair that stands out from the head.
+- 2026-12-09, Stage 2 — the committed example shows two lights at one yaw under `noir`. The several yaws, both
+  lights and the looks under `colour` and `manga-bw` were a trial sheet looked at and not kept.
 - 2026-12-09, Stage 1 — a style's line is a table of its own, `STYLE_LINES`, not a setting inside
   `STYLES`, whose values are numbers: one table a kind keeps each typed. A style's font, in Stage 6, takes the
   same shape. `line: null` on a panel's figure is the default, `clean`, as a null is for a figure's other keys:

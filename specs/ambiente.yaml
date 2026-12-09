@@ -4,6 +4,8 @@
 # References:
 # - The first two panels are film noir and the pulp detective story: the rain, the first-person voice-over, a
 #   body that has been dead for days, and a face half in shadow.
+# - The gag is in the title: "ambiente" is atmosphere, the mood Tom wants, and it is also the room's ordinary
+#   light, which is all there is at four in the afternoon.
 # - "Alguien lo había tapado": a bug covered up, as a crime is, and as a failing test is skipped.
 # The shadows are `shadow: solid`, lit from the screen's side in panel 1 and from behind in panel 2, under the
 # `noir` style. Panel 3 is the same room in colour with no shadow.
