@@ -4,70 +4,35 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
-### Changed
-
-- uv manages the development environment: `uv sync` replaces `python3.15 -m venv .venv` and `pip install -e ".[dev]"`, and installs the versions `uv.lock` pins, as CI now does. The `dev` and `docs` extras are gone: they are dependency groups, and the site's tools come with `uv sync --group docs`.
-- The *Traced Artworks* sheet is laid out again, one panel a work in three rows: the great wave beside Kuniyoshi's triptych in one frame, a row of landscapes and a row of portraits, every caption naming the artist. The strip styles, ramps, layers and inks and the levels of detail have gone to the artworks' own pages. Its page is 1.5 MB, from 4.8.
-- `takiyasha-left`, `takiyasha-centre`, `rhinoceros` and `harvesters` are traced finer where they matter most (the witch, the warriors' heads, the head, the meal) and a little coarser elsewhere.
-- `mona-lisa`, `young-woman`, `madame-x` and `mada-primavesi` are traced finer in the face (`focus_detail`), the first three with three more inks found there: eyes and mouths survive at `rough`, and `young-woman` and `madame-x` weigh 111 KB and 146 KB at `high`, from 58 KB and 94 KB.
-- Traced artworks are 6 to 27% smaller in the page and draw the same: `scripts/trace_art.py` writes straight segments as `h`, `v` and `l`, and a command's letter once for a run.
-- `takiyasha-left`, `-centre`, `-right` and `young-woman` are traced with more smoothing (`median: 7`) and `grande-jatte-study` with `space: Oklab`: 11 to 28% smaller, and to the eye the same.
-- `scripts/trace_art.py`'s `painting` and `impasto` kinds map inks in Oklab.
-- `scripts/trace_art.py` enters each of the sixteen artworks as its kind and what it differs by; no trace changes.
-- `scripts/trace_art.py` sizes are shares of the width worked at, not pixels: `median`, `mode`, `key_smooth`, `key_window` and the tolerances in thousandths of it, the least areas in millionths of its square, in entries, `--set` and `--tune`. `median = 7` at 1,200 wide is now `median = 5.83`; no trace changes.
-- The sixteen traced artworks are traced again at levels found from what each may weigh (110, 130, 200 and 280 KB): `high` is as fine or finer (`takiyasha-right`, `sudden-shower`), and the busy pictures are lighter below it (`harvesters` at `low` 129 KB, from 208 KB). Three small layers now come out empty at a level, `takiyasha-left`'s `sky` at `medium` among them.
-- `scripts/trace_art.py` entries keep `corners`, `levelled` and `saturation` in a `capture` record (`[name.capture]` in a `--config` file), apart from how the picture is traced; no trace changes.
-
-### Fixed
-
-- `scripts/trace_art.py` refuses a setting below 0 (a width below 1) or absurdly large by name, from `--set`, `--tune` and a `--config` file, where it failed later inside ImageMagick or with a traceback.
+## [0.18.0] - 2026-12-09
 
 ### Added
 
-- The documentation site has a page for each traced artwork, under Artworks: its trace at `rough`, `low`, `medium` and `high`, each shown with its longer side at 640 px, so a portrait is as tall as a landscape is wide, with the weight a page pays for it. The great wave's page also shows it in `manga-bw` and `noir`, its key block alone, reprinted in red, stepping through its levels, redrawn by hand, and as the scan; the Mona Lisa's shows her in `ukiyo-e` and on each ramp, and the pop print's in `ukiyo-e`.
-- On the site, a strip's page lists the traced artworks it hangs, each linked to its page, and a panel that shows only an artwork opens that page on a click. The strip's SVG holds no link.
-- A trace's file may name its `version`, 1 if it names none; a trace newer than comicspec reads is refused by name and version.
-- `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour: `sepia`, `grisaille` or `blueprint`.
-- `ramp: silhouette` draws a trace in two tones, the darker half of its inks black and the rest paper.
-- Example strip *Siluetas* (Tom names three works from their silhouettes, and Valeria the fourth).
-- `painting` and `greatwave` take `inks`, a whole number, to print a trace in that many colours as a poster is: the inks closest in colour become one.
-- Example strip *Recortes* (one Van Gogh in fourteen inks, four, two and one, as the museum's budget is cut).
-- `painting` and `greatwave` take `wash`, from 0 to 1, to lighten a trace's colours under its line: line and wash.
-- Example strip *Gotera* (a Hiroshige downpour washes out as the roof leaks).
+- `painting` and `greatwave` take `ramp`, to draw a trace in the tones of one colour (`sepia`, `grisaille`, `blueprint`) or in two tones (`silhouette`).
+- `painting` and `greatwave` take `inks`, a whole number, to print a trace in that many colours, as a poster is.
+- `painting` and `greatwave` take `wash`, from 0 to 1, to lighten a trace's colours under its line.
 - `painting` and `greatwave` take `cut`, from 0 to 1, to draw a trace in straight edges without its line, as shapes cut from paper.
-- Example strip *Menos polígonos* (a client asks for fewer polygons until the great wave is one triangle).
 - `painting` takes `mount`, a card mount between the picture and its frame, as a share of `w`.
-- Example strip *Caldo* (a Warhol soup can, and the stock a Spanish kitchen has instead), with three traces of works in copyright kept for it alone: see ADR 0005.
-- Example strip *Filtro* (Tom ages the Mona Lisa with his phone's filters, a ramp each; Valeria guards the room).
-- `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds: `detail: [medium, low, rough, low, medium]`.
-- `scripts/trace_art.py` entries take `grade`, to trace a graded sky as one shape with a linear gradient in place of bands; 0, the default, grades nothing, and no vendored artwork sets it.
-- `scripts/trace_art.py` entries take `key_stroke`, to draw long, thin, straight strokes of the line (rain, hatching) as lenses that every level of detail keeps; 0, the default, outlines every stroke, and no vendored artwork sets it.
-- `scripts/trace_art.py` entries take `focus`, boxes round what matters most (a face), which `--score` and `--bench` score on their own, and `focus_detail`, how many times finer those boxes are traced; 1, the default, is no finer.
-- `scripts/trace_art.py --palette N --focus` suggests N more inks from an entry's `focus` boxes, the colours a face has that the palette lacks, and says what they would score.
-- A traced artwork may hold graded layers (a version 2 file): `colours` and palette styles re-ink their stops, and `noir` and `manga-bw` draw them stepped.
-- `scripts/trace_art.py` entries take `denoise` in their `capture`, to take a photograph's noise out before it is lifted; 0, the default, is none.
-- `scripts/trace_art.py --levels` finds how coarse each level of detail must be to fit its budget and prints the entry's `levels`; `budgets` in an entry gives a level more.
-- `lattice`, `arrow` and `span` props, for a vector diagram: graph paper with optional dots, an arrow with a face and stick arms, and the parallelogram two arrows span.
-- Example strip *The Squeeze*: two arrows find their area capped by their lengths and, on a grid, held above one.
-- `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its three-pedal unit, and its control panel seen from above.
-- Example strip *Do central / Middle C*: forty days at a stage piano, and one note to show for them.
-- `launch_tower` prop: a lattice launch tower whose two arms hold a rocket that is `coming` or `caught`; `catch: true` brings the rocket down and shuts the arms on it within 4 s.
-- Example strip *La captura / The Catch*, a parody of the first tower catch of a Starship upper stage.
-- P = PH, a twenty-first example strip: Claudia proves that the polynomial hierarchy collapses, twice.
-- `scripts/trace_art.py` has kinds, `print`, `painting`, `impasto` and `woodcut`: an entry names what its original is (`entry("painting", ...)`, or `kind` in a `--config` file) and its settings start from that kind's.
-- `scripts/trace_art.py --as KIND` traces an artwork as another kind would be traced, a painting as a woodcut, for one run (`treatment` in an entry); `--kind KIND` changes its kind for a run.
-- `scripts/trace_art.py` entries take `space: Oklab`, to give each pixel the ink it looks nearest; `sRGB` stays the default.
-- `scripts/trace_art.py --tune SETTING` traces and scores an artwork at a setting's values either side of its own, or at those given, and says which to prefer.
-- `scripts/trace_art.py --palette N` also says what colour score N inks would give, and `--palette 4-16` says it for each count.
-- `scripts/trace_art.py --score`, `--bench` and `--tune` give a third score, `accents`: the colour error over the original's most saturated hundredth, which sees a small bright shape that `colour` averages away.
-- `scripts/trace_art.py --tune` warns that its scores can't judge a setting of the line (`key_window`, `key_threshold`): they reward a thinner one.
-- `scripts/trace_art.py --palette N --accents` suggests inks far apart in colour as well as common, so a small saturated shape keeps one.
-- `scripts/trace_art.py --set SETTING=VALUE` changes a setting of every artwork for one `--bench`, `--score` or `--stages`; `--set line=none` leaves the line out.
-- `scripts/trace_art.py --draft F` works at a fraction of each width with the settings scaled, for a quicker `--bench`, `--score` or `--stages`.
-- `scripts/trace_art.py --bench` traces and scores every artwork named, or every entry, and `-o` writes the table as CSV; `--budget KB` adds a trace fitted to one size; `--jobs N` works on N at once; `--originals DIR` keeps downloaded originals.
-- `scripts/trace_art.py --config FILE` reads more artworks from a TOML file, to try a picture out without an entry in the script.
-- `scripts/trace_art.py --kind` measures an original and suggests which kind it is; a `--config` entry with no `kind` is traced as the one suggested, for runs that keep no trace.
-- `scripts/trace_art.py --score` says how far each level's trace is from the original, in colour and in structure.
+- `greatwave`'s `detail` takes a list of levels to step through as an animation, each shown for `step` seconds.
+- `lattice`, `arrow` and `span` props, for a vector diagram: graph paper, an arrow with a face and stick arms, and the parallelogram two arrows span.
+- `stage_piano`, `pedals` and `stage_panel` props: a stage piano on its stand, its pedals, and its control panel from above.
+- `launch_tower` prop, a lattice tower whose two arms catch a rocket; `catch: true` animates the catch.
+- Ten example strips: *Siluetas*, *Recortes*, *Gotera*, *Menos polígonos*, *Filtro*, *The Squeeze*, *Do central / Middle C*, *La captura / The Catch*, *P = PH*, and *Caldo*, which hangs three traces of works in copyright kept for it alone (ADR 0005).
+- The documentation site has a page for each traced artwork, under Artworks, showing it at each level of detail with the weight a page pays for it. A strip's page links to the artworks it hangs.
+- A trace's file names its `version`, and a trace newer than comicspec reads is refused. A version 2 file may hold graded layers.
+- `scripts/trace_art.py` has kinds (`print`, `painting`, `impasto`, `woodcut`): an entry names what its original is and says only how it differs. `--kind` suggests one, and `--as KIND` traces a picture as another kind would be.
+- `scripts/trace_art.py` measures a trace against its original: `--score` for one artwork, `--bench` for a table of them, `--tune SETTING` to compare a setting's values, and `--levels` to fit each level of detail to a weight.
+- `scripts/trace_art.py` takes `--set SETTING=VALUE` and `--draft F` for a trial run, and `--config FILE` to read more artworks from a TOML file.
+- `scripts/trace_art.py --palette` says what each count of inks would score, and suggests inks with `--accents` or `--focus`.
+- `scripts/trace_art.py` entries take `space: Oklab`, `grade`, `key_stroke`, `focus`, `focus_detail`, `denoise` and `budgets`: see `docs/tracing.md`.
+
+### Changed
+
+- uv manages the development environment: `uv sync` replaces the venv and `pip install -e ".[dev]"`, and installs what `uv.lock` pins. The `dev` and `docs` extras are now dependency groups (`uv sync --group docs`).
+- The sixteen traced artworks are traced again, each level of detail fitted to a weight (110, 130, 200 and 280 KB), finer in faces and where a picture matters most, and their paths written shorter.
+- The *Traced Artworks* sheet shows one work a panel, in three rows; the styles, ramps and levels of detail have moved to the artworks' own pages. Its page is 1.5 MB, from 4.8.
+- `scripts/trace_art.py` sizes are shares of the width worked at, not pixels: `median = 7` at 1,200 wide is now `median = 5.83`.
+- `scripts/trace_art.py` entries keep `corners`, `levelled` and `saturation` in a `capture` record.
 
 ## [0.17.0] - 2026-12-07
 
