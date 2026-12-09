@@ -29,4 +29,7 @@ Checks for face features (first noted 2026-12-05 on feat/faces at 38c8ba6; re-ch
 
 **Pre-existing, seen while testing:** `lint.border_gap` raises ZeroDivisionError on a scratch spec of one tier with two `{w: 1}` panels and a balloon each, on main too.
 
+**`line: ligne-claire` and `figure.clear` (feat/ink-ligne-claire, 2026-12-09; re-check the shape).** `clear(svg, lc)` is a regex pass after the body is built, before wobble/degrade/double/dissolve; `lc` is the degraded one under degrade. Probe: run `PAIR` over renders of ~30 poses, tabulate (outline is lc, fill is lc, widths). The pair branch rewrites only the outline, so a pair whose fill is a thin ink line (`fringe: true` brows on a skin halo, 1.8) stays at 1.8, and `CLAIRE_POSES` in `tests/test_ink.py` has no `fringe` pose. Surviving mutations: `clear` given INK under degrade (no degrade or custom-`lc` test); `1 + 2*CLAIRE` in `head()` (clear rewrites it anyway). Cephalopod far arms and fins keep `shade(col)` under ligne-claire. A same-length mutation can reuse a stale `.pyc`: set PYTHONDONTWRITEBYTECODE and delete `__pycache__` in the scratch copy.
+**Hair fallback in `spec._shot`** (`keep` for strip styles): changes every absent-`hair` person under noir, manga-bw and ukiyo-e (explicit `hair: null` already behaved as given). All 39 specs and 800 random figure/cephalopod renders were otherwise byte-identical to main.
+
 Related: [[comicspec-strip-checks]], [[comicspec-cephalopod-checks]]
