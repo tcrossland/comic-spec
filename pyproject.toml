@@ -50,3 +50,7 @@ select = ["F", "E9"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--strict-markers"
+markers = [
+    "slow: the tracer's tests (a finished dev tool, some of which shell out to ImageMagick); `pytest -m \"not slow\"` skips them, so run the full set after changing an artwork or `src/comicspec/art/`",
+]

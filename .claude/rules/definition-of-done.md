@@ -4,7 +4,8 @@ A change is not done until ALL of these hold. Do not report a task complete
 until you have checked each one and can say which command or evidence confirms it.
 
 - [ ] Builds cleanly (`.venv/bin/comicspec render specs/*.yaml -o out/`).
-- [ ] Tests pass, including new tests for the changed behaviour (`.venv/bin/pytest -q`).
+- [ ] Tests pass, including new tests for the changed behaviour (`.venv/bin/pytest -q`: the full run,
+      slow tests included; `-m "not slow"` is for working, and doesn't count here).
 - [ ] Type hints check (`.venv/bin/mypy`).
 - [ ] Lints cleanly (`.venv/bin/ruff check`).
 - [ ] `minnel:code-reviewer` subagent run once on the final branch diff before merge, not
