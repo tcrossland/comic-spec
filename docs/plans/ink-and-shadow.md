@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 6 of 7
+**Status:** in progress — Stage 7 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -70,7 +70,7 @@ and looked at before a key's name or values are fixed.
   panel's figures are given theirs
 - Acceptance: a panel of figures in a room reads as one drawing in each renderer.
 
-## Stage 6 — A lettering font per style   [current]
+## Stage 6 — A lettering font per style   [done 2026-12-09]
 - [x] A balloon's font is its own, else its panel's, the page's, the style's, then Kalam; the page loads
   whatever that resolves to
 - [x] At most one new font, only if a style built here needs it: its licence read from its own `OFL.txt`
@@ -78,7 +78,7 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a strip under that style is lettered in its font in SVG, HTML and PNG, and a strip's own `font`
   still wins.
 
-## Stage 7 — *El estilo de…*, twice   [not started]
+## Stage 7 — *El estilo de…*, twice   [current]
 - [ ] The comicspec version, from the hand-built art, panel for panel. Waits on that art, or a description of
   its panels
 - [ ] The copies: the same ideas drawn as SVG by a language model, once each by four models, from one brief

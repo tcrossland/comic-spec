@@ -11,7 +11,8 @@
 - balloon() also returns its geometry for the lettering lint: `outline` (points round the balloon, its stroke
   excluded), the tail's `root` (the middle of its base) and `tip`, or None for both without a tail, and `offpanel` (the tail
   runs to the border: there is no target, which wins over `offpanel` when both are given).
-- font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping.
+- font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping. A spec's
+  default comes from its strip style (`spec.STYLE_FONTS`).
 """
 import math
 import re
