@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- (none — no active plan)
+- `docs/plans/ink-and-shadow.md`
 
 ## Next
 
@@ -47,12 +47,12 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 #### Styles
 - [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
 - [ ] Effects on any item or layer: `effect: halftone | posterise | outline`, generalising the `framed` print's `dots` — feat — value: M, effort: M — why now: Ben-Day dots exist on one prop only, and the `pop-art` style below would draw with them; dots in scene units vanish below about zoom 1.5, so settle their size with Screentone at one dot size.
-- [ ] Heavy shadows: `shadow: solid` fills the side of a figure away from a light with flat black, for pulp and noir — feat — value: M, effort: M — why now: `shadow` darkens only the upper face; Nueve's dream panels in `noir` would draw with it.
+- [ ] Heavy shadows: `shadow: solid` fills the side of a figure away from a light with flat black, for pulp and noir — feat — value: M, effort: M — why now: `shadow` darkens only the upper face; Nueve's dream panels in `noir` would draw with it. In the plan above.
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More of a traced print's style: `ukiyo-e` takes its inks and line colour from the great wave's trace; still to do are paper grain, a slight misregistration of fills against line, a graded sky, and the inks of another trace (`style: {like: mona-lisa}`) — feat — value: M, effort: M — why now: the palette half is in, and these are what would make a panel read as printed, not recoloured.
 - [ ] More strip styles: `pop-art`, `risograph`, `sunday` (a brush line whose width varies along a stroke, and a watercolour wash) and `cyberpunk` on the strip styles core — feat — value: M, effort: H — why now: Nueve wants `cyberpunk`; the others wait on a strip that needs them.
 - [ ] A hand's line, by degree: `hand: 0` to `1` on a page, a panel or an item moves a drawing from ruled to drawn by a person: strokes that overshoot and don't quite close, pressure that swells and thins along a stroke, a slight tremor, fills that miss their outline; the `greatwave` redraw first, whose foam claws, pale tongues in the wave's face and second swell also want redrawing after the print — feat — value: M, effort: H — why now: `wobbly` shakes every line by one amount and nothing else about a line says a hand made it; beside its trace, the redraw of the great wave reads as ruled shapes.
-- [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it.
+- [ ] Line renderers: `ligne-claire` and `hatched` beyond `clean` and `wobbly` (blocks El estilo de…) — feat — value: M, effort: H — why now: the strip waits on it. In the plan above.
 
 #### Tracing
 - [ ] Traced triptychs and many-panelled works, a sheet or a panel to a file with `region`: Bosch's *Garden of Earthly Delights* first (c. 1500, public domain; the source's own terms for its photograph read before any file is fetched), then others in the public domain such as Hiroshige's snow, moon and flowers triptychs — feat — value: M, effort: M — why now: `region` and the ordered inks made Kuniyoshi's three sheets fit; a painting posterises, and Bosch's small figures will want a panel cut into several regions or a higher cap.
@@ -114,7 +114,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - Auto-placement of balloons, captions and insets — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on an inset, a caption or a balloon, placed in that order (insets are art the others avoid; a caption scores as a balloon without a speaker, with a small pull to the top left), balloons in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
 - Ears in near-profile — fix — scale them down as the head nears 90°.
 - PDF export — feat — a multi-page PDF of one or more strips.
-- A lettering font per strip style — feat — once a style needs one; the strip styles core left it out.
+- A lettering font per strip style — feat — once a style needs one; the strip styles core left it out. In the plan above.
 - Scene library — feat — each built when a strip needs it, generic, with no real logo, livery, insignia or profile:
   - nature: `mountains`, `forest`;
   - travel: a train platform and carriage, a plane cabin, a hotel room;

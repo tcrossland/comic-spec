@@ -1,0 +1,103 @@
+# Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
+
+**Status:** in progress — Stage 1 of 7
+<!-- The active-plan pointer is the backlog's "Now (this plan)". -->
+
+## Goal
+Give a strip more than one way to be inked. A figure, and then the scenery behind it, can be drawn in an even
+ligne-claire line or hatched; a figure can carry flat black shadow on the side away from a light; and a strip
+style can set its own line and lettering font. Together they open the roadmap strip *El estilo de…* and the
+genre looks the Styles items in the backlog aim at: pulp and noir, underground comix, ligne claire and horror
+feathering.
+
+**How it runs.** One branch a stage (`feat/ink-<stage>`), reviewed once before it merges. Every stage keeps the
+existing strips and sheets byte-identical unless it says otherwise, and starts with a trial that is rendered
+and looked at before a key's name or values are fixed.
+
+## Out of scope
+- Balloons, captions and panel borders taking a line.
+- The brush line whose width varies along a stroke (`sunday`), and a hand's line by degree (backlog, Styles).
+- New strip styles: `pop-art`, `risograph`, `cyberpunk` (backlog, Styles).
+- Screentone at one dot size, unless Stage 4's hatching turns out to need it.
+- Text measurement from real advance widths: a new font gets one width factor, set by eye.
+- A white line cut into black.
+- Raster image generation of any kind.
+
+---
+
+## Stage 1 — Groundwork: a checked `line`, and styles that set more than colour   [current]
+- [ ] `line` checked in Python for a person and a cephalopod, which today draw any unknown value as `clean`.
+  User-facing: a misspelt `line` is refused. First check that no committed spec carries one — files:
+  `src/comicspec/figure.py`, `src/comicspec/schema.py`
+- [ ] A strip style may set a default `line`. A figure's line is its own, else its cast entry's, else its
+  style's; an AI takes none — files: `src/comicspec/spec.py`
+- Acceptance: every example byte-identical; tests probe `line` with `.nan`, `.inf`, `true`, `null` and a string.
+
+## Stage 2 — Heavy shadows   [not started]
+- [ ] `shadow: solid` on a person or a cephalopod. `true` keeps today's shadow over the upper face, so the moods
+  that set it don't change
+- [ ] A light to be away from: `light` on a panel, on the page as its default, and on a figure over both:
+  `left`, `right`, `above` or `below`. The trial decides the default
+- [ ] Flat ink clipped to each part's own shape on the side away from the light: the head, the torso and the
+  limbs. The trial settles how the eyes stay readable — files: `src/comicspec/figure.py`,
+  `src/comicspec/cephalopod.py`, `src/comicspec/geometry.py`
+- [ ] Looked at under `colour`, `noir` and `manga-bw`, whose palettes remap ink fills
+- Acceptance: a committed strip, or panels on an existing sheet, with a figure lit from each side at several
+  yaws; no face unreadable.
+
+## Stage 3 — `line: ligne-claire`   [not started]
+- [ ] A pass over the drawn figure, as `wobbly` is: every outline one even width, no darkening of the far limb,
+  no blush lines, closed shapes
+- Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
+
+## Stage 4 — `line: hatched`   [not started]
+- [ ] Hatching on the shadow side, from Stage 2's light and shapes, with a second set crossing it where the
+  shadow is deepest
+- [ ] The trial decides between an SVG `<pattern>`, which is cheap but changes with zoom as the screentone
+  does, and strokes generated from `seed` and clipped to the shape, which stay even at any zoom
+- Acceptance: a figure reads as hatched at zoom 0.6 and at 1.5; the page's size measured and recorded against
+  a strip of its length.
+
+## Stage 5 — Scenery takes the line   [not started]
+- [ ] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
+  dark and mid fills mapped to hatching as `manga-bw` maps them to screentone
+- [ ] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
+- Acceptance: a panel of figures in a room reads as one drawing in each renderer.
+
+## Stage 6 — A lettering font per style   [not started]
+- [ ] A balloon's font is its own, else its panel's, the page's, the style's, then Kalam; the page loads
+  whatever that resolves to
+- [ ] At most one new font, only if a style built here needs it: its licence read from its own `OFL.txt`
+  before it is bundled
+- Acceptance: a strip under that style is lettered in its font in SVG, HTML and PNG, and a strip's own `font`
+  still wins.
+
+## Stage 7 — *El estilo de…*, twice   [not started]
+- [ ] The comicspec version, from the hand-built art, panel for panel. Waits on that art, or a description of
+  its panels
+- [ ] The copies: the same ideas drawn as SVG by a language model, once each by four models, from one brief
+  that holds the script in words and the output rules, and not the comicspec render. One attempt each, kept as
+  it comes; a file that breaks the output rules is that model's result, and is not repaired
+- [ ] A test holds each committed copy to the output invariant (plain SVG, no `<foreignObject>`, no scripts,
+  nothing fetched but the fonts the project already loads)
+- [ ] The versions side by side on the strip's gallery page, each labelled with what drew it, with a note on
+  what each kept, dropped or invented, and each file's size
+- [ ] Settled at this stage: where the copies live, their licence line, and a clause in CLAUDE.md's opening
+  for files the renderer didn't draw
+- Acceptance: both versions committed and looked at; the roadmap entry updated.
+
+---
+
+## Deviations
+
+## Decisions
+- 2026-12-09 — A line reaches figures first and scenery in a later stage, and never balloons or borders —
+  because a hatched figure in front of a clean room reads as two drawings, while borders and balloons have
+  lint and layout of their own.
+- 2026-12-09 — A line renderer is a pass over drawn markup, beside `wobbly` — because strokes are written at
+  several hundred call sites with their own widths, and the passes that already exist (`wobble`, `flatten`,
+  `even_lines`, `recoloured`) are the one place they all go through.
+- 2026-12-09 — `shadow: true` keeps its meaning — because two moods set it, and every strip that uses them
+  would change.
+
+## Corrections
