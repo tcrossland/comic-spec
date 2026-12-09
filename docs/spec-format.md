@@ -70,7 +70,7 @@ page:
         - {w: 0.44, border: false}  # borderless
 ```
 
-Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
+A **tier** is a row of panels across the page. Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
 
 `font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions are set in Fraunces unless a caption's own `font` says otherwise (see Caption keys), and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
 

@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml/badge.svg)](https://github.com/tcrossland/comic-spec/actions/workflows/ci.yml)
 
-Comic strips written as text. A YAML file (the **spec**) describes the page layout, a cast of posable figures, a camera for each panel, and the lettering; `comicspec render` turns it into an SVG or HTML page, or a PNG. Every line is vector geometry drawn from the spec, with no image generation (a strip may quote a public-domain artwork as an embedded scan), so a strip can be edited, diffed and reviewed like code: by hand, or with an AI assistant such as Claude Code.
+Comic strips written as text, for anyone who would rather type a strip than draw one. A YAML file (the **spec**) describes the page layout, a cast of posable figures, a camera for each panel, and the lettering. `comicspec render` turns it into an SVG or HTML page, or a PNG.
+
+Every line is vector geometry drawn from the spec, with no image generation, so a strip can be edited, diffed and reviewed like code: by hand, or with an AI assistant such as Claude Code. A strip may also quote an artwork, hung in a panel as a trace of its scan in flat vector shapes or as the scan itself; [the art folder's README](src/comicspec/art/README.md) gives each one's source and licence.
 
 ![Detrás de cámaras, a four-panel strip in black-and-white manga style with screentone: two characters learn they can rotate, and when one turns side-on it is revealed as a flat cardboard cut-out on a stand.](examples/detras.png)
 
@@ -41,14 +43,17 @@ panels:
 ## What it does
 
 - **Posable figures** that turn in pseudo-3D, bend, change expression and temperament, give off hearts, gloom or sleep, and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
-- **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone (`manga-bw`), or in `noir` greys with a red accent.
-- **Page layout** in tiers, with slanted gutters and borderless panels. Each panel is a camera onto a wider scene.
-- **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and SFX.
+- **Other cast members**: cephalopods, whose numbered arms pose and hold, and AI assistants, drawn as a mark on a phone, a laptop or the air.
+- **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone, the dot patterns manga prints its greys in (`manga-bw`), in `noir` greys with a red accent, or in the inks of a Japanese woodblock print (`ukiyo-e`).
+- **Page layout** in tiers (rows of panels), with slanted gutters (the gaps between panels) and borderless panels. Each panel is a camera onto a wider scene, and a `mobile:` block lays the same panels out again for a phone.
+- **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and sound effects (SFX). Rendering warns when a tail lands on a head, a balloon touches a border, or a character speaks a language they don't.
 - **Scenes and props**, from a café to a datacentre, and screen close-ups of a phone, tablet or laptop chat.
+- **Quoted artworks**: paintings and prints traced to vector shapes and hung in a frame, as they are or redrawn in the tones of one colour (`ramp`), in a few inks (`inks`), as a wash (`wash`) or in cut paper (`cut`).
+- **Motion**: short SVG animation with no script, which stops within five seconds and replays on a click. A PNG shows its first frame.
 
 ## Install and render
 
-You need Python 3.15 or later and [uv](https://docs.astral.sh/uv/), which makes the environment. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
+comicspec is installed from a clone of this repository; it is not published as a package. You need Python 3.15 or later and [uv](https://docs.astral.sh/uv/), which makes the environment. PNG output also needs `rsvg-convert`, from librsvg (`brew install librsvg` on macOS, `apt install librsvg2-bin` on Debian or Ubuntu).
 
 ```bash
 git clone https://github.com/tcrossland/comic-spec.git
@@ -68,8 +73,6 @@ A spec with a [`mobile:`](docs/spec-format.md#mobile) block lays its panels out 
 The SVG and HTML load their fonts from Google Fonts; a PNG uses the fonts bundled in `fonts/`. Render a character sheet (a card, a turnaround and a face for each of its moods) with `.venv/bin/comicspec sheet cast/lucia.yaml -o out/lucia.svg`.
 
 To have an editor check a spec's keys as you type, point it at the JSON Schema in `schema/`: see [Checking a spec in an editor](docs/spec-format.md#checking-a-spec-in-an-editor).
-
-Run the tests with `.venv/bin/pytest -q`; `.venv/bin/pytest -q -m "not slow"` skips the artwork tracer's, which take a third of the time.
 
 ## Examples
 
@@ -92,10 +95,32 @@ Write a spec by hand, starting from one in `specs/` and [`docs/spec-format.md`](
 
 With [Claude Code](https://claude.com/claude-code), run `/new-strip <idea>` in this repository. It drafts the script (who says what, and the gag in the last panel), waits for your go-ahead, then builds the spec panel by panel and checks each render. [`CLAUDE.md`](CLAUDE.md) holds the conventions it follows.
 
+## Develop
+
+```bash
+.venv/bin/pytest -q                  # every test
+.venv/bin/pytest -q -m "not slow"    # without the artwork tracer's tests, which take a third of the time
+.venv/bin/mypy                       # type check
+.venv/bin/ruff check                 # lint
+```
+
+CI runs all three tools. [`CLAUDE.md`](CLAUDE.md) lists the other commands (re-rendering `examples/`, the JSON Schemas, the documentation site) and where each part of the code lives.
+
 ## Docs
 
-The [documentation site](https://tcrossland.github.io/comic-spec/) holds the [spec format](https://tcrossland.github.io/comic-spec/spec-format/) (every key in a spec), the [lettering rules](https://tcrossland.github.io/comic-spec/lettering/) and the [roadmap](https://tcrossland.github.io/comic-spec/roadmap/) of strips still to make. The sources are in `docs/`, beside the [backlog](docs/backlog.md) of renderer work and the [changelog](CHANGELOG.md).
+The [documentation site](https://tcrossland.github.io/comic-spec/) holds the [spec format](https://tcrossland.github.io/comic-spec/spec-format/) (every key in a spec), the [lettering rules](https://tcrossland.github.io/comic-spec/lettering/), the [tracing guide](https://tcrossland.github.io/comic-spec/tracing/) for adding an artwork, and the [roadmap](https://tcrossland.github.io/comic-spec/roadmap/) of strips still to make. The sources are in `docs/`, beside the [backlog](docs/backlog.md) of renderer work and the [changelog](CHANGELOG.md).
+
+## Status
+
+comicspec is a personal project, actively developed and pre-1.0: spec keys can still change between minor versions, and the [changelog](CHANGELOG.md) says when they do. Bug reports are welcome as issues. Open an issue before a pull request, so we can agree the change first.
 
 ## Licence
 
-The code and documentation are under the [MIT licence](LICENSE). The strips themselves (the specs in `specs/` and the rendered pages in `examples/`) are under [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland. The fonts in `fonts/` (Atkinson Hyperlegible Next, Bangers, Comic Neue, Fraunces and Kalam) are under the [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt`. Three traced artworks in `src/comicspec/art/` (`soup-can`, `aneto-caldo` and `avecrem`) are under none of these: they are works in copyright, traced for the one strip that parodies them, and stay their holders' (see [that folder's README](src/comicspec/art/README.md)). That goes for the three as they appear in the strip *Caldo* too (`examples/caldo.*`): CC BY covers the strip's own drawing and lettering, not the works it shows.
+| What | Licence |
+|---|---|
+| Code and documentation | [MIT](LICENSE) |
+| The strips: the specs in `specs/` and the rendered pages in `examples/` | [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland |
+| The fonts in `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam | [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt` |
+| The scans and traces of artworks in `src/comicspec/art/` | public domain, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source |
+
+Three traced artworks in `src/comicspec/art/` (`soup-can`, `aneto-caldo` and `avecrem`) are under none of these: they are works in copyright, traced for the one strip that parodies them, and stay their holders'. That goes for the three as they appear in the strip *Caldo* too (`examples/caldo.*`): CC BY covers the strip's own drawing and lettering, not the works it shows.
