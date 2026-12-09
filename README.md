@@ -69,7 +69,7 @@ The SVG and HTML load their fonts from Google Fonts; a PNG uses the fonts bundle
 
 To have an editor check a spec's keys as you type, point it at the JSON Schema in `schema/`: see [Checking a spec in an editor](docs/spec-format.md#checking-a-spec-in-an-editor).
 
-Run the tests with `.venv/bin/pytest -q`.
+Run the tests with `.venv/bin/pytest -q`; `.venv/bin/pytest -q -m "not slow"` skips the artwork tracer's, which take a third of the time.
 
 ## Examples
 

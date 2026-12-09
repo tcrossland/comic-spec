@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.slow   # the whole module: the tracer is a finished dev tool
+
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("trace_art", ROOT / "scripts" / "trace_art.py")
 tracer = importlib.util.module_from_spec(_spec)
