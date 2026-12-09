@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- A figure's `line` is checked: a value other than `clean` or `wobbly` is refused, where it drew as `clean` before.
+
 ## [0.18.0] - 2026-12-09
 
 ### Added

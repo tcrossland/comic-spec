@@ -46,6 +46,8 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
                                                                 "noir": frozendict(saturate=1.0),
                                                                 "ukiyo-e": frozendict(saturate=1.0)})
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
+# the line a style's figures are drawn in unless they or their cast entry say: none sets one yet
+STYLE_LINES: frozendict[str, str] = frozendict()
 BALLOON_DEFAULTS = ("kind", "size")
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
 TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "panels", "mobile", "$schema")
@@ -1089,6 +1091,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 poses[item.get("id", item.get("who"))] = pose
                 shifts[item.get("id", item.get("who"))] = shift
                 fs = _figure_style(cast, item, st)
+                if fs in STYLE_LINES and pose.get("line") is None and _kind(pose) is not KINDS["ai"]:
+                    pose["line"] = STYLE_LINES[fs]   # an AI is a mark on a device, with no line of its own
                 hair = pose.get("hair")
                 who = item.get("who")
                 own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}

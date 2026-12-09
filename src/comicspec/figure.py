@@ -62,6 +62,7 @@ SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as th
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half", "glint", "stare")
 BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
+LINES = ("clean", "wobbly")   # how a figure's line is drawn
 SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
 
 
@@ -133,6 +134,8 @@ def expression_checked[T: Params](p: T) -> T:
         raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
     if not isinstance(p.get("shadow", False), bool):
         raise ValueError(f"shadow must be true or false, not {p.get('shadow')!r}")
+    if (ln := p.get("line")) is not None and (not isinstance(ln, str) or ln not in LINES):   # null is left out
+        raise ValueError(f"line: no {ln!r}; use one of {', '.join(LINES)}")
     return p
 
 

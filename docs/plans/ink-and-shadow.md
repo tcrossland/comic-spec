@@ -26,11 +26,12 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Stage 1 — Groundwork: a checked `line`, and styles that set more than colour   [current]
-- [ ] `line` checked in Python for a person and a cephalopod, which today draw any unknown value as `clean`.
-  User-facing: a misspelt `line` is refused. First check that no committed spec carries one — files:
-  `src/comicspec/figure.py`, `src/comicspec/schema.py`
-- [ ] A strip style may set a default `line`. A figure's line is its own, else its cast entry's, else its
-  style's; an AI takes none — files: `src/comicspec/spec.py`
+- [x] `line` checked in Python for a person and a cephalopod, which drew any unknown value as `clean`
+  (`figure.LINES`, in `expression_checked`, which both go through). User-facing: a misspelt `line` is
+  refused. The committed specs carry `wobbly` and nothing else — files: `src/comicspec/figure.py`,
+  `src/comicspec/schema.py`
+- [x] A strip style may set a default `line` (`spec.STYLE_LINES`, empty for now). A figure's line is its own,
+  else its cast entry's, else its style's; an AI takes none — files: `src/comicspec/spec.py`
 - Acceptance: every example byte-identical; tests probe `line` with `.nan`, `.inf`, `true`, `null` and a string.
 
 ## Stage 2 — Heavy shadows   [not started]
@@ -89,6 +90,9 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 1 — a style's line is a table of its own, `STYLE_LINES`, not a setting inside
+  `STYLES`, whose values are numbers: one table a kind keeps each typed. A style's font, in Stage 6, takes the
+  same shape. `line: null` is the key left out, so a style's line still reaches that figure.
 
 ## Decisions
 - 2026-12-09 — A line reaches figures first and scenery in a later stage, and never balloons or borders —
