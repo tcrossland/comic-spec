@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 5 of 7
+**Status:** in progress — Stage 6 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -62,7 +62,7 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a figure reads as hatched at zoom 0.6 and at 1.5; the page's size measured and recorded against
   a strip of its length.
 
-## Stage 5 — Scenery takes the line   [current]
+## Stage 5 — Scenery takes the line   [done 2026-12-09]
 - [x] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
   dark and mid fills mapped to hatching as `manga-bw` maps them to screentone
 - [x] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
@@ -70,7 +70,7 @@ and looked at before a key's name or values are fixed.
   panel's figures are given theirs
 - Acceptance: a panel of figures in a room reads as one drawing in each renderer.
 
-## Stage 6 — A lettering font per style   [not started]
+## Stage 6 — A lettering font per style   [current]
 - [ ] A balloon's font is its own, else its panel's, the page's, the style's, then Kalam; the page loads
   whatever that resolves to
 - [ ] At most one new font, only if a style built here needs it: its licence read from its own `OFL.txt`
@@ -109,9 +109,10 @@ and looked at before a key's name or values are fixed.
   no changelog line and nothing in the spec format until a style takes one. Not hatched: a shape with a
   transform or opacity of its own, a shape drawn with a tone pattern already, a fill in the ink itself,
   and text. Scenes not looked at under the line: every background but the three tried.
-- 2026-12-09, Stage 5 — after the review: a quoted artwork (`painting`, `framed`, the `greatwave`
-  background) and a `page` prop are drawn as they are under either line; hatching over a quoted work would
-  redraw it, and a sheet's figure takes the line as a figure. Scenery takes the line of its own `style`,
+- 2026-12-09, Stage 5 — after the review: a quoted artwork (`painting`, the `greatwave` background), the
+  collage's `framed` print and a `page` prop are drawn as they are under either line; hatching over a quoted
+  work would redraw it, the print's own picture style and dots shade it already, and a sheet's figure takes
+  the line as a figure. Scenery takes the line of its own `style`,
   then its layer's, as it takes their palette, and its hatching is drawn in that palette's ink. A path's
   box comes from `spirits`' path walker, so arcs and repeated relative steps are inside it.
 - 2026-12-09, Stage 4 — strokes, not a pattern. In the trial the pattern's lines thickened at zoom 1.5 and

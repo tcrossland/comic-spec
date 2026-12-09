@@ -324,3 +324,20 @@ def test_the_figure_on_a_sheet_is_lit_as_its_panel_is(monkeypatch):
     faces = drawn(monkeypatch, {"colour": "hatched"}, sheet(None))            # lit from the side it faces, the right
     assert drawn(monkeypatch, {"colour": "hatched"}, sheet("right")).replace(' light="right"', "") == faces
     assert drawn(monkeypatch, {"colour": "hatched"}, sheet("left")) != faces
+
+
+def test_ligne_claire_evens_scenerys_outlines_in_the_ink_its_style_draws_them():
+    ink = PALETTES["ukiyo-e"](INK, "stroke")
+    art = spec_module._styled(BACKGROUNDS["street"](), "ukiyo-e")
+    thin = lambda svg: {float(w) for w in re.findall(rf'stroke="{ink}" stroke-width="([\d.]+)"', svg) if float(w) <= 3}
+    assert len(thin(art)) > 2 and thin(scenery(art, "ligne-claire", 1, None, ink)) == {CLAIRE}
+    assert thin(scenery(art, "ligne-claire")) == thin(art)                   # the page's ink isn't this style's
+
+
+def test_a_prop_that_isnt_a_mapping_is_refused_as_it_was_under_a_line(monkeypatch):
+    def bare(s): s["panels"][0]["under"] = ["page"]
+    with pytest.raises(ValueError) as plain:
+        drawn(monkeypatch, {}, bare)
+    with pytest.raises(ValueError) as lined:
+        drawn(monkeypatch, {"colour": "hatched"}, bare)
+    assert str(lined.value) == str(plain.value)

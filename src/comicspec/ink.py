@@ -19,7 +19,8 @@ BIG, SMALL = 40, 6    # a shape's lesser side, in scene units: strokes from BIG 
 ZOOMS = (.5, 1.5)     # the hatching keeps its spacing on the page between these zooms, and follows the camera past them,
 #                       where a pattern's lines also thicken or thin with it and the strokes don't
 SEED = 1
-# drawn as they are under any line: a sheet of paper, whose figure takes the line as a figure, and quoted artworks
+# drawn as they are under any line: a sheet of paper, whose figure takes the line as a figure; quoted artworks; and
+# the collage's framed print, which its own picture style and dots shade already
 UNLINED = ("page", "painting", "framed", "greatwave")
 
 SHAPES = ("rect", "path", "circle", "ellipse")

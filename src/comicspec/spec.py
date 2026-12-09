@@ -1123,7 +1123,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 lit = _light(where, ps) or light or _light("page", page)
                 named, its = (item.get("type"), item.get("style", st)) if isinstance(item, dict) else (item, st)
                 line = STYLE_LINES.get(its) if isinstance(its, str) else None   # its own style's, as `_drawn` draws it
-                if line and kind != "background" and named == "page" and isinstance(item.get("figure"), dict):
+                if line and kind != "background" and isinstance(item, dict) and named == "page" \
+                        and isinstance(item.get("figure"), dict):
                     sheet = {"line": line, **({"light": lit} if lit else {}), **item["figure"]}
                     item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
                 art = _background(item, st, at, swap) if kind == "background" else _drawn(PROPS, item, st, at, swap)
