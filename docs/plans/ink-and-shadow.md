@@ -100,9 +100,9 @@ and looked at before a key's name or values are fixed.
   `ligne-claire` also draws a finer line than `clean`, drops the cheek blush, and inks the fringe, the one
   shape `clean` leaves open. The fringe is drawn by the head, not by the pass: it needs the cap and bangs as
   one shape. No strip style takes `ligne-claire` as its default, so `STYLE_LINES` stays empty.
-- 2026-12-09, Stage 3 — a strip style kept ink outlines round a person's hair only when the spec gave `hair`;
-  with the default colour the inked fringe came out in the style's keyline. The default hair is now kept
-  too, in every line. No committed example changed.
+- 2026-12-09, Stage 3 — a strip style with a keyline (`noir`, `manga-bw`, `ukiyo-e`) kept ink outlines round a
+  person's hair only when the spec gave `hair`; with the default colour the inked fringe came out in the keyline.
+  The default hair is now kept too, in every line. No committed example changed.
 - 2026-12-09, Stage 2 — `light` is `left` or `right` only. In the trial a straight cut through each part from
   above or below drew a mask across the eyes and a belt across the torso, and a diagonal light drew a sash
   across the torso. A light from above or below needs shapes of its own (eye sockets, under the chin) and is

@@ -305,7 +305,7 @@ def cephalopod(**kw: Any) -> Markup:
         d = 1 if x >= 0 else -1
         kind, deg = holds.get(a["k"], (None, 0))
         obj = turned(kind, x, y, deg, d, lc, None) if kind else ""
-        drawn = _draw_arm(a, col if near else shade(col), lc, near)
+        drawn = _draw_arm(a, col if near or p["line"] == "ligne-claire" else shade(col), lc, near)   # ligne claire: flat colour
         if th is not None and a["k"] == tapping:
             drawn = markup(t'<g>{drawn}{tap(th, a["pts"][0], a["pts"][-1], sn(H))}</g>')
         return drawn + obj

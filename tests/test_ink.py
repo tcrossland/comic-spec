@@ -222,7 +222,8 @@ from comicspec.geometry import INK, PAIR, shade  # noqa: E402
 
 CLAIRE_POSES = [{}, {"yaw": 55}, {"yaw": -90}, {"yaw": 180}, {"skirt": True, "yaw": 30}, {"hairstyle": "spiky", "glasses": True},
                 {"hairstyle": "wavy", "beard": "short"}, {"pose": "wave", "eyes": "happy", "mouth": "open"},
-                {"legs": "sit", "hold": ["mug", "A"]}, {"shadow": "solid", "yaw": 30}, {"pitch": 20, "sweat": True}]
+                {"legs": "sit", "hold": ["mug", "A"]}, {"shadow": "solid", "yaw": 30}, {"pitch": 20, "sweat": True},
+                {"fringe": True}, {"fringe": True, "glasses": True, "yaw": 40, "brows": "angry"}]
 
 
 def widths(svg, colour=INK):
@@ -240,8 +241,30 @@ def test_ligne_claire_draws_every_thin_ink_line_one_width(pose):
 
 @pytest.mark.parametrize("pose", CLAIRE_POSES)
 def test_ligne_claire_shows_the_same_outline_round_every_fill(pose):
-    pairs = re.findall(PAIR, figure(line="ligne-claire", **pose))
+    pairs = [m for m in re.findall(PAIR, figure(line="ligne-claire", **pose)) if float(m[4]) != CLAIRE]   # not a brow on its band
     assert pairs and all(float(out) == pytest.approx(float(fill) + 2*CLAIRE) for _, _, out, _, fill in pairs)
+
+
+def test_ligne_claire_follows_the_figures_own_line_colour():
+    claire = figure(line="ligne-claire", lc="#336699")
+    assert {w for w in widths(claire, "#336699") if 0 < w <= 3} == {CLAIRE} and len(widths(claire, "#336699")) > 20
+    from comicspec.figure import degraded_lc
+    worn = widths(figure(line="ligne-claire", degrade=.5), degraded_lc(INK, .5))   # evened, then flattened together
+    assert len(worn) > 10 and len({w for w in worn if 0 < w <= 3}) == 1
+    assert len({w for w in widths(figure(degrade=.5), degraded_lc(INK, .5)) if 0 < w <= 3}) > 2
+
+
+def test_ligne_claire_thins_a_brow_over_a_fringe_and_keeps_its_band():
+    brow = r'<path d="([^"]+)"[^>]*stroke="#[0-9A-Fa-f]+" stroke-width="([\d.]+)"[^>]*></path><path d="\1"[^>]*stroke="' + INK + r'" stroke-width="([\d.]+)"'
+    clean, claire = re.findall(brow, figure(fringe=True)), re.findall(brow, figure(fringe=True, line="ligne-claire"))
+    assert clean and len(clean) == len(claire)
+    for (_, band, line), (_, band2, line2) in zip(clean, claire):
+        assert float(line2) == CLAIRE and float(band2) - float(line2) == pytest.approx(float(band) - float(line))
+
+
+def test_a_ligne_claire_cephalopod_keeps_its_far_arms_the_mantles_colour():
+    col = "#D96A4E"
+    assert shade(col) in cephalopod(skin=col, yaw=30) and shade(col) not in cephalopod(skin=col, yaw=30, line="ligne-claire")
 
 
 def test_ligne_claire_leaves_other_colours_and_thick_lines_alone():
@@ -283,7 +306,7 @@ def test_a_strip_draws_a_ligne_claire_figure_at_any_zoom():
         assert "<svg" in to_svg(strip)
 
 
-@pytest.mark.parametrize("style", ["noir", "manga-bw"])
+@pytest.mark.parametrize("style", ["noir", "manga-bw", "ukiyo-e"])
 @pytest.mark.parametrize("line", ["clean", "ligne-claire"])
 def test_a_style_keeps_hair_in_ink_whether_its_colour_is_given_or_the_default(style, line):
     from comicspec.figure import DEF

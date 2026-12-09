@@ -12,7 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- Under `noir` and `manga-bw`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
+- Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
 - A figure's `line` is checked: a value other than `clean`, `wobbly` or `ligne-claire` is refused, where it drew as `clean` before.
 
 ## [0.18.0] - 2026-12-09

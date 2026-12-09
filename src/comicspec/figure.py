@@ -669,7 +669,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
         locks.append(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z")
     if p.get("line") == "ligne-claire" and face_vis:
         # a closed shape: ink round the cap and bangs together, the fill over its inner half, kept inside the head
-        # so the crown has the one line of the cap's outline below
+        # so the crown has the one line of the cap's outline below. `clear` sets this width again; a portrait,
+        # which it doesn't pass over, takes it from here
         whole = " ".join(locks)
         fid = "fr" + hashlib.md5(whole.encode(), usedforsecurity=False).hexdigest()[:10]
         out.append(markup(t'<clipPath id="{fid}"><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
@@ -924,11 +925,17 @@ _STROKE, _WIDTH = re.compile(r' stroke="([^"]*)"'), re.compile(r' stroke-width="
 
 def clear(svg: Markup, lc: str, w: float = CLAIRE) -> Markup:
     """Ligne claire: every ink line one width. An outline with a fill stroked over it along the same path (a limb,
-    a fringe) shows `w` of outline each side of the fill. Any other stroke in the line colour `lc` that is thin
-    (3 or less; thicker ones are limbs) is drawn `w` wide. Strokes in other colours keep their widths."""
+    a fringe) shows `w` of outline each side of the fill. Where the stroke on top is itself a thin ink line (a brow
+    over the band of skin that parts a fringe), it is drawn `w` wide and its band keeps its margin. Any other
+    stroke in the line colour `lc` that is thin (3 or less; thicker ones are limbs) is drawn `w` wide. Strokes in
+    other colours keep their widths."""
     def one(m: re.Match[str]) -> str:
         if m.group(1) is not None:
-            return f"{m.group(1)}{float(m.group(5)) + 2*w:.2f}{m.group(4)}{m.group(5)}"
+            out, fill = float(m.group(3)), float(m.group(5))
+            top = _STROKE.search(m.group(4).split("</path>", 1)[1])
+            if top is not None and top.group(1) == lc and 0 < fill <= 3:
+                return f"{m.group(1)}{w + out - fill:.2f}{m.group(4)}{w:.2f}"
+            return f"{m.group(1)}{fill + 2*w:.2f}{m.group(4)}{m.group(5)}"
         tag = m.group(0)
         s, sw = _STROKE.search(tag), _WIDTH.search(tag)
         if s is None or sw is None or s.group(1) != lc or not 0 < float(sw.group(1)) <= 3:
