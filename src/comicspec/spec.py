@@ -1107,7 +1107,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 if pose.get("light") is None and _kind(pose) is not KINDS["ai"]:   # nor a lit side
                     if (lit := _light(where, ps) or light or _light("page", page)) is not None:
                         pose["light"] = lit   # the panel's, an inset's panel's (`light`), then the page's
-                hair = pose.get("hair")
+                hair = pose.get("hair") or (DEF["hair"] if _kind(pose) is KINDS[None] else None)   # a person's, given or not
                 who = item.get("who")
                 own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}
                 def through(c: str) -> str:   # a colour as recoloured

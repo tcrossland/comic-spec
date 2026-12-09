@@ -50,8 +50,8 @@ and looked at before a key's name or values are fixed.
   yaws; no face unreadable.
 
 ## Stage 3 — `line: ligne-claire`   [current]
-- [ ] A pass over the drawn figure, as `wobbly` is: every outline one even width, no darkening of the far limb,
-  no blush lines, closed shapes
+- [x] A pass over the drawn figure, as `wobbly` is: every ink line one fine width (1.2), no darkening of the far
+  limb, no blush or blush lines, and the fringe closed with ink of its own
 - Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
 
 ## Stage 4 — `line: hatched`   [not started]
@@ -95,6 +95,14 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 3 — the pass as first planned (even width, flat far limb, no blush lines) came out almost
+  the same as `clean`, which already draws outlines at 1.6 to 2.0 in flat colour. To read as its own style,
+  `ligne-claire` also draws a finer line than `clean`, drops the cheek blush, and inks the fringe, the one
+  shape `clean` leaves open. The fringe is drawn by the head, not by the pass: it needs the cap and bangs as
+  one shape. No strip style takes `ligne-claire` as its default, so `STYLE_LINES` stays empty.
+- 2026-12-09, Stage 3 — a strip style kept ink outlines round a person's hair only when the spec gave `hair`;
+  with the default colour the inked fringe came out in the style's keyline. The default hair is now kept
+  too, in every line. No committed example changed.
 - 2026-12-09, Stage 2 — `light` is `left` or `right` only. In the trial a straight cut through each part from
   above or below drew a mask across the eyes and a belt across the torso, and a diagonal light drew a sash
   across the torso. A light from above or below needs shapes of its own (eye sockets, under the chin) and is

@@ -8,10 +8,12 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `shadow: solid` on a person or a cephalopod lays flat black over the side away from the light, and `light` (`left` or `right`) on a figure, a panel or the page says which side that is. With no `light`, the side the head faces is lit.
 - The strip *Ambiente*: a bug hunt narrated as a detective story, in solid shadow, until the lights come on.
+- `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
 
 ### Changed
 
-- A figure's `line` is checked: a value other than `clean` or `wobbly` is refused, where it drew as `clean` before.
+- Under `noir` and `manga-bw`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
+- A figure's `line` is checked: a value other than `clean`, `wobbly` or `ligne-claire` is refused, where it drew as `clean` before.
 
 ## [0.18.0] - 2026-12-09
 

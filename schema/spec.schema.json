@@ -1373,6 +1373,7 @@
          "enum": [
           "clean",
           "wobbly",
+          "ligne-claire",
           null
          ]
         },
@@ -3567,6 +3568,7 @@
           "enum": [
            "clean",
            "wobbly",
+           "ligne-claire",
            null
           ]
          },
@@ -5842,6 +5844,7 @@
           "enum": [
            "clean",
            "wobbly",
+           "ligne-claire",
            null
           ]
          },
@@ -15138,6 +15141,7 @@
      "enum": [
       "clean",
       "wobbly",
+      "ligne-claire",
       null
      ]
     },

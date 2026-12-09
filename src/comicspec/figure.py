@@ -62,7 +62,8 @@ SEAT_DEPTH = 9                   # the seat's, at seat 1; it shows as soon as th
 EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful", "half", "glint", "stare")
 BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
-LINES = ("clean", "wobbly")   # how a figure's line is drawn
+LINES = ("clean", "wobbly", "ligne-claire")   # how a figure's line is drawn
+CLAIRE = 1.2   # the one width `ligne-claire` draws every ink line at: a pen's, where `clean` is a marker's
 LIGHTS: frozendict[str, Point] = frozendict(left=(-1, 0), right=(1, 0))   # the way to each light, on the page
 LIT = .5   # how much of a limb's width `shadow: solid` leaves lit when the light is square on to it
 SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
@@ -350,13 +351,13 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
         if not fringe:
             feat.append(_brow(p, k, q, ex, pf=pf, H=H))
         cheek = nod(.45*R, .8, pf)[0]
-        if p["blush"]:
+        if p["blush"] and p.get("line") != "ligne-claire":   # ligne claire: flat skin
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(cheek), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
         if p.get("freckles"):   # a scatter across each cheek, over the blush
             cx, tone = ex + sn(H)*2, mix(p["skin"], FRECKLE, .6)
             feat.append(fade("".join(E("circle", cx=f(cx + a*q), cy=f(cheek + b), r=.65, fill=tone)
                                      for a, b in ((-3.4, -1.6), (-.4, -2.6), (2.8, -1.4), (-1.9, .5), (1.2, .2), (4, .7), (-4.6, .1))), keep(.1, .4)))
-        if "blush-lines" in marks_of(p):   # hatching across the cheek
+        if "blush-lines" in marks_of(p) and p.get("line") != "ligne-claire":   # hatching across the cheek
             cx = ex+sn(H)*2
             feat.append(fade(P(" ".join(f"M{f(cx+i*2.6*q+1.3)} {f(cheek-2.2)} L{f(cx+i*2.6*q-1.3)} {f(cheek+2.2)}" for i in (-1, 0, 1)),
                                stroke=BLUSH_LINES, sw=1.1), keep(.1, .4)))
@@ -653,7 +654,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     cut = lat(-.34*R, pf)   # the hairline: more of the crown shows as the head nods
     a0 = math.degrees(math.asin(-cut/RH))
     cap = [(RH*cs(a), -RH*sn(a)) for a in range(int(a0), int(180-a0)+1, 6)]
-    out.append(P(poly(cap), fill=hr, stroke=hr, sw=1))
+    locks = [poly(cap)]   # the cap and each bang: drawn one by one, or as one inked shape (`ligne-claire`)
     tipY = lat(-.02*R if p["fringe"] else -.2*R, pf)
     ks = (-62, -40, -18, 4, 26, 48, 66) if p["fringe"] else (-58, -30, -6, 22, 50)
     bangs = keep(.1, .5)   # degraded bangs shorten into the cap
@@ -665,7 +666,16 @@ def head(p: Params) -> tuple[Markup, Markup]:
         if pf:   # a raised hairline leaves a narrower cap: keep each bang's root on it
             half = math.sqrt(max(RH*RH - (cut - 2)**2, 0))
             x1, x2, xt = (min(max(v, -half), half) for v in (x1, x2, xt))
-        out.append(P(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z", fill=hr, stroke=hr, sw=1))
+        locks.append(f"M{f(x1)} {f(cut-2)} L{f(xt)} {f(tipY + (abs(k)/70)*6*bangs)} L{f(x2)} {f(cut-2)}Z")
+    if p.get("line") == "ligne-claire" and face_vis:
+        # a closed shape: ink round the cap and bangs together, the fill over its inner half, kept inside the head
+        # so the crown has the one line of the cap's outline below
+        whole = " ".join(locks)
+        fid = "fr" + hashlib.md5(whole.encode(), usedforsecurity=False).hexdigest()[:10]
+        out.append(markup(t'<clipPath id="{fid}"><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
+                   + markup(t'<g clip-path="url(#{fid})">{P(whole, fill=hr, stroke=lc, sw=1 + 2*CLAIRE)}{P(whole, fill=hr, stroke=hr, sw=1)}</g>'))
+    else:
+        out.extend(P(d, fill=hr, stroke=hr, sw=1) for d in locks)
     if face_vis and p["fringe"]:   # a fringe falls over the brows and the glasses' rims: draw them over it
         out.append(inside(over_fringe(p, H, pf)))
     arcs: list[tuple[float, float]] = [(20, 80), (60, 120)]   # the cap's outline; a raised hairline shortens it to the cap that is left
@@ -906,6 +916,25 @@ def wobble(svg: Markup, seed: int) -> Markup:
         out2 = fill2 + (out - fill)*rnd.uniform(.5, 1.6)
         return f"{m.group(1)}{out2:.2f}{m.group(4)}{fill2:.2f}"
     return _WOBBLE.sub(one, svg)
+
+
+_CLEAR = re.compile(PAIR + r'|<[a-z]+ [^>]*>')
+_STROKE, _WIDTH = re.compile(r' stroke="([^"]*)"'), re.compile(r' stroke-width="([\d.]+)"')
+
+
+def clear(svg: Markup, lc: str, w: float = CLAIRE) -> Markup:
+    """Ligne claire: every ink line one width. An outline with a fill stroked over it along the same path (a limb,
+    a fringe) shows `w` of outline each side of the fill. Any other stroke in the line colour `lc` that is thin
+    (3 or less; thicker ones are limbs) is drawn `w` wide. Strokes in other colours keep their widths."""
+    def one(m: re.Match[str]) -> str:
+        if m.group(1) is not None:
+            return f"{m.group(1)}{float(m.group(5)) + 2*w:.2f}{m.group(4)}{m.group(5)}"
+        tag = m.group(0)
+        s, sw = _STROKE.search(tag), _WIDTH.search(tag)
+        if s is None or sw is None or s.group(1) != lc or not 0 < float(sw.group(1)) <= 3:
+            return tag
+        return tag[:sw.start()] + f' stroke-width="{w:.2f}"' + tag[sw.end():]
+    return _CLEAR.sub(one, svg)
 
 
 def degraded_lc(lc: str, d: float) -> str:
@@ -1283,11 +1312,12 @@ def figure(**kw: Any) -> Markup:
             lA, lB = skirt_leg(hpA, fA), skirt_leg(hpB, fB)
         farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
         if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
-    darkA = aA.replace(p["top"], shade(p["top"])) if zA < 0 else aA
-    darkB = aB.replace(p["top"], shade(p["top"])) if zB < 0 else aB
+    far = (lambda c: c) if p["line"] == "ligne-claire" else shade   # ligne claire: flat colour, no darker far limb
+    darkA = aA.replace(p["top"], far(p["top"])) if zA < 0 else aA
+    darkB = aB.replace(p["top"], far(p["top"])) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
-    if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], shade(p["top"])), far_arms  # back view: swap
+    if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], far(p["top"])), far_arms  # back view: swap
     hold, low, bag, straps = "", "", "", ""
     for kind, which, deg in entries(p["hold"]):
         if which == "back":
@@ -1309,6 +1339,8 @@ def figure(**kw: Any) -> Markup:
         upper = trunk + near_arms + hold + "</g>"
     back = markup(t'<g transform="rotate({p["lean"]} 0 0)">{hd_g}{hd_back}</g></g>')
     body = back + farL + upper + nearL + (markup(t'<g transform="rotate({p["lean"]} 0 0)">{low}</g>') if low else "")
+    if p["line"] == "ligne-claire":
+        body = clear(body, lc)
     if p["line"] == "wobbly":
         body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
     body = outlined(body, p["outline"])

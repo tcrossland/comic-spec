@@ -12,7 +12,7 @@ from comicspec.schema import build
 @pytest.mark.parametrize("bad", ["sketchy", "Wobbly", "", float("nan"), float("inf"), True, False, 1, ["wobbly"]])
 def test_a_line_a_figure_cannot_draw_is_refused(bad):
     for draw in (figure, cephalopod):
-        with pytest.raises(ValueError, match=r"line: no .*; use one of clean, wobbly"):
+        with pytest.raises(ValueError, match=r"line: no .*; use one of clean, wobbly, ligne-claire"):
             draw(line=bad)
 
 
@@ -69,7 +69,7 @@ def test_a_figures_own_line_wins_and_a_cephalopod_takes_the_styles(monkeypatch):
 
 
 def test_a_styles_line_is_one_a_figure_draws():
-    assert not spec_module.STYLE_LINES                         # none yet: Stage 3 of the plan adds the first
+    assert not spec_module.STYLE_LINES                         # none yet: no style built so far has a line of its own
     for table in (spec_module.STYLE_LINES, {"grey": "wobbly"}):
         assert all(k in spec_module.STYLES and v in LINES for k, v in table.items())
 
@@ -214,3 +214,82 @@ def test_an_insets_figures_take_their_panels_light():
 def test_a_solid_shadow_does_not_fade_as_a_figure_degrades():
     inks = lambda **kw: re.findall(rf'<path d="[^"]*" {BLACK}[^>]*>', figure(shadow="solid", **kw))
     assert len(inks(degrade=.6)) == len(inks()) == 3 and not any("opacity" in i for i in inks(degrade=.6))   # head, neck, torso
+
+
+# ---------------- ligne claire ----------------
+from comicspec.figure import CLAIRE, clear  # noqa: E402
+from comicspec.geometry import INK, PAIR, shade  # noqa: E402
+
+CLAIRE_POSES = [{}, {"yaw": 55}, {"yaw": -90}, {"yaw": 180}, {"skirt": True, "yaw": 30}, {"hairstyle": "spiky", "glasses": True},
+                {"hairstyle": "wavy", "beard": "short"}, {"pose": "wave", "eyes": "happy", "mouth": "open"},
+                {"legs": "sit", "hold": ["mug", "A"]}, {"shadow": "solid", "yaw": 30}, {"pitch": 20, "sweat": True}]
+
+
+def widths(svg, colour=INK):
+    """The widths of the strokes drawn in `colour`, element by element."""
+    return [float(w) for tag in re.findall(r"<[a-z]+ [^>]*>", svg) if f' stroke="{colour}"' in tag
+            for w in re.findall(r' stroke-width="([\d.]+)"', tag)]
+
+
+@pytest.mark.parametrize("pose", CLAIRE_POSES)
+def test_ligne_claire_draws_every_thin_ink_line_one_width(pose):
+    clean, claire = figure(**pose), figure(line="ligne-claire", **pose)
+    assert len({w for w in widths(clean) if 0 < w <= 3}) > 2                 # clean draws several
+    assert {w for w in widths(claire) if 0 < w <= 3} == {CLAIRE}
+
+
+@pytest.mark.parametrize("pose", CLAIRE_POSES)
+def test_ligne_claire_shows_the_same_outline_round_every_fill(pose):
+    pairs = re.findall(PAIR, figure(line="ligne-claire", **pose))
+    assert pairs and all(float(out) == pytest.approx(float(fill) + 2*CLAIRE) for _, _, out, _, fill in pairs)
+
+
+def test_ligne_claire_leaves_other_colours_and_thick_lines_alone():
+    svg = ('<path d="M0 0" stroke="#1E1A16" stroke-width="2.8"></path><path d="M1 1" stroke="#ffffff" stroke-width="0.8"></path>'
+           '<path d="M2 2" stroke="#1E1A16" stroke-width="6"></path><ellipse cx="0" stroke="#1E1A16" stroke-width="1.6"></ellipse>'
+           '<path d="M3 3" fill="#1E1A16" stroke="none" stroke-width="0"></path>')
+    out = clear(svg, "#1E1A16")
+    assert widths(out, "#1E1A16") == [CLAIRE, 6, CLAIRE] and widths(out, "#ffffff") == [.8] and 'stroke-width="0"' in out
+    assert clear(svg, "#000000") == svg                                      # another figure's line colour
+
+
+def test_ligne_claire_is_flat_no_blush_blush_lines_or_darker_far_arm():
+    for line, there in (("clean", True), ("ligne-claire", False)):
+        face_on = figure(line=line, marks=["blush-lines", "gloom"])
+        assert ("#E88A7A" in face_on) is there and ("#D0574A" in face_on) is there
+        assert "#2E2A4A" in face_on                                          # the other marks stay
+        assert (shade("#C0453A") in figure(line=line, yaw=180, top="#C0453A")) is there
+
+
+def test_ligne_claire_inks_the_fringe_as_one_shape_inside_the_head():
+    fringe = lambda **kw: re.findall(r'<g clip-path="url\(#fr\w+\)"><path d="([^"]+)"[^>]*stroke="([^"]+)" stroke-width="([\d.]+)"', figure(**kw))
+    (d, stroke, w), = fringe(line="ligne-claire")
+    assert stroke == INK and float(w) == pytest.approx(1 + 2*CLAIRE) and d.count("Z") >= 5   # the cap and its bangs
+    assert not fringe() and not fringe(line="wobbly")                        # the other lines leave it open
+    assert not fringe(line="ligne-claire", yaw=180)                          # the back of the head has none
+
+
+def test_ligne_claire_keeps_clean_and_wobbly_as_they_were_and_reaches_a_cephalopod():
+    assert figure(line="clean") == figure() == figure(line=None)
+    plain, claire = cephalopod(), cephalopod(line="ligne-claire")
+    assert plain != claire and {w for w in widths(claire) if 0 < w <= 3} == {CLAIRE}
+
+
+def test_a_strip_draws_a_ligne_claire_figure_at_any_zoom():
+    strip = yaml.safe_load(STRIP)
+    strip["panels"][0]["figures"] = [{"who": "ana", "line": "ligne-claire"}]
+    for zoom in (.6, 1, 1.8):
+        strip["panels"][0]["camera"] = [310, 250, zoom]
+        assert "<svg" in to_svg(strip)
+
+
+@pytest.mark.parametrize("style", ["noir", "manga-bw"])
+@pytest.mark.parametrize("line", ["clean", "ligne-claire"])
+def test_a_style_keeps_hair_in_ink_whether_its_colour_is_given_or_the_default(style, line):
+    from comicspec.figure import DEF
+    def drawn(**ana):
+        strip = yaml.safe_load(STRIP)
+        strip["page"]["style"] = style
+        strip["panels"][0]["figures"] = [{"who": "ana", "line": line, **ana}]
+        return to_svg(strip)
+    assert drawn() == drawn(hair=DEF["hair"])        # no keyline round a default fringe, as round a given one

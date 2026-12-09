@@ -17,7 +17,7 @@ lazy from collections.abc import Sequence
 lazy from typing import Any
 
 from .keys import colour_spelled, null_default, refuse_unknown
-from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, unlit, wobble
+from .figure import FLUSH, R, SHADOW_TO, SHOCK, clear, expression_checked, face, face_marks, marks_of, shadow, unlit, wobble
 from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, halved, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
@@ -345,6 +345,8 @@ def cephalopod(**kw: Any) -> Markup:
         rock = motion.transform("rotate", ("0 0 0", f"{a:g} 0 0", "0 0 0"), run(th), add=True)
     mantle = markup(t'<g transform="rotate({p["tilt"]} 0 0)">{rock}{behind}{body}{look}</g>')
     body = far + mantle + near
+    if p["line"] == "ligne-claire":
+        body = clear(body, lc)
     if p["line"] == "wobbly":
         body = markup(t'<g filter="url(#wobble)">{wobble(body, p["seed"])}</g>')
     body = outlined(body, p["outline"])
