@@ -45,7 +45,7 @@ and looked at before a key's name or values are fixed.
   `src/comicspec/geometry.py`, `src/comicspec/spec.py`
 - [x] Looked at under `colour`, `noir` and `manga-bw`, whose palettes remap ink fills. Under `manga-bw` dark
   clothes already print black, so the shadow shows on the head and on light clothes only
-- [ ] A committed example
+- [x] A committed example: the strip *Ambiente*, a figure lit from the right and then the left under `noir`
 - Acceptance: a committed strip, or panels on an existing sheet, with a figure lit from each side at several
   yaws; no face unreadable.
 

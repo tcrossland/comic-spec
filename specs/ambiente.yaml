@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Ambiente / Atmosphere. A developer narrates his bug hunt as a hard-boiled detective would, in the dark, until
+# a colleague turns the lights on.
+# References:
+# - The first two panels are film noir and the pulp detective story: the rain, the first-person voice-over, a
+#   body that has been dead for days, and a face half in shadow.
+# - "Alguien lo había tapado": a bug covered up, as a crime is, and as a failing test is skipped.
+# The shadows are `shadow: solid`, lit from the screen's side in panel 1 and from behind in panel 2, under the
+# `noir` style. Panel 3 is the same room in colour with no shadow.
+# Tom speaks Spanish here, as Valeria does.
+title: Ambiente / Atmosphere
+subtitle: Novela negra, horario de oficina
+lang: es
+alt: "Three panels in an office. The first two are in black, white and grey: Tom stands at his desk in front of a monitor, half of him in solid black shadow, under the caption 'Llovía sobre la ciudad', and then closer, his face in shadow with only his eyes showing, saying that the bug had been dead for three days and someone had covered it up. In the third the room is in full colour and evenly lit: Valeria stands by the light switch and tells him it is four in the afternoon. Tom answers, small: ambiente."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 350
+      panels: [{w: .36}, {w: .26}, {w: .38}]
+
+# on a phone the first panel comes in on Tom and his screen, and the balloons are narrower
+mobile:
+  tiers:
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+  panels:
+    1: {camera: [455, 232, 1]}
+    2: {balloons: [{at: [.4, .21], width: 150}]}
+    3: {balloons: [{at: [.27, .18], width: 120}, {at: [.74, .3], width: 80}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330}
+
+panels:
+  # 1. the rain
+  - camera: [440, 236, 1]
+    style: noir
+    light: right
+    background: &dark {type: office, wall: "#A29C92", floor: "#4A4038", print: false}
+    figures:
+      - &tom {who: tom, x: 400, yaw: 55, hyaw: 50, shadow: solid, eyes: narrow, brows: angry, mouth: flat}
+    over:
+      - &desk {type: desk, x1: 330, x2: 630, top: 322}
+      - &monitor {type: screen, x: 545, y: 322, s: .55}
+    captions:
+      - {text: "Llovía sobre la ciudad.", at: top-left, width: 190, size: 15}
+
+  # 2. the voice-over
+  - camera: [430, 212, 1.6]
+    style: noir
+    light: left
+    background: *dark
+    figures:
+      - {<<: *tom, eyes: glint, mouth: flat}
+    over: [*desk, *monitor]
+    balloons:
+      - {text: "EL BUG LLEVABA TRES DÍAS MUERTO. ALGUIEN LO HABÍA *TAPADO.*", speaker: tom, at: [.42, .2], width: 160}
+
+  # 3. the lights
+  - camera: [410, 236, 1]
+    background: {type: office, wall: "#D8D2C4", floor: "#7C6A58", print: false}
+    under:
+      # the light switch Valeria has her hand on
+      - {type: shape, points: [[-8, -11], [8, -11], [8, 11], [-8, 11]], x: 226, y: 218, fill: "#F4F1EC"}
+      - {type: shape, points: [[-3, -5], [3, -5], [3, 3], [-3, 3]], x: 226, y: 216, fill: "#C9C4B8"}
+    figures:
+      - {who: valeria, x: 268, yaw: -30, hyaw: 40, armA: [-125, -30], eyes: half, mouth: flat}
+      - {<<: *tom, shadow: false, hyaw: -40, eyes: wide, brows: up, mouth: flat, sweat: true}
+    over: [*desk, *monitor]
+    balloons:
+      - {text: "TOM. SON LAS CUATRO DE LA TARDE.", speaker: valeria, at: [.26, .15], width: 150}
+      - {text: "AMBIENTE.", speaker: tom, kind: small, at: [.62, .2], width: 90}
