@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 3 of 7
+**Status:** in progress — Stage 4 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -49,12 +49,12 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a committed strip, or panels on an existing sheet, with a figure lit from each side at several
   yaws; no face unreadable.
 
-## Stage 3 — `line: ligne-claire`   [current]
+## Stage 3 — `line: ligne-claire`   [done 2026-12-09]
 - [x] A pass over the drawn figure, as `wobbly` is: every ink line one fine width (1.2), no darkening of the far
   limb, no blush or blush lines, and the fringe closed with ink of its own
 - Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
 
-## Stage 4 — `line: hatched`   [not started]
+## Stage 4 — `line: hatched`   [current]
 - [ ] Hatching on the shadow side, from Stage 2's light and shapes, with a second set crossing it where the
   shadow is deepest
 - [ ] The trial decides between an SVG `<pattern>`, which is cheap but changes with zoom as the screentone

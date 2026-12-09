@@ -223,7 +223,8 @@ from comicspec.geometry import INK, PAIR, shade  # noqa: E402
 CLAIRE_POSES = [{}, {"yaw": 55}, {"yaw": -90}, {"yaw": 180}, {"skirt": True, "yaw": 30}, {"hairstyle": "spiky", "glasses": True},
                 {"hairstyle": "wavy", "beard": "short"}, {"pose": "wave", "eyes": "happy", "mouth": "open"},
                 {"legs": "sit", "hold": ["mug", "A"]}, {"shadow": "solid", "yaw": 30}, {"pitch": 20, "sweat": True},
-                {"fringe": True}, {"fringe": True, "glasses": True, "yaw": 40, "brows": "angry"}]
+                {"fringe": True}, {"fringe": True, "glasses": True, "yaw": 40, "brows": "angry"},
+                {"fringe": True, "hair": INK, "hairstyle": "long"}]   # hair in the line's own colour
 
 
 def widths(svg, colour=INK):
@@ -248,6 +249,8 @@ def test_ligne_claire_shows_the_same_outline_round_every_fill(pose):
 def test_ligne_claire_follows_the_figures_own_line_colour():
     claire = figure(line="ligne-claire", lc="#336699")
     assert {w for w in widths(claire, "#336699") if 0 < w <= 3} == {CLAIRE} and len(widths(claire, "#336699")) > 20
+    squid = widths(cephalopod(species="squid", line="ligne-claire", lc="#336699"), "#336699")
+    assert squid and {w for w in squid if 0 < w <= 3} == {CLAIRE}
     from comicspec.figure import degraded_lc
     worn = widths(figure(line="ligne-claire", degrade=.5), degraded_lc(INK, .5))   # evened, then flattened together
     assert len(worn) > 10 and len({w for w in worn if 0 < w <= 3}) == 1
