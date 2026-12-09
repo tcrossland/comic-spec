@@ -1,6 +1,6 @@
 # Plan: improve the tracer by measured iterations   (approved 2026-12-07)
 
-**Status:** in progress — Stage 8 of 8
+**Status:** done — all 8 stages, 2026-12-08
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -232,35 +232,45 @@ The backlog's "Tracing photographs", widened: any picture where one region deser
   2026-12-08 (Iterations): the four entries set `focus_detail`, three have the inks, and all four are traced
   again; four more artworks then took a focus of their own.
 
-## Stage 8 — Treatments   [current]
+## Stage 8 — Treatments   [done 2026-12-08]
 Traces that depart from the original on purpose. The score can't judge these (it rewards closeness), so each is
 judged by eye in a strip that uses it, and one is built only when a strip asks for it. After Stages 5 and 6,
 because tonal wants gradients and the line treatments want centrelines.
 
-- [ ] A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a
+- [x] A treatment is a preset on three axes, not a code path each: **inks** (how many, and from the picture, a
   ramp or a named palette), **line** (none, with the fills, alone) and **edge** (curved or straight, how smooth).
   An entry may set an axis itself without a new name
-- [ ] Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
+  - [x] Met on the spec's side, not the tracer's (2026-12-08, Deviations): the axes are keys a `painting` or
+    `greatwave` sets, with no named presets. Inks: `inks`, `ramp`, `colours`. Line: `layers`, `wash`, and `cut`
+    leaves it out. Edge: `cut`
+- [x] Traced, since each needs its own quantise or fit: **poster** (few inks, no line, smooth); **line and wash**
   (the line over three or four lightened tints); **tonal** (quantised on lightness alone, the steps mapped to a
   ramp: sepia, grisaille, blueprint); **silhouette** (one threshold, the largest shapes, no line); **cut paper**
   (poster's inks, `fit` kept to straight lines)
-- [ ] Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a
+  - [x] None was traced (2026-12-08, Deviations): all five are drawn from the faithful trace, below
+- [x] Drawn from the faithful trace, with no files of their own: **line only** (`layers`), **inverted** and **a
   given palette** of the same ink count (`colours`, `palette`). Check each reads well before giving it a name in
   the spec
   - [x] Looked at on 2026-12-08 (Iterations). **Tonal** joins this list and leaves the traced one: a ramp laid
     on the faithful trace's inks reads well, so it is built as `ramp` (`sepia`, `grisaille`, `blueprint`) on
     `painting` and `greatwave`, and shown in the strip *Filtro*
-  - [ ] Line only and inverted have no name yet: no strip has asked for either
+  - [x] Line only and inverted get no name (2026-12-08, Deviations): `layers: [line]` draws the first, and no
+    strip has asked for the second
   - [x] **Silhouette** joins this list too (2026-12-08, Iterations): two tones laid on the faithful trace's
     inks read on most of the works, so it is `ramp: silhouette`, shown in the strip *Siluetas*
   - [x] **Poster** joins this list (2026-12-08, Iterations): the faithful trace's inks grouped by colour read
     as a poster at six, four and two inks, so it is `inks`, a number, shown in the strip *Recortes*
   - [x] **Line and wash** joins this list (2026-12-08, Iterations): the fills lightened towards the paper under
     the line read on a print, so it is `wash`, a number from 0 to 1, shown in the strip *Gotera*
+  - [x] **Cut paper** joins this list (2026-12-08, Deviations): each outline of the faithful trace fitted with
+    straight edges reads as cut paper, so it is `cut`, a number from 0 to 1, shown in the strip
+    *Menos polígonos*
   - [x] Shown on the site, not on the sheet (2026-12-08, Iterations): each traced artwork has a page of its
     own with its levels, and the great wave's, the Mona Lisa's and the pop print's carry the re-inkings. The
     *Traced Artworks* sheet is one panel a work, each opening its page
-- [ ] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
+- [x] The spec's side: how a `painting` asks for a treatment, with its schema, `docs/spec-format.md` and an example
+  - [x] `ramp`, `inks`, `wash` and `cut` on `painting` and `greatwave`, each in the schema and the spec format,
+    with the strips *Filtro*, *Siluetas*, *Recortes*, *Gotera* and *Menos polígonos* as their examples
 - A traced treatment is four more files an artwork: trace one for the artworks a strip uses, not every
   combination. How small a picture is shown is the level's business, not a treatment's.
 - Acceptance: each treatment built is in a committed strip, looked at panel by panel, and its files are within
@@ -732,6 +742,18 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 
 
 ## Deviations
+- 2026-12-08 — Stage 8: cut paper is drawn, not traced, and the stage's last items close. An earlier look
+  replaced each curve with a straight line to its end, which was too close to the faithful trace to read as cut
+  paper, and concluded that it needed a fit in the tracer. A fit at drawing time does it: each outline is taken
+  as points, six along each curve, and thinned (Douglas and Peucker's fit) to a polygon no further from the traced outline than `cut` times 4% of the
+  picture's longer side. Looked at on the great wave, the wheat field, the Mona Lisa, Red Fuji, the sudden
+  shower and Madame X at `low` in five inks: 0.25 reads as cut paper and 0.5 as a few large facets on each. A
+  line layer cut the same way is splinters (the wave's spray, the shower's rain), so a cut leaves it out. A
+  polygon may cross itself at a high cut, which the even-odd fill would show as a sliver: none seen in the
+  works looked at. The great wave's paths at `low` are 126 KB as traced, 20 KB at 0.25 and 9 KB at 0.5; under about 0.05 a cut is larger than the trace, a curve being several short edges. With it every treatment the stage listed as traced is
+  drawn from the faithful trace, so no artwork has a treatment's files and the page budget is the faithful
+  trace's. The three axes are keys in the spec and not presets in the tracer. Line only stays
+  `layers: [line]` and inverted is not built: no strip has asked for either.
 - 2026-12-08 — Stage 8: line and wash is drawn, not traced. Every layer but `line` is mixed towards the
   trace's lightest ink, its paper, by `wash`. On Hiroshige's *Sudden Shower* at 0.45 the colours are pale and
   at 0.8 the picture is the rain and the bridge in line on tan paper. "Three or four tints" is `inks` beside

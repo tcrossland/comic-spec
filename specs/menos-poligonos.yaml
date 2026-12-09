@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Menos polígonos / Fewer Polygons. A client keeps asking for a lighter file, and the designer keeps cutting.
+# References:
+# - The print is Hokusai's Under the Wave off Kanagawa (c. 1831). In it Mount Fuji is already a small triangle
+#   in the trough of the wave, so it is the last polygon left.
+# - "Low-poly" is a look from 3D graphics: a model built of few flat faces. Asking for fewer polygons is how a
+#   model is made lighter.
+# - Shapes cut from paper with scissors, as Matisse's late cut-outs were.
+# The first three are one trace of the print drawn in five `inks`, then with `cut` at 0.12 and 0.6: a cut draws
+# each outline in straight edges and leaves the line out, so it adds no other trace to the page. The last is
+# the trace's paper alone, with one triangle drawn where Fuji stands.
+# Tom speaks Spanish here, as Valeria does.
+title: Menos polígonos / Fewer Polygons
+subtitle: Recortable
+lang: es
+alt: "Four panels in a design studio, each with the same framed print of Hokusai's great wave on the wall. First it hangs in five flat colours, and Tom, the client, points at it: pesa mucho, menos polígonos. Then the wave is drawn in straight edges, like cut paper, and Tom says: menos. Then it is a few big facets, Valeria the designer looks tired, and Tom says: menos. Last, the frame holds one small blue triangle on bare paper. Tom: ¿y la ola? Valeria: es el Fuji."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+
+# on a phone, one panel to a row, the first three come in on Tom and the print so its edges can be read; the
+# last stands back for both of them
+mobile:
+  tiers:
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+    - {h: 340, panels: [{w: 1}]}
+  panels:
+    1: {camera: [324, 220, 1], balloons: [{at: [.22, .19], width: 92}]}
+    2: {camera: [338, 240, 1], balloons: [{at: [.2, .2], width: 80}]}
+    3: {camera: [338, 240, 1], balloons: [{at: [.2, .2], width: 80}]}
+    4: {camera: [392, 240, .78], balloons: [{at: [.24, .2], width: 90}, {at: [.84, .25], width: 80}]}
+
+cast:
+  tom: {from: tom, y: 330}
+  valeria: {from: valeria, y: 330}
+
+panels:
+  # 1. five inks
+  - camera: [395, 232, 1]
+    background: &room {type: office, wall: "#DAD6CC", floor: "#7C6A58", print: false, window: false}
+    under:
+      - &wave {type: painting, x: 400, y: 205, w: 210, work: great-wave, detail: low, inks: 5, frame: "#3A3A40"}
+    figures:
+      - &tom {who: tom, x: 200, yaw: 55, hyaw: 45, pose: point, brows: angry, mouth: open}
+      - &valeria {who: valeria, x: 585, yaw: -40, hyaw: -35, mouth: smile}
+    balloons:
+      - {text: "PESA MUCHO. *MENOS* POLÍGONOS.", speaker: tom, at: [.2, .16], width: 140}
+    captions:
+      - {text: "Versión 1.", at: top-right, width: 110, size: 15}
+
+  # 2. cut
+  - camera: [395, 232, 1]
+    background: *room
+    under:
+      - {<<: *wave, cut: .12}
+    figures:
+      - {<<: *tom, pose: null, mouth: flat}
+      - {<<: *valeria, mouth: flat}
+    balloons:
+      - {text: "MENOS.", speaker: tom, at: [.2, .17], width: 90}
+    captions:
+      - {text: "Versión 2.", at: top-right, width: 110, size: 15}
+
+  # 3. cut again
+  - camera: [395, 232, 1]
+    background: *room
+    under:
+      - {<<: *wave, cut: .6}
+    figures:
+      - {<<: *tom, pose: null, mouth: flat}
+      - {<<: *valeria, eyes: half, brows: worried, mouth: flat}
+    balloons:
+      - {text: "MENOS.", speaker: tom, at: [.2, .17], width: 90}
+    captions:
+      - {text: "Versión 3.", at: top-right, width: 110, size: 15}
+
+  # 4. one polygon
+  - camera: [395, 232, 1]
+    background: *room
+    under:
+      - {<<: *wave, layers: [paper]}
+      # Fuji, where it stands in the print
+      - {type: shape, points: [[-11, 7], [0, -7], [11, 7]], x: 428, y: 228, fill: "#436A88", stroke: none}
+    figures:
+      - {<<: *tom, pose: null, brows: up, eyes: wide, mouth: open}
+      - {<<: *valeria, eyes: half, mouth: flat}
+    balloons:
+      - {text: "¿Y LA OLA?", speaker: tom, at: [.2, .17], width: 100}
+      - {text: "ES EL *FUJI.*", speaker: valeria, at: [.89, .23], width: 80}
+    captions:
+      - {text: "Versión final.", at: top-right, width: 150, size: 15}

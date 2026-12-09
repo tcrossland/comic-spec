@@ -66,6 +66,7 @@ def test_the_drawn_wave_is_the_default():
     ({"ramp": "sepia"}, "ramp only shape a trace; use source: trace"),
     ({"inks": 4}, "inks only shape a trace; use source: trace"),
     ({"wash": .5}, "wash only shape a trace; use source: trace"),
+    ({"cut": .5}, "cut only shape a trace; use source: trace"),
     ({"source": "scan", "detail": ["low", "high"], "step": 1}, "detail, step only shape a trace; use source: trace"),
     ({"source": "scan", "layers": ["line"], "colours": {}}, "layers, colours only shape a trace; use source: trace"),
 ])
@@ -718,8 +719,8 @@ def test_a_trace_with_no_line_layer_pales_all_over():
     assert fills_of(plain)[-1] != fills_of(washed)[-1]
 
 
-@pytest.mark.parametrize("key", ["wash", "inks"])
-def test_a_null_wash_or_inks_is_the_key_left_out(key):
+@pytest.mark.parametrize("key", ["wash", "inks", "cut"])
+def test_a_null_wash_inks_or_cut_is_the_key_left_out(key):
     assert painting(work="sudden-shower", detail="rough", **{key: None}) == painting(work="sudden-shower", detail="rough")
     assert greatwave(source="trace", detail="rough", **{key: None}) == greatwave(source="trace", detail="rough")
 
@@ -732,6 +733,59 @@ def test_sheets_in_one_frame_wash_towards_the_palest_ink_of_them_all():
     assert fills_of(two) == [mix("#C0C0C0", "#F0E8D8", .5).upper(), mix("#204060", "#F0E8D8", .5).upper()]
     alone = fills_of(art.laid("painting", right, 10, 10, wash=.5))                    # by itself, its ground is its paper
     assert alone[0] == "#C0C0C0" and alone != fills_of(two)
+
+
+def test_a_cut_draws_an_outline_in_straight_edges_no_further_from_it_than_asked():
+    assert art._cut("M0 0h10v10h-10z", 1) == "M0 0L10 0L10 10L0 10Z"                  # a square is its own cut
+    wobbly = "M0 0l5 .4 5-.4c2 3 2 7 0 10l-5 .4-5-.4z"            # two sides stray by 0.4, and a curve bulges by 1.5
+    assert art._cut(wobbly, 2) == "M0 0L10 0L10 10L0 10Z"
+    assert art._cut(wobbly, .5) == "M0 0L10 0L11.5 5L10 10L0 10Z"                     # the curve's bulge, not its chord
+    assert art._cut(wobbly, .3) == "M0 0L5 0.4L10 0L10.83 1.574L11.5 5L10.83 8.426L10 10L5 10.4L0 10Z"
+    smooth = "M0 0C0 5 10 5 10 0S20-5 20 0V10H0Z"                                     # `s` mirrors the handle before it
+    assert art._cut(smooth, 1) == art._cut("M0 0C0 5 10 5 10 0C10-5 20-5 20 0V10H0Z", 1)
+    assert "L12.59 -3.333L" in art._cut(smooth, 1)
+    assert art._cut("M0 0q5 4 10 0t10 0v10h-20z", 1) == art._cut("M0 0q5 4 10 0q5-4 10 0v10h-20z", 1)
+    assert art._rings("M1e+1 0h1E1v10z") == [[(10, 0), (20, 0), (20, 10)]]            # an exponent is a number
+    assert art._cut("M0 0h10v10h-10zM20 20h.2v.2z", 1) == "M0 0L10 0L10 10L0 10Z"     # a speck is dropped
+    assert art._cut("M0 0H10V10H0ZM20 0L30 0 30 10Z", 1) == "M0 0L10 0L10 10L0 10ZM20 0L30 0L30 10Z"
+    with pytest.raises(ValueError, match="a command a cut can't follow: 'a'"):
+        art._cut("M0 0a5 5 0 0 1 10 0z", 1)
+
+
+def test_a_cut_leaves_the_line_out_and_nothing_changes_at_0():
+    plain = art.laid("painting", LINED, 10, 10)
+    assert art.laid("painting", LINED, 10, 10, cut=0) == plain == art.laid("painting", LINED, 10, 10, cut=None)
+    assert art.faceted("painting", LINED, None) is LINED is art.faceted("painting", LINED, 0)
+    assert fills_of(art.laid("painting", LINED, 10, 10, cut=.5)) == ["#F0E8D8", "#203060", "#C03020"]
+    few = art.laid("painting", LINED, 10, 10, cut=.5, inks=2, wash=.5)                # under the other keys too
+    assert len(fills_of(few)) == 3 and "#101010" not in fills_of(few)
+    graded = art.laid("painting", GRADED, 10, 10, cut=.5)                             # a gradient keeps its stops
+    assert stops_of(graded) == stops_of(art.laid("painting", GRADED, 10, 10))
+
+
+@pytest.mark.parametrize("bad", [-.1, 1.1, float("nan"), float("inf"), True, False, "0.5", [.5], {"n": .5}])
+def test_a_cut_must_be_a_number_from_0_to_1(bad):
+    for draw in (lambda: art.faceted("painting", LINED, bad), lambda: painting(cut=bad),
+                 lambda: greatwave(source="trace", cut=bad)):
+        with pytest.raises(ValueError, match=r"cut must be a number from 0 to 1, or left out, not "):
+            draw()
+
+
+def test_a_painting_and_the_wave_are_cut_to_polygons_a_fraction_of_the_size():
+    edges = re.compile(r"(M[-\d. ]+(L[-\d. ]+){2,}Z)+")
+    for plain, cut in ((painting(work="wheat-field", detail="rough", frame=None),
+                        painting(work="wheat-field", detail="rough", frame=None, cut=.5)),
+                       (greatwave(source="trace", detail="rough"), greatwave(source="trace", detail="rough", cut=.5))):
+        drawn = re.findall(r'<path d="([^"]*)" fill="#', cut)
+        assert drawn and all(edges.fullmatch(d) for d in drawn)
+        assert len(cut) < len(plain)/4
+    line = next(v.fill for v in art.traced("great-wave", "rough").layers if v.name == "line")
+    assert line in fills_of(greatwave(source="trace", detail="rough"))                # the wave has a line layer
+    assert line not in fills_of(greatwave(source="trace", detail="rough", cut=.5))
+    finer, coarser = (painting(work="wheat-field", detail="rough", cut=v) for v in (.2, .8))
+    assert len(coarser) < len(finer)
+    names = ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]
+    assert len(painting(work=names, detail="rough", cut=.5)) < len(painting(work=names, detail="rough"))/4
 
 
 def test_a_gradient_runs_between_its_stops_new_colours():

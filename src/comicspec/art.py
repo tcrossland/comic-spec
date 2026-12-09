@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -321,7 +322,7 @@ def tones(what: str, trace: Trace, ramp: object) -> dict[str, str]:
     return {k: mix(dark, light, steps.index(y)/max(len(steps) - 1, 1)).upper() for k, y in flat.items()}
 
 
-LINE = "line"   # the layer a wash leaves alone: the key block's line, or the marks traced as one
+LINE = "line"   # the layer a wash leaves alone and a cut leaves out: the key block's line, or the marks traced as one
 
 
 def washed(what: str, trace: Trace, wash: object, given: Mapping[str, str]) -> dict[str, str]:
@@ -342,6 +343,135 @@ def washed(what: str, trace: Trace, wash: object, given: Mapping[str, str]) -> d
     return {k: c for k, c in paler.items() if c != now[k].upper()}
 
 
+FACET = .04   # how far a cut edge may stray from the traced one at `cut: 1`, as a share of the picture's longer side
+ALONG = 6   # the points a cut takes along each curve of an outline
+_STEP = re.compile(r"([A-DF-Za-df-z])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
+_TAKES = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "z": 0}   # the numbers a path command takes
+
+
+def _rings(d: str) -> list[list[tuple[float, float]]]:
+    """The points a path's outlines pass through, an outline a list: where each straight segment ends, and
+    `ALONG` points along each curve, so a fit of them is a fit of the curve and not of its chord. A command
+    after a `z` with no move between carries on the outline just closed; no trace writes one."""
+    rings: list[list[tuple[float, float]]] = []
+    x = y = 0.0
+    hx = hy = 0.0   # the last curve's second handle, which `s` and `t` mirror
+    cmd, last = "", ""
+    nums: list[float] = []
+
+    def walk() -> None:
+        nonlocal x, y, hx, hy, last
+        c, n = cmd, _TAKES[cmd.lower()]
+        for i in range(0, len(nums) - n + 1, n or 1):
+            a, rel, k = nums[i:i + n], c.islower(), c.lower()
+            ox, oy = (x, y) if rel else (0.0, 0.0)
+            if k in "csqt":
+                at = [(a[j] + ox, a[j + 1] + oy) for j in range(0, n, 2)]
+                mirrored = (2*x - hx, 2*y - hy) if last in ("cs" if k == "s" else "qt") else (x, y)
+                if k == "c":
+                    p1, p2, p3 = at
+                elif k == "s":
+                    p1, (p2, p3) = mirrored, at
+                else:   # a quadratic, as the cubic that draws the same curve
+                    q, p3 = (at[0], at[1]) if k == "q" else (mirrored, at[0])
+                    p1 = (x + 2/3*(q[0] - x), y + 2/3*(q[1] - y))
+                    p2 = (p3[0] + 2/3*(q[0] - p3[0]), p3[1] + 2/3*(q[1] - p3[1]))
+                    hx, hy = q
+                for step in range(1, ALONG + 1):
+                    u = step/ALONG
+                    b0, b1, b2, b3 = (1 - u)**3, 3*u*(1 - u)**2, 3*u*u*(1 - u), u**3
+                    if rings:
+                        rings[-1].append((b0*x + b1*p1[0] + b2*p2[0] + b3*p3[0], b0*y + b1*p1[1] + b2*p2[1] + b3*p3[1]))
+                if k in "cs":
+                    hx, hy = p2
+                x, y = p3
+                last = k
+                continue
+            if k == "h":
+                x = a[0] + ox
+            elif k == "v":
+                y = a[0] + oy
+            else:
+                x, y = a[0] + ox, a[1] + oy
+            last = k
+            if k == "m":
+                rings.append([(x, y)])
+                c = "l" if rel else "L"   # more pairs after a move are lines
+            elif rings:
+                rings[-1].append((x, y))
+
+    for m in _STEP.finditer(d):
+        if m.group(2):
+            nums.append(float(m.group(2)))
+            continue
+        if cmd and cmd not in "Zz":
+            walk()
+        cmd, nums = m.group(1), []
+        if cmd.lower() not in _TAKES:
+            raise ValueError(f"a trace's path has a command a cut can't follow: {cmd!r}")
+        if cmd in "Zz" and rings:
+            (x, y), last = rings[-1][0], "z"
+    if cmd and cmd not in "Zz":
+        walk()
+    return rings
+
+
+def _thinned(pts: Sequence[tuple[float, float]], within: float) -> list[tuple[float, float]]:
+    """A run of points with those left out that lie `within` of the straight line between the ones kept each
+    side of them (Douglas and Peucker's fit); its two ends always stay."""
+    keep = {0, len(pts) - 1}
+    spans = [(0, len(pts) - 1)]
+    while spans:
+        a, b = spans.pop()
+        (ax, ay), (bx, by) = pts[a], pts[b]
+        dx, dy = bx - ax, by - ay
+        length = math.hypot(dx, dy)
+        far, at = 0.0, a
+        for i in range(a + 1, b):
+            px, py = pts[i]
+            off = abs((px - ax)*dy - (py - ay)*dx)/length if length > 1e-9 else math.hypot(px - ax, py - ay)
+            if off > far:
+                far, at = off, i
+        if far > within:
+            keep.add(at)
+            spans += [(a, at), (at, b)]
+    return [pts[i] for i in sorted(keep)]
+
+
+@functools.lru_cache(maxsize=256)
+def _cut(d: str, within: float) -> str:
+    """A path with each outline a polygon of straight edges no further than `within` from it. An outline is fitted
+    as two runs, from where it starts to its furthest point and back, so a closed one keeps two corners at least;
+    one left with fewer than three is too small to cut, and is dropped."""
+    out = ""
+    for pts in _rings(d):
+        if len(pts) > 1 and pts[0] == pts[-1]:
+            pts = pts[:-1]
+        if len(pts) < 3:
+            continue
+        far = max(range(len(pts)), key=lambda i: math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]))
+        ring = _thinned(pts[:far + 1], within)[:-1] + _thinned(pts[far:] + pts[:1], within)[:-1]
+        if len(ring) >= 3:
+            out += "M" + "L".join(f"{px:.4g} {py:.4g}" for px, py in ring) + "Z"
+    return out
+
+
+def faceted(what: str, trace: Trace, cut: object) -> Trace:
+    """A trace with every outline cut to straight edges, as shapes cut from paper are: `cut` runs from 0 (as it
+    is) to 1, an edge straying from the traced one by up to `FACET` of the picture's longer side. A shape too
+    small for a cut to keep is dropped, and the line layer, if the trace has one, is left out whole: its thin
+    marks would be cut to splinters, and paper has no line. Naming that layer in `layers` draws nothing of it. Nothing changes for no `cut`, or for 0."""
+    if cut is None:
+        return trace
+    if isinstance(cut, bool) or not isinstance(cut, (int, float)) or not 0 <= cut <= 1:   # nan fails both
+        raise ValueError(f"{what}: cut must be a number from 0 to 1, or left out, not {cut!r}")
+    if not cut:
+        return trace
+    within = cut*FACET*max(trace.width, trace.height)
+    return replace(trace, layers=tuple(replace(v, d="" if v.name == LINE else _cut(v.d, within))
+                                       for v in trace.layers))
+
+
 def reinked(what: str, trace: Trace, colours: object, ramp: object, inks: object = None,
             wash: object = None) -> dict[str, str | None]:
     """The colours a trace's layers are given: its inks grouped into `inks` (see `fewer`), then the ramp's tones,
@@ -360,14 +490,15 @@ def reinked(what: str, trace: Trace, colours: object, ramp: object, inks: object
 
 def laid(what: str, trace: Trace, width: float, height: float, layers: Sequence[str] | None = None,
          colours: Mapping[str, str | None] | None = None, ramp: object = None, inks: object = None,
-         wash: object = None) -> Markup:
+         wash: object = None, cut: object = None) -> Markup:
     """A traced artwork drawn `width` by `height` from the origin: the layers named in `layers` (all of them if
     it is left out), bottom up in the artwork's own order whatever order they are named in, each in its own
     colour, the one its ink takes among `inks` (see `fewer`), the tone `ramp` gives it (see `tones`), that
     lightened by `wash` (see `washed`) or the one `colours` gives it. A graded layer is a linear
     gradient between the colours of the layers its stops name, as `ramp` and `colours` re-ink them and whether or
-    not those layers are drawn; `colours` naming the graded layer itself draws it flat in that colour. `what`
-    names the item in an error."""
+    not those layers are drawn; `colours` naming the graded layer itself draws it flat in that colour. `cut`
+    draws every outline in straight edges (see `faceted`). `what` names the item in an error."""
+    trace = faceted(what, trace, cut)
     chosen, given = _chosen(what, trace, layers), _inks(what, trace, reinked(what, trace, colours, ramp, inks, wash))
     own = {v.name: given.get(v.name, v.fill) for v in trace.layers if v.grade is None}
     paths = ""
