@@ -7,7 +7,7 @@
 Make `scripts/trace_art.py` trace more kinds of picture well, at the same size or smaller, by changing one thing
 at a time and keeping a change only when a bench of pictures says it helped. The stages run from what the tracer
 already does (filled outlines of flat inks) to what it can't do yet: graded tone, thin line and faces
-([Tracing an artwork](../tracing.md#what-the-tracer-cant-do-yet)).
+([Tracing an artwork](../../tracing.md#what-the-tracer-cant-do-yet)).
 
 ## How an iteration runs
 Every stage after the first is a series of iterations, each the same five steps:
@@ -26,7 +26,7 @@ A number never decides alone. Each kept change is also looked at, the trace besi
 `rough`, because `--score` rewards closeness to the original and a trace can be closer and read worse.
 
 ## Out of scope
-- Tracing at render time, and any tracer under a copyleft licence ([ADR 0002](../design/0002-traced-artworks.md)
+- Tracing at render time, and any tracer under a copyleft licence ([ADR 0002](../../design/0002-traced-artworks.md)
   rejected both).
 - A learned vectoriser, or any model weights.
 - Vendoring a work that isn't in the public domain. A picture still in copyright may be scored on a developer's
