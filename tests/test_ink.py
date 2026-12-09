@@ -427,3 +427,59 @@ def test_a_cephalopod_hatches_its_mantle_and_a_strip_style_can_take_the_line(mon
 def test_hatching_adds_no_more_than_nine_kilobytes_to_a_figure():
     for pose in ({}, {"yaw": 40, "skirt": True}, {"legs": "sit"}):
         assert len(figure(line="hatched", **pose)) - len(figure(**pose)) < 9000
+
+
+HEAD_HATCH = r'<g clip-path="url\(#sh\w+\)"><path d="((?:M-?\d+ -?\d+ L-?\d+ -?\d+ ?)+)"'
+HEAD_INK = r'<g clip-path="url\(#sh\w+\)">(?:<path d="[M\dL -]+"[^>]*></path>)?<path d="M(-?[\d.]+) [^"]*" ' + BLACK
+PART_HATCH = r'<g clip-path="url\(#sd\w+\)"><path d="(?:M-?\d+ -?\d+ L-?\d+ -?\d+ ?)+"'
+
+
+@pytest.mark.parametrize("pose", [{}, {"yaw": 40}, {"yaw": -60}, {"yaw": 180}, {"pitch": 20}])
+def test_a_hatched_head_is_hatched_inside_its_own_clip(pose):
+    (d,), = [re.findall(HEAD_HATCH, figure(line="hatched", **pose))]
+    assert d.count("M") > 15 and not re.search(HEAD_HATCH, figure(shadow="solid", **pose))
+
+
+@pytest.mark.parametrize("pose, parts, masks", [
+    ({}, 2, 4),                                                              # neck and torso; two arms, two legs
+    ({"skirt": True}, 3, 4),                                                 # and the skirt; bare legs under it
+    ({"legA": {"forward": 90, "knee": 90}, "legB": {"forward": 90, "knee": 90}}, 4, 4),   # and two round knees; two shins
+    ({"legs": "sit"}, 2, 4),                                                 # legs posed in the body, hatched as limbs
+    ({"legs": "sit", "skirt": True}, 3, 4),
+])
+def test_every_part_of_a_hatched_figure_is_hatched_posed_legs_included(pose, parts, masks):
+    svg = figure(line="hatched", yaw=20, **pose)
+    assert len(re.findall(PART_HATCH, svg)) == parts and svg.count("<mask") == masks
+    assert all(re.search(STROKES, g) for g in re.findall(r'<g mask="url\(#hm\w+\)">(.*?)</g>', svg))
+
+
+def test_solid_shadow_under_hatching_starts_a_quarter_in_and_shows_the_eyes():
+    from comicspec.figure import HATCH_DEEP, RH
+    box, d = (-40, -70, 40, 10), "M-30 -60 L30 -60 L30 0 L-30 0Z"
+    edge = lambda svg: min(float(x) for x in re.findall(r"[ML](-?[\d.]+) ", re.search(r'<path d="([^"]*)" ' + BLACK, svg)[1]))
+    assert edge(inked(d, (1, 0), (0, -30))) == 0 and edge(inked(d, (1, 0), (0, -30), box, Hatch(INK, 1, True))) == HATCH_DEEP*80
+    for yaw, side in ((-30, 1), (30, -1)):                                   # lit from the side the head faces
+        assert len(re.findall(HEAD_INK, figure(shadow="solid", line="hatched", yaw=yaw))) == 1   # ink, over the hatching
+        assert len(re.findall(HEAD_INK, figure(shadow="solid", yaw=yaw))) == 1 and not re.findall(HEAD_INK, figure(line="hatched", yaw=yaw))
+    both, alone = figure(shadow="solid", line="hatched"), figure(line="hatched")
+    eyes = r'<clipPath id="sh\w+e">'
+    assert re.search(eyes, both) and re.search(eyes, figure(shadow="solid")) and not re.search(eyes, alone)
+    shift = lambda svg: re.search(r'<clipPath id="sh\w+e"><path d="M(-?[\d.]+) ', svg)[1]
+    assert float(shift(both)) != float(shift(figure(shadow="solid")))        # the eyes' clip moves in with the ink
+    assert abs(abs(float(shift(both))) - abs(float(shift(figure(shadow="solid"))))) == pytest.approx(HATCH_DEEP*2*RH, abs=.1)
+
+
+def test_a_hatched_limbs_mask_covers_the_limb():
+    pts, w = [(0, 0), (10, 40), (-25, 80)], 11
+    svg = stroked(pts, w, w + 3.6, "#C0453A", INK, (1, 0), Hatch(INK, 1, False))
+    m = re.search(r'<mask id="hm\w+" maskUnits="userSpaceOnUse" x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)">', svg)
+    x, y, wd, ht = map(float, m.groups())
+    assert x <= -25 - w/2 and y <= -w/2 and x + wd >= 10 + w/2 and y + ht >= 80 + w/2
+    lines = segments(re.search(r'<g mask="url\(#hm\w+\)"><path d="([^"]+)"', svg)[1])
+    assert min(min(a[1], b[1]) for a, b in lines) < 10 and max(max(a[1], b[1]) for a, b in lines) > 70   # both bones
+    assert {b[1] > a[1] for a, b in lines} == {False}                        # one set: a limb isn't crossed
+
+
+def test_hatching_gives_up_on_a_box_that_isnt_finite():
+    for bad in (float("inf"), float("nan")):
+        assert hatch_d((-40, -70, bad, 10), (1, 0), 0, random.Random(1)) == ""

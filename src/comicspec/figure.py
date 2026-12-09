@@ -11,8 +11,8 @@ Conventions
 - degrade: 0..1, a copy of a copy. Proportions drift, features fade (brows first, mouth last), hair loses its
   spikes, line weights even out and the silhouette is smoothed into a blob. 0 draws the figure unchanged.
 """
-import hashlib
 from dataclasses import dataclass
+import hashlib
 import math
 import random
 import re
@@ -781,8 +781,10 @@ def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool 
     is the set that crosses them. Empty when the box has no such side."""
     x0, y0, x1, y1 = box
     out, step, s = [], HATCH_GAP*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
-    cs_ = [y0 - s*x0, y0 - s*x1, y1 - s*x0, y1 - s*x1]
-    c, hi = min(cs_) + rnd.uniform(0, step), max(cs_)
+    if not all(math.isfinite(v) for v in box):   # no stroke would end the loop below
+        return ""
+    corners = [y0 - s*x0, y0 - s*x1, y1 - s*x0, y1 - s*x1]
+    c, hi = min(corners) + rnd.uniform(0, step), max(corners)
     while c < hi:
         xa, xb = sorted(((y0 - c)/s, (y1 - c)/s))
         xa, xb = max(x0, xa), min(x1, xb)
@@ -795,18 +797,18 @@ def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool 
     return " ".join(out)
 
 
-def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, crossed: bool | None = None) -> Markup:
+def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool = True) -> Markup:
     """The hatching of one part's shadow, to be clipped or masked to the part: strokes over `box` past x = `at_x`,
     and a set crossing them over the deep part, a quarter of the box's width further from the light. Under
-    `shadow: solid` flat ink takes the deep part, so the crossing set is left out. `crossed` crosses the whole
-    of it or none of it (a limb, which is hatched from edge to edge and keeps one set). `key` names the part, so each part's strokes are
-    its own and the same on every render."""
+    `shadow: solid` flat ink takes the deep part, so the crossing set is left out; so it is without `cross` (a
+    limb, hatched from edge to edge, keeps one set). `key` names the part, so each part's strokes are its own
+    and the same on every render."""
     rnd = random.Random(f"{h.seed}|{key}")
     deep = at_x + (1 if dark[0] > 0 else -1)*HATCH_DEEP*(box[2] - box[0])
     d = hatch_d(box, dark, at_x, rnd)
-    if crossed or (crossed is None and not h.solid):
-        d += " " + hatch_d(box, dark, at_x if crossed else deep, rnd, cross=True)
-    return P(d.strip(), stroke=h.lc, sw=HATCH_W) if d.strip() else ""
+    if cross and not h.solid:
+        d = f"{d} {hatch_d(box, dark, deep, rnd, cross=True)}".strip()
+    return P(d, stroke=h.lc, sw=HATCH_W) if d else ""
 
 
 def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dark: Point | None = None,
@@ -824,7 +826,7 @@ def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dar
         xs, ys = [x for x, _ in pts], [y for _, y in pts]
         box = (min(xs) - w, min(ys) - w, max(xs) + w, max(ys) + w)
         mid = "hm" + hashlib.md5(f"{d}{w}".encode(), usedforsecurity=False).hexdigest()[:10]
-        lines = hatched(box, dark, -1e6 if dark[0] > 0 else 1e6, hatch, d, crossed=False)
+        lines = hatched(box, dark, -1e6 if dark[0] > 0 else 1e6, hatch, d, cross=False)
         s = (P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
              + markup(t'<mask id="{mid}" maskUnits="userSpaceOnUse" x="{f(box[0])}" y="{f(box[1])}" width="{f(box[2] - box[0])}" height="{f(box[3] - box[1])}">{P(d, stroke="white", sw=w)}</mask>')
              + markup(t'<g mask="url(#{mid})">{lines}</g>'))

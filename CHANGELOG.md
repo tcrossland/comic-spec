@@ -9,7 +9,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `shadow: solid` on a person or a cephalopod lays flat black over the side away from the light, and `light` (`left` or `right`) on a figure, a panel or the page says which side that is. With no `light`, the side the head faces is lit.
 - The strip *Ambiente*: a bug hunt narrated as a detective story, in solid shadow, until the lights come on.
 - `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
-- `line: hatched` shades a figure in pen strokes on the side away from its `light`, cross-hatched where the shadow is deepest.
+- `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
 
 ### Changed
 
