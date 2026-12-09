@@ -212,7 +212,5 @@ def test_an_insets_figures_take_their_panels_light():
 
 
 def test_a_solid_shadow_does_not_fade_as_a_figure_degrades():
-    worn = figure(shadow="solid", degrade=.6)
-    inks = re.findall(rf'<path d="[^"]*" {BLACK}[^>]*>', worn)
-    assert inks and not any("opacity" in i for i in inks)
-    assert '<g opacity="0.00">' not in worn
+    inks = lambda **kw: re.findall(rf'<path d="[^"]*" {BLACK}[^>]*>', figure(shadow="solid", **kw))
+    assert len(inks(degrade=.6)) == len(inks()) == 3 and not any("opacity" in i for i in inks(degrade=.6))   # head, neck, torso

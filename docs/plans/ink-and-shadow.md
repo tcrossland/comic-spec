@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 2 of 7
+**Status:** in progress — Stage 3 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -34,7 +34,7 @@ and looked at before a key's name or values are fixed.
   else its cast entry's, else its style's; an AI takes none — files: `src/comicspec/spec.py`
 - Acceptance: every example byte-identical; tests probe `line` with `.nan`, `.inf`, `true`, `null` and a string.
 
-## Stage 2 — Heavy shadows   [current]
+## Stage 2 — Heavy shadows   [done 2026-12-09]
 - [x] `shadow: solid` on a person or a cephalopod. `true` keeps today's shadow over the upper face, so the moods
   that set it don't change
 - [x] A light to be away from: `light` on a panel, on the page as its default, and on a figure over both:
@@ -49,7 +49,7 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a committed strip, or panels on an existing sheet, with a figure lit from each side at several
   yaws; no face unreadable.
 
-## Stage 3 — `line: ligne-claire`   [not started]
+## Stage 3 — `line: ligne-claire`   [current]
 - [ ] A pass over the drawn figure, as `wobbly` is: every outline one even width, no darkening of the far limb,
   no blush lines, closed shapes
 - Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
