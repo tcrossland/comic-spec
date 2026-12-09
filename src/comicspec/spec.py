@@ -49,6 +49,8 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 # the line a style's figures are drawn in unless they or their cast entry say: none sets one yet
 STYLE_LINES: frozendict[str, str] = frozendict()
+# the font a style's balloons are lettered in unless the balloon, its panel or the page says: Kalam for the rest
+STYLE_FONTS: frozendict[str, str] = frozendict({"manga-bw": "comic"})
 BALLOON_DEFAULTS = ("kind", "size")
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
 TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "panels", "mobile", "$schema")
@@ -673,8 +675,11 @@ def _caption(pn: Params, c: Params) -> Markup:
 
 
 def _font(page: Params, panel: Params, balloon: Params) -> str:
-    """A balloon's lettering font: its own `font`, else its panel's, else the page's, else kalam."""
-    return balloon.get("font", panel.get("font", page.get("font", "kalam")))
+    """A balloon's lettering font: its own `font`, else its panel's, else the page's, else its panel's strip
+    style's (`STYLE_FONTS`), else kalam."""
+    style = panel.get("style", page.get("style"))
+    styled = STYLE_FONTS.get(style, "kalam") if isinstance(style, str) else "kalam"
+    return balloon.get("font", panel.get("font", page.get("font", styled)))
 
 
 def _voice_checked(name: str, entry: Params) -> None:
@@ -779,8 +784,9 @@ def _screen_lettered(s: object) -> bool:
 
 
 def fonts_css(spec: Params) -> str:
-    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them,
-    and the watch's lettering if a prop is lettered in it."""
+    """The Google Fonts URL for a page: the base families, plus Comic Neue and the chat sans if a balloon uses them
+    (a balloon's font as `_font` resolves it, its style's included), and the watch's lettering if a prop is
+    lettered in it."""
     spec = resolve_voices(spec)
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]

@@ -71,9 +71,9 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a panel of figures in a room reads as one drawing in each renderer.
 
 ## Stage 6 — A lettering font per style   [current]
-- [ ] A balloon's font is its own, else its panel's, the page's, the style's, then Kalam; the page loads
+- [x] A balloon's font is its own, else its panel's, the page's, the style's, then Kalam; the page loads
   whatever that resolves to
-- [ ] At most one new font, only if a style built here needs it: its licence read from its own `OFL.txt`
+- [x] At most one new font, only if a style built here needs it: its licence read from its own `OFL.txt`
   before it is bundled
 - Acceptance: a strip under that style is lettered in its font in SVG, HTML and PNG, and a strip's own `font`
   still wins.
@@ -95,6 +95,12 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 6 — no new font. The trial lettered one strip under each of the five styles in the two
+  balloon fonts bundled. `manga-bw` reads better in Comic Neue, whose even weight sits with the screentone,
+  and takes it as its default (`spec.STYLE_FONTS`); the others stay on Kalam. `noir` is the one neither font
+  suits well: a font for it is left to Stage 7, to be chosen against the strip that needs it. The style
+  that counts is the panel's, then the page's: an item's or a layer's own style changes no lettering, and
+  captions keep Fraunces. No committed strip is under `manga-bw`, so no example changes.
 - 2026-12-09, Stage 5 — hatched scenery is a hybrid, in `ink.py`. The trial tried three ways on `office`,
   `street` and `cafe`. A line pattern over every mid and dark fill read as wallpaper beside the figures'
   ragged strokes; the pattern on dark fills alone left scenery and figures in two hands; strokes on every

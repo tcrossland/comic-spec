@@ -73,7 +73,7 @@ page:
 
 A **tier** is a row of panels across the page. Panels are numbered left to right, tier by tier, and `panels:` below must list exactly that many.
 
-`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. Captions are set in Fraunces unless a caption's own `font` says otherwise (see Caption keys), and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
+`font` sets the lettering of balloons: `kalam`, a hand-lettered script, or `comic`, Comic Neue, a casual comic face in the Comic Sans tradition. A panel's `font` overrides the page's, and a balloon's overrides its panel's. With none of the three set, a panel under the strip style `manga-bw` is lettered in `comic`, and any other in `kalam`. Captions are set in Fraunces unless a caption's own `font` says otherwise (see Caption keys), and SFX in Bangers. A page that uses `comic` loads Comic Neue from Google Fonts as well.
 
 ### A caption beneath the panels
 
@@ -832,7 +832,7 @@ given twice in two spellings.
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
 
 `manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
