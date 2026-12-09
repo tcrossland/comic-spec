@@ -165,6 +165,20 @@ def above(polygon: Sequence[Point], y0: float) -> list[Point]:
     return out
 
 
+def halved(polygon: Sequence[Point], at: Point, towards: Point) -> list[Point]:
+    """The part of a convex polygon on the `towards` side of the line through `at` that `towards` is normal to."""
+    side = lambda q: (q[0] - at[0])*towards[0] + (q[1] - at[1])*towards[1]
+    out: list[Point] = []
+    for a, b in zip(polygon, [*polygon[1:], *polygon[:1]]):
+        sa, sb = side(a), side(b)
+        if sa >= 0:
+            out.append(a)
+        if (sa >= 0) != (sb >= 0):
+            t = sa/(sa - sb)
+            out.append((a[0] + t*(b[0] - a[0]), a[1] + t*(b[1] - a[1])))
+    return out
+
+
 def inside(pt: Point, polygon: Sequence[Point]) -> bool:
     """Is pt inside the polygon (a list of points, either winding)? Ray casting."""
     x, y = pt

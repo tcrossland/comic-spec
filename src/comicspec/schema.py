@@ -14,7 +14,7 @@ lazy from typing import Any
 from .ai import AI_DEF, AI_EYES, AI_KEYS, AI_MOUTHS, DEVICES, STATES
 from .cephalopod import CEPH_DEF, CEPH_KEYS, PATTERNS, SPECIES
 from .emanations import KINDS as EMIT_KINDS, TUNES
-from .figure import BEARDS, BROWS, DEF, EYES, GAZES, HEADS, LEG_KEYS, LINES, MARKS, MOUTHS, PERSON_KEYS, SHAPES
+from .figure import BEARDS, BROWS, DEF, EYES, GAZES, HEADS, LEG_KEYS, LIGHTS, LINES, MARKS, MOUTHS, PERSON_KEYS, SHAPES
 from .hands import HAND_SHAPES
 from .held import HANDS, HELD, WORN
 from .keys import SPELLINGS
@@ -156,7 +156,7 @@ TYPES: dict[str, Schema] = {
     "marks": opt(one_or_list(enum(*MARKS))), "cutout": opt(enum("edge", "back")), "pocket": opt(enum("A", "B", "both")),
     "shape": opt(enum(*SHAPES)), "hands": opt(enum(*HAND_SHAPES)), "handA": opt(enum(*HAND_SHAPES)),
     "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "head": opt(enum(*(k for k in HEADS if k))),
-    "beard": opt(enum(*BEARDS)), "beard_colour": opt(COLOUR), "headphones": either(BOOL, COLOUR), "line": enum(*LINES), "outline": opt(enum(*OUTLINES)),
+    "beard": opt(enum(*BEARDS)), "beard_colour": opt(COLOUR), "headphones": either(BOOL, COLOUR), "line": enum(*LINES), "shadow": either(BOOL, enum("solid")), "light": opt(enum(*LIGHTS)), "outline": opt(enum(*OUTLINES)),
     "dissolve": opt(either(BOOL, obj({"amount": opt(NUM), "towards": opt(either(enum(*DIRECTIONS), NUM))}))),
     "double": opt(either(BOOL, obj({"rise": opt(NUM), "colour": opt(COLOUR)}))),
     "glasses": either(BOOL, enum("aviator")), "seed": INT,
@@ -329,13 +329,15 @@ def build() -> tuple[Schema, Schema]:
         "window": either({"type": "boolean"}, keyed("window", WINDOW_KEYS, {"title": STR, "theme": enum(*WINDOW)})),
         "banner": opt(STR), "meter": opt(NUM), "battery": opt(NUM), "scroll": BOOL}, ("device", "who"))
     panel = keyed("panel", PANEL_KEYS, {**scene, "layers": layers, "balloons": arr(balloon), "captions": arr(caption),
-                                       "inset": inset, "screen": screen, "font": enum(*LETTERING)})
+                                       "inset": inset, "screen": screen, "font": enum(*LETTERING),
+                                       "light": opt(enum(*LIGHTS))})
     tier = keyed("tier", TIER_KEYS, {
         "h": NUM, "dy": NUM,
         "panels": arr(keyed("tier panel", TIER_PANEL_KEYS, {"w": NUM, "slant": NUM, "border": BOOL}))}, ("h", "panels"))
     page = keyed("page", PAGE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
-        "font": enum(*LETTERING), "style": STYLE, "tiers": arr(tier), "layers": layers}, ("tiers",))
+        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "tiers": arr(tier), "layers": layers},
+        ("tiers",))
     cast_entry = by_kind(kinds, {"from": STR})
     by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one
     mobile_panel = keyed("mobile panel", MOBILE_PANEL_KEYS, {

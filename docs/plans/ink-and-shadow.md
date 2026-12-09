@@ -35,14 +35,17 @@ and looked at before a key's name or values are fixed.
 - Acceptance: every example byte-identical; tests probe `line` with `.nan`, `.inf`, `true`, `null` and a string.
 
 ## Stage 2 — Heavy shadows   [current]
-- [ ] `shadow: solid` on a person or a cephalopod. `true` keeps today's shadow over the upper face, so the moods
+- [x] `shadow: solid` on a person or a cephalopod. `true` keeps today's shadow over the upper face, so the moods
   that set it don't change
-- [ ] A light to be away from: `light` on a panel, on the page as its default, and on a figure over both:
-  `left`, `right`, `above` or `below`. The trial decides the default
-- [ ] Flat ink clipped to each part's own shape on the side away from the light: the head, the torso and the
-  limbs. The trial settles how the eyes stay readable — files: `src/comicspec/figure.py`,
-  `src/comicspec/cephalopod.py`, `src/comicspec/geometry.py`
-- [ ] Looked at under `colour`, `noir` and `manga-bw`, whose palettes remap ink fills
+- [x] A light to be away from: `light` on a panel, on the page as its default, and on a figure over both:
+  `left` or `right`. With none, the side the head faces is lit
+- [x] Flat ink clipped to each part's own shape on the side away from the light: the head with its hair, the
+  neck, the torso and a skirt; a limb keeps its colour in a strip along its lit edge (`figure.stroked`). The eyes
+  are drawn again over the black — files: `src/comicspec/figure.py`, `src/comicspec/cephalopod.py`,
+  `src/comicspec/geometry.py`, `src/comicspec/spec.py`
+- [x] Looked at under `colour`, `noir` and `manga-bw`, whose palettes remap ink fills. Under `manga-bw` dark
+  clothes already print black, so the shadow shows on the head and on light clothes only
+- [ ] A committed example
 - Acceptance: a committed strip, or panels on an existing sheet, with a figure lit from each side at several
   yaws; no face unreadable.
 
@@ -92,6 +95,12 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 2 — `light` is `left` or `right` only. In the trial a straight cut through each part from
+  above or below drew a mask across the eyes and a belt across the torso, and a diagonal light drew a sash
+  across the torso. A light from above or below needs shapes of its own (eye sockets, under the chin) and is
+  left for later.
+- 2026-12-09, Stage 2 — not shaded: hands, shoes, ears, hair that hangs behind the head, a cross-legged lap, and
+  a cephalopod's arms, fins and frill. An inset takes the page's `light`, not its panel's.
 - 2026-12-09, Stage 1 — a style's line is a table of its own, `STYLE_LINES`, not a setting inside
   `STYLES`, whose values are numbers: one table a kind keeps each typed. A style's font, in Stage 6, takes the
   same shape. `line: null` on a panel's figure is the default, `clean`, as a null is for a figure's other keys:

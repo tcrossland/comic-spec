@@ -12,7 +12,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
-from .figure import DEF, HAIRSTYLES, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
+from .figure import DEF, HAIRSTYLES, LIGHTS, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
@@ -54,11 +54,12 @@ TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "pane
 BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
 BENEATH_GAP = 14   # between the last tier and that caption
 MOBILE_BENEATH_KEYS = ("size",)   # what `mobile.caption` may change of it
-PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "tiers", "layers")
+PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "tiers",
+             "layers")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
-              "font", "style")
+              "font", "style", "light")
 BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang", "italic")
 BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
@@ -170,6 +171,7 @@ def _spec_checked(spec: Params) -> None:
     page = spec.get("page")
     if isinstance(page, dict):
         refuse_unknown("page", page, PAGE_KEYS, "page")
+        _light("page", page)
         refuse_null("page", page, NOT_NULL["page"])
         for i, t in enumerate(page.get("tiers") or [], 1):
             if isinstance(t, dict):
@@ -182,6 +184,7 @@ def _spec_checked(spec: Params) -> None:
         if not isinstance(ps, dict):
             continue
         refuse_unknown(f"panel {n}", ps, PANEL_KEYS, "panels")
+        _light(f"panel {n}", ps)
         refuse_null(f"panel {n}", ps, NOT_NULL["panel"])
         for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
             for i, b in enumerate(ps.get(key) or [], 1):
@@ -189,6 +192,14 @@ def _spec_checked(spec: Params) -> None:
                     what = f"panel {n}, {key[:-1]} {i}{_quoted(b)}"
                     refuse_unknown(what, b, keys, "panels")
                     refuse_null(what, b, NOT_NULL[key[:-1]])
+
+
+def _light(where: str, of: Params) -> str | None:
+    """The side a panel's or the page's light is on, checked, or None where it sets none: `null` is the key left out."""
+    light = of.get("light")
+    if light is not None and (not isinstance(light, str) or light not in LIGHTS):
+        raise ValueError(f"{where}: light: no {light!r}; use one of {', '.join(LIGHTS)}")
+    return light
 
 
 def _quoted(b: Params) -> str:
@@ -1093,6 +1104,9 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 fs = _figure_style(cast, item, st)
                 if fs in STYLE_LINES and pose.get("line") is None and _kind(pose) is not KINDS["ai"]:
                     pose["line"] = STYLE_LINES[fs]   # an AI is a mark on a device, with no line of its own
+                if pose.get("light") is None and _kind(pose) is not KINDS["ai"]:   # nor a lit side
+                    if (light := _light(where, ps) or _light("page", page)) is not None:
+                        pose["light"] = light
                 hair = pose.get("hair")
                 who = item.get("who")
                 own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}

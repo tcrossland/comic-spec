@@ -104,6 +104,19 @@
       "ukiyo-e"
      ]
     },
+    "light": {
+     "anyOf": [
+      {
+       "enum": [
+        "left",
+        "right"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "tiers": {
      "type": "array",
      "items": {
@@ -1343,6 +1356,19 @@
           "null"
          ]
         },
+        "light": {
+         "anyOf": [
+          {
+           "enum": [
+            "left",
+            "right"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "line": {
          "enum": [
           "clean",
@@ -1936,9 +1962,18 @@
             ]
            },
            "shadow": {
-            "type": [
-             "boolean",
-             "null"
+            "anyOf": [
+             {
+              "type": [
+               "boolean",
+               "null"
+              ]
+             },
+             {
+              "enum": [
+               "solid"
+              ]
+             }
             ]
            }
           },
@@ -2030,9 +2065,18 @@
          ]
         },
         "shadow": {
-         "type": [
-          "boolean",
-          "null"
+         "anyOf": [
+          {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          {
+           "enum": [
+            "solid"
+           ]
+          }
          ]
         },
         "skin": {
@@ -3506,6 +3550,19 @@
            null
           ]
          },
+         "light": {
+          "anyOf": [
+           {
+            "enum": [
+             "left",
+             "right"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "line": {
           "enum": [
            "clean",
@@ -4105,9 +4162,18 @@
              ]
             },
             "shadow": {
-             "type": [
-              "boolean",
-              "null"
+             "anyOf": [
+              {
+               "type": [
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "enum": [
+                "solid"
+               ]
+              }
              ]
             }
            },
@@ -4259,9 +4325,18 @@
           ]
          },
          "shadow": {
-          "type": [
-           "boolean",
-           "null"
+          "anyOf": [
+           {
+            "type": [
+             "boolean",
+             "null"
+            ]
+           },
+           {
+            "enum": [
+             "solid"
+            ]
+           }
           ]
          },
          "shape": {
@@ -5750,6 +5825,19 @@
            null
           ]
          },
+         "light": {
+          "anyOf": [
+           {
+            "enum": [
+             "left",
+             "right"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "line": {
           "enum": [
            "clean",
@@ -6343,9 +6431,18 @@
              ]
             },
             "shadow": {
-             "type": [
-              "boolean",
-              "null"
+             "anyOf": [
+              {
+               "type": [
+                "boolean",
+                "null"
+               ]
+              },
+              {
+               "enum": [
+                "solid"
+               ]
+              }
              ]
             }
            },
@@ -6449,9 +6546,18 @@
           ]
          },
          "shadow": {
-          "type": [
-           "boolean",
-           "null"
+          "anyOf": [
+           {
+            "type": [
+             "boolean",
+             "null"
+            ]
+           },
+           {
+            "enum": [
+             "solid"
+            ]
+           }
           ]
          },
          "shape": {
@@ -7365,6 +7471,19 @@
        "manga-bw",
        "noir",
        "ukiyo-e"
+      ]
+     },
+     "light": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
       ]
      }
     },
@@ -15002,6 +15121,19 @@
       null
      ]
     },
+    "light": {
+     "anyOf": [
+      {
+       "enum": [
+        "left",
+        "right"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "line": {
      "enum": [
       "clean",
@@ -15601,9 +15733,18 @@
         ]
        },
        "shadow": {
-        "type": [
-         "boolean",
-         "null"
+        "anyOf": [
+         {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         },
+         {
+          "enum": [
+           "solid"
+          ]
+         }
         ]
        }
       },
@@ -15755,9 +15896,18 @@
      ]
     },
     "shadow": {
-     "type": [
-      "boolean",
-      "null"
+     "anyOf": [
+      {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      {
+       "enum": [
+        "solid"
+       ]
+      }
      ]
     },
     "shape": {

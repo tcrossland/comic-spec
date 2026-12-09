@@ -1179,6 +1179,19 @@
        "null"
       ]
      },
+     "light": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "line": {
       "enum": [
        "clean",
@@ -1772,9 +1785,18 @@
          ]
         },
         "shadow": {
-         "type": [
-          "boolean",
-          "null"
+         "anyOf": [
+          {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          {
+           "enum": [
+            "solid"
+           ]
+          }
          ]
         }
        },
@@ -1866,9 +1888,18 @@
       ]
      },
      "shadow": {
-      "type": [
-       "boolean",
-       "null"
+      "anyOf": [
+       {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       {
+        "enum": [
+         "solid"
+        ]
+       }
       ]
      },
      "skin": {
@@ -3275,6 +3306,19 @@
        null
       ]
      },
+     "light": {
+      "anyOf": [
+       {
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "line": {
       "enum": [
        "clean",
@@ -3868,9 +3912,18 @@
          ]
         },
         "shadow": {
-         "type": [
-          "boolean",
-          "null"
+         "anyOf": [
+          {
+           "type": [
+            "boolean",
+            "null"
+           ]
+          },
+          {
+           "enum": [
+            "solid"
+           ]
+          }
          ]
         }
        },
@@ -3974,9 +4027,18 @@
       ]
      },
      "shadow": {
-      "type": [
-       "boolean",
-       "null"
+      "anyOf": [
+       {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       {
+        "enum": [
+         "solid"
+        ]
+       }
       ]
      },
      "shape": {

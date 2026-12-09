@@ -18,7 +18,7 @@ import re
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import colour_spelled, null_default, refuse_unknown
-from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, outset, poly, hull, shade, mix, ramp, wave, degrade_id, markup
+from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, halved, outset, poly, hull, shade, mix, ramp, wave, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
@@ -32,7 +32,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        armA=(8, 0), armB=(-8, 0), legA=(4, 0), legB=(-4, 0),
                                        skin="#F6DCC0", hair="#3A2A20", top="#C0453A", bottom="#2E3A6B", shoes=INK, iris="#7A4A2A",
                                        hairstyle="short", fringe=False, glasses=False, eyes="open", mouth="smile", brows="neutral",
-                                       blush=True, sweat=False, gaze=None, marks=None, shadow=False, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", outline=None, dissolve=None, double=None, seed=1, degrade=0,
+                                       blush=True, sweat=False, gaze=None, marks=None, shadow=False, light=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", outline=None, dissolve=None, double=None, seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None, greying=0, head=None,
                                        beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False)
@@ -63,6 +63,9 @@ EYES = ("open", "wide", "happy", "closed", "narrow", "dot", "sparkle", "tearful"
 BROWS = ("neutral", "up", "angry", "worried", "sly")
 MOUTHS = ("smile", "open", "o", "flat", "frown", "grin", "gritted", "wavy", "pout", "grawlix", "leer", "smirk")
 LINES = ("clean", "wobbly")   # how a figure's line is drawn
+SHADOWS = (False, True, "solid")   # no shadow, ink over the upper face, or flat black on the side away from the light
+LIGHTS: frozendict[str, Point] = frozendict(left=(-1, 0), right=(1, 0))   # the way to each light, on the page
+LIT = .5   # how much of a limb's width `shadow: solid` leaves lit when the light is square on to it
 SHADOW, SHADOW_TO = .38, .32   # how dark `shadow` lays ink over the upper face, and how far down, in head radii
 
 
@@ -132,8 +135,10 @@ def expression_checked[T: Params](p: T) -> T:
         raise ValueError(f"gaze: no {g!r}; use one of {', '.join(GAZES)}")
     if not any(p.get("glasses", False) is v if isinstance(v, bool) else p.get("glasses") == v for v in GLASSES):
         raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
-    if not isinstance(p.get("shadow", False), bool):
-        raise ValueError(f"shadow must be true or false, not {p.get('shadow')!r}")
+    if not any(sh is v if isinstance(v, bool) else sh == v for v in SHADOWS if isinstance(sh := p.get("shadow", False), (bool, str))):
+        raise ValueError(f"shadow must be true, false or solid, not {p.get('shadow')!r}")
+    if (lt := p.get("light")) is not None and (not isinstance(lt, str) or lt not in LIGHTS):
+        raise ValueError(f"light: no {lt!r}; use one of {', '.join(LIGHTS)}")
     if (ln := p.get("line")) is not None and (not isinstance(ln, str) or ln not in LINES):   # a null draws the default
         raise ValueError(f"line: no {ln!r}; use one of {', '.join(LINES)}")
     return p
@@ -617,7 +622,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
     flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
     if flush > 0:   # the whole face gone red, its outline kept
         out.append(P(outline, fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
-    if p.get("shadow"):   # ink over the face from the crown to below the eyes, which glint through it
+    dark = unlit(p)
+    if p.get("shadow") is True:   # ink over the face from the crown to below the eyes, which glint through it
         out.append(fade(shadow(hull(pts), nod(SHADOW_TO*R, .85, pf)[0]), keep(.05, .4)))
     beard = p.get("beard") if face_vis else None
     if pf or beard:
@@ -640,7 +646,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     for L in (H-90, H+90):
         if cs(L) > .25:
             ex = R*.95*sn(L)
-            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") else 0), stroke=lc, stroke_width=1.6), keep(.3, .7)))
+            out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0), stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
         out.append(inside(face(p, H, fringe=p["fringe"], pf=pf)))
     # top cap + bangs
@@ -676,6 +682,16 @@ def head(p: Params) -> tuple[Markup, Markup]:
     def streaked(d: str) -> Markup:   # grey slivers through the hair, lost as the outlines are
         return fade(P(d, fill=grey, stroke="none", sw=0), keep(.2, .5)) if d else ""
     out.append(streaked(grey_streaks(p, H, a0, face_vis)))
+    if dark:   # flat ink over the side of the head away from the light, hair and all; the eyes show in the black
+        shade_d = poly(halved([(-2*R, -2*R), (2*R, -2*R), (2*R, 2*R), (-2*R, 2*R)], (0, 0), dark))
+        hid = "sh" + hashlib.md5((outline + shade_d).encode(), usedforsecurity=False).hexdigest()[:10]
+        whole = markup(t'<clipPath id="{hid}"><path d="{outline}"></path><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
+        black = markup(t'<g clip-path="url(#{hid})">{P(shade_d, fill=INK, stroke="none", sw=0)}</g>')
+        if face_vis:
+            eyes = face(dict(p, mouth="none", blush=False, freckles=False, marks=None), H, nose=False, fringe=p["fringe"], pf=pf)
+            black += (markup(t'<clipPath id="{hid}e"><path d="{shade_d}"></path></clipPath>')
+                      + markup(t'<g clip-path="url(#{hid})"><g clip-path="url(#{hid}e)">{eyes}</g></g>'))
+        out.append(whole + fade(black, keep(.05, .4)))
     # pony / long hair behind or in front
     match p["hairstyle"]:
         case "pony":
@@ -714,14 +730,50 @@ def head(p: Params) -> tuple[Markup, Markup]:
         out.append(fade(over, keep(.05, .4)))
     return "".join(out_back), "".join(out)
 
-def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str) -> tuple[Markup, Point]:
-    """A two-bone limb from `a`, an outline with a fill over it, and where it ends: the hand or the foot."""
+def unlit(p: Params) -> Point | None:
+    """The way `shadow: solid` falls across a figure on the page, away from its light, or None without one. With
+    no `light`, the light is on the side the head faces, so the face is the lit part."""
+    if p.get("shadow") != "solid":
+        return None
+    H = p["hyaw"] if p.get("hyaw") is not None else p["yaw"]
+    lx, ly = LIGHTS[p.get("light") or ("right" if sn(H) > 0 else "left")]
+    return (-lx, -ly)
+
+
+def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dark: Point | None = None) -> Markup:
+    """A line through `pts` drawn as a limb is: an outline `outer` wide with its colour, `w` wide, over it. With
+    `dark`, the way a shadow falls, the line is ink and each stretch keeps its colour along the edge towards the
+    light: half its width where the light meets it square on, all of it where the light runs along it."""
+    d = "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts)
+    if dark is None:
+        return P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
+    s = P(d, stroke=lc, sw=outer) + P(d, stroke=INK, sw=w)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        n = math.hypot(bx - ax, by - ay) or 1
+        nx, ny = (by - ay)/n, -(bx - ax)/n               # across the stretch
+        across = -(dark[0]*nx + dark[1]*ny)              # how squarely the light meets it, signed towards the light
+        shift = across*w*(1 - LIT)/2                     # the lit band's centre line, moved towards the light
+        s += P(f"M{f(ax + nx*shift)} {f(ay + ny*shift)} L{f(bx + nx*shift)} {f(by + ny*shift)}", stroke=col,
+               sw=round(w*(1 - (1 - LIT)*abs(across)), 2))
+    return s
+
+
+def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str,
+         dark: Point | None = None) -> tuple[Markup, Point]:
+    """A two-bone limb from `a`, an outline with a fill over it, and where it ends: the hand or the foot. `dark`
+    is the way a solid shadow falls across it (`stroked`)."""
     x0, y0 = a
     x1, y1 = x0 + L1*sn(A1), y0 + L1*cs(A1)
     x2, y2 = x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2)
-    d = f"M{f(x0)} {f(y0)} L{f(x1)} {f(y1)} L{f(x2)} {f(y2)}"
-    s = P(d, stroke=lc, sw=w+3.6) + P(d, stroke=col, sw=w)
-    return s, (x2, y2)
+    return stroked([(x0, y0), (x1, y1), (x2, y2)], w, w+3.6, col, lc, dark), (x2, y2)
+
+
+def inked(d: str, dark: Point, at: Point) -> Markup:
+    """Flat ink over the part of a closed path `d` that lies away from the light, past the line through `at`."""
+    cid = "sd" + hashlib.md5(f"{d}{dark}{at}".encode(), usedforsecurity=False).hexdigest()[:10]
+    over = halved([(at[0] - 200, at[1] - 200), (at[0] + 200, at[1] - 200), (at[0] + 200, at[1] + 200), (at[0] - 200, at[1] + 200)], at, dark)
+    return (markup(t'<clipPath id="{cid}"><path d="{d}"></path></clipPath>')
+            + markup(t'<g clip-path="url(#{cid})">{P(poly(over), fill=INK, stroke="none", sw=0)}</g>'))
 
 # A leg posed in the body (`legA: {forward: 90, knee: 90}`): each key's range in degrees, all defaulting to 0
 LEG_KEYS: frozendict[str, tuple[float, float]] = frozendict(forward=(-45, 140), knee=(0, 160), out=(-20, 80), turn=(-45, 90))
@@ -787,19 +839,21 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     """A posed leg drawn from its hip `root` (thigh, shin and shoe), how near its knee is, and where. With a
     skirt the thigh is the skirt's lap, in its colour, and the shin is bare."""
     knee, ft, depth, (fx, fy) = posed_leg(root, root_depth, leg, side, p["yaw"])
-    thigh, shin = f"M{f(root[0])} {f(root[1])} L{f(knee[0])} {f(knee[1])}", f"M{f(knee[0])} {f(knee[1])} L{f(ft[0])} {f(ft[1])}"
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
+    dark = unlit(p)
     if p["skirt"]:
-        drawn = (P(shin, stroke=lc, sw=10) + P(shin, stroke=p["skin"], sw=6.5)
-                 + P(thigh, stroke=lc, sw=w + 3.6) + P(thigh, stroke=p["bottom"], sw=w))
+        drawn = stroked([knee, ft], 6.5, 10, p["skin"], lc, dark) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark)
     elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
         rk = (w/2 + 1.8)*(1 + .3*fore)
         ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]
-        drawn = (P(shin, stroke=lc, sw=w + 3.6) + P(shin, stroke=p["bottom"], sw=w)
-                 + P(poly(hull(ring(root, w/2 + 1.8) + ring(knee, rk))), fill=p["bottom"], stroke=lc, sw=1.8))
+        round_knee = hull(ring(root, w/2 + 1.8) + ring(knee, rk))
+        drawn = (stroked([knee, ft], w, w + 3.6, p["bottom"], lc, dark)
+                 + P(poly(round_knee), fill=p["bottom"], stroke=lc, sw=1.8))
+        if dark:
+            mid = ((root[0] + knee[0])/2, (root[1] + knee[1])/2)
+            drawn += P(poly(halved(round_knee, mid, dark)), fill=INK, stroke="none", sw=0) + P(poly(round_knee), stroke=lc, sw=1.8)
     else:
-        d = f"{thigh} L{f(ft[0])} {f(ft[1])}"
-        drawn = P(d, stroke=lc, sw=w + 3.6) + P(d, stroke=p["bottom"], sw=w)
+        drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark)
     if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
         cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
         shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=9, ry=5, transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
@@ -1160,14 +1214,22 @@ def figure(**kw: Any) -> Markup:
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
     torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
+    dark = unlit(p)
+    if dark:   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink
+        torso += inked(torso_d(p), dark, (chest, -33)) + P(torso_d(p), stroke=lc, sw=2)
     if p["hivis"]:
         torso += hivis(torso_d(p), lc)
     if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
+        if dark:
+            torso += inked(skirt_d(p), dark, (chest, 10)) + P(skirt_d(p), stroke=lc, sw=2)
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
+    if dark:
+        nk = [(-5 + chest*.5, -66), (-5 + chest*.5, -80), (5 + chest*.5, -80), (5 + chest*.5, -66)]
+        neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None, freckles=False, beard=None))
     hx, hy = chest*.5 + hdx, -104
     sc = f" scale({hs:.2f})" if hs != 1 else ""
@@ -1180,7 +1242,7 @@ def figure(**kw: Any) -> Markup:
         a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((-82 - hy)/hs)}"
         hd_g += motion.transform("rotate", ("0" + pivot, f"{a:g}" + pivot, "0" + pivot), run(th), add=True)
     la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
-    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc)
+    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc, dark)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
     for w, sh in (("A", shA), ("B", shB)):
         if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
@@ -1188,7 +1250,7 @@ def figure(**kw: Any) -> Markup:
             p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
     shapes = hand_shapes(p)
     def arm(a: Point, ang: Sequence[float], w: str) -> tuple[Markup, Point]:
-        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc)
+        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, dark)
         if w in pockets:
             return s, end
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
@@ -1197,7 +1259,8 @@ def figure(**kw: Any) -> Markup:
     if th is not None and "tap" in moves:
         aA, aB = tapped(th, p, {"A": (aA, shA, hA, zA), "B": (aB, shB, hB, zB)}, (hx, hy), pockets, sY)
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
-    skirt_leg = lambda hp, ft: (P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
+    skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], 6.5, 10, p["skin"], lc, dark) if dark else
+                                P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
                                 + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
     posed = isinstance(p["legA"], Mapping) or isinstance(p["legB"], Mapping)
     if posed:   # legs posed in the body: each goes behind the torso or over it by how near its knee is

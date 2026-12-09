@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `shadow: solid` on a person or a cephalopod lays flat black over the side away from the light, and `light` (`left` or `right`) on a figure, a panel or the page says which side that is. With no `light`, the side the head faces is lit.
+
 ### Changed
 
 - A figure's `line` is checked: a value other than `clean` or `wobbly` is refused, where it drew as `clean` before.

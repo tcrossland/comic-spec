@@ -8324,9 +8324,9 @@ def test_shadow_lays_ink_over_the_upper_face_under_the_eyes():
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), "yes", 1])
 def test_shadow_is_true_or_false(bad):
-    with pytest.raises(ValueError, match="shadow must be true or false"):
+    with pytest.raises(ValueError, match="shadow must be true, false or solid"):
         figure(shadow=bad)
-    with pytest.raises(ValueError, match="shadow must be true or false"):
+    with pytest.raises(ValueError, match="shadow must be true, false or solid"):
         cephalopod(shadow=bad)
 
 
@@ -8379,7 +8379,7 @@ def test_above_keeps_the_part_of_a_polygon_over_a_line():
 
 @pytest.mark.parametrize("bad", [float("nan"), True])
 def test_a_cephalopods_shadow_is_true_or_false(bad):
-    with pytest.raises(ValueError, match="shadow must be true or false"):
+    with pytest.raises(ValueError, match="shadow must be true, false or solid"):
         cephalopod(shadow=bad if bad is not True else 1)
 
 

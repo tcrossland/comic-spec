@@ -17,8 +17,8 @@ lazy from collections.abc import Sequence
 lazy from typing import Any
 
 from .keys import colour_spelled, null_default, refuse_unknown
-from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, wobble
-from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, hull, mix, poly, shade, sn, cs, markup
+from .figure import FLUSH, R, SHADOW_TO, SHOCK, expression_checked, face, face_marks, marks_of, shadow, unlit, wobble
+from .geometry import HEX, INK, Box, E, Markup, P, Params, Point, f, halved, hull, mix, poly, shade, sn, cs, markup
 from .held import entries, pairs, turned
 from .emanations import emanations, emit_checked
 from . import motion
@@ -34,7 +34,7 @@ SPECIES: frozendict[str, frozendict[str, Any]] = frozendict({
     "cuttlefish": frozendict(length=46, width=10, base=20, tentacles=(64, 5), skin="#B39674", face=(-48, 1.6), marks=.9),
 })
 CEPH_DEF = frozendict(x=310, y=330, s=1.0, species="octopus", yaw=0, tilt=0, skin=None, iris="#B8862B", lc=INK,
-                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None, shadow=False,
+                      eyes="open", brows="neutral", mouth="smile", blush=False, glasses=False, sweat=False, gaze=None, marks=None, shadow=False, light=None,
                       arms=None, hold=None, ground=None, line="clean", outline=None, dissolve=None, double=None, seed=1, pattern=None, pattern_opacity=.3, pattern_colours=None,
                       thinking=None, emit=None)
 CEPH_KEYS = set(CEPH_DEF) | {"kind", "id"}
@@ -183,25 +183,36 @@ def _face_side(species: str, yaw: float) -> list[Point]:
     return [(out*c, fy + k*R*y) for y, c in profile] if out else []
 
 
+def _outline(species: str, yaw: float) -> list[Point]:
+    """The mantle body's outline as it is drawn, down to the arms' ring, without fins or frill."""
+    sY, side = sn(yaw), _face_side(species, yaw)
+    match species:
+        case "octopus":
+            return hull(_ellipse(-6*sY, -66, 40, 52) + [(-22, -2), (22, -2)] + side)
+        case "squid":
+            return hull(_ellipse(0, -72, 26, 72) + [(-18, -2), (18, -2), (0, -160)] + side)
+        case _:
+            return hull(_ellipse(0, -46, 40 + 12*abs(sY), 40) + [(-22, -2), (22, -2)] + side)
+
+
 def _mantle(species: str, yaw: float, col: str, lc: str) -> tuple[Markup, Markup]:
     """The mantle, standing on the arms' ring at (0, 0), with whatever is drawn behind it (fins, frill) first."""
     sY, cY = sn(yaw), cs(yaw)
-    side = _face_side(species, yaw)
     match species:
         case "octopus":
             ox = -6*sY   # the bulb leans away from where it looks
-            body = P(poly(hull(_ellipse(ox, -66, 40, 52) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+            body = P(poly(_outline(species, yaw)), fill=col, stroke=lc, sw=2)
             shine = E("ellipse", cx=f(ox - 16 + 8*sY), cy=-96, rx=7, ry=11, fill="#FFFFFF", opacity=".25")
             return "", body + shine
         case "squid":
             fw = 46*max(.3, abs(cY))
             fins = P(poly([(0, -178), (fw, -126), (0, -100), (-fw, -126)]), fill=shade(col), stroke=lc, sw=2)
-            body = P(poly(hull(_ellipse(0, -72, 26, 72) + [(-18, -2), (18, -2), (0, -160)] + side)), fill=col, stroke=lc, sw=2)
+            body = P(poly(_outline(species, yaw)), fill=col, stroke=lc, sw=2)
             return fins, body
         case _:   # cuttlefish: a broad oval, longer side-on, inside a frilled fin
             rx = 40 + 12*abs(sY)
             frill = [(rx*cs(t)*(1 + (6 + 2.5*sn(12*t))/rx), -46 + 40*sn(t)*(1 + (6 + 2.5*sn(12*t))/40)) for t in range(0, 360, 6)]
-            body = P(poly(hull(_ellipse(0, -46, rx, 40) + [(-22, -2), (22, -2)] + side)), fill=col, stroke=lc, sw=2)
+            body = P(poly(_outline(species, yaw)), fill=col, stroke=lc, sw=2)
             stripes = "".join(P(f"M{f(x - 10*sY)} -80 Q{f(x - 10*sY + 3)} -72 {f(x - 10*sY)} -64", stroke=shade(col, .7), sw=2.4)
                               for x in (-18, -6, 6, 18))
             return P(_smooth(frill), fill=mix(col, "#F4E6C8", .4), stroke=lc, sw=1.6), body + stripes
@@ -307,7 +318,10 @@ def cephalopod(**kw: Any) -> Markup:
     look = ""
     if cs(H) > -.25:
         marks = face_marks(p, H, wide=sp["marks"], shock=False)
-        dark = shadow(_body(p["species"], p["yaw"]), fy + k*SHADOW_TO*R) if p["shadow"] else ""   # under the face
+        dark = shadow(_body(p["species"], p["yaw"]), fy + k*SHADOW_TO*R) if p["shadow"] is True else ""   # under the face
+        if away := unlit({**p, "hyaw": H}):   # flat ink over the side of the mantle away from the light, under the face
+            edge = _outline(p["species"], H)
+            dark = P(poly(halved(edge, _shape(p["species"], H)[0], away)), fill=INK, stroke="none", sw=0) + P(poly(edge), stroke=lc, sw=2)
         look = dark + markup(t'<g transform="translate(0 {fy}) scale({k})">{face({**p, "degrade": 0}, H, nose=False)}{marks}</g>')
         if "shock" in marks_of(p):
             look += _shock(p["species"], H, lc)
