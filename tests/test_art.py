@@ -96,7 +96,7 @@ SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "sh
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
 EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"},
-         ("great-wave", "rough"): {"spray"}}   # blocks with no patch big enough at that level of detail
+         ("great-wave", "rough"): {"spray"}, ("glittering-sea", "rough"): {"spray"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
        "black", "line"]
 FUJI = ["paper", "pale", "haze", "rose", "red", "teal", "blue", "peak", "forest", "deep", "line"]
@@ -114,12 +114,14 @@ HARVEST = ["sky", "haze", "grey", "wheat", "gold", "straw", "tan", "sage", "ochr
            "line"]
 MADA = ["white", "pale", "cream", "skin", "mint", "blush", "pink", "lilac", "green", "violet", "rose", "brown", "blue",
         "hair", "line"]
+SEA = ["paper", "glint", "blush", "mint", "sand", "haze", "grey", "sea", "hull", "teal", "slate", "dusk", "blue", "sail",
+       "deep", "black", "line", "spray"]
 DANCE = ["white", "tulle", "skin", "floor", "wall", "tan", "wood", "sage", "red", "brown", "umber", "dark", "line"]
 # the three works in copyright, traced for the strip Caldo (ADR 0005)
 CAN = ["paper", "canvas", "gold", "red", "black", "line"]
 CARTON = ["paper", "pale", "light", "bright", "mid", "deep", "shade", "dark", "line"]
 CUBES = ["paper", "steam", "pale", "yellow", "crust", "haze", "sky", "roast", "band", "sauce", "navy", "red", "line"]
-LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "grande-jatte-study": JATTE,
+LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "glittering-sea": SEA, "grande-jatte-study": JATTE,
           "great-wave": WAVE, "harvesters": HARVEST,
           "mada-primavesi": MADA, "madame-x": MADAME, "mona-lisa": MONA, "pop-mona": POP,
           "red-fuji": FUJI, "rhinoceros": RHINO, "soup-can": CAN, "sudden-shower": SHOWER,

@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - The strip *Ambiente*: a bug hunt narrated as a detective story, in solid shadow, until the lights come on.
 - `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
 - `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
+- `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
 
 ### Changed
 

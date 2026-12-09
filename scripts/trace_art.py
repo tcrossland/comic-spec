@@ -508,6 +508,34 @@ ARTWORKS = {a.name: a for a in (
     ),
     entry(
         "painting",
+        name="glittering-sea",
+        # Yoshida's *Glittering Sea*: a shin-hanga print whose graded sea and sky measure as a painting's tones, so
+        # its fills start from a painting's settings, smoothed harder to keep the bands' edges quiet. The sun's
+        # path is an ink, `glint`, and the small glints over the rest of the sea are the spray
+        url="https://upload.wikimedia.org/wikipedia/commons/4/40/Hiroshi_Yoshida%2C_Hikaru_umi%2C_1926.jpg",
+        sha256="2ca8c067b2997d1ae5168d5916c70071f80a6dee10a4a2e93478dbbae18d4b46",
+        frame=(400, 608),
+        region=(200, 188, 5935, 8905),
+        palette=(("paper", "#DEC9A8"), ("glint", "#EFE0B5"), ("blush", "#DBBD9E"), ("sand", "#CCB598"),
+                 ("mint", "#BAC3A2"), ("haze", "#B4A891"), ("grey", "#969889"), ("sea", "#778982"),
+                 ("slate", "#596463"), ("teal", "#516B70"), ("hull", "#A5704F"), ("dusk", "#424245"), ("sail", "#4E3A33"),
+                 ("blue", "#284559"), ("deep", "#1E354B"), ("black", "#1E252C")),
+        line="#1E252C",
+        spray="#EFE0B5",
+        spray_over=("blush", "sand", "mint", "haze", "grey", "sea", "slate", "teal", "blue", "deep"),
+        median=9.17, mode=9.17,
+        # the boats and the ripples are a key block's line, found as a print's is
+        key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
+        spray_threshold=10, spray_min_area=20,   # under that a fleck is the paper's grain
+        levels={
+            "rough": dict(grid=1, coarseness=4.2),
+            "low": dict(grid=1, coarseness=2),
+            "medium": dict(grid=2, coarseness=1.4),
+            "high": dict(grid=2, coarseness=1),
+        },
+    ),
+    entry(
+        "painting",
         name="harvesters",
         # Bruegel's *The Harvesters*: a panorama of small figures in thirteen inks, the coarsest of the traces
         url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",

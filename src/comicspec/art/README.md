@@ -310,6 +310,38 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   `slate`, `grey`, `deep`, `black`), each also covering the darker ones, and `line`, the key block, which
   carries the rain. The sheet's margins are cropped away.
 
+## glittering-sea.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Glittering Sea (Hikaru umi)*, from the series *The Inland Sea (Seto Naikai shū)*,
+  1926, woodblock print.
+- **Source:** Wikimedia Commons, *Hiroshi Yoshida, Hikaru umi, 1926.jpg*,
+  <https://commons.wikimedia.org/wiki/File:Hiroshi_Yoshida,_Hikaru_umi,_1926.jpg>: the Library of Congress
+  Prints and Photographs Division's scan of its impression (digital ID `jpd.02224`), restored by a Commons
+  contributor.
+- **File:** traced from Commons' original of that file,
+  <https://upload.wikimedia.org/wikipedia/commons/4/40/Hiroshi_Yoshida%2C_Hikaru_umi%2C_1926.jpg>
+  (6121 × 9087, 17,209,152 bytes, SHA-256 `2ca8c067b2997d1ae5168d5916c70071f80a6dee10a4a2e93478dbbae18d4b46`),
+  fetched 2026-12-09. The original isn't kept here.
+- **Licence:** Public Domain. Yoshida died in 1950 and the print was published in 1926: its copyright ended in
+  Japan with 2000 (the author's life and 50 years, before the term was lengthened in 2018 for works still
+  protected), in countries of life and 70 years with 2020, and in the United States with 2021 (95 years from
+  publication). The Commons page (read 2026-12-09) calls the file "a faithful photographic reproduction of a
+  two-dimensional, public domain work of art" and marks it as free of known restrictions under copyright law. It
+  doesn't say on what terms the contributor's restoration was released. The Library of Congress's own record
+  was not read.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py glittering-sea`, with the settings its `glittering-sea` entry
+  holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `glittering-sea.rough.trace.json.gz`: 41,772 bytes, SHA-256 `f4cd210b6698b6b598e7c993a24ffec5634de002f0188c68e45f3e29dd8d7ea2`
+  - `glittering-sea.low.trace.json.gz`: 78,269 bytes, SHA-256 `0b47cd39942b7b7f4c38e06adfe16969e8dbda273d93bff935bdb44b1ecae90d`
+  - `glittering-sea.medium.trace.json.gz`: 140,080 bytes, SHA-256 `8fc21d6e8eec60be78c4021b6f6993558ce1d0c75d832bb65cacf2562fb2f463`
+  - `glittering-sea.high.trace.json.gz`: 187,726 bytes, SHA-256 `f959a499d959e112c175281a5069c7e97e234b45f225bf6906c599464cfc3686`
+
+  Eighteen layers, bottom up: the paper, fifteen inks from lightest to darkest (`glint`, `blush`, `mint`,
+  `sand`, `haze`, `grey`, `sea`, `hull`, `teal`, `slate`, `dusk`, `blue`, `sail`, `deep`, `black`), each also
+  covering the darker ones, `line`, the key block (the boats' outlines and the dark ripples), and `spray`, the
+  glints of light on the water, which `rough` has none of. The sheet's margins are cropped away. The sea and
+  the sky are printed graded and come out as bands.
+
 ## harvesters.*.trace.json.gz
 
 - **Work:** Pieter Bruegel the Elder, *The Harvesters*, 1565, oil on oak.

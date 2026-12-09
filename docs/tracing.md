@@ -1253,3 +1253,23 @@ Degas's painting, from the Met's 3,710 px photograph: white tutus in a grey-gree
 - The room's greens and browns are close in tone, so the photograph's levels and saturation are raised before
   mapping, as for the Van Gogh.
 - The crowd at the far wall is patches at every level.
+
+### Glittering Sea (`glittering-sea`)
+
+Yoshida Hiroshi's print of 1926, from Wikimedia Commons' 6,121 px copy of the Library of Congress's scan: two
+sailing boats on a sea printed graded (*bokashi*) from sand at the horizon to deep blue, with the sun's path down
+the middle and small glints all over.
+
+- **A print can measure as a painting.** Its line is a fiftieth of the picture and most of its edges are soft, so
+  `--kind` says `painting`, and its fills start there: mapped in Oklab, which gave the sky and the sea quieter
+  bands than sRGB did.
+- **Smooth a slow grade hard.** At a `median` and `mode` of 7 pixels the bands' edges wandered in blotches down the
+  sea. At 11 they are calmer and every level is lighter.
+- **The glints are `spray`.** Smoothing that hard takes the small light marks with it, so they are found apart, as
+  the Great Wave's foam is, over every ink of the sea. At a `spray_threshold` of 7 the layer was mostly the paper's
+  grain; 10, and a least area of 20, keep the marks and drop it. The dark ripples and the boats are the line,
+  found as a print's is, at 2,400 pixels with a narrow window.
+- **[`grade`](#graded-tone-grade) found nothing.** The sun's path runs down through the sea's grade, and one
+  straight gradient fits neither it nor the sky. Both stay bands.
+- The sails are two inks (`sail`, `dusk`) where the print grades one. At `rough` the `spray` layer is empty, and
+  the only light on the water is the `glint` ink down the sun's path.

@@ -1101,6 +1101,8 @@ MEASURED = {
     "soup-can": (.058, .054, .118, .004, .783, "print", False),
     "aneto-caldo": (.188, .057, .117, .003, .722, "print", False),
     "avecrem": (.761, .045, .129, .002, .677, "print", False),
+    # measured 2026-12-09
+    "glittering-sea": (.155, .020, .031, .007, .475, "painting", False),
 }
 
 

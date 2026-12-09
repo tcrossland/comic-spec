@@ -258,6 +258,7 @@ WORKS: dict[str, Work] = {
     "takiyasha-left": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, left sheet", "c. 1844"),
     "takiyasha-centre": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, centre sheet", "c. 1844"),
     "takiyasha-right": ("Utagawa Kuniyoshi", "Takiyasha the Witch and the Skeleton Spectre, right sheet", "c. 1844"),
+    "glittering-sea": ("Yoshida Hiroshi", "Glittering Sea (Hikaru umi)", "1926"),
     "mona-lisa": ("Leonardo da Vinci", "Mona Lisa", "c. 1503–19"),
     "pop-mona": ("An AI image tool, for the repository's maintainer", "A pop-art print after the Mona Lisa", "undated"),
     "rhinoceros": ("Albrecht Dürer", "The Rhinoceros", "1515"),
