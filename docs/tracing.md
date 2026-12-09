@@ -494,7 +494,10 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
    ([ADR 0001](design/0001-embedded-artwork-scans.md), [ADR 0003](design/0003-dedicated-artworks.md)). Read the
    licence on the source's own page, not an aggregator's. The one exception is a work in copyright traced for
    the strip that parodies it, which the maintainer decides a work at a time
-   ([ADR 0005](design/0005-works-in-copyright.md)).
+   ([ADR 0005](design/0005-works-in-copyright.md)). A work out of copyright in its own country and in countries
+   of life and 70 years, whose term may still run elsewhere, needs its museum's own statement that it is in the
+   public domain, quoted in its README entry with the date read and the country and year of the open term
+   ([ADR 0006](design/0006-works-a-museum-states-are-public-domain.md)).
 2. **Get the largest original** the source offers and take its SHA-256:
 
     ```bash

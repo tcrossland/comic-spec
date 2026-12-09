@@ -121,6 +121,6 @@ comicspec is a personal project, actively developed and pre-1.0: spec keys can s
 | Code and documentation | [MIT](LICENSE) |
 | The strips: the specs in `specs/` and the rendered pages in `examples/` | [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland |
 | The fonts in `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam | [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt` |
-| The scans and traces of artworks in `src/comicspec/art/` | public domain, by age or dedication, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source |
+| The scans and traces of artworks in `src/comicspec/art/` | public domain, by age or dedication, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source, and for three prints of the 1930s the year a United States term may run to |
 
 Three traced artworks in `src/comicspec/art/` (`soup-can`, `aneto-caldo` and `avecrem`) are under none of these: they are works in copyright, traced for the one strip that parodies them, and stay their holders'. That goes for the three as they appear in the strip *Caldo* too (`examples/caldo.*`): CC BY covers the strip's own drawing and lettering, not the works it shows.

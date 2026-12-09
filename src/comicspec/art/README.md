@@ -6,7 +6,10 @@ Artworks in the public domain that a strip quotes, by age or by their owner's de
 vector paths (see [ADR 0002](../../../docs/design/0002-traced-artworks.md)). Every file here has an entry below
 naming its source and licence; a test fails on a file without one. Three traces at the end are not in the public
 domain: works in copyright, traced for the strip that parodies them and marked so under **Licence** (see
-[ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The repository's MIT licence doesn't cover them. A trace is JSON, gzipped on disk
+[ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The repository's MIT licence doesn't cover them. Three of
+Yoshida's prints are out of copyright in Japan and stated by their museum to be in the public domain, while a term
+may still run in the United States: each one's entry names the year it ends (see
+[ADR 0006](../../../docs/design/0006-works-a-museum-states-are-public-domain.md)). A trace is JSON, gzipped on disk
 (`.trace.json.gz`): the bytes and SHA-256 its entry gives are the unpacked JSON's, which is what a page carries and
 doesn't change with the zlib that packed it. How a trace is made, and how to add one, is in
 [the tracing guide](../../../docs/tracing.md).
