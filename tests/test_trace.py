@@ -1109,6 +1109,7 @@ MEASURED = {
     "taj-mahal-mist": (.065, .016, .032, .006, .535, "painting", False),
     "hirosaki-castle": (.266, .050, .058, .017, .330, "impasto", True),
     "yomei-gate": (.196, .034, .051, .010, .395, "painting", False),
+    "toshogu-shrine": (.062, .016, .039, .009, .398, "painting", False),
 }
 
 

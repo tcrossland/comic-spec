@@ -1277,11 +1277,12 @@ the middle and small glints all over.
 - The sails are two inks (`sail`, `dusk`) where the print grades one. At `rough` the `spray` layer is empty, and
   the only light on the water is the `glint` ink down the sun's path.
 
-### Six more of Yoshida's prints
+### Seven more of Yoshida's prints
 
 From the Minneapolis Institute of Art's scans: three of the six *Sailing Boats* of 1926 (`sailing-boats-evening`,
 `sailing-boats-night`, `sailing-boats-mist`), *The Taj Mahal in Morning Mist, No. 5* (`taj-mahal-mist`), *Hirosaki
-Castle* (`hirosaki-castle`) and *Yōmei Gate* (`yomei-gate`).
+Castle* (`hirosaki-castle`) and *Yōmei Gate* (`yomei-gate`); and from Newfields' scan, *Tōshōgū Shrine*
+(`toshogu-shrine`).
 
 - **One set of blocks, three palettes, and not one tuning.** The *Sailing Boats* share their blocks and differ in
   their inks. Each measures as a painting, but they aren't traced alike: the evening keeps twelve inks, smoothed at
@@ -1305,3 +1306,6 @@ Castle* (`hirosaki-castle`) and *Yōmei Gate* (`yomei-gate`).
   is entered as that, with a `line`, a print's key settings and a print's tolerance as its own: a kind meant
   without a line doesn't take an entry's line away. The gate's carving is the same in less: 276 KB at a coarseness of
   2.79.
+- **A second shrine, from another museum.** *Tōshōgū Shrine* (`toshogu-shrine`) is Newfields' scan, 2,973 pixels
+  wide, smoothed at 11 pixels as the gate is: at 7 the courtyard's grain came out as blue specks. Its
+  cedars surveyed as greys a step from the stone, and two inks moved by hand towards green part them.

@@ -674,6 +674,28 @@ ARTWORKS = {a.name: a for a in (
     ),
     entry(
         "painting",
+        name="toshogu-shrine",
+        # from Newfields, whose scan is a third the pixels of the Minneapolis ones. `moss` and `pine` are set greener
+        # than the survey's greys, so the cedars part from the stone
+        url="https://iiif.discovernewfields.org/iiif/3/72168-28d90ba8f40488d9/full/max/0/default.jpg",
+        sha256="ad4f3d9e1b95d5dc0617da8335aa92ecd89157e772b41c5460374cd3ad62947f",
+        frame=(400, 609),
+        region=(92, 92, 2855, 4297),
+        palette=(("sky", "#E8C897"), ("sand", "#C9AD8C"), ("mist", "#A7A89C"), ("stone", "#A99685"), ("gold", "#AA925F"), ("taupe", "#958979"), ("blue", "#71858C"),
+                 ("bark", "#917568"), ("red", "#B16955"), ("moss", "#6E7A66"), ("pine", "#5F6A58"), ("rust", "#8C543C"), ("slate", "#5A5955"), ("dark", "#584D48")),
+        line="#584D48",
+        capture=Capture(levelled=(6, 90), saturation=130),
+        median=9.17, mode=9.17,
+        key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
+        levels={
+            "rough": dict(grid=1, coarseness=5.93),
+            "low": dict(grid=1, coarseness=3.01),
+            "medium": dict(grid=2, coarseness=2.12),
+            "high": dict(grid=2, coarseness=1.41),
+        },
+    ),
+    entry(
+        "painting",
         name="harvesters",
         # Bruegel's *The Harvesters*: a panorama of small figures in thirteen inks, the coarsest of the traces
         url="https://images.metmuseum.org/CRDImages/ep/original/DP119115.jpg",

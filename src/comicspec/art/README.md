@@ -6,7 +6,7 @@ Artworks in the public domain that a strip quotes, by age or by their owner's de
 vector paths (see [ADR 0002](../../../docs/design/0002-traced-artworks.md)). Every file here has an entry below
 naming its source and licence; a test fails on a file without one. Three traces at the end are not in the public
 domain: works in copyright, traced for the strip that parodies them and marked so under **Licence** (see
-[ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The repository's MIT licence doesn't cover them. Three of
+[ADR 0005](../../../docs/design/0005-works-in-copyright.md)). The repository's MIT licence doesn't cover them. Four of
 Yoshida's prints are out of copyright in Japan and stated by their museum to be in the public domain, while a term
 may still run in the United States: each one's entry names the year it ends (see
 [ADR 0006](../../../docs/design/0006-works-a-museum-states-are-public-domain.md)). A trace is JSON, gzipped on disk
@@ -497,6 +497,36 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   `orange`, `moss`, `amber`, `clay`, `green`, `rust`, `slate`, `brown`), each also covering the darker ones, and
   `line`, the key block, which `rough` has none of. The scan's colour is lifted before the inks are found. The
   sheet's margins are cropped away. The carving under the eaves is patches at every level.
+
+## toshogu-shrine.*.trace.json.gz
+
+- **Work:** Yoshida Hiroshi, *Tōshōgū Shrine (Tōshōgū)*, 1937, woodblock print.
+- **Source:** Indianapolis Museum of Art at Newfields, accession 2000.305,
+  <https://collections.discovernewfields.org/art/artwork/72168>.
+- **File:** traced from the museum's full-size image, as its IIIF server gives it,
+  <https://iiif.discovernewfields.org/iiif/3/72168-28d90ba8f40488d9/full/max/0/default.jpg>
+  (2973 × 4432, 1,939,470 bytes, SHA-256 `ad4f3d9e1b95d5dc0617da8335aa92ecd89157e772b41c5460374cd3ad62947f`),
+  fetched 2026-12-09. The original isn't kept here. The server derives the file on request, so a later fetch may
+  fail the hash check; the original, with this hash, is then needed, given with `--source`.
+- **Licence:** Public Domain, as the museum states it: its page for the print (read 2026-12-09) gives "Copyright:
+  Public Domain", with a rightsstatements.org mark of no copyright in the United States, which is the museum's reading and not
+  a ruling on a restored term. Yoshida died in 1950: the
+  print's copyright ended in Japan with 2000 (the author's life and 50 years, before the term was lengthened in
+  2018 for works still protected) and in countries of life and 70 years with 2020. The print was published in 1937,
+  so in the United States, where the term for a foreign work of that year is 95 years from publication if its
+  copyright was restored in 1996, it may be protected to the end of 2032; the museum's statement is the ground it
+  is used on here.
+- **Traced:** 2026-12-09 by `scripts/trace_art.py toshogu-shrine`, with the settings its `toshogu-shrine` entry
+  holds and ImageMagick 7.1.2-36, at four levels of detail:
+  - `toshogu-shrine.rough.trace.json.gz`: 79,253 bytes, SHA-256 `d73c5bab683b56124871a2c27b2f62fa14926d36087b5233dae3dd21ec667b34`
+  - `toshogu-shrine.low.trace.json.gz`: 128,915 bytes, SHA-256 `a85c8a02936bb5c91a63169474a5f0e21d4a5c16dbffddeccb0e1391eb65c8df`
+  - `toshogu-shrine.medium.trace.json.gz`: 197,264 bytes, SHA-256 `9a09f0147151913caa78859f933844b77af923454b39279d799c10b16c08e1e9`
+  - `toshogu-shrine.high.trace.json.gz`: 276,620 bytes, SHA-256 `17bc21e5967c57a9c81703f52944f0e7baaff790bfd5933bc49bd0650a4817ea`
+
+  Fifteen layers, bottom up: fourteen inks from `sky` to `dark` (`sand`, `mist`, `stone`, `gold`, `taupe`, `blue`,
+  `bark`, `red`, `moss`, `pine`, `rust`, `slate`), each also covering the darker ones, and `line`, the key block.
+  The scan's colour is lifted before the inks are found, and `moss` and `pine` are set greener than the scan's
+  greys. The sheet's margins are cropped away. The cedars' foliage is patches at every level.
 
 ## harvesters.*.trace.json.gz
 

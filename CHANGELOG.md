@@ -11,14 +11,14 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
 - `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
 - `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
-- `painting` hangs six more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935) and `yomei-gate` (1937).
+- `painting` hangs seven more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935), `yomei-gate` and `toshogu-shrine` (1937).
 
 ### Changed
 
 - A page or panel under `style: manga-bw` letters its balloons in `comic` unless a `font` says otherwise; it lettered them in `kalam` before.
 - Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
 - A figure's `line` is checked: a value other than `clean`, `wobbly`, `ligne-claire` or `hatched` is refused, where it drew as `clean` before.
-- The *Traced Artworks* sheet has a fourth row, seven prints by Yoshida Hiroshi. Its page is about 2 MB, from 1.5.
+- The *Traced Artworks* sheet has a fourth row, eight prints by Yoshida Hiroshi. Its page is about 2 MB, from 1.5.
 
 ## [0.18.0] - 2026-12-09
 

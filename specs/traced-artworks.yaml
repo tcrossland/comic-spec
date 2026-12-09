@@ -14,18 +14,19 @@
 # Degas's The Dance Class (1874), white on pale; Klimt's Mäda Primavesi (1912-13), pattern; Hiroshige's Sudden
 # Shower over Shin-Ōhashi Bridge and Atake (1857), its rain in line; Sargent's Madame X (1883-84), a few large
 # shapes.
-# Fourth row, seven woodblock prints by Yoshida Hiroshi: Glittering Sea (1926), a graded sea under glints; three of
+# Fourth row, eight woodblock prints by Yoshida Hiroshi: Glittering Sea (1926), a graded sea under glints; three of
 # his six Sailing Boats (1926), Evening, Night and Mist, one set of blocks in the colours of three hours; The Taj
-# Mahal in Morning Mist, No. 5 (1932); Hirosaki Castle (1935), blossom all over the sheet; and Yōmei Gate (1937).
+# Mahal in Morning Mist, No. 5 (1932); Hirosaki Castle (1935), blossom all over the sheet; and Yōmei Gate and
+# Tōshōgū Shrine (both 1937).
 # A panel carries its trace's paths whole, so each work hangs at the lightest level that reads at its size: `rough`,
 # or `low` where `rough` loses something (the wave's cartouche and spray, Red Fuji's title, the woodcut's line, the
 # glints on Yoshida's sea, the rigging of his night boat, the castle under its blossom).
 # References:
 # - The pop print hangs beside the portrait it parodies: sunglasses and a cigar on the most copied face in art.
 title: Traced Artworks
-subtitle: Twenty masterpieces and a pop print as flat vector shapes
+subtitle: Twenty-one masterpieces and a pop print as flat vector shapes
 lang: en
-alt: "Twenty-one panels in four rows, each a framed artwork traced to flat vector shapes and captioned with its artist. Row one: Hokusai's great wave, rearing from the left with claws of foam over three boats, Mount Fuji small in the trough; and Kuniyoshi's triptych in one wide frame, a princess with a scroll at the left and a giant skeleton leaning in over two warriors from the right. Row two, landscapes: Hokusai's red Mount Fuji under a sky of small clouds; Van Gogh's wheat field with cypresses under a swirling sky; Seurat's park of figures on a riverbank; Bruegel's harvesters resting under a tree; and Dürer's armoured rhinoceros. Row three, portraits: the Mona Lisa; a pop-art print of her in sunglasses with a cigar; Vermeer's young woman looking over her shoulder from a dark ground; Degas's ballet class; Klimt's girl in a white dress on patterned ground; Hiroshige's bridge in driving rain; and Sargent's Madame X in profile in a black gown. Row four, seven prints by Yoshida Hiroshi: sailing boats on a sea that glitters down the sun's path; the same junk at anchor three times, in the pink of evening, the dark teal of night, and the grey of mist; the Taj Mahal behind black cypresses, figures in bright saris by a pool; a castle tower behind weeping cherry blossom; and a carved and gilded shrine gate at the top of stone steps."
+alt: "Twenty-two panels in four rows, each a framed artwork traced to flat vector shapes and captioned with its artist. Row one: Hokusai's great wave, rearing from the left with claws of foam over three boats, Mount Fuji small in the trough; and Kuniyoshi's triptych in one wide frame, a princess with a scroll at the left and a giant skeleton leaning in over two warriors from the right. Row two, landscapes: Hokusai's red Mount Fuji under a sky of small clouds; Van Gogh's wheat field with cypresses under a swirling sky; Seurat's park of figures on a riverbank; Bruegel's harvesters resting under a tree; and Dürer's armoured rhinoceros. Row three, portraits: the Mona Lisa; a pop-art print of her in sunglasses with a cigar; Vermeer's young woman looking over her shoulder from a dark ground; Degas's ballet class; Klimt's girl in a white dress on patterned ground; Hiroshige's bridge in driving rain; and Sargent's Madame X in profile in a black gown. Row four, eight prints by Yoshida Hiroshi: sailing boats on a sea that glitters down the sun's path; the same junk at anchor three times, in the pink of evening, the dark teal of night, and the grey of mist; the Taj Mahal behind black cypresses, figures in bright saris by a pool; a castle tower behind weeping cherry blossom; a carved and gilded shrine gate at the top of stone steps; and a red gate between tall cedars, a few figures on the steps below it."
 
 page:
   width: 1216
@@ -40,7 +41,7 @@ page:
     - h: 250
       panels: [{w: .143}, {w: .143}, {w: .143}, {w: .143}, {w: .143}, {w: .143}, {w: .142}]
     - h: 250
-      panels: [{w: .13}, {w: .13}, {w: .13}, {w: .13}, {w: .22}, {w: .13}, {w: .13}]
+      panels: [{w: .113}, {w: .113}, {w: .113}, {w: .113}, {w: .209}, {w: .113}, {w: .113}, {w: .113}]
 
 panels:
   # Hokusai's wave, and Kuniyoshi's triptych in one frame
@@ -114,39 +115,44 @@ panels:
     background: {type: plain, color: "#B9A98F"}
     over: [{type: painting, x: 310, y: 213, w: 112, work: madame-x, detail: low}]
     captions: [{text: "SARGENT", at: bottom-left, size: 9, width: 62}]
-  # seven prints by Yoshida
+  # eight prints by Yoshida
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: glittering-sea, detail: low}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: glittering-sea, detail: low}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: sailing-boats-evening, detail: rough}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: sailing-boats-evening, detail: rough}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: sailing-boats-night, detail: low}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: sailing-boats-night, detail: low}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: sailing-boats-mist, detail: rough}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: sailing-boats-mist, detail: rough}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 212, w: 226, work: taj-mahal-mist, detail: rough}]
+    over: [{type: painting, x: 310, y: 212, w: 216, work: taj-mahal-mist, detail: rough}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: hirosaki-castle, detail: low}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: hirosaki-castle, detail: low}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
   - camera: [310, 230, 1]
     style: colour
     background: {type: plain, color: "#B9A98F"}
-    over: [{type: painting, x: 310, y: 208, w: 114, work: yomei-gate, detail: rough}]
+    over: [{type: painting, x: 310, y: 208, w: 100, work: yomei-gate, detail: rough}]
+    captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]
+  - camera: [310, 230, 1]
+    style: colour
+    background: {type: plain, color: "#B9A98F"}
+    over: [{type: painting, x: 310, y: 208, w: 100, work: toshogu-shrine, detail: rough}]
     captions: [{text: "YOSHIDA", at: bottom-left, size: 9, width: 62}]

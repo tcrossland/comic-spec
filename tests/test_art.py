@@ -123,6 +123,8 @@ NIGHT = ["sail", "glow", "jade", "sea", "night", "hull", "dark", "line", "spray"
 MIST = ["paper", "haze", "grey", "sail", "shade", "hull", "dark", "line"]
 TAJ = ["paper", "sand", "haze", "mist", "marble", "terrace", "stone", "gold", "shade", "pink", "orange", "coat", "rust",
        "slate", "maroon", "dark", "line"]
+SHRINE = ["sky", "sand", "mist", "stone", "gold", "taupe", "blue", "bark", "red", "moss", "pine", "rust", "slate", "dark",
+          "line"]
 CASTLE = ["sky", "cream", "ochre", "moss", "peach", "sage", "amber", "slate", "rust", "brown", "line"]
 GATE = ["sky", "sand", "stone", "gold", "tan", "sage", "wood", "orange", "moss", "amber", "clay", "green", "rust", "slate",
         "brown", "dark", "line"]
@@ -137,7 +139,7 @@ LAYERS = {"aneto-caldo": CARTON, "avecrem": CUBES, "dance-class": DANCE, "glitte
           "red-fuji": FUJI, "rhinoceros": RHINO, "sailing-boats-evening": EVENING, "sailing-boats-mist": MIST,
           "sailing-boats-night": NIGHT, "soup-can": CAN, "sudden-shower": SHOWER, "taj-mahal-mist": TAJ,
           **{f"takiyasha-{sheet}": [*SHEETS[sheet], "line"] for sheet in sorted(SHEETS)},
-          "wheat-field": WHEAT, "yomei-gate": GATE, "young-woman": WOMAN}
+          "toshogu-shrine": SHRINE, "wheat-field": WHEAT, "yomei-gate": GATE, "young-woman": WOMAN}
 BUDGETS = {name: 450_000 for name in LAYERS if name.startswith("takiyasha-")}   # a sheet of sixteen inks
 EVERY = [(name, detail) for name in LAYERS for detail in art.DETAILS]
 

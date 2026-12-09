@@ -84,7 +84,7 @@ Each strip is a spec in `specs/`, rendered to SVG, HTML and PNG in `examples/`, 
 - [Prompt Engineering / Ingeniería de prompts](https://tcrossland.github.io/comic-spec/gallery/prompts/): an image prompt grows until it fills the frame, and the woman it describes shrinks into a corner.
 - [Te presento a Claudia / Meet Claudia](https://tcrossland.github.io/comic-spec/gallery/presento/): an AI assistant gets a sum and a pair of glasses wrong in the same calm tone, and nobody notices.
 - [Los cefalópodos / The Cephalopods](https://tcrossland.github.io/comic-spec/gallery/cefalopodos/): an octopus and a squid break into a datacentre for its seed phrase.
-- [Traced Artworks](https://tcrossland.github.io/comic-spec/gallery/traced-artworks/): not a strip but a sheet of twenty public-domain masterpieces and a pop print traced to flat vector shapes, one panel a work, each opening a page of its trace at every level of detail.
+- [Traced Artworks](https://tcrossland.github.io/comic-spec/gallery/traced-artworks/): not a strip but a sheet of twenty-one public-domain masterpieces and a pop print traced to flat vector shapes, one panel a work, each opening a page of its trace at every level of detail.
 - [Maravillas](https://tcrossland.github.io/comic-spec/gallery/maravillas/): Valeria waits her turn at a market counter while the board crawls from 413 to 525 and her watch ages from digital to Roman numerals.
 - [Bajo la ola / Under the Wave](https://tcrossland.github.io/comic-spec/gallery/bajo-la-ola/): Kai watches surfers wait for waves, day-dreams himself onto Hokusai's great wave, and gets down to the waterline to make one of his own.
 - [La captura / The Catch](https://tcrossland.github.io/comic-spec/gallery/la-captura/): a launch tower's two arms catch a rocket out of the air, and Octavia, who has eight, isn't impressed until she hears what the arms are called.
@@ -121,6 +121,6 @@ comicspec is a personal project, actively developed and pre-1.0: spec keys can s
 | Code and documentation | [MIT](LICENSE) |
 | The strips: the specs in `specs/` and the rendered pages in `examples/` | [CC BY 4.0](LICENSE-CC-BY-4.0): reuse them freely, with credit to Tomas Crossland |
 | The fonts in `fonts/`: Atkinson Hyperlegible Next, Bangers, Comic Neue, Encode Sans Expanded, Fraunces and Kalam | [SIL Open Font License 1.1](https://openfontlicense.org), each with its copyright notice in its folder's `OFL.txt` |
-| The scans and traces of artworks in `src/comicspec/art/` | public domain, by age or dedication, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source, and for three prints of the 1930s the year a United States term may run to |
+| The scans and traces of artworks in `src/comicspec/art/` | public domain, by age or dedication, but for the three below; [that folder's README](src/comicspec/art/README.md) gives each one's source, and for four prints of the 1930s the year a United States term may run to |
 
 Three traced artworks in `src/comicspec/art/` (`soup-can`, `aneto-caldo` and `avecrem`) are under none of these: they are works in copyright, traced for the one strip that parodies them, and stay their holders'. That goes for the three as they appear in the strip *Caldo* too (`examples/caldo.*`): CC BY covers the strip's own drawing and lettering, not the works it shows.

@@ -265,6 +265,7 @@ WORKS: dict[str, Work] = {
     "taj-mahal-mist": ("Yoshida Hiroshi", "The Taj Mahal in Morning Mist, No. 5", "1932"),
     "hirosaki-castle": ("Yoshida Hiroshi", "Hirosaki Castle", "1935"),
     "yomei-gate": ("Yoshida Hiroshi", "Yōmei Gate (Yōmeimon)", "1937"),
+    "toshogu-shrine": ("Yoshida Hiroshi", "Tōshōgū Shrine", "1937"),
     "mona-lisa": ("Leonardo da Vinci", "Mona Lisa", "c. 1503–19"),
     "pop-mona": ("An AI image tool, for the repository's maintainer", "A pop-art print after the Mona Lisa", "undated"),
     "rhinoceros": ("Albrecht Dürer", "The Rhinoceros", "1515"),

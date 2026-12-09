@@ -12,7 +12,8 @@ Yoshida Hiroshi died in 1950. His prints left copyright in Japan with 2000 and i
 with 2020. Those he published in 1926 are free in the United States too. Three traced here are later: *The Taj
 Mahal in Morning Mist, No. 5* (1932), *Hirosaki Castle* (1935) and *Yōmei Gate* (1937), whose restored United
 States terms, if they were restored, run to the end of 2027, 2030 and 2032. The Minneapolis Institute of Art, which
-holds the impressions traced, states on each one's page that it is in the public domain.
+holds the impressions traced, states on each one's page that it is in the public domain. A fourth, *Tōshōgū
+Shrine* (1937), is from the Indianapolis Museum of Art at Newfields, whose page states the same.
 
 ## Decision
 A work counts as in the public domain by age when both hold:
