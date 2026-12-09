@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-- `docs/plans/tracer-improvement.md`
+- (none — no active plan)
 
 ## Next
 
@@ -58,10 +58,15 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Traced triptychs and many-panelled works, a sheet or a panel to a file with `region`: Bosch's *Garden of Earthly Delights* first (c. 1500, public domain; the source's own terms for its photograph read before any file is fetched), then others in the public domain such as Hiroshige's snow, moon and flowers triptychs — feat — value: M, effort: M — why now: `region` and the ordered inks made Kuniyoshi's three sheets fit; a painting posterises, and Bosch's small figures will want a panel cut into several regions or a higher cap.
 - [ ] Pick an ink alone: a way for `layers` to draw one ink's own area, not the ink with every ink laid after it — feat — value: M, effort: M — why now: each layer covers the later ones, so once a trace's inks are laid out of order of darkness a pick by name brings unrelated inks with it; in *Baja definición* a pick of `blue` drew the cartouches.
 - [ ] A traced background that loses detail copy by copy: Bucle's panels over a trace (the great wave) at a coarser level each time, the figures kept sharp or degrading with it, decided on a render of both — feat — value: M, effort: M — why now: `detail` has four levels and Bucle has more copies than that, so it needs either more levels of one artwork or a level per panel; changing an existing strip is decided before it is done.
-- [ ] Centreline tracing for line art: a thin line traced as one stroked path along its middle, not as a filled outline — feat — value: M, effort: H — why now: calligraphy, teeth and a lattice are the first things a trace loses under its size budget, since each thin stroke costs two edges.
-- [ ] Fitted gradients for graded tone: a region whose tone grades evenly drawn as one shape with a linear gradient, not as bands — feat — value: M, effort: H — why now: a print's graded sky or shading traces as hard bands, one per ink, and more inks cost bytes.
+- [ ] Centrelines that bend and join: a thin stroke that curves or crosses another traced along its middle, with a fitted curve and its joins kept — feat — value: M, effort: H — why now: `key_stroke` draws only a straight, free-standing stroke along its middle; calligraphy, a lattice and hatching that curves are still filled outlines, two edges a stroke, and the first thing lost as detail falls.
+- [ ] Gradients round a form: a tone that grades round a cheek or a slope drawn as a radial gradient, or as several — feat — value: M, effort: H — why now: `grade` fits one straight gradient to a region, so a tone that turns is still bands, one per ink.
 - [ ] `comicspec trace`: trace a user's own image from the command line, and read a trace from a path, so a `painting` can hang a file from outside the vendored folder — feat — value: M, effort: H — why now: the tracer is a dev script whose artworks are entries in its source, and `art.traced` reads only the package's own folder; the user answers for the image's licence, and the output invariant would need a line for it.
-- [ ] Tracing photographs: a subject mask, so a face gets small regions and the background large ones, denoising before a dark photo is lifted, and an ink kept for one small accent — feat — value: L, effort: M — why now: trials of a low-light portrait traced the noise as mottled skin and merged hair, hand and shoulder; the tracer's `corners` and `levelled` settings already handle a photograph of a flat print.
+- [ ] Tracing photographs: denoising before a dark photo is lifted, and a weight map in place of a person's boxes, from a measure that needs no model, so a face gets small regions without being pointed at — feat — value: L, effort: M — why now: `focus` and `focus_detail` trace a boxed face finer, but the boxes are given by hand, and a low-light portrait's noise still traces as mottled skin.
+- [ ] The level from the size shown: a `painting` or `greatwave` with no `detail` takes the level its size on the page needs — feat — value: M, effort: L — why now: `detail` defaults to `medium` whatever the size, so a painting hung 100 px wide carries path data nobody sees unless the spec says `rough`.
+- [ ] A halftone treatment: a trace's tone steps as dots, drawn as an SVG `<pattern>` fill and not a path a dot — feat — value: M, effort: M — why now: `ramp`, `inks`, `wash` and `cut` re-draw a trace from keys, and dots are the one treatment listed that they can't; settle the dot size with Screentone at one dot size.
+- [ ] Cut shapes that keep their shared edges: adjoining shapes of a `cut` fitted along one edge, and no polygon crossing itself — fix — value: L, effort: M — why now: each outline is cut by itself, so neighbours can part along a thin seam and a high cut can cross its own edge.
+- [ ] A small cut no heavier than its trace: fewer points along a curve that is nearly straight — fix — value: L, effort: L — why now: a cut takes six points along every curve, so under about 0.05 it holds more path data than the trace it is cut from.
+- [ ] Look over the bench's eight added pictures: their kinds and palettes are as the tracer's own survey gave them — chore — value: L, effort: L — why now: every change to the tracer is judged on a bench a third of which nobody has checked by eye.
 
 #### Animation
 - [ ] Cephalopod skin that changes within a panel: colour shifts and `rorschach` blots re-form, on the animation helper — feat — value: L, effort: M — why now: no figure changes colour within a panel.
@@ -122,6 +127,10 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
   - sea: a trawler and bycatch, a sea thermometer, litter, `bleached` coral;
   - life and death: a headstone (`sign` with `shape: headstone`), a candle, an hourglass, a lotus from mud, and Death as a hooded costume with a scythe;
   - practice and music: a cushion, incense, a singing bowl, an ensō; a piano (the `stage_piano` prop is built), drum kit, cello and double bass, sheet music on a stand.
+- Tracer settings — feat — noted while the tracer was improved, none yet wanted by a strip: one dial for abstraction, moving smoothing and least area together; a palette from one of four places (the entry's own, surveyed to N inks, a named one, one given); a kind from a classifier outside the tracer, passed on the command line (a wrong kind cost less than the noise on 20 of 22 test pictures).
+- `invert` on a trace — feat — each ink's complement; it read as a photographic negative on every work looked at, and no strip has asked.
+- A treatment's own trace — feat — a silhouette or a ramp traced with the shapes of one tone merged; both are drawn from the faithful trace and carry its path data, so worth it only when a strip needs one smaller.
+- The tracer's stages kept by a hash of what each read — debt — worth it only with the rectified picture kept too; decoding and rectifying are a few percent of a trace.
 - Don Anselmo — feat — a retired fisherman at the port who speaks Spanish and Galician, once age and build exist.
 
 ## Parked (with reason)
