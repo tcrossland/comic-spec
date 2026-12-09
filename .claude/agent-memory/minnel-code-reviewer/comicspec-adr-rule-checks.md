@@ -16,3 +16,12 @@ Checked 2026-12-07 on the caricature-rule branch (docs only).
 - Plan files in `docs/plans/` are tracked: look for "for you to edit", "your word", "decided in chat" (private
   context addressed to the user) and a drafted Decision that duplicates the ADR and will drift.
 - Roadmap outlines: check each trait-gag (eyes, brows) against a "no joke about a body" clause.
+
+Checked 2026-12-09 on ADR 0006 (museum-stated public domain, Yoshida prints).
+- A new licence ADR: grep every restatement of the rule (root README licence table, docs/tracing.md "Adding an
+  artwork" step 1, docs/spec-format.md `painting` line, spreadsheet-style header comments citing ADR numbers,
+  art/README preamble) and check each names the new ADR. Read the preamble aloud: a clause tacked on with "or as the
+  museum ... states" can invert the meaning.
+- Check a "life+70" test against longer terms (life+80, +100: Mexico, Colombia) and against the US publication term.
+- The collections.artsmia.org page is JS-rendered: curl shows no "Rights" text, so the quoted statement can't be
+  re-read from the shell.
