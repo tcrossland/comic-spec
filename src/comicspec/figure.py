@@ -134,7 +134,7 @@ def expression_checked[T: Params](p: T) -> T:
         raise ValueError(f"glasses: true, false or aviator, not {p.get('glasses')!r}")
     if not isinstance(p.get("shadow", False), bool):
         raise ValueError(f"shadow must be true or false, not {p.get('shadow')!r}")
-    if (ln := p.get("line")) is not None and (not isinstance(ln, str) or ln not in LINES):   # null is left out
+    if (ln := p.get("line")) is not None and (not isinstance(ln, str) or ln not in LINES):   # a null draws the default
         raise ValueError(f"line: no {ln!r}; use one of {', '.join(LINES)}")
     return p
 

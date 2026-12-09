@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 1 of 7
+**Status:** in progress — Stage 2 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -25,7 +25,7 @@ and looked at before a key's name or values are fixed.
 
 ---
 
-## Stage 1 — Groundwork: a checked `line`, and styles that set more than colour   [current]
+## Stage 1 — Groundwork: a checked `line`, and styles that set more than colour   [done 2026-12-09]
 - [x] `line` checked in Python for a person and a cephalopod, which drew any unknown value as `clean`
   (`figure.LINES`, in `expression_checked`, which both go through). User-facing: a misspelt `line` is
   refused. The committed specs carry `wobbly` and nothing else — files: `src/comicspec/figure.py`,
@@ -34,7 +34,7 @@ and looked at before a key's name or values are fixed.
   else its cast entry's, else its style's; an AI takes none — files: `src/comicspec/spec.py`
 - Acceptance: every example byte-identical; tests probe `line` with `.nan`, `.inf`, `true`, `null` and a string.
 
-## Stage 2 — Heavy shadows   [not started]
+## Stage 2 — Heavy shadows   [current]
 - [ ] `shadow: solid` on a person or a cephalopod. `true` keeps today's shadow over the upper face, so the moods
   that set it don't change
 - [ ] A light to be away from: `light` on a panel, on the page as its default, and on a figure over both:
