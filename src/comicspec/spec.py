@@ -24,7 +24,7 @@ from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
-from .ink import hatch_defs, scenery
+from .ink import UNLINED, hatch_defs, scenery
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
 from .geometry import HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
@@ -1121,14 +1121,16 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
                 lit = _light(where, ps) or light or _light("page", page)
-                if kind != "background" and isinstance(item, dict) and item.get("type") == "page" \
-                        and st in STYLE_LINES and isinstance(item.get("figure"), dict):
-                    sheet = {"line": STYLE_LINES[st], **({"light": lit} if lit else {}), **item["figure"]}
+                named, its = (item.get("type"), item.get("style", st)) if isinstance(item, dict) else (item, st)
+                line = STYLE_LINES.get(its) if isinstance(its, str) else None   # its own style's, as `_drawn` draws it
+                if line and kind != "background" and named == "page" and isinstance(item.get("figure"), dict):
+                    sheet = {"line": line, **({"light": lit} if lit else {}), **item["figure"]}
                     item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
                 art = _background(item, st, at, swap) if kind == "background" else _drawn(PROPS, item, st, at, swap)
-                sheet_drawn = kind != "background" and isinstance(item, dict) and item.get("type") == "page"
-                flat.append(art if sheet_drawn and STYLE_LINES.get(st) == "hatched"   # its figure is hatched already
-                            else scenery(art, STYLE_LINES.get(st), cam[2], lit))
+                if line and not (isinstance(named, str) and named in UNLINED):
+                    pal = PALETTES.get(its) if isinstance(its, str) else None
+                    art = scenery(art, line, cam[2], lit, pal(INK, "stroke") if pal else INK)
+                flat.append(art)
         if treated:
             runs.append(even("".join(flat)))
             flat = []

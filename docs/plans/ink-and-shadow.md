@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 4 of 7
+**Status:** in progress — Stage 5 of 7
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -101,14 +101,19 @@ and looked at before a key's name or values are fixed.
   shape read as one drawing but tripled the page (the street background grew by 109 KB). Built: strokes on
   a shape at least 40 units across both ways, over its half away from the light or, if dark, all over and
   crossed; the pattern on a smaller, darker shape. A fill's tone is its luma raised by half its saturation,
-  so a red awning isn't taken for shadow. Measured at zoom 1: `street` +27 KB, `office` +4 KB, `cafe` +7 KB,
+  so a red awning isn't taken for shadow. Measured at zoom 1: `street` +29 KB, `office` +4 KB, `cafe` +7 KB,
   `bedroom` +17 KB, `market` +12 KB, `datacentre` +41 KB, `foundry` +57 KB. Scenery's spacing is kept on the
   page between zoom 0.5 and 1.5, since the panel knows its camera where a figure doesn't; lit from the left
   unless the panel or page sets `light`.
 - 2026-12-09, Stage 5 — no style sets a line yet (`STYLE_LINES` is empty), so no spec reaches scenery's line:
   no changelog line and nothing in the spec format until a style takes one. Not hatched: a shape with a
-  transform or opacity of its own, a shape drawn with a tone pattern already, text, and a `page` prop, whose
-  figure is hatched as a figure. Scenes not looked at under the line: every background but the three tried.
+  transform or opacity of its own, a shape drawn with a tone pattern already, a fill in the ink itself,
+  and text. Scenes not looked at under the line: every background but the three tried.
+- 2026-12-09, Stage 5 — after the review: a quoted artwork (`painting`, `framed`, the `greatwave`
+  background) and a `page` prop are drawn as they are under either line; hatching over a quoted work would
+  redraw it, and a sheet's figure takes the line as a figure. Scenery takes the line of its own `style`,
+  then its layer's, as it takes their palette, and its hatching is drawn in that palette's ink. A path's
+  box comes from `spirits`' path walker, so arcs and repeated relative steps are inside it.
 - 2026-12-09, Stage 4 — strokes, not a pattern. In the trial the pattern's lines thickened at zoom 1.5 and
   closed into a dark mass at 0.6, and its edge towards the light was a straight cut; generated strokes keep
   the page's line width (`layout.even_lines` finds them) and end raggedly. Their spacing still follows the
