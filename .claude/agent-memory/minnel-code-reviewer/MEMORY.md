@@ -18,4 +18,5 @@
 - [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested; recolour, sheet drops NOT_DRAWN, fonts compare
 - [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
 - [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py: source() allow-list probes, redrawn/arrange brute force, empty-layer test slack, stale size ranges, Commons licence via API
+- [comicspec ink scenery checks](comicspec-ink-scenery-checks.md) — ink.py: dormant-until-STYLE_LINES probes, path_box vs spirits._path, fill-rule in clips, palette ink mismatch, survivors
 - [comicspec ADR and rule checks](comicspec-adr-rule-checks.md) — invariant vs ADR drift, test claims ahead of the code, plan files addressed to the user
