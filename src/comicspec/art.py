@@ -343,7 +343,7 @@ def washed(what: str, trace: Trace, wash: object, given: Mapping[str, str]) -> d
     return {k: c for k, c in paler.items() if c != now[k].upper()}
 
 
-FACET = .04   # how far a cut edge may stray from the traced one at `cut: 1`, as a share of the picture's longer side
+FACET = .04   # how far a cut edge may stray from the points of the traced one at `cut: 1`, as a share of the longer side
 ALONG = 6   # the points a cut takes along each curve of an outline
 _STEP = re.compile(r"([A-DF-Za-df-z])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
 _TAKES = {"m": 2, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "z": 0}   # the numbers a path command takes
@@ -440,7 +440,8 @@ def _thinned(pts: Sequence[tuple[float, float]], within: float) -> list[tuple[fl
 
 @functools.lru_cache(maxsize=256)
 def _cut(d: str, within: float) -> str:
-    """A path with each outline a polygon of straight edges no further than `within` from it. An outline is fitted
+    """A path with each outline a polygon of straight edges no further than `within` from the points `_rings`
+    takes along it: between two points of a long curve it may stray a little more. An outline is fitted
     as two runs, from where it starts to its furthest point and back, so a closed one keeps two corners at least;
     one left with fewer than three is too small to cut, and is dropped."""
     out = ""
@@ -458,9 +459,10 @@ def _cut(d: str, within: float) -> str:
 
 def faceted(what: str, trace: Trace, cut: object) -> Trace:
     """A trace with every outline cut to straight edges, as shapes cut from paper are: `cut` runs from 0 (as it
-    is) to 1, an edge straying from the traced one by up to `FACET` of the picture's longer side. A shape too
-    small for a cut to keep is dropped, and the line layer, if the trace has one, is left out whole: its thin
-    marks would be cut to splinters, and paper has no line. Naming that layer in `layers` draws nothing of it. Nothing changes for no `cut`, or for 0."""
+    is) to 1, an edge straying from the points taken along the traced one by up to `FACET` of the picture's
+    longer side. A shape too small for a cut to keep is dropped, and the line layer, if the trace has one, is
+    left out whole: its thin marks would be cut to splinters, and paper has no line. Naming that layer in
+    `layers` draws nothing of it. Nothing changes for no `cut`, or for 0."""
     if cut is None:
         return trace
     if isinstance(cut, bool) or not isinstance(cut, (int, float)) or not 0 <= cut <= 1:   # nan fails both

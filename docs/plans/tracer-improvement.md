@@ -745,7 +745,7 @@ again (11,959,723 bytes of JSON, 3,032,833 gzipped at level 9):
 - 2026-12-08 — Stage 8: cut paper is drawn, not traced, and the stage's last items close. An earlier look
   replaced each curve with a straight line to its end, which was too close to the faithful trace to read as cut
   paper, and concluded that it needed a fit in the tracer. A fit at drawing time does it: each outline is taken
-  as points, six along each curve, and thinned (Douglas and Peucker's fit) to a polygon no further from the traced outline than `cut` times 4% of the
+  as points, six along each curve, and thinned (Douglas and Peucker's fit) to a polygon no further from those points than `cut` times 4% of the
   picture's longer side. Looked at on the great wave, the wheat field, the Mona Lisa, Red Fuji, the sudden
   shower and Madame X at `low` in five inks: 0.25 reads as cut paper and 0.5 as a few large facets on each. A
   line layer cut the same way is splinters (the wave's spray, the shower's rain), so a cut leaves it out. A

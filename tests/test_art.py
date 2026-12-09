@@ -746,6 +746,13 @@ def test_a_cut_draws_an_outline_in_straight_edges_no_further_from_it_than_asked(
     assert "L12.59 -3.333L" in art._cut(smooth, 1)
     assert art._cut("M0 0q5 4 10 0t10 0v10h-20z", 1) == art._cut("M0 0q5 4 10 0q5-4 10 0v10h-20z", 1)
     assert art._rings("M1e+1 0h1E1v10z") == [[(10, 0), (20, 0), (20, 10)]]            # an exponent is a number
+    for short, spelled in (("M0 0l5 5s2 4 6 0", "M0 0L5 5C5 5 7 9 11 5"),             # no handle to mirror after a line
+                           ("M0 0q5 4 10 0s5 4 10 0", "M0 0Q5 4 10 0C10 0 15 4 20 0"),    # nor after a quadratic
+                           ("M0 0h9v9zs2 4 6 0", "M0 0H9V9ZC0 0 2 4 6 0"),               # nor after a close
+                           ("M0 0c1 2 3 2 4 0 1-2 3-2 4 0s3 2 4 0", "M0 0C1 2 3 2 4 0C5-2 7-2 8 0C9 2 11 2 12 0"),
+                           ("M0 0q2 3 4 0t4 0t4 0", "M0 0Q2 3 4 0Q6-3 8 0Q10 3 12 0")):
+        (a,), (b,) = art._rings(short), art._rings(spelled)
+        assert len(a) == len(b) and all(p == pytest.approx(q) for p, q in zip(a, b))
     assert art._cut("M0 0h10v10h-10zM20 20h.2v.2z", 1) == "M0 0L10 0L10 10L0 10Z"     # a speck is dropped
     assert art._cut("M0 0H10V10H0ZM20 0L30 0 30 10Z", 1) == "M0 0L10 0L10 10L0 10ZM20 0L30 0L30 10Z"
     with pytest.raises(ValueError, match="a command a cut can't follow: 'a'"):
