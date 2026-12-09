@@ -446,10 +446,12 @@ def test_a_hatched_head_is_hatched_inside_its_own_clip(pose):
     ({"legA": {"forward": 90, "knee": 90}, "legB": {"forward": 90, "knee": 90}}, 4, 4),   # and two round knees; two shins
     ({"legs": "sit"}, 2, 4),                                                 # legs posed in the body, hatched as limbs
     ({"legs": "sit", "skirt": True}, 3, 4),
+    ({"legA": {"forward": 20, "knee": 30}, "legB": {"forward": 90, "knee": 90}}, 3, 4),   # a posed leg drawn as one limb
+    ({"legA": {"forward": 20, "knee": 30}, "legB": {"forward": 0, "knee": 20}, "skirt": True}, 3, 6),   # thigh and shin apart
 ])
 def test_every_part_of_a_hatched_figure_is_hatched_posed_legs_included(pose, parts, masks):
     svg = figure(line="hatched", yaw=20, **pose)
-    assert len(re.findall(PART_HATCH, svg)) == parts and svg.count("<mask") == masks
+    assert len(re.findall(PART_HATCH, svg)) == parts and svg.count('<mask id="hm') == masks
     assert all(re.search(STROKES, g) for g in re.findall(r'<g mask="url\(#hm\w+\)">(.*?)</g>', svg))
 
 
@@ -458,15 +460,15 @@ def test_solid_shadow_under_hatching_starts_a_quarter_in_and_shows_the_eyes():
     box, d = (-40, -70, 40, 10), "M-30 -60 L30 -60 L30 0 L-30 0Z"
     edge = lambda svg: min(float(x) for x in re.findall(r"[ML](-?[\d.]+) ", re.search(r'<path d="([^"]*)" ' + BLACK, svg)[1]))
     assert edge(inked(d, (1, 0), (0, -30))) == 0 and edge(inked(d, (1, 0), (0, -30), box, Hatch(INK, 1, True))) == HATCH_DEEP*80
-    for yaw, side in ((-30, 1), (30, -1)):                                   # lit from the side the head faces
-        assert len(re.findall(HEAD_INK, figure(shadow="solid", line="hatched", yaw=yaw))) == 1   # ink, over the hatching
-        assert len(re.findall(HEAD_INK, figure(shadow="solid", yaw=yaw))) == 1 and not re.findall(HEAD_INK, figure(line="hatched", yaw=yaw))
-    both, alone = figure(shadow="solid", line="hatched"), figure(line="hatched")
-    eyes = r'<clipPath id="sh\w+e">'
-    assert re.search(eyes, both) and re.search(eyes, figure(shadow="solid")) and not re.search(eyes, alone)
-    shift = lambda svg: re.search(r'<clipPath id="sh\w+e"><path d="M(-?[\d.]+) ', svg)[1]
-    assert float(shift(both)) != float(shift(figure(shadow="solid")))        # the eyes' clip moves in with the ink
-    assert abs(abs(float(shift(both))) - abs(float(shift(figure(shadow="solid"))))) == pytest.approx(HATCH_DEEP*2*RH, abs=.1)
+    eyes = r'<clipPath id="sh\w+e"><path d="M(-?[\d.]+) [^"]*"></path></clipPath>'   # the eyes' clip; the head's has a circle too
+    shift = lambda svg: re.search(eyes, svg)[1]
+    for yaw, side in ((-30, 1), (30, -1)):                                   # lit from the side the head faces: dark to the right, then the left
+        both, solid, alone = figure(shadow="solid", line="hatched", yaw=yaw), figure(shadow="solid", yaw=yaw), figure(line="hatched", yaw=yaw)
+        (x,), (x0,) = re.findall(HEAD_INK, both), re.findall(HEAD_INK, solid)   # one ink each, the hatched one's over its strokes
+        assert not re.findall(HEAD_INK, alone)
+        assert (float(x) - float(x0))*side == pytest.approx(HATCH_DEEP*2*RH, abs=.1)   # further from the light, not nearer
+        assert re.search(eyes, both) and re.search(eyes, solid) and not re.search(eyes, alone)
+        assert (float(shift(both)) - float(shift(solid)))*side == pytest.approx(HATCH_DEEP*2*RH, abs=.1)   # the eyes' clip goes with it
 
 
 def test_a_hatched_limbs_mask_covers_the_limb():

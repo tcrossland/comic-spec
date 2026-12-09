@@ -54,7 +54,7 @@ and looked at before a key's name or values are fixed.
   limb, no blush or blush lines, and the fringe closed with ink of its own
 - Acceptance: one character sheet rendered `clean` and `ligne-claire` side by side, looked at at 2x.
 
-## Stage 4 — `line: hatched`   [current]
+## Stage 4 — `line: hatched`   [done 2026-12-09]
 - [x] Hatching on the shadow side, from Stage 2's light and shapes, with a second set crossing it where the
   shadow is deepest
 - [x] The trial decides between an SVG `<pattern>`, which is cheap but changes with zoom as the screentone
@@ -62,7 +62,7 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a figure reads as hatched at zoom 0.6 and at 1.5; the page's size measured and recorded against
   a strip of its length.
 
-## Stage 5 — Scenery takes the line   [not started]
+## Stage 5 — Scenery takes the line   [current]
 - [ ] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
   dark and mid fills mapped to hatching as `manga-bw` maps them to screentone
 - [ ] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
