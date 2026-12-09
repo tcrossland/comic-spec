@@ -63,6 +63,8 @@ and looked at before a key's name or values are fixed.
 - [ ] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
   dark and mid fills mapped to hatching as `manga-bw` maps them to screentone
 - [ ] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
+- [ ] The figure a `page` prop draws takes the style's line too: it is drawn in `scenes.py`, past the place a
+  panel's figures are given theirs
 - Acceptance: a panel of figures in a room reads as one drawing in each renderer.
 
 ## Stage 6 — A lettering font per style   [not started]
@@ -92,7 +94,8 @@ and looked at before a key's name or values are fixed.
 ## Deviations
 - 2026-12-09, Stage 1 — a style's line is a table of its own, `STYLE_LINES`, not a setting inside
   `STYLES`, whose values are numbers: one table a kind keeps each typed. A style's font, in Stage 6, takes the
-  same shape. `line: null` is the key left out, so a style's line still reaches that figure.
+  same shape. `line: null` on a panel's figure is the default, `clean`, as a null is for a figure's other keys:
+  it goes over the cast entry's line and the style's.
 
 ## Decisions
 - 2026-12-09 — A line reaches figures first and scenery in a later stage, and never balloons or borders —

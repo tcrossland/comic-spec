@@ -16,7 +16,7 @@ def test_a_line_a_figure_cannot_draw_is_refused(bad):
             draw(line=bad)
 
 
-def test_a_null_line_is_one_left_out():
+def test_a_null_line_is_the_default():
     assert figure(line=None) == figure() == figure(line="clean")
     assert cephalopod(line=None) == cephalopod()
 
@@ -31,6 +31,7 @@ cast:
   ana: {x: 150, y: 330}
   bea: {x: 300, y: 330, line: clean}
   mark: {kind: ai, x: 450, y: 300}
+  pip: {kind: cephalopod, x: 520, y: 330}
 panels:
   - camera: [310, 230, 1]
     figures: [{who: ana}, {who: bea}, {who: mark}]
@@ -50,8 +51,24 @@ def test_a_style_gives_its_figures_a_line_unless_they_say(monkeypatch):
     assert drawn(monkeypatch, {"grey": "wobbly"}) == plain                     # another style's line
     grey = drawn(monkeypatch, {}, style="grey")
     styled = drawn(monkeypatch, {"grey": "wobbly"}, style="grey")
-    assert styled != grey and styled.count('filter="url(#wobble)"') == 1       # ana takes it; bea said clean; not the AI
+    assert styled != grey and styled.count('filter="url(#wobble)"') == 1       # ana takes it; bea's cast entry said clean
+    # the AI takes none: its drawer refuses a `line`, so a style's reaching it would raise here
 
 
-def test_no_style_sets_a_line_yet():
-    assert not spec_module.STYLE_LINES and set(spec_module.STYLE_LINES) <= set(spec_module.STYLES)
+def test_a_figures_own_line_wins_and_a_cephalopod_takes_the_styles(monkeypatch):
+    def wobbles(*figures):
+        monkeypatch.setattr(spec_module, "STYLE_LINES", frozendict(grey="wobbly"))
+        strip = yaml.safe_load(STRIP)
+        strip["page"]["style"] = "grey"
+        strip["panels"][0]["figures"] = list(figures)
+        return to_svg(strip).count('filter="url(#wobble)"')
+    assert wobbles({"who": "ana"}) == 1 and wobbles({"who": "ana", "line": "clean"}) == 0
+    assert wobbles({"who": "bea"}) == 0 and wobbles({"who": "bea", "line": "wobbly"}) == 1
+    assert wobbles({"who": "ana", "line": None}) == 0          # null on a panel is the default, clean: over the style's
+    assert wobbles({"who": "pip"}) == 1 and wobbles({"who": "pip", "line": "clean"}) == 0
+
+
+def test_a_styles_line_is_one_a_figure_draws():
+    assert not spec_module.STYLE_LINES                         # none yet: Stage 3 of the plan adds the first
+    for table in (spec_module.STYLE_LINES, {"grey": "wobbly"}):
+        assert all(k in spec_module.STYLES and v in LINES for k, v in table.items())

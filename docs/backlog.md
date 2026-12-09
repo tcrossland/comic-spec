@@ -105,6 +105,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Tooling and writing
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
+- [ ] A figure's errors name the figure: `line: no 'sketchy'` and the other checks in `figure.checked` say which cast member and panel — fix — value: M, effort: L — why now: an error from a figure's key names the key and not the figure, so in a strip of several the author has to hunt for it.
 - [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG.
 - [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
 - [ ] Schema hover help: a one-line description per key in the JSON Schemas, from the spec format's key tables — feat — value: M, effort: M — why now: an editor flags a wrong key but can't say what a key does; the key tables would have to become data first.
