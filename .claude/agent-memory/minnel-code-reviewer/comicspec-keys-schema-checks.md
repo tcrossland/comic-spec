@@ -29,3 +29,5 @@ metadata:
   first (it doesn't: render errors first).
 - `shape.PATH` bans exponents but a 400-digit literal passes (renders, no crash); the "1e999 is infinity" comment is
   true of long literals too.
+
+**Style defaults and `line` (2026-12-09, feat/ink-groundwork).** `figure.expression_checked` checks `line` for person and cephalopod; its error names the value but not the cast member, as its neighbours do (`shadow`, `glasses`). `spec._shot` copies a style's `STYLE_LINES` default into the fresh `pose` dict `_pose` builds per call (no leak); the AI exclusion is needed because `AI_KEYS` refuses `line`. Defaults applied only in `_shot` miss the `page` prop figure (`scenes.py`) and the screen portrait. Tests use the builtin `frozendict` (3.15), no import. Probe: a YAML strip with `line:` on a cast entry and a panel figure, through `to_svg`.
