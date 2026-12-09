@@ -8,7 +8,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `shadow: solid` on a person or a cephalopod lays flat black over the side away from the light, and `light` (`left` or `right`) on a figure, a panel or the page says which side that is. With no `light`, the side the head faces is lit.
 - The strip *Ambiente*: a bug hunt narrated as a detective story, in solid shadow, until the lights come on.
-- `line: ligne-claire` draws a figure in one fine, even line, with flat colour and a closed fringe.
+- `line: ligne-claire` draws a figure in one fine, even line, with flat colour and dot eyes.
 - `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
 - `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
 - `painting` hangs seven more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935), `yomei-gate` and `toshogu-shrine` (1937).

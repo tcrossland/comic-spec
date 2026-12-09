@@ -248,7 +248,7 @@ def test_ligne_claire_shows_the_same_outline_round_every_fill(pose):
 
 def test_ligne_claire_follows_the_figures_own_line_colour():
     claire = figure(line="ligne-claire", lc="#336699")
-    assert {w for w in widths(claire, "#336699") if 0 < w <= 3} == {CLAIRE} and len(widths(claire, "#336699")) > 20
+    assert {w for w in widths(claire, "#336699") if 0 < w <= 3} == {CLAIRE} and len(widths(claire, "#336699")) > 15
     squid = widths(cephalopod(species="squid", line="ligne-claire", lc="#336699"), "#336699")
     assert squid and {w for w in squid if 0 < w <= 3} == {CLAIRE}
     from comicspec.figure import degraded_lc

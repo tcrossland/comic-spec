@@ -1341,6 +1341,8 @@ def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point,
 def figure(**kw: Any) -> Markup:
     p = dict(DEF); p.update(shaped(null_default(colour_spelled("a figure", kw, DEF), DEF)))
     p = grounded(checked(p))
+    if p.get("line") == "ligne-claire" and kw.get("eyes") is None:   # the clear line's eyes are dots unless the figure says
+        p["eyes"] = "dot"
     Y, lc = p["yaw"], p["lc"]
     match p["cutout"]:
         case "edge":   # paper-thin profile
