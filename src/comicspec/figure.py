@@ -775,13 +775,13 @@ def hatching(p: Params) -> Hatch | None:
     return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid") if p.get("line") == "hatched" else None
 
 
-def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False) -> str:
+def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False, gap: float = HATCH_GAP) -> str:
     """Path data for hatching over `box` (x0, y0, x1, y1) on the side of x = `at_x` away from the light: strokes
-    at 45 degrees about `HATCH_GAP` apart, each ending at its own length near that line, as a pen's do. `cross`
+    at 45 degrees about `gap` apart, each ending at its own length near that line, as a pen's do. `cross`
     is the set that crosses them. Empty when the box has no such side."""
     x0, y0, x1, y1 = box
-    out, step, s = [], HATCH_GAP*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
-    if not all(math.isfinite(v) for v in box):   # no stroke would end the loop below
+    out, step, s = [], gap*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
+    if not all(math.isfinite(v) for v in (*box, gap)) or gap <= 0:   # no stroke would end the loop below
         return ""
     corners = [y0 - s*x0, y0 - s*x1, y1 - s*x0, y1 - s*x1]
     c, hi = min(corners) + rnd.uniform(0, step), max(corners)
@@ -797,7 +797,7 @@ def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool 
     return " ".join(out)
 
 
-def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool = True) -> Markup:
+def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool = True, gap: float = HATCH_GAP) -> Markup:
     """The hatching of one part's shadow, to be clipped or masked to the part: strokes over `box` past x = `at_x`,
     and a set crossing them over the deep part, a quarter of the box's width further from the light. Under
     `shadow: solid` flat ink takes the deep part, so the crossing set is left out; so it is without `cross` (a
@@ -805,9 +805,9 @@ def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool 
     and the same on every render."""
     rnd = random.Random(f"{h.seed}|{key}")
     deep = at_x + (1 if dark[0] > 0 else -1)*HATCH_DEEP*(box[2] - box[0])
-    d = hatch_d(box, dark, at_x, rnd)
+    d = hatch_d(box, dark, at_x, rnd, gap=gap)
     if cross and not h.solid:
-        d = f"{d} {hatch_d(box, dark, deep, rnd, cross=True)}".strip()
+        d = f"{d} {hatch_d(box, dark, deep, rnd, cross=True, gap=gap)}".strip()
     return P(d, stroke=h.lc, sw=HATCH_W) if d else ""
 
 

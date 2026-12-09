@@ -63,10 +63,10 @@ and looked at before a key's name or values are fixed.
   a strip of its length.
 
 ## Stage 5 — Scenery takes the line   [current]
-- [ ] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
+- [x] Props and backgrounds under a style with a default line: even widths for `ligne-claire`; for `hatched`,
   dark and mid fills mapped to hatching as `manga-bw` maps them to screentone
-- [ ] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
-- [ ] The figure a `page` prop draws takes the style's line too: it is drawn in `scenes.py`, past the place a
+- [x] Tried on `office`, `street` and `cafe` first. A scene that reads badly is listed, not forced
+- [x] The figure a `page` prop draws takes the style's line too: it is drawn in `scenes.py`, past the place a
   panel's figures are given theirs
 - Acceptance: a panel of figures in a room reads as one drawing in each renderer.
 
@@ -95,6 +95,20 @@ and looked at before a key's name or values are fixed.
 ---
 
 ## Deviations
+- 2026-12-09, Stage 5 — hatched scenery is a hybrid, in `ink.py`. The trial tried three ways on `office`,
+  `street` and `cafe`. A line pattern over every mid and dark fill read as wallpaper beside the figures'
+  ragged strokes; the pattern on dark fills alone left scenery and figures in two hands; strokes on every
+  shape read as one drawing but tripled the page (the street background grew by 109 KB). Built: strokes on
+  a shape at least 40 units across both ways, over its half away from the light or, if dark, all over and
+  crossed; the pattern on a smaller, darker shape. A fill's tone is its luma raised by half its saturation,
+  so a red awning isn't taken for shadow. Measured at zoom 1: `street` +27 KB, `office` +4 KB, `cafe` +7 KB,
+  `bedroom` +17 KB, `market` +12 KB, `datacentre` +41 KB, `foundry` +57 KB. Scenery's spacing is kept on the
+  page between zoom 0.5 and 1.5, since the panel knows its camera where a figure doesn't; lit from the left
+  unless the panel or page sets `light`.
+- 2026-12-09, Stage 5 — no style sets a line yet (`STYLE_LINES` is empty), so no spec reaches scenery's line:
+  no changelog line and nothing in the spec format until a style takes one. Not hatched: a shape with a
+  transform or opacity of its own, a shape drawn with a tone pattern already, text, and a `page` prop, whose
+  figure is hatched as a figure. Scenes not looked at under the line: every background but the three tried.
 - 2026-12-09, Stage 4 — strokes, not a pattern. In the trial the pattern's lines thickened at zoom 1.5 and
   closed into a dark mass at 0.6, and its edge towards the light was a straight cut; generated strokes keep
   the page's line width (`layout.even_lines` finds them) and end raggedly. Their spacing still follows the
