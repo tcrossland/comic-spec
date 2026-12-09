@@ -129,7 +129,7 @@ cast:
 | `pitch` | degrees, -40 to 40 | looking down (positive) or up: a face turned to the reader moves its features and hairline down or up, and a profile nods about the neck |
 | `armA`, `armB`, `legA`, `legB` | `[upper, bend]` | screen degrees, 0 = down, 90 = right, 180 = up. A leg may instead be a mapping posed in the body, `{forward, knee, out, turn}`, which turns with `yaw`: see [Leg poses](#leg-poses) |
 | `skin`, `hair`, `top`, `bottom`, `shoes`, `iris` | colour or `url(#t1)` / `url(#t2)` screentone | |
-| `hairstyle` | `short`, `long`, `pony`, `spiky`, `wavy` | `wavy` is long hair worn loose, its edge rippling; any other value is an error |
+| `hairstyle` | `short`, `long`, `pony`, `spiky`, `wavy`, `quiff` | `wavy` is long hair worn loose, its edge rippling; `quiff` is short hair with one tuft swept up over the forehead; any other value is an error |
 | `greying` | 0 to 1 | grey streaks through the hair, in a lighter tone of `hair`: the temples first, then round the head, and down `long` or `wavy` hair |
 | `beard` | `stubble`, `short` | a beard along the jaw, with a moustache: `short` in solid colour, `stubble` a shadow of it. It fades with `degrade` |
 | `beard_colour` | hex colour or screentone | the beard's, where it differs from `hair` (`beard_color` is read too). Under `manga-bw` a mid-toned beard takes the skin's screentone and only its outline shows: give it a dark colour there |

@@ -13,6 +13,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
 - `painting` hangs seven more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935), `yomei-gate` and `toshogu-shrine` (1937).
 - `line` on a panel draws its figures and its scenery in that line: `ligne-claire` evens a background's and props' outlines, and `hatched` shades their fills in pen strokes.
+- `hairstyle: quiff`: short hair with one tuft swept up over the forehead.
 
 ### Changed
 

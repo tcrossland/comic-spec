@@ -37,7 +37,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None, greying=0, head=None,
                                        beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False)
-HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy")
+HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy", "quiff")
 # head shapes: how far down the chin sits, how far out and how far down the jaw's corners, in head radii
 HEADS: frozendict[str | None, tuple[float, float, float]] = frozendict({None: (1.2, .72, .78), "round": (1.08, .8, .7),
                                                                          "long": (1.36, .66, .9), "square": (1.17, .88, .94)})
@@ -546,6 +546,20 @@ def spikes(H: float, spike: float) -> list[tuple[Point, Point, Point]]:
     return out
 
 
+QUIFF = .42   # how far a quiff's tip stands proud of the cap, in the cap's radii
+
+
+def quiff(H: float, lift: float = QUIFF) -> tuple[Point, Point, Point, Point, Point]:
+    """The tuft of `quiff` hair on a head turned to H, its tip `lift` of the cap's radius proud of the cap: the root
+    towards the face, a control, the tip, a control, the root towards the crown. It stands over the forehead,
+    swept up and back; on a head facing the reader it leans to the reader's right."""
+    side = 1 if sn(H) >= 0 else -1
+    mid = 90 - 40*sn(H)
+    def at(a: float, r: float) -> Point:
+        return (RH*r*cs(mid + side*a), -RH*r*sn(mid + side*a))
+    return at(-14, 1), at(-20, 1 + 1.05*lift), at(9, 1 + lift), at(3, 1 + .3*lift), at(14, 1)
+
+
 def hair_mass(style: str, H: float) -> tuple[tuple[Point, Point, Point], tuple[Point, Point, Point]]:
     """The two quadratic curves, (start, control, end) each, that outline a ponytail or long hair hanging from a
     head turned to H. A ponytail's second curve starts where its first ends; long hair's starts across from it."""
@@ -688,6 +702,11 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if p["hairstyle"] == "spiky" and spike > .02:
         for (x1, y1), (bx, by), (x2, y2) in spikes(H, spike):
             out.append(P(f"M{f(x1)} {f(y1)} L{f(bx)} {f(by)} L{f(x2)} {f(y2)}Z", fill=hr, stroke=lc, sw=1.6))
+    if p["hairstyle"] == "quiff" and spike > .02:   # it shrinks back into the head as spikes do
+        (ax, ay), (bx, by), (tx, ty), (cx, cy), (dx, dy) = quiff(H, QUIFF*spike/.38)
+        tuft = f"M{f(ax)} {f(ay)} Q{f(bx)} {f(by)} {f(tx)} {f(ty)} Q{f(cx)} {f(cy)} {f(dx)} {f(dy)}"
+        out.append(P(tuft + "Z", fill=hr, stroke="none", sw=0))   # its foot covers the cap's outline, so the hair is one shape
+        out.append(P(tuft, stroke=lc, sw=1.6))
     if not face_vis:
         out.append(E("circle", cx=0, cy=0, r=f(RH), fill=hr, stroke=lc, stroke_width=1.9))
     grey, greying = greyed(hr), p.get("greying", 0)
@@ -1576,6 +1595,9 @@ def head_drawn(q: Params) -> list[Point]:
     spike = .38*(1 - ramp(q.get("degrade", 0), 0, .45))   # as `head` shrinks them
     if q["hairstyle"] == "spiky" and spike > .02:
         pts += [tip for _, tip, _ in spikes(H, spike)]
+    if q["hairstyle"] == "quiff" and spike > .02:
+        (a, b, c), (_, d, e) = (tuft := quiff(H, QUIFF*spike/.38))[:3], tuft[2:]
+        pts += _quad(a, b, c) + _quad(c, d, e)
     return outset(pts, INK_PAD)
 
 
@@ -1599,7 +1621,7 @@ def head_silhouette(p: Params) -> list[Point]:
     return out
 
 
-HAIR = frozendict(spiky=(11.0, 6.0))   # how far a hairstyle reaches above and beside the head's outline, at s=1
+HAIR = frozendict(spiky=(11.0, 6.0), quiff=(13.0, 4.0))   # how far a hairstyle reaches above and beside the head's outline, at s=1
 HAIR_REST = (2.0, 0.0)   # every other hairstyle's
 PHONES = (5.0, 7.0)   # and how far headphones do: their band above, a cup beside
 SHOE = (15, 6, 8)   # how far a shoe reaches beyond its foot point: sideways, up and down, outline included

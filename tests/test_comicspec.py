@@ -7776,7 +7776,7 @@ def test_wavy_hair_hangs_behind_a_face_and_over_the_back_of_a_head():
 
 @pytest.mark.parametrize("bad", ["curly", "", 3, True, ["long"], float("nan")])
 def test_an_unknown_hairstyle_is_refused_naming_the_styles(bad):
-    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy$"):
+    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy, quiff$"):
         figure(hairstyle=bad)
 
 
