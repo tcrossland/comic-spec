@@ -4,26 +4,23 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-10
+
 ### Added
 
-- `shadow: solid` on a person or a cephalopod lays flat black over the side away from the light, and `light` (`left` or `right`) on a figure, a panel or the page says which side that is. With no `light`, the side the head faces is lit.
-- The strip *Ambiente*: a bug hunt narrated as a detective story, in solid shadow, until the lights come on.
-- `line: ligne-claire` draws a figure in one fine, even line, with flat colour and dot eyes.
-- `line: hatched` shades a figure in pen strokes on the side away from its `light`, with no `shadow` needed.
-- `painting` hangs `glittering-sea`, Yoshida Hiroshi's woodblock print *Glittering Sea* (1926), as a traced work.
-- `painting` hangs seven more of Yoshida's prints: `sailing-boats-evening`, `-night` and `-mist` (1926), `taj-mahal-mist` (1932), `hirosaki-castle` (1935), `yomei-gate` and `toshogu-shrine` (1937).
-- `line` on a panel draws its figures and its scenery in that line: `ligne-claire` evens a background's and props' outlines, and `hatched` shades their fills in pen strokes.
+- `shadow: solid` lays flat black over the side of a person or cephalopod away from the light; `light` (`left` or `right`) on a figure, a panel or the page says which side is lit.
+- `line: ligne-claire` draws a figure in one fine, even line with flat colour and dot eyes, and `line: hatched` shades it in pen strokes on the side away from its `light`. On a panel, `line` draws the scenery that way too.
 - `hairstyle: quiff`: short hair with one tuft swept up over the forehead.
-- The strip *El estilo de…*: one office drawn as manga, noir, clear line and pen hatching, a panel each.
+- `painting` hangs eight woodblock prints by Yoshida Hiroshi as traced works, from `glittering-sea` (1926) to `toshogu-shrine` (1937), listed in `docs/spec-format.md` and shown on the *Traced Artworks* sheet (ADR 0006).
+- Two example strips: *Ambiente* and *El estilo de…*.
 - The gallery page of *El estilo de…* shows the strip four more times, each written as SVG by a language model (Fable, Opus, Sonnet, Haiku) from one brief, in `examples/el-estilo-de/`.
 
 ### Changed
 
-- A person's fringe and the top of the hair are outlined in every line: the fringe had no line round it, and the hair's outline stopped short of the hairline on a turned head. Every strip's figures change a little; light hair shows it most.
+- A person's fringe and the top of the hair are outlined in every line, so every strip's figures change a little; light hair shows it most.
 - A page or panel under `style: manga-bw` letters its balloons in `comic` unless a `font` says otherwise; it lettered them in `kalam` before.
-- Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair, as one whose `hair` is given does; it drew them in the style's keyline before.
-- A figure's `line` is checked: a value other than `clean`, `wobbly`, `ligne-claire` or `hatched` is refused, where it drew as `clean` before.
-- The *Traced Artworks* sheet has a fourth row, eight prints by Yoshida Hiroshi. Its page is about 2 MB, from 1.5.
+- Under `noir`, `manga-bw` and `ukiyo-e`, a person whose `hair` isn't given keeps ink outlines round the hair; it drew them in the style's keyline before.
+- A figure's `line` is checked: an unknown value is refused, where it drew as `clean` before.
 
 ## [0.18.0] - 2026-12-09
 
