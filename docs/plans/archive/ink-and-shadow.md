@@ -176,3 +176,13 @@ and looked at before a key's name or values are fixed.
   would change.
 
 ## Corrections
+- 2026-12-10, Stage 7 — drawing faults found by the maintainer's eye and then by the review, not by the
+  author's look: a line across the quiff's foot, the cap's edge inked over the side hair, no line round the
+  fringe, and the cap's outline wrong on a head pitched down past about 22 degrees. The Definition of Done
+  now asks for a turnaround of any change to how a head or figure is drawn.
+- 2026-12-10, Stage 7 — repeated ids on a page, found twice: a head's clips, then a shadow's clip that the
+  first fix missed. `tests/test_examples.py` now holds every example to ids defined once and used only when
+  defined.
+- 2026-12-10, Stage 7 — one tree split into five commits by staging zero-context hunks: two hunks landed
+  in the wrong place and a changelog line in the wrong commit, and a commit went out with a stale message
+  when the write of its message failed. `.claude/rules/splitting-commits.md` is the rule that came of it.

@@ -1,13 +1,13 @@
 ---
 name: comicspec-ink-scenery-checks
-description: ink.py (scenery in a style's line, hatch_fills, path_box) review checks: dormant-until-STYLE_LINES probes, path parsing, fill-rule in clips, palette ink mismatch, mutation survivors
+description: ink.py (scenery in a style's line, hatch_fills, path_box) review checks: panel-`line` probes, path parsing, fill-rule in clips, palette ink mismatch, mutation survivors
 metadata:
   type: project
 ---
 
-Stage 5 of docs/plans/ink-and-shadow.md, reviewed 2026-12-09 (feat/ink-scenery, b1fd0ca). Re-check the code's shape first.
+Stage 5 of docs/plans/archive/ink-and-shadow.md, reviewed 2026-12-09 (feat/ink-scenery, b1fd0ca). Re-check the code's shape first.
 
-**Dormant code needs a monkeypatched probe.** `spec.STYLE_LINES` was empty, so no spec reaches `scenery`. Probe by setting `spec.STYLE_LINES = type(spec.STYLE_LINES)({style: "hatched"})` (module global, read at call time), render every `specs/*.yaml` via `spec.load` + `to_svg` under each of `spec.STYLES`, parse with minidom, check used `hh` patterns == defined, `hs` clip ids == referenced. Byte identity vs main: `git archive 193f21c src specs cast -o x.tar`, extract to scratch, hash all specs plus a few hundred `figure(line="hatched", ...)` poses on both trees (the guard refuses long compound commands and anything with `git` plus a second absolute path: run each step as its own call, scripts written with Write).
+**Probing scenery's line.** A panel's `line: ligne-claire` or `line: hatched` reaches `scenery` (since 0.19.0; before it, `spec.STYLE_LINES` was empty and the code was dormant). Probe by adding `line` to every panel of every `specs/*.yaml` via `spec.load` + `to_svg`, parse with minidom, check used `hh` patterns == defined, `hs` clip ids == referenced. Byte identity vs a base: `git archive <base> src specs cast -o x.tar`, extract to scratch, hash all specs plus a few hundred `figure(line="hatched", ...)` poses on both trees (the guard refuses long compound commands and anything with `git` plus a second absolute path: run each step as its own call, scripts written with Write).
 
 **Own path parser is a recurring bug.** `ink.path_box` mishandled implicit repeated relative segments (`l50 0 0 50`, `h50 50`, `c` with two triples: every pair added to the command's start), `z` followed by a relative command, and arcs (bulge ignored; a semicircle path has zero height so is never hatched). `spirits._path` already parses all of these. Compare any new path-box with a flattening reference over every BACKGROUNDS/PROPS path. Traced art (`painting`) is where compact relative paths live.
 

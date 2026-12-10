@@ -24,9 +24,12 @@ until you have checked each one and can say which command or evidence confirms i
       pointing at the right speaker, balloons inside their panel, no tangents (balloons almost
       touching art or borders), captions and balloons not hiding text in the art (signs,
       boards), figures in poses other than standing reading as meant; and the strip's
-      title, subtitle and alt text matching what it now shows.
+      title, subtitle and alt text matching what it now shows. A change to how a head or
+      figure is drawn is also rendered as a turnaround in light hair, at yaw 0, 45, -45, 90,
+      -90 and 180 and at pitch -40 and 40, and looked at.
 - [ ] Project invariants in CLAUDE.md still hold.
-- [ ] Active plan in `docs/plans/` updated: current stage advanced, items ticked or deviations recorded.
+- [ ] Active plan in `docs/plans/`, when the backlog names one, updated: current stage advanced, items
+      ticked or deviations recorded.
 - [ ] A user-facing change has its line under `## [Unreleased]` in `CHANGELOG.md` in the same
       commit; a plan doesn't defer it to a later stage.
 - [ ] Docs/comments updated if the public surface changed: `docs/spec-format.md` when the

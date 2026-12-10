@@ -159,11 +159,3 @@ panels:
 """))
     assert page(", eyes: null") == page(", eyes: open") != page("")
     assert page("") != page(", eyes: dot")   # the mood's eyes win over the line's
-
-
-def test_the_strips_page_repeats_no_id():
-    from pathlib import Path
-    html = (Path(__file__).parent.parent / "examples" / "el-estilo-de.html").read_text()
-    ids = re.findall(r'\sid="([^"]+)"', html)
-    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})[:5]
-    assert set(re.findall(r"url\(#([^)]+)\)", html)) <= set(ids)

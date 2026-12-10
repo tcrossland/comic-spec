@@ -85,3 +85,13 @@ def test_example_is_current(example):
         at = next((i for i, (a, b) in enumerate(zip(new, old)) if a != b), min(len(new), len(old)))
         pytest.fail(f"{example.relative_to(ROOT)} is stale from character {at} ({old[at:at + 40]!r} is now "
                     f"{new[at:at + 40]!r}); re-render it, and its PNG, with: {command}", pytrace=False)
+
+
+@pytest.mark.parametrize("example", EXAMPLES, ids=lambda p: str(p.relative_to(ROOT / "examples")))
+def test_an_example_defines_each_id_once_and_uses_none_it_lacks(example):
+    """A clip or pattern named by what it holds is written by every figure that needs it: a page keeps one
+    (`spec._once`), and a page with both layouts prefixes the mobile one's."""
+    page = example.read_text()
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    assert len(ids) == len(set(ids)), f"repeated: {sorted({i for i in ids if ids.count(i) > 1})[:5]}"
+    assert set(re.findall(r"url\(#([^)]+)\)", page)) <= set(ids)
