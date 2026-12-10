@@ -2,7 +2,8 @@
 
 Each strip in specs/ with an SVG in examples/, and each cast file with a sheet in examples/cast/, gets a page of
 its own in docs/gallery/<name>/ or docs/cast/<name>/, beside a copy of its SVG and PNG and a thumbnail of its first
-panel, and a card on its folder's index page. Each traced artwork gets a page in docs/art/<name>/, its trace
+panel, and a card on its folder's index page. A strip with copies drawn by AI models in examples/<name>/ shows
+them on its page too. Each traced artwork gets a page in docs/art/<name>/, its trace
 drawn at every level of detail as SVG files written here. rsvg-convert draws the thumbnails with the bundled
 fonts. The three folders are generated and git ignores them: run this before `zensical build`.
 
@@ -181,6 +182,65 @@ def cast_page(name: str, cast: Params, size: tuple[str, str], mobile: tuple[str,
     ] if p]) + "\n"
 
 
+type Copy = tuple[str, str, str]   # a copy's file stem, who drew it, and a note on what it kept, dropped or invented
+
+COPIES = "copies.yaml"   # in examples/<strip>/: the list of that strip's copies drawn by AI models, not by comicspec
+
+
+def copies(folder: Path) -> tuple[str, list[Copy]]:
+    """A strip's model-drawn copies, from `folder`'s COPIES file: the line that introduces them, and each one's
+    (file stem, who drew it, note), in the file's order. ("", []) for a strip with none."""
+    if not (folder / COPIES).is_file():
+        return "", []
+    data = yaml.safe_load((folder / COPIES).read_text())
+    return str(data["intro"]).strip(), [(str(c["file"]), str(c["by"]), str(c["note"]).strip()) for c in data["copies"]]
+
+
+def copy_size(svg: str) -> tuple[str, str]:
+    """A hand-written page's width and height, from its root's attributes wherever its writer put them:
+    `svg_size` reads only the opening tag comicspec writes."""
+    root = re.search(r"<svg\b[^>]*>", svg)
+    found = [re.search(rf'\s{name}="([\d.]+)(?:px)?"', root[0] if root else "") for name in ("width", "height")]
+    if not all(found):
+        sys.exit("a model-drawn copy's <svg> has no width and height in px")
+    return found[0][1], found[1][1]   # type: ignore[index]
+
+
+def kilobytes(size: int) -> str:
+    return f"{round(size / 1000)} kB"
+
+
+def copies_section(name: str, folder: Path, ours: int) -> str:
+    """The part of a strip's page that shows its model-drawn copies under the comicspec one: the line introducing
+    them and the brief they were drawn from, then each copy under who drew it, as figure() shows a strip, with
+    the note on it and its file's size. `ours` is the comicspec SVG's size in bytes, given for comparison. ""
+    for a strip with none."""
+    intro, drawn = copies(folder)
+    if not drawn:
+        return ""
+    parts = ["## The same strip, drawn by four models",
+             paragraph(intro),
+             f"[The brief]({SOURCE}/examples/{name}/brief.md) · the comicspec version above is {kilobytes(ours)} of SVG."]
+    for stem, by, note in drawn:
+        svg = folder / f"{stem}.svg"
+        parts += [f"### {heading_text(by)}",
+                  figure(stem, f"The strip as drawn by {by}. {note}", copy_size(svg.read_text())),
+                  paragraph(note),
+                  f"[SVG]({stem}.svg) · {kilobytes(svg.stat().st_size)}"]
+    return "\n\n".join(parts) + "\n"
+
+
+def write_copies(folder: Path, here: Path) -> None:
+    """Copy a strip's model-drawn SVGs from `folder` into its page's folder `here`, each with a PNG drawn by
+    rsvg-convert with the bundled fonts, for a reader without SVG."""
+    for stem, _, _ in copies(folder)[1]:
+        shutil.copyfile(folder / f"{stem}.svg", here / f"{stem}.svg")
+        argv, env = rsvg_command(here / f"{stem}.svg", here / f"{stem}.png", FONTS_CONF, os.environ)
+        done = subprocess.run(argv, env=env, capture_output=True, text=True)
+        if done.returncode:
+            sys.exit(f"rsvg-convert failed on {folder / stem}.svg: {done.stderr.strip()}")
+
+
 def steps(before: tuple[str, str] | None, after: tuple[str, str] | None) -> str:
     """The links at the foot of a page to the pages before and after it in its index, each a (name, title), or
     None at either end: `rel="prev"` and `rel="next"`, which the site's script also follows on ← and →."""
@@ -220,7 +280,8 @@ def write_section(folder: Path, items: Iterable[Item],
     """Replace `folder` with one page and its pictures per item, and an index of them, each entry labelled by
     `label(name, data)` and shown by a thumbnail of its first panel. Each page ends with links to the pages either
     side of it in the index (`steps`). An item with a mobile layout rendered beside it (`<name>.mobile.svg` and
-    `.png`) shows that too, on a phone."""
+    `.png`) shows that too, on a phone. One with a folder of model-drawn copies beside it (`<name>/copies.yaml`)
+    shows those under it (`copies_section`)."""
     if folder.exists():
         shutil.rmtree(folder)
     items = list(items)
@@ -238,7 +299,10 @@ def write_section(folder: Path, items: Iterable[Item],
             mobile = svg_size(m_svg.read_text())
         side = steps(titles[i - 1] if i else None, titles[i + 1] if i + 1 < len(titles) else None)
         drawn = svg.read_text()
-        (here / "index.md").write_text(page(name, data, svg_size(drawn), mobile, drawn) + (side and "\n" + side))
+        write_copies(svg.parent / name, here)
+        others = copies_section(name, svg.parent / name, svg.stat().st_size)
+        (here / "index.md").write_text(page(name, data, svg_size(drawn), mobile, drawn) + (others and "\n" + others)
+                                       + (side and "\n" + side))
         entries.append((name, *label(name, data), write_thumb(here / svg.name, here / THUMB)))
     (folder / "index.md").write_text(index_page(title, intro, entries))
     return len(entries)

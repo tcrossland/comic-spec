@@ -1,0 +1,32 @@
+# The strip's copies drawn by AI models, in the order its gallery page shows them. `file` is the SVG's name here
+# without its extension, `by` who drew it, `note` what that copy kept, dropped or invented.
+intro: >-
+  The strip above is drawn by comicspec from its spec. The four below are not: each is one SVG file that a
+  language model wrote by hand from the same brief, which gives the script and the output rules in words and
+  shows no picture. Each model had one attempt, and its file is here as it came.
+copies:
+  - file: fable
+    by: Claude Fable
+    note: >-
+      Keeps all six looks, and the two plain panels match. It added what the brief didn't ask for: sparkles and
+      a sweat drop in the manga panel, a sunset behind the blind and an amber narration box for the noir accent,
+      stubble, eye bags and a wavering panel frame for the hatching, and Claudia's face as an avatar on her chat
+      messages.
+  - file: opus
+    by: Claude Opus
+    note: >-
+      Adds a title across the top, which the brief doesn't mention, and moves the window to the left of the desk.
+      The noir accent is Lucía's red top, the quiff is a single curl, and the mug steams in the hatched panel.
+      Its hatching is the lightest of the four.
+  - file: sonnet
+    by: Claude Sonnet
+    note: >-
+      Letters all speech in Bangers, so the emphasised words clot into black. Gives Lucía a chair and puts
+      Claudia's messages on the front of the desk. Its noir shadow is a grey veil, not solid black, and the
+      manga panel gets speed lines.
+  - file: haiku
+    by: Claude Haiku
+    note: >-
+      The simplest figures, with the same small smile on nearly every face, so Lucía is never unimpressed. The
+      manga screentone covers the whole wall, the noir shadows are rectangles that overrun the figures, the
+      narration box moves to the foot of its panel, and Claudia's face turns red as the accent.

@@ -79,22 +79,26 @@ and looked at before a key's name or values are fixed.
   still wins.
 
 ## Stage 7 — *El estilo de…*, twice   [current]
-- [ ] The comicspec version, from the hand-built art, panel for panel. Waits on that art, or a description of
-  its panels
-- [ ] The copies: the same ideas drawn as SVG by a language model, once each by four models, from one brief
+- [x] The comicspec version, from a new script (see Deviations), not the hand-built art
+- [x] The copies: the same ideas drawn as SVG by a language model, once each by four models, from one brief
   that holds the script in words and the output rules, and not the comicspec render. One attempt each, kept as
   it comes; a file that breaks the output rules is that model's result, and is not repaired
-- [ ] A test holds each committed copy to the output invariant (plain SVG, no `<foreignObject>`, no scripts,
+- [x] A test holds each committed copy to the output invariant (plain SVG, no `<foreignObject>`, no scripts,
   nothing fetched but the fonts the project already loads)
-- [ ] The versions side by side on the strip's gallery page, each labelled with what drew it, with a note on
+- [x] The versions side by side on the strip's gallery page, each labelled with what drew it, with a note on
   what each kept, dropped or invented, and each file's size
-- [ ] Settled at this stage: where the copies live, their licence line, and a clause in CLAUDE.md's opening
-  for files the renderer didn't draw
+- [x] Settled at this stage: the copies live in `examples/el-estilo-de/`, are offered under CC BY 4.0 with the
+  strips, with a README saying which model drew each, and CLAUDE.md's opening has a clause for them
 - Acceptance: both versions committed and looked at; the roadmap entry updated.
 
 ---
 
 ## Deviations
+- 2026-12-10, Stage 7 — the copies. All four kept the output rules, so none is recorded as broken. The
+  brief's rules are stricter than the renderer's own: no animation, no `<image>`. The versions are shown
+  one under another on the gallery page, not side by side: a strip 1216 px wide can't be read at a
+  fifth of the column. Their PNGs are drawn when the site is built and aren't committed. The test excuses
+  no file, so a later copy that breaks the rules would need the test changed to be recorded.
 - 2026-12-09, Stage 7 — every figure's hair changes, against "existing examples byte-identical". A blond
   head in the strip showed that `clean` left the fringe with no line and the cap's outline short of the
   hairline, and that `ligne-claire` differed from `clean` by little else. The maintainer chose to move the

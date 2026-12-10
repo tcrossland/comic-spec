@@ -1,0 +1,477 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 1060" width="1216" height="1060">
+<title>El estilo de… / In the Style Of…</title>
+<desc>A six-panel strip. The same office in every panel: Lucía at a desk with a laptop, Claudia, an AI, as a small pink face on its screen, and Tom standing at the right with a mug, a window with a blind and a print on the wall. Lucía asks Claudia to draw them in the style of a named artist and is cut off; Claudia says she does not copy an artist's style but can do a genre. The office is then redrawn as black-and-white manga with dot screentone (Lucía cries "again!", Tom asks why his hair is dots), as noir in greys with a red accent and half of each figure in shadow (a caption calls it an ordinary Tuesday, Tom says it is Thursday), as a clear-line album with dot eyes and a blond quiff for Tom (Lucía says they look Belgian, Tom feels he should own a small dog), and with pen hatching like an underground comic (a tired Tom says he looks as if he has not slept since 1968, and Lucía asks Claudia for her own style). In the last panel, drawn as plainly as the first, Claudia answers that hers is the default, which nobody asks for by name; Lucía is unimpressed and Tom smirks.</desc>
+<style><![CDATA[
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&family=Fraunces:ital,wght@1,400&display=swap');
+.sp{font-family:'Comic Neue',sans-serif;font-weight:700;font-size:15px;text-anchor:middle;fill:#111}
+.em{font-style:italic;font-weight:700}
+.chat{font-family:'Atkinson Hyperlegible Next',sans-serif;font-size:13px;fill:#222}
+.nar{font-family:'Fraunces',serif;font-style:italic;font-size:14px;fill:#111}
+.ttl{font-family:'Bangers',sans-serif;font-size:38px;text-anchor:middle;fill:#111;letter-spacing:1px}
+]]></style>
+<defs>
+<clipPath id="pc"><rect width="584" height="314"/></clipPath>
+<clipPath id="shL"><rect x="186" y="0" width="80" height="314"/></clipPath>
+<clipPath id="shT"><rect x="472" y="0" width="112" height="314"/></clipPath>
+<pattern id="toneL" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><circle cx="3" cy="3" r="0.9" fill="#000"/></pattern>
+<pattern id="toneM" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><circle cx="2.5" cy="2.5" r="1.4" fill="#000"/></pattern>
+<pattern id="toneBig" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><circle cx="3.5" cy="3.5" r="2.3" fill="#000"/></pattern>
+<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="4" stroke="#1a1a1a" stroke-width="0.9"/></pattern>
+<pattern id="xhatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 0V4M0 0H4" stroke="#1a1a1a" stroke-width="0.9" fill="none"/></pattern>
+
+<rect id="wall" width="584" height="314"/>
+<rect id="floor" x="-4" y="256" width="592" height="62"/>
+<rect id="win" x="22" y="104" width="112" height="96"/>
+<rect id="glass" x="30" y="112" width="96" height="80"/>
+<rect id="blind" x="30" y="112" width="96" height="40"/>
+<path id="slats" d="M30 120H126M30 128H126M30 136H126M30 144H126"/>
+<rect id="pframe" x="335" y="72" width="70" height="56"/>
+<rect id="pcanvas" x="341" y="78" width="58" height="44"/>
+<path id="phill" d="M341 122 L341 108 Q358 94 372 106 Q386 96 399 104 L399 122 Z"/>
+<circle id="psun" cx="385" cy="90" r="6"/>
+<rect id="desk" x="80" y="206" width="330" height="12"/>
+<rect id="legs" x="88" y="218" width="314" height="74"/>
+<rect id="lscreen" x="228" y="140" width="88" height="62" rx="3"/>
+<rect id="lglass" x="234" y="146" width="76" height="50"/>
+<path id="lbase" d="M220 206 L324 206 L318 199 L226 199 Z"/>
+<circle id="cface" cx="272" cy="171" r="13"/>
+
+<path id="l-torso" d="M150 207 L152 168 Q160 156 178 154 Q196 156 204 168 L206 207 Z"/>
+<path id="l-hairback" d="M160 106 C144 116 140 150 144 182 L172 180 C164 160 162 140 164 124 Z"/>
+<rect id="l-neck" x="172" y="140" width="12" height="16"/>
+<circle id="l-head" cx="178" cy="124" r="22"/>
+<path id="l-hair" d="M156 128 C148 98 168 96 178 100 C192 96 206 104 202 120 C192 112 180 110 172 114 C168 120 166 128 164 136 Z"/>
+<path id="l-arm" d="M196 162 L206 166 L222 190 L232 194 L230 202 L216 200 L198 178 Z"/>
+<circle id="l-hand" cx="234" cy="198" r="5"/>
+
+<path id="t-armfar" d="M488 140 L500 146 L502 200 L492 200 Z"/>
+<circle id="t-handfar" cx="497" cy="204" r="6"/>
+<path id="t-legs" d="M450 212h18v80h-18zM474 212h18v80h-18z"/>
+<path id="t-shoes" d="M442 300 Q442 291 452 291 L468 291 L468 300 Z M466 300 Q466 291 476 291 L492 291 L492 300 Z"/>
+<path id="t-torso" d="M446 216 L444 142 Q452 130 470 128 Q488 130 496 142 L494 216 Z"/>
+<rect id="t-neck" x="464" y="118" width="12" height="14"/>
+<circle id="t-head" cx="470" cy="100" r="22"/>
+<path id="t-hair" d="M447 102 C442 76 470 70 486 78 C496 84 496 96 492 104 C488 92 476 86 462 88 C456 92 452 98 447 102 Z"/>
+<path id="t-quiff" d="M447 102 C443 84 452 74 462 74 C456 62 468 52 484 56 C476 60 474 66 480 72 C494 76 497 92 492 104 C488 92 476 86 462 88 C456 92 452 98 447 102 Z"/>
+<path id="t-armnear" d="M446 142 L456 148 L446 178 L424 172 L426 162 L440 166 Z"/>
+<rect id="t-mug" x="404" y="154" width="15" height="20" rx="2"/>
+<path id="t-mughandle" d="M419 158 q7 0 7 6 q0 6 -7 6"/>
+<circle id="t-hand" cx="422" cy="167" r="6"/>
+</defs>
+
+<rect width="1216" height="1060" fill="#fffdf7"/>
+<text class="ttl" x="608" y="50">EL ESTILO DE… / IN THE STYLE OF…</text>
+
+<!-- Panel 1: plain colour -->
+<g transform="translate(16 70)">
+<g clip-path="url(#pc)" stroke="#222" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#f3ead8" stroke="none"/>
+<use href="#floor" fill="#c9a77c"/>
+<use href="#win" fill="#fdfdfd"/>
+<use href="#glass" fill="#bfe3f5" stroke-width="1.2"/>
+<use href="#blind" fill="#ece0c2" stroke-width="1.2"/>
+<use href="#slats" fill="none" stroke-width="1"/>
+<use href="#pframe" fill="#6b4a2b"/>
+<use href="#pcanvas" fill="#fff8e6" stroke-width="1"/>
+<use href="#phill" fill="#7fb069" stroke-width="1"/>
+<use href="#psun" fill="#f2b33d" stroke-width="1"/>
+<use href="#l-torso" fill="#d23a33"/>
+<use href="#l-hairback" fill="#8e3b22"/>
+<use href="#l-neck" fill="#f2c7a5"/>
+<use href="#l-head" fill="#f2c7a5"/>
+<use href="#l-hair" fill="#8e3b22"/>
+<path d="M181 118 Q185 116 189 118 M192 117 Q196 115 199 117" fill="none" stroke-width="1.3"/>
+<circle cx="185" cy="123" r="2.8" fill="#2e9e5b" stroke-width="1"/><circle cx="195" cy="122" r="2.8" fill="#2e9e5b" stroke-width="1"/>
+<circle cx="185.6" cy="123" r="1.2" fill="#111" stroke="none"/><circle cx="195.6" cy="122" r="1.2" fill="#111" stroke="none"/>
+<path d="M200 127 L202 131 L199 132" fill="none" stroke-width="1.2"/>
+<ellipse cx="192" cy="137" rx="3.2" ry="2.2" fill="#7a2a2a" stroke-width="1"/>
+<use href="#desk" fill="#a0703f"/>
+<use href="#legs" fill="#8a5d33"/>
+<use href="#lscreen" fill="#b8bec6"/>
+<use href="#lglass" fill="#222b36" stroke-width="1"/>
+<use href="#lbase" fill="#9aa1aa"/>
+<use href="#cface" fill="#f6a5c0" stroke-width="1.4"/>
+<circle cx="267" cy="168" r="1.8" fill="#3a2030" stroke="none"/><circle cx="277" cy="168" r="1.8" fill="#3a2030" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none" stroke="#3a2030" stroke-width="1.5"/>
+<use href="#l-arm" fill="#d23a33"/>
+<use href="#l-hand" fill="#f2c7a5"/>
+<use href="#t-armfar" fill="#1f2d50"/>
+<use href="#t-handfar" fill="#e9b995"/>
+<use href="#t-legs" fill="#4a4f57"/>
+<use href="#t-shoes" fill="#2a2a2a"/>
+<use href="#t-torso" fill="#1f2d50"/>
+<use href="#t-neck" fill="#e9b995"/>
+<use href="#t-head" fill="#e9b995"/>
+<use href="#t-hair" fill="#6b4423"/>
+<path d="M453 94 Q457 92 461 94 M464 94 Q468 92 472 94" fill="none" stroke-width="1.4"/>
+<circle cx="457" cy="101" r="2.2" fill="#3b2a1a" stroke="none"/><circle cx="467" cy="101" r="2.2" fill="#3b2a1a" stroke="none"/>
+<path d="M449 104 L446 108 L450 109" fill="none" stroke-width="1.2"/>
+<path d="M454 114 Q459 116 464 114" fill="none" stroke-width="1.4"/>
+<use href="#t-armnear" fill="#1f2d50"/>
+<use href="#t-mug" fill="#ffffff"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#e9b995"/>
+</g>
+<g fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round">
+<path d="M214 62 L209 103 L224 52 Z"/>
+<ellipse cx="128" cy="46" rx="110" ry="34"/>
+<path d="M214 62 L209 103 L224 52 Z" stroke="none"/>
+</g>
+<text class="sp" x="128" y="42">CLAUDIA, DIBÚJANOS</text>
+<text class="sp" x="128" y="61">EN EL ESTILO DE--</text>
+<g fill="#fff0f5" stroke="#d9789f" stroke-width="1.5" stroke-linejoin="round">
+<path d="M276 58 L292 58 L282 78 Z"/>
+<rect x="252" y="12" width="240" height="50" rx="10"/>
+<path d="M276 58 L292 58 L282 78 Z" stroke="none"/>
+</g>
+<text class="chat" x="266" y="33">I don't copy an artist's style.</text>
+<text class="chat" x="266" y="52">I can do a genre.</text>
+<rect width="584" height="314" fill="none" stroke="#111" stroke-width="3"/>
+</g>
+
+<!-- Panel 2: black-and-white manga -->
+<g transform="translate(616 70)">
+<g clip-path="url(#pc)" stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#fff" stroke="none"/>
+<use href="#floor" fill="url(#toneL)"/>
+<use href="#win" fill="#fff"/>
+<use href="#glass" fill="url(#toneL)" stroke-width="1.2"/>
+<use href="#blind" fill="#fff" stroke-width="1.2"/>
+<use href="#slats" fill="none" stroke-width="1"/>
+<use href="#pframe" fill="#000"/>
+<use href="#pcanvas" fill="#fff" stroke-width="1"/>
+<use href="#phill" fill="url(#toneM)" stroke-width="1"/>
+<use href="#psun" fill="#fff" stroke-width="1"/>
+<use href="#l-torso" fill="url(#toneM)"/>
+<use href="#l-hairback" fill="#000"/>
+<use href="#l-neck" fill="#fff"/>
+<use href="#l-head" fill="#fff"/>
+<use href="#l-hair" fill="#000"/>
+<path d="M166 106 Q178 100 192 104" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M150 130 Q148 150 150 170" fill="none" stroke="#fff" stroke-width="1.5"/>
+<path d="M181 124 Q185 118 189 124 M191 123 Q195 117 199 123" fill="none" stroke-width="2"/>
+<path d="M200 127 L202 131 L199 132" fill="none" stroke-width="1.2"/>
+<path d="M185 133 Q192 132 199 130 Q197 142 189 140 Z" fill="#222" stroke-width="1.4"/>
+<path d="M181 130 l3 -2 M184 131 l3 -2 M187 132 l3 -2" fill="none" stroke-width="1"/>
+<use href="#desk" fill="url(#toneM)"/>
+<use href="#legs" fill="url(#toneL)"/>
+<use href="#lscreen" fill="#fff"/>
+<use href="#lglass" fill="#000" stroke-width="1"/>
+<use href="#lbase" fill="#fff"/>
+<use href="#cface" fill="#fff" stroke-width="1.4"/>
+<circle cx="267" cy="168" r="1.8" fill="#000" stroke="none"/><circle cx="277" cy="168" r="1.8" fill="#000" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none" stroke-width="1.5"/>
+<use href="#l-arm" fill="url(#toneM)"/>
+<use href="#l-hand" fill="#fff"/>
+<path d="M140 88 L142 93 L147 95 L142 97 L140 102 L138 97 L133 95 L138 93 Z" fill="#fff" stroke-width="1.2"/>
+<path d="M224 104 L226 111 L233 113 L226 115 L224 122 L222 115 L215 113 L222 111 Z" fill="#fff" stroke-width="1.2"/>
+<use href="#t-armfar" fill="#111"/>
+<use href="#t-handfar" fill="#fff"/>
+<use href="#t-legs" fill="url(#toneM)"/>
+<use href="#t-shoes" fill="#000"/>
+<use href="#t-torso" fill="#111"/>
+<path d="M452 150 L452 210 M488 150 L488 210" fill="none" stroke="#fff" stroke-width="1.2"/>
+<use href="#t-neck" fill="#fff"/>
+<use href="#t-head" fill="#fff"/>
+<use href="#t-hair" fill="url(#toneBig)"/>
+<path d="M452 91 Q457 88 461 91 M464 91 Q468 88 472 91" fill="none" stroke-width="1.4"/>
+<ellipse cx="457" cy="100" rx="3" ry="4" fill="#fff" stroke-width="1.2"/><ellipse cx="467" cy="100" rx="3" ry="4" fill="#fff" stroke-width="1.2"/>
+<circle cx="457" cy="97.6" r="1.6" fill="#000" stroke="none"/><circle cx="467" cy="97.6" r="1.6" fill="#000" stroke="none"/>
+<path d="M449 104 L446 108 L450 109" fill="none" stroke-width="1.2"/>
+<ellipse cx="458" cy="114" rx="2.5" ry="3" fill="#000" stroke="none"/>
+<path d="M500 82 Q506 91 500 95 Q494 91 500 82 Z" fill="#fff" stroke-width="1.2"/>
+<use href="#t-armnear" fill="#111"/>
+<use href="#t-mug" fill="#fff"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#fff"/>
+</g>
+<g fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round">
+<path d="M180 66 L206 101 L192 56 Z"/>
+<ellipse cx="120" cy="50" rx="78" ry="28"/>
+<path d="M180 66 L206 101 L192 56 Z" stroke="none"/>
+<path d="M424 62 L442 88 L438 56 Z"/>
+<ellipse cx="380" cy="40" rx="96" ry="30"/>
+<path d="M424 62 L442 88 L438 56 Z" stroke="none"/>
+</g>
+<text class="sp" x="120" y="57" style="font-size:20px">¡OTRA VEZ!</text>
+<text class="sp" x="380" y="36">WHY IS MY HAIR</text>
+<text class="sp" x="380" y="56"><tspan class="em">DOTS</tspan>?</text>
+<rect width="584" height="314" fill="none" stroke="#000" stroke-width="3"/>
+</g>
+
+<!-- Panel 3: noir -->
+<g transform="translate(16 400)">
+<g clip-path="url(#pc)" stroke="#000" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#454545" stroke="none"/>
+<use href="#floor" fill="#262626"/>
+<path d="M134 154 L380 186 L380 196 L134 162 Z M134 168 L380 210 L380 220 L134 176 Z M134 182 L380 234 L380 244 L134 190 Z" fill="#767676" stroke="none"/>
+<use href="#win" fill="#9a9a9a"/>
+<use href="#glass" fill="#ececec" stroke-width="1.2"/>
+<use href="#blind" fill="#a8a8a8" stroke-width="1.2"/>
+<use href="#slats" fill="none" stroke-width="1"/>
+<use href="#pframe" fill="#111"/>
+<use href="#pcanvas" fill="#6e6e6e" stroke-width="1"/>
+<use href="#phill" fill="#4a4a4a" stroke-width="1"/>
+<use href="#psun" fill="#9a9a9a" stroke-width="1"/>
+<use href="#l-torso" fill="#c1121f"/>
+<use href="#l-hairback" fill="#3a3a3a"/>
+<use href="#l-neck" fill="#c8c8c8"/>
+<use href="#l-head" fill="#c8c8c8"/>
+<use href="#l-hair" fill="#3a3a3a"/>
+<g clip-path="url(#shL)" fill="#000" stroke="none">
+<use href="#l-torso"/><use href="#l-neck"/><use href="#l-head"/><use href="#l-hair"/>
+</g>
+<path d="M181 118 L189 119" fill="none" stroke-width="1.4"/>
+<circle cx="185" cy="123" r="1.8" fill="#000" stroke="none"/>
+<circle cx="195" cy="122" r="1.3" fill="#fff" stroke="none"/>
+<path d="M189 137 L196 136" fill="none" stroke="#bbb" stroke-width="1.2"/>
+<use href="#desk" fill="#1c1c1c"/>
+<use href="#legs" fill="#141414"/>
+<use href="#lscreen" fill="#8a8a8a"/>
+<use href="#lglass" fill="#111" stroke-width="1"/>
+<use href="#lbase" fill="#6a6a6a"/>
+<use href="#cface" fill="#bdbdbd" stroke-width="1.4"/>
+<circle cx="267" cy="168" r="1.8" fill="#000" stroke="none"/><circle cx="277" cy="168" r="1.8" fill="#000" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none" stroke-width="1.5"/>
+<use href="#l-arm" fill="#000"/>
+<use href="#l-hand" fill="#000"/>
+<use href="#t-armfar" fill="#000"/>
+<use href="#t-handfar" fill="#000"/>
+<use href="#t-legs" fill="#2a2a2a"/>
+<use href="#t-shoes" fill="#000"/>
+<use href="#t-torso" fill="#3a3a3a"/>
+<use href="#t-neck" fill="#bdbdbd"/>
+<use href="#t-head" fill="#bdbdbd"/>
+<use href="#t-hair" fill="#2e2e2e"/>
+<g clip-path="url(#shT)" fill="#000" stroke="none">
+<use href="#t-legs"/><use href="#t-torso"/><use href="#t-neck"/><use href="#t-head"/><use href="#t-hair"/>
+</g>
+<path d="M452 92 L461 95 M464 95 L471 92" fill="none" stroke-width="1.6"/>
+<circle cx="457" cy="101" r="2" fill="#000" stroke="none"/><circle cx="467" cy="101" r="2" fill="#000" stroke="none"/>
+<path d="M449 104 L446 108 L450 109" fill="none" stroke-width="1.2"/>
+<ellipse cx="459" cy="114" rx="3.5" ry="2" fill="#000" stroke="none"/>
+<use href="#t-armnear" fill="#3a3a3a"/>
+<use href="#t-mug" fill="#d0d0d0"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#bdbdbd"/>
+</g>
+<g fill="#ececec" stroke="#000" stroke-width="2">
+<rect x="8" y="8" width="264" height="28"/>
+</g>
+<text class="nar" x="18" y="27">Era un martes como cualquier otro.</text>
+<g fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round">
+<path d="M420 60 L442 88 L436 54 Z"/>
+<ellipse cx="392" cy="42" rx="86" ry="24"/>
+<path d="M420 60 L442 88 L436 54 Z" stroke="none"/>
+</g>
+<text class="sp" x="392" y="47">IT'S <tspan class="em">THURSDAY</tspan>.</text>
+<rect width="584" height="314" fill="none" stroke="#000" stroke-width="3"/>
+</g>
+
+<!-- Panel 4: clear line -->
+<g transform="translate(616 400)">
+<g clip-path="url(#pc)" stroke="#111" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#f6efd9" stroke="none"/>
+<use href="#floor" fill="#d9b07a"/>
+<use href="#win" fill="#ffffff"/>
+<use href="#glass" fill="#9fd3ef"/>
+<use href="#blind" fill="#f3e6c4"/>
+<use href="#slats" fill="none"/>
+<use href="#pframe" fill="#c0392b"/>
+<use href="#pcanvas" fill="#fffbe8"/>
+<use href="#phill" fill="#5aa64a"/>
+<use href="#psun" fill="#f5c518"/>
+<use href="#l-torso" fill="#e03b2f"/>
+<use href="#l-hairback" fill="#a0432a"/>
+<use href="#l-neck" fill="#f6cfae"/>
+<use href="#l-head" fill="#f6cfae"/>
+<use href="#l-hair" fill="#a0432a"/>
+<path d="M182 118 Q185 117 188 118 M192 117 Q195 116 198 117" fill="none"/>
+<circle cx="185" cy="123" r="1.6" fill="#111" stroke="none"/><circle cx="195" cy="122" r="1.6" fill="#111" stroke="none"/>
+<path d="M200 127 Q204 130 199 132" fill="none"/>
+<path d="M187 136 Q192 140 196 135" fill="none"/>
+<use href="#desk" fill="#c98a4b"/>
+<use href="#legs" fill="#b4773d"/>
+<use href="#lscreen" fill="#cfd4da"/>
+<use href="#lglass" fill="#2b3a55"/>
+<use href="#lbase" fill="#b9bfc6"/>
+<use href="#cface" fill="#f7a8c4"/>
+<circle cx="267" cy="168" r="1.6" fill="#111" stroke="none"/><circle cx="277" cy="168" r="1.6" fill="#111" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none"/>
+<use href="#l-arm" fill="#e03b2f"/>
+<use href="#l-hand" fill="#f6cfae"/>
+<use href="#t-armfar" fill="#2a3f7a"/>
+<use href="#t-handfar" fill="#f2c39d"/>
+<use href="#t-legs" fill="#5a6470"/>
+<use href="#t-shoes" fill="#7a4a24"/>
+<use href="#t-torso" fill="#2a3f7a"/>
+<use href="#t-neck" fill="#f2c39d"/>
+<use href="#t-head" fill="#f2c39d"/>
+<use href="#t-quiff" fill="#f2c94c"/>
+<path d="M453 93 Q457 91 461 94 M464 94 Q468 92 471 94" fill="none"/>
+<circle cx="457" cy="101" r="1.6" fill="#111" stroke="none"/><circle cx="467" cy="101" r="1.6" fill="#111" stroke="none"/>
+<path d="M449 104 Q444 107 450 109" fill="none"/>
+<path d="M454 114 Q459 117 464 114" fill="none"/>
+<use href="#t-armnear" fill="#2a3f7a"/>
+<use href="#t-mug" fill="#ffffff"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#f2c39d"/>
+</g>
+<g fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round">
+<path d="M204 52 L207 100 L214 42 Z"/>
+<ellipse cx="118" cy="40" rx="104" ry="32"/>
+<path d="M204 52 L207 100 L214 42 Z" stroke="none"/>
+<path d="M404 56 L438 86 L420 50 Z"/>
+<ellipse cx="360" cy="38" rx="108" ry="26"/>
+<path d="M404 56 L438 86 L420 50 Z" stroke="none"/>
+</g>
+<text class="sp" x="118" y="36">MEJOR. PERO</text>
+<text class="sp" x="118" y="55">PARECEMOS BELGAS.</text>
+<text class="sp" x="360" y="34">I FEEL LIKE I SHOULD</text>
+<text class="sp" x="360" y="53">OWN A SMALL DOG.</text>
+<rect width="584" height="314" fill="none" stroke="#111" stroke-width="2"/>
+</g>
+
+<!-- Panel 5: pen hatching -->
+<g transform="translate(16 730)">
+<g clip-path="url(#pc)" stroke="#1a1a1a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#efe1c2" stroke="none"/>
+<use href="#floor" fill="#c39a6b"/>
+<rect x="548" y="-4" width="40" height="260" fill="url(#hatch)" stroke="none"/>
+<path d="M548 0 L548 256" fill="none" stroke-width="1.2"/>
+<use href="#win" fill="#f7f1e2"/>
+<use href="#glass" fill="#b7d4dc" stroke-width="1.2"/>
+<use href="#blind" fill="#e4d4ae" stroke-width="1.2"/>
+<use href="#blind" fill="url(#hatch)" stroke="none"/>
+<use href="#slats" fill="none" stroke-width="1"/>
+<use href="#pframe" fill="#5e3f22"/>
+<use href="#pcanvas" fill="#f6ecd2" stroke-width="1"/>
+<use href="#phill" fill="#7a9a58" stroke-width="1"/>
+<use href="#psun" fill="#e0a63a" stroke-width="1"/>
+<use href="#l-torso" fill="#b83a2e"/>
+<use href="#l-hairback" fill="#7e3a22"/>
+<use href="#l-neck" fill="#ecc19d"/>
+<use href="#l-head" fill="#ecc19d"/>
+<use href="#l-hair" fill="#7e3a22"/>
+<g clip-path="url(#shL)" fill="url(#xhatch)" stroke="none"><use href="#l-torso"/><use href="#l-neck"/></g>
+<g clip-path="url(#shL)" fill="url(#hatch)" stroke="none"><use href="#l-head"/><use href="#l-hair"/></g>
+<path d="M181 116 Q185 113 189 116 M192 115 Q196 112 199 115" fill="none" stroke-width="1.3"/>
+<circle cx="185" cy="123" r="2.8" fill="#3d8a57" stroke-width="1"/><circle cx="195" cy="122" r="2.8" fill="#3d8a57" stroke-width="1"/>
+<circle cx="185.6" cy="123" r="1.2" fill="#111" stroke="none"/><circle cx="195.6" cy="122" r="1.2" fill="#111" stroke="none"/>
+<path d="M200 127 L202 131 L199 132" fill="none" stroke-width="1.2"/>
+<ellipse cx="192" cy="137" rx="3.2" ry="2.4" fill="#5a1f1f" stroke-width="1"/>
+<use href="#desk" fill="#94673a"/>
+<use href="#legs" fill="#7f5630"/>
+<rect x="88" y="246" width="314" height="46" fill="url(#xhatch)" stroke="none"/>
+<rect x="88" y="218" width="314" height="28" fill="url(#hatch)" stroke="none"/>
+<use href="#lscreen" fill="#b3b7bc"/>
+<use href="#lglass" fill="#26303b" stroke-width="1"/>
+<use href="#lbase" fill="#959aa1"/>
+<use href="#cface" fill="#f0a3bd" stroke-width="1.4"/>
+<circle cx="267" cy="168" r="1.8" fill="#3a2030" stroke="none"/><circle cx="277" cy="168" r="1.8" fill="#3a2030" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none" stroke="#3a2030" stroke-width="1.5"/>
+<use href="#l-arm" fill="#b83a2e"/>
+<g clip-path="url(#shL)" fill="url(#hatch)" stroke="none"><use href="#l-arm"/></g>
+<use href="#l-hand" fill="#ecc19d"/>
+<ellipse cx="470" cy="300" rx="36" ry="5" fill="url(#xhatch)" stroke="none"/>
+<use href="#t-armfar" fill="#243150"/>
+<use href="#t-handfar" fill="#dfae8a"/>
+<use href="#t-legs" fill="#4d5159"/>
+<use href="#t-shoes" fill="#2a2a2a"/>
+<use href="#t-torso" fill="#243150"/>
+<g clip-path="url(#shT)" fill="url(#xhatch)" stroke="none"><use href="#t-legs"/><use href="#t-torso"/></g>
+<use href="#t-neck" fill="#dfae8a"/>
+<use href="#t-head" fill="#dfae8a"/>
+<use href="#t-hair" fill="#5e3d22"/>
+<g clip-path="url(#shT)" fill="url(#hatch)" stroke="none"><use href="#t-neck"/><use href="#t-head"/><use href="#t-hair"/></g>
+<path d="M460 82 l-5 -8 M470 79 l1 -9 M480 80 l6 -7 M488 86 l7 -3" fill="none" stroke-width="1.5"/>
+<path d="M452 94 L461 96 M464 96 L472 94" fill="none" stroke-width="1.4"/>
+<path d="M453 99 Q457 97.5 461 99 M463 99 Q467 97.5 471 99" fill="none" stroke-width="1.6"/>
+<circle cx="457" cy="101.4" r="1.6" fill="#2a1a10" stroke="none"/><circle cx="467" cy="101.4" r="1.6" fill="#2a1a10" stroke="none"/>
+<path d="M453 104.5 Q457 107.5 461 104.5 M463 104.5 Q467 107.5 471 104.5" fill="none" stroke-width="0.9"/>
+<path d="M449 104 L446 108 L450 109" fill="none" stroke-width="1.2"/>
+<path d="M454 114 Q457 112 459 113 Q462 114 464 113" fill="none" stroke-width="1.4"/>
+<g fill="#1a1a1a" stroke="none"><circle cx="451" cy="112" r="0.6"/><circle cx="453" cy="116" r="0.6"/><circle cx="456" cy="118" r="0.6"/><circle cx="460" cy="119" r="0.6"/><circle cx="464" cy="118" r="0.6"/><circle cx="467" cy="116" r="0.6"/><circle cx="458" cy="117" r="0.6"/><circle cx="462" cy="117" r="0.6"/><circle cx="455" cy="115" r="0.5"/></g>
+<use href="#t-armnear" fill="#243150"/>
+<use href="#t-mug" fill="#f4efe4"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#dfae8a"/>
+<path d="M408 150 q-4 -6 0 -12 q4 -6 0 -12 M415 150 q-4 -6 0 -12 q4 -6 0 -12" fill="none" stroke-width="1"/>
+</g>
+<g fill="#fff" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round">
+<path d="M410 56 L440 86 L426 50 Z"/>
+<ellipse cx="356" cy="34" rx="134" ry="28"/>
+<path d="M410 56 L440 86 L426 50 Z" stroke="none"/>
+<path d="M178 70 L207 102 L188 60 Z"/>
+<ellipse cx="100" cy="66" rx="96" ry="28"/>
+<path d="M178 70 L207 102 L188 60 Z" stroke="none"/>
+</g>
+<text class="sp" x="356" y="30">NOW I LOOK LIKE I HAVEN'T</text>
+<text class="sp" x="356" y="49">SLEPT SINCE 1968.</text>
+<text class="sp" x="100" y="62">VALE, VALE. ¿Y <tspan class="em">TU</tspan></text>
+<text class="sp" x="100" y="81">ESTILO, CLAUDIA?</text>
+<rect width="584" height="314" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+</g>
+
+<!-- Panel 6: plain colour again -->
+<g transform="translate(616 730)">
+<g clip-path="url(#pc)" stroke="#222" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<use href="#wall" fill="#f3ead8" stroke="none"/>
+<use href="#floor" fill="#c9a77c"/>
+<use href="#win" fill="#fdfdfd"/>
+<use href="#glass" fill="#bfe3f5" stroke-width="1.2"/>
+<use href="#blind" fill="#ece0c2" stroke-width="1.2"/>
+<use href="#slats" fill="none" stroke-width="1"/>
+<use href="#pframe" fill="#6b4a2b"/>
+<use href="#pcanvas" fill="#fff8e6" stroke-width="1"/>
+<use href="#phill" fill="#7fb069" stroke-width="1"/>
+<use href="#psun" fill="#f2b33d" stroke-width="1"/>
+<use href="#l-torso" fill="#d23a33"/>
+<use href="#l-hairback" fill="#8e3b22"/>
+<use href="#l-neck" fill="#f2c7a5"/>
+<use href="#l-head" fill="#f2c7a5"/>
+<use href="#l-hair" fill="#8e3b22"/>
+<path d="M181 118 L189 118 M192 117 L199 117" fill="none" stroke-width="1.3"/>
+<circle cx="185" cy="123" r="2.8" fill="#2e9e5b" stroke-width="1"/><circle cx="195" cy="122" r="2.8" fill="#2e9e5b" stroke-width="1"/>
+<circle cx="185.6" cy="123.6" r="1.2" fill="#111" stroke="none"/><circle cx="195.6" cy="122.6" r="1.2" fill="#111" stroke="none"/>
+<path d="M181.8 119.6 H188.2 V122.8 H181.8 Z M191.8 118.6 H198.2 V121.8 H191.8 Z" fill="#f2c7a5" stroke="none"/>
+<path d="M181.6 122.8 H188.4 M191.6 121.8 H198.4" fill="none" stroke-width="1.3"/>
+<path d="M200 127 L202 131 L199 132" fill="none" stroke-width="1.2"/>
+<path d="M187 136.5 L196 136" fill="none" stroke-width="1.4"/>
+<use href="#desk" fill="#a0703f"/>
+<use href="#legs" fill="#8a5d33"/>
+<use href="#lscreen" fill="#b8bec6"/>
+<use href="#lglass" fill="#222b36" stroke-width="1"/>
+<use href="#lbase" fill="#9aa1aa"/>
+<use href="#cface" fill="#f6a5c0" stroke-width="1.4"/>
+<circle cx="267" cy="168" r="1.8" fill="#3a2030" stroke="none"/><circle cx="277" cy="168" r="1.8" fill="#3a2030" stroke="none"/>
+<path d="M266 175 Q272 180 278 175" fill="none" stroke="#3a2030" stroke-width="1.5"/>
+<use href="#l-arm" fill="#d23a33"/>
+<use href="#l-hand" fill="#f2c7a5"/>
+<use href="#t-armfar" fill="#1f2d50"/>
+<use href="#t-handfar" fill="#e9b995"/>
+<use href="#t-legs" fill="#4a4f57"/>
+<use href="#t-shoes" fill="#2a2a2a"/>
+<use href="#t-torso" fill="#1f2d50"/>
+<use href="#t-neck" fill="#e9b995"/>
+<use href="#t-head" fill="#e9b995"/>
+<use href="#t-hair" fill="#6b4423"/>
+<path d="M453 95 Q457 94 461 95 M464 92 Q468 89 472 92" fill="none" stroke-width="1.4"/>
+<circle cx="457" cy="101" r="2.2" fill="#3b2a1a" stroke="none"/><circle cx="467" cy="101" r="2.2" fill="#3b2a1a" stroke="none"/>
+<path d="M449 104 L446 108 L450 109" fill="none" stroke-width="1.2"/>
+<path d="M454 114.5 Q460 115.5 465 111" fill="none" stroke-width="1.4"/>
+<use href="#t-armnear" fill="#1f2d50"/>
+<use href="#t-mug" fill="#ffffff"/>
+<use href="#t-mughandle" fill="none"/>
+<use href="#t-hand" fill="#e9b995"/>
+</g>
+<g fill="#fff0f5" stroke="#d9789f" stroke-width="1.5" stroke-linejoin="round">
+<path d="M258 62 L274 62 L266 82 Z"/>
+<rect x="186" y="16" width="214" height="50" rx="10"/>
+<path d="M258 62 L274 62 L266 82 Z" stroke="none"/>
+</g>
+<text class="chat" x="200" y="37">The default.</text>
+<text class="chat" x="200" y="56">Nobody asks for it by name.</text>
+<rect width="584" height="314" fill="none" stroke="#111" stroke-width="3"/>
+</g>
+</svg>

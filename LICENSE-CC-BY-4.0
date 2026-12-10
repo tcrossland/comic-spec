@@ -13,5 +13,9 @@ copyright that are not the author's to license. This licence covers the strip's 
 drawing and lettering; the three works in it stay their holders'. See
 `src/comicspec/art/README.md`.
 
+The four SVG files in `examples/el-estilo-de/` were each written by an AI language model from
+the brief beside them, not rendered from a spec; that folder's README says which model
+wrote which. They are offered under this licence with the strips.
+
 The code that renders them, and everything else in this repository but those three
 works' traces, is under the MIT licence in LICENSE.

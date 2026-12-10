@@ -1,0 +1,553 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1216 1060" width="1216" height="1060">
+<title>El estilo de… / In the Style Of…</title>
+<desc>A six-panel comic strip, two panels to a row. Every panel shows the same office: Lucía, with long red-brown hair and a red top, sits at a desk on the left at a laptop; Claudia, an AI, is a small round pink face on the laptop's screen; Tom, in a navy jumper with a mug, stands on the right. A window with a blind and a framed print hang on the wall. Panel 1, in plain colour: Lucía asks Claudia to draw them in the style of, and is cut off; Claudia answers that she doesn't copy an artist's style but can do a genre. Panel 2, black-and-white manga with dot screentone: Lucía, delighted, says "¡Otra vez!" and Tom, looking up, asks why his hair is dots. Panel 3, noir in greys and amber with half of each figure in black shadow: a narration box reads "Era un martes como cualquier otro." and Tom says it's Thursday. Panel 4, clear line with flat colour and dot eyes, Tom's hair now a blond quiff: Lucía says it's better but they look Belgian, and Tom feels he should own a small dog. Panel 5, pen hatching as in an underground comic: a tired Tom says he looks like he hasn't slept since 1968, and Lucía asks Claudia what her own style is. Panel 6, plain colour again as in panel 1: Claudia answers "The default. Nobody asks for it by name." Lucía is unimpressed and Tom smirks.</desc>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,700;1,700&amp;family=Atkinson+Hyperlegible+Next:wght@400&amp;family=Fraunces:ital,wght@1,500&amp;display=swap');
+.b{fill:#fff;stroke:#111;stroke-width:2;stroke-linejoin:round}
+.t{font-family:'Comic Neue','Comic Sans MS',cursive;font-weight:700;font-size:14px;text-anchor:middle;fill:#111}
+.em{font-style:italic;font-weight:700;font-size:15px}
+.cb{fill:#fff;stroke:#e2709c;stroke-width:1.8;stroke-linejoin:round}
+.c{font-family:'Atkinson Hyperlegible Next','Helvetica Neue',Arial,sans-serif;font-weight:400;font-size:13px;fill:#222}
+.cap{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:500;font-size:14px;fill:#111}
+</style>
+<defs>
+<clipPath id="pc"><rect x="0" y="0" width="584" height="332"/></clipPath>
+
+<!-- the office, as geometry without paint -->
+<rect id="g-wall" x="0" y="0" width="584" height="332"/>
+<rect id="g-floor" x="-4" y="300" width="592" height="40"/>
+<rect id="g-pframe" x="24" y="92" width="60" height="68"/>
+<rect id="g-pmat" x="30" y="98" width="48" height="56"/>
+<circle id="g-psun" cx="63" cy="115" r="8"/>
+<path id="g-phill" d="M30,154 V138 C42,126 52,140 60,134 C68,128 74,134 78,130 V154 Z"/>
+<rect id="g-wframe" x="318" y="92" width="90" height="103"/>
+<rect id="g-glass" x="323" y="97" width="80" height="93"/>
+<path id="g-sky" d="M323,190 V172 H338 V162 H354 V176 H370 V158 H386 V170 H403 V190 Z"/>
+<rect id="g-blind" x="323" y="97" width="80" height="54"/>
+<path id="g-slats" d="M323,104 H403 M323,111 H403 M323,118 H403 M323,125 H403 M323,132 H403 M323,139 H403 M323,146 H403 M398,151 V176"/>
+<rect id="g-sill" x="313" y="195" width="100" height="6"/>
+
+<path id="g-tlegs" d="M442,298 H520 V340 H442 Z"/>
+<path id="g-tsplit" d="M481,307 V334"/>
+<path id="g-ttorso" d="M440,304 V214 C440,196 456,188 470,188 H490 C508,190 520,198 520,216 L522,304 Z"/>
+<path id="g-tarm2" d="M511,214 L516,292"/>
+<circle id="g-thand2" cx="517" cy="300" r="7"/>
+<rect id="g-tneck" x="470" y="172" width="16" height="20"/>
+<ellipse id="g-tear" cx="502" cy="157" rx="4.5" ry="6.5"/>
+<ellipse id="g-thead" cx="478" cy="150" rx="26" ry="29"/>
+<path id="g-thair" d="M452,138 C450,118 472,112 486,114 C502,116 509,134 506,152 C504,160 501,165 498,168 C499,152 495,141 488,133 C476,137 462,138 452,138 Z"/>
+<path id="g-tquiff" d="M452,138 C449,126 449,115 443,107 C455,106 463,109 469,116 C480,111 500,116 506,134 C508,148 504,160 498,168 C499,152 495,141 488,133 C476,137 462,138 452,138 Z"/>
+<path id="g-tarm" d="M452,213 L451,254 L431,241"/>
+<circle id="g-thand" cx="428" cy="239" r="7"/>
+<rect id="g-mug" x="406" y="226" width="18" height="22" rx="2"/>
+<rect id="g-mugband" x="406" y="233" width="18" height="4"/>
+
+<path id="g-ltorso" d="M72,268 C72,238 86,224 104,222 H126 C144,224 156,240 158,268 Z"/>
+<path id="g-lhairback" d="M84,186 C76,150 100,146 116,148 C138,150 148,166 143,184 L110,200 C108,225 110,245 106,266 H66 C62,236 78,214 84,186 Z"/>
+<rect id="g-lneck" x="106" y="206" width="16" height="20"/>
+<ellipse id="g-lhead" cx="114" cy="185" rx="26" ry="29"/>
+<path id="g-lhair" d="M86,192 C80,158 100,149 116,149 C134,149 145,160 142,174 C130,174 122,168 116,160 C111,172 102,181 95,187 C95,199 93,210 91,222 H82 C84,212 86,202 86,192 Z"/>
+<path id="g-larm" d="M146,238 L164,257 L204,255"/>
+<circle id="g-lhand" cx="208" cy="254" r="6.5"/>
+
+<rect id="g-desktop" x="30" y="262" width="362" height="10"/>
+<rect id="g-deskfront" x="38" y="272" width="346" height="68"/>
+<path id="g-lapscreen" d="M232,204 L304,199 V257 L232,259 Z"/>
+<path id="g-lapinner" d="M237,209 L299,205 V252 L237,254 Z"/>
+<path id="g-lapbase" d="M222,258 L306,256 L320,264 H210 Z"/>
+<circle id="g-cface" cx="268" cy="229" r="16"/>
+<g id="g-cfeat">
+<circle cx="262" cy="226" r="1.9" fill="currentColor" stroke="none"/>
+<circle cx="274" cy="226" r="1.9" fill="currentColor" stroke="none"/>
+<path d="M261,233 Q268,239 275,233" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+</g>
+<g id="g-avatar">
+<circle cx="0" cy="0" r="9" fill="#f48fb1" stroke="#c2577e" stroke-width="1"/>
+<circle cx="-3.2" cy="-1.5" r="1.1" fill="#8a2f54"/>
+<circle cx="3.2" cy="-1.5" r="1.1" fill="#8a2f54"/>
+<path d="M-3.6,2.4 Q0,5.6 3.6,2.4" fill="none" stroke="#8a2f54" stroke-width="1.1" stroke-linecap="round"/>
+</g>
+
+<clipPath id="clipL">
+<use xlink:href="#g-lhead"/><use xlink:href="#g-lhair"/><use xlink:href="#g-lhairback"/><use xlink:href="#g-ltorso"/><use xlink:href="#g-lneck"/>
+</clipPath>
+<clipPath id="clipT">
+<use xlink:href="#g-thead"/><use xlink:href="#g-thair"/><use xlink:href="#g-ttorso"/><use xlink:href="#g-tlegs"/><use xlink:href="#g-tneck"/><use xlink:href="#g-tear"/>
+</clipPath>
+<clipPath id="clipDesk"><use xlink:href="#g-deskfront"/></clipPath>
+
+<!-- manga screentone -->
+<pattern id="t-l" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><circle cx="1.25" cy="1.25" r="0.8" fill="#000"/><circle cx="3.75" cy="3.75" r="0.8" fill="#000"/></pattern>
+<pattern id="t-m" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r="0.95" fill="#000"/><circle cx="3" cy="3" r="0.95" fill="#000"/></pattern>
+<pattern id="t-d" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#000"/><circle cx="1" cy="1" r="0.75" fill="#fff"/><circle cx="3" cy="3" r="0.75" fill="#fff"/></pattern>
+<pattern id="t-hair" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><circle cx="2" cy="2" r="1.9" fill="#000"/><circle cx="6" cy="6" r="1.9" fill="#000"/></pattern>
+
+<!-- noir window glow -->
+<radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="363" cy="143" r="180"><stop offset="0" stop-color="#f0b93b" stop-opacity="0.38"/><stop offset="1" stop-color="#f0b93b" stop-opacity="0"/></radialGradient>
+
+<!-- pen hatching -->
+<pattern id="h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0,1.5 H6 M0,4.7 H6" stroke="#1a1208" stroke-width="0.9" fill="none"/></pattern>
+<pattern id="h2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0,1.5 H6 M0,4.6 H6 M1.4,0 V6 M4.5,0 V6" stroke="#1a1208" stroke-width="0.9" fill="none"/></pattern>
+<filter id="wob" filterUnits="userSpaceOnUse" x="0" y="0" width="584" height="332"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+
+<!-- the strip's ordinary look, shared by panels 1 and 6 (faces apart) -->
+<g id="plain" stroke="#1f1b18" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<use xlink:href="#g-wall" fill="#f3e6cf" stroke="none"/>
+<use xlink:href="#g-floor" fill="#caa67c"/>
+<use xlink:href="#g-pframe" fill="#5a4634"/>
+<use xlink:href="#g-pmat" fill="#fffdf6" stroke-width="1"/>
+<use xlink:href="#g-psun" fill="#f2a03d" stroke="none"/>
+<use xlink:href="#g-phill" fill="#4f8f86" stroke="none"/>
+<use xlink:href="#g-wframe" fill="#fffdf6"/>
+<use xlink:href="#g-glass" fill="#bfe3f5" stroke-width="1.2"/>
+<use xlink:href="#g-sky" fill="#8fb6cc" stroke="none"/>
+<use xlink:href="#g-blind" fill="#f7f0dc" stroke-width="1.2"/>
+<use xlink:href="#g-slats" fill="none" stroke="#b3a88c" stroke-width="1.2"/>
+<use xlink:href="#g-sill" fill="#fffdf6"/>
+<use xlink:href="#g-tlegs" fill="#5b6472"/>
+<use xlink:href="#g-tsplit" fill="none"/>
+<use xlink:href="#g-ttorso" fill="#24365e"/>
+<use xlink:href="#g-tarm2" fill="none" stroke-width="16"/>
+<use xlink:href="#g-tarm2" fill="none" stroke="#24365e" stroke-width="11.6"/>
+<use xlink:href="#g-thand2" fill="#f1c7a2"/>
+<use xlink:href="#g-tneck" fill="#f1c7a2"/>
+<use xlink:href="#g-tear" fill="#f1c7a2"/>
+<use xlink:href="#g-thead" fill="#f1c7a2"/>
+<use xlink:href="#g-thair" fill="#6b4426"/>
+<use xlink:href="#g-ltorso" fill="#d23b3b"/>
+<use xlink:href="#g-lhairback" fill="#8a3b22"/>
+<use xlink:href="#g-lneck" fill="#f6cfae"/>
+<use xlink:href="#g-lhead" fill="#f6cfae"/>
+<use xlink:href="#g-lhair" fill="#8a3b22"/>
+<use xlink:href="#g-desktop" fill="#c08a55"/>
+<use xlink:href="#g-deskfront" fill="#a06d3e"/>
+<use xlink:href="#g-lapscreen" fill="#3c4250"/>
+<use xlink:href="#g-lapinner" fill="#eef3fb" stroke="none"/>
+<use xlink:href="#g-lapbase" fill="#59606e"/>
+<use xlink:href="#g-cface" fill="#f48fb1" stroke="#c2577e" stroke-width="1.4"/>
+<use xlink:href="#g-cfeat" color="#8a2f54" stroke="none"/>
+<use xlink:href="#g-larm" fill="none" stroke-width="15.4"/>
+<use xlink:href="#g-larm" fill="none" stroke="#d23b3b" stroke-width="11"/>
+<use xlink:href="#g-lhand" fill="#f6cfae"/>
+<use xlink:href="#g-mug" fill="#f5f5f0"/>
+<use xlink:href="#g-mugband" fill="#d23b3b" stroke="none"/>
+<use xlink:href="#g-tarm" fill="none" stroke-width="16"/>
+<use xlink:href="#g-tarm" fill="none" stroke="#24365e" stroke-width="11.6"/>
+<use xlink:href="#g-thand" fill="#f1c7a2"/>
+</g>
+</defs>
+
+<rect x="0" y="0" width="1216" height="1060" fill="#fbf8f1"/>
+
+<!-- Panel 1: plain colour -->
+<g transform="translate(16,16)" clip-path="url(#pc)">
+<use xlink:href="#plain"/>
+<g fill="none" stroke="#1f1b18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="120" cy="187" rx="4" ry="5" fill="#fff" stroke-width="1.2"/>
+<ellipse cx="133" cy="187" rx="3.4" ry="5" fill="#fff" stroke-width="1.2"/>
+<circle cx="121.2" cy="187.6" r="2.5" fill="#3f9a57" stroke="none"/>
+<circle cx="134" cy="187.6" r="2.3" fill="#3f9a57" stroke="none"/>
+<circle cx="121.5" cy="187.6" r="1.1" fill="#111" stroke="none"/>
+<circle cx="134.2" cy="187.6" r="1.1" fill="#111" stroke="none"/>
+<path d="M115,178 Q120,175 125,178 M129.5,178 Q133.5,176 137,179" stroke="#5c2414" stroke-width="2"/>
+<path d="M139.5,189 l2.5,6 l-4,1"/>
+<ellipse cx="128.5" cy="204.5" rx="4.2" ry="3.2" fill="#7a2430"/>
+<ellipse cx="461" cy="152" rx="3.4" ry="5" fill="#fff" stroke-width="1.2"/>
+<ellipse cx="474.5" cy="152" rx="4" ry="5" fill="#fff" stroke-width="1.2"/>
+<circle cx="460" cy="152.8" r="2.3" fill="#6b4426" stroke="none"/>
+<circle cx="473.3" cy="152.8" r="2.5" fill="#6b4426" stroke="none"/>
+<circle cx="459.8" cy="152.8" r="1.1" fill="#111" stroke="none"/>
+<circle cx="473.1" cy="152.8" r="1.1" fill="#111" stroke="none"/>
+<path d="M456.5,144 Q461,142 465,144 M470,144 Q475,142 480,145" stroke="#4a2e18" stroke-width="2"/>
+<path d="M455,155 l-3,6 l4,1"/>
+<path d="M461,170 Q466,172 471,170"/>
+</g>
+<rect class="b" x="18" y="10" width="196" height="54" rx="24"/>
+<path class="b" d="M150,62.5 L144,134 L168,62.5"/>
+<text class="t" x="116" y="33">CLAUDIA, DIBÚJANOS</text>
+<text class="t" x="116" y="51">EN EL ESTILO DE--</text>
+<rect class="cb" x="322" y="14" width="250" height="50" rx="12"/>
+<path class="cb" d="M336,62.5 L334,88 L352,62.5"/>
+<use xlink:href="#g-avatar" transform="translate(342,39)"/>
+<text class="c" x="358" y="35">I don't copy an artist's style.</text>
+<text class="c" x="358" y="52">I can do a genre.</text>
+</g>
+<rect x="16" y="16" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+
+<!-- Panel 2: manga, black and white with screentone -->
+<g transform="translate(616,16)" clip-path="url(#pc)">
+<g stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<use xlink:href="#g-wall" fill="#fff" stroke="none"/>
+<use xlink:href="#g-floor" fill="#fff"/>
+<path d="M392,316 H584 M420,326 H584" fill="none" stroke-width="1"/>
+<use xlink:href="#g-pframe" fill="#000"/>
+<use xlink:href="#g-pmat" fill="#fff" stroke-width="1"/>
+<use xlink:href="#g-psun" fill="url(#t-m)" stroke-width="1"/>
+<use xlink:href="#g-phill" fill="url(#t-d)" stroke="none"/>
+<use xlink:href="#g-wframe" fill="#fff"/>
+<use xlink:href="#g-glass" fill="#fff" stroke-width="1.2"/>
+<use xlink:href="#g-sky" fill="url(#t-l)" stroke-width="1"/>
+<use xlink:href="#g-blind" fill="#fff" stroke-width="1.2"/>
+<use xlink:href="#g-slats" fill="none" stroke-width="1"/>
+<use xlink:href="#g-sill" fill="#fff"/>
+<use xlink:href="#g-tlegs" fill="url(#t-m)"/>
+<use xlink:href="#g-tsplit" fill="none"/>
+<use xlink:href="#g-ttorso" fill="url(#t-d)"/>
+<use xlink:href="#g-tarm2" fill="none" stroke-width="16"/>
+<use xlink:href="#g-tarm2" fill="none" stroke="#333" stroke-width="12"/>
+<use xlink:href="#g-thand2" fill="#fff"/>
+<use xlink:href="#g-tneck" fill="#fff"/>
+<use xlink:href="#g-tear" fill="#fff"/>
+<use xlink:href="#g-thead" fill="#fff"/>
+<use xlink:href="#g-thair" fill="url(#t-hair)"/>
+<use xlink:href="#g-ltorso" fill="url(#t-m)"/>
+<use xlink:href="#g-lhairback" fill="#000"/>
+<use xlink:href="#g-lneck" fill="#fff"/>
+<use xlink:href="#g-lhead" fill="#fff"/>
+<use xlink:href="#g-lhair" fill="#000"/>
+<path d="M95,168 C103,158 118,154 131,158" fill="none" stroke="#fff" stroke-width="3"/>
+<path d="M74,222 C73,235 74,246 76,256" fill="none" stroke="#fff" stroke-width="2"/>
+<use xlink:href="#g-desktop" fill="#fff"/>
+<use xlink:href="#g-deskfront" fill="url(#t-l)"/>
+<use xlink:href="#g-lapscreen" fill="#000"/>
+<use xlink:href="#g-lapinner" fill="#fff" stroke="none"/>
+<use xlink:href="#g-lapbase" fill="#fff"/>
+<use xlink:href="#g-cface" fill="url(#t-l)" stroke-width="1.4"/>
+<use xlink:href="#g-cfeat" color="#000" stroke="none"/>
+<use xlink:href="#g-larm" fill="none" stroke-width="15"/>
+<use xlink:href="#g-larm" fill="none" stroke="#999" stroke-width="11"/>
+<use xlink:href="#g-lhand" fill="#fff"/>
+<use xlink:href="#g-mug" fill="#fff"/>
+<use xlink:href="#g-mugband" fill="#000" stroke="none"/>
+<use xlink:href="#g-tarm" fill="none" stroke-width="16"/>
+<use xlink:href="#g-tarm" fill="none" stroke="#333" stroke-width="12"/>
+<use xlink:href="#g-thand" fill="#fff"/>
+</g>
+<g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<!-- Lucía, delighted -->
+<ellipse cx="120" cy="186" rx="4.6" ry="6.2" fill="#000"/>
+<ellipse cx="133" cy="186" rx="3.8" ry="6.2" fill="#000"/>
+<circle cx="118.6" cy="183.4" r="1.9" fill="#fff" stroke="none"/>
+<circle cx="121.6" cy="188.8" r="0.9" fill="#fff" stroke="none"/>
+<circle cx="131.9" cy="183.4" r="1.7" fill="#fff" stroke="none"/>
+<circle cx="134.4" cy="188.8" r="0.8" fill="#fff" stroke="none"/>
+<path d="M114.4,182 Q120,176 125.6,182 M128.8,182 Q133,176.5 137.4,182" stroke-width="2.2"/>
+<path d="M139.5,189 l2.5,6 l-4,1" stroke-width="1.3"/>
+<path d="M121.5,199 Q128,202 134.5,199 Q129,211 121.5,199 Z" fill="#fff"/>
+<path d="M107,197 l3,-4 M111,198 l3,-4 M115,199 l3,-4" stroke-width="1"/>
+<path d="M172,160 L174,166 L180,168 L174,170 L172,176 L170,170 L164,168 L170,166 Z" fill="#fff" stroke-width="1.4"/>
+<path d="M48,181 L50,186 L55,188 L50,190 L48,195 L46,190 L41,188 L46,186 Z" fill="#fff" stroke-width="1.4"/>
+<path d="M188,184 L189,187 L192,188 L189,189 L188,192 L187,189 L184,188 L187,187 Z" fill="#fff" stroke-width="1.2"/>
+<!-- Tom, looking up at his hair -->
+<ellipse cx="461" cy="152" rx="3.8" ry="5.6" fill="#fff" stroke-width="1.3"/>
+<ellipse cx="474.5" cy="152" rx="4.4" ry="5.6" fill="#fff" stroke-width="1.3"/>
+<circle cx="461.6" cy="148.6" r="1.9" fill="#000" stroke="none"/>
+<circle cx="475.2" cy="148.6" r="1.9" fill="#000" stroke="none"/>
+<path d="M456,142 Q461,138.5 466,141.5 M469.5,141.5 Q475,138.5 480.5,142.5" stroke-width="2"/>
+<path d="M455,156 l-3,6 l4,1" stroke-width="1.3"/>
+<ellipse cx="465.5" cy="170.5" rx="2.8" ry="3.2" fill="#fff"/>
+<path d="M512,138 q4,6 0,9 q-4,-3 0,-9 Z" fill="#fff" stroke-width="1.2"/>
+</g>
+<rect class="b" x="62" y="14" width="150" height="44" rx="21"/>
+<path class="b" d="M150,56.5 L145,132 L166,56.5"/>
+<text class="t" x="137" y="43" style="font-size:19px">¡OTRA VEZ!</text>
+<rect class="b" x="372" y="12" width="190" height="56" rx="25"/>
+<path class="b" d="M420,66.5 L443,120 L436,66.5"/>
+<text class="t" x="467" y="35">WHY IS MY HAIR</text>
+<text class="t" x="467" y="54"><tspan class="em">DOTS</tspan>?</text>
+</g>
+<rect x="616" y="16" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+
+<!-- Panel 3: noir, greys and amber -->
+<g transform="translate(16,364)" clip-path="url(#pc)">
+<g stroke="#000" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<use xlink:href="#g-wall" fill="#33363b" stroke="none"/>
+<use xlink:href="#g-wall" fill="url(#glow)" stroke="none"/>
+<path d="M0,0 H120 L0,210 Z M584,0 V300 H548 C556,200 566,90 540,0 Z" fill="#17181a" stroke="none"/>
+<use xlink:href="#g-floor" fill="#1c1d20"/>
+<use xlink:href="#g-pframe" fill="#0c0c0d"/>
+<use xlink:href="#g-pmat" fill="#6c6f75" stroke-width="1"/>
+<use xlink:href="#g-psun" fill="#a4a7ad" stroke="none"/>
+<use xlink:href="#g-phill" fill="#1d1e20" stroke="none"/>
+<use xlink:href="#g-wframe" fill="#0c0c0d"/>
+<use xlink:href="#g-glass" fill="#f0b93b" stroke-width="1.2"/>
+<use xlink:href="#g-sky" fill="#0c0c0d" stroke="none"/>
+<use xlink:href="#g-slats" fill="none" stroke-width="3.4" stroke-linecap="butt"/>
+<use xlink:href="#g-sill" fill="#0c0c0d"/>
+<use xlink:href="#g-tlegs" fill="#44474c"/>
+<use xlink:href="#g-ttorso" fill="#666a70"/>
+<use xlink:href="#g-tarm2" fill="none" stroke-width="16"/>
+<use xlink:href="#g-thand2" fill="#000"/>
+<use xlink:href="#g-tneck" fill="#d4d4d4"/>
+<use xlink:href="#g-tear" fill="#d4d4d4"/>
+<use xlink:href="#g-thead" fill="#d4d4d4"/>
+<use xlink:href="#g-thair" fill="#55575b"/>
+<path d="M534,106 H483 C491,138 476,168 485,200 C480,240 484,290 481,340 H534 Z" fill="#000" stroke="none" clip-path="url(#clipT)"/>
+<use xlink:href="#g-ltorso" fill="#8c8e92"/>
+<use xlink:href="#g-lhairback" fill="#3c3d40"/>
+<use xlink:href="#g-lneck" fill="#d4d4d4"/>
+<use xlink:href="#g-lhead" fill="#d4d4d4"/>
+<use xlink:href="#g-lhair" fill="#4a4b4f"/>
+<path d="M58,140 H111 C105,168 117,196 108,226 C112,240 108,256 110,272 H58 Z" fill="#000" stroke="none" clip-path="url(#clipL)"/>
+<use xlink:href="#g-desktop" fill="#84868a"/>
+<use xlink:href="#g-deskfront" fill="#3f4145"/>
+<g clip-path="url(#clipDesk)" stroke="none" fill="#8f9195" fill-opacity="0.55">
+<path d="M196,272 h14 l-30,68 h-14 Z"/><path d="M226,272 h14 l-30,68 h-14 Z"/><path d="M256,272 h14 l-30,68 h-14 Z"/><path d="M286,272 h14 l-30,68 h-14 Z"/><path d="M316,272 h14 l-30,68 h-14 Z"/><path d="M346,272 h14 l-30,68 h-14 Z"/>
+</g>
+<path d="M38,272 H150 L120,340 H38 Z" fill="#000" fill-opacity="0.55" stroke="none"/>
+<use xlink:href="#g-lapscreen" fill="#0c0c0d"/>
+<use xlink:href="#g-lapinner" fill="#c9ccd1" stroke="none"/>
+<use xlink:href="#g-lapbase" fill="#2a2b2e"/>
+<use xlink:href="#g-cface" fill="#8e9197" stroke-width="1.4"/>
+<use xlink:href="#g-cfeat" color="#111" stroke="none"/>
+<use xlink:href="#g-larm" fill="none" stroke-width="15"/>
+<use xlink:href="#g-larm" fill="none" stroke="#8c8e92" stroke-width="11"/>
+<path d="M146,243 L161,259 L202,258" fill="none" stroke-width="4"/>
+<use xlink:href="#g-lhand" fill="#d4d4d4"/>
+<use xlink:href="#g-mug" fill="#e8e8e8"/>
+<use xlink:href="#g-mugband" fill="#000" stroke="none"/>
+<use xlink:href="#g-tarm" fill="none" stroke-width="16"/>
+<use xlink:href="#g-tarm" fill="none" stroke="#666a70" stroke-width="12"/>
+<use xlink:href="#g-thand" fill="#d4d4d4"/>
+</g>
+<g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="120.5" cy="187" rx="3.6" ry="2.2" fill="#000"/>
+<ellipse cx="133" cy="187" rx="3" ry="2.2" fill="#000"/>
+<path d="M115,181 L125.5,181.5 M129.5,181.5 L137.5,182.5" stroke-width="2.6"/>
+<path d="M139.5,189 l2.5,6 l-4,1"/>
+<path d="M124,204 H132.5" stroke-width="2"/>
+<path d="M116,193 q5,2 9,0" stroke-width="0.9"/>
+<ellipse cx="461" cy="152" rx="3" ry="1.9" fill="#000"/>
+<ellipse cx="474" cy="152" rx="3.6" ry="1.9" fill="#000"/>
+<path d="M456,147 L465.5,146 M469.5,146 L480,147.5" stroke-width="2.6"/>
+<path d="M455,155 l-3,6 l4,1"/>
+<path d="M460.5,170 H470" stroke-width="2"/>
+<path d="M470,158 q4,2 8,0" stroke-width="0.9"/>
+</g>
+<rect x="12" y="12" width="262" height="30" fill="#f0b93b" stroke="#000" stroke-width="2"/>
+<text class="cap" x="24" y="32">Era un martes como cualquier otro.</text>
+<rect class="b" x="396" y="30" width="150" height="40" rx="19"/>
+<path class="b" d="M422,68.5 L443,120 L438,68.5"/>
+<text class="t" x="471" y="55.5">IT'S <tspan class="em">THURSDAY</tspan>.</text>
+</g>
+<rect x="16" y="364" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+
+<!-- Panel 4: clear line -->
+<g transform="translate(616,364)" clip-path="url(#pc)">
+<g stroke="#1a1a1a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+<use xlink:href="#g-wall" fill="#f6e3a1" stroke="none"/>
+<use xlink:href="#g-floor" fill="#c9714d"/>
+<use xlink:href="#g-pframe" fill="#2f5d8a"/>
+<use xlink:href="#g-pmat" fill="#ffffff"/>
+<use xlink:href="#g-psun" fill="#e2452f"/>
+<use xlink:href="#g-phill" fill="#3c8a5a"/>
+<use xlink:href="#g-wframe" fill="#ffffff"/>
+<use xlink:href="#g-glass" fill="#a9d8f0"/>
+<use xlink:href="#g-sky" fill="#7fb3d1"/>
+<use xlink:href="#g-blind" fill="#fbf6e6"/>
+<use xlink:href="#g-slats" fill="none"/>
+<use xlink:href="#g-sill" fill="#ffffff"/>
+<use xlink:href="#g-tlegs" fill="#8a7658"/>
+<use xlink:href="#g-tsplit" fill="none"/>
+<use xlink:href="#g-ttorso" fill="#23407a"/>
+<use xlink:href="#g-tarm2" fill="none" stroke-width="14.4"/>
+<use xlink:href="#g-tarm2" fill="none" stroke="#23407a" stroke-width="11.6"/>
+<use xlink:href="#g-thand2" fill="#f7d2b4"/>
+<use xlink:href="#g-tneck" fill="#f7d2b4"/>
+<use xlink:href="#g-tear" fill="#f7d2b4"/>
+<use xlink:href="#g-thead" fill="#f7d2b4"/>
+<use xlink:href="#g-tquiff" fill="#e9c24d"/>
+<path d="M459,134 C459,125 457,117 451,111" fill="none"/>
+<use xlink:href="#g-ltorso" fill="#d8362f"/>
+<use xlink:href="#g-lhairback" fill="#b5482a"/>
+<use xlink:href="#g-lneck" fill="#f7d2b4"/>
+<use xlink:href="#g-lhead" fill="#f7d2b4"/>
+<use xlink:href="#g-lhair" fill="#b5482a"/>
+<use xlink:href="#g-desktop" fill="#e0a660"/>
+<use xlink:href="#g-deskfront" fill="#c08445"/>
+<use xlink:href="#g-lapscreen" fill="#59616c"/>
+<use xlink:href="#g-lapinner" fill="#f2f6fb"/>
+<use xlink:href="#g-lapbase" fill="#8a929d"/>
+<use xlink:href="#g-cface" fill="#f59ab8"/>
+<use xlink:href="#g-cfeat" color="#1a1a1a" stroke="none"/>
+<use xlink:href="#g-larm" fill="none" stroke-width="13.8"/>
+<use xlink:href="#g-larm" fill="none" stroke="#d8362f" stroke-width="11"/>
+<use xlink:href="#g-lhand" fill="#f7d2b4"/>
+<use xlink:href="#g-mug" fill="#ffffff"/>
+<use xlink:href="#g-mugband" fill="#d8362f"/>
+<use xlink:href="#g-tarm" fill="none" stroke-width="14.4"/>
+<use xlink:href="#g-tarm" fill="none" stroke="#23407a" stroke-width="11.6"/>
+<use xlink:href="#g-thand" fill="#f7d2b4"/>
+</g>
+<g fill="none" stroke="#1a1a1a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="121" cy="187" r="1.7" fill="#1a1a1a" stroke="none"/>
+<circle cx="133.5" cy="187" r="1.7" fill="#1a1a1a" stroke="none"/>
+<path d="M116.5,180.5 q4.5,-2 9,0 M130,180.5 q3.5,-1.6 7,0.4"/>
+<path d="M139.5,189 l2.5,6 l-4,1"/>
+<path d="M124,203 q4.5,4 9,0 Z" fill="#1a1a1a"/>
+<circle cx="461" cy="152" r="1.7" fill="#1a1a1a" stroke="none"/>
+<circle cx="474.5" cy="152" r="1.7" fill="#1a1a1a" stroke="none"/>
+<path d="M456.5,145 q4.5,-2.4 9,-0.6 M470,144.4 q5,-1.8 10,0.8"/>
+<path d="M455,155 l-3,6 l4,1"/>
+<path d="M461,170 q5,-2 10,0"/>
+</g>
+<rect class="b" x="30" y="10" width="190" height="54" rx="24"/>
+<path class="b" d="M150,62.5 L145,134 L166,62.5"/>
+<text class="t" x="125" y="33">MEJOR. PERO</text>
+<text class="t" x="125" y="51">PARECEMOS BELGAS.</text>
+<rect class="b" x="362" y="22" width="208" height="54" rx="24"/>
+<path class="b" d="M400,74.5 L427,128 L416,74.5"/>
+<text class="t" x="466" y="45">I FEEL LIKE I SHOULD</text>
+<text class="t" x="466" y="63">OWN A SMALL DOG.</text>
+</g>
+<rect x="616" y="364" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+
+<!-- Panel 5: pen hatching -->
+<g transform="translate(16,712)" clip-path="url(#pc)">
+<use xlink:href="#g-wall" fill="#d9cfa8"/>
+<g filter="url(#wob)">
+<g stroke="#1a1208" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+<use xlink:href="#g-wall" fill="#d9cfa8" stroke="none"/>
+<path d="M0,70 V300 H34 C26,230 16,150 0,70 Z" fill="url(#h1)" stroke="none"/>
+<path d="M584,50 V300 H536 C546,220 560,130 584,50 Z" fill="url(#h2)" stroke="none"/>
+<path d="M408,201 H420 L430,300 H392 V230 Z" fill="url(#h1)" stroke="none"/>
+<use xlink:href="#g-floor" fill="#8f7550"/>
+<path d="M392,300 H584 V332 H392 Z" fill="url(#h1)" stroke="none"/>
+<path d="M436,318 H540 V332 H436 Z" fill="url(#h2)" stroke="none"/>
+<use xlink:href="#g-pframe" fill="#4a3a26"/>
+<use xlink:href="#g-pmat" fill="#efe8cf" stroke-width="1.2"/>
+<use xlink:href="#g-psun" fill="#d98a35" stroke-width="1"/>
+<use xlink:href="#g-phill" fill="#4d7a6a" stroke-width="1"/>
+<use xlink:href="#g-phill" fill="url(#h1)" stroke="none"/>
+<path d="M84,96 H90 V166 H30 V160 H84 Z" fill="url(#h2)" stroke="none"/>
+<use xlink:href="#g-wframe" fill="#e9e2c9"/>
+<use xlink:href="#g-glass" fill="#a9c4bf" stroke-width="1.4"/>
+<use xlink:href="#g-sky" fill="#7f9c97" stroke-width="1"/>
+<use xlink:href="#g-sky" fill="url(#h1)" stroke="none"/>
+<use xlink:href="#g-blind" fill="#ece4c8" stroke-width="1.4"/>
+<use xlink:href="#g-slats" fill="none" stroke-width="1.2"/>
+<use xlink:href="#g-sill" fill="#e9e2c9"/>
+<use xlink:href="#g-tlegs" fill="#5f5a45"/>
+<use xlink:href="#g-tsplit" fill="none"/>
+<use xlink:href="#g-ttorso" fill="#2f3f5c"/>
+<use xlink:href="#g-tarm2" fill="none" stroke-width="16.8"/>
+<use xlink:href="#g-tarm2" fill="none" stroke="#2f3f5c" stroke-width="11.6"/>
+<use xlink:href="#g-thand2" fill="#dfc0a0"/>
+<use xlink:href="#g-tneck" fill="#dfc0a0"/>
+<use xlink:href="#g-tear" fill="#dfc0a0"/>
+<use xlink:href="#g-thead" fill="#dfc0a0"/>
+<use xlink:href="#g-thair" fill="#5d3f24"/>
+<path d="M468,114 l-4,-8 M478,112 l1,-9 M489,115 l5,-7 M500,123 l7,-4" fill="none" stroke-width="1.8"/>
+<g clip-path="url(#clipT)" stroke="none">
+<path d="M534,106 H490 C497,150 489,200 494,250 L492,340 H534 Z" fill="url(#h2)"/>
+<path d="M440,256 H494 V306 H440 Z" fill="url(#h1)"/>
+<path d="M466,178 H490 V194 H466 Z" fill="url(#h2)"/>
+<path d="M453,163 C458,174 470,176 482,172 L498,164 V182 H453 Z" fill="url(#h1)"/>
+<path d="M442,298 H520 V312 H442 Z" fill="url(#h2)"/>
+</g>
+<use xlink:href="#g-ltorso" fill="#b5402f"/>
+<use xlink:href="#g-lhairback" fill="#7d3520"/>
+<use xlink:href="#g-lneck" fill="#e9c09a"/>
+<use xlink:href="#g-lhead" fill="#e9c09a"/>
+<use xlink:href="#g-lhair" fill="#7d3520"/>
+<g clip-path="url(#clipL)" stroke="none">
+<path d="M58,140 H104 C99,180 106,222 100,272 H58 Z" fill="url(#h2)"/>
+<path d="M104,206 H124 V218 H104 Z" fill="url(#h1)"/>
+<path d="M72,244 H160 V270 H72 Z" fill="url(#h1)"/>
+<path d="M90,150 H146 V164 H90 Z" fill="url(#h1)"/>
+</g>
+<use xlink:href="#g-desktop" fill="#b0803f"/>
+<use xlink:href="#g-deskfront" fill="#8a5c2e"/>
+<path d="M38,272 H384 V294 H38 Z" fill="url(#h2)" stroke="none"/>
+<path d="M270,294 H384 V332 H300 Z" fill="url(#h1)" stroke="none"/>
+<path d="M60,306 q40,-4 90,0 M70,320 q60,4 130,-1 M180,308 q30,3 70,0" fill="none" stroke-width="1"/>
+<use xlink:href="#g-lapscreen" fill="#3a3a3a"/>
+<use xlink:href="#g-lapinner" fill="#e6e6d6" stroke="none"/>
+<use xlink:href="#g-lapbase" fill="#6d6c62"/>
+<use xlink:href="#g-lapbase" fill="url(#h1)" stroke="none"/>
+<use xlink:href="#g-cface" fill="#e58aa6" stroke-width="1.6"/>
+<path d="M268,213 A16,16 0 0 1 268,245 A22,16 0 0 0 268,213 Z" fill="url(#h1)" stroke="none"/>
+<use xlink:href="#g-cfeat" color="#1a1208" stroke="none"/>
+<use xlink:href="#g-larm" fill="none" stroke-width="16.2"/>
+<use xlink:href="#g-larm" fill="none" stroke="#b5402f" stroke-width="11"/>
+<path d="M150,246 l5,-5 M156,252 l5,-5 M166,260 l1,-7 M176,260 l1,-7 M186,260 l1,-7" fill="none" stroke-width="1"/>
+<use xlink:href="#g-lhand" fill="#e9c09a"/>
+<use xlink:href="#g-mug" fill="#e8e2cc"/>
+<use xlink:href="#g-mugband" fill="#b5402f" stroke="none"/>
+<path d="M416,227 V247 M420,227 V247" fill="none" stroke-width="0.9"/>
+<use xlink:href="#g-tarm" fill="none" stroke-width="16.8"/>
+<use xlink:href="#g-tarm" fill="none" stroke="#2f3f5c" stroke-width="11.6"/>
+<path d="M447,222 l8,3 M447,230 l8,3 M447,238 l8,3 M440,250 l5,-6 M446,254 l5,-6" fill="none" stroke-width="1"/>
+<use xlink:href="#g-thand" fill="#dfc0a0"/>
+</g>
+<g fill="none" stroke="#1a1208" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<!-- Lucía, asking -->
+<ellipse cx="120" cy="187" rx="4" ry="5" fill="#f4eede" stroke-width="1.3"/>
+<ellipse cx="133" cy="187" rx="3.4" ry="5" fill="#f4eede" stroke-width="1.3"/>
+<circle cx="121.4" cy="187.8" r="2.4" fill="#3f8a50" stroke="none"/>
+<circle cx="134.1" cy="187.8" r="2.2" fill="#3f8a50" stroke="none"/>
+<circle cx="121.7" cy="187.8" r="1.1" fill="#1a1208" stroke="none"/>
+<circle cx="134.3" cy="187.8" r="1.1" fill="#1a1208" stroke="none"/>
+<path d="M115,177.5 Q120,174 125,177 M129.5,177 Q133.5,174.5 137,178" stroke-width="2.2"/>
+<path d="M139.5,189 l2.5,6 l-4,1"/>
+<ellipse cx="128.5" cy="204.5" rx="4" ry="3.4" fill="#5e1f22"/>
+<path d="M104,194 l4,-4 M107,198 l5,-5 M111,201 l4,-4 M116,194 q4,2 8,0" stroke-width="0.9"/>
+<!-- Tom, tired -->
+<path d="M457.4,152 H464.6 A3.6,4.4 0 0 1 457.4,152 Z" fill="#f4eede" stroke-width="1.2"/>
+<path d="M470.4,152 H478.6 A4.1,4.4 0 0 1 470.4,152 Z" fill="#f4eede" stroke-width="1.2"/>
+<circle cx="460.6" cy="154" r="1.7" fill="#1a1208" stroke="none"/>
+<circle cx="474" cy="154" r="1.7" fill="#1a1208" stroke="none"/>
+<path d="M456.8,152 H465.2 M469.8,152 H479.2" stroke-width="2.4"/>
+<path d="M456,148 L466,144.6 M470,144.6 L481,148.4" stroke-width="2.2"/>
+<path d="M457,158.6 Q461,161.6 465,158.6 M470,158.6 Q474.6,161.8 479.4,158.6 M458,161.4 Q461,163.4 464,161.4 M471,161.6 Q474.6,163.8 478.4,161.6" stroke-width="1"/>
+<path d="M458,159.4 l1.4,3 M460.4,160.2 l1.4,3 M462.8,159.8 l1.2,3 M471.4,159.6 l1.4,3 M474,160.4 l1.4,3 M476.6,160 l1.2,3" stroke-width="0.7"/>
+<path d="M455,155 l-3,6 l4,1"/>
+<path d="M460,172.5 Q466,168.5 472,172.5"/>
+<path d="M458,176 l0.6,1.4 M462,177.4 l0.6,1.4 M466,178 l0.6,1.4 M470,177.6 l0.6,1.4 M474,176.4 l0.6,1.4 M464,174.6 l0.5,1.2 M469,174.8 l0.5,1.2 M477,172 l0.6,1.4 M481,169 l0.6,1.4" stroke-width="0.9"/>
+<path d="M484,160 q3,6 0,12" stroke-width="0.9"/>
+</g>
+</g>
+<rect class="b" x="300" y="8" width="268" height="54" rx="24"/>
+<path class="b" d="M418,60.5 L443,116 L434,60.5"/>
+<text class="t" x="434" y="31">NOW I LOOK LIKE I HAVEN'T</text>
+<text class="t" x="434" y="49">SLEPT SINCE 1968.</text>
+<rect class="b" x="110" y="76" width="182" height="54" rx="24"/>
+<path class="b" d="M160,128.5 L154,158 L176,128.5"/>
+<text class="t" x="201" y="99">VALE, VALE. ¿Y <tspan class="em">TU</tspan></text>
+<text class="t" x="201" y="117">ESTILO, CLAUDIA?</text>
+</g>
+<rect x="16" y="712" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+
+<!-- Panel 6: plain colour again -->
+<g transform="translate(616,712)" clip-path="url(#pc)">
+<use xlink:href="#plain"/>
+<g fill="none" stroke="#1f1b18" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<!-- Lucía, unimpressed -->
+<path d="M116,187 H124 A4,4.5 0 0 1 116,187 Z" fill="#fff" stroke-width="1.2"/>
+<path d="M129.6,187 H136.4 A3.4,4.5 0 0 1 129.6,187 Z" fill="#fff" stroke-width="1.2"/>
+<circle cx="121.5" cy="189.3" r="2.1" fill="#3f9a57" stroke="none"/>
+<circle cx="134" cy="189.3" r="2" fill="#3f9a57" stroke="none"/>
+<circle cx="121.7" cy="189.4" r="1" fill="#111" stroke="none"/>
+<circle cx="134.2" cy="189.4" r="1" fill="#111" stroke="none"/>
+<path d="M115.5,187 H124.5 M129.2,187 H136.8" stroke-width="2.2"/>
+<path d="M115,181.5 H125 M129.5,181.5 H137.5" stroke="#5c2414" stroke-width="2"/>
+<path d="M139.5,189 l2.5,6 l-4,1"/>
+<path d="M123.5,204.8 L132.5,203.6"/>
+<!-- Tom, smirking -->
+<ellipse cx="461" cy="152" rx="3.4" ry="4.6" fill="#fff" stroke-width="1.2"/>
+<ellipse cx="474.5" cy="152" rx="4" ry="4.6" fill="#fff" stroke-width="1.2"/>
+<circle cx="459.9" cy="152.6" r="2.3" fill="#6b4426" stroke="none"/>
+<circle cx="473.2" cy="152.6" r="2.5" fill="#6b4426" stroke="none"/>
+<circle cx="459.7" cy="152.6" r="1.1" fill="#111" stroke="none"/>
+<circle cx="473" cy="152.6" r="1.1" fill="#111" stroke="none"/>
+<path d="M456.5,143.5 Q461,140.5 465,143 M470,145.5 H480" stroke="#4a2e18" stroke-width="2"/>
+<path d="M455,155 l-3,6 l4,1"/>
+<path d="M460,169 Q467,173.5 473.5,166.5 M473.5,166.5 l1.6,-2.2"/>
+</g>
+<rect class="cb" x="150" y="24" width="312" height="40" rx="12"/>
+<path class="cb" d="M258,62.5 L266,88 L276,62.5"/>
+<use xlink:href="#g-avatar" transform="translate(171,44)"/>
+<text class="c" x="188" y="48.5">The default. Nobody asks for it by name.</text>
+</g>
+<rect x="616" y="712" width="584" height="332" fill="none" stroke="#111" stroke-width="3"/>
+</svg>

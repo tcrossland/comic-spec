@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1216" height="1060" viewBox="0 0 1216 1060" stroke-linejoin="round" stroke-linecap="round">
+<title>El estilo de… / In the Style Of…</title>
+<desc>Six panels, two to a row, of one office: a desk with a laptop, a window with a blind, a print on the wall. Lucía sits at the laptop, Claudia is a small pink face on its screen, and Tom stands at the right with a mug. The office is redrawn in a different comic genre each time: plain colour, black-and-white manga with screentone, noir, clear line, pen hatching, and plain colour again. Lettering: Lucía asks Claudia to draw in the style of a name she never finishes; Claudia answers that she does genres, not artists. Tom notices his hair and his sleep.</desc>
+<style>@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next&amp;family=Comic+Neue:ital,wght@0,700;1,700&amp;family=Fraunces:ital,wght@1,400&amp;display=swap');</style>
+<defs>
+<pattern id="dots-light" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ffffff"/><circle cx="3" cy="3" r="0.9" fill="#000000"/></pattern>
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ffffff"/><circle cx="3" cy="3" r="1.6" fill="#000000"/></pattern>
+<pattern id="dots-dark" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#000000"/><circle cx="3" cy="3" r="1.4" fill="#ffffff"/></pattern>
+<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#1a1a1a" stroke-width="1.1"/></pattern>
+<pattern id="xhatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0,0 L5,5 M5,0 L0,5" stroke="#1a1a1a" stroke-width="0.9" fill="none"/></pattern>
+</defs>
+
+<rect width="1216" height="1060" fill="#ffffff"/>
+
+<!-- Panel 1: plain colour, clean even outline -->
+<g transform="translate(16 16)">
+<rect width="584" height="290" fill="#f6efdf"/>
+<rect y="290" width="584" height="42" fill="#d8c49c"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="72" fill="#bfe3f2" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="24" fill="#efe6cf" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="20" y="120" width="80" height="56" fill="#e8a33d" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="40" cy="138" r="8" fill="#d1523b" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="#2f6b4f" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="230" y="200" width="250" height="12" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="242" y="212" width="8" height="78" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="462" y="212" width="8" height="78" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="318" y="188" width="104" height="12" fill="#5a5f6b" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="324" y="106" width="92" height="82" fill="#5a5f6b" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="330" y="112" width="80" height="70" fill="#e1ecf7"/>
+<circle cx="370" cy="144" r="22" fill="#f08fb0" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="362" cy="140" r="2.5" fill="#1a1a1a"/>
+<circle cx="378" cy="140" r="2.5" fill="#1a1a1a"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="126" y="222" width="86" height="10" fill="#7a5230" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="164" y="232" width="10" height="58" fill="#7a5230" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="150" y="210" width="78" height="12" fill="#3d3f4c" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="196" y="222" width="14" height="68" fill="#3d3f4c" stroke="#1a1a1a" stroke-width="2.4"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#8e3423" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="#d63a2f" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="170" cy="110" r="25" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#8e3423" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="164" cy="112" r="2" fill="#1a1a1a"/>
+<circle cx="176" cy="112" r="2" fill="#1a1a1a"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="518" y="208" width="18" height="82" fill="#3d4a63" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="544" y="208" width="18" height="82" fill="#3d4a63" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="#1f3d78" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="#1f3d78" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="492" y="148" width="16" height="22" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="502" cy="164" r="5" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="540" cy="94" r="24" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,90 Q516,66 540,68 Q566,66 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="#5a3a22" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="532" cy="96" r="2" fill="#1a1a1a"/>
+<circle cx="548" cy="96" r="2" fill="#1a1a1a"/>
+<path d="M534,108 Q540,111 546,108" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="384" y1="60" x2="366" y2="106" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="3 3"/>
+<path d="M120,50 L166,84 L146,50 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="14" y="6" width="200" height="46" rx="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="15" fill="#1a1a1a" text-anchor="middle">
+<text x="114" y="24">CLAUDIA, DIBÚJANOS</text>
+<text x="114" y="42">EN EL ESTILO DE--</text>
+</g>
+<rect x="372" y="4" width="200" height="56" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<g font-family="'Atkinson Hyperlegible Next', sans-serif" font-size="12" fill="#1a1a1a">
+<text x="382" y="24">I don't copy an artist's</text>
+<text x="382" y="42">style. I can do a genre.</text>
+</g>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+
+<!-- Panel 2: black-and-white manga, screentone for greys -->
+<g transform="translate(616 16)">
+<rect width="584" height="290" fill="url(#dots-light)"/>
+<rect y="290" width="584" height="42" fill="#ffffff"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#000000" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="72" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="24" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#000000" stroke-width="2.4"/>
+<rect x="20" y="120" width="80" height="56" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<circle cx="40" cy="138" r="8" fill="#000000"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<rect x="230" y="200" width="250" height="12" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<rect x="242" y="212" width="8" height="78" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<rect x="462" y="212" width="8" height="78" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<rect x="318" y="188" width="104" height="12" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<rect x="324" y="106" width="92" height="82" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<rect x="330" y="112" width="80" height="70" fill="#ffffff"/>
+<circle cx="370" cy="144" r="22" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<circle cx="362" cy="140" r="2.5" fill="#000000"/>
+<circle cx="378" cy="140" r="2.5" fill="#000000"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#000000" stroke-width="2.4"/>
+<rect x="126" y="222" width="86" height="10" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<rect x="164" y="232" width="10" height="58" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<rect x="150" y="210" width="78" height="12" fill="#111111" stroke="#000000" stroke-width="2.4"/>
+<rect x="196" y="222" width="14" height="68" fill="#111111" stroke="#000000" stroke-width="2.4"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#000000" stroke="#000000" stroke-width="2.4"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="url(#dots-dark)" stroke="#000000" stroke-width="2.4"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<circle cx="170" cy="110" r="25" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#000000" stroke="#000000" stroke-width="2.4"/>
+<circle cx="164" cy="112" r="2" fill="#000000"/>
+<circle cx="176" cy="112" r="2" fill="#000000"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#000000" stroke-width="2.4"/>
+<rect x="518" y="208" width="18" height="82" fill="#111111" stroke="#000000" stroke-width="2.4"/>
+<rect x="544" y="208" width="18" height="82" fill="#111111" stroke="#000000" stroke-width="2.4"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="url(#dots-dark)" stroke="#000000" stroke-width="2.4"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="url(#dots-dark)" stroke="#000000" stroke-width="2.4"/>
+<rect x="492" y="148" width="16" height="22" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#000000" stroke-width="2.4"/>
+<circle cx="502" cy="164" r="5" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<circle cx="540" cy="94" r="24" fill="#ffffff" stroke="#000000" stroke-width="2.4"/>
+<path d="M516,90 Q516,66 540,68 Q566,66 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="url(#dots)" stroke="#000000" stroke-width="2.4"/>
+<circle cx="532" cy="96" r="2" fill="#000000"/>
+<circle cx="548" cy="96" r="2" fill="#000000"/>
+<path d="M534,108 Q540,111 546,108" fill="none" stroke="#000000" stroke-width="2.4"/>
+<path d="M66,40 L150,84 L104,40 Z" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<rect x="14" y="8" width="130" height="34" rx="14" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="79" y="31" font-family="'Comic Neue', sans-serif" font-weight="700" font-size="16" fill="#000000" text-anchor="middle">¡OTRA VEZ!</text>
+<path d="M494,54 L520,72 L512,54 Z" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<rect x="372" y="6" width="200" height="50" rx="14" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="15" fill="#000000" text-anchor="middle">
+<text x="472" y="24">WHY IS MY HAIR</text>
+<text x="472" y="44"><tspan font-style="italic">DOTS</tspan>?</text>
+</g>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+
+<!-- Panel 3: noir, half of each figure in solid shadow, one accent colour -->
+<g transform="translate(16 364)">
+<rect width="584" height="290" fill="#2e2e33"/>
+<rect y="290" width="584" height="42" fill="#17171a"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="72" fill="#8f9aa3" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="24" fill="#4a4a50" stroke="#0b0b0d" stroke-width="2.4"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="20" y="120" width="80" height="56" fill="#3b3b40" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="40" cy="138" r="8" fill="#6d6d75" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="#222226" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="230" y="200" width="250" height="12" fill="#101012" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="242" y="212" width="8" height="78" fill="#101012" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="462" y="212" width="8" height="78" fill="#101012" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="318" y="188" width="104" height="12" fill="#3a3a40" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="324" y="106" width="92" height="82" fill="#3a3a40" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="330" y="112" width="80" height="70" fill="#c9d0d6"/>
+<circle cx="370" cy="144" r="22" fill="#e0432b" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="362" cy="140" r="2.5" fill="#0b0b0d"/>
+<circle cx="378" cy="140" r="2.5" fill="#0b0b0d"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="126" y="222" width="86" height="10" fill="#101012" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="164" y="232" width="10" height="58" fill="#101012" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="150" y="210" width="78" height="12" fill="#1d1d21" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="196" y="222" width="14" height="68" fill="#1d1d21" stroke="#0b0b0d" stroke-width="2.4"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#0d0d0f" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="#55555c" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#7d7d84" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="170" cy="110" r="25" fill="#7d7d84" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#0d0d0f" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="164" cy="112" r="2" fill="#0b0b0d"/>
+<circle cx="176" cy="112" r="2" fill="#0b0b0d"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="518" y="208" width="18" height="82" fill="#1d1d21" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="544" y="208" width="18" height="82" fill="#1d1d21" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="#2a2a33" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="#2a2a33" stroke="#0b0b0d" stroke-width="2.4"/>
+<rect x="492" y="148" width="16" height="22" fill="#9a9aa3" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="502" cy="164" r="5" fill="#7d7d84" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="540" cy="94" r="24" fill="#7d7d84" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M516,90 Q516,66 540,68 Q566,66 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="#111114" stroke="#0b0b0d" stroke-width="2.4"/>
+<circle cx="532" cy="96" r="2" fill="#0b0b0d"/>
+<circle cx="548" cy="96" r="2" fill="#0b0b0d"/>
+<path d="M534,108 Q540,111 546,108" fill="none" stroke="#0b0b0d" stroke-width="2.4"/>
+<path d="M236,86 L348,86 L410,290 L290,290 Z" fill="#ffffff" opacity="0.07"/>
+<path d="M170,84 L200,84 L200,222 L170,222 Z" fill="#000000" opacity="0.85"/>
+<path d="M540,66 L578,66 L578,208 L540,208 Z" fill="#000000" opacity="0.85"/>
+<path d="M40,40 L60,40 M410,20 L420,20" stroke="none"/>
+<path d="M480,40 L516,72 L500,40 Z" fill="#ffffff" stroke="#0b0b0d" stroke-width="2"/>
+<rect x="392" y="8" width="170" height="36" rx="14" fill="#ffffff" stroke="#0b0b0d" stroke-width="2"/>
+<text x="477" y="32" font-family="'Comic Neue', sans-serif" font-weight="700" font-size="16" fill="#0b0b0d" text-anchor="middle">IT'S <tspan font-style="italic">THURSDAY</tspan>.</text>
+<rect x="12" y="300" width="318" height="26" fill="#f4eedb" stroke="#0b0b0d" stroke-width="2"/>
+<text x="20" y="318" font-family="'Fraunces', serif" font-style="italic" font-size="14" fill="#0b0b0d">Era un martes como cualquier otro.</text>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+
+<!-- Panel 4: clear line, one even width, flat colour, no shading, dot eyes -->
+<g transform="translate(616 364)">
+<rect width="584" height="290" fill="#f3e3b5"/>
+<rect y="290" width="584" height="42" fill="#b8925a"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="236" y="14" width="112" height="72" fill="#9fd3e6" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="236" y="14" width="112" height="24" fill="#f6eed8" stroke="#1a1a1a" stroke-width="1.6"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="20" y="120" width="80" height="56" fill="#e9674a" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="40" cy="138" r="8" fill="#f7d33a" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="#2e8b57" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="230" y="200" width="250" height="12" fill="#a9703f" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="242" y="212" width="8" height="78" fill="#a9703f" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="462" y="212" width="8" height="78" fill="#a9703f" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="318" y="188" width="104" height="12" fill="#7d8794" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="324" y="106" width="92" height="82" fill="#7d8794" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="330" y="112" width="80" height="70" fill="#e8f1f8" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="370" cy="144" r="22" fill="#ec8fb5" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="362" cy="140" r="2" fill="#1a1a1a"/>
+<circle cx="378" cy="140" r="2" fill="#1a1a1a"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="126" y="222" width="86" height="10" fill="#8a5a2f" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="164" y="232" width="10" height="58" fill="#8a5a2f" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="150" y="210" width="78" height="12" fill="#4b5a7a" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="196" y="222" width="14" height="68" fill="#4b5a7a" stroke="#1a1a1a" stroke-width="1.6"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#b5532f" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="#e4573d" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#fbd3b0" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="170" cy="110" r="25" fill="#fbd3b0" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#b5532f" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="164" cy="112" r="2" fill="#1a1a1a"/>
+<circle cx="176" cy="112" r="2" fill="#1a1a1a"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="518" y="208" width="18" height="82" fill="#4b5a7a" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="544" y="208" width="18" height="82" fill="#4b5a7a" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="#2f74c0" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="#2f74c0" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="492" y="148" width="16" height="22" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="502" cy="164" r="5" fill="#fbd3b0" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="540" cy="94" r="24" fill="#fbd3b0" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M516,90 Q510,52 546,50 Q540,62 554,64 Q566,68 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="#f2d16b" stroke="#1a1a1a" stroke-width="1.6"/>
+<circle cx="532" cy="96" r="2" fill="#1a1a1a"/>
+<circle cx="548" cy="96" r="2" fill="#1a1a1a"/>
+<path d="M534,108 Q540,111 546,108" fill="none" stroke="#1a1a1a" stroke-width="1.6"/>
+<path d="M106,48 L160,80 L138,48 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="12" y="4" width="196" height="46" rx="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="14" fill="#1a1a1a" text-anchor="middle">
+<text x="110" y="21">MEJOR. PERO</text>
+<text x="110" y="39">PARECEMOS BELGAS.</text>
+</g>
+<path d="M492,46 L520,78 L508,46 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<rect x="372" y="4" width="204" height="44" rx="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.6"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="14" fill="#1a1a1a" text-anchor="middle">
+<text x="474" y="21">I FEEL LIKE I SHOULD</text>
+<text x="474" y="39">OWN A SMALL DOG.</text>
+</g>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+
+<!-- Panel 5: pen hatching, shadows in hatched and cross-hatched strokes -->
+<g transform="translate(16 712)">
+<rect width="584" height="290" fill="#ece4d0"/>
+<rect y="290" width="584" height="42" fill="#cbb68e"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="72" fill="#cfe0e8" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="24" fill="#e6dcc4" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="20" y="120" width="80" height="56" fill="#d9a05b" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="40" cy="138" r="8" fill="#b9523c" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="#3f6f58" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="230" y="200" width="250" height="12" fill="#8c6440" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="242" y="212" width="8" height="78" fill="#8c6440" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="462" y="212" width="8" height="78" fill="#8c6440" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="318" y="188" width="104" height="12" fill="#50555f" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="324" y="106" width="92" height="82" fill="#50555f" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="330" y="112" width="80" height="70" fill="#e4edf3"/>
+<circle cx="370" cy="144" r="22" fill="#e88fae" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="362" cy="140" r="2.5" fill="#1a1a1a"/>
+<circle cx="378" cy="140" r="2.5" fill="#1a1a1a"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="126" y="222" width="86" height="10" fill="#6e4a2c" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="164" y="232" width="10" height="58" fill="#6e4a2c" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="150" y="210" width="78" height="12" fill="#3a3c48" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="196" y="222" width="14" height="68" fill="#3a3c48" stroke="#1a1a1a" stroke-width="2.4"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#7a2f20" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="#b8322a" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#efc49b" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="170" cy="110" r="25" fill="#efc49b" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#7a2f20" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="164" cy="112" r="2" fill="#1a1a1a"/>
+<circle cx="176" cy="112" r="2" fill="#1a1a1a"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="518" y="208" width="18" height="82" fill="#3a3c48" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="544" y="208" width="18" height="82" fill="#3a3c48" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="#1d3566" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="#1d3566" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="492" y="148" width="16" height="22" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="502" cy="164" r="5" fill="#efc49b" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="540" cy="94" r="24" fill="#efc49b" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,90 Q516,66 540,68 Q566,66 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="#4e321d" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M527,96 L537,96 M543,96 L553,96" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M534,110 Q540,107 546,110" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M170,84 L200,84 L200,222 L170,222 Z" fill="url(#hatch)"/>
+<path d="M540,66 L572,66 L572,208 L540,208 Z" fill="url(#xhatch)"/>
+<rect x="230" y="212" width="250" height="8" fill="url(#hatch)"/>
+<path d="M120,50 L166,84 L146,50 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="12" y="6" width="200" height="46" rx="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="15" fill="#1a1a1a" text-anchor="middle">
+<text x="112" y="24">VALE, VALE. ¿Y <tspan font-style="italic">TU</tspan></text>
+<text x="112" y="42">ESTILO, CLAUDIA?</text>
+</g>
+<path d="M496,58 L522,80 L508,58 Z" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<rect x="372" y="4" width="204" height="58" rx="14" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<g font-family="'Comic Neue', sans-serif" font-weight="700" font-size="15" fill="#1a1a1a" text-anchor="middle">
+<text x="474" y="22">NOW I LOOK LIKE I</text>
+<text x="474" y="39">HAVEN'T SLEPT SINCE</text>
+<text x="474" y="56">1968.</text>
+</g>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+
+<!-- Panel 6: plain colour again, exactly as panel 1 -->
+<g transform="translate(616 712)">
+<rect width="584" height="290" fill="#f6efdf"/>
+<rect y="290" width="584" height="42" fill="#d8c49c"/>
+<line x1="0" y1="290" x2="584" y2="290" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="72" fill="#bfe3f2" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="236" y="14" width="112" height="24" fill="#efe6cf" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="292" y1="38" x2="292" y2="86" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="20" y="120" width="80" height="56" fill="#e8a33d" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="40" cy="138" r="8" fill="#d1523b" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M26,172 L50,150 L66,164 L76,156 L94,172 Z" fill="#2f6b4f" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="230" y="200" width="250" height="12" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="242" y="212" width="8" height="78" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="462" y="212" width="8" height="78" fill="#8a5a33" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="318" y="188" width="104" height="12" fill="#5a5f6b" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="324" y="106" width="92" height="82" fill="#5a5f6b" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="330" y="112" width="80" height="70" fill="#e1ecf7"/>
+<circle cx="370" cy="144" r="22" fill="#f08fb0" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="362" cy="140" r="2.5" fill="#1a1a1a"/>
+<circle cx="378" cy="140" r="2.5" fill="#1a1a1a"/>
+<path d="M361,152 Q370,158 379,152" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="126" y="222" width="86" height="10" fill="#7a5230" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="164" y="232" width="10" height="58" fill="#7a5230" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="150" y="210" width="78" height="12" fill="#3d3f4c" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="196" y="222" width="14" height="68" fill="#3d3f4c" stroke="#1a1a1a" stroke-width="2.4"/>
+<ellipse cx="170" cy="134" rx="36" ry="50" fill="#8e3423" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M146,142 L194,142 L204,222 L138,222 Z" fill="#d63a2f" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M190,148 L212,166 L302,192 L300,202 L208,180 L186,162 Z" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="170" cy="110" r="25" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M144,106 Q144,80 170,82 Q198,80 196,106 Q186,92 170,94 Q154,92 144,106 Z" fill="#8e3423" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="164" cy="112" r="2" fill="#1a1a1a"/>
+<circle cx="176" cy="112" r="2" fill="#1a1a1a"/>
+<path d="M170,123 Q175,126 180,122" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="518" y="208" width="18" height="82" fill="#3d4a63" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="544" y="208" width="18" height="82" fill="#3d4a63" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,118 L564,118 L572,208 L508,208 Z" fill="#1f3d78" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M512,124 L498,160 L506,164 L520,130 Z" fill="#1f3d78" stroke="#1a1a1a" stroke-width="2.4"/>
+<rect x="492" y="148" width="16" height="22" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M508,154 Q515,156 508,164" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="502" cy="164" r="5" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="540" cy="94" r="24" fill="#f3c9a2" stroke="#1a1a1a" stroke-width="2.4"/>
+<path d="M516,90 Q516,66 540,68 Q566,66 564,90 Q556,78 540,78 Q524,78 516,90 Z" fill="#5a3a22" stroke="#1a1a1a" stroke-width="2.4"/>
+<circle cx="532" cy="96" r="2" fill="#1a1a1a"/>
+<circle cx="548" cy="96" r="2" fill="#1a1a1a"/>
+<path d="M534,108 Q540,111 546,108" fill="none" stroke="#1a1a1a" stroke-width="2.4"/>
+<line x1="384" y1="60" x2="366" y2="106" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="372" y="4" width="200" height="56" rx="10" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+<g font-family="'Atkinson Hyperlegible Next', sans-serif" font-size="12" fill="#1a1a1a">
+<text x="382" y="24">The default.</text>
+<text x="382" y="42">Nobody asks for it by name.</text>
+</g>
+<rect width="584" height="332" fill="none" stroke="#111111" stroke-width="3"/>
+</g>
+</svg>

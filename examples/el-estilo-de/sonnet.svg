@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1216 1060" width="1216" height="1060">
+<title>El estilo de… / In the Style Of…: one office redrawn in six comic genres</title>
+<desc>A six-panel strip, two panels to a row. The same office appears each time: Lucía at a desk with a laptop, Claudia as a small pink face on its screen, Tom standing with a mug, a window with a blind and a print on the wall. The drawing style changes: plain colour, black-and-white manga with screentone, noir with half-shadowed figures, clear line with a blond quiff on Tom, pen hatching with a tired Tom, and plain colour again. Lucía asks Claudia for a style, the cast react to each genre, and Claudia ends with the default.</desc>
+<style><![CDATA[
+@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,700&family=Fraunces:ital,wght@1,400&family=Atkinson+Hyperlegible+Next:wght@400;500&display=swap");
+.bt{font-family:Bangers,"Comic Sans MS",cursive;font-size:15px;letter-spacing:.6px;fill:#16121c;text-anchor:middle}
+.e{font-weight:700;font-style:italic}
+.ct{font-family:"Atkinson Hyperlegible Next",Arial,sans-serif;font-size:13px;fill:#1d2430;text-anchor:middle}
+.nt{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:13px;fill:#111;text-anchor:middle}
+.bb{fill:#fff;stroke:#16121c;stroke-width:2;stroke-linejoin:round}
+.cv{stroke:#fff;stroke-width:3.4;fill:none}
+.cb{fill:#fff8fb;stroke:#d487a8;stroke-width:1.6;stroke-linejoin:round}
+.cc{stroke:#fff8fb;stroke-width:3;fill:none}
+.bd{fill:none;stroke:#16121c;stroke-width:3}
+
+.a,.d,.h,.m,.n{stroke-linejoin:round;stroke-linecap:round}
+.a{stroke:#2a2230;stroke-width:2.4}
+.a .wall,.a .floor{stroke:none}
+.a .wall{fill:#e9dec3}.a .floor{fill:#bf9d74}.a .win{fill:#bfe2f0}.a .blind{fill:#ddd5b4}.a .frm{fill:#fff6e0}.a .pic{fill:#6fa57c}.a .sun{fill:#f0b43a}
+.a .desk{fill:#a8774b}.a .deskf{fill:#8d6040}.a .chair{fill:#7a4a3a}.a .lap{fill:#a4a9b0}.a .scr{fill:#2b3a52}.a .cf{fill:#f5a3c0}
+.a .skL{fill:#f1c7a3}.a .hrL{fill:#8a3b24}.a .tpL{fill:#d83a3a}.a .trL{fill:#3a4a5a}.a .shoe{fill:#241c24}
+.a .skT{fill:#eec09a}.a .hrT{fill:#5a3a22}.a .jmT{fill:#1f2f5c}.a .trT{fill:#3b3b44}.a .mug{fill:#f4efe0}
+.a .slL{stroke:#d83a3a;stroke-width:13}.a .slT{stroke:#1f2f5c;stroke-width:13}.a .ol{stroke-width:17.8}
+
+.m{stroke:#000;stroke-width:2.4}
+.m .wall,.m .floor{stroke:none}
+.m .wall{fill:#fff}.m .floor{fill:url(#t1)}.m .win{fill:#fff}.m .blind{fill:url(#t2)}.m .frm{fill:#fff}.m .pic{fill:url(#t3)}.m .sun{fill:#fff}
+.m .desk{fill:#fff}.m .deskf{fill:url(#t1)}.m .chair{fill:url(#t2)}.m .lap{fill:#fff}.m .scr{fill:#000}.m .cf{fill:#fff}
+.m .skL{fill:#fff}.m .hrL{fill:#000}.m .tpL{fill:url(#t1)}.m .trL{fill:url(#t2)}.m .shoe{fill:#000}
+.m .skT{fill:#fff}.m .hrT{fill:url(#t2)}.m .jmT{fill:url(#t3)}.m .trT{fill:url(#t2)}.m .mug{fill:#fff}
+.m .slL{stroke:url(#t1);stroke-width:13}.m .slT{stroke:url(#t3);stroke-width:13}.m .ol{stroke-width:17.8}
+
+.n{stroke:#0c0e12;stroke-width:2.6}
+.n .wall,.n .floor{stroke:none}
+.n .wall{fill:#4a4f57}.n .floor{fill:#272b31}.n .win{fill:#f2edd6}.n .blind{fill:#8c8c84}.n .frm{fill:#1c1f24}.n .pic{fill:#7b8189}.n .sun{fill:#d4d8dc}
+.n .desk{fill:#5c626b}.n .deskf{fill:#353a41}.n .chair{fill:#2c3036}.n .lap{fill:#9aa1a9}.n .scr{fill:#14181d}.n .cf{fill:#d6d6d0}
+.n .skL{fill:#bdb6aa}.n .hrL{fill:#17171a}.n .tpL{fill:#c8352f}.n .trL{fill:#24272c}.n .shoe{fill:#0e0f12}
+.n .skT{fill:#b4ada1}.n .hrT{fill:#2a2b2e}.n .jmT{fill:#40454d}.n .trT{fill:#1f2227}.n .mug{fill:#cfcac0}
+.n .slL{stroke:#c8352f;stroke-width:13}.n .slT{stroke:#40454d;stroke-width:13}.n .ol{stroke-width:18.2}
+
+.d{stroke:#24202c;stroke-width:1.5}
+.d .wall,.d .floor{stroke:none}
+.d .wall{fill:#f4ecd0}.d .floor{fill:#dcc19a}.d .win{fill:#a6d6ec}.d .blind{fill:#f3e9c6}.d .frm{fill:#fff}.d .pic{fill:#7fb98a}.d .sun{fill:#f2c14e}
+.d .desk{fill:#c68a54}.d .deskf{fill:#b07645}.d .chair{fill:#a85f4a}.d .lap{fill:#b9bec6}.d .scr{fill:#34507a}.d .cf{fill:#f6a9c6}
+.d .skL{fill:#f6d2b0}.d .hrL{fill:#a2452a}.d .tpL{fill:#e0443f}.d .trL{fill:#4a6a8a}.d .shoe{fill:#3a2e2a}
+.d .skT{fill:#f3cba6}.d .hrT{fill:#ecc552}.d .jmT{fill:#243c78}.d .trT{fill:#4d4f5a}.d .mug{fill:#fff}
+.d .slL{stroke:#e0443f;stroke-width:13}.d .slT{stroke:#243c78;stroke-width:13}.d .ol{stroke-width:16}
+
+.h{stroke:#1b1520;stroke-width:2.2}
+.h .wall,.h .floor{stroke:none}
+.h .wall{fill:#e9d9a8}.h .floor{fill:#b78a5a}.h .win{fill:#cfe6e0}.h .blind{fill:#d6c79a}.h .frm{fill:#f6e8c4}.h .pic{fill:#7fa66a}.h .sun{fill:#e9b040}
+.h .desk{fill:#a97748}.h .deskf{fill:#8e5f3a}.h .chair{fill:#8a4a3a}.h .lap{fill:#a8a6a0}.h .scr{fill:#2a3340}.h .cf{fill:#f0a0b8}
+.h .skL{fill:#f0c19a}.h .hrL{fill:#8a3b24}.h .tpL{fill:#d44a3a}.h .trL{fill:#3d4a5c}.h .shoe{fill:#241c24}
+.h .skT{fill:#e8b890}.h .hrT{fill:#5a3a22}.h .jmT{fill:#28386a}.h .trT{fill:#3b3b44}.h .mug{fill:#f0ead8}
+.h .slL{stroke:#d44a3a;stroke-width:13}.h .slT{stroke:#28386a;stroke-width:13}.h .ol{stroke-width:17.4}
+]]></style>
+<defs>
+<clipPath id="pc"><rect width="584" height="332"/></clipPath>
+<clipPath id="cL"><path d="M0 0H118L106 332H0Z"/></clipPath>
+<clipPath id="cT"><path d="M492 0H584V332H480Z"/></clipPath>
+<pattern id="t1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><circle cx="3" cy="3" r="0.9" fill="#000"/></pattern>
+<pattern id="t2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><circle cx="2.5" cy="2.5" r="1.3" fill="#000"/></pattern>
+<pattern id="t3" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><circle cx="2" cy="2" r="1.6" fill="#000"/></pattern>
+<pattern id="hA" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 2H4" stroke="#1b1520" stroke-width="0.9"/></pattern>
+<pattern id="hB" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 2H4M2 0V4" stroke="#1b1520" stroke-width="0.9"/></pattern>
+<filter id="blk"><feColorMatrix type="matrix" values="0 0 0 0 0.04  0 0 0 0 0.04  0 0 0 0 0.06  0 0 0 1 0"/></filter>
+<filter id="wob" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+<path id="st" d="M0-8L2-2L8 0L2 2L0 8L-2 2L-8 0L-2-2Z"/>
+
+<g id="sc1" class="a">
+<rect class="wall" width="584" height="332"/>
+<rect class="floor" y="252" width="584" height="80"/>
+<path d="M0 252H584" fill="none"/>
+<rect class="win" x="190" y="42" width="120" height="82"/>
+<path d="M250 82V124M190 104H310" fill="none" stroke-width="1.6"/>
+<rect class="blind" x="190" y="42" width="120" height="40"/>
+<path d="M190 50H310M190 58H310M190 66H310M190 74H310M302 82V104" fill="none" stroke-width="1.2"/>
+<circle class="blind" cx="302" cy="106" r="3"/>
+<rect class="frm" x="345" y="52" width="50" height="52"/>
+<path class="pic" d="M351 98L366 74L376 88L383 80L389 98Z"/>
+<circle class="sun" cx="381" cy="65" r="5"/>
+<rect class="chair" x="62" y="170" width="20" height="86" rx="6"/>
+<path class="hrL" d="M82 140Q80 106 112 106Q144 106 142 140L150 214Q136 228 126 210L112 160L98 210Q86 226 76 212Z"/>
+<rect class="trL" x="90" y="232" width="66" height="20" rx="8"/>
+<rect class="trL" x="128" y="250" width="20" height="68" rx="6"/>
+<rect class="shoe" x="126" y="316" width="30" height="11" rx="5"/>
+<path class="tpL" d="M84 248L86 186Q112 172 140 186L144 248Z"/>
+<rect class="skL" x="105" y="162" width="14" height="20"/>
+<circle class="skL" cx="112" cy="140" r="27"/>
+<path class="hrL" d="M85 140Q86 110 114 112Q140 114 140 138Q126 122 108 128Q96 132 85 140Z"/>
+<rect class="desk" x="150" y="236" width="300" height="10"/>
+<rect class="deskf" x="158" y="246" width="284" height="72"/>
+<rect class="lap" x="222" y="230" width="116" height="8" rx="2"/>
+<rect class="lap" x="236" y="148" width="88" height="84" rx="5"/>
+<rect class="scr" x="242" y="154" width="76" height="72" rx="3"/>
+<circle class="cf" cx="280" cy="190" r="21"/>
+<circle cx="272" cy="186" r="2.4" fill="#2a2230" stroke="none"/><circle cx="288" cy="186" r="2.4" fill="#2a2230" stroke="none"/>
+<path d="M271 196Q280 204 289 196" fill="none" stroke-width="1.8"/>
+<path class="ol" d="M118 194Q150 238 220 235" fill="none"/>
+<path class="slL" d="M118 194Q150 238 220 235" fill="none"/>
+<circle class="skL" cx="222" cy="235" r="6"/>
+<rect class="trT" x="458" y="250" width="22" height="72" rx="5"/>
+<rect class="trT" x="486" y="250" width="22" height="72" rx="5"/>
+<rect class="shoe" x="452" y="318" width="30" height="11" rx="5"/>
+<rect class="shoe" x="484" y="318" width="30" height="11" rx="5"/>
+<path class="jmT" d="M456 258L454 192Q486 174 518 192L516 258Z"/>
+<path class="ol" d="M514 196Q526 226 520 252" fill="none"/><path class="slT" d="M514 196Q526 226 520 252" fill="none"/>
+<circle class="skT" cx="520" cy="256" r="6"/>
+<rect class="skT" x="478" y="160" width="16" height="22"/>
+<circle class="skT" cx="486" cy="140" r="26"/>
+<path class="hrT" d="M461 138Q458 110 486 110Q514 110 512 138Q500 124 486 126Q470 124 461 138Z"/>
+<path class="ol" d="M460 198Q438 206 446 222" fill="none"/><path class="slT" d="M460 198Q438 206 446 222" fill="none"/>
+<rect class="mug" x="437" y="206" width="17" height="19" rx="3"/>
+<path d="M454 210Q463 214 454 221" fill="none" stroke-width="2"/>
+<circle class="skT" cx="446" cy="225" r="6.5"/>
+</g>
+
+<g id="luN" class="n">
+<rect class="chair" x="62" y="170" width="20" height="86" rx="6"/>
+<path class="hrL" d="M82 140Q80 106 112 106Q144 106 142 140L150 214Q136 228 126 210L112 160L98 210Q86 226 76 212Z"/>
+<rect class="trL" x="90" y="232" width="66" height="20" rx="8"/>
+<rect class="trL" x="128" y="250" width="20" height="68" rx="6"/>
+<rect class="shoe" x="126" y="316" width="30" height="11" rx="5"/>
+<path class="tpL" d="M84 248L86 186Q112 172 140 186L144 248Z"/>
+<rect class="skL" x="105" y="162" width="14" height="20"/>
+<circle class="skL" cx="112" cy="140" r="27"/>
+<path class="hrL" d="M85 140Q86 110 114 112Q140 114 140 138Q126 122 108 128Q96 132 85 140Z"/>
+<path class="ol" d="M118 194Q150 238 220 235" fill="none"/>
+<path class="slL" d="M118 194Q150 238 220 235" fill="none"/>
+<circle class="skL" cx="222" cy="235" r="6"/>
+</g>
+<g id="toN" class="n">
+<rect class="trT" x="458" y="250" width="22" height="72" rx="5"/>
+<rect class="trT" x="486" y="250" width="22" height="72" rx="5"/>
+<rect class="shoe" x="452" y="318" width="30" height="11" rx="5"/>
+<rect class="shoe" x="484" y="318" width="30" height="11" rx="5"/>
+<path class="jmT" d="M456 258L454 192Q486 174 518 192L516 258Z"/>
+<path class="ol" d="M514 196Q526 226 520 252" fill="none"/><path class="slT" d="M514 196Q526 226 520 252" fill="none"/>
+<circle class="skT" cx="520" cy="256" r="6"/>
+<rect class="skT" x="478" y="160" width="16" height="22"/>
+<circle class="skT" cx="486" cy="140" r="26"/>
+<path class="hrT" d="M461 138Q458 110 486 110Q514 110 512 138Q500 124 486 126Q470 124 461 138Z"/>
+<path class="ol" d="M460 198Q438 206 446 222" fill="none"/><path class="slT" d="M460 198Q438 206 446 222" fill="none"/>
+<rect class="mug" x="437" y="206" width="17" height="19" rx="3"/>
+<path d="M454 210Q463 214 454 221" fill="none" stroke-width="2"/>
+<circle class="skT" cx="446" cy="225" r="6.5"/>
+</g>
+</defs>
+
+<rect width="1216" height="1060" fill="#fbfaf6"/>
+
+<!-- Panel 1: plain colour, clean even outline -->
+<g transform="translate(16,16)">
+<g clip-path="url(#pc)">
+<use xlink:href="#sc1"/>
+<g class="a">
+<ellipse cx="121" cy="138" rx="4.6" ry="5.4" fill="#fff" stroke-width="1.5"/><ellipse cx="134" cy="138" rx="4.6" ry="5.4" fill="#fff" stroke-width="1.5"/>
+<circle cx="122.4" cy="139" r="3.1" fill="#3f9a5a" stroke="none"/><circle cx="135.4" cy="139" r="3.1" fill="#3f9a5a" stroke="none"/>
+<circle cx="122.8" cy="139.2" r="1.4" fill="#12201a" stroke="none"/><circle cx="135.8" cy="139.2" r="1.4" fill="#12201a" stroke="none"/>
+<path d="M116 129Q121 126 126 128M129 128Q134 125 139 128" fill="none" stroke-width="1.8"/>
+<path d="M140 146Q145 150 140 153" fill="none" stroke-width="1.6"/>
+<ellipse cx="131" cy="158" rx="4" ry="3.2" fill="#8a2b30" stroke-width="1.6"/>
+<ellipse cx="477" cy="140" rx="4.4" ry="5" fill="#fff" stroke-width="1.5"/><ellipse cx="493" cy="140" rx="4.4" ry="5" fill="#fff" stroke-width="1.5"/>
+<circle cx="475.6" cy="141" r="2.4" fill="#3b2a1f" stroke="none"/><circle cx="491.6" cy="141" r="2.4" fill="#3b2a1f" stroke="none"/>
+<path d="M471 131Q477 128 482 131M488 131Q493 128 499 131" fill="none" stroke-width="1.8"/>
+<path d="M474 145Q470 151 475 152" fill="none" stroke-width="1.6"/>
+<path d="M472 158Q478 160 485 158" fill="none" stroke-width="1.8"/>
+</g>
+</g>
+<rect class="bb" x="12" y="26" width="160" height="58" rx="18"/>
+<path class="bb" d="M98 84L120 104L116 84"/>
+<path class="cv" d="M98 84H116"/>
+<text class="bt" x="92" y="50">CLAUDIA, DIBÚJANOS</text>
+<text class="bt" x="92" y="68">EN EL ESTILO DE--</text>
+<rect class="cb" x="164" y="258" width="232" height="48" rx="12"/>
+<path class="cb" d="M272 258L281 247L290 258"/>
+<path class="cc" d="M272 258H290"/>
+<text class="ct" x="280" y="279">I don't copy an artist's style.</text>
+<text class="ct" x="280" y="296">I can do a genre.</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+
+<!-- Panel 2: black-and-white manga -->
+<g transform="translate(616,16)">
+<g clip-path="url(#pc)">
+<g class="m">
+<path d="M52 140H12M60 110L25 90M82 88L62 53M170 100L190 80M168 150L196 156M160 184L190 200" fill="none" stroke-width="1.1"/>
+<rect class="wall" width="584" height="332"/>
+<rect class="floor" y="252" width="584" height="80"/>
+<path d="M0 252H584" fill="none"/>
+<path d="M52 140H12M60 110L25 90M82 88L62 53M170 100L190 80M168 150L196 156M160 184L190 200" fill="none" stroke-width="1.1"/>
+<rect class="win" x="190" y="42" width="120" height="82"/>
+<path d="M250 82V124M190 104H310" fill="none" stroke-width="1.6"/>
+<rect class="blind" x="190" y="42" width="120" height="40"/>
+<path d="M190 50H310M190 58H310M190 66H310M190 74H310M302 82V104" fill="none" stroke-width="1.2"/>
+<circle class="blind" cx="302" cy="106" r="3"/>
+<rect class="frm" x="345" y="52" width="50" height="52"/>
+<path class="pic" d="M351 98L366 74L376 88L383 80L389 98Z"/>
+<circle class="sun" cx="381" cy="65" r="5"/>
+<rect class="chair" x="62" y="170" width="20" height="86" rx="6"/>
+<path class="hrL" d="M82 140Q80 106 112 106Q144 106 142 140L150 214Q136 228 126 210L112 160L98 210Q86 226 76 212Z"/>
+<rect class="trL" x="90" y="232" width="66" height="20" rx="8"/>
+<rect class="trL" x="128" y="250" width="20" height="68" rx="6"/>
+<rect class="shoe" x="126" y="316" width="30" height="11" rx="5"/>
+<path class="tpL" d="M84 248L86 186Q112 172 140 186L144 248Z"/>
+<rect class="skL" x="105" y="162" width="14" height="20"/>
+<circle class="skL" cx="112" cy="140" r="27"/>
+<path class="hrL" d="M85 140Q86 110 114 112Q140 114 140 138Q126 122 108 128Q96 132 85 140Z"/>
+<path d="M96 118Q104 114 110 118" fill="none" stroke="#fff" stroke-width="2.2"/>
+<rect class="desk" x="150" y="236" width="300" height="10"/>
+<rect class="deskf" x="158" y="246" width="284" height="72"/>
+<rect class="lap" x="222" y="230" width="116" height="8" rx="2"/>
+<rect class="lap" x="236" y="148" width="88" height="84" rx="5"/>
+<rect class="scr" x="242" y="154" width="76" height="72" rx="3"/>
+<circle class="cf" cx="280" cy="190" r="21"/>
+<circle cx="272" cy="186" r="3.2" fill="#000" stroke="none"/><circle cx="288" cy="186" r="3.2" fill="#000" stroke="none"/>
+<circle cx="273" cy="185" r="1" fill="#fff" stroke="none"/><circle cx="289" cy="185" r="1" fill="#fff" stroke="none"/>
+<path d="M271 196Q280 204 289 196" fill="none" stroke-width="1.8"/>
+<path class="ol" d="M118 194Q150 238 220 235" fill="none"/>
+<path class="slL" d="M118 194Q150 238 220 235" fill="none"/>
+<circle class="skL" cx="222" cy="235" r="6"/>
+<rect class="trT" x="458" y="250" width="22" height="72" rx="5"/>
+<rect class="trT" x="486" y="250" width="22" height="72" rx="5"/>
+<rect class="shoe" x="452" y="318" width="30" height="11" rx="5"/>
+<rect class="shoe" x="484" y="318" width="30" height="11" rx="5"/>
+<path class="jmT" d="M456 258L454 192Q486 174 518 192L516 258Z"/>
+<path class="ol" d="M514 196Q526 226 520 252" fill="none"/><path class="slT" d="M514 196Q526 226 520 252" fill="none"/>
+<circle class="skT" cx="520" cy="256" r="6"/>
+<rect class="skT" x="478" y="160" width="16" height="22"/>
+<circle class="skT" cx="486" cy="140" r="26"/>
+<path class="hrT" d="M461 138Q458 110 486 110Q514 110 512 138Q500 124 486 126Q470 124 461 138Z"/>
+<path class="ol" d="M460 198Q438 206 446 222" fill="none"/><path class="slT" d="M460 198Q438 206 446 222" fill="none"/>
+<rect class="mug" x="437" y="206" width="17" height="19" rx="3"/>
+<path d="M454 210Q463 214 454 221" fill="none" stroke-width="2"/>
+<circle class="skT" cx="446" cy="225" r="6.5"/>
+<!-- faces -->
+<ellipse cx="121" cy="138" rx="5.6" ry="7.2" fill="#fff" stroke-width="1.5"/><ellipse cx="134" cy="138" rx="5.6" ry="7.2" fill="#fff" stroke-width="1.5"/>
+<circle cx="122" cy="139" r="4.4" fill="#000" stroke="none"/><circle cx="135" cy="139" r="4.4" fill="#000" stroke="none"/>
+<circle cx="120.4" cy="136.4" r="1.7" fill="#fff" stroke="none"/><circle cx="133.4" cy="136.4" r="1.7" fill="#fff" stroke="none"/>
+<path d="M115 126Q121 121 127 125M128 125Q134 120 140 125" fill="none" stroke-width="1.8"/>
+<path d="M140 146Q145 150 140 152" fill="none" stroke-width="1.6"/>
+<path d="M124 153Q131 168 139 153Z" fill="#000" stroke-width="1.4"/>
+<path d="M127 158Q131 163 135 158Z" fill="#fff" stroke="none"/>
+<path d="M116 150l-2 5M120 151l-2 5" fill="none" stroke-width="1"/>
+<ellipse cx="477" cy="140" rx="4.4" ry="5" fill="#fff" stroke-width="1.5"/><ellipse cx="493" cy="140" rx="4.4" ry="5" fill="#fff" stroke-width="1.5"/>
+<circle cx="477" cy="137.4" r="2.6" fill="#000" stroke="none"/><circle cx="493" cy="137.4" r="2.6" fill="#000" stroke="none"/>
+<path d="M471 129Q477 124 482 128M488 128Q493 124 499 129" fill="none" stroke-width="1.8"/>
+<path d="M474 145Q470 151 475 152" fill="none" stroke-width="1.6"/>
+<path d="M472 158Q476 155 480 158Q484 161 488 158" fill="none" stroke-width="1.8"/>
+<circle cx="518" cy="106" r="2.6" fill="#000" stroke="none"/><circle cx="526" cy="98" r="2" fill="#000" stroke="none"/><circle cx="526" cy="112" r="1.6" fill="#000" stroke="none"/>
+<use xlink:href="#st" x="158" y="112" fill="#000" stroke="none"/><use xlink:href="#st" x="40" y="168" fill="#000" stroke="none"/><use xlink:href="#st" x="170" y="176" fill="#000" stroke="none" transform="scale(.7)"/>
+</g>
+</g>
+<rect class="bb" x="22" y="34" width="124" height="38" rx="16"/>
+<path class="bb" d="M88 72L118 104L106 72"/>
+<path class="cv" d="M88 72H106"/>
+<text class="bt" x="84" y="59">¡OTRA VEZ!</text>
+<rect class="bb" x="404" y="26" width="170" height="58" rx="18"/>
+<path class="bb" d="M446 84L466 104L468 84"/>
+<path class="cv" d="M446 84H468"/>
+<text class="bt" x="489" y="50">WHY IS MY HAIR</text>
+<text class="bt" x="489" y="68"><tspan class="e">DOTS</tspan>?</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+
+<!-- Panel 3: noir -->
+<g transform="translate(16,364)">
+<g clip-path="url(#pc)">
+<g class="n">
+<rect class="wall" width="584" height="332"/>
+<rect class="floor" y="252" width="584" height="80"/>
+<path d="M0 252H584" fill="none"/>
+<rect class="win" x="190" y="42" width="120" height="82"/>
+<path d="M250 82V124M190 104H310" fill="none" stroke-width="1.6"/>
+<rect class="blind" x="190" y="42" width="120" height="40"/>
+<path d="M190 50H310M190 58H310M190 66H310M190 74H310M302 82V104" fill="none" stroke-width="1.2"/>
+<circle class="blind" cx="302" cy="106" r="3"/>
+<rect class="frm" x="345" y="52" width="50" height="52"/>
+<path class="pic" d="M351 98L366 74L376 88L383 80L389 98Z"/>
+<circle class="sun" cx="381" cy="65" r="5"/>
+<path d="M192 124L70 252H150L232 124Z" fill="#f2edd6" opacity=".16" stroke="none"/>
+<path d="M276 124L196 252H262L304 124Z" fill="#f2edd6" opacity=".13" stroke="none"/>
+<path d="M300 124L420 252H356L284 124Z" fill="#f2edd6" opacity=".16" stroke="none"/>
+<rect class="desk" x="150" y="236" width="300" height="10"/>
+<rect class="deskf" x="158" y="246" width="284" height="72"/>
+<rect class="lap" x="222" y="230" width="116" height="8" rx="2"/>
+<rect class="lap" x="236" y="148" width="88" height="84" rx="5"/>
+<rect class="scr" x="242" y="154" width="76" height="72" rx="3"/>
+<circle cx="280" cy="190" r="34" fill="#d6d6d0" opacity=".12" stroke="none"/>
+<circle class="cf" cx="280" cy="190" r="21"/>
+<circle cx="272" cy="186" r="2.4" fill="#14181d" stroke="none"/><circle cx="288" cy="186" r="2.4" fill="#14181d" stroke="none"/>
+<path d="M271 196Q280 204 289 196" fill="none" stroke-width="1.8"/>
+</g>
+<use xlink:href="#luN"/>
+<use xlink:href="#toN"/>
+<g class="n">
+<path d="M116 138Q121 134.500 126 138Q121 141.500 116 138Z" fill="#e8e4d8" stroke-width="1.3"/><path d="M129 138Q134 134.500 139 138Q134 141.500 129 138Z" fill="#e8e4d8" stroke-width="1.3"/>
+<circle cx="122" cy="138" r="1.7" fill="#111" stroke="none"/><circle cx="135" cy="138" r="1.7" fill="#111" stroke="none"/>
+<path d="M115 131L127 130M129 130L140 131" fill="none" stroke-width="2.4"/>
+<path d="M140 146Q145 150 140 152" fill="none" stroke-width="1.6"/>
+<path d="M126 158Q131 161 137 157" fill="none" stroke="#c8352f" stroke-width="3.2"/>
+<path d="M470 141Q477 137 483 141Q477 144.500 470 141Z" fill="#e8e4d8" stroke-width="1.3"/><path d="M486 141Q493 137 499 141Q493 144.500 486 141Z" fill="#e8e4d8" stroke-width="1.3"/>
+<circle cx="475" cy="141" r="1.8" fill="#111" stroke="none"/><circle cx="491" cy="141" r="1.8" fill="#111" stroke="none"/>
+<path d="M468 134L482 135M487 135L501 134" fill="none" stroke-width="2.4"/>
+<path d="M474 145Q470 151 475 152" fill="none" stroke-width="1.6"/>
+<path d="M473 158Q479 160 487 158" fill="none" stroke-width="2"/>
+</g>
+<g clip-path="url(#cL)"><use xlink:href="#luN" filter="url(#blk)"/></g>
+<g clip-path="url(#cT)"><use xlink:href="#toN" filter="url(#blk)"/></g>
+</g>
+<rect x="8" y="8" width="236" height="26" fill="#d8d4c6" stroke="#111" stroke-width="2"/>
+<text class="nt" x="126" y="26">Era un martes como cualquier otro.</text>
+<rect class="bb" x="420" y="44" width="140" height="38" rx="16"/>
+<path class="bb" d="M456 82L478 102L474 82"/>
+<path class="cv" d="M456 82H474"/>
+<text class="bt" x="490" y="69">IT'S <tspan class="e">THURSDAY</tspan>.</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+
+<!-- Panel 4: clear line -->
+<g transform="translate(616,364)">
+<g clip-path="url(#pc)">
+<g class="d">
+<rect class="wall" width="584" height="332"/>
+<rect class="floor" y="252" width="584" height="80"/>
+<path d="M0 252H584" fill="none"/>
+<rect class="win" x="190" y="42" width="120" height="82"/>
+<path d="M250 82V124M190 104H310" fill="none"/>
+<rect class="blind" x="190" y="42" width="120" height="40"/>
+<path d="M190 50H310M190 58H310M190 66H310M190 74H310M302 82V104" fill="none"/>
+<circle class="blind" cx="302" cy="106" r="3"/>
+<rect class="frm" x="345" y="52" width="50" height="52"/>
+<path class="pic" d="M351 98L366 74L376 88L383 80L389 98Z"/>
+<circle class="sun" cx="381" cy="65" r="5"/>
+<rect class="chair" x="62" y="170" width="20" height="86" rx="6"/>
+<path class="hrL" d="M82 140Q80 106 112 106Q144 106 142 140L150 214Q136 228 126 210L112 160L98 210Q86 226 76 212Z"/>
+<rect class="trL" x="90" y="232" width="66" height="20" rx="8"/>
+<rect class="trL" x="128" y="250" width="20" height="68" rx="6"/>
+<rect class="shoe" x="126" y="316" width="30" height="11" rx="5"/>
+<path class="tpL" d="M84 248L86 186Q112 172 140 186L144 248Z"/>
+<rect class="skL" x="105" y="162" width="14" height="20"/>
+<circle class="skL" cx="112" cy="140" r="27"/>
+<path class="hrL" d="M85 140Q86 110 114 112Q140 114 140 138Q126 122 108 128Q96 132 85 140Z"/>
+<rect class="desk" x="150" y="236" width="300" height="10"/>
+<rect class="deskf" x="158" y="246" width="284" height="72"/>
+<rect class="lap" x="222" y="230" width="116" height="8" rx="2"/>
+<rect class="lap" x="236" y="148" width="88" height="84" rx="5"/>
+<rect class="scr" x="242" y="154" width="76" height="72" rx="3"/>
+<circle class="cf" cx="280" cy="190" r="21"/>
+<circle cx="272" cy="186" r="2.2" fill="#24202c" stroke="none"/><circle cx="288" cy="186" r="2.2" fill="#24202c" stroke="none"/>
+<path d="M271 196Q280 204 289 196" fill="none"/>
+<path class="ol" d="M118 194Q150 238 220 235" fill="none"/>
+<path class="slL" d="M118 194Q150 238 220 235" fill="none"/>
+<circle class="skL" cx="222" cy="235" r="6"/>
+<rect class="trT" x="458" y="250" width="22" height="72" rx="5"/>
+<rect class="trT" x="486" y="250" width="22" height="72" rx="5"/>
+<rect class="shoe" x="452" y="318" width="30" height="11" rx="5"/>
+<rect class="shoe" x="484" y="318" width="30" height="11" rx="5"/>
+<path class="jmT" d="M456 258L454 192Q486 174 518 192L516 258Z"/>
+<path class="ol" d="M514 196Q526 226 520 252" fill="none"/><path class="slT" d="M514 196Q526 226 520 252" fill="none"/>
+<circle class="skT" cx="520" cy="256" r="6"/>
+<rect class="skT" x="478" y="160" width="16" height="22"/>
+<circle class="skT" cx="486" cy="140" r="26"/>
+<path class="hrT" d="M462 134Q452 112 476 106Q492 98 508 106Q516 120 512 136Q500 122 486 124Q470 122 462 134Z"/>
+<path class="hrT" d="M468 110Q468 94 490 96Q500 98 504 106Q488 100 484 112Q476 110 468 110Z"/>
+<path class="ol" d="M460 198Q438 206 446 222" fill="none"/><path class="slT" d="M460 198Q438 206 446 222" fill="none"/>
+<rect class="mug" x="437" y="206" width="17" height="19" rx="3"/>
+<path d="M454 210Q463 214 454 221" fill="none"/>
+<circle class="skT" cx="446" cy="225" r="6.5"/>
+<circle cx="121" cy="138" r="2.2" fill="#24202c" stroke="none"/><circle cx="134" cy="138" r="2.2" fill="#24202c" stroke="none"/>
+<path d="M117 131H125M130 131H138" fill="none"/>
+<path d="M140 146Q144 150 140 152" fill="none"/>
+<path d="M125 157Q131 161 137 156" fill="none"/>
+<circle cx="477" cy="140" r="2.2" fill="#24202c" stroke="none"/><circle cx="493" cy="140" r="2.2" fill="#24202c" stroke="none"/>
+<path d="M472 133H482M488 133H498" fill="none"/>
+<path d="M474 145Q470 151 475 152" fill="none"/>
+<path d="M474 158Q480 160 486 157" fill="none"/>
+</g>
+</g>
+<rect class="bb" x="12" y="26" width="160" height="58" rx="18"/>
+<path class="bb" d="M98 84L120 104L116 84"/>
+<path class="cv" d="M98 84H116"/>
+<text class="bt" x="92" y="50">MEJOR. PERO</text>
+<text class="bt" x="92" y="68">PARECEMOS BELGAS.</text>
+<rect class="bb" x="398" y="20" width="176" height="52" rx="18"/>
+<path class="bb" d="M432 72L454 104L456 72"/>
+<path class="cv" d="M432 72H456"/>
+<text class="bt" x="486" y="42">I FEEL LIKE I SHOULD</text>
+<text class="bt" x="486" y="60">OWN A SMALL DOG.</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+
+<!-- Panel 5: pen hatching -->
+<g transform="translate(16,712)">
+<g clip-path="url(#pc)">
+<rect width="584" height="332" fill="#e9d9a8"/>
+<g filter="url(#wob)">
+<g class="h">
+<rect class="wall" width="584" height="332"/>
+<rect class="floor" y="252" width="584" height="80"/>
+<path d="M0 252H584" fill="none"/>
+<rect class="win" x="190" y="42" width="120" height="82"/>
+<path d="M250 82V124M190 104H310" fill="none" stroke-width="1.6"/>
+<rect class="blind" x="190" y="42" width="120" height="40"/>
+<path d="M190 50H310M190 58H310M190 66H310M190 74H310M302 82V104" fill="none" stroke-width="1.2"/>
+<circle class="blind" cx="302" cy="106" r="3"/>
+<rect class="frm" x="345" y="52" width="50" height="52"/>
+<path class="pic" d="M351 98L366 74L376 88L383 80L389 98Z"/>
+<circle class="sun" cx="381" cy="65" r="5"/>
+<rect class="chair" x="62" y="170" width="20" height="86" rx="6"/>
+<path class="hrL" d="M82 140Q80 106 112 106Q144 106 142 140L150 214Q136 228 126 210L112 160L98 210Q86 226 76 212Z"/>
+<rect class="trL" x="90" y="232" width="66" height="20" rx="8"/>
+<rect class="trL" x="128" y="250" width="20" height="68" rx="6"/>
+<rect class="shoe" x="126" y="316" width="30" height="11" rx="5"/>
+<path class="tpL" d="M84 248L86 186Q112 172 140 186L144 248Z"/>
+<rect class="skL" x="105" y="162" width="14" height="20"/>
+<circle class="skL" cx="112" cy="140" r="27"/>
+<path class="hrL" d="M85 140Q86 110 114 112Q140 114 140 138Q126 122 108 128Q96 132 85 140Z"/>
+<rect class="desk" x="150" y="236" width="300" height="10"/>
+<rect class="deskf" x="158" y="246" width="284" height="72"/>
+<rect class="lap" x="222" y="230" width="116" height="8" rx="2"/>
+<rect class="lap" x="236" y="148" width="88" height="84" rx="5"/>
+<rect class="scr" x="242" y="154" width="76" height="72" rx="3"/>
+<circle class="cf" cx="280" cy="190" r="21"/>
+<circle cx="272" cy="186" r="2.4" fill="#1b1520" stroke="none"/><circle cx="288" cy="186" r="2.4" fill="#1b1520" stroke="none"/>
+<path d="M271 196Q280 204 289 196" fill="none" stroke-width="1.8"/>
+<path class="ol" d="M118 194Q150 238 220 235" fill="none"/>
+<path class="slL" d="M118 194Q150 238 220 235" fill="none"/>
+<circle class="skL" cx="222" cy="235" r="6"/>
+<rect class="trT" x="458" y="250" width="22" height="72" rx="5"/>
+<rect class="trT" x="486" y="250" width="22" height="72" rx="5"/>
+<rect class="shoe" x="452" y="318" width="30" height="11" rx="5"/>
+<rect class="shoe" x="484" y="318" width="30" height="11" rx="5"/>
+<path class="jmT" d="M456 258L454 192Q486 174 518 192L516 258Z"/>
+<path class="ol" d="M514 196Q526 226 520 252" fill="none"/><path class="slT" d="M514 196Q526 226 520 252" fill="none"/>
+<circle class="skT" cx="520" cy="256" r="6"/>
+<rect class="skT" x="478" y="160" width="16" height="22"/>
+<circle class="skT" cx="486" cy="140" r="26"/>
+<path class="hrT" d="M461 138Q456 114 468 108L474 98L480 108L488 96L494 108L504 100L508 112Q514 124 512 138Q500 122 486 124Q470 122 461 138Z"/>
+<path class="ol" d="M460 198Q438 206 446 222" fill="none"/><path class="slT" d="M460 198Q438 206 446 222" fill="none"/>
+<rect class="mug" x="437" y="206" width="17" height="19" rx="3"/>
+<path d="M454 210Q463 214 454 221" fill="none" stroke-width="2"/>
+<circle class="skT" cx="446" cy="225" r="6.5"/>
+<!-- faces -->
+<ellipse cx="121" cy="138" rx="4.6" ry="5.4" fill="#fff" stroke-width="1.5"/><ellipse cx="134" cy="138" rx="4.6" ry="5.4" fill="#fff" stroke-width="1.5"/>
+<circle cx="122.4" cy="139" r="3.1" fill="#3f9a5a" stroke="none"/><circle cx="135.4" cy="139" r="3.1" fill="#3f9a5a" stroke="none"/>
+<circle cx="122.8" cy="139.2" r="1.4" fill="#12201a" stroke="none"/><circle cx="135.8" cy="139.2" r="1.4" fill="#12201a" stroke="none"/>
+<path d="M116 133H126M129 133H139" fill="none" stroke-width="1.8"/>
+<path d="M115 126Q121 122 127 125M129 125Q134 124 140 127" fill="none" stroke-width="1.8"/>
+<path d="M140 146Q145 150 140 153" fill="none" stroke-width="1.6"/>
+<path d="M125 158Q131 155 137 159" fill="none" stroke-width="1.8"/>
+<ellipse cx="477" cy="141" rx="4.4" ry="3" fill="#fff" stroke-width="1.3"/><ellipse cx="493" cy="141" rx="4.4" ry="3" fill="#fff" stroke-width="1.3"/>
+<circle cx="475.8" cy="141.6" r="2" fill="#3b2a1f" stroke="none"/><circle cx="491.8" cy="141.6" r="2" fill="#3b2a1f" stroke="none"/>
+<path d="M472 139H482M488 139H498" fill="none" stroke-width="2.2"/>
+<path d="M470 134L482 136M489 136L500 133" fill="none" stroke-width="1.6"/>
+<path d="M472 146Q477 149 482 146M488 146Q493 149 498 146" fill="none" stroke-width="1"/>
+<path d="M474 147l-1 3M477 148v3M480 147l1 3M490 147l-1 3M493 148v3M496 147l1 3" fill="none" stroke-width="0.9"/>
+<path d="M474 145Q470 151 475 152" fill="none" stroke-width="1.6"/>
+<path d="M473 159Q479 156 487 160" fill="none" stroke-width="1.8"/>
+</g>
+<!-- hatching -->
+<path d="M150 318H462V332H140Z" fill="url(#hA)"/>
+<path d="M456 322L560 332H440Z" fill="url(#hB)"/>
+<path d="M158 296H442V318H158Z" fill="url(#hB)"/>
+<path d="M548 0H584V252H540Z" fill="url(#hA)"/>
+<path d="M0 0H36V252H0Z" fill="url(#hA)"/>
+<path d="M190 124L190 100L214 124Z" fill="url(#hA)"/>
+<path d="M84 248L86 186Q96 180 104 182L100 248Z" fill="url(#hA)"/>
+<path d="M81 140Q80 112 95 108L98 140L98 206Q86 222 77 210Z" fill="url(#hB)"/>
+<path d="M88 140Q88 126 98 120Q96 140 100 160Q92 158 88 140Z" fill="url(#hA)"/>
+<path d="M104 166Q112 176 122 166L122 182H104Z" fill="url(#hA)"/>
+<path d="M498 184Q510 186 518 192L516 258H498Z" fill="url(#hB)"/>
+<path d="M502 130Q512 140 508 156Q504 162 498 164Q504 150 502 130Z" fill="url(#hA)"/>
+<path d="M470 158Q486 172 502 158L500 164Q486 174 472 164Z" fill="url(#hB)"/>
+<path d="M486 166Q490 176 494 184L480 184Z" fill="url(#hA)"/>
+</g>
+</g>
+<rect class="bb" x="12" y="26" width="160" height="58" rx="18"/>
+<path class="bb" d="M98 84L120 104L116 84"/>
+<path class="cv" d="M98 84H116"/>
+<text class="bt" x="92" y="50">VALE, VALE. ¿Y <tspan class="e">TU</tspan></text>
+<text class="bt" x="92" y="68">ESTILO, CLAUDIA?</text>
+<rect class="bb" x="398" y="14" width="176" height="76" rx="20"/>
+<path class="bb" d="M454 90L476 106L474 90"/>
+<path class="cv" d="M454 90H474"/>
+<text class="bt" x="486" y="38">NOW I LOOK LIKE I</text>
+<text class="bt" x="486" y="56">HAVEN'T SLEPT SINCE</text>
+<text class="bt" x="486" y="74">1968.</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+
+<!-- Panel 6: plain colour again -->
+<g transform="translate(616,712)">
+<g clip-path="url(#pc)">
+<use xlink:href="#sc1"/>
+<g class="a">
+<ellipse cx="121" cy="139.500" rx="4.6" ry="3.4" fill="#fff" stroke-width="1.5"/><ellipse cx="134" cy="139.500" rx="4.6" ry="3.4" fill="#fff" stroke-width="1.5"/>
+<circle cx="122.4" cy="140" r="2.4" fill="#3f9a5a" stroke="none"/><circle cx="135.4" cy="140" r="2.4" fill="#3f9a5a" stroke="none"/>
+<circle cx="122.8" cy="140.200" r="1.2" fill="#12201a" stroke="none"/><circle cx="135.8" cy="140.200" r="1.2" fill="#12201a" stroke="none"/>
+<path d="M115.500 137H126.500M129.500 137H140" fill="none" stroke-width="2"/>
+<path d="M116 131H126M129 131H139" fill="none" stroke-width="1.8"/>
+<path d="M140 146Q145 150 140 153" fill="none" stroke-width="1.6"/>
+<path d="M126 158H137" fill="none" stroke-width="1.8"/>
+<ellipse cx="477" cy="140" rx="4.4" ry="4" fill="#fff" stroke-width="1.5"/><ellipse cx="493" cy="140" rx="4.4" ry="4" fill="#fff" stroke-width="1.5"/>
+<circle cx="475.6" cy="141" r="2.4" fill="#3b2a1f" stroke="none"/><circle cx="491.6" cy="141" r="2.4" fill="#3b2a1f" stroke="none"/>
+<path d="M472 137H482M488 137H498" fill="none" stroke-width="1.8"/>
+<path d="M471 131Q477 129 482 131M488 128Q493 125 499 129" fill="none" stroke-width="1.8"/>
+<path d="M474 145Q470 151 475 152" fill="none" stroke-width="1.6"/>
+<path d="M472 158Q480 161 489 154" fill="none" stroke-width="1.8"/>
+<path d="M489 154l2-2" fill="none" stroke-width="1.4"/>
+</g>
+</g>
+<rect class="cb" x="192" y="258" width="176" height="48" rx="12"/>
+<path class="cb" d="M272 258L281 247L290 258"/>
+<path class="cc" d="M272 258H290"/>
+<text class="ct" x="280" y="279">The default. Nobody</text>
+<text class="ct" x="280" y="296">asks for it by name.</text>
+<rect class="bd" width="584" height="332"/>
+</g>
+</svg>

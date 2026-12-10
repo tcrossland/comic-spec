@@ -479,3 +479,54 @@ def test_the_artworks_section_writes_a_page_and_pictures_for_each_and_an_index(t
 def test_the_nav_lists_the_artworks_between_the_gallery_and_the_cast():
     nav = (ROOT / "zensical.toml").read_text()
     assert nav.index('"Gallery" = "gallery/index.md"') < nav.index('"Artworks" = "art/index.md"') < nav.index('"Cast"')
+
+
+# ---- a strip's copies drawn by AI models ----
+
+def _with_copies(tmp_path, root='<svg xmlns="http://www.w3.org/2000/svg"\n     viewBox="0 0 80 40" width="80" height="40">'):
+    """A folder of rendered strips holding `x` and one model-drawn copy of it, with its notes."""
+    plain = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40" width="80" height="40"><rect width="80" height="40"/></svg>'
+    (tmp_path / "x.svg").write_text(plain)
+    shutil.copyfile(ROOT / "examples" / "raccord.png", tmp_path / "x.png")
+    (tmp_path / "x").mkdir()
+    (tmp_path / "x" / "one.svg").write_text(root + '<rect width="80" height="40" fill="#c33"/></svg>')
+    (tmp_path / "x" / "copies.yaml").write_text(
+        'intro: "Drawn by <models> & kept."\ncopies:\n  - {file: one, by: Model One, note: "Kept the *joke*."}\n')
+    return ("x", {"title": "X", "alt": "X."}, tmp_path / "x.svg", tmp_path / "x.png")
+
+
+def test_a_strips_copies_are_read_from_its_folder_and_a_strip_without_one_has_none(tmp_path):
+    _with_copies(tmp_path)
+    assert site.copies(tmp_path / "x") == ("Drawn by <models> & kept.", [("one", "Model One", "Kept the *joke*.")])
+    assert site.copies(tmp_path / "y") == ("", []) and site.copies_section("y", tmp_path / "y", 1) == ""
+
+
+def test_a_copys_size_is_read_from_a_root_tag_written_by_hand():
+    assert site.copy_size('<?xml version="1.0"?>\n<svg viewBox="0 0 1216 1060"\n  height="1060px" xmlns="x"\n  width="1216">') == ("1216", "1060")
+    with pytest.raises(SystemExit, match="no width and height"):
+        site.copy_size('<svg viewBox="0 0 1 1" width="100%">')
+
+
+def test_the_copies_part_of_a_page_labels_each_copy_and_gives_the_sizes(tmp_path):
+    _with_copies(tmp_path)
+    part = site.copies_section("x", tmp_path / "x", 166_203)
+    assert part.startswith("## ") and "### Model One" in part and "&lt;models&gt; &amp; kept." in part
+    assert "/examples/x/brief.md)" in part and "166 kB" in part and "[SVG](one.svg) · 0 kB" in part
+    assert 'data="one.svg"' in part and "aspect-ratio: 80 / 40" in part and '<img src="one.png"' in part
+    assert 'aria-label="The strip as drawn by Model One. Kept the *joke*."' in part
+
+
+@needs_rsvg
+def test_a_section_puts_a_strips_copies_under_it_with_a_png_of_each(tmp_path):
+    item = _with_copies(tmp_path)
+    site.write_section(tmp_path / "gallery", [item], site.strip_page, "Gallery", "Every strip.", site.strip_label)
+    here = tmp_path / "gallery" / "x"
+    assert (here / "one.svg").read_text() == (tmp_path / "x" / "one.svg").read_text()
+    assert _png_size(here / "one.png") == (80, 40)
+    page = (here / "index.md").read_text()
+    assert page.index("[SVG](x.svg)") < page.index("## The same strip") < page.index("### Model One")
+
+
+def test_the_real_strips_page_shows_its_four_copies_in_the_lists_order():
+    part = site.copies_section("el-estilo-de", ROOT / "examples" / "el-estilo-de", 1)
+    assert re.findall(r"^### (.+)$", part, re.M) == ["Claude Fable", "Claude Opus", "Claude Sonnet", "Claude Haiku"]

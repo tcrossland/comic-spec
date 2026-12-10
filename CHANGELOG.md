@@ -15,6 +15,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `line` on a panel draws its figures and its scenery in that line: `ligne-claire` evens a background's and props' outlines, and `hatched` shades their fills in pen strokes.
 - `hairstyle: quiff`: short hair with one tuft swept up over the forehead.
 - The strip *El estilo de…*: one office drawn as manga, noir, clear line and pen hatching, a panel each.
+- The gallery page of *El estilo de…* shows the strip four more times, each written as SVG by a language model (Fable, Opus, Sonnet, Haiku) from one brief, in `examples/el-estilo-de/`.
 
 ### Changed
 

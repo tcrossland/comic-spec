@@ -16,7 +16,10 @@ from comicspec.sheet import sheet_spec
 from comicspec.spec import _read
 
 ROOT = Path(__file__).parent.parent
-EXAMPLES = sorted(p for p in (ROOT / "examples").rglob("*") if p.suffix in (".svg", ".html"))
+# what comicspec draws: a strip's folder of copies drawn by AI models (examples/<strip>/) has no spec to be
+# current with, and tests/test_copies.py holds those files to the output rules
+EXAMPLES = sorted(p for p in (ROOT / "examples").rglob("*") if p.suffix in (".svg", ".html")
+                  and p.parent.name in ("examples", "cast"))
 
 
 def source(example):

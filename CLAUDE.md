@@ -1,6 +1,6 @@
 # comicspec
 
-Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line we draw is vector geometry we control.
+Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line we draw is vector geometry we control. One folder holds files the renderer didn't draw: `examples/el-estilo-de/`, four copies of that strip, each written as SVG by an AI language model from the brief beside them, kept as they came, labelled as model-drawn wherever they are shown, and held to the output invariant by `tests/test_copies.py`. Don't add another such folder, or edit or redraw those four files, unless the maintainer asks.
 
 ## Invariants
 
@@ -71,6 +71,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/poses.py`: named poses (`POSES`, `with_pose`), resolved after moods in `spec._pose`.
 - `src/comicspec/moods.py`: moods, named bundles of face keys (`MOODS`, `with_mood`), resolved between a cast entry and a panel.
 - `src/comicspec/sheet.py`: a character sheet (card, turnaround, expressions) built as an ordinary spec from a cast file.
+- `examples/`: every strip and character sheet as rendered, checked against its spec by `tests/test_examples.py`. `examples/<strip>/` is a strip's copies drawn by AI models (see the opening paragraph): the brief, the SVGs, and `copies.yaml`, the notes its gallery page shows under them.
 - `specs/`: one file per strip. `docs/`: spec format, lettering rules, roadmap.
 - `cast/`: one file per shared character's look, pulled into a spec with `from:`.
 - `cast/public/`: caricatures of real people (see Invariants, ADR 0004), pulled in with `from: public/<name>`. No character sheets and no cast pages: nothing reads this folder but a strip.
