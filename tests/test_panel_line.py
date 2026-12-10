@@ -32,8 +32,8 @@ def one(svg, n):
     """Panel `n`'s markup: the page's panels are drawn in order, each in its own clipped group."""
     parts = svg.split('<g clip-path="url(#cp')
     assert len(parts) == 3, len(parts)
-    # without a head's clip definitions: a page holds each once, in the first panel that draws that head
-    return re.sub(r'<clipPath id="fr\w+">.*?</clipPath>', "", parts[n + 1])
+    # without clip definitions: a page holds each once, in the first panel that draws that shape
+    return re.sub(r'<clipPath id="[^"]+">.*?</clipPath>', "", parts[n + 1])
 
 
 def lined(line, **figure):

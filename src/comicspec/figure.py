@@ -716,7 +716,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         arcs = [(a0, 180 - a0)]
     if pf:
         arcs = [(max(a, a0), min(b, 180 - a0)) for a, b in arcs if min(b, 180 - a0) > max(a, a0)]
-    out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 0 0 {f(RH*cs(b))} {f(-RH*sn(b))}" for a, b in arcs), stroke=lc, sw=1.9), keep(.2, .5)))
+    out.append(fade(P(" ".join(f"M{f(RH*cs(a))} {f(-RH*sn(a))} A{f(RH)} {f(RH)} 0 {int(b - a > 180)} 0 {f(RH*cs(b))} {f(-RH*sn(b))}" for a, b in arcs), stroke=lc, sw=1.9), keep(.2, .5)))
     spike = .38*keep(0, .45)   # degraded spikes shrink back into the head
     if p["hairstyle"] == "spiky" and spike > .02:
         for (x1, y1), (bx, by), (x2, y2) in spikes(H, spike):
@@ -1341,7 +1341,7 @@ def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point,
 def figure(**kw: Any) -> Markup:
     p = dict(DEF); p.update(shaped(null_default(colour_spelled("a figure", kw, DEF), DEF)))
     p = grounded(checked(p))
-    if p.get("line") == "ligne-claire" and kw.get("eyes") is None:   # the clear line's eyes are dots unless the figure says
+    if p.get("line") == "ligne-claire" and "eyes" not in kw:   # the clear line's eyes are dots unless the figure says; `null` says the default, open
         p["eyes"] = "dot"
     Y, lc = p["yaw"], p["lc"]
     match p["cutout"]:
@@ -1617,7 +1617,7 @@ def head_drawn(q: Params) -> list[Point]:
     if q["hairstyle"] == "spiky" and spike > .02:
         pts += [tip for _, tip, _ in spikes(H, spike)]
     if q["hairstyle"] == "quiff" and spike > .02:
-        (a, b, c), (_, d, e) = (tuft := quiff(H, QUIFF*spike/.38))[:3], tuft[2:]
+        a, b, c, d, e = quiff(H, QUIFF*spike/.38)
         pts += _quad(a, b, c) + _quad(c, d, e)
     return outset(pts, INK_PAD)
 

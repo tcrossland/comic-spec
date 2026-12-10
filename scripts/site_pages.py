@@ -218,7 +218,8 @@ def copies_section(name: str, folder: Path, ours: int) -> str:
     intro, drawn = copies(folder)
     if not drawn:
         return ""
-    parts = ["## The same strip, drawn by four models",
+    count = {2: "two", 3: "three", 4: "four", 5: "five"}.get(len(drawn), str(len(drawn)))
+    parts = [f"## The same strip, drawn by {count} models" if len(drawn) > 1 else "## The same strip, drawn by a model",
              paragraph(intro),
              f"[The brief]({SOURCE}/examples/{name}/brief.md) · the comicspec version above is {kilobytes(ours)} of SVG."]
     for stem, by, note in drawn:

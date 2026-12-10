@@ -7,15 +7,15 @@ drawn another way: each was written by hand, as SVG markup, by an AI language mo
 
 | File | Drawn by |
 | --- | --- |
-| [`fable.svg`](fable.svg) | Claude Fable 5.2 |
+| [`fable.svg`](fable.svg) | Claude Fable |
 | [`opus.svg`](opus.svg) | Claude Opus |
 | [`sonnet.svg`](sonnet.svg) | Claude Sonnet |
 | [`haiku.svg`](haiku.svg) | Claude Haiku |
 
 - **How they were made.** On 2026-12-10, each model was given the brief and nothing else: not the spec, not the
   comicspec render, not another model's copy. Each wrote its file once, without rendering it or looking at it.
-  The files are kept as they came, unedited. Opus, Sonnet and Haiku were the versions current on that date; their
-  version numbers weren't recorded.
+  The files are kept as they came, unedited. Fable was version 5.2; Opus, Sonnet and Haiku were the versions current on that date, and
+  their version numbers weren't recorded.
 - **What they keep.** The brief's output rules, which are comicspec's own: plain SVG, no `<foreignObject>`, no
   scripts, no raster, nothing fetched but the fonts comicspec loads. `tests/test_copies.py` holds each file to
   them.

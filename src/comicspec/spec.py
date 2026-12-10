@@ -1327,19 +1327,21 @@ def _mobile(spec: Params) -> dict[str, Any]:
     return out
 
 
-HEAD_CLIP = re.compile(r'<clipPath id="(?:fr|hd|sh)[0-9a-f]{10}[ie]?">.*?</clipPath>')
+CLIP = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>')
 
 
 def _once(svg: Markup) -> Markup:
-    """svg with each of a head's clip paths defined once. A head names its clips by what they hold (`figure.head`),
-    so two heads drawn alike on a page define the same one: the later copies go, and their uses find the first."""
+    """svg with each clip path defined once. A figure names its clips by what they hold (a head's in
+    `figure.head`, a shadow's or a hatched part's beside them), so two figures drawn alike on a page define the
+    same one: a definition that repeats an earlier one to the letter, id included, goes, and its uses find the
+    first."""
     seen: set[str] = set()
     def one(m: re.Match[str]) -> str:
         if m[0] in seen:
             return ""
         seen.add(m[0])
         return m[0]
-    return HEAD_CLIP.sub(one, svg)
+    return CLIP.sub(one, svg)
 
 
 def _prefixed(svg: Markup, prefix: str) -> Markup:

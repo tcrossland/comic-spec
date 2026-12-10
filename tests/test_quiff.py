@@ -109,7 +109,7 @@ def test_only_a_head_that_shows_its_face_has_the_clip_and_only_its_ink_takes_it(
 def test_the_clear_line_draws_dot_eyes_unless_the_figure_names_its_own():
     dots = drawn(line="ligne-claire")
     assert dots == drawn(line="ligne-claire", eyes="dot") != drawn(line="ligne-claire", eyes="open")
-    assert drawn(line="ligne-claire", eyes=None) == dots                     # null is the key left out
+    assert drawn(line="ligne-claire", eyes=None) == drawn(line="ligne-claire", eyes="open")   # null is the default eye, as on any key
     assert drawn(line="ligne-claire", eyes=("open", "closed")) != dots
     for line in ("clean", "wobbly", "hatched"):
         assert drawn(line=line) == drawn(line=line, eyes="open")            # the other lines keep the open eye
@@ -132,3 +132,38 @@ panels:
     assert all(f'id="{use}"' in svg for use in re.findall(r'url\(#((?:fr|sh)\w+)\)', svg))
     page_ids = re.findall(r'\sid="([^"]+)"', to_html(spec))
     assert len(page_ids) == len(set(page_ids))                               # nor twice across the two layouts
+
+
+# ---- found in review ----
+
+@pytest.mark.parametrize("pitch, large", [(-40, 0), (0, 0), (20, 0), (30, 1), (40, 1)])
+def test_a_cap_that_reaches_past_the_heads_middle_is_outlined_the_long_way_round(pitch, large):
+    """A head pitched down shows more than half its circle as hair: the outline's arc must say so, or SVG draws
+    the short arc of another circle across the hair."""
+    (x0, y0, flag, x1, y1), = re.findall(
+        r'<path d="M([-\d.]+) ([-\d.]+) A25\.7 25\.7 0 ([01]) 0 ([-\d.]+) ([-\d.]+)" fill="none"[^>]*stroke-width="1.9"',
+        drawn(pitch=pitch))
+    assert int(flag) == large == (float(y0) > 0) and float(y0) == pytest.approx(float(y1), abs=.11)
+    assert float(x0) == pytest.approx(-float(x1), abs=.11)
+
+
+def test_in_a_spec_null_eyes_are_the_open_eye_and_no_eyes_the_lines_own():
+    import yaml
+    from comicspec import to_svg
+    def page(eyes):
+        return to_svg(yaml.safe_load(f"""
+page: {{width: 300, tiers: [{{h: 300, panels: [{{w: 1}}]}}]}}
+cast: {{a: {{x: 300, y: 330, mood: sinister}}}}
+panels:
+  - {{camera: [310, 230, 1], line: ligne-claire, figures: [{{who: a{eyes}}}]}}
+"""))
+    assert page(", eyes: null") == page(", eyes: open") != page("")
+    assert page("") != page(", eyes: dot")   # the mood's eyes win over the line's
+
+
+def test_the_strips_page_repeats_no_id():
+    from pathlib import Path
+    html = (Path(__file__).parent.parent / "examples" / "el-estilo-de.html").read_text()
+    ids = re.findall(r'\sid="([^"]+)"', html)
+    assert len(ids) == len(set(ids)), sorted({i for i in ids if ids.count(i) > 1})[:5]
+    assert set(re.findall(r"url\(#([^)]+)\)", html)) <= set(ids)

@@ -11,7 +11,9 @@ ROOT = Path(__file__).parent.parent
 FOLDERS = sorted(p.parent for p in (ROOT / "examples").glob("*/copies.yaml"))
 COPIES = sorted(p for folder in FOLDERS for p in folder.glob("*.svg"))
 SVG = "{http://www.w3.org/2000/svg}"
-REFUSED = {"foreignObject", "script", "image", "a", "animate", "animateTransform", "animateMotion", "set"}
+REFUSED = {"foreignObject", "script", "image", "a", "animate", "animateTransform", "animateMotion", "animateColor",
+           "set"}
+FETCH = re.compile(r"(?:url|src|image-set|image)\(\s*['\"]?(?!#)([^'\")\s]+)", re.I)   # what CSS can fetch with
 FONTS = {"Kalam", "Comic Neue", "Bangers", "Fraunces", "Atkinson Hyperlegible Next"}   # the brief's list
 
 
@@ -36,13 +38,14 @@ def broken(svg: str) -> list[str]:
                 out.append(f"an event handler, {key}")
             if key == "href" and not value.startswith("#"):
                 out.append(f"a link to {value[:40]}")
-            if key != "href" and re.search(r"url\(\s*['\"]?(?!#)", value):
+            if key != "href" and (FETCH.search(value) or "\\" in value):   # a backslash can spell `url` in escapes
                 out.append(f"{key} fetches {value[:40]}")
     styles = "".join(el.text or "" for el in root.iter(f"{SVG}style"))
-    imports = re.findall(r"@import\s+(?:url\()?\s*['\"]?([^'\")\s]+)", styles)
-    fetched = re.findall(r"url\(\s*['\"]?(?!#)([^'\")\s]+)", styles)
-    if len(imports) > 1 or set(fetched) - set(imports):
+    imports = re.findall(r"@import\s+(?:url\()?\s*['\"]?([^'\")\s]+)", styles, re.I)
+    if len(imports) > 1 or set(FETCH.findall(styles)) - set(imports):
         out.append("more than one thing fetched in its styles")
+    if "\\" in styles:
+        out.append("a CSS escape in its styles")
     for url in imports:
         if not url.startswith("https://fonts.googleapis.com/"):
             out.append(f"an import from {url[:40]}")
@@ -67,6 +70,13 @@ PAGE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 1060" width="
     ('<rect onclick="x()"/>', "an event handler, onclick"),
     ('<rect fill="url(https://example.org/p.svg#a)"/>', "fill fetches"),
     ('<rect style="fill: url(\'https://example.org/p.svg#a\')"/>', "style fetches"),
+    ('<rect style="fill: URL(https://example.org/p.svg#a)"/>', "style fetches"),
+    ('<rect style="fill:u\\72l(https://x.org/a)"/>', "style fetches"),
+    ('<rect style="background: image-set(\'https://example.org/a.png\' 1x)"/>', "style fetches"),
+    ('<rect><animateColor attributeName="fill" to="red" dur="1s"/></rect>', "a <animateColor>"),
+    ('<style>@IMPORT URL("https://example.org/a.css");</style>', "an import from"),
+    ('<style>.a { background: image-set("https://example.org/a.png" 1x) }</style>', "more than one thing fetched"),
+    ('<style>.a { fill: u\\72l(https://x.org/a) }</style>', "a CSS escape"),
     ('<style>@import url("https://example.org/a.css");</style>', "an import from"),
     ('<style>@import url("https://fonts.googleapis.com/css2?family=Lobster&amp;family=Kalam");</style>', "['Lobster']"),
     ('<style>@import url("https://fonts.googleapis.com/css2?family=Kalam"); @font-face { src: url(https://x.org/f.woff) }'

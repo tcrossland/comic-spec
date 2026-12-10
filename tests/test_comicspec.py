@@ -380,8 +380,10 @@ def _capless(svg):
     one inked shape, clipped to the head, and the outline runs from hairline to hairline (`tests/test_quiff.py`)."""
     svg = re.sub(r'<clipPath id="fr\w+">.*?</clipPath>', "", svg)
     svg = re.sub(r'<g clip-path="url\(#fr\w+\)">(?:<g opacity="[\d.]+">.*?</g>)?.*?</g>', "", svg)   # its ink fades when degraded
-    svg = re.sub(r'<path d="[^"]*"[^>]* fill="(#\w+)" stroke="\1" stroke-width="1(?:\.\d+)?"[^>]*></path>', "", svg)   # 1.2 once degraded
-    svg = re.sub(r'<path d="M[-\d. ]+ A25\.7 25\.7 0 0 0 [^"]*" fill="none"[^>]*></path>', "", svg)
+    lock = r'<path d="[^"]*"[^>]* fill="(#\w+)" stroke="\1" stroke-width="1(?:\.\d+)?"[^>]*></path>'   # 1.2 once degraded
+    assert len(set(re.findall(lock, svg))) <= 1, "more than the hair's locks would go"   # one colour: the hair's
+    svg = re.sub(lock, "", svg)
+    svg = re.sub(r'<path d="M[-\d. ]+ A25\.7 25\.7 0 [01] 0 [^"]*" fill="none"[^>]*></path>', "", svg)
     return re.sub(r'<g opacity="[\d.]+"></g>', "", svg)   # what faded the outline, left empty
 
 
