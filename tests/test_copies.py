@@ -40,7 +40,7 @@ def broken(svg: str) -> list[str]:
                 out.append(f"a link to {value[:40]}")
             if key != "href" and (FETCH.search(value) or "\\" in value):   # a backslash can spell `url` in escapes
                 out.append(f"{key} fetches {value[:40]}")
-    styles = "".join(el.text or "" for el in root.iter(f"{SVG}style"))
+    styles = "".join("".join(el.itertext()) for el in root.iter(f"{SVG}style"))
     imports = re.findall(r"@import\s+(?:url\()?\s*['\"]?([^'\")\s]+)", styles, re.I)
     if len(imports) > 1 or set(FETCH.findall(styles)) - set(imports):
         out.append("more than one thing fetched in its styles")

@@ -1,6 +1,6 @@
 # Plan: Ink and shadow: line renderers, heavy shadows and a lettering font per style   (approved 2026-12-09)
 
-**Status:** in progress — Stage 7 of 7
+**Status:** done (2026-12-10)
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -78,7 +78,7 @@ and looked at before a key's name or values are fixed.
 - Acceptance: a strip under that style is lettered in its font in SVG, HTML and PNG, and a strip's own `font`
   still wins.
 
-## Stage 7 — *El estilo de…*, twice   [current]
+## Stage 7 — *El estilo de…*, twice   [done 2026-12-10]
 - [x] The comicspec version, from a new script (see Deviations), not the hand-built art
 - [x] The copies: the same ideas drawn as SVG by a language model, once each by four models, from one brief
   that holds the script in words and the output rules, and not the comicspec render. One attempt each, kept as
