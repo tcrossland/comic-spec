@@ -47,6 +47,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/vectors.py`: a vector diagram's props, `lattice` (graph paper), `arrow` (an arrow with a face and stick arms) and `span` (the parallelogram two arrows make), registered in `scenes.py`.
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
+- `src/comicspec/home.py`: a home at Christmas: the `living_room` background, and the `fir_tree` (bare, dressed, netted or fallen) and `cat` props, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`; a trace is gzipped JSON (`.trace.json.gz`, read with `trace_text`).
 - `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads, as a pipeline of named stages (a dev tool; needs ImageMagick 7; `docs/tracing.md` is its guide). `scripts/trace_art.baseline.csv` is its bench of the vendored artworks (`--bench --budget 200`), written again when one is traced again or added; a test fails on a stale one.
 - `src/comicspec/shape.py`: the `shape` prop, a path or polygon drawn from the spec, registered in `scenes.py`.

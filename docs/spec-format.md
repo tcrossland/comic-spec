@@ -649,6 +649,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `foundry`: `pool`, `pool_x`, `pool_w`, `pool_top`, `ladle` (a dim foundry hall: a truss overhead, columns and high windows, a steel floor, and a pool of molten metal set into the floor, its surface at `pool_top` across `pool_x` and `pool_w` (defaults 380, 310 and 360), lighting the hall. `pool: false` leaves the pool out and `ladle: false` takes down the ladle hanging over it. Put a `molten` prop with the same `x`, `w` and `top` in `over` to sink a figure in the pool)
 - `collage`: `seed`, `palette`, `base`, `letters` (a pop-art street collage over the whole scene: torn blocks of flat colour from `palette`, a list of hex colours (by default seven pop colours), on a `base` coat, with paint drips and splatter and, unless `letters: false`, rows of scrawled letters that spell nothing, all laid out by `seed`, a whole number)
 - `street`: `view`, `night`, `colours`, `lamp_x`, `pole_x`, `slope` (a street of three-storey Victorian terraced townhouses with sash windows in stone surrounds, some fronts painted in colour. `view: across`, the default, looks across the road at one terrace stepping up the hill to the left by `slope` per house (default 6, from -20 to 20), its pavement behind the ground line, with a streetlamp at `lamp_x` and a telegraph pole and its wires at `pole_x`; put a `car` in front of it. `view: along` looks down the street, a terrace on either side running to the far end. `night: true` darkens the sky and the fronts, lights some windows and the streetlamps, and lights the city at the far end. `colours` is a list of hex colours for the fronts, in turn)
+- `living_room`: `wall`, `floor`, `door`, `window`, `door_x`, `window_x` (a living room on a winter night: a plain wall, an open doorway onto a dark hall centred on `door_x` (default 96), a window with snow falling past it centred on `window_x` (default 490), its sill at y = 262 and deep enough to sit a `cat` on, a skirting board and bare boards. `door: false` and `window: false` leave each off)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -738,6 +739,19 @@ figures:
   - {who: decimo, hold: [[lottery_ticket, 1], [lottery_ticket, 2]], gaze: reader}
 over:
   - {type: lottery_ticket, x: 100, y: 100, number: "01230", rot: -6}
+```
+
+For a home at Christmas (with the `living_room` background, or any other):
+
+- `fir_tree`: `x`, `y`, `s`, `state`, `rot`, `color` (a Christmas tree a little taller than a figure at `s` 1 (from 0.05 to 10), its trunk standing on (`x`, `y`), by default on the floor, and the whole turned `rot` degrees clockwise about that point. `state: dressed`, the default, hangs baubles and swags of tinsel on it and tops it with a star; `bare` is the tree in its pot; `netted` binds it up in a net as it is sold, with no pot, to be carried: put it in `under`, turned with `rot`, and a figure drawn over it carries it under an arm; `fallen` lays the dressed tree on its side, its tip to the right, with its star and five baubles on the floor round it. `color` is the needles' green)
+- `cat`: `x`, `y`, `s`, `pose`, `facing`, `color` (a cat on the floor at (`x`, `y`), or on a sill or a fallen tree, about a quarter of a figure's height at `s` 1 (from 0.05 to 20): a coat of `color`, ginger by default, with darker stripes and a pale chest and muzzle. `pose: sit`, the default, sits upright and watches; `crouch` lies flat with wide eyes, its ears back and its tail straight out, about to pounce; `wash` sits licking a lifted forepaw, eyes shut. `facing` turns it `right`, the default, or `left`)
+
+```yaml
+background: {type: living_room, door_x: 520, window_x: 90}
+under:
+  - {type: fir_tree, x: 170, state: fallen}
+over:
+  - {type: cat, x: 330, y: 398, s: 1.2, pose: wash}   # sitting in the branches
 ```
 
 For a launch site, of our own design, with no company's name, logo or livery:

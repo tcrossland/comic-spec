@@ -6960,6 +6960,7 @@
          "collage",
          "street",
          "greatwave",
+         "living_room",
          "none"
         ]
        },
@@ -7327,6 +7328,7 @@
            "collage",
            "street",
            "greatwave",
+           "living_room",
            "none"
           ]
          },
@@ -7897,7 +7899,9 @@
       "stage_panel",
       "lattice",
       "arrow",
-      "span"
+      "span",
+      "fir_tree",
+      "cat"
      ]
     }
    },
@@ -12570,6 +12574,182 @@
        "type"
       ]
      }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "fir_tree"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "state": {
+        "enum": [
+         "bare",
+         "dressed",
+         "netted",
+         "fallen"
+        ]
+       },
+       "rot": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "fir_tree"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "cat"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "pose": {
+        "enum": [
+         "sit",
+         "crouch",
+         "wash"
+        ]
+       },
+       "facing": {
+        "enum": [
+         "right",
+         "left"
+        ]
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "cat"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
     }
    ]
   },
@@ -12596,6 +12776,7 @@
       "collage",
       "street",
       "greatwave",
+      "living_room",
       "none"
      ]
     }
@@ -13895,6 +14076,81 @@
          ]
         }
        }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "living_room"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "wall": {
+        "type": "string"
+       },
+       "floor": {
+        "type": "string"
+       },
+       "door": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "window": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "door_x": {
+        "type": "number"
+       },
+       "window_x": {
+        "type": "number"
+       },
+       "type": {
+        "const": "living_room"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
       ]
      }
     },

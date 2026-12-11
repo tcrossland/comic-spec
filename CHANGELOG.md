@@ -4,6 +4,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- A new strip, *Putting It Up*: a Christmas tree, an innocent question and a cat.
+- A `living_room` background, and `fir_tree` (`state: bare`, `dressed`, `netted` or `fallen`) and `cat` (`pose: sit`, `crouch` or `wash`) props.
+
 ## [0.19.0] - 2026-12-10
 
 ### Added

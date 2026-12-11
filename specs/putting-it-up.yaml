@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Putting It Up. Tom brings the Christmas tree home; Priya asks an innocent question that isn't; the cat has plans.
+# References:
+# - "Are you going to put it up yourself?" is an old double meaning, passed round each December as a caption on a
+#   nineteenth-century painting of a family at their tree, with a cat waiting in the doorway. The lines here are
+#   our own wording of it, and none of the painting is drawn.
+# - "Up yours": what Priya hears herself say, a panel late.
+# - Cats and Christmas trees: the tree never stays up. Tom keeps the record.
+# Priya and Tom speak English.
+title: Putting It Up
+subtitle: A tree, a question and a cat
+lang: en
+alt: "Four panels in a living room on a snowy night. Tom comes in through the door with a Christmas tree bound in a net under his arm; Priya, delighted, says it's a lovely tree and asks if he is going to put it up himself, and he answers, deadpan: no, he thought the living room. A ginger cat watches from the window sill. Priya hears what she said, wide-eyed and blushing, as Tom carries the tree past. One hour later the tree stands dressed with baubles, tinsel and a star, Tom and Priya admire it, and in the corner the cat crouches, eyes wide, about to pounce. Then the tree lies on its side, baubles rolling across the floor, the cat sitting in its branches licking a paw; Tom checks his watch: nine minutes, a new record. Priya, arms crossed: it's up something now."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 340
+      panels: [{w: .4}, {w: .6}]
+
+cast:
+  tom: {from: tom, y: 330}
+  priya: {from: priya, y: 330}
+
+panels:
+  # 1. The question
+  - camera: [310, 262, 1.0]
+    background: &room {type: living_room, door_x: 520, window_x: 90}
+    under:
+      - {type: cat, x: 30, s: .9}
+      - {type: fir_tree, x: 590, y: 345, state: netted, rot: -76}
+    figures:
+      - {who: priya, x: 240, yaw: 55, hyaw: 50, eyes: happy, mouth: open, armA: [50, 100], armB: [40, 110]}
+      - {who: tom, x: 500, yaw: -60, hyaw: -55, mouth: flat, eyes: half, armB: [-35, -70], armA: [-20, -40]}
+    balloons:
+      - {text: "LOVELY TREE! ARE YOU GOING TO PUT IT UP YOURSELF?", at: [.2, .2], width: 130, speaker: priya}
+      - {text: "NO.\nI THOUGHT THE\nLIVING ROOM.", at: [.6, .2], width: 140, speaker: tom}
+
+  # 2. She hears it
+  - camera: [215, 235, 1.5]
+    background: *room
+    under:
+      - {type: fir_tree, x: 170, y: 345, state: netted, rot: -76}
+    figures:
+      - {who: tom, x: 95, yaw: -120, hyaw: -110, armB: [-35, -70], armA: [-20, -40]}
+      - {who: priya, x: 270, yaw: 20, hyaw: -10, eyes: wide, gaze: left, mouth: wavy, blush: true, marks: [blush-lines], brows: worried, armA: [10, 150], armB: [-10, -150]}
+    balloons:
+      - {text: "...", at: [.72, .2], speaker: priya, kind: small}
+
+  # 3. Up
+  - camera: [310, 262, .93]
+    background: *room
+    under:
+      - {type: fir_tree, x: 370}
+    figures:
+      - {who: priya, x: 150, yaw: 60, hyaw: 55, eyes: happy, armA: [50, 100], armB: [40, 110]}
+      - {who: tom, x: 240, yaw: 55, hyaw: 50, pose: hands-on-hips, eyes: happy}
+    over:
+      - {type: cat, x: 505, y: 440, s: 1.4, pose: crouch, facing: left}
+    captions:
+      - {text: "One hour later.", at: top-left}
+
+  # 4. Down
+  - camera: [320, 300, 1.0]
+    background: *room
+    under:
+      - {type: fir_tree, x: 170, state: fallen}
+    figures:
+      - {who: tom, x: 80, yaw: 50, hyaw: 45, pitch: 20, gaze: down, mouth: flat, armB: [55, 105], armA: [15, 0], hold: [phone, B]}
+      - {who: priya, x: 585, yaw: -50, hyaw: -45, pose: arms-crossed, eyes: half, mouth: flat}
+    over:
+      - {type: cat, x: 330, y: 398, s: 1.2, pose: wash}
+    balloons:
+      - {text: "NINE MINUTES. A NEW RECORD.", at: [.37, .16], width: 120, speaker: tom}
+      - {text: "IT'S *UP* SOMETHING NOW.", at: [.68, .28], width: 110, speaker: priya}
