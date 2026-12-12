@@ -19,6 +19,7 @@ from .shore import surfboard, surfers, wave
 from .street import bicycle, car, street
 from .market import MARKET_PROPS, market
 from .home import HOME_PROPS, living_room
+from .hovercraft import HOVERCRAFT_PROPS
 from .kitchen import KITCHEN_PROPS
 from .launch import LAUNCH_PROPS
 from .lottery import LOTTERY_PROPS
@@ -856,4 +857,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=ta
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS, **LOTTERY_PROPS,
-                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS)
+                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS)

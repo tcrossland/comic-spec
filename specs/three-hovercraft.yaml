@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Three Hovercraft. Kai asks his dad which hovercraft would win a race across the bay: a real one, one from
+# Zelda, or one an AI designs. The AI designs a boat, and the boat wins.
+# References:
+# - The Zelda one: in Nintendo's *The Legend of Zelda: Tears of the Kingdom* players glue two fans and a steering
+#   stick together and fly on them, until the battery runs out. The game is named only as "Zelda"; the plank,
+#   its fans, the blobs of glue and the battery gauge are our own design, and nothing of the game's is drawn.
+# - A real hovercraft has no keel and no wheels on the ground, so it slides sideways in a turn: Tom's bar of soap.
+# - The eel in Claudia's blueprint: Monty Python's phrasebook sketch, "my hovercraft is full of eels". Nobody
+#   says the line.
+# - Claudia never signals a blunder: her boat comes in the same calm chat balloon as any answer.
+# - In a browser the third panel's plank drops into the sea, within 2 s; a click replays it.
+# Kai and Tom speak English; Claudia answers in it.
+title: Three Hovercraft
+subtitle: A race across the bay
+lang: en
+alt: "Four panels on a beach. Kai asks his dad Tom, who holds a mug, who wins a race across the bay: a real hovercraft, a Zelda one or an AI one. On the sea, a real hovercraft on its black skirt slides along in a cloud of spray: the real one rides on a cushion of air, and steers like a bar of soap. In the sky, a plank with two fans, a steering stick and an empty battery tips nose-down and starts to fall: the Zelda one flies, until the battery runs out. Last, Tom holds up his phone, and a blueprint shows a boat sitting in the water with a fan hung over its deck, blowing down, and an eel swimming under it. Claudia, on the phone: here is your hovercraft, the fan on top pushes it into the water for stability. Kai, flat-faced: that's a boat. Tom: and it wins."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .34}, {w: .66}]
+    - h: 340
+      panels: [{w: .42}, {w: .58}]
+
+cast:
+  kai: {from: kai, y: 425}
+  tom: {from: tom, y: 330}
+  claudia: {from: claudia}
+
+panels:
+  # 1. The question
+  - camera: [262, 262, 1.0]
+    background: &bay {type: beach, sun_x: -700, sky: "#A9D3EA", glow: "#D8ECF4", sun: "#F6E7B0", sea: "#3F8FA6"}
+    figures:
+      - {who: kai, x: 190, yaw: 45, hyaw: 40, eyes: wide, mouth: open, brows: up}
+      - {who: tom, x: 340, yaw: -55, hyaw: -45, hold: [mug, B], armB: [-40, -90], eyes: half, mouth: flat}
+    balloons:
+      - {text: "WHO WINS A RACE ACROSS THE BAY: A REAL HOVERCRAFT, A *ZELDA* ONE, OR AN *AI* ONE?", at: [.42, .2], width: 210, speaker: kai}
+
+  # 2. The real one, sliding sideways in its spray
+  - camera: [310, 285, 1.5]
+    background: *bay
+    under:
+      - {type: hovercraft, x: 340, y: 330, build: real, spray: true, tilt: -3}
+      - {type: motion, color: "#FFFFFF", width: 3, d: "M110 285h-60 M125 303h-90 M115 320h-50"}
+    captions:
+      - {text: "THE REAL ONE RIDES ON A CUSHION OF AIR. IT STEERS LIKE A *BAR OF SOAP*.", at: top-left, width: 250, font: kalam, italic: false}
+
+  # 3. The Zelda one: out of battery, nose down. In a browser it drops into the sea
+  - camera: [310, 250, 1.2]
+    background: *bay
+    under:
+      - {type: hovercraft, x: 300, y: 262, s: 1.3, build: plank, charge: 0, tilt: 22, fall: true, drop: 85}
+    captions:
+      - {text: "THE *ZELDA* ONE FLIES.", at: top-left, width: 220, font: kalam, italic: false}
+      - {text: "UNTIL THE BATTERY RUNS OUT.", at: bottom-right, width: 270, font: kalam, italic: false}
+
+  # 4. The AI one is a boat
+  - camera: [300, 262, 1.2]
+    background: *bay
+    figures:
+      - {who: kai, x: 190, yaw: 50, hyaw: 45, eyes: half, mouth: flat}
+      - {who: tom, x: 330, yaw: -55, hyaw: -45, hold: [phone, B], screen: claudia, armB: [-40, -90], eyes: half, mouth: smile}
+    inset:
+      at: top-left
+      w: .26
+      h: .4
+      camera: [310, 232, .6]
+      background: {type: plain, color: "#2B5C9E"}
+      under:
+        - {type: lattice, x: 310, y: 250, step: 30, color: "#4674B0"}
+        - {type: hovercraft, x: 310, y: 250, build: boat, blueprint: true}
+        - {type: shape, x: 250, y: 284, stroke: "#EAF2FB", width: 5, d: "M0 0q12 -10 24 0t24 0t24 0t24 0"}
+        - {type: shape, x: 348, y: 283, fill: "#2B5C9E", stroke: "#EAF2FB", width: 1.5, d: "M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"}
+    balloons:
+      - {text: "Here is your hovercraft. The fan on top pushes it into the water for stability.", at: [.48, .18], width: 190, speaker: claudia}
+      - {text: "THAT'S A *BOAT*.", at: [.13, .68], width: 90, speaker: kai}
+      - {text: "...AND IT *WINS*.", at: [.82, .36], width: 90, speaker: tom}

@@ -8,6 +8,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - A new strip, *Putting It Up*: a Christmas tree, an innocent question and a cat.
 - A new strip, *Three Eyes*: Kai quizzes his dad on which monster has the most eyes.
+- A new strip, *Three Hovercraft*: a real one, a Zelda one and an AI one race across the bay.
+- `hovercraft` prop: `build: real` (on its skirt, with `spray`), `plank` (two fans, a steering stick and a battery; `fall: true` drops it into the sea) or `boat` (a fan on top); `blueprint: true` draws any of them as a blueprint.
 - The documentation site has a Benchmark page: the time and tokens three routes cost a language model to draw one strip (a spec, typed SVG, a script).
 - A `living_room` background, and `fir_tree` (`state: bare`, `dressed`, `netted` or `fallen`) and `cat` (`pose: sit`, `crouch` or `wash`) props.
 

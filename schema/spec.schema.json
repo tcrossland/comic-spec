@@ -7901,7 +7901,8 @@
       "arrow",
       "span",
       "fir_tree",
-      "cat"
+      "cat",
+      "hovercraft"
      ]
     }
    },
@@ -12733,6 +12734,129 @@
        },
        "colour": {
         "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "hovercraft"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "build": {
+        "type": "string"
+       },
+       "facing": {
+        "type": "string"
+       },
+       "tilt": {
+        "type": "number"
+       },
+       "color": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "spray": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "charge": {
+        "type": "number"
+       },
+       "fall": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "drop": {
+        "type": "number"
+       },
+       "blueprint": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "hovercraft"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
        }
       },
       "additionalProperties": false,

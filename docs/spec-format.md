@@ -754,6 +754,15 @@ over:
   - {type: cat, x: 330, y: 398, s: 1.2, pose: wash}   # sitting in the branches
 ```
 
+For a race between hovercraft, each of our own design, with no maker's, game's or company's design, name or livery:
+
+- `hovercraft`: `x`, `y`, `s`, `build`, `facing`, `tilt`, `color`, `spray`, `charge`, `fall`, `drop`, `blueprint` (a hovercraft seen from the side, about 240 wide at `s` 1 (from 0.05 to 20), centred on `x` with its foot on `y` (default 425), its bow to `facing` (`right`, the default, or `left`), turned `tilt` degrees about that foot (from -180 to 180), bow down when positive. `build: real`, the default, is one on a black skirt, with a cabin forward and a ducted propeller aft; `spray: true` puts it in a cloud of spray. `build: plank` is a plank with a fan stuck under each end, a steering stick, and a battery showing `charge` cells of three lit (a whole number from 0 to 3, default 3): the last cell is red, an empty battery is struck through, and the fans blow while any charge is left. `build: boat` is a boat in the water, its waterline on `y`, with a fan hung from a post over its deck, blowing down. `color` is the hull's colour, or the plank's. `blueprint: true` draws any build as a white line on blueprint paper, `#2B5C9E`, to go on a `plain` background of that colour. `fall: true`, with `build: plank` only, drops the plank `drop` down the scene (default 150, from 0 to 4000) within 2 s, where it goes under and leaves a splash; a click on the panel runs it again, and a PNG shows it before it falls, with streaks above it. `spray` with any build but `real` is an error)
+
+```yaml
+under:
+  - {type: hovercraft, x: 300, y: 260, build: plank, charge: 0, tilt: 22, fall: true, drop: 85}
+```
+
 For a launch site, of our own design, with no company's name, logo or livery:
 
 - `launch_tower`: `x`, `y`, `h`, `side`, `ship`, `drop`, `catch`, `color`, `hull` (a lattice launch tower standing on `y` (default 425) and centred on `x`, `h` high to its cap (default 330, from 10 to 4000), in `color`, with two arms reaching to `side` (`right`, the default, or `left`), seen from the side as a pair of chopsticks, and a launch mount under them; the arms and the rocket scale with `h`. `ship: none`, the default, leaves the arms open and empty. `ship: coming` puts a rocket of `hull` between the open arms, its engine lit, `drop` above where they would hold it (default 110, from 0 to 4000, measured on a tower of the default height). `ship: caught` shuts the arms on it, the flame out. `catch: true`, with `ship: coming` only, brings the rocket down and shuts the arms on it within 4 s, and it stays caught; a click on the panel runs it again, and a PNG shows the rocket coming)

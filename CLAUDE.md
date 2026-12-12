@@ -44,6 +44,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/lottery.py`: a lottery's props, `lottery_ticket`, `kiosk` and `television` (its screen showing a draw), registered in `scenes.py`; the ticket a figure holds is in `held.py`.
 - `src/comicspec/piano.py`: a stage piano's props, `stage_piano` (on its stand, in an oblique view), `pedals` (a three-pedal unit in the same view) and `stage_panel` (its control panel from above), registered in `scenes.py`.
 - `src/comicspec/launch.py`: a launch site's prop, `launch_tower`, a lattice tower whose two arms catch a rocket (`catch: true` animates it), registered in `scenes.py`.
+- `src/comicspec/hovercraft.py`: the `hovercraft` prop, seen from the side as a real one on its skirt, a plank with two fans (`fall: true` animates its drop) or a boat with a fan on top, any of them as a blueprint, registered in `scenes.py`.
 - `src/comicspec/vectors.py`: a vector diagram's props, `lattice` (graph paper), `arrow` (an arrow with a face and stick arms) and `span` (the parallelogram two arrows make), registered in `scenes.py`.
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
