@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Three Eyes. Kai quizzes his dad on which monster has the most eyes; Tom is nearly right, and the answer is uncountable.
+# References:
+# - Gleeok, Keese, Hinox, Froxes and Ganondorf: from Nintendo's Zelda games, named and nothing more. None is drawn;
+#   Kai's crayon sheet shows only eyes, in our own scribble.
+# - Ganondorf's fourth stage: more eyes than anyone can count. Tom names the right boss and the wrong stage, a stage short.
+# - Three eyes: by the last panel Kai has a gleeok's count himself, and so has the cat.
+# - Tom's blond quiff: a nod to Tintin, the hair and nothing else.
+# Kai and Tom speak English.
+title: Three Eyes
+subtitle: Nearly right
+lang: en
+alt: "Six panels in a living room on a snowy night, with a dressed Christmas tree, a lamp and a ginger cat. Tom, with a blond quiff, sits in a chair with a mug. Kai holds up a crayon sheet with a row of three eyes and three single eyes and says a gleeok has three eyes and keese, hinoxes and froxes have one. In close-up Kai asks, eager, which monster has the most eyes and whether daddy knows. In close-up Tom, smug over his mug, answers: Ganondorf. Kai, in close-up, asks which stage, and Tom, off-panel, says stage three. Then Kai, grinning with his arms crossed, says: almost, stage four. Tom asks what the difference is. In a last wide panel Kai, now with a third eye open on his forehead, holds up a second sheet crammed with scribbled eyes and, still grinning, says stage four has uncountable eyes, all of them looking towards Tom, who, wide-eyed, says they are all looking at him, even Kai's new one. The cat has a third eye too."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+    - h: 340
+      panels: [{w: .28}, {w: .28}, {w: .44}]
+    - h: 340
+      panels: [{w: 1}]
+
+cast:
+  kai: {from: kai, y: 425}
+  tom: {from: tom, ground: 425, hairstyle: quiff, hair: "#E9C46A"}
+
+panels:
+  # 1. The statement
+  - camera: [310, 270, 1.0]
+    background: &room {type: living_room, door_x: -40, window_x: 330}
+    under:
+      - &tree {type: fir_tree, x: 85, s: .9}
+      - &cat {type: cat, x: 410, s: .75, pose: sit, facing: left}
+      - &frameA {type: shape, points: [[455, 125], [517, 125], [517, 188], [455, 188]], fill: "#7FA3B8", stroke: "#6B4F35", width: 5}
+      - &frameB {type: shape, points: [[540, 140], [590, 140], [590, 178], [540, 178]], fill: "#C9A25A", stroke: "#6B4F35", width: 5}
+      - &lampbase {type: shape, d: "M-12 0a12 4 0 1 0 24 0a12 4 0 1 0-24 0z", x: 625, y: 420, fill: "#3A3A44", stroke: none}
+      - &lamppole {type: shape, d: "M0 0V-150", x: 625, y: 420, stroke: "#3A3A44", width: 3}
+      - &lampshade {type: shape, points: [[600, 272], [650, 272], [638, 240], [612, 240]], fill: "#F2D27A", stroke: "#6B4F35", width: 1.5}
+      - {type: chair, x: 500, facing: left}
+    figures:
+      - {who: kai, x: 170, yaw: 40, hyaw: 30, eyes: happy, mouth: open, armA: [50, 55], armB: [40, 60]}
+      - {who: tom, x: 500, yaw: -60, hyaw: -50, legs: sit, mouth: flat, eyes: half, hold: [mug, B], armB: [-40, -90], armA: [-10, -20]}
+    over:
+      - &sheet {type: shape, points: [[190, 255], [290, 255], [290, 325], [190, 325]], fill: "#F6F1E4", stroke: "#2A2A2A", width: 1.5}
+      - &eye {type: shape, d: "M-9 0q9-9 18 0q-9 9-18 0z", fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.5, x: 205, y: 270}
+      - &pupil {type: shape, d: "M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0z", fill: "#2A2A2A", stroke: none, x: 205, y: 270}
+      - {<<: *eye, x: 240}
+      - {<<: *pupil, x: 240}
+      - {<<: *eye, x: 275}
+      - {<<: *pupil, x: 275}
+      - {<<: *eye, x: 205, y: 305}
+      - {<<: *pupil, x: 205, y: 305}
+      - {<<: *eye, x: 240, y: 305}
+      - {<<: *pupil, x: 240, y: 305}
+      - {<<: *eye, x: 275, y: 305}
+      - {<<: *pupil, x: 275, y: 305}
+    balloons:
+      - {text: "A GLEEOK HAS THREE EYES. KEESE AND HINOXES AND FROXES HAVE ONE EYE.", at: [.3, .2], width: 190, speaker: kai}
+
+  # 2. The question
+  - camera: [170, 238, 1.8]
+    background: *room
+    under:
+      - *cat
+      - *frameA
+      - *frameB
+      - *lampbase
+      - *lamppole
+      - *lampshade
+    figures:
+      - {who: kai, x: 170, yaw: 20, hyaw: 10, eyes: wide, mouth: open, brows: up}
+    balloons:
+      - {text: "GUESS WHICH MONSTER HAS THE MOST EYES? DO YOU KNOW WHICH ONE, DADDY?", at: [.5, .25], width: 145, speaker: kai}
+
+  # 3. The answer
+  - camera: [500, 252, 1.7]
+    background: *room
+    under:
+      - *tree
+      - *cat
+      - *frameA
+      - *frameB
+      - *lampbase
+      - *lamppole
+      - *lampshade
+      - {type: chair, x: 500, facing: left}
+    figures:
+      - {who: tom, x: 500, yaw: -35, hyaw: -30, legs: sit, eyes: half, brows: sly, mouth: open, hold: [mug, B], armB: [-40, -90], armA: [-30, -150]}
+    balloons:
+      - {text: "GANONDORF.", at: [.5, .2], width: 130, speaker: tom}
+
+  # 4. Which stage
+  - camera: [170, 238, 1.8]
+    background: *room
+    under:
+      - *cat
+      - *frameA
+      - *frameB
+      - *lampbase
+      - *lamppole
+      - *lampshade
+    figures:
+      - {who: kai, x: 170, yaw: 20, hyaw: 10, eyes: wide, mouth: open, brows: up}
+    balloons:
+      - {text: "WHICH STAGE?", at: [.3, .16], width: 105, speaker: kai}
+      - {text: "STAGE THREE.", offpanel: [1, .35], at: [.68, .3], width: 100}
+
+  # 5. Almost
+  - camera: [310, 285, .8]
+    background: *room
+    under:
+      - *tree
+      - *cat
+      - *frameA
+      - *frameB
+      - *lampbase
+      - *lamppole
+      - *lampshade
+      - {type: chair, x: 500, facing: left}
+    figures:
+      - {who: kai, x: 150, yaw: 55, hyaw: 50, eyes: happy, mouth: open, pose: arms-crossed}
+      - {who: tom, x: 500, yaw: -60, hyaw: -50, legs: sit, mouth: flat, eyes: half, brows: worried, hold: [mug, B], armB: [-40, -90], armA: [-30, -150]}
+    balloons:
+      - {text: "ALMOST.\nSTAGE *FOUR*.", at: [.28, .2], width: 130, speaker: kai}
+      - {text: "WHAT'S THE DIFFERENCE?", at: [.74, .22], width: 130, speaker: tom}
+
+  # 6. The difference
+  - camera: [330, 300, 1.3]
+    background: *room
+    under:
+      - *tree
+      - *cat
+      - *frameA
+      - *frameB
+      - *lampbase
+      - *lamppole
+      - *lampshade
+      - {type: chair, x: 500, facing: left}
+    figures:
+      - {who: kai, x: 170, yaw: 40, hyaw: 30, eyes: happy, mouth: open, armA: [50, 55], armB: [40, 60]}
+      - {who: tom, x: 500, yaw: -60, hyaw: -50, legs: sit, mouth: wavy, eyes: wide, brows: worried, marks: [shock], hold: [mug, B], armB: [-40, -90], armA: [-30, -150]}
+    over:
+      - {type: shape, points: [[214, 205], [374, 205], [374, 321], [214, 321]], fill: "#F6F1E4", stroke: "#2A2A2A", width: 1.5}
+      - {type: shape, d: "M214.3 212.3q8.7 -7.7 17.3 0q-8.7 7.7 -17.3 0zM230.9 214.2q8.0 -7.1 16.0 0q-8.0 7.1 -16.0 0zM249.1 214.0q7.3 -6.5 14.6 0q-7.3 6.5 -14.6 0zM268.7 211.8q7.4 -6.6 14.8 0q-7.4 6.6 -14.8 0zM286.1 215.6q7.5 -6.6 15.0 0q-7.5 6.6 -15.0 0zM300.5 214.6q9.3 -8.3 18.7 0q-9.3 8.3 -18.7 0zM320.1 213.5q9.4 -8.4 18.8 0q-9.4 8.4 -18.8 0zM335.9 215.8q7.9 -7.0 15.7 0q-7.9 7.0 -15.7 0zM354.0 212.1q7.9 -7.0 15.8 0q-7.9 7.0 -15.8 0zM219.0 228.7q8.5 -7.6 17.0 0q-8.5 7.6 -17.0 0zM235.5 229.7q8.4 -7.5 16.9 0q-8.4 7.5 -16.9 0zM250.3 228.1q7.7 -6.8 15.3 0q-7.7 6.8 -15.3 0zM271.3 230.0q7.9 -7.0 15.8 0q-7.9 7.0 -15.8 0zM288.2 230.1q7.9 -7.0 15.7 0q-7.9 7.0 -15.7 0zM307.1 231.3q7.7 -6.9 15.5 0q-7.7 6.9 -15.5 0zM321.9 230.5q9.2 -8.2 18.3 0q-9.2 8.2 -18.3 0zM340.1 229.3q9.4 -8.4 18.8 0q-9.4 8.4 -18.8 0zM354.4 229.9q8.9 -7.9 17.8 0q-8.9 7.9 -17.8 0zM214.6 246.6q7.3 -6.5 14.6 0q-7.3 6.5 -14.6 0zM234.0 248.0q8.5 -7.5 17.0 0q-8.5 7.5 -17.0 0zM252.5 245.7q8.8 -7.8 17.5 0q-8.8 7.8 -17.5 0zM268.8 247.1q8.2 -7.3 16.5 0q-8.2 7.3 -16.5 0zM287.8 248.9q8.3 -7.3 16.5 0q-8.3 7.3 -16.5 0zM303.7 244.5q8.8 -7.8 17.6 0q-8.8 7.8 -17.6 0zM320.8 249.1q9.0 -8.0 18.1 0q-9.0 8.0 -18.1 0zM336.5 246.1q8.7 -7.7 17.4 0q-8.7 7.7 -17.4 0zM353.6 246.5q7.6 -6.7 15.2 0q-7.6 6.7 -15.2 0zM214.4 260.8q8.9 -7.9 17.9 0q-8.9 7.9 -17.9 0zM232.8 261.7q8.1 -7.2 16.2 0q-8.1 7.2 -16.2 0zM254.6 260.9q8.2 -7.3 16.4 0q-8.2 7.3 -16.4 0zM269.4 264.9q9.0 -8.0 18.1 0q-9.0 8.0 -18.1 0zM289.6 261.9q8.1 -7.2 16.3 0q-8.1 7.2 -16.3 0zM302.9 264.9q9.4 -8.3 18.7 0q-9.4 8.3 -18.7 0zM320.8 261.4q7.7 -6.9 15.4 0q-7.7 6.9 -15.4 0zM338.0 262.9q8.5 -7.6 17.1 0q-8.5 7.6 -17.1 0zM356.0 260.5q8.1 -7.2 16.3 0q-8.1 7.2 -16.3 0zM213.9 279.7q9.3 -8.3 18.7 0q-9.3 8.3 -18.7 0zM234.1 279.4q8.6 -7.6 17.2 0q-8.6 7.6 -17.2 0zM250.8 277.1q9.2 -8.2 18.4 0q-9.2 8.2 -18.4 0zM269.2 281.2q9.0 -8.0 18.0 0q-9.0 8.0 -18.0 0zM285.9 278.8q7.4 -6.6 14.9 0q-7.4 6.6 -14.9 0zM305.0 277.1q7.4 -6.5 14.7 0q-7.4 6.5 -14.7 0zM319.3 277.6q8.0 -7.1 15.9 0q-8.0 7.1 -15.9 0zM336.3 276.8q7.5 -6.7 15.1 0q-7.5 6.7 -15.1 0zM354.4 278.7q7.3 -6.5 14.5 0q-7.3 6.5 -14.5 0zM220.3 296.2q7.5 -6.7 15.1 0q-7.5 6.7 -15.1 0zM233.6 294.9q8.0 -7.1 16.0 0q-8.0 7.1 -16.0 0zM248.9 297.4q9.4 -8.4 18.9 0q-9.4 8.4 -18.9 0zM270.5 295.6q7.4 -6.6 14.8 0q-7.4 6.6 -14.8 0zM285.4 294.9q7.8 -6.9 15.6 0q-7.8 6.9 -15.6 0zM307.8 294.0q7.3 -6.4 14.5 0q-7.3 6.4 -14.5 0zM325.8 295.8q7.5 -6.7 15.1 0q-7.5 6.7 -15.1 0zM340.0 293.3q8.4 -7.5 16.8 0q-8.4 7.5 -16.8 0zM217.2 310.8q8.0 -7.1 16.1 0q-8.0 7.1 -16.1 0zM231.1 313.4q8.4 -7.5 16.8 0q-8.4 7.5 -16.8 0zM253.0 311.1q7.7 -6.8 15.4 0q-7.7 6.8 -15.4 0zM269.3 314.4q9.1 -8.1 18.2 0q-9.1 8.1 -18.2 0zM287.0 313.6q8.9 -7.9 17.7 0q-8.9 7.9 -17.7 0zM301.9 312.1q8.0 -7.1 16.0 0q-8.0 7.1 -16.0 0zM318.3 309.6q7.8 -7.0 15.7 0q-7.8 7.0 -15.7 0zM335.7 313.0q9.4 -8.3 18.7 0q-9.4 8.3 -18.7 0zM354.3 314.2q9.4 -8.4 18.8 0q-9.4 8.4 -18.8 0z", fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.2}
+      - {type: shape, d: "M223.1 212.3a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0zM239.1 214.2a2.7 2.7 0 1 0 5.3 0a2.7 2.7 0 1 0 -5.3 0zM256.5 214.0a2.4 2.4 0 1 0 4.9 0a2.4 2.4 0 1 0 -4.9 0zM276.3 211.8a2.5 2.5 0 1 0 4.9 0a2.5 2.5 0 1 0 -4.9 0zM293.7 215.6a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM310.0 214.6a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0zM329.7 213.5a3.1 3.1 0 1 0 6.3 0a3.1 3.1 0 1 0 -6.3 0zM344.0 215.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM362.0 212.1a2.6 2.6 0 1 0 5.3 0a2.6 2.6 0 1 0 -5.3 0zM227.7 228.7a2.8 2.8 0 1 0 5.7 0a2.8 2.8 0 1 0 -5.7 0zM244.1 229.7a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM258.1 228.1a2.6 2.6 0 1 0 5.1 0a2.6 2.6 0 1 0 -5.1 0zM279.4 230.0a2.6 2.6 0 1 0 5.3 0a2.6 2.6 0 1 0 -5.3 0zM296.3 230.1a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM315.0 231.3a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM331.3 230.5a3.1 3.1 0 1 0 6.1 0a3.1 3.1 0 1 0 -6.1 0zM349.7 229.3a3.1 3.1 0 1 0 6.3 0a3.1 3.1 0 1 0 -6.3 0zM363.5 229.9a3.0 3.0 0 1 0 5.9 0a3.0 3.0 0 1 0 -5.9 0zM222.1 246.6a2.4 2.4 0 1 0 4.9 0a2.4 2.4 0 1 0 -4.9 0zM242.7 248.0a2.8 2.8 0 1 0 5.7 0a2.8 2.8 0 1 0 -5.7 0zM261.4 245.7a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0zM277.2 247.1a2.7 2.7 0 1 0 5.5 0a2.7 2.7 0 1 0 -5.5 0zM296.2 248.9a2.8 2.8 0 1 0 5.5 0a2.8 2.8 0 1 0 -5.5 0zM312.7 244.5a2.9 2.9 0 1 0 5.9 0a2.9 2.9 0 1 0 -5.9 0zM330.1 249.1a3.0 3.0 0 1 0 6.0 0a3.0 3.0 0 1 0 -6.0 0zM345.4 246.1a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0zM361.3 246.5a2.5 2.5 0 1 0 5.1 0a2.5 2.5 0 1 0 -5.1 0zM223.5 260.8a3.0 3.0 0 1 0 6.0 0a3.0 3.0 0 1 0 -6.0 0zM241.1 261.7a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0zM263.0 260.9a2.7 2.7 0 1 0 5.5 0a2.7 2.7 0 1 0 -5.5 0zM278.6 264.9a3.0 3.0 0 1 0 6.0 0a3.0 3.0 0 1 0 -6.0 0zM298.0 261.9a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0zM312.5 264.9a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0zM328.7 261.4a2.6 2.6 0 1 0 5.1 0a2.6 2.6 0 1 0 -5.1 0zM346.7 262.9a2.8 2.8 0 1 0 5.7 0a2.8 2.8 0 1 0 -5.7 0zM364.4 260.5a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0zM223.4 279.7a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0zM242.8 279.4a2.9 2.9 0 1 0 5.7 0a2.9 2.9 0 1 0 -5.7 0zM260.3 277.1a3.1 3.1 0 1 0 6.1 0a3.1 3.1 0 1 0 -6.1 0zM278.4 281.2a3.0 3.0 0 1 0 6.0 0a3.0 3.0 0 1 0 -6.0 0zM293.5 278.8a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM312.5 277.1a2.5 2.5 0 1 0 4.9 0a2.5 2.5 0 1 0 -4.9 0zM327.4 277.6a2.7 2.7 0 1 0 5.3 0a2.7 2.7 0 1 0 -5.3 0zM344.0 276.8a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM361.8 278.7a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0zM228.0 296.2a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM241.8 294.9a2.7 2.7 0 1 0 5.3 0a2.7 2.7 0 1 0 -5.3 0zM258.5 297.4a3.1 3.1 0 1 0 6.3 0a3.1 3.1 0 1 0 -6.3 0zM278.1 295.6a2.5 2.5 0 1 0 4.9 0a2.5 2.5 0 1 0 -4.9 0zM293.4 294.9a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM315.2 294.0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0zM333.5 295.8a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0zM348.5 293.3a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM225.4 310.8a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0zM239.7 313.4a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0zM260.8 311.1a2.6 2.6 0 1 0 5.1 0a2.6 2.6 0 1 0 -5.1 0zM278.6 314.4a3.0 3.0 0 1 0 6.1 0a3.0 3.0 0 1 0 -6.1 0zM296.0 313.6a3.0 3.0 0 1 0 5.9 0a3.0 3.0 0 1 0 -5.9 0zM310.0 312.1a2.7 2.7 0 1 0 5.3 0a2.7 2.7 0 1 0 -5.3 0zM326.3 309.6a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM345.3 313.0a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0zM363.9 314.2a3.1 3.1 0 1 0 6.3 0a3.1 3.1 0 1 0 -6.3 0z", fill: "#2A2A2A", stroke: none}
+      # Kai's third eye, upright on his forehead, and the cat's: both look at Tom
+      - &third {type: shape, d: "M0-6.5q5.5 6.5 0 13q-5.5-6.5 0-13z", x: 176.7, y: 273.5, fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.5}
+      - &thirdpupil {type: shape, d: "M-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0z", x: 177.6, y: 273.5, fill: "#2A2A2A", stroke: none}
+      - {<<: *third, x: 404.6, y: 373, s: .6}
+      - {<<: *thirdpupil, x: 405.2, y: 373, s: .6}
+    balloons:
+      - {text: "STAGE FOUR HAS *UNCOUNTABLE* EYES.", at: [.22, .2], width: 230, speaker: kai}
+      - {text: "...THEY'RE ALL\nLOOKING AT ME.\nEVEN YOUR *NEW* ONE.", at: [.79, .17], width: 220, speaker: tom}
