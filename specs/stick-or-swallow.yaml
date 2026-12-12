@@ -43,7 +43,7 @@ panels:
       - {who: kai, x: 190, yaw: 20, hyaw: 25, mouth: open}
       - {who: tom, x: 310, yaw: -20, hyaw: -25}
     balloons:
-      - {text: "MY GUY GLUES STUFF TO HIS SWORD. A ROCK, A FIRE, A *MUSHROOM*... IT ALL WORKS.", at: [.18, .2], width: 200, speaker: kai}
+      - {text: "MY GUY GLUES STUFF TO HIS SWORD. A ROCK, A FIRE, A *MUSHROOM*... IT ALL WORKS.", at: [.13, .43], width: 180, speaker: kai}
       - {text: "MINE *EATS* THE ROCK. THEN HE COPIES IT AND *IS* A ROCK.", at: [.62, .19], width: 190, speaker: tom}
 
   # 2. A car
@@ -57,7 +57,7 @@ panels:
     balloons:
       - {text: "I GLUED FOUR WHEELS TO A DOOR. NOW I'VE GOT A *CAR*.", at: [.2, .2], width: 170, speaker: kai}
       - {text: "HE ATE A CAR.", at: [.8, .14], width: 110, speaker: tom}
-      - {text: "AND?", at: [.1, .5], width: 70, speaker: kai}
+      - {text: "AND?", at: [.15, .5], width: 70, speaker: kai}
       - {text: "AND NOW HE'S *THE CAR*.", at: [.86, .48], width: 110, speaker: tom}
 
   # 3. Not looking up

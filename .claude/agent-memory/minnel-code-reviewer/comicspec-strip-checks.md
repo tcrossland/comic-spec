@@ -65,3 +65,5 @@ Related: [[comicspec-review-checks]], [[comicspec-cephalopod-checks]], [[comicsp
 - Alt text vs render (2026-12-11, putting-it-up): check each prop's placement words (sill vs floor) and held objects (watch vs phone) in the alt against the spec; the author wrote alt before the last edits.
 
 - 2026-12-12 (three-hovercraft, hovercraft.py, uncommitted): prop tests and spec-input probes were clean (reuse `shore.flag/choice`, `collage._number/_hex`). The strip's only finding was an inset's right edge ~2 px from a balloon's left edge in panel 4: an `inset` is a tangent hazard like lattice dots, so crop the inset's neighbours at 4x. Recent strips (three-eyes, putting-it-up, three-hovercraft) have no `mobile:` block; that is the current convention.
+
+- 2026-12-13 (stick-or-swallow, sofa prop in home.py): scratch render matched examples (`cmp`); prop tests/spec-input probes clean. Findings were tail tips again: a speaker tail's tip landing on the sofa's corner outline and its shaft grazing the window sill (panel 1), and a tail ending on the sofa arm (panel 2). Crop the example PNG with `magick -crop … -scale 400%` to see them; lint ignores props.
