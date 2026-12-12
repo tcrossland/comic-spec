@@ -7902,6 +7902,7 @@
       "span",
       "fir_tree",
       "cat",
+      "sofa",
       "hovercraft"
      ]
     }
@@ -12701,6 +12702,88 @@
        },
        "type": {
         "const": "cat"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "sofa"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "seat": {
+        "type": "number"
+       },
+       "back": {
+        "type": "number"
+       },
+       "cushions": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "sofa"
        },
        "style": {
         "enum": [

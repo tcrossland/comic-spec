@@ -1,5 +1,5 @@
-"""A home at Christmas: the `living_room` background, and the `fir_tree` and `cat` props. Scene space is ~620 x 460,
-ground at y=425."""
+"""A home at Christmas: the `living_room` background, and the `fir_tree`, `cat` and `sofa` props. Scene space is
+~620 x 460, ground at y=425."""
 import math
 lazy from collections.abc import Callable
 from typing import Literal
@@ -240,4 +240,45 @@ def cat(x: float = 310, y: float = GROUND, s: float = 1, pose: Pose = "sit", fac
     return f'<g transform="translate({f(x)} {f(y)}) scale({f(-k if way == "left" else k)} {f(k)})">{art}</g>'
 
 
-HOME_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(fir_tree=fir_tree, cat=cat)
+# ---------------- sofa ----------------
+SOFA = "#B0603A"   # a rust-red sofa by default
+
+
+def sofa(x: float = 310, w: float = 300, seat: float = 384, back: float = 290, cushions: int = 2,
+         color: str = SOFA) -> Markup:
+    """A sofa seen from the front, `w` wide and centred on `x`, on short feet on the floor: a back of `cushions`
+    cushions (1 to 4) whose top is at `back`, the same number of seat cushions whose top is at `seat`, and a
+    padded arm at each end. Put it in `under`: the default seat takes a figure at `s` 1 with `legs: sit` on the
+    ground at 425, its hips over a seat cushion."""
+    x, w = _number("sofa", "x", x, -10000, 10000), _number("sofa", "w", w, 120, 2000)
+    seat, back = _number("sofa", "seat", seat, -10000, GROUND - 40), _number("sofa", "back", back, -10000, 10000)
+    if back > seat - 30:
+        raise ValueError(f"sofa: back must be at least 30 above the seat (seat {seat:g}), not {back:g}")
+    if isinstance(cushions, bool) or not isinstance(cushions, int) or not 1 <= cushions <= 4:
+        raise ValueError(f"sofa: cushions must be a whole number from 1 to 4, not {cushions!r}")
+    color = _hex("sofa", "color", color)
+    dark, deep = shade(color, .82), shade(color, .68)
+    arm = 34                              # each arm's width
+    x0, x1 = x - w/2, x + w/2             # the sofa's outer edges
+    i0, i1 = x0 + arm, x1 - arm           # between the arms
+    foot = GROUND - 12                    # the underside of its base, on short feet
+    cw = (i1 - i0)/cushions
+    s = [E("rect", x=f(x0 + 18), y=f(foot), width=10, height=12, fill=INK),
+         E("rect", x=f(x1 - 28), y=f(foot), width=10, height=12, fill=INK),
+         # the frame behind the back cushions, and the base below the seat
+         E("rect", x=f(i0 - 6), y=f(back - 8), width=f(i1 - i0 + 12), height=f(seat - back + 8), rx=14, fill=deep,
+           stroke=INK, stroke_width=2.2),
+         E("rect", x=f(x0 + 4), y=f(seat + 14), width=f(w - 8), height=f(foot - seat - 14), rx=4, fill=dark,
+           stroke=INK, stroke_width=2.2)]
+    s += [E("rect", x=f(i0 + i*cw + 2), y=f(back), width=f(cw - 4), height=f(seat - back + 4), rx=12, fill=color,
+            stroke=INK, stroke_width=2) for i in range(cushions)]
+    s += [E("rect", x=f(i0 + i*cw), y=f(seat - 4), width=f(cw), height=22, rx=8, fill=mix(color, "#FFFFFF", .08),
+            stroke=INK, stroke_width=2) for i in range(cushions)]
+    s += [E("rect", x=f(ax), y=f(seat - 36), width=arm, height=f(foot - seat + 36), rx=14, fill=color, stroke=INK,
+            stroke_width=2.2) for ax in (x0, i1)]
+    s += [P(f"M{f(ax + 8)} {f(seat - 26)} Q{f(ax + arm/2)} {f(seat - 32)} {f(ax + arm - 8)} {f(seat - 26)}",
+            stroke=dark, sw=1.6) for ax in (x0, i1)]   # the roll of each arm's top
+    return "".join(s)
+
+
+HOME_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(fir_tree=fir_tree, cat=cat, sofa=sofa)

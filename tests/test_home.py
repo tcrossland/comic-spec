@@ -1,11 +1,12 @@
-"""A home at Christmas: the `living_room` background, and the `fir_tree` and `cat` props."""
+"""A home at Christmas: the `living_room` background, and the `fir_tree`, `cat` and `sofa` props."""
 import re
 import xml.etree.ElementTree as ET
 
 import pytest
 
 from comicspec import to_svg
-from comicspec.home import BAUBLES, COAT, EYE, FIR, HALL, NET, NIGHT, POT, STAR, WALL, cat, fir_tree, living_room
+from comicspec.home import (BAUBLES, COAT, EYE, FIR, HALL, NET, NIGHT, POT, SOFA, STAR, WALL, cat, fir_tree,
+                            living_room, sofa)
 from comicspec.scenes import BACKGROUNDS, PROPS
 from comicspec.spec import _props
 
@@ -25,6 +26,7 @@ def _placing(svg):
 
 def test_the_room_and_its_props_are_registered():
     assert BACKGROUNDS["living_room"] is living_room and PROPS["fir_tree"] is fir_tree and PROPS["cat"] is cat
+    assert PROPS["sofa"] is sofa
 
 
 @pytest.mark.parametrize("item", [
@@ -32,6 +34,7 @@ def test_the_room_and_its_props_are_registered():
     {"type": "fir_tree", "state": "netted", "rot": -76}, {"type": "fir_tree", "state": "fallen"},
     {"type": "cat"}, {"type": "cat", "pose": "crouch", "facing": "left", "s": 2},
     {"type": "cat", "pose": "wash", "color": "#3A3A44"},
+    {"type": "sofa"}, {"type": "sofa", "w": 200, "cushions": 3, "seat": 370, "back": 300, "color": "#5E7D8A"},
 ])
 @pytest.mark.parametrize("style", ["colour", "noir", "manga-bw"])
 def test_each_prop_draws_and_parses_in_every_style(item, style):
@@ -156,3 +159,42 @@ def test_a_cat_takes_its_coat():
 def test_a_cat_refuses_what_it_cant_draw(kw, msg):
     with pytest.raises(ValueError, match=rf"^cat: {re.escape(msg)}"):
         cat(**kw)
+
+
+# ---------------- sofa ----------------
+def _rects(svg):
+    return [{k: float(r.get(k)) for k in ("x", "y", "width", "height")} for r in _parsed(svg).iter("rect")]
+
+
+def test_a_sofa_has_as_many_cushions_on_its_seat_as_on_its_back():
+    for n in (1, 2, 4):
+        assert sum(r["height"] == 22 for r in _rects(sofa(cushions=n))) == n   # the seat cushions
+        assert len(_rects(sofa(cushions=n))) == 2 + 2 + 2*n + 2   # feet, frame and base, cushions, arms
+
+
+def test_a_sofa_is_w_wide_centred_on_x():
+    rects = _rects(sofa(x=200, w=260))
+    assert min(r["x"] for r in rects) == 70 and max(r["x"] + r["width"] for r in rects) == 330
+
+
+def test_its_seat_and_back_sit_where_they_are_asked():
+    rects = _rects(sofa(seat=370, back=300))
+    assert any(r["y"] == 366 and r["height"] == 22 for r in rects)   # a seat cushion, its top 4 above the seat
+    assert any(r["y"] == 300 for r in rects)   # a back cushion
+
+
+def test_a_sofa_takes_its_colour():
+    assert SOFA in sofa() and "#5E7D8A" in sofa(color="#5E7D8A") and SOFA not in sofa(color="#5E7D8A")
+
+
+@pytest.mark.parametrize("kw, msg", [
+    *[({key: bad}, f"{key} must be a number from") for key in ("x", "w", "seat", "back") for bad in BAD],
+    ({"w": 100}, "w must be a number from 120 to 2000"),
+    ({"seat": 390}, "seat must be a number from"),
+    ({"seat": 384, "back": 360}, "back must be at least 30 above the seat (seat 384), not 360"),
+    *[({"cushions": bad}, "cushions must be a whole number from 1 to 4") for bad in (*BAD, 0, 5, 2.5)],
+    *[({"color": bad}, "color must be a hex colour") for bad in NOT_HEX],
+])
+def test_a_sofa_refuses_what_it_cant_draw(kw, msg):
+    with pytest.raises(ValueError, match=rf"^sofa: {re.escape(msg)}"):
+        sofa(**kw)

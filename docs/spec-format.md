@@ -745,11 +745,13 @@ For a home at Christmas (with the `living_room` background, or any other):
 
 - `fir_tree`: `x`, `y`, `s`, `state`, `rot`, `color` (a Christmas tree a little taller than a figure at `s` 1 (from 0.05 to 10), its trunk standing on (`x`, `y`), by default on the floor, and the whole turned `rot` degrees clockwise about that point. `state: dressed`, the default, hangs baubles and swags of tinsel on it and tops it with a star; `bare` is the tree in its pot; `netted` binds it up in a net as it is sold, with no pot, to be carried: put it in `under`, turned with `rot`, and a figure drawn over it carries it under an arm; `fallen` lays the dressed tree on its side, its tip to the right, with its star and five baubles on the floor round it. `color` is the needles' green)
 - `cat`: `x`, `y`, `s`, `pose`, `facing`, `color` (a cat on the floor at (`x`, `y`), or on a sill or a fallen tree, about a quarter of a figure's height at `s` 1 (from 0.05 to 20): a coat of `color`, ginger by default, with darker stripes and a pale chest and muzzle. `pose: sit`, the default, sits upright and watches; `crouch` lies flat with wide eyes, its ears back and its tail straight out, about to pounce; `wash` sits licking a lifted forepaw, eyes shut. `facing` turns it `right`, the default, or `left`)
+- `sofa`: `x`, `w`, `seat`, `back`, `cushions`, `color` (a sofa seen from the front, `w` wide (from 120 to 2000, default 300) and centred on `x`, on short feet on the floor, with a padded arm at each end. It has `cushions` cushions (a whole number from 1 to 4, default 2) on its back and as many on its seat; the top of the seat is at `seat` (default 384, at most 385) and the top of the back at `back` (default 290, at least 30 above the seat). Put it in `under`: the default seat takes a figure at `s` 1 with `legs: sit` on `ground: 425`, its hips over a seat cushion; a smaller figure sits on it with `y` set instead, its feet off the floor. `color` is the upholstery, rust red by default)
 
 ```yaml
 background: {type: living_room, door_x: 520, window_x: 90}
 under:
   - {type: fir_tree, x: 170, state: fallen}
+  - {type: sofa, x: 470, w: 240}
 over:
   - {type: cat, x: 330, y: 398, s: 1.2, pose: wash}   # sitting in the branches
 ```

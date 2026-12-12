@@ -12,6 +12,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `hovercraft` prop: `build: real` (on its skirt, with `spray`), `plank` (two fans, a steering stick and a battery; `fall: true` drops it into the sea) or `boat` (a fan on top); `blueprint: true` draws any of them as a blueprint.
 - The documentation site has a Benchmark page: the time and tokens three routes cost a language model to draw one strip (a spec, typed SVG, a script), as an agent and in a single call. `scripts/model_bench.py` runs the single-call benchmark.
 - A `living_room` background, and `fir_tree` (`state: bare`, `dressed`, `netted` or `fallen`) and `cat` (`pose: sit`, `crouch` or `wash`) props.
+- A new strip, *Stick or Swallow*: Kai and his dad argue over whose game's hero is stronger, and the cat wins.
+- `sofa` prop: a sofa seen from the front, with `w`, `seat`, `back`, `cushions` and `color`.
 
 ## [0.19.0] - 2026-12-10
 

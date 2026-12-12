@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Stick or Swallow. Kai and his dad Tom argue on the sofa over whose game's hero is stronger: one sticks things on,
+# the other swallows them. The cat does both.
+# References (nothing of Nintendo's is drawn; the games are alluded to by what their heroes do, and neither is named):
+# - Kai's hero: Link in *The Legend of Zelda: Tears of the Kingdom*. Fuse sticks a rock, a fire fruit or a mushroom
+#   to a sword or shield; Ultrahand glues parts together, and players build their own cars from wheels and planks.
+# - Tom's hero: Kirby. He inhales an enemy and copies its power: swallow a rock enemy and he turns to stone. In
+#   *Kirby and the Forgotten Land* (Mouthful Mode) he swallows a car whole and drives about as the car.
+# - Kai already dresses in green and brown, and that is as near as he comes to Link's tunic: no pointed cap.
+# - The cat and the tree: a callback to Putting It Up, where the tree never stays up either.
+# Kai and Tom speak English.
+title: Stick or Swallow
+subtitle: Two heroes, one sofa and a cat
+lang: en
+alt: "Four panels in a living room on a snowy night. Kai and his dad Tom sit on a sofa, each bent over a handheld games console; beside them stands a dressed Christmas tree, and a ginger cat crouches on the floor, eyeing it. Kai: his guy glues stuff to his sword, a rock, a fire, a mushroom, and it all works. Tom: his eats the rock, then copies it and is a rock. Kai, grinning at his dad: he glued four wheels to a door and now he's got a car. Tom: his ate a car. And? And now he's the car. Still staring at their screens, Kai says glue beats eating and Tom says eating beats everything, while behind them the tree topples with a crash. Last, they turn: the tree lies on its side, baubles rolled across the floor, and the cat sits in its branches with baubles caught in its fur and tinsel hanging from its mouth. Kai, shocked and small: it's stuck to the tree and eating it. Tom, deadpan: we lose."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: 1}]
+    - h: 340
+      panels: [{w: .62}, {w: .38}]
+    - h: 400
+      panels: [{w: 1}]
+
+cast:
+  kai: {from: kai, y: 372, legs: sit, pitch: 30, gaze: down, hold: [console, A], armA: [30, 100], armB: [-20, -100]}
+  tom: {from: tom, ground: 425, legs: sit, pitch: 30, gaze: down, hold: [console, B], armA: [10, 100], armB: [-5, -110]}
+
+panels:
+  # 1. The boasts
+  - camera: [330, 300, 1.1]
+    background: &room {type: living_room, door: false, window_x: 130}
+    under:
+      - &sofa {type: sofa, x: 250}
+      - &tree {type: fir_tree, x: 500}
+      - {type: cat, x: 610, s: .9, pose: crouch, facing: left}
+    figures:
+      - {who: kai, x: 190, yaw: 20, hyaw: 25, mouth: open}
+      - {who: tom, x: 310, yaw: -20, hyaw: -25}
+    balloons:
+      - {text: "MY GUY GLUES STUFF TO HIS SWORD. A ROCK, A FIRE, A *MUSHROOM*... IT ALL WORKS.", at: [.13, .43], width: 180, speaker: kai}
+      - {text: "MINE *EATS* THE ROCK. THEN HE COPIES IT AND *IS* A ROCK.", at: [.62, .19], width: 190, speaker: tom}
+
+  # 2. A car
+  - camera: [250, 310, 1.4]
+    background: *room
+    under:
+      - *sofa
+    figures:
+      - {who: kai, x: 190, yaw: 45, hyaw: 50, pitch: 0, gaze: right, mouth: grin, brows: up}
+      - {who: tom, x: 310, yaw: -20, hyaw: -25, mouth: open}
+    balloons:
+      - {text: "I GLUED FOUR WHEELS TO A DOOR. NOW I'VE GOT A *CAR*.", at: [.2, .2], width: 170, speaker: kai}
+      - {text: "HE ATE A CAR.", at: [.8, .14], width: 110, speaker: tom}
+      - {text: "AND?", at: [.15, .5], width: 70, speaker: kai}
+      - {text: "AND NOW HE'S *THE CAR*.", at: [.86, .48], width: 110, speaker: tom}
+
+  # 3. Not looking up
+  - camera: [372, 300, 1.0]
+    background: *room
+    under:
+      - *sofa
+      - {type: fir_tree, x: 480, rot: 32}
+      - {type: sfx, text: "CRASH", x: 470, y: 195, size: 40, rot: 10}
+    figures:
+      - {who: kai, x: 190, yaw: 20, hyaw: 25, mouth: open, brows: angry}
+      - {who: tom, x: 310, yaw: -20, hyaw: -25, mouth: open, brows: angry, eyes: half}
+    balloons:
+      - {text: "GLUE BEATS EATING.", at: [.2, .19], width: 110, speaker: kai}
+      - {text: "EATING BEATS *EVERYTHING*.", at: [.6, .42], width: 110, speaker: tom}
+
+  # 4. The cat wins
+  - camera: [420, 300, 1.4]
+    background: *room
+    under:
+      - *sofa
+      - {type: fir_tree, x: 440, state: fallen}
+    figures:
+      - {who: kai, x: 190, yaw: 70, hyaw: 75, pitch: 0, gaze: right, eyes: wide, mouth: wavy, marks: [shock], armA: [10, 20], armB: [-10, -20]}
+      - {who: tom, x: 310, yaw: 70, hyaw: 75, pitch: 0, gaze: right, eyes: half, mouth: flat, armA: [10, 20], armB: [20, -60]}
+    over:
+      - {type: cat, x: 610, y: 398, s: 1.2, pose: sit}
+      # tinsel from its mouth, and two baubles caught in its fur
+      - {type: shape, d: "M652 342 C660 352 648 360 658 368 C668 376 656 384 666 394", x: -30, fill: none, stroke: "#F2C230", width: 4}
+      - {type: shape, d: "M628 372 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0Z", x: -30, fill: "#D8262B"}
+      - {type: shape, d: "M612 352 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0Z", x: -30, fill: "#4A7CC2"}
+    balloons:
+      - {text: "IT'S STUCK TO THE TREE *AND* EATING IT.", at: [.1, .2], width: 120, speaker: kai, kind: small}
+      - {text: "...WE LOSE.", at: [.42, .2], width: 100, speaker: tom}
