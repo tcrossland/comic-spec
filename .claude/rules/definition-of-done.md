@@ -10,7 +10,7 @@ until you have checked each one and can say which command or evidence confirms i
 - [ ] Lints cleanly (`.venv/bin/ruff check`).
 - [ ] `minnel:code-reviewer` subagent run once on the final branch diff before merge, not
       after every change, with no Critical findings outstanding; skipped for a trivial
-      branch if the project's working agreement names what counts. Re-run it only where its
+      branch, as the working agreement in CLAUDE.md names it (a strip-only change). Re-run it only where its
       description says; check any other fix against its finding yourself, and new work after
       the last re-run against this list. Until the branch is ready to merge, report this
       item as *pending*, not FAIL. Before it runs, record each command this list names that you ran,
