@@ -127,9 +127,12 @@ panels:
     under:
       - {type: shape, d: "M260 150 h130 v110 h-130z", fill: "#BFD9EC", stroke: "#F4F1EC", width: 8}
       - {type: shape, d: "M325 150 v110 M260 205 h130", stroke: "#F4F1EC", width: 5}
+      # the screen's pink light on the wall and the floor round the set, fading out by Kai
+      - {type: shape, d: "M290 130 h420 v420 h-420z", stroke: none,
+         fill: {radial: [500, 340, 210], stops: [[0, "#F49AC8", .55], [.55, "#F49AC8", .18], [1, "#F49AC8", 0]]}}
       - {type: television, x: 500, y: 400, w: 150, screen: "off"}
-      - {type: shape, d: "M430 300 h141 v78 h-141z", fill: "#F49AC8", stroke: none, opacity: .8}
-      - {type: shape, d: "M380 425 L430 300 h141 L640 425z", fill: "#F49AC8", stroke: none, opacity: .18}
+      - {type: shape, d: "M430 300 h141 v78 h-141z", stroke: none, opacity: .85,
+         fill: {radial: [500, 339, 80], stops: [[0, "#FCD6EA"], [1, "#F08CC0"]]}}
     figures:
       - {who: tom, x: 110, yaw: 30, hyaw: 40, pose: hands-on-hips}
       - {who: kai, x: 360, ground: 425, yaw: 70, hyaw: 75, legs: cross-legged, hold: [console, both], eyes: open, mouth: smile}
@@ -163,7 +166,9 @@ panels:
       - &window {type: shape, d: "M60 196 h110 v90 h-110z", fill: "#1A2240", stroke: "#C8C4BA", width: 6}
       - &moon {type: shape, d: "M78 214 a14 14 0 1 0 0.1 0z", fill: "#F4EFC8", stroke: none}
       - {type: clock, x: 580, y: 222, r: 22, drop: 0, hour: 0, minute: 20}
-      - {type: shape, points: [[302, 212], [338, 212], [470, 345], [170, 345]], fill: "#FFE8A0", stroke: none, opacity: .16}
+      # the lamp's cone, brightest under the shade and fading to the table
+      - {type: shape, points: [[302, 212], [338, 212], [470, 345], [170, 345]], stroke: none,
+         fill: {linear: [320, 212, 320, 345], stops: [[0, "#FFE8A0", .6], [1, "#FFE8A0", .12]]}}
     figures:
       - {who: kai, x: 230, ground: 400, yaw: 40, hyaw: 35, legs: sit, hold: [pencil, A], armA: [60, 50], armB: [-20, -20], eyes: sparkle, mouth: grin}
       - {who: tom, x: 430, ground: 425, yaw: -40, hyaw: -35, legs: sit, hold: [pencil, B], armB: [-60, -50], armA: [10, 10], eyes: half, mouth: smile}
@@ -237,7 +242,9 @@ panels:
       - {type: shape, points: [[-300, 425], [940, 425], [940, 600], [-300, 600]], fill: "#12141E", stroke: none}
       - {<<: *window, d: "M190 176 h110 v100 h-110z"}
       - {<<: *moon, d: "M258 202 a14 14 0 1 0 0.1 0z"}
-      - {type: shape, points: [[190, 276], [300, 276], [360, 342], [230, 342]], fill: "#BFD0F0", stroke: none, opacity: .14}
+      # the moonbeam, from the window down to the table
+      - {type: shape, points: [[190, 276], [300, 276], [360, 342], [230, 342]], stroke: none,
+         fill: {linear: [245, 276, 295, 342], stops: [[0, "#BFD0F0", .4], [1, "#BFD0F0", .06]]}}
     over:
       - {type: desk, x1: 90, x2: 560, top: 342, color: "#3A2E26"}
       - {type: shape, d: "M262 340 h92 l-6 -10 h-82z", fill: "#2E5A8A", stroke: "#0E0E14", width: 1.4}
