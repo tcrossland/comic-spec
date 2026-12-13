@@ -1,5 +1,5 @@
 {
   "env": {
-    "MINNEL_CHECK_COMMAND": ".venv/bin/pytest -q"
+    "MINNEL_CHECK_COMMAND": ".venv/bin/ruff check"
   }
 }

@@ -1,0 +1,136 @@
+# Plan: 0.20.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
+
+**Status:** in progress — Stage 1 of 6
+<!-- The active-plan pointer is the backlog's "Now (this plan)". -->
+
+## Goal
+Close the gaps that showed when two strips were set beside copies drawn by language models: emphasis that
+can't be seen in the default balloon font, balloons that wrap badly at a hand-set width, light drawn as a flat
+polygon, and a `manga-bw` panel that reads as one grey. A figure's errors also learn to say whose they are.
+These are the six items under `### 0.20.0` in `docs/backlog.md`.
+
+**How it runs.** One branch a stage (`feat/v020-<stage>`), reviewed once before it merges. A stage that
+changes how existing strips draw starts with a trial: the change is rendered, the strips it alters are counted
+and looked at, and only then is a key's name or a threshold fixed. Every other stage keeps the examples
+byte-identical. The maintainer cuts the release.
+
+## Out of scope
+- The `lighting` prop, `noir` darkening its room, rounded balloons, groups and pattern fills (0.21.0).
+- Screentone at one dot size: Stage 6 moves which tone a colour takes, not the size of the dots.
+- Placing balloons automatically (`at: auto`): Stage 5 chooses a width, never a position.
+- Measured widths for captions, sound effects and chat text, unless Stage 4's table makes one a one-line change.
+- Changing a committed strip's `width` values by hand to suit the new measure.
+
+---
+
+## Stage 1 — A figure's errors name the figure   [current]
+- [ ] An error raised while a figure is checked or drawn is prefixed with its panel and cast name, as a
+  balloon's is (`panel 3, balloon 2`): `panel 3, tom: line: no 'sketchy'; use one of …`. The prefix is added
+  where the panel draws its figures, not in each of `figure.checked`'s messages — files:
+  `src/comicspec/spec.py`
+- [ ] The same for a cephalopod and an AI cast member, and for a figure in an inset, a page layer and a
+  character sheet (which has no panel: the cast file's name alone)
+- [ ] Tests: one bad key each for a person, a cephalopod and an AI, in a panel, an inset and a layer
+- Acceptance: every example byte-identical; each error names panel and figure; no message says it twice.
+
+## Stage 2 — Emphasis that shows in Kalam   [not started]
+Today `*word*` is `font-style: italic; font-weight: 700` (`lettering.tspans`), inside a balloon already set at
+700. Kalam has no italic, so a browser fakes a slant and the PNG, drawn from the bundled `Kalam-Bold.ttf`,
+shows none. 33 of the 45 specs use emphasis, and 44 letter in Kalam.
+- [ ] Trial, on *A dormir* panels 1, 4 and 7 and *El estilo de…* panel 3, as SVG in a browser and as PNG:
+  (a) a stroke in the ink colour on the emphasised run, so it prints heavier; (b) the run a size larger;
+  (c) an underline; (d) the balloon at Kalam Regular with emphasis in Bold. Each looked at at 2x and at page
+  size, and one chosen
+- [ ] The choice applies to a font with no italic of its own; Comic Neue keeps its bold italic, which shows.
+  Captions and the caption beneath the panels go through `tspans` too: decide whether they change
+- [ ] If the run is wider than plain text, the wrap and the balloon's width allow for it — files:
+  `src/comicspec/lettering.py`
+- [ ] `docs/lettering.md` and `docs/spec-format.md` say how emphasis is drawn; every strip with emphasis
+  re-rendered, and each changed balloon looked at
+- Acceptance: "CORNERS" in *A dormir* panel 4 is told from its neighbours at page size in the PNG and in a
+  browser; no balloon's text leaves its outline.
+
+## Stage 3 — Gradient fills on a `shape`   [not started]
+`shape` takes a hex colour or `none` (`shape._paint`). A traced artwork already writes a `linearGradient`
+beside its path, named by a hash of what it draws (`art.py`), and `palette.regraded` maps a linear gradient's
+stops under a strip style; it reads `stop-color` only and no radial gradient.
+- [ ] `fill` may be a mapping: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}`,
+  in the shape's own coordinates. A stop is `[offset, colour]` or `[offset, colour, opacity]`. The key names are
+  settled on the trial's spec, before the schema is written
+- [ ] Every value checked as `.claude/rules/spec-inputs.md` asks: numbers refused when a bool, a string,
+  `.nan` or `.inf`; offsets from 0 to 1 and rising; two stops at least; colours hex
+- [ ] The gradient is written beside the path with a hashed id, as a trace's is, so two shapes with one
+  gradient share a definition and nothing is fetched
+- [ ] Under `manga-bw`, `noir` and `ukiyo-e` the stops are mapped as a trace's are: `regraded` learns
+  `radialGradient` and a stop's opacity. `recolour`, `degrade` and `saturate` on the shape are tried and either
+  work or are refused by name — files: `src/comicspec/shape.py`, `src/comicspec/palette.py`,
+  `src/comicspec/schema.py`
+- [ ] *A dormir* takes it: the lamp's cone, the moonbeam and the television's glow. A strip-only change, in
+  its own commit
+- Acceptance: the lamp's cone in *A dormir* panel 7 reads as light at page size; the schemas regenerate; the
+  output invariant's tests pass on a spec with each kind of gradient; tests probe each new key with `.nan`,
+  `.inf`, `true`, `null` and a string.
+
+## Stage 4 — Text measurement   [not started]
+A line's width is its character count times one factor a font (`CW = 0.64` for Kalam, whose bold caps average
+0.53), in `wrap` and in the balloon's outline, so balloons come out roomy and a line of `I`s is given the room
+of a line of `W`s.
+- [ ] A committed table of advance widths, in em, for the glyphs each lettering font can set: Kalam Bold,
+  Comic Neue Bold and Bold Italic, and whatever Stage 2 chose. A dev script under `scripts/` writes it from the
+  files in `fonts/`, and a test fails on a stale table, as the tracer's baseline does. The script reads the
+  fonts with fontTools in the `dev` group (MIT by its PyPI metadata: unverified until its own LICENSE is read,
+  before it is added) or with a short reader of the `hmtx` and `cmap` tables in the standard library; the trial
+  picks one
+- [ ] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
+  glyph missing from the table at the font's average
+- [ ] Trial: every committed balloon laid out both ways, and a count of those whose line breaks change and
+  those whose outline changes by more than 2 px. Three ways to bring it in are compared on that count:
+  measure the outline only and keep the breaks; measure both, with `width` scaled so the average line holds
+  as many characters as now; measure both as written
+- [ ] The way chosen goes in, the examples re-render, and each balloon whose breaks changed is looked at —
+  files: `src/comicspec/lettering.py`, `src/comicspec/lint.py` (its gaps follow the outline)
+- Acceptance: a balloon's outline clears its widest line by the same margin whatever the letters; the count of
+  changed balloons is recorded under Decisions; no new lint warning in `tests/test_lint_clean.py`.
+
+## Stage 5 — Balanced balloon lines   [not started]
+`wrap` breaks greedily at `width` (150 px when a balloon gives none). Of the committed balloons written on
+one line of YAML, 40 of 394 give no `width`.
+- [ ] `width: auto` on a balloon: the widest line is chosen, between a floor and a ceiling set from the
+  panel's width, to give the fewest lines that leave no word alone on one and the least difference between the
+  longest and the shortest; a forced `\n` is kept. Opt-in, so the 40 balloons with no `width` stay as they are;
+  whether no `width` should come to mean `auto` is decided after the trial, on a render of those 40
+- [ ] Trial: Pip's balloon in *A dormir* panel 9 and the three balloons of *El estilo de…* panel 5 at
+  `width: auto`, beside today's
+- [ ] The lint warns of a line of one word in a balloon of three lines or more whose `width` is a number. The
+  warnings this raises in committed strips are counted first: each is fixed in its strip, or the rule is
+  narrowed, so `tests/test_lint_clean.py` pins no new count
+- [ ] `thought` and `chat` balloons take `auto` too, or refuse it by name — files:
+  `src/comicspec/lettering.py`, `src/comicspec/lint.py`, `src/comicspec/spec.py`, `src/comicspec/schema.py`,
+  `docs/spec-format.md`, `docs/lettering.md`, `.claude/commands/new-strip.md`
+- Acceptance: Pip's balloon sets in four or five lines with no word alone; the same spec renders the same
+  bytes twice; `width: auto` probed with the wrong types.
+
+## Stage 6 — `manga-bw` tones by darkness   [not started]
+`manga-bw` already maps a fill by luma to white (0.8 and above), a light screen (0.45), a dark screen (0.2)
+or ink (`palette.MANGA_BANDS`). The fault is where the edges sit: the hair, top and trousers of Tom, Lucía and
+Kai all lie between 0.23 and 0.42, so all nine take the dark screen and none prints black. Two committed
+strips use the style, *Cargando* and *El estilo de…*.
+- [ ] Trial: the ink edge raised towards 0.3 and the light screen's edge lowered, on both strips and on a
+  character sheet of each shared cast member under `manga-bw`. At 0.3 Tom's jumper and trousers and Lucía's
+  hair print black, and Tom's hair (0.31) stays dots, which his line in *El estilo de…* needs
+- [ ] If no pair of edges serves both strips, a figure's colours are spread instead: within one figure the
+  darkest garment goes to ink and the lightest mid-tone to the light screen. Tried only if the edges fail
+- [ ] `TONE_GREYS`, `hatched` scenery (which maps fills as `manga-bw` does) and Stage 3's gradients checked
+  against the new edges — files: `src/comicspec/palette.py`, `src/comicspec/ink.py`
+- [ ] Both strips re-rendered and looked at; their alt text and `docs/spec-format.md`'s account of the style
+  brought into line
+- Acceptance: each figure in *El estilo de…* panel 2 shows ink, a screen and white; Tom's hair is dots;
+  *Cargando* reads no worse, judged on a render of each of its panels.
+
+---
+
+## Deviations
+
+## Decisions
+
+## Corrections
