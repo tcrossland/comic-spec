@@ -75,13 +75,13 @@ stops under a strip style; it reads `stop-color` only and no radial gradient.
 A line's width is its character count times one factor a font (`CW = 0.64` for Kalam, whose bold caps average
 0.53), in `wrap` and in the balloon's outline, so balloons come out roomy and a line of `I`s is given the room
 of a line of `W`s.
-- [ ] A committed table of advance widths, in em, for the glyphs each lettering font can set: Kalam Bold,
+- [x] A committed table of advance widths, in em, for the glyphs each lettering font can set: Kalam Bold,
   Comic Neue Bold and Bold Italic, and whatever Stage 2 chose. A dev script under `scripts/` writes it from the
   files in `fonts/`, and a test fails on a stale table, as the tracer's baseline does. The script reads the
   fonts with fontTools in the `dev` group (MIT by its PyPI metadata: unverified until its own LICENSE is read,
   before it is added) or with a short reader of the `hmtx` and `cmap` tables in the standard library; the trial
   picks one
-- [ ] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
+- [x] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
   glyph missing from the table at the font's average
 - [ ] Trial: every committed balloon laid out both ways, and a count of those whose line breaks change and
   those whose outline changes by more than 2 px. Three ways to bring it in are compared on that count:

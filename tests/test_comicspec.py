@@ -762,14 +762,14 @@ def test_a_balloons_outline_has_room_for_a_line_that_is_all_emphasis():
 @pytest.mark.parametrize("line, emph, width", [("AB CD", 1.25, 5), ("*AB* CD", 1.25, 5.5), ("*AB CD*", 1.25, 6.25),
                                                ("*AB* CD", 1, 5), ("WHAT THE #@*%!", 1.25, 13), ("8 * 3", 1.25, 4)])
 def test_measure_counts_emphasis_at_its_scale_and_no_asterisk(line, emph, width):
-    assert lettering.measure(line, emph) == width
+    assert lettering.count(line, emph) == width
 
 
 def test_wrap_breaks_sooner_where_emphasis_is_measured_larger():
     assert wrap("A *BAR OF SOAP* HERE", 8) == ["A *BAR OF*", "*SOAP*", "HERE"]
     assert wrap("A *BAR OF SOAP* HERE", 8, 1.25) == ["A *BAR*", "*OF*", "*SOAP*", "HERE"]   # *OF SOAP* is 8.75 wide
     assert wrap("*BRISTOL. LA NOCHE*\nANTES", 12, 1.25) == ["*BRISTOL.*", "*LA NOCHE*", "ANTES"]
-    assert all(lettering.measure(l, 1.25) <= 12 for l in wrap("ONE *TWO THREE FOUR FIVE* SIX *SEVEN* EIGHT", 12, 1.25))
+    assert all(lettering.count(l, 1.25) <= 12 for l in wrap("ONE *TWO THREE FOUR FIVE* SIX *SEVEN* EIGHT", 12, 1.25))
 
 
 @pytest.mark.parametrize("font, mark", [("kalam", '<tspan font-size="15">that</tspan>'), ("fraunces", BOLD_ITALIC + "that</tspan>"),
@@ -801,7 +801,7 @@ def test_a_kalam_captions_emphasised_lines_stay_inside_the_measure():
     from comicspec.lettering import caption_layout
     for text in ("THE REAL ONE RIDES ON A CUSHION OF AIR. IT STEERS LIKE A *BAR OF SOAP*.", "*EVERY WORD OF THIS ONE IS LOUD*"):
         _, lines, _ = caption_layout(text, 250, font="kalam")
-        assert all(lettering.measure(l, lettering.EMPHASIS_LARGER) <= int(234/(12*lettering.CW)) for l in lines)
+        assert all(lettering.count(l, lettering.EMPHASIS_LARGER) <= int(234/(12*lettering.CW)) for l in lines)
 
 
 @pytest.mark.parametrize("text, maxc", [("WHAT THE #@*%!", 30), ("OH NO, WHAT THE #@*%! IS THAT", 12), ("8 * 3", 30)])
