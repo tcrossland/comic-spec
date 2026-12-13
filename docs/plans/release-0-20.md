@@ -132,5 +132,13 @@ strips use the style, *Cargando* and *El estilo de…*.
 ## Deviations
 
 ## Decisions
+- 2026-12-13 — Balanced lines are opt-in (`width: auto`), where the backlog item had a balloon with no
+  `width` take them — because about 40 of 394 committed balloons give no `width`, and each would re-render.
+- 2026-12-13 — `manga-bw` keeps its two screens and its ink, and Stage 6 moves the edges between them —
+  because the backlog item's premise (one dot density) was wrong: the cast's colours all fall in the dark screen.
+- 2026-12-13 — The after-edit hook runs `ruff check`, not the suite — because the suite takes 80 to 90 s;
+  tests now run only where the Definition of Done asks for them.
+- 2026-12-13 — The Definition of Done's rule for a change that re-renders more than five strips (every
+  changed example at page size, one changed panel of each at 2x) is a first guess — Stages 2 and 4 will test it.
 
 ## Corrections
