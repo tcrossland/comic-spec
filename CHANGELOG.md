@@ -4,18 +4,16 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-13
+
 ### Added
 
-- A new strip, *Putting It Up*: a Christmas tree, an innocent question and a cat.
-- A new strip, *Three Eyes*: Kai quizzes his dad on which monster has the most eyes.
-- A new strip, *Three Hovercraft*: a real one, a Zelda one and an AI one race across the bay.
-- A new strip, *A dormir / Go to Bed*: an ear-ache that flies away, and a comic that tells Kai and his dad to go to bed.
-- The gallery page of *A dormir / Go to Bed* shows the strip once more, written as SVG by Claude Opus from a brief, in `examples/a-dormir/`.
-- `hovercraft` prop: `build: real` (on its skirt, with `spray`), `plank` (two fans, a steering stick and a battery; `fall: true` drops it into the sea) or `boat` (a fan on top); `blueprint: true` draws any of them as a blueprint.
-- The documentation site has a Benchmark page: the time and tokens three routes cost a language model to draw one strip (a spec, typed SVG, a script), as an agent and in a single call. `scripts/model_bench.py` runs the single-call benchmark.
+- `hovercraft` prop: `build: real` (on its skirt, with `spray`), `plank` (two fans; `fall: true` drops it into the sea) or `boat` (a fan on top); `blueprint: true` draws any of them as a blueprint.
 - A `living_room` background, and `fir_tree` (`state: bare`, `dressed`, `netted` or `fallen`) and `cat` (`pose: sit`, `crouch` or `wash`) props.
-- A new strip, *Stick or Swallow*: Kai and his dad argue over whose game's hero is stronger, and the cat wins.
 - `sofa` prop: a sofa seen from the front, with `w`, `seat`, `back`, `cushions` and `color`.
+- Five example strips: *Putting It Up*, *Three Eyes*, *Three Hovercraft*, *Stick or Swallow* and *A dormir / Go to Bed*.
+- The gallery page of *A dormir / Go to Bed* shows the strip once more, written as SVG by Claude Opus from a brief, in `examples/a-dormir/`.
+- The documentation site has a Benchmark page: the time and tokens three routes cost a language model to draw one strip (a spec, typed SVG, a script). `scripts/model_bench.py` runs the single-call benchmark.
 
 ## [0.19.0] - 2026-12-10
 
