@@ -10,7 +10,7 @@ row. The site build, invariants, the plan, the changelog and the record apply to
 
 | The change touches | Build | Tests | mypy, ruff | Review | Looked at |
 |---|---|---|---|---|---|
-| Only docs, rules, the backlog or a plan | no | no | no | yes | no |
+| Only docs, rules, the backlog, a plan, a `.gitignore`, or the settings (not a hook or its script), command files and notes under `.claude/` | no | no | no | yes | no |
 | Only a strip: its spec, its renders, its changelog line | yes | yes | no | no: the maintainer reads the strip | its panels |
 | Anything else: renderer code, a cast file, a trace, a script, a test, `pyproject.toml`, `uv.lock`, a schema, a font, a workflow | yes | yes | yes | yes | what it draws differently |
 
