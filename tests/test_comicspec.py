@@ -8185,6 +8185,14 @@ def test_manga_strokes_are_white_when_light_and_ink_otherwise():
     assert manga_bw("#C0453A", "stroke") == INK and manga_bw("#C0453A", "fill") == T2
 
 
+@pytest.mark.parametrize("c, tone", [("#3D4A5C", INK), ("#3A3A44", INK),   # Tom's jumper and trousers
+                                     ("#6B3A22", INK), ("#2E3A6B", INK),   # Lucia's hair and skirt
+                                     ("#6A4A2E", T2),                      # Tom's hair: "WHY IS MY HAIR *DOTS*?"
+                                     ("#4E7A3A", T1), ("#F6DCC0", WHITE)])  # Lucia's iris, skin
+def test_manga_prints_the_casts_dark_clothes_black_and_keeps_toms_hair_dots(c, tone):
+    assert manga_bw(c, "fill") == tone
+
+
 @pytest.mark.parametrize("c, red", [("#E0453A", True), ("#D8392E", True), ("#8A2A22", False),   # too dark
                                     ("#C9908A", False), ("#E89A2E", False), ("#3F7FA6", False)])   # too pale, orange, blue
 def test_noir_keeps_strong_reds_as_its_one_accent(c, red):
@@ -8218,13 +8226,13 @@ def test_an_ink_shape_takes_a_keyline_unless_its_colour_is_kept():
     assert recoloured(shape, manga_bw, WHITE, frozenset({"#2B2F36"})) == \
         f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'
     assert recoloured(shape, manga_bw) == f'<path d="M0 0" fill="{INK}" stroke="{INK}"></path>'   # no keyline
-    toned = '<path d="M0 0" fill="#3D4A5C" stroke="#1E1A16"></path>'
+    toned = '<path d="M0 0" fill="#C0453A" stroke="#1E1A16"></path>'
     assert recoloured(toned, manga_bw, WHITE) == f'<path d="M0 0" fill="{T2}" stroke="{INK}"></path>'
 
 
 def test_a_limb_takes_its_fill_strokes_tone_and_a_keyline_when_both_are_ink():
     from comicspec.figure import limb
-    toned = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#3D4A5C", INK)[0], manga_bw, WHITE)
+    toned = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#C0453A", INK)[0], manga_bw, WHITE)
     assert re.findall(r'stroke="([^"]+)"', toned) == [INK, T2]
     inked = recoloured(limb((0, 0), 10, 20, 30, 30, 11, "#2B2F36", INK)[0], manga_bw, WHITE)
     assert re.findall(r'stroke="([^"]+)"', inked) == [WHITE, INK]

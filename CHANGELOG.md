@@ -12,6 +12,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- `manga-bw` moves its tones' edges: ink now takes fills darker than 0.3 in luma (was 0.2), and the light screentone fills from 0.4 (was 0.45), so dark clothes and hair print black, as they do in manga, where every figure came out one grey. In *El estilo de…* panel 2 Tom's jumper and trousers and Lucía's hair and skirt are black, and Tom's hair is still dots; *Cargando*'s framed print barely changes.
 - *A dormir* panel 9 and *El estilo de…* panel 5 set their balloons with `width: auto`, and move a little to suit.
 - A balloon's outline follows the measured width of its widest line, from the fonts' own letter widths, so a line of narrow letters draws a narrower balloon; no balloon is wider than before and no line breaks differently.
 - *A dormir* grades its lamp's cone, its moonbeam and its television's glow, which were flat and faint.

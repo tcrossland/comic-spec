@@ -3,7 +3,7 @@
 # redrawn four ways, one panel each, and the last panel is back where the first was: her own style is the default.
 # The title's ellipsis is the name nobody says.
 # References:
-# - Panel 2 is `manga-bw`: screentone, and balloons lettered in Comic Neue, the style's own font.
+# - Panel 2 is `manga-bw`: solid black and screentone, and balloons lettered in Comic Neue, the style's own font.
 # - Panel 3 is `noir` with `shadow: solid`. Its caption echoes the detective's narration of *Ambiente*.
 # - Panel 4 is `ligne-claire`, the clear line of the Franco-Belgian album. "Belgas", the small dog and Tom's blond
 #   quiff allude to that school and its best-known reporter, who is not named. Tom keeps his own face and clothes:
@@ -14,7 +14,7 @@
 title: El estilo de… / In the Style Of…
 subtitle: Claudia won't copy an artist. She can do a genre
 lang: es
-alt: "Six panels of the same office. Lucía, at her laptop, asks Claudia to draw them in the style of, and Claudia cuts in before the name: she doesn't copy an artist's style, but she can do a genre. The next four panels redraw the scene: in black-and-white manga with screentone, where Tom asks why his hair is dots; in noir, half in black shadow, where a caption says it was a Tuesday like any other and Tom says it's Thursday; in a clear even line with flat colour, where Lucía says they look Belgian and Tom, now with a blond quiff, feels he should own a small dog; and in pen hatching, where Tom says he looks as if he hasn't slept since 1968. Lucía asks Claudia what her own style is. In the last panel, drawn as the first was, Claudia answers: the default. Nobody asks for it by name."
+alt: "Six panels of the same office. Lucía, at her laptop, asks Claudia to draw them in the style of, and Claudia cuts in before the name: she doesn't copy an artist's style, but she can do a genre. The next four panels redraw the scene: in black-and-white manga, solid black and screentone, where Tom asks why his hair is dots; in noir, half in black shadow, where a caption says it was a Tuesday like any other and Tom says it's Thursday; in a clear even line with flat colour, where Lucía says they look Belgian and Tom, now with a blond quiff, feels he should own a small dog; and in pen hatching, where Tom says he looks as if he hasn't slept since 1968. Lucía asks Claudia what her own style is. In the last panel, drawn as the first was, Claudia answers: the default. Nobody asks for it by name."
 
 page:
   width: 1216
