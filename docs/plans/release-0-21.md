@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 1 of 6
+**Status:** in progress — Stage 2 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -23,17 +23,17 @@ byte-identical. The maintainer cuts the release.
 
 ---
 
-## Stage 1 — A figure's errors name the figure   [current]
-- [ ] An error raised while a figure is checked or drawn is prefixed with its panel and cast name, as a
+## Stage 1 — A figure's errors name the figure   [done]
+- [x] An error raised while a figure is checked or drawn is prefixed with its panel and cast name, as a
   balloon's is (`panel 3, balloon 2`): `panel 3, tom: line: no 'sketchy'; use one of …`. The prefix is added
   where the panel draws its figures, not in each of `figure.checked`'s messages — files:
   `src/comicspec/spec.py`
-- [ ] The same for a cephalopod and an AI cast member, and for a figure in an inset, a page layer and a
+- [x] The same for a cephalopod and an AI cast member, and for a figure in an inset, a page layer and a
   character sheet (which has no panel: the cast file's name alone)
-- [ ] Tests: one bad key each for a person, a cephalopod and an AI, in a panel, an inset and a layer
+- [x] Tests: one bad key each for a person, a cephalopod and an AI, in a panel, an inset and a layer
 - Acceptance: every example byte-identical; each error names panel and figure; no message says it twice.
 
-## Stage 2 — Emphasis that shows in Kalam   [not started]
+## Stage 2 — Emphasis that shows in Kalam   [current]
 Today `*word*` is `font-style: italic; font-weight: 700` (`lettering.tspans`), inside a balloon already set at
 700. Kalam has no italic, so a browser fakes a slant and the PNG, drawn from the bundled `Kalam-Bold.ttf`,
 shows none. 33 of the 45 specs use emphasis, and 44 letter in Kalam.
@@ -130,6 +130,14 @@ strips use the style, *Cargando* and *El estilo de…*.
 ---
 
 ## Deviations
+- Stage 1 puts the prefix in `spec._pose` (through `_naming`, which the three sites that draw a figure also use)
+  rather than at the panel's loop alone, because `_pose` is also what the frame camera and the lint call; an
+  error from either is named the same way. `_pose` now also refuses an unknown `kind`, naming the figure, where
+  `_draw` did after it. A character sheet checks its figure once in `sheet_spec` (`spec.figure_checked`), so its
+  error names the cast file and never `hero` or `rest`. A figure on a `page` prop's sheet of paper
+  (`scenes.page`) has no cast name and keeps its messages as they were. Not covered, and as on `main`: an
+  error that isn't a `ValueError` (`yaw: "x"` is a `TypeError`, `yaw: .nan` a `KeyError`) stays unnamed, and so
+  does a bad value inside a cast file's `moods:`, which a sheet's moods row reports without the figure's name.
 
 ## Decisions
 - 2026-12-13 — Balanced lines are opt-in (`width: auto`), where the backlog item had a balloon with no

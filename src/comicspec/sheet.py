@@ -11,7 +11,7 @@ from .cephalopod import bounds, face_at
 from .figure import DEF, grounded, head_outline
 from .geometry import Params
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, mood_names, with_mood
-from .spec import NOT_DRAWN, RECOLOUR
+from .spec import NOT_DRAWN, RECOLOUR, figure_checked
 
 CARD_KEYS = ("name", "blurb", "pose", "background", "under", "over")
 TURNAROUND = (-90, -45, 0, 45, 90, 180)
@@ -195,7 +195,9 @@ def sheet_spec(name: str, look: Any) -> dict[str, Any]:
     """The spec of a character sheet for the cast file `name` (its stem) whose contents are `look`."""
     if not isinstance(look, dict):
         raise ValueError(f"a cast file must be a mapping of keys, not {type(look).__name__}")
+    figure_checked({name: _cast_entry(look)}, name)   # a figure that won't draw is refused by the cast file's name
     card = card_of(look)
+    figure_checked({name: {**_cast_entry(look), **(card.get("pose") or {})}}, name)   # and as its card poses it
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
     match look.get("kind"):
         case "ai":
