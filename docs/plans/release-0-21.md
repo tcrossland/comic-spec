@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 3 of 6
+**Status:** in progress — Stage 4 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -50,28 +50,28 @@ shows none. 33 of the 45 specs use emphasis, and 44 letter in Kalam.
 - Acceptance: "CORNERS" in *A dormir* panel 4 is told from its neighbours at page size in the PNG and in a
   browser; no balloon's text leaves its outline.
 
-## Stage 3 — Gradient fills on a `shape`   [current]
+## Stage 3 — Gradient fills on a `shape`   [done]
 `shape` takes a hex colour or `none` (`shape._paint`). A traced artwork already writes a `linearGradient`
 beside its path, named by a hash of what it draws (`art.py`), and `palette.regraded` maps a linear gradient's
 stops under a strip style; it reads `stop-color` only and no radial gradient.
-- [ ] `fill` may be a mapping: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}`,
+- [x] `fill` may be a mapping: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}`,
   in the shape's own coordinates. A stop is `[offset, colour]` or `[offset, colour, opacity]`. The key names are
   settled on the trial's spec, before the schema is written
-- [ ] Every value checked as `.claude/rules/spec-inputs.md` asks: numbers refused when a bool, a string,
+- [x] Every value checked as `.claude/rules/spec-inputs.md` asks: numbers refused when a bool, a string,
   `.nan` or `.inf`; offsets from 0 to 1 and rising; two stops at least; colours hex
-- [ ] The gradient is written beside the path with a hashed id, as a trace's is, so two shapes with one
+- [x] The gradient is written beside the path with a hashed id, as a trace's is, so two shapes with one
   gradient share a definition and nothing is fetched
-- [ ] Under `manga-bw`, `noir` and `ukiyo-e` the stops are mapped as a trace's are: `regraded` learns
+- [x] Under `manga-bw`, `noir` and `ukiyo-e` the stops are mapped as a trace's are: `regraded` learns
   `radialGradient` and a stop's opacity. `recolour`, `degrade` and `saturate` on the shape are tried and either
   work or are refused by name — files: `src/comicspec/shape.py`, `src/comicspec/palette.py`,
   `src/comicspec/schema.py`
-- [ ] *A dormir* takes it: the lamp's cone, the moonbeam and the television's glow. A strip-only change, in
+- [x] *A dormir* takes it: the lamp's cone, the moonbeam and the television's glow. A strip-only change, in
   its own commit
 - Acceptance: the lamp's cone in *A dormir* panel 7 reads as light at page size; the schemas regenerate; the
   output invariant's tests pass on a spec with each kind of gradient; tests probe each new key with `.nan`,
   `.inf`, `true`, `null` and a string.
 
-## Stage 4 — Text measurement   [not started]
+## Stage 4 — Text measurement   [current]
 A line's width is its character count times one factor a font (`CW = 0.64` for Kalam, whose bold caps average
 0.53), in `wrap` and in the balloon's outline, so balloons come out roomy and a line of `I`s is given the room
 of a line of `W`s.
@@ -158,6 +158,18 @@ strips use the style, *Cargando* and *El estilo de…*.
   at 1:1 of each place the new PNG differs from the old (149 places, found by a pixel diff, eight sheets), and
   one place from each of the 54 at 2x, plus the two changed panels of *Detrás* that lint warnings name.
   Workable only with that script; reading 54 full pages would not have been.
+- Stage 3 hashes a shape's gradient from its own markup, not its path, so two shapes with one gradient write one
+  definition under one id. A recolour or a strip style that changes its stops hashes it again (`shape.named`, called
+  from `palette.swapped` and `palette.regraded`), so a gradient drawn in two styles on one page never shares an id
+  with another. A traced artwork's `grade…` gradient is not renamed, as on `main`: one trace in two palette styles on
+  one page still writes two definitions under one id. Out of scope here; renaming it would change every example
+  that draws a graded trace under a palette.
+- Stage 3's schema types a shape's `fill` by hand in `schema.item` (`SHAPE_FILL`), since its annotation,
+  `str | Mapping[str, object]`, would type a gradient as any object.
+- Stage 3, *A dormir*: the television's glow is a radial gradient on the wall and floor round the set, moved under
+  the set where the flat polygon was drawn over it, and its screen grades from a lighter centre too; the lamp's
+  cone and the moonbeam are linear gradients from their light down to the table. The skies stay flat: the stage
+  names the three lights only.
 
 ## Decisions
 - 2026-12-13 — Emphasis in Kalam is the run lettered 1.25 times larger, chosen by the maintainer from a trial
@@ -176,5 +188,10 @@ strips use the style, *Cargando* and *El estilo de…*.
   changed example at page size, one changed panel of each at 2x) is a first guess — Stages 2 and 4 will test it.
 - 2026-12-13 — This plan is 0.21.0, where it was written as 0.20.0 — because the strips, props and Benchmark
   page already under Unreleased were cut as 0.20.0 before Stage 1 began; the backlog's next group moved to 0.22.0.
+- 2026-12-13 — A shape's gradient is `fill: {linear: [x1, y1, x2, y2] | radial: [cx, cy, r], stops: […]}`, the
+  names the plan proposed, kept after the trial on *A dormir*'s three lights: they read plainly in the spec beside
+  `points` and `d`. Offsets must rise strictly, so two stops at one offset (a hard edge) are refused — because
+  `regraded` steps only a gradient whose offsets rise, and one hard edge would leave the rest of the gradient
+  smooth under `manga-bw` and `noir`, in greys between their tones. A `hatched` line leaves a gradient fill unhatched: light isn't shade.
 
 ## Corrections
