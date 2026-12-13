@@ -14,6 +14,8 @@
   runs to the border: there is no target, which wins over `offpanel` when both are given).
 - font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping. A spec's
   default comes from its strip style (`spec.STYLE_FONTS`).
+- A balloon's lines break by a count of characters; its outline follows the widest line's measured width
+  (`measure`, from the advance widths in `widths.py`), never wider than the count gives (`_lines`).
 """
 import math
 import re
@@ -22,6 +24,7 @@ from dataclasses import dataclass
 lazy from collections.abc import Callable, Iterable, Sequence
 lazy from typing import Any
 
+from .widths import ADVANCES, AVERAGE
 from .geometry import INK, Markup, Params, Point, f, E, P, clearance, inside, poly, markup
 
 @dataclass(frozen=True)
@@ -77,9 +80,10 @@ DISPLAY = family("bangers", "kalam", "cursive")   # sound effects and painted si
 SERIF = family("fraunces", "serif")
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "thought", "chat")
 
-def measure(line: str, emph: float = 1.0) -> float:
+def count(line: str, emph: float = 1.0) -> float:
     """A line's width in characters of its own lettering: each character of a closed `*run*` counts `emph`, and
-    an asterisk counts nothing."""
+    an asterisk counts nothing. A caption, a chat balloon and a balloon's line breaks go by this; `measure` is
+    the width in px."""
     return sum(len(part[1:-1])*emph if len(part) > 2 and part[0] == part[-1] == "*" else len(part.replace("*", ""))
                for part in re.split(EMPHASISED, line))
 
@@ -87,7 +91,7 @@ def measure(line: str, emph: float = 1.0) -> float:
 def wrap(text: str, maxc: int, emph: float = 1.0) -> list[str]:
     """Text in lines at most maxc characters wide, broken greedily at spaces; a word wider than that keeps a line
     of its own. A newline in the text forces a break there, and each part between newlines wraps on its own. A
-    character of *emphasis* is `emph` wide (`measure`): 1 where the emphasis is no wider than the text round it
+    character of *emphasis* is `emph` wide (`count`): 1 where the emphasis is no wider than the text round it
     or the line has room to spare, as a balloon's has."""
     lines: list[str] = []
     carried = False   # is emphasis open where the line being filled starts?
@@ -112,10 +116,10 @@ def wrap(text: str, maxc: int, emph: float = 1.0) -> list[str]:
 
 
 def _width(line: str, carried: bool, emph: float) -> float:
-    """`measure` of a line still being filled: emphasis carried in from the line before is opened and emphasis
+    """`count` of a line still being filled: emphasis carried in from the line before is opened and emphasis
     left open is closed, as `wrap` will write them."""
     line = "*" + line if carried else line
-    return measure(line + "*" if emphasis_open(line) else line, emph)
+    return count(line + "*" if emphasis_open(line) else line, emph)
 
 
 EMPHASISED = r"(\*[^*]+\*)"   # a closed run of emphasis, as `wrap` leaves every one
@@ -138,13 +142,17 @@ def emphasis_open(line: str) -> bool:
         elif closes and open_: open_ = False
     return open_
 
-# *emphasis* in a font with no italic of its own is lettered this many times the line's size. In a balloon the
-# run is not measured wider: a line is given CW of its size a character and the outline 1.2 times that, Kalam
-# Bold's capitals average 0.53 (KALAM_CAPS), and at this scale they average 0.66, so a line that is all emphasis
-# still sets inside the outline its plain count draws. A caption's box has no such room at its sides, so there
-# the run is counted at this scale when the lines are broken
+# *emphasis* in a font with no italic of its own is lettered this many times the line's size. A balloon's lines
+# are broken without counting the run wider, and its outline is never drawn wider than the count gives
+# (`_lines`): a line is given CW of its size a character and the outline 1.2 times that, Kalam Bold's capitals
+# average 0.534 (KALAM_CAPS), and at this scale they average 0.67, so a line that is all emphasis still sets
+# inside the outline its plain count draws. A caption's box has no such room at its sides, so there the run is
+# counted at this scale when the lines are broken
 EMPHASIS_LARGER = 1.25
-KALAM_CAPS = 0.53   # Kalam Bold's average advance over dialogue in capitals, as a fraction of its size
+# each lettering font's average advance over the committed strips' dialogue in capitals, as a fraction of its
+# size (`measure` over every balloon of specs/, 2026-12-13: 6,605 characters in Kalam, 183 in Comic Neue)
+MEAN = frozendict({"kalam": 0.534, "comic": 0.532})
+KALAM_CAPS = MEAN["kalam"]
 NO_ITALIC = frozenset({"kalam"})   # the lettering fonts whose bold italic a renderer would have to fake
 
 
@@ -152,6 +160,43 @@ def emphasis_scale(font: str) -> float:
     """How many times its line's size `font` letters *emphasis*: EMPHASIS_LARGER for a font with no italic, which
     shows emphasis by size; 1 for one with a bold italic, which shows it by that."""
     return EMPHASIS_LARGER if font in NO_ITALIC else 1.0
+
+
+# the face of `widths.ADVANCES` a lettering font sets (plain text, *emphasis*), and both in a balloon with
+# `italic: true`. Kalam has one face: a renderer slants it, which doesn't change an advance
+FACES = frozendict({"kalam": ("kalam", "kalam"), "comic": ("comic", "comic-italic")})
+ITALIC_FACES = frozendict({"kalam": "kalam", "comic": "comic-italic"})
+
+
+def measure(text: str, font: str = "kalam", size: float = 13, italic: bool = False) -> float:
+    """The width in px of one line of `text` lettered in `font` at `size`, as a balloon letters it: the sum of
+    its glyphs' advances (`widths.ADVANCES`, read from the files in `fonts/`; no kerning), a closed `*run*` in
+    the face and at the scale its emphasis is drawn in (`emphasis_scale`), its two asterisks nothing, and a
+    glyph the table lacks at the face's average. Any other asterisk is a glyph, as `tspans` draws it. The text
+    is measured as given: a balloon's is already in capitals."""
+    if font not in FACES:
+        raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(FACES)}")
+    plain, emphasised = (ITALIC_FACES[font],)*2 if italic else FACES[font]
+    scale = emphasis_scale(font)
+    def run(part: str, face: str) -> float:
+        table, average = ADVANCES[face], AVERAGE[face]
+        return sum(table.get(c, average) for c in part)
+    em = sum(run(part[1:-1], emphasised)*scale if len(part) > 2 and part[0] == part[-1] == "*"
+             else run(part, plain) for part in re.split(EMPHASISED, text))
+    return em*size
+
+
+def _lines(text: str, maxw: float, size: float, font: str, italic: bool) -> tuple[list[str], float]:
+    """A balloon's lines, in capitals, and the width its outline is drawn round. The lines break by the count
+    of their characters, at `cw` of the size each. The width is the widest line's as `measure` has it, scaled
+    so that a line of average letters is as wide as its count (`cw` over the font's MEAN), and never more than
+    the count gives: a line of narrow letters draws a narrower balloon, and one of wide letters or of larger
+    emphasis keeps the outline its count draws, which the strips were placed by."""
+    cw = LETTERING[font][1]
+    lines = wrap(text.upper(), max(6, int(maxw/(size*cw))))
+    counted = max(len(l.replace("*", "")) for l in lines)*size*cw
+    measured = max(measure(l, font, size, italic) for l in lines)*cw/MEAN[font]
+    return lines, min(counted, measured)
 
 
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle", emph: float = 1.0) -> Markup:
@@ -212,11 +257,9 @@ def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | 
     if chat:
         return {**_chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid), "italic": italic}
     if kind == "thought":
-        return _thought(text, cx, cy, maxw, target, size, tail, avoid, family, cw, italic, emph)
+        return _thought(text, cx, cy, maxw, target, size, tail, avoid, family, font, italic, emph)
     s = size*(.8 if kind == "small" else 1)
-    maxc = max(6, int(maxw/(s*cw)))
-    lines = wrap(text.upper(), maxc)
-    tw = max(len(l.replace("*", "")) for l in lines)*s*cw
+    lines, tw = _lines(text, maxw, s, font, italic)
     th = len(lines)*s*1.18
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
@@ -332,13 +375,11 @@ def _trail(sx: float, sy: float, tx: float, ty: float, size: float,
 
 
 def _thought(text: str, cx: float, cy: float, maxw: float, target: Point | None, size: float, tail: float,
-             avoid: Sequence[Point] | None, family: str, cw: float, italic: bool,
+             avoid: Sequence[Point] | None, family: str, font: str, italic: bool,
              emph: float = 1.0) -> dict[str, Any]:
     """A thought balloon: the lettering of a normal balloon in a cloud, and for a tail at least three circles
     shrinking towards the thinker's head, the last stopping short of it as a tail does."""
-    maxc = max(6, int(maxw/(size*cw)))
-    lines = wrap(text.upper(), maxc)
-    tw = max(len(l.replace("*", "")) for l in lines)*size*cw
+    lines, tw = _lines(text, maxw, size, font, italic)
     th = len(lines)*size*1.18
     rx, ry = tw/2*1.2 + 14, th/2*1.25 + 11
     shape, outline, reach = _cloud(cx, cy, rx, ry, size)

@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 4 of 6
+**Status:** in progress — Stage 5 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -71,11 +71,11 @@ stops under a strip style; it reads `stop-color` only and no radial gradient.
   output invariant's tests pass on a spec with each kind of gradient; tests probe each new key with `.nan`,
   `.inf`, `true`, `null` and a string.
 
-## Stage 4 — Text measurement   [current]
+## Stage 4 — Text measurement   [done]
 A line's width is its character count times one factor a font (`CW = 0.64` for Kalam, whose bold caps average
 0.53), in `wrap` and in the balloon's outline, so balloons come out roomy and a line of `I`s is given the room
 of a line of `W`s.
-- [ ] A committed table of advance widths, in em, for the glyphs each lettering font can set: Kalam Bold,
+- [x] A committed table of advance widths, in em, for the glyphs each lettering font can set: Kalam Bold,
   Comic Neue Bold and Bold Italic, and whatever Stage 2 chose. A dev script under `scripts/` writes it from the
   files in `fonts/`, and a test fails on a stale table, as the tracer's baseline does. The script reads the
   fonts with fontTools in the `dev` group (MIT by its PyPI metadata: unverified until its own LICENSE is read,
@@ -90,18 +90,18 @@ of a line of `W`s.
     if the trial shows the slack. No shaper at render time (uharfbuzz, harfrust): the output is text the browser
     or Pango shapes, and a committed table keeps the examples byte-stable. `hb-shape` checks the table in the
     trial. A measure for Fraunces captions would need its `opsz` axis set from the size, as browsers do.
-- [ ] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
+- [x] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
   glyph missing from the table at the font's average
-- [ ] Trial: every committed balloon laid out both ways, and a count of those whose line breaks change and
+- [x] Trial: every committed balloon laid out both ways, and a count of those whose line breaks change and
   those whose outline changes by more than 2 px. Three ways to bring it in are compared on that count:
   measure the outline only and keep the breaks; measure both, with `width` scaled so the average line holds
   as many characters as now; measure both as written
-- [ ] The way chosen goes in, the examples re-render, and each balloon whose breaks changed is looked at —
+- [x] The way chosen goes in, the examples re-render, and each balloon whose breaks changed is looked at —
   files: `src/comicspec/lettering.py`, `src/comicspec/lint.py` (its gaps follow the outline)
 - Acceptance: a balloon's outline clears its widest line by the same margin whatever the letters; the count of
   changed balloons is recorded under Decisions; no new lint warning in `tests/test_lint_clean.py`.
 
-## Stage 5 — Balanced balloon lines   [not started]
+## Stage 5 — Balanced balloon lines   [current]
 `wrap` breaks greedily at `width` (150 px when a balloon gives none). Of the committed balloons written on
 one line of YAML, 40 of 394 give no `width`.
 - [ ] `width: auto` on a balloon: the widest line is chosen, between a floor and a ceiling set from the
@@ -179,8 +179,38 @@ strips use the style, *Cargando* and *El estilo de…*.
   the set where the flat polygon was drawn over it, and its screen grades from a lighter centre too; the lamp's
   cone and the moonbeam are linear gradients from their light down to the table. The skies stay flat: the stage
   names the three lights only.
+- Stage 4 reads the fonts with the standard library (`scripts/font_widths.py`: `head`, `hhea`, `hmtx` and `cmap`
+  formats 4 and 12), not fontTools (MIT, read from its own `LICENSE`; its `LICENSE.external` covers bundled
+  fonts and data under OFL 1.1, BSD and Apache 2.0): the three faces are static TrueType files, and a test checks
+  the reader against HarfBuzz's unkerned advances. The table is a Python module, `src/comicspec/widths.py`,
+  holding Latin, punctuation and a few signs, not Kalam's Devanagari. Kalam's emphasis has no face of its own in
+  it, only its 1.25 scale; a `comic` balloon's emphasis, and an `italic: true` one whole, is measured in Comic
+  Neue Bold Italic. The new `lettering.measure(text, font, size, italic)` took the name of Stage 2's character
+  counter, which is now `lettering.count`.
+- Stage 4's acceptance holds in part. None of the plan's three ways raised no lint warning: any way that draws
+  some balloon wider does, because the strips sit close to their border and head gaps (way 1 raised 30 in 17
+  strips, way 2 39 in 20, way 3 21 in 11, and way 3 put a line's box 2.1 px over its outline). The way that went
+  in is a fourth, a variant of way 1 (see Decisions): the outline follows the measured width up to the width the
+  count gives and no further. So the margin is the same whatever the letters for a line no wider than its count,
+  and a line of wide letters, or of Kalam's larger emphasis, keeps the outline it had, with the least paper
+  between a line's box and its oval still 6.2 px. Stage 2's unmeasured emphasis is therefore measured where the
+  line has room and covered by Stage 2's check where it hasn't. Lines still break by a count of characters:
+  breaking by measure is left to Stage 5's `width: auto`, which is opt-in.
+- Stage 4, the rule for looking at more than five changed strips, as Stage 2 read it: 76 example SVGs changed
+  (41 pages and 35 mobile layouts) and no character sheet. A pixel diff of old and new PNGs found 291 changed
+  places; every one was looked at before and after at 1:1 on seven sheets (the reader scales a sheet to about
+  2,000 px across, so some were seen at about 0.85), one place from each of the 76 at 2x, and the pages of
+  *Comic*, *Detrás* and *Raccord*, whose 16 intended lint warnings are unchanged, at page size. Captions, sound
+  effects and chat text are still counted: Fraunces and Atkinson are variable fonts, so not a one-line change.
 
 ## Decisions
+- 2026-12-13 — A balloon's outline follows its widest line's measured width, scaled so an average line is as
+  wide as its count (0.64 over the font's mean advance, 0.534 em for Kalam Bold on the committed dialogue), and
+  is never wider than the count gives; its lines break by the count as before. Chosen by the maintainer from a
+  trial of the plan's three ways and two variants of the first, on 503 balloon layouts (every balloon but chat
+  in the 45 specs, page and mobile) — because it is the only one with no new lint warning and no strip edited:
+  no balloon's breaks change, and 92 layouts in 28 strips have an outline that moves more than 2 px, each a
+  balloon of narrow letters drawn narrower, by 16 px a side at most.
 - 2026-12-13 — Emphasis in Kalam is the run lettered 1.25 times larger, chosen by the maintainer from a trial
   of four (a stroke in the ink colour, the larger run, an underline, Kalam Regular with the run in Bold) —
   because it is the only one clean at page size and at 2x in a browser and in a PNG, on a `small` balloon too:

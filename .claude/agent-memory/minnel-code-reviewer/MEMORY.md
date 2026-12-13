@@ -1,4 +1,4 @@
-- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, libm ulp flips, head() draw order, lint geometry, SVG regex and halo pairs, YAML nan/inf, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
+- [comicspec review checks](comicspec-review-checks.md) — recurring, any renderer change: tree-vs-tree byte compares, libm ulp flips, SVG regex pairs, head() cuts, tails, lettering asterisks, lint geometry, YAML nan/inf, DoD records, private leaks, font and CI pins, mutation runs
 - [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, film names, BIP-39 claims
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, new values, byte-identical refactors, README skeleton, lists on the site
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
@@ -21,3 +21,4 @@
 - [comicspec ink scenery checks](comicspec-ink-scenery-checks.md) — ink.py: panel-`line` probes, path_box vs spirits._path, fill-rule in clips, palette ink mismatch, survivors
 - [comicspec ADR and rule checks](comicspec-adr-rule-checks.md) — invariant vs ADR drift, test claims ahead of the code, plan files addressed to the user
 - [comicspec model-bench checks](comicspec-model-bench-checks.md) — model_bench.py: billed-call losses, dup names, OUT inside repo, surviving mutants, recomputing benchmark.md figures
+- [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim

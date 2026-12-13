@@ -19,6 +19,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 - The crossbar I belongs only to the pronoun "I" and acronyms. (Not implemented: needs a lettering font with a contextual alternate.)
 - Avoid hyphenating to fit a balloon.
 - ✓ Break a line where the reading pauses, not where the width runs out: `\n` in a line's text forces a break (`"...Wow.\n¡La hostia!"`).
+- ✓ The balloon fits its lettering: the outline is drawn round the widest line as the font's letters measure it, so a line of `I`s and `L`s isn't given the room of a line of `M`s and `W`s. It is never wider than a count of the line's characters gives, so a line of wide letters keeps the margin it always had.
 
 ## Balloons
 - ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and short of the speaker's head as drawn (hair, spikes, ponytail, chin and nose included; a cephalopod's mantle), leaving at least 8 px of paper between the tail's ink and the head's. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.

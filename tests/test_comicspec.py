@@ -740,10 +740,15 @@ def test_emphasis_is_larger_than_the_size_its_own_balloon_is_lettered_at(kind, s
 
 @pytest.mark.parametrize("kind", ["normal", "small", "burst", "thought"])
 @pytest.mark.parametrize("text", ["not *that* happy", "*all of it*", "a long line that breaks *more than* once here"])
-def test_emphasis_leaves_a_balloons_breaks_and_outline_as_plain_text_has_them(kind, text):
-    plain, loud = (balloon(t, 300, 100, maxw=90, kind=kind) for t in (text.replace("*", ""), text))
-    assert loud["outline"] == plain["outline"] and loud["shapes"] == plain["shapes"]
+def test_emphasis_leaves_a_balloons_breaks_as_plain_text_has_them_and_widens_it_no_further_than_its_count(kind, text):
+    """The larger run is measured, so the outline may be wider than the plain text's, up to the width a count of
+    its characters gives: what a line of wide letters draws."""
+    plain, loud, widest = (balloon(t, 300, 100, maxw=90, kind=kind)
+                           for t in (text.replace("*", ""), text, re.sub(r"[^ *]", "W", text)))
     assert re.sub(r"</?tspan[^>]*>", "", loud["text"]) == plain["text"]
+    right = lambda b: max(x for x, _ in b["outline"])   # noqa: E731
+    assert right(plain) <= right(loud) + 1e-9 and right(loud) <= right(widest) + 1e-9
+    assert [y for _, y in loud["outline"]] == pytest.approx([y for _, y in plain["outline"]]) or kind == "thought"
 
 
 def test_emphasis_scale_is_larger_only_for_a_font_with_no_italic():
@@ -753,7 +758,8 @@ def test_emphasis_scale_is_larger_only_for_a_font_with_no_italic():
 
 
 def test_a_balloons_outline_has_room_for_a_line_that_is_all_emphasis():
-    """A balloon doesn't measure emphasis wider, so this must hold: the larger capitals' real width is inside
+    """A balloon's outline is never wider than its count of characters gives, emphasis or not, so this must
+    hold: the larger capitals' real width is inside
     the 1.2 measures the outline spans, and near enough the measure itself that the oval's ends clear it."""
     real = lettering.EMPHASIS_LARGER*lettering.KALAM_CAPS
     assert real < 1.2*lettering.CW and real <= 1.05*lettering.CW
@@ -762,14 +768,14 @@ def test_a_balloons_outline_has_room_for_a_line_that_is_all_emphasis():
 @pytest.mark.parametrize("line, emph, width", [("AB CD", 1.25, 5), ("*AB* CD", 1.25, 5.5), ("*AB CD*", 1.25, 6.25),
                                                ("*AB* CD", 1, 5), ("WHAT THE #@*%!", 1.25, 13), ("8 * 3", 1.25, 4)])
 def test_measure_counts_emphasis_at_its_scale_and_no_asterisk(line, emph, width):
-    assert lettering.measure(line, emph) == width
+    assert lettering.count(line, emph) == width
 
 
 def test_wrap_breaks_sooner_where_emphasis_is_measured_larger():
     assert wrap("A *BAR OF SOAP* HERE", 8) == ["A *BAR OF*", "*SOAP*", "HERE"]
     assert wrap("A *BAR OF SOAP* HERE", 8, 1.25) == ["A *BAR*", "*OF*", "*SOAP*", "HERE"]   # *OF SOAP* is 8.75 wide
     assert wrap("*BRISTOL. LA NOCHE*\nANTES", 12, 1.25) == ["*BRISTOL.*", "*LA NOCHE*", "ANTES"]
-    assert all(lettering.measure(l, 1.25) <= 12 for l in wrap("ONE *TWO THREE FOUR FIVE* SIX *SEVEN* EIGHT", 12, 1.25))
+    assert all(lettering.count(l, 1.25) <= 12 for l in wrap("ONE *TWO THREE FOUR FIVE* SIX *SEVEN* EIGHT", 12, 1.25))
 
 
 @pytest.mark.parametrize("font, mark", [("kalam", '<tspan font-size="15">that</tspan>'), ("fraunces", BOLD_ITALIC + "that</tspan>"),
@@ -801,7 +807,7 @@ def test_a_kalam_captions_emphasised_lines_stay_inside_the_measure():
     from comicspec.lettering import caption_layout
     for text in ("THE REAL ONE RIDES ON A CUSHION OF AIR. IT STEERS LIKE A *BAR OF SOAP*.", "*EVERY WORD OF THIS ONE IS LOUD*"):
         _, lines, _ = caption_layout(text, 250, font="kalam")
-        assert all(lettering.measure(l, lettering.EMPHASIS_LARGER) <= int(234/(12*lettering.CW)) for l in lines)
+        assert all(lettering.count(l, lettering.EMPHASIS_LARGER) <= int(234/(12*lettering.CW)) for l in lines)
 
 
 @pytest.mark.parametrize("text, maxc", [("WHAT THE #@*%!", 30), ("OH NO, WHAT THE #@*%! IS THAT", 12), ("8 * 3", 30)])
