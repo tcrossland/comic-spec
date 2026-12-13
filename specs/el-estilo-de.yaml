@@ -43,7 +43,7 @@ mobile:
     2: {camera: [322, 214, .98], balloons: [{at: [.24, .2]}, {at: [.7, .14], width: 120}]}
     3: {camera: [322, 214, .98], captions: [{at: [.03, .04], width: 200}], balloons: [{at: [.72, .27]}]}
     4: {camera: [322, 214, .98], balloons: [{at: [.25, .16], width: 120}, {at: [.68, .17], width: 110}]}
-    5: {camera: [322, 214, .98], balloons: [{at: [.65, .19], width: 130}, {at: [.27, .35], width: 120}]}
+    5: {camera: [322, 214, .98], balloons: [{at: [.64, .16], width: auto}, {at: [.36, .41], width: auto}]}
     6: {camera: [322, 214, .98], balloons: [{at: [.5, .2], width: 160}]}
 
 cast:
@@ -132,8 +132,8 @@ panels:
     over:
       - {type: desk, x1: 150, x2: 440}
     balloons:
-      - {text: "Now I look like I haven't slept since 1968.", at: [.6, .17], width: 160, speaker: tom}
-      - {text: "Vale, vale. ¿Y *tu* estilo, Claudia?", at: [.18, .3], width: 130, speaker: lucia}
+      - {text: "Now I look like I haven't slept since 1968.", at: [.6, .17], width: auto, speaker: tom}
+      - {text: "Vale, vale. ¿Y *tu* estilo, Claudia?", at: [.23, .3], width: auto, speaker: lucia}
 
   # 6. colour, clean, as panel 1: the default
   - camera: [330, 236, 1.3]

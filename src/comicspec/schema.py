@@ -326,7 +326,7 @@ def build() -> tuple[Schema, Schema]:
         "opacity": NUM, "clip": arr(ANY), "blend": enum(*BLENDS), "parallax": NUM, "anchor": opt(POINT)})
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
-        "text": STR, "at": AT, "width": NUM, "speaker": STR, "tail_to": POINT, "offpanel": AT,
+        "text": STR, "at": AT, "width": either(NUM, enum("auto")), "speaker": STR, "tail_to": POINT, "offpanel": AT,
         "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR, "italic": BOOL}, ("text",))
     caption = keyed("caption", CAPTION_KEYS, {
         "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": NUM, "italic": BOOL, "fill": COLOUR,
@@ -352,7 +352,7 @@ def build() -> tuple[Schema, Schema]:
     by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one
     mobile_panel = keyed("mobile panel", MOBILE_PANEL_KEYS, {
         "camera": CAMERA,
-        "balloons": by_place(keyed("mobile balloon", MOBILE_BALLOON_KEYS, {"at": AT, "width": NUM, "size": NUM})),
+        "balloons": by_place(keyed("mobile balloon", MOBILE_BALLOON_KEYS, {"at": AT, "width": either(NUM, enum("auto")), "size": NUM})),
         "captions": by_place(keyed("mobile caption", MOBILE_CAPTION_KEYS,
                                    {"at": AT, "width": NUM, "height": NUM, "size": NUM, "fit": BOOL}))})
     mobile = keyed("mobile", MOBILE_KEYS, {

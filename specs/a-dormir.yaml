@@ -233,7 +233,7 @@ panels:
       - {type: shape, x: 340, y: 404, s: 1.6, d: "M-6 -80 q2 2 4 0 M2 -80 q2 2 4 0", stroke: "#1E1E22", width: 1.2}
       - {type: shape, x: 340, y: 404, s: 1.6, d: "M-3.5 -71 a3.5 4.5 0 1 0 7 0 a3.5 4.5 0 1 0 -7 0z", fill: "#3A1A10", stroke: none}
     balloons:
-      - {text: "THE GUARDIAN SAYS HELLO.\nWE'LL TELL YOU EVERYTHING TOMORROW.\nBUT ONLY IF YOU SLEEP.", at: [.47, .27], width: 160, size: 13, tail_to: [338, 290], italic: true}
+      - {text: "THE GUARDIAN SAYS HELLO.\nWE'LL TELL YOU EVERYTHING TOMORROW.\nBUT ONLY IF YOU SLEEP.", at: [.5, .27], width: auto, size: 13, tail_to: [338, 290], italic: true}
 
   # 10. Lights out: the comic closed on the table, and even it is asleep
   - camera: [300, 300, 1.2]

@@ -184,14 +184,14 @@ def test_each_fonts_mean_is_its_average_over_the_committed_dialogue():
     real = S.balloon
 
     def recorded(text, cx, cy, maxw=150, target=None, kind="normal", **kw):
+        drawn = real(text, cx, cy, maxw, target, kind=kind, **kw)
         if kind != "chat":
             font = kw.get("font", "kalam")
-            size = kw.get("size", 13)*(.8 if kind == "small" else 1)
-            for line in lettering._lines(str(text), maxw, size, font, kw.get("italic", False))[0]:   # as it breaks
+            for line in drawn["lines"]:   # as it breaks
                 plain = line.replace("*", "")
                 total[font] = total.get(font, 0) + lettering.measure(plain, font, 1)
                 chars[font] = chars.get(font, 0) + len(plain)
-        return real(text, cx, cy, maxw, target, kind=kind, **kw)
+        return drawn
 
     S.balloon = recorded
     try:
