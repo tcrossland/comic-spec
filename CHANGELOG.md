@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- `*word*` emphasis in Kalam, the default balloon font, is lettered a size larger (1.25 times) instead of in a bold italic the font doesn't have, so it shows in a browser and in a PNG; a caption in `font: kalam` follows. Comic Neue, Fraunces and chat balloons keep their bold italic. Line breaks and balloon outlines are unchanged.
 - An error raised while a figure is checked or drawn now starts with its panel and cast member (`panel 3, tom: line: no 'sketchy'; use one of …`), for a person, a cephalopod and an AI, in a panel, an inset or a layer; a character sheet's starts with the cast file's name.
 
 ## [0.20.0] - 2026-12-13

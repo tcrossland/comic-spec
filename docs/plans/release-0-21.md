@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 2 of 6
+**Status:** in progress — Stage 3 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -33,24 +33,24 @@ byte-identical. The maintainer cuts the release.
 - [x] Tests: one bad key each for a person, a cephalopod and an AI, in a panel, an inset and a layer
 - Acceptance: every example byte-identical; each error names panel and figure; no message says it twice.
 
-## Stage 2 — Emphasis that shows in Kalam   [current]
+## Stage 2 — Emphasis that shows in Kalam   [done]
 Today `*word*` is `font-style: italic; font-weight: 700` (`lettering.tspans`), inside a balloon already set at
 700. Kalam has no italic, so a browser fakes a slant and the PNG, drawn from the bundled `Kalam-Bold.ttf`,
 shows none. 33 of the 45 specs use emphasis, and 44 letter in Kalam.
-- [ ] Trial, on *A dormir* panels 1, 4 and 7 and *El estilo de…* panel 3, as SVG in a browser and as PNG:
+- [x] Trial, on *A dormir* panels 1, 4 and 7 and *El estilo de…* panel 3, as SVG in a browser and as PNG:
   (a) a stroke in the ink colour on the emphasised run, so it prints heavier; (b) the run a size larger;
   (c) an underline; (d) the balloon at Kalam Regular with emphasis in Bold. Each looked at at 2x and at page
   size, and one chosen
-- [ ] The choice applies to a font with no italic of its own; Comic Neue keeps its bold italic, which shows.
+- [x] The choice applies to a font with no italic of its own; Comic Neue keeps its bold italic, which shows.
   Captions and the caption beneath the panels go through `tspans` too: decide whether they change
-- [ ] If the run is wider than plain text, the wrap and the balloon's width allow for it — files:
-  `src/comicspec/lettering.py`
-- [ ] `docs/lettering.md` and `docs/spec-format.md` say how emphasis is drawn; every strip with emphasis
+- [x] If the run is wider than plain text, the wrap and the balloon's width allow for it — files:
+  `src/comicspec/lettering.py` (they already do: see Deviations)
+- [x] `docs/lettering.md` and `docs/spec-format.md` say how emphasis is drawn; every strip with emphasis
   re-rendered, and each changed balloon looked at
 - Acceptance: "CORNERS" in *A dormir* panel 4 is told from its neighbours at page size in the PNG and in a
   browser; no balloon's text leaves its outline.
 
-## Stage 3 — Gradient fills on a `shape`   [not started]
+## Stage 3 — Gradient fills on a `shape`   [current]
 `shape` takes a hex colour or `none` (`shape._paint`). A traced artwork already writes a `linearGradient`
 beside its path, named by a hash of what it draws (`art.py`), and `palette.regraded` maps a linear gradient's
 stops under a strip style; it reads `stop-color` only and no radial gradient.
@@ -138,8 +138,30 @@ strips use the style, *Cargando* and *El estilo de…*.
   (`scenes.page`) has no cast name and keeps its messages as they were. Not covered, and as on `main`: an
   error that isn't a `ValueError` (`yaw: "x"` is a `TypeError`, `yaw: .nan` a `KeyError`) stays unnamed, and so
   does a bad value inside a cast file's `moods:`, which a sheet's moods row reports without the figure's name.
+- Stage 2 does not measure the larger run wider. Counted at 1.25 characters each, emphasis re-wrapped 9 committed
+  balloons, moved outlines in 21 of 45 strips and raised 17 new lint warnings in 10 of them (balloons on borders,
+  tails on heads), which only hand edits to those strips would clear; counted at 1.04, Kalam Bold's real width
+  against the measure, it still raised 11. A line is given 0.64 of its size a character and Kalam Bold's capitals
+  average 0.53, so at 1.25 times they average 0.66 and a line that is all emphasis still sets inside the outline
+  its plain count draws. Checked on every committed balloon in both layouts with the font's own advances
+  (`hb-shape` on `fonts/kalam/Kalam-Bold.ttf`): of 152 lines with emphasis, the tightest keeps 5.0 px of paper
+  between the line's box and the outline. So breaks and outlines are unchanged, and the examples differ only
+  in the emphasised `tspan`. Stage 4's measure counts emphasis in its own face, at `lettering.EMPHASIS_LARGER`.
+- Stage 2's premise was half right: `rsvg-convert` does fake a slant for Kalam's italic, as a browser does
+  (793 px differ on "CORNERS" at 2x), but on a hand that already leans it doesn't read at any size.
+- Stage 2, the rule for looking at more than five changed strips: 54 example SVGs changed (30 pages and 24
+  mobile layouts). A whole page read as an image is scaled down, so "every one at page size" was done as crops
+  at 1:1 of each place the new PNG differs from the old (149 places, found by a pixel diff, eight sheets), and
+  one place from each of the 54 at 2x, plus the two changed panels of *Detrás* that lint warnings name.
+  Workable only with that script; reading 54 full pages would not have been.
 
 ## Decisions
+- 2026-12-13 — Emphasis in Kalam is the run lettered 1.25 times larger, chosen by the maintainer from a trial
+  of four (a stroke in the ink colour, the larger run, an underline, Kalam Regular with the run in Bold) —
+  because it is the only one clean at page size and at 2x in a browser and in a PNG, on a `small` balloon too:
+  the stroke clogs small letters, the underline is thin and sits on the line below, and Regular lightens every
+  balloon of 82 examples to mark words in 54. A caption or a caption beneath the panels in `font: kalam`
+  follows; Comic Neue, Fraunces and a chat balloon's sans keep their bold italic, which shows.
 - 2026-12-13 — Balanced lines are opt-in (`width: auto`), where the backlog item had a balloon with no
   `width` take them — because about 40 of 394 committed balloons give no `width`, and each would re-render.
 - 2026-12-13 — `manga-bw` keeps its two screens and its ink, and Stage 6 moves the edges between them —

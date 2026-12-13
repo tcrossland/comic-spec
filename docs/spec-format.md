@@ -95,7 +95,7 @@ caption:
   fill: "#F4F1EC"        # the text's colour, on the page's background; default #F4F1EC
 ```
 
-The text is centred across the page's width with no box, and wraps to fit. `*word*` is bold italic and a
+The text is centred across the page's width with no box, and wraps to fit. `*word*` is emphasised and a
 newline breaks the line, as in a panel's caption, so one line can carry its translation beneath it. `text` is
 needed, and any other key, a `size` outside 6 to 96, a `fill` that isn't a hex colour or an unknown `font` is
 an error; `italic: null` keeps the slant and `caption: null` is no caption. A panel's own captions are
@@ -431,13 +431,15 @@ The camera's zoom scales the drawing but not its ink: an ink line is as wide on 
 
 `comicspec render` warns on stderr about a balloon whose tail ends on a head, stops within 8 px of one or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
 
-`kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays bold italic, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, as its `*word*` emphasis is.
+`kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays emphasised, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, a slant that hardly shows on a hand that already leans.
+
+`*word*` in a balloon is emphasis. In Comic Neue (`font: comic`) and in a chat balloon it is bold italic. In Kalam, which has no italic and is already bold, it is lettered a size larger, 1.25 times the balloon's lettering, and reads the same in a browser and in a PNG. The larger words are not measured wider: a balloon's lines break where they would without the asterisks and its outline is the same, since the room a line is given already holds them.
 
 A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
-Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true), `font` (`fraunces`, typeset, the default; or `kalam` or `comic`, the balloons' hand, as a narrator's captions were lettered in the comics of the 1940s and 50s). `*word*` in a caption is bold italic, as in balloons, and `*several words*` stays bold italic when a line breaks inside it.
+Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true), `font` (`fraunces`, typeset, the default; or `kalam` or `comic`, the balloons' hand, as a narrator's captions were lettered in the comics of the 1940s and 50s). `*word*` in a caption is emphasised as in a balloon of its font, bold italic in `fraunces` and `comic` and a size larger in `kalam`, and `*several words*` stays emphasised when a line breaks inside it.
 
 ```yaml
 captions:

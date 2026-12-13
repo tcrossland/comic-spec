@@ -712,7 +712,60 @@ def test_emphasis_survives_a_line_break_inside_it():
     from comicspec.lettering import letter
     svg = letter(balloon("aaaa *not that* bbbb", 300, 100, maxw=60))
     assert "*" not in svg
-    assert re.findall(r'<tspan font-style="italic" font-weight="700">([^<]+)</tspan>', svg) == ["NOT", "THAT"]
+    assert re.findall(r'<tspan font-size="16.25">([^<]+)</tspan>', svg) == ["NOT", "THAT"]
+
+
+BOLD_ITALIC = '<tspan font-style="italic" font-weight="700">'
+
+
+def test_emphasis_in_kalam_is_a_size_larger_and_never_a_faked_italic():
+    svg = letter(balloon("not *that* happy", 300, 100, size=12))
+    assert '<text x="300.0" y="104.0" text-anchor="middle" font-size="12">NOT <tspan font-size="15">THAT</tspan> HAPPY</text>' in svg
+    assert BOLD_ITALIC not in svg and "font-style" not in svg
+
+
+def test_emphasis_in_comic_neue_and_in_a_chat_balloon_stays_bold_italic():
+    for b in (balloon("not *that* happy", 300, 100, font="comic"), balloon("not *that* happy", 300, 100, kind="chat")):
+        svg = letter(b)
+        assert BOLD_ITALIC in svg and "<tspan font-size" not in svg
+
+
+@pytest.mark.parametrize("kind, size", [("normal", 16.25), ("burst", 16.25), ("dashed", 16.25), ("thought", 16.25),
+                                        ("small", 13)])
+def test_emphasis_is_larger_than_the_size_its_own_balloon_is_lettered_at(kind, size):
+    b = balloon("not *that* happy", 300, 100, kind=kind)
+    assert f'<tspan font-size="{size:g}">THAT</tspan>' in b["text"]
+    assert b["size"]*lettering.EMPHASIS_LARGER == pytest.approx(size)
+
+
+@pytest.mark.parametrize("kind", ["normal", "small", "burst", "thought"])
+@pytest.mark.parametrize("text", ["not *that* happy", "*all of it*", "a long line that breaks *more than* once here"])
+def test_emphasis_leaves_a_balloons_breaks_and_outline_as_plain_text_has_them(kind, text):
+    plain, loud = (balloon(t, 300, 100, maxw=90, kind=kind) for t in (text.replace("*", ""), text))
+    assert loud["outline"] == plain["outline"] and loud["shapes"] == plain["shapes"]
+    assert re.sub(r"</?tspan[^>]*>", "", loud["text"]) == plain["text"]
+
+
+def test_emphasis_scale_is_larger_only_for_a_font_with_no_italic():
+    assert lettering.emphasis_scale("kalam") == lettering.EMPHASIS_LARGER == 1.25
+    assert {f: lettering.emphasis_scale(f) for f in ("comic", "fraunces", "atkinson")} == dict(comic=1, fraunces=1, atkinson=1)
+    assert set(lettering.NO_ITALIC) <= set(lettering.LETTERING)
+
+
+@pytest.mark.parametrize("font, mark", [("kalam", '<tspan font-size="15">that</tspan>'), ("fraunces", BOLD_ITALIC + "that</tspan>"),
+                                        ("comic", BOLD_ITALIC + "that</tspan>")])
+def test_a_captions_emphasis_follows_its_font(font, mark):
+    from comicspec.lettering import beneath, caption
+    boxed, under = caption("not *that* happy", 0, 0, 200, font=font), beneath("not *that* happy", 600, size=12, font=font)[0]
+    for svg in (boxed, under):
+        assert mark in svg and "*" not in svg
+        assert (BOLD_ITALIC in svg) == (font != "kalam")
+
+
+def test_a_kalam_captions_emphasis_wraps_and_fits_as_plain_text_does():
+    from comicspec.lettering import caption_layout
+    text = "THE REAL ONE RIDES ON A CUSHION OF AIR. IT STEERS LIKE A *BAR OF SOAP*."
+    assert caption_layout(text, 250, font="kalam")[2] == caption_layout(text.replace("*", ""), 250, font="kalam")[2]
 
 
 @pytest.mark.parametrize("text, maxc", [("WHAT THE #@*%!", 30), ("OH NO, WHAT THE #@*%! IS THAT", 12), ("8 * 3", 30)])
@@ -3821,7 +3874,8 @@ def test_an_italic_balloon_is_lettered_in_italics_and_keeps_its_emphasis(kind):
     upright, slanted = (to_svg(_lint_spec([{**b, **extra}], figures=())) for extra in ({}, {"italic": True}))
     assert "font-style" not in _lettering_group(upright)
     assert 'font-style="italic"' in _lettering_group(slanted)
-    assert '<tspan font-style="italic" font-weight="700">HERE</tspan>' in slanted
+    larger = 14 if kind == "small" else 17.5   # a spec letters at 14, and `small` at .8 of that
+    assert f'<tspan font-size="{larger:g}">HERE</tspan>' in slanted and f'<tspan font-size="{larger:g}">HERE</tspan>' in upright
 
 
 def test_an_italic_chat_balloon_loads_the_chat_sans_in_italic():
