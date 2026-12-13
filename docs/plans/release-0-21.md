@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 6 of 6
+**Status:** all six stages done; the release is the maintainer's to cut
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -120,19 +120,19 @@ one line of YAML, 40 of 394 give no `width`.
 - Acceptance: Pip's balloon sets in four or five lines with no word alone; the same spec renders the same
   bytes twice; `width: auto` probed with the wrong types.
 
-## Stage 6 — `manga-bw` tones by darkness   [current]
+## Stage 6 — `manga-bw` tones by darkness   [done]
 `manga-bw` already maps a fill by luma to white (0.8 and above), a light screen (0.45), a dark screen (0.2)
 or ink (`palette.MANGA_BANDS`). The fault is where the edges sit: the hair, top and trousers of Tom, Lucía and
 Kai all lie between 0.23 and 0.42, so all nine take the dark screen and none prints black. Two committed
 strips use the style, *Cargando* and *El estilo de…*.
-- [ ] Trial: the ink edge raised towards 0.3 and the light screen's edge lowered, on both strips and on a
+- [x] Trial: the ink edge raised towards 0.3 and the light screen's edge lowered, on both strips and on a
   character sheet of each shared cast member under `manga-bw`. At 0.3 Tom's jumper and trousers and Lucía's
   hair print black, and Tom's hair (0.31) stays dots, which his line in *El estilo de…* needs
-- [ ] If no pair of edges serves both strips, a figure's colours are spread instead: within one figure the
+- [x] If no pair of edges serves both strips, a figure's colours are spread instead: within one figure the
   darkest garment goes to ink and the lightest mid-tone to the light screen. Tried only if the edges fail
-- [ ] `TONE_GREYS`, `hatched` scenery (which maps fills as `manga-bw` does) and Stage 3's gradients checked
+- [x] `TONE_GREYS`, `hatched` scenery (which maps fills as `manga-bw` does) and Stage 3's gradients checked
   against the new edges — files: `src/comicspec/palette.py`, `src/comicspec/ink.py`
-- [ ] Both strips re-rendered and looked at; their alt text and `docs/spec-format.md`'s account of the style
+- [x] Both strips re-rendered and looked at; their alt text and `docs/spec-format.md`'s account of the style
   brought into line
 - Acceptance: each figure in *El estilo de…* panel 2 shows ink, a screen and white; Tom's hair is dots;
   *Cargando* reads no worse, judged on a render of each of its panels.
@@ -206,6 +206,13 @@ strips use the style, *Cargando* and *El estilo de…*.
   *Comic*, *Detrás* and *Raccord*, whose 16 intended lint warnings are unchanged, at page size. Captions, sound
   effects and chat text are still counted: Fraunces and Atkinson are variable fonts, so not a one-line change.
 
+- Stage 6, the fallback (a figure's colours spread by garment) was not tried: a pair of edges served both strips.
+  Two premises of the stage were off. `hatched` scenery does not share `manga-bw`'s mapping: `ink.py` hatches by its
+  own thresholds on `tone()`, so no `line: hatched` strip changed. *Cargando* draws only its framed print in
+  `manga-bw` (`picture_style`), not its figures, so its check was on that print in panels 1 and 4: 7 px of the page
+  differ. `TONE_GREYS` are the greys the dots average to and don't depend on the edges, and no committed strip draws
+  a gradient under the style. Four examples changed: both strips' page and mobile SVGs (with their PNGs and HTML).
+
 ## Decisions
 - 2026-12-13 — A balloon's outline follows its widest line's measured width, scaled so an average line is as
   wide as its count (0.64 over the font's mean advance, 0.534 em for Kalam Bold on the committed dialogue), and
@@ -251,5 +258,13 @@ strips use the style, *Cargando* and *El estilo de…*.
 - 2026-12-13 — *A dormir* panel 9 and *El estilo de…* panel 5 (both layouts) take `width: auto` for good, and
   their balloons move to suit: Pip's to `[.5, .27]`, Lucía's to `[.23, .3]` (mobile `[.36, .41]`), Tom's mobile
   to `[.64, .16]`. Panel 9 sets in four lines, no word alone. The brief's "three balloons" of panel 5 are two.
+- 2026-12-13 — `manga-bw`'s edges are white from 0.8, the light screen from 0.4, the dark screen from 0.3 and ink
+  below (were 0.45 and 0.2), chosen by the maintainer from a trial of five pairs (now; .40/.30; .35/.30; .30/.25;
+  .40/.33) on both strips and the sheets of Tom, Lucía, Claudia and Octavia — because it is the pair that gives each
+  figure in *El estilo de…* panel 2 ink, a screen and white while Tom's hair (luma 0.309) stays dots: Tom's jumper
+  (0.284) and trousers (0.230) and Lucía's hair (0.262) and skirt (0.231) print black, her top (0.370) keeps the
+  dark screen. .35/.30 also passed but put her top and the wall print's red square on the light screen, level with
+  the blue circle; .30/.25 left Tom's jumper grey; .40/.33 inked Tom's hair. The margins at 0.3 are thin (0.016
+  below, 0.009 above); 0.295 would have split them with the same tones.
 
 ## Corrections

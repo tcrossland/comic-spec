@@ -873,7 +873,7 @@ A style may set the font its panels' balloons are lettered in: `manga-bw` sets `
 
 | Style | Fills | Strokes |
 |---|---|---|
-| `manga-bw` | white from 0.8 up, the light screentone from 0.45, the dark one from 0.2, ink below | white from 0.75 up, ink below |
+| `manga-bw` | white from 0.8 up, the light screentone from 0.4, the dark one from 0.3, ink below | white from 0.75 up, ink below |
 | `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
 
 `ukiyo-e` prints an item in the inks of a woodblock print, the ones the traced great wave is drawn in (`greatwave` with `source: trace`): a cream paper, a warmer sky, a pale blue-grey, a wood pink, three greys, and a mid and a deep Prussian blue. A fill takes the ink nearest its colour, lightness counting twice as much as hue, so a green jumper and a brown one of the same lightness come out the same ink. A stroke takes the key block's blue-black, or the paper's cream if it is light (luma 0.75 or more). A figure drawn in it sits in the print as if cut on the same blocks, and the traced wave itself is unchanged by it.

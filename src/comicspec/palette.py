@@ -24,7 +24,7 @@ WHITE = "#FFFFFF"
 T1, T2 = "url(#t1)", "url(#t2)"   # the light and the dark screentone, in scenes.PATTERNS
 
 # manga-bw: a fill's luma picks white, the light tone, the dark tone or ink, at these lower edges
-MANGA_BANDS = ((.8, WHITE), (.45, T1), (.2, T2))
+MANGA_BANDS = ((.8, WHITE), (.4, T1), (.3, T2))
 MANGA_STROKE_WHITE = .75   # a stroke this light or lighter stays white (a glint, a window's bars); the rest is ink
 # noir: four greys weighted towards black, ink the darkest, and one red kept as its accent
 NOIR_BANDS = ((.8, "#D9D7D2"), (.5, "#8A8A8E"), (.2, "#45454A"))
