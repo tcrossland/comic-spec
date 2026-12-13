@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Fixed
+
+- A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.
+
 ## [0.21.0] - 2026-12-13
 
 ### Added

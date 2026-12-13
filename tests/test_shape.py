@@ -3,8 +3,9 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from comicspec import to_svg
+from comicspec import to_html, to_svg
 from comicspec.shape import PATH_MAX, shape
+from comicspec.spec import _once
 
 BAD = [float("nan"), float("inf"), True, None, "1"]
 DOT = "M-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0z"
@@ -213,6 +214,22 @@ def test_a_page_of_gradients_in_every_style_and_treatment_is_plain_svg_with_no_i
     defined = _defined(svg)
     assert len(defined) >= 10 and all(len(v) == 1 for v in defined.values())   # one markup an id
     assert set(re.findall(r'fill="url\(#(fill\w+)\)"', svg)) == set(defined)
+
+
+def test_one_gradient_drawn_in_two_panels_is_defined_once_and_both_panels_fill_from_it():
+    spec = _page([{"type": "shape", "d": BOX, "fill": RADIAL, "x": 300, "y": 200, "stroke": "none"}])
+    svg = to_svg(spec)
+    ids = re.findall(r'Gradient id="(fill\w+)"', svg)
+    assert len(ids) == 1 and re.findall(r'fill="url\(#(fill\w+)\)"', svg) == ids * 2
+    spec["mobile"] = {"tiers": [{"h": 300, "panels": [{"w": 1}]}, {"h": 300, "panels": [{"w": 1}]}]}
+    page = to_html(spec)                                     # each layout keeps one, the mobile one's prefixed
+    ids = re.findall(r'Gradient id="([\w-]+)"', page)
+    assert len(ids) == 2 and len(set(ids)) == 2 and set(re.findall(r'url\(#((?:m-)?fill\w+)\)', page)) == set(ids)
+
+
+def test_a_self_closing_gradient_is_never_taken_for_the_start_of_a_repeated_one():
+    lone = '<linearGradient id="g"/><path d="M0 0"></path><linearGradient id="h"></linearGradient>'
+    assert _once(lone + lone) == lone + '<linearGradient id="g"/><path d="M0 0"></path>'
 
 
 def test_a_hatched_or_ligne_claire_line_leaves_a_gradient_as_it_is():

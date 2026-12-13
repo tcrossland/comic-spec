@@ -1386,21 +1386,23 @@ def _mobile(spec: Params) -> dict[str, Any]:
     return out
 
 
-CLIP = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>')
+# a gradient's opening tag must not close itself, or the match would run on to the next gradient's end
+ONCE = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>|<(linearGradient|radialGradient) id="[^"]+"[^>]*(?<!/)>.*?</\1>',
+                  re.S)
 
 
 def _once(svg: Markup) -> Markup:
-    """svg with each clip path defined once. A figure names its clips by what they hold (a head's in
-    `figure.head`, a shadow's or a hatched part's beside them), so two figures drawn alike on a page define the
-    same one: a definition that repeats an earlier one to the letter, id included, goes, and its uses find the
-    first."""
+    """svg with each clip path and gradient defined once. A figure names its clips by what they hold (a head's in
+    `figure.head`, a shadow's or a hatched part's beside them), and a shape's gradient fill is named by what it
+    draws (`shape.FILL_ID`), so two figures drawn alike, or one gradient drawn in two panels, define the same one:
+    a definition that repeats an earlier one to the letter, id included, goes, and its uses find the first."""
     seen: set[str] = set()
     def one(m: re.Match[str]) -> str:
         if m[0] in seen:
             return ""
         seen.add(m[0])
         return m[0]
-    return CLIP.sub(one, svg)
+    return ONCE.sub(one, svg)
 
 
 def _prefixed(svg: Markup, prefix: str) -> Markup:
