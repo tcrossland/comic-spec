@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from .art import traced
 from .collage import BENDAY, SKIN
 from .geometry import INK, Markup
+from .shape import named
 from .street import LAMP, LIT
 
 type Palette = Callable[[str, str], str]
@@ -114,12 +115,14 @@ def ukiyo_e(c: str, attr: str) -> str:
 
 
 PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": ukiyo_e}
-# A gradient (a traced artwork's graded layer) under a palette: each stop's colour is mapped as a fill. A palette
+# A gradient (a traced artwork's graded layer, or a shape's gradient fill) under a palette: each stop's colour is
+# mapped as a fill, and its opacity kept. A palette
 # of a few flat tones steps the gradient, each tone held to halfway to the next, since a smooth one would put
 # colours between its tones; a print's palette keeps it smooth, as a printer grades an ink.
 STEPPED: frozenset[Palette] = frozenset({manga_bw, noir})
-GRADIENT = re.compile(r"(<linearGradient [^>]*>)(.*?)(</linearGradient>)")
-STOP = re.compile(r'<stop offset="([^"]+)" stop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"></stop>')
+GRADIENT = re.compile(r"(<(linear|radial)Gradient [^>]*>)(.*?)(</\2Gradient>)")
+STOP = re.compile(r'<stop offset="([^"]+)" stop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"'
+                  r'(?: stop-opacity="([^"]+)")?></stop>')
 STOP_COLOUR = re.compile(r'\bstop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"')
 
 
@@ -150,14 +153,15 @@ def swapped(svg: Markup, mapping: Mapping[str, str]) -> Markup:
         return svg
     paint = lambda p: f'{p[1]}="{mapping.get(hex6(p[2]), p[2])}"'
     stop = lambda p: f'stop-color="{mapping.get(hex6(p[1]), p[1])}"'   # a gradient's stop is swapped as a fill is
-    return TAG.sub(lambda m: STOP_COLOUR.sub(stop, PAINT.sub(paint, m[0])), svg)
+    return named(TAG.sub(lambda m: STOP_COLOUR.sub(stop, PAINT.sub(paint, m[0])), svg))
 
 
 def regraded(svg: Markup, palette: Palette) -> Markup:
-    """`svg` with each gradient's stops in the palette's colours, mapped as fills, a screentone as the grey it
-    averages to. Under a palette in `STEPPED` the gradient is stepped: each stop's colour held flat and changing
-    halfway to the next. One already stepped (two stops at one offset) or already in those greys stays as it is,
-    so twice is once."""
+    """`svg` with each gradient's stops, linear or radial, in the palette's colours, mapped as fills, a screentone
+    as the grey it averages to, each stop keeping its opacity. Under a palette in `STEPPED` the gradient is stepped:
+    each stop's colour and opacity held flat and changing halfway to the next. One already stepped (two stops at
+    one offset) or already in those greys stays as it is, so twice is once. A shape's gradient takes the id its new
+    stops hash to (`shape.named`)."""
     greys = frozenset(TONE_GREYS.values())
 
     def toned(c: str) -> str:
@@ -167,15 +171,16 @@ def regraded(svg: Markup, palette: Palette) -> Markup:
         return TONE_GREYS.get(to, to)
 
     def one(m: re.Match[str]) -> str:
-        found = STOP.findall(m[2])
-        if not found or len(found) != m[2].count("<stop"):   # a stop written another way: not ours to rewrite
+        found = STOP.findall(m[3])
+        if not found or len(found) != m[3].count("<stop"):   # a stop written another way: not ours to rewrite
             return m[0]
-        stops = [(float(at), toned(c)) for at, c in found]
+        stops = [(float(at), toned(c), o) for at, c, o in found]
         if palette in STEPPED and all(a[0] < b[0] for a, b in zip(stops, stops[1:])):
             edges = [0.0, *((a[0] + b[0])/2 for a, b in zip(stops, stops[1:])), 1.0]
-            stops = [(at, c) for (_, c), pair in zip(stops, zip(edges, edges[1:])) for at in pair]
-        return m[1] + "".join(f'<stop offset="{at:g}" stop-color="{c}"></stop>' for at, c in stops) + m[3]
-    return GRADIENT.sub(one, svg)
+            stops = [(at, c, o) for (_, c, o), pair in zip(stops, zip(edges, edges[1:])) for at in pair]
+        return m[1] + "".join(f'<stop offset="{at:g}" stop-color="{c}"' + (f' stop-opacity="{o}"' if o else "")
+                              + "></stop>" for at, c, o in stops) + m[4]
+    return named(GRADIENT.sub(one, svg))
 
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:

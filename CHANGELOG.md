@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- A `shape`'s `fill` may be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}` in the shape's own coordinates, each stop `[offset, colour]` or `[offset, colour, opacity]`. Strip styles map its stops as they do a fill, keeping each stop's opacity, and `recolour` swaps them.
+
 ### Changed
 
 - `*word*` emphasis in Kalam, the default balloon font, is lettered a size larger (1.25 times) instead of in a bold italic the font doesn't have, so it shows in a browser and in a PNG; a caption in `font: kalam` follows. Comic Neue, Fraunces and chat balloons keep their bold italic. A balloon's line breaks and outline are unchanged; a Kalam caption counts the larger words when it breaks its lines.

@@ -131,6 +131,11 @@ POINT = tup(NUM, NUM)
 AT = either(CORNER, POINT)
 COLOUR = STR
 RECOLOURS: Schema = {"type": "object", "additionalProperties": COLOUR}   # `recolour`: hex colours to hex colours
+SHARE: Schema = {"type": "number", "minimum": 0, "maximum": 1}
+STOPS = {"type": "array", "minItems": 2, "items": either(tup(SHARE, COLOUR), tup(SHARE, COLOUR, SHARE))}
+# a `shape`'s fill: a colour, `none`, or a gradient in the shape's own coordinates (`shape._gradient`)
+SHAPE_FILL = either(COLOUR, obj({"linear": tup(NUM, NUM, NUM, NUM), "stops": STOPS}, ("linear", "stops")),
+                    obj({"radial": tup(NUM, NUM, NUM), "stops": STOPS}, ("radial", "stops")))
 STYLE = enum(*STYLES)
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
@@ -286,6 +291,8 @@ def item(name: str, draw: Callable[..., Any]) -> Schema:
     """A prop or background given as a mapping: its parameters, its `type`, and the keys every item takes."""
     props = {k: from_annotation(p.annotation if p.annotation is not Parameter.empty else Any, p.default)
              for k, p in signature(draw).parameters.items()}
+    if name == "shape":
+        props["fill"] = SHAPE_FILL
     props.update(type={"const": name}, style=STYLE, recolour=RECOLOURS, recolor=RECOLOURS, degrade=NUM, saturate=NUM, id=STR)
     return obj(props, ("type",))
 
