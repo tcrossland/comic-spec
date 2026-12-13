@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Changed
+
+- An error raised while a figure is checked or drawn now starts with its panel and cast member (`panel 3, tom: line: no 'sketchy'; use one of …`), for a person, a cephalopod and an AI, in a panel, an inset or a layer; a character sheet's starts with the cast file's name.
+
 ## [0.20.0] - 2026-12-13
 
 ### Added

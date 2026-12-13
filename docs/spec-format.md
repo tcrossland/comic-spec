@@ -15,7 +15,10 @@ mobile: {...}            # optional: the same panels laid out for a phone (see m
 ```
 
 A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
-is read: `panel 1, ana: a person has no eyse; did you mean eyes?`.
+is read: `panel 1, ana: a person has no eyse; did you mean eyes?`. Any other error found while a figure is checked
+or drawn starts the same way (`panel 3, tom: line: no 'sketchy'; use one of …`), in a panel, an inset or a layer, for a
+person, a cephalopod or an AI; in an inset it reads `panel 3 inset, tom: …`. A character sheet has no panel, so its
+errors start with the cast file's name alone.
 
 A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
 `pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`. The tables below give each key as its item spells it. Both spellings on one item are an

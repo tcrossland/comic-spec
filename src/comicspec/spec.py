@@ -2,6 +2,7 @@
 import json
 import math
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from inspect import signature
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -121,14 +122,44 @@ def load(path: str | Path) -> dict[str, Any]:
     return spec
 
 
+@contextmanager
+def _naming(where: str, who: object) -> Iterator[None]:
+    """An error raised while a figure is checked or drawn, its message starting `where, who: ` as a balloon's starts
+    `panel 3, balloon 2`; with no `where` (a character sheet has no panel) the cast file's name alone. A message that
+    already starts so is left alone, and one that starts with the figure's name has that name moved to the front."""
+    name = str(who or "a figure")
+    prefix = f"{where}, {name}" if where else name
+    try:
+        yield
+    except ValueError as e:
+        msg = str(e)
+        if msg.startswith(prefix if where else f"{name}:"):
+            raise
+        e.args = (f"{prefix}: {msg.removeprefix(f'{name}: ')}", *e.args[1:])
+        raise
+
+
 def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
     """A panel's figure entry as the keys its drawer takes: its cast entry's, then its mood's, then its own, with
     its pose's arms between the cast entry's and the keys given beside the pose. `where` names its panel in an
-    error."""
+    error, which also names the figure (see `_naming`); a `where` of "" names the figure alone."""
+    with _naming(where, fig.get("who")):
+        return _posed(cast, fig, where)
+
+
+def figure_checked(cast: Params, who: str) -> None:
+    """The figure `who` of `cast`, as a character sheet draws it, checked and drawn once: an error names the cast
+    file's `who` alone."""
+    pose = _pose(cast, {"who": who}, "")
+    with _naming("", who):
+        _draw(pose)
+
+
+def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
     who = fig.get("who")
     entry, own = (cast.get(who, {}) if who else {}), {k: v for k, v in fig.items() if k != "who"}
     name = who or "a figure"
-    entry, own = _figure_keys(f"{where}, {name}", entry, own)
+    entry, own = _figure_keys(f"{where}, {name}" if where else name, entry, own)
     if {**entry, **own}.get("kind") == "ai":
         d = with_ai_mood(name, entry, own)
     else:
@@ -147,6 +178,7 @@ def _pose(cast: Params, fig: Params, where: str = "panel") -> dict[str, Any]:
         if "screen" in fig and not phone_hand(d.get("hold")):   # a cast-level screen may wait
             raise ValueError(f"screen: {d['screen']!r} needs the figure to hold a phone (hold: [phone, A])")
         d["screen_mark"] = ai.get("mark", "#4F7FD9")
+    _kind(d)   # an unknown kind is refused here, naming the figure, as everywhere else
     return d
 
 
@@ -1118,7 +1150,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 pose = _pose(cast, item, where)
                 poses[item.get("id", item.get("who"))] = pose
                 shifts[item.get("id", item.get("who"))] = shift
-                fs = _figure_style(cast, item, st)
+                with _naming(where, item.get("who")):
+                    fs = _figure_style(cast, item, st)
                 if (drawn_in := _line(where, ps) or STYLE_LINES.get(fs)) and pose.get("line") is None \
                         and _kind(pose) is not KINDS["ai"]:
                     pose["line"] = drawn_in   # its panel's, then its style's; an AI is a mark on a device, with no line
@@ -1127,10 +1160,13 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                         pose["light"] = lit   # the panel's, an inset's panel's (`light`), then the page's
                 hair = pose.get("hair") or (DEF["hair"] if _kind(pose) is KINDS[None] else None)   # a person's, given or not
                 who = item.get("who")
-                own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}
+                with _naming(where, who):
+                    own = {**swap, **_recolour(f"{who}", cast.get(who) or {}), **_recolour(f"{who}", item)}
                 def through(c: str) -> str:   # a colour as recoloured
                     return own.get(hex6(c), c) if HEX.fullmatch(c) else c
-                drawn = _styled(swapped(_draw(pose), own), fs,
+                with _naming(where, who):
+                    art = _draw(pose)
+                drawn = _styled(swapped(art, own), fs,
                                 keep=frozenset({through(hair).upper()} if isinstance(hair, str) else ()))
                 inks = {through(c) for c in _inks(pose)}
                 if pal := PALETTES.get(fs):   # its inks as the style redraws them

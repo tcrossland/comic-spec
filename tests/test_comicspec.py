@@ -1,3 +1,4 @@
+import copy
 import json
 import math
 import re
@@ -5398,7 +5399,7 @@ def test_a_frame_camera_on_a_screen_panel_is_refused():
 def test_a_frame_camera_on_an_unknown_kind_gives_the_kind_error(kind):
     spec = _framing_spec({"frame": "ana"})
     spec["cast"]["ana"]["kind"] = kind
-    with pytest.raises(ValueError, match=r"^kind must be ai or cephalopod, or left out for a person"):
+    with pytest.raises(ValueError, match=r"^panel 1, ana: kind must be ai or cephalopod, or left out for a person"):
         to_svg(spec)
 
 
@@ -8862,3 +8863,71 @@ def test_a_cephalopod_and_a_mood_take_gaze_reader():
     from comicspec.cephalopod import cephalopod
     assert cephalopod(species="squid", yaw=50, gaze="reader") == cephalopod(species="squid", yaw=50, gaze="left")
     assert cephalopod(species="squid", yaw=50, gaze="reader") != cephalopod(species="squid", yaw=50)
+
+
+# ---------------- a figure's errors name the figure ----------------
+_FIGURE_BASE = {"page": {"tiers": [{"h": 300, "panels": [{"w": 1}]}]},
+                "cast": {"tom": {"line": "clean"}, "ink": {"kind": "cephalopod"}, "bot": {"kind": "ai", "device": "phone"}},
+                "panels": [{"camera": [310, 230, 1], "figures": []}]}
+_BAD_FIGURES = {"tom": {"line": "sketchy"}, "ink": {"expression": "wide"}, "bot": {"state": "sulking"}}
+
+
+def _figure_spec(place: str, fig: dict) -> dict:
+    spec = copy.deepcopy(_FIGURE_BASE)
+    panel = spec["panels"][0]
+    if place == "panel":
+        panel["figures"] = [fig]
+    elif place == "inset":
+        panel["inset"] = {"at": "top-right", "w": .3, "h": .4, "camera": [310, 230, 1], "figures": [fig]}
+    elif place == "layer":
+        panel["layers"] = {"l": {"z": 15, "items": [fig]}}
+    else:
+        spec["page"]["layers"] = {"l": {"z": 15, "items": [fig]}}
+    return spec
+
+
+@pytest.mark.parametrize("place, where", [("panel", "panel 1"), ("inset", "panel 1 inset"), ("layer", "panel 1"),
+                                          ("page layer", "panel 1")])
+@pytest.mark.parametrize("who", _BAD_FIGURES)
+def test_a_figures_error_names_its_panel_and_its_cast_member_once(place, where, who):
+    with pytest.raises(ValueError) as e:
+        to_svg(_figure_spec(place, {"who": who, **_BAD_FIGURES[who]}))
+    msg = str(e.value)
+    assert msg.startswith(f"{where}, {who}: ")
+    assert msg.count(who) == 1
+    assert msg.count("panel 1") == 1
+
+
+def test_a_drawers_message_keeps_its_own_words_after_the_figures_name():
+    with pytest.raises(ValueError, match=r"^panel 1, tom: line: no 'sketchy'; use one of clean, wobbly"):
+        to_svg(_figure_spec("panel", {"who": "tom", "line": "sketchy"}))
+    with pytest.raises(ValueError, match=r"^panel 1, bot: state must be one of idle, thinking"):
+        to_svg(_figure_spec("panel", {"who": "bot", "state": "sulking"}))
+
+
+@pytest.mark.parametrize("fig, tail", [({"who": "tom", "mood": "gloomy"}, "no mood 'gloomy'"),
+                                       ({"who": "tom", "sketchy": 1}, "a person has no sketchy"),
+                                       ({"who": "tom", "style": "sepia"}, "no style 'sepia'"),
+                                       ({"who": "tom", "saturate": .5}, "a figure takes `style`"),
+                                       ({"who": "tom", "recolour": "red"}, "recolour must be a mapping")])
+def test_a_figure_error_found_before_it_is_drawn_names_the_figure_once(fig, tail):
+    with pytest.raises(ValueError) as e:
+        to_svg(_figure_spec("panel", fig))
+    assert str(e.value).startswith("panel 1, tom: ") and tail in str(e.value)
+    assert str(e.value).count("tom") == 1
+
+
+def test_a_figure_with_no_who_is_named_a_figure():
+    with pytest.raises(ValueError, match=r"^panel 1, a figure: "):
+        to_svg(_figure_spec("panel", {"line": "sketchy"}))
+
+
+@pytest.mark.parametrize("name, look, said", [
+    ("tom", {"line": "sketchy"}, r"^tom: line: no 'sketchy'"),
+    ("ink", {"kind": "cephalopod", "expression": "wide"}, r"^ink: a cephalopod has no expression"),
+    ("bot", {"kind": "ai", "state": "sulking"}, r"^bot: state must be one of"),
+    ("odd", {"kind": "robot"}, r"^odd: kind must be ai or cephalopod")])
+def test_a_character_sheets_error_names_the_cast_file_alone(name, look, said):
+    with pytest.raises(ValueError, match=said) as e:
+        sheet_spec(name, look)
+    assert "panel" not in str(e.value).split(":")[0] and str(e.value).count(name + ":") == 1
