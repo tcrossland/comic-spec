@@ -22,8 +22,8 @@ FACES = {
     "comic": "comicneue/ComicNeue-Bold.ttf",             # `font: comic`
     "comic-italic": "comicneue/ComicNeue-BoldItalic.ttf",   # its emphasis, and a balloon with `italic: true`
 }
-# Basic Latin to Latin Extended-A, general punctuation, currency signs, the trade mark sign and arrows
-KEPT = ((0x20, 0x7E), (0xA0, 0x17F), (0x2010, 0x2044), (0x20A0, 0x20BF), (0x2122, 0x2122), (0x2190, 0x2193))
+# Basic Latin to Latin Extended-A (but the soft hyphen, which a renderer gives no width), general punctuation, currency signs, the trade mark sign and arrows
+KEPT = ((0x20, 0x7E), (0xA0, 0xAC), (0xAE, 0x17F), (0x2010, 0x2044), (0x20A0, 0x20BF), (0x2122, 0x2122), (0x2190, 0x2193))
 AVERAGED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"   # a face's average, for a glyph not in the table: its capitals' mean
 
 
@@ -90,12 +90,21 @@ def _format12(sub: bytes) -> dict[int, int]:
 
 
 def advances(path: Path) -> dict[str, float]:
-    """The advance in em of each character of KEPT the font at `path` has a glyph for."""
+    """The advance in em of each character of KEPT the font at `path` has a glyph for. A file that can't be read
+    as a font is a ValueError naming it."""
+    try:
+        return _advances(path)
+    except (struct.error, KeyError, ValueError) as e:
+        what = f"no {e.args[0]!r} table" if isinstance(e, KeyError) else str(e)
+        raise ValueError(f"{path.name}: {what}") from e
+
+
+def _advances(path: Path) -> dict[str, float]:
     t = tables(path.read_bytes())
     (upem,) = struct.unpack_from(">H", t["head"], 18)
     (long_metrics,) = struct.unpack_from(">H", t["hhea"], 34)
     if not upem or not long_metrics:
-        raise ValueError(f"{path.name}: no units per em or no horizontal metrics")
+        raise ValueError("no units per em or no horizontal metrics")
     def advance(glyph: int) -> int:   # glyphs past the long metrics share the last one's advance
         return struct.unpack_from(">H", t["hmtx"], 4*min(glyph, long_metrics - 1))[0]
     return {chr(code): round(advance(glyph)/upem, 4) for code, glyph in sorted(glyphs(t["cmap"]).items())

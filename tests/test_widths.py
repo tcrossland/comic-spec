@@ -66,8 +66,18 @@ def test_the_reader_refuses_a_file_that_is_not_a_truetype_font(tmp_path):
     with pytest.raises(ValueError, match="not a TrueType"):
         font_widths.advances(bad)
     bad.write_bytes(b"\x00\x01\x00\x00\x00\x01" + bytes(6) + b"head" + struct.pack(">III", 0, 10_000, 54))
-    with pytest.raises(ValueError, match="past the end"):
+    with pytest.raises(ValueError, match="x.ttf: .*past the end"):
         font_widths.advances(bad)
+    bad.write_bytes(b"\x00\x01\x00\x00\x00\x00" + bytes(6))   # no tables at all
+    with pytest.raises(ValueError, match="x.ttf: no 'head' table"):
+        font_widths.advances(bad)
+    bad.write_bytes(b"\x00\x01\x00\x00\x00\x09")   # a directory cut short
+    with pytest.raises(ValueError, match="x.ttf: "):
+        font_widths.advances(bad)
+
+
+def test_the_soft_hyphen_which_a_renderer_gives_no_width_is_not_in_the_table():
+    assert all("\xad" not in table for table in widths.ADVANCES.values())
 
 
 # ---------------- lettering.measure ----------------
@@ -168,7 +178,7 @@ def test_a_chat_balloon_still_goes_by_its_count():
 
 
 def test_each_fonts_mean_is_its_average_over_the_committed_dialogue():
-    """MEAN scales a measured width to the count's units; it drifts as strips are added, so loosely."""
+    """MEAN scales a measured width to the count's units: the mean over the balloons' lines as they break."""
     from comicspec import spec as S
     total, chars = {}, {}
     real = S.balloon
@@ -176,7 +186,8 @@ def test_each_fonts_mean_is_its_average_over_the_committed_dialogue():
     def recorded(text, cx, cy, maxw=150, target=None, kind="normal", **kw):
         if kind != "chat":
             font = kw.get("font", "kalam")
-            for line in lettering.wrap(str(text).upper(), 10_000):
+            size = kw.get("size", 13)*(.8 if kind == "small" else 1)
+            for line in lettering._lines(str(text), maxw, size, font, kw.get("italic", False))[0]:   # as it breaks
                 plain = line.replace("*", "")
                 total[font] = total.get(font, 0) + lettering.measure(plain, font, 1)
                 chars[font] = chars.get(font, 0) + len(plain)
@@ -190,4 +201,4 @@ def test_each_fonts_mean_is_its_average_over_the_committed_dialogue():
         S.balloon = real
     assert set(total) == set(lettering.MEAN)
     for font, mean in lettering.MEAN.items():
-        assert total[font]/chars[font] == pytest.approx(mean, abs=0.01), font
+        assert total[font]/chars[font] == pytest.approx(mean, abs=0.003), font
