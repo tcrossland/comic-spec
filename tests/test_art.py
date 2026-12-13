@@ -945,9 +945,18 @@ def test_a_graded_layer_in_a_file_that_says_version_1_is_refused(tmp_path, monke
 
 
 def test_a_gradient_whose_stops_are_written_another_way_is_left_as_it_is():
-    other = ('<linearGradient id="g"><stop offset="0" stop-color="#555555" stop-opacity=".5"></stop>'
+    other = ('<linearGradient id="g"><stop offset="0" style="stop-color: #555555"></stop>'
              '<stop offset="1" stop-color="#AAAAAA"></stop></linearGradient>')
     assert palette.regraded(other, PALETTES["noir"]) == other
+
+
+def test_a_stops_opacity_is_read_and_kept():
+    faded = ('<linearGradient id="g"><stop offset="0" stop-color="#555555" stop-opacity=".5"></stop>'
+             '<stop offset="1" stop-color="#AAAAAA"></stop></linearGradient>')
+    assert palette.regraded(faded, PALETTES["noir"]) == (
+        '<linearGradient id="g"><stop offset="0" stop-color="#45454A" stop-opacity=".5"></stop>'
+        '<stop offset="0.5" stop-color="#45454A" stop-opacity=".5"></stop><stop offset="0.5" stop-color="#8A8A8E"></stop>'
+        '<stop offset="1" stop-color="#8A8A8E"></stop></linearGradient>')
 
 
 def test_a_strip_with_a_graded_painting_keeps_the_output_plain(monkeypatch):

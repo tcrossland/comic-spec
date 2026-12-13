@@ -7948,7 +7948,167 @@
         "type": "number"
        },
        "fill": {
-        "type": "string"
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "linear": {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             },
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             },
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             },
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             }
+            ],
+            "minItems": 4,
+            "maxItems": 4
+           },
+           "stops": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+             "anyOf": [
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                },
+                {
+                 "type": "string"
+                }
+               ],
+               "minItems": 2,
+               "maxItems": 2
+              },
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                },
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                }
+               ],
+               "minItems": 3,
+               "maxItems": 3
+              }
+             ]
+            }
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "linear",
+           "stops"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "radial": {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             },
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+             },
+             {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000,
+              "exclusiveMinimum": 0
+             }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+           },
+           "stops": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+             "anyOf": [
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                },
+                {
+                 "type": "string"
+                }
+               ],
+               "minItems": 2,
+               "maxItems": 2
+              },
+              {
+               "type": "array",
+               "prefixItems": [
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                },
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "number",
+                 "minimum": 0,
+                 "maximum": 1
+                }
+               ],
+               "minItems": 3,
+               "maxItems": 3
+              }
+             ]
+            }
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "radial",
+           "stops"
+          ]
+         }
+        ]
        },
        "stroke": {
         "type": "string"
