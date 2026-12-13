@@ -77,17 +77,32 @@ DISPLAY = family("bangers", "kalam", "cursive")   # sound effects and painted si
 SERIF = family("fraunces", "serif")
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "thought", "chat")
 
-def wrap(text: str, maxc: int) -> list[str]:
-    """Text in lines of at most maxc characters, broken greedily at spaces; a word longer than that keeps a line of
-    its own. A newline in the text forces a break there, and each part between newlines wraps on its own."""
+def measure(line: str, emph: float = 1.0) -> float:
+    """A line's width in characters of its own lettering: each character of a closed `*run*` counts `emph`, and
+    an asterisk counts nothing."""
+    return sum(len(part[1:-1])*emph if len(part) > 2 and part[0] == part[-1] == "*" else len(part.replace("*", ""))
+               for part in re.split(EMPHASISED, line))
+
+
+def wrap(text: str, maxc: int, emph: float = 1.0) -> list[str]:
+    """Text in lines at most maxc characters wide, broken greedily at spaces; a word wider than that keeps a line
+    of its own. A newline in the text forces a break there, and each part between newlines wraps on its own. A
+    character of *emphasis* is `emph` wide (`measure`): 1 where the emphasis is no wider than the text round it
+    or the line has room to spare, as a balloon's has."""
     lines: list[str] = []
+    carried = False   # is emphasis open where the line being filled starts?
     for part in text.split("\n"):
         cur = ""
         for w in part.split():
             t = (cur + " " + w).strip()
-            if len(t.replace("*", "")) > maxc and cur: lines.append(cur); cur = w
+            if _width(t, carried, emph) > maxc and cur:
+                lines.append(cur)
+                carried = emphasis_open("*" + cur if carried else cur)
+                cur = w
             else: cur = t
-        if cur: lines.append(cur)
+        if cur:
+            lines.append(cur)
+            carried = emphasis_open("*" + cur if carried else cur)
     out, open_ = [], False   # *emphasis* broken across a line end is closed there and reopened on the next line
     for l in lines:
         l = "*" + l if open_ else l
@@ -96,6 +111,14 @@ def wrap(text: str, maxc: int) -> list[str]:
     return out
 
 
+def _width(line: str, carried: bool, emph: float) -> float:
+    """`measure` of a line still being filled: emphasis carried in from the line before is opened and emphasis
+    left open is closed, as `wrap` will write them."""
+    line = "*" + line if carried else line
+    return measure(line + "*" if emphasis_open(line) else line, emph)
+
+
+EMPHASISED = r"(\*[^*]+\*)"   # a closed run of emphasis, as `wrap` leaves every one
 EMPHASIS_OPENERS = "¡¿"       # an asterisk before these opens emphasis, as before a letter: `*¡NO!*`
 EMPHASIS_CLOSERS = ".,;:!?…"   # and one after these closes it, as after a letter: `*BRISTOL.*`
 
@@ -115,10 +138,13 @@ def emphasis_open(line: str) -> bool:
         elif closes and open_: open_ = False
     return open_
 
-# *emphasis* in a font with no italic of its own is lettered this many times the line's size. The run is not
-# measured wider: a line is given CW of its size a character, Kalam Bold's capitals average 0.53, and at this
-# scale they average 0.66, so a line that is all emphasis still sets inside the outline its plain count draws
+# *emphasis* in a font with no italic of its own is lettered this many times the line's size. In a balloon the
+# run is not measured wider: a line is given CW of its size a character and the outline 1.2 times that, Kalam
+# Bold's capitals average 0.53 (KALAM_CAPS), and at this scale they average 0.66, so a line that is all emphasis
+# still sets inside the outline its plain count draws. A caption's box has no such room at its sides, so there
+# the run is counted at this scale when the lines are broken
 EMPHASIS_LARGER = 1.25
+KALAM_CAPS = 0.53   # Kalam Bold's average advance over dialogue in capitals, as a fraction of its size
 NO_ITALIC = frozenset({"kalam"})   # the lettering fonts whose bold italic a renderer would have to fake
 
 
@@ -131,7 +157,7 @@ def emphasis_scale(font: str) -> float:
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle", emph: float = 1.0) -> Markup:
     """A line of lettering as a <text>. A `*run*` is bold italic or, with `emph` other than 1, that many times
     the line's size instead (`emphasis_scale`)."""
-    out, parts = [], re.split(r"(\*[^*]+\*)", line)
+    out, parts = [], re.split(EMPHASISED, line)
     for part in parts:
         if not part: continue
         if part.startswith("*") and emph != 1:
@@ -429,9 +455,9 @@ def caption_layout(text: str, w: float, size: float = 12, height: float | None =
     Text that still doesn't fit raises a ValueError rather than running out of the box."""
     if height is not None and height <= 0:
         raise ValueError(f"caption height must be more than 0, not {height!r}")
-    cw = caption_font(font)[2]
+    cw, emph = caption_font(font)[2], emphasis_scale(font)
     def lay(s: float) -> tuple[list[str], float]:
-        lines = wrap(text, max(8, int((w-16)/(s*cw))))
+        lines = wrap(text, max(8, int((w-16)/(s*cw))), emph)
         return lines, len(lines)*s*1.3 + 12
     lines, h = lay(size)
     while fit and height and h > height and size > 5:
@@ -470,9 +496,9 @@ def beneath(text: str, width: float, size: float = 22, font: str = "fraunces", i
     with no box, in `fill` on the page's own colour. Returns its markup, drawn down from y = 0, and its height.
     *word* is emphasised as in a panel's caption of that font, and a newline breaks the line."""
     family, weight, cw = caption_font(font)
-    lines = wrap(text, max(8, int((width - 2*BENEATH_MARGIN)/(size*cw))))
-    t = "".join(tspans(l, width/2, size + i*size*BENEATH_LEAD, size, emph=emphasis_scale(font))
-                for i, l in enumerate(lines))
+    emph = emphasis_scale(font)
+    lines = wrap(text, max(8, int((width - 2*BENEATH_MARGIN)/(size*cw))), emph)
+    t = "".join(tspans(l, width/2, size + i*size*BENEATH_LEAD, size, emph=emph) for i, l in enumerate(lines))
     slant = "italic" if italic else "normal"
     if weight:
         g = markup(t'<g font-family="{family}" fill="{fill}" font-style="{slant}" font-weight="{weight}">{t}</g>')

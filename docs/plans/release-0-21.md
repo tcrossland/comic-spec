@@ -147,6 +147,10 @@ strips use the style, *Cargando* and *El estilo de…*.
   (`hb-shape` on `fonts/kalam/Kalam-Bold.ttf`): of 152 lines with emphasis, the tightest keeps 5.0 px of paper
   between the line's box and the outline. So breaks and outlines are unchanged, and the examples differ only
   in the emphasised `tspan`. Stage 4's measure counts emphasis in its own face, at `lettering.EMPHASIS_LARGER`.
+  A caption is the exception, after the review: its box has only 8 px of padding at each side, where an oval
+  has 1.2 measures, so a caption or a caption beneath the panels in Kalam counts each emphasised character
+  as 1.25 when it breaks its lines (`wrap`'s `emph`). The two committed Kalam captions with emphasis, in
+  *Three Hovercraft*, break as before. A test ties `EMPHASIS_LARGER`, `CW` and Kalam's average together.
 - Stage 2's premise was half right: `rsvg-convert` does fake a slant for Kalam's italic, as a browser does
   (793 px differ on "CORNERS" at 2x), but on a hand that already leans it doesn't read at any size.
 - Stage 2, the rule for looking at more than five changed strips: 54 example SVGs changed (30 pages and 24
