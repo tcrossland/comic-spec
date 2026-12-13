@@ -18,7 +18,7 @@ from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
-from .lettering import BALLOON_KINDS, FONTS, SERIF, balloon, beneath, fonts_url, letter, caption, caption_layout
+from .lettering import BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -774,9 +774,17 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
 
 
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
-    """A balloon, its cast defaults filled in, with `italic: null` read as false; a non-boolean `italic`, or a
-    thought balloon run off panel, is an error naming it."""
+    """A balloon, its cast defaults filled in, with `italic: null` read as false; a non-boolean `italic`, a `width`
+    that is neither a number above 0 nor `auto` (which a chat balloon can't take), or a thought balloon run off
+    panel, is an error naming it."""
     b = null_kept(b, BALLOON_FLAGS)
+    if (w := b.get("width")) is not None:
+        if w == "auto":
+            if b.get("kind") == "chat":
+                raise ValueError(f"{what}: a chat balloon can't take width: auto; screen text wraps to a share of "
+                                 f"the screen, so give a number of px or a fraction of it")
+        elif isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or w <= 0:
+            raise ValueError(f"{what}: width must be a number above 0 or auto, not {w!r}")
     if not isinstance(b.get("italic", False), bool):
         raise ValueError(f"{what}: italic must be true or false, not {b['italic']!r}")
     if b.get("kind") == "thought" and "offpanel" in b:
@@ -1046,8 +1054,19 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
             off = anchor(pn, b["offpanel"])
         bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
                           size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid,
-                          italic=b.get("italic", False)))
+                          italic=b.get("italic", False), panel_w=pn["bbox"][2]))
     return bs
+
+
+def _widow(b: Params, drawn: Params) -> str | None:
+    """The lint's message for a balloon of three lines or more, at a `width` of px, whose last line is one word
+    set alone, or None. A balloon with `width: auto` or none, and a chat balloon, is left to its own wrapping."""
+    w, lines = b.get("width"), drawn.get("lines", ())
+    if isinstance(w, bool) or not isinstance(w, (int, float)) or len(lines) < 3 or len(lines[-1].split()) != 1:
+        return None
+    words = lone(b["text"].upper(), lines)
+    return (f"{words[-1]} is a line of its own at the end of a balloon of {len(lines)} lines; try width: auto"
+            if words and lines[-1].split()[0].strip("*") == words[-1] else None)
 
 
 def lint(spec: Params) -> list[str]:
@@ -1087,6 +1106,7 @@ def _lint(spec: Params) -> list[str]:
                  (_caption_box(pn, null_kept(c, CAPTION_DEFAULTS)) for c in ps.get("captions", []))]
         hidden = _scrolled_off(ps, pn, scr)   # under the title bar by design, so not the lettering's fault
         found = [(i, msg) for i, msg in problems(bs, heads, pn["poly"], border, boxes) if i not in hidden]
+        found += [(i, msg) for i, b in enumerate(ps.get("balloons", [])) if (msg := _widow(b, bs[i]))]
         found += [(i, msg) for i, b in enumerate(ps.get("balloons", []))
                   if (msg := wrong_language(cast, ps, b, _shared(page, n, len(spec["panels"])), f"panel {n}"))]
         for i, msg in found:
@@ -1275,7 +1295,7 @@ def _overrides(where: str, given: object, base: object, keys: tuple[str, ...]) -
 
 def _override(what: str, key: str, v: object) -> object:
     """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, and
-    `width`, `height` and `size` finite numbers above 0."""
+    `width`, `height` and `size` finite numbers above 0, a balloon's `width` also `auto`."""
     num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     if key == "at":
         corner = isinstance(v, str) and len(p := v.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
@@ -1285,8 +1305,11 @@ def _override(what: str, key: str, v: object) -> object:
     elif key == "fit":
         if not isinstance(v, bool):
             raise ValueError(f"{what}: fit must be true or false, not {v!r}")
+    elif key == "width" and v == "auto" and ", balloon " in what:
+        pass   # a balloon takes the width that balances its lines; a chat balloon is refused once merged
     elif not (isinstance(v, (int, float)) and num(v) and v > 0):
-        raise ValueError(f"{what}: {key} must be a number above 0, not {v!r}")
+        auto = " or auto" if key == "width" and ", balloon " in what else ""
+        raise ValueError(f"{what}: {key} must be a number above 0{auto}, not {v!r}")
     return v
 
 

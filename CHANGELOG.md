@@ -8,8 +8,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - A `shape`'s `fill` may be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}` in the shape's own coordinates, each stop `[offset, colour]` or `[offset, colour, opacity]`. Strip styles map its stops as they do a fill, keeping each stop's opacity, and `recolour` swaps them.
 
+- `width: auto` on a balloon (also `thought`, and in a mobile override) sets its lines for you: the fewest that leave no word alone on one, shared as evenly as the letters measure, between a floor and a ceiling taken from the panel's width. A balloon with no `width`, or a number, is wrapped as before. The lint warns of a balloon of three lines or more, at a number of px, whose last line is one word. A balloon's `width` that is neither a number above 0 nor `auto` is an error naming it.
+
 ### Changed
 
+- *A dormir* panel 9 and *El estilo de…* panel 5 set their balloons with `width: auto`, and move a little to suit.
 - A balloon's outline follows the measured width of its widest line, from the fonts' own letter widths, so a line of narrow letters draws a narrower balloon; no balloon is wider than before and no line breaks differently.
 - *A dormir* grades its lamp's cone, its moonbeam and its television's glow, which were flat and faint.
 - `*word*` emphasis in Kalam, the default balloon font, is lettered a size larger (1.25 times) instead of in a bold italic the font doesn't have, so it shows in a browser and in a PNG; a caption in `font: kalam` follows. Comic Neue, Fraunces and chat balloons keep their bold italic. A balloon's line breaks are unchanged; a Kalam caption counts the larger words when it breaks its lines.

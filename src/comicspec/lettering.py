@@ -107,7 +107,12 @@ def wrap(text: str, maxc: int, emph: float = 1.0) -> list[str]:
         if cur:
             lines.append(cur)
             carried = emphasis_open("*" + cur if carried else cur)
-    out, open_ = [], False   # *emphasis* broken across a line end is closed there and reopened on the next line
+    return _reopened(lines)
+
+
+def _reopened(lines: Iterable[str]) -> list[str]:
+    """`lines` with *emphasis* broken across a line end closed there and reopened on the next line."""
+    out, open_ = [], False
     for l in lines:
         l = "*" + l if open_ else l
         open_ = emphasis_open(l)
@@ -186,14 +191,109 @@ def measure(text: str, font: str = "kalam", size: float = 13, italic: bool = Fal
     return em*size
 
 
-def _lines(text: str, maxw: float, size: float, font: str, italic: bool) -> tuple[list[str], float]:
+AUTO_SHARE = (0.2, 0.7)   # `width: auto` sets a line no narrower than the first, no wider than the second, of its panel's width,
+AUTO_FLOOR, AUTO_CEILING = 60, 220   # and between these in px, whatever the panel
+
+
+def auto_range(panel_width: float) -> tuple[float, float]:
+    """The narrowest and widest line `width: auto` may set in a panel `panel_width` px across."""
+    lo = min(AUTO_CEILING, max(AUTO_FLOOR, AUTO_SHARE[0]*panel_width))
+    return lo, max(lo, min(AUTO_CEILING, AUTO_SHARE[1]*panel_width))
+
+
+def lone(text: str, lines: Sequence[str]) -> list[str]:
+    """The words of `text` that `lines`, its wrapping, leave alone on a line, as written: a line of a forced break
+    that holds only one word is left out, since nothing could keep it company."""
+    parts = [len(p.split()) for p in text.split("\n")]
+    ends = [sum(parts[:i + 1]) for i in range(len(parts))]   # the word each part ends at
+    out, first = [], 0
+    for l in lines:
+        words = l.split()
+        part = next(i for i, e in enumerate(ends) if first < e)
+        if len(words) == 1 and parts[part] > 1:
+            out.append(words[0].strip("*") or words[0])
+        first += len(words)
+    return out
+
+
+LONE = 1e6   # what a line of one word costs `_split`, in squared px, where the part has other words to set with it
+
+
+def _split(words: Sequence[str], opens: Sequence[bool], maxc: float, size: float, font: str, italic: bool) -> list[str]:
+    """One part of a balloon's text, between forced breaks, in the fewest lines no wider than `maxc` characters
+    (`count`; a longer word keeps a line of its own), the words shared out between them as evenly as `measure`
+    draws them: the breaks that minimise the sum of the squares of the lines' widths, a line of one word costing
+    more than any other. `opens[i]` says whether emphasis is open before word i, and `opens[-1]` after the last."""
+    n = len(words)
+    def line(i: int, j: int) -> str:
+        t = " ".join(words[i:j])
+        t = "*" + t if opens[i] else t
+        return t + "*" if opens[j] else t
+    fits = {(i, j): count(line(i, j)) <= maxc or j == i + 1 for i in range(n) for j in range(i + 1, n + 1)}
+    cost = {(i, j): measure(line(i, j), font, size, italic)**2 + (LONE if j - i == 1 and n > 1 else 0)
+            for (i, j), ok in fits.items() if ok}
+    INF = float("inf")
+    fewest = [0] + [INF]*n   # the fewest lines that set the first j words
+    for j in range(1, n + 1):
+        fewest[j] = min((fewest[i] + 1 for i in range(j) if fits[i, j]), default=INF)
+    k = int(fewest[n])
+    best = [[(INF, 0)]*(n + 1) for _ in range(k + 1)]   # best[m][j]: the least cost of m lines setting j words
+    best[0][0] = (0.0, 0)
+    for m in range(1, k + 1):
+        for j in range(1, n + 1):
+            for i in range(j):
+                if fits[i, j] and best[m - 1][i][0] < INF and (c := best[m - 1][i][0] + cost[i, j]) < best[m][j][0]:
+                    best[m][j] = (c, i)
+    cuts, j = [], n
+    for m in range(k, 0, -1):
+        i = best[m][j][1]
+        cuts.append((i, j))
+        j = i
+    return [" ".join(words[i:j]) for i, j in reversed(cuts)]
+
+
+def balanced(text: str, lo: float, hi: float, size: float, font: str, italic: bool) -> list[str]:
+    """`text` broken in lines for `width: auto`. Each width from `lo` to `hi` px, as a count of characters, sets
+    every part of the text between forced breaks in the fewest lines it fits (`_split`); of those settings the
+    one that leaves the fewest words alone on a line wins, then the fewest lines, then the least difference
+    between the longest and the shortest line as `measure` draws them, and then the narrowest. Lines are
+    counted as every balloon's are, so none runs wider than the count allows; `measure` decides between them,
+    because it is what the reader sees."""
+    cw = LETTERING[font][1]
+    parts = [p.split() for p in text.split("\n")]
+    words = [w for p in parts for w in p]
+    opens, state = [False], False   # emphasis open before each word, as `wrap` carries it
+    for w in words:
+        state = emphasis_open("*" + w if state else w)
+        opens.append(state)
+    best: tuple[tuple[int, int, float], list[str]] | None = None
+    for maxc in range(max(6, int(lo/(size*cw))), max(6, int(hi/(size*cw))) + 1):
+        raw, at = [], 0
+        for p in parts:
+            if p:
+                raw += _split(p, opens[at:at + len(p) + 1], maxc, size, font, italic)
+            at += len(p)
+        lines = _reopened(raw)
+        widths = [measure(l, font, size, italic) for l in lines]
+        key = (len(lone(text, lines)), len(lines), max(widths) - min(widths))
+        if best is None or key < best[0]:
+            best = key, lines
+    assert best is not None
+    return best[1]
+
+
+def _lines(text: str, maxw: float | tuple[float, float], size: float, font: str, italic: bool) -> tuple[list[str], float]:
     """A balloon's lines, in capitals, and the width its outline is drawn round. The lines break by the count
-    of their characters, at `cw` of the size each. The width is the widest line's as `measure` has it, scaled
+    of their characters, at `cw` of the size each, at most `maxw` px wide, or, for a `maxw` that is a range
+    (`width: auto`), as `balanced` has them. The width is the widest line's as `measure` has it, scaled
     so that a line of average letters is as wide as its count (`cw` over the font's MEAN), and never more than
     the count gives: a line of narrow letters draws a narrower balloon, and one of wide letters or of larger
     emphasis keeps the outline its count draws, which the strips were placed by."""
     cw = LETTERING[font][1]
-    lines = wrap(text.upper(), max(6, int(maxw/(size*cw))))
+    if isinstance(maxw, tuple):
+        lines = balanced(text.upper(), maxw[0], maxw[1], size, font, italic)
+    else:
+        lines = wrap(text.upper(), max(6, int(maxw/(size*cw))))
     counted = max(len(l.replace("*", "")) for l in lines)*size*cw
     measured = max(measure(l, font, size, italic) for l in lines)*cw/MEAN[font]
     return lines, min(counted, measured)
@@ -241,25 +341,37 @@ def _tip(ex: float, ey: float, tx: float, ty: float, k: float, avoid: Sequence[P
     return at(k)
 
 
-def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | None = None, kind: str = "normal",
+def balloon(text: str, cx: float, cy: float, maxw: float | str = 150, target: Point | None = None, kind: str = "normal",
             size: float = 13, tail: float = .55, offpanel: Point | None = None, font: str = "kalam",
-            avoid: Sequence[Point] | None = None, italic: bool = False) -> dict[str, Any]:
+            avoid: Sequence[Point] | None = None, italic: bool = False, panel_w: float = 400) -> dict[str, Any]:
     """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
     the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`. A thought balloon
-    can't run off panel: a thought isn't heard from outside it."""
+    can't run off panel: a thought isn't heard from outside it. `maxw` is the width its lines wrap at in px, or
+    "auto", which balances them between the least and most a panel `panel_w` px across allows (`auto_range`);
+    a chat balloon takes no "auto"."""
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
     if kind == "thought" and offpanel is not None:
         raise ValueError("a thought balloon can't take offpanel: a thought isn't heard from outside the panel")
     chat = kind == "chat"
+    wide: float | tuple[float, float]
+    if maxw == "auto":
+        if chat:
+            raise ValueError("a chat balloon can't take width: auto; screen text wraps to a share of the screen")
+        wide = auto_range(panel_w)
+    elif isinstance(maxw, str):
+        raise ValueError(f"width must be a number or auto, not {maxw!r}")
+    else:
+        wide = maxw
     family, cw = CHAT if chat else LETTERING[font]
     emph = emphasis_scale(font)
     if chat:
-        return {**_chat(text, cx, cy, maxw, target, size, tail, offpanel, family, cw, avoid), "italic": italic}
+        assert not isinstance(wide, tuple)   # a chat balloon takes no auto
+        return {**_chat(text, cx, cy, wide, target, size, tail, offpanel, family, cw, avoid), "italic": italic}
     if kind == "thought":
-        return _thought(text, cx, cy, maxw, target, size, tail, avoid, family, font, italic, emph)
+        return _thought(text, cx, cy, wide, target, size, tail, avoid, family, font, italic, emph)
     s = size*(.8 if kind == "small" else 1)
-    lines, tw = _lines(text, maxw, s, font, italic)
+    lines, tw = _lines(text, wide, s, font, italic)
     th = len(lines)*s*1.18
     pad = 1.35 if kind == "small" else 1.0
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
@@ -304,7 +416,7 @@ def balloon(text: str, cx: float, cy: float, maxw: float = 150, target: Point | 
             tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s, emph=emph) for i, l in enumerate(lines))
-    return dict(shapes=[shape] + tails, text=txt, kind=kind, size=s, family=family, italic=italic,
+    return dict(shapes=[shape] + tails, lines=lines, text=txt, kind=kind, size=s, family=family, italic=italic,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 
@@ -374,7 +486,7 @@ def _trail(sx: float, sy: float, tx: float, ty: float, size: float,
     return out
 
 
-def _thought(text: str, cx: float, cy: float, maxw: float, target: Point | None, size: float, tail: float,
+def _thought(text: str, cx: float, cy: float, maxw: float | tuple[float, float], target: Point | None, size: float, tail: float,
              avoid: Sequence[Point] | None, family: str, font: str, italic: bool,
              emph: float = 1.0) -> dict[str, Any]:
     """A thought balloon: the lettering of a normal balloon in a cloud, and for a tail at least three circles
@@ -401,7 +513,7 @@ def _thought(text: str, cx: float, cy: float, maxw: float, target: Point | None,
         root, tip = (sx, sy), (x + ux*r, y + uy*r)
     y0 = cy - th/2 + size*.92
     txt = "".join(tspans(l, cx, y0 + i*size*1.18, size, emph=emph) for i, l in enumerate(lines))
-    return dict(shapes=shapes, text=txt, kind="thought", size=size, family=family, italic=italic,
+    return dict(shapes=shapes, lines=lines, text=txt, kind="thought", size=size, family=family, italic=italic,
                 outline=outline, root=root, tip=tip, offpanel=False)
 
 def chat_box(text: str, maxw: float, size: float, cw: float = CHAT[1]) -> tuple[list[str], float, float]:

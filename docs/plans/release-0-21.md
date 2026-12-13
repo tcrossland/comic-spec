@@ -1,6 +1,6 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** in progress — Stage 5 of 6
+**Status:** in progress — Stage 6 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
@@ -102,25 +102,25 @@ of a line of `W`s.
 - Acceptance: a balloon's outline clears its widest line by the same margin whatever the letters; the count of
   changed balloons is recorded under Decisions; no new lint warning in `tests/test_lint_clean.py`.
 
-## Stage 5 — Balanced balloon lines   [current]
+## Stage 5 — Balanced balloon lines   [done]
 `wrap` breaks greedily at `width` (150 px when a balloon gives none). Of the committed balloons written on
 one line of YAML, 40 of 394 give no `width`.
-- [ ] `width: auto` on a balloon: the widest line is chosen, between a floor and a ceiling set from the
+- [x] `width: auto` on a balloon: the widest line is chosen, between a floor and a ceiling set from the
   panel's width, to give the fewest lines that leave no word alone on one and the least difference between the
   longest and the shortest; a forced `\n` is kept. Opt-in, so the 40 balloons with no `width` stay as they are;
   whether no `width` should come to mean `auto` is decided after the trial, on a render of those 40
-- [ ] Trial: Pip's balloon in *A dormir* panel 9 and the three balloons of *El estilo de…* panel 5 at
+- [x] Trial: Pip's balloon in *A dormir* panel 9 and the three balloons of *El estilo de…* panel 5 at
   `width: auto`, beside today's
-- [ ] The lint warns of a line of one word in a balloon of three lines or more whose `width` is a number. The
+- [x] The lint warns of a line of one word in a balloon of three lines or more whose `width` is a number. The
   warnings this raises in committed strips are counted first: each is fixed in its strip, or the rule is
   narrowed, so `tests/test_lint_clean.py` pins no new count
-- [ ] `thought` and `chat` balloons take `auto` too, or refuse it by name — files:
+- [x] `thought` and `chat` balloons take `auto` too, or refuse it by name — files:
   `src/comicspec/lettering.py`, `src/comicspec/lint.py`, `src/comicspec/spec.py`, `src/comicspec/schema.py`,
   `docs/spec-format.md`, `docs/lettering.md`, `.claude/commands/new-strip.md`
 - Acceptance: Pip's balloon sets in four or five lines with no word alone; the same spec renders the same
   bytes twice; `width: auto` probed with the wrong types.
 
-## Stage 6 — `manga-bw` tones by darkness   [not started]
+## Stage 6 — `manga-bw` tones by darkness   [current]
 `manga-bw` already maps a fill by luma to white (0.8 and above), a light screen (0.45), a dark screen (0.2)
 or ink (`palette.MANGA_BANDS`). The fault is where the edges sit: the hair, top and trousers of Tom, Lucía and
 Kai all lie between 0.23 and 0.42, so all nine take the dark screen and none prints black. Two committed
@@ -197,6 +197,8 @@ strips use the style, *Cargando* and *El estilo de…*.
   between a line's box and its oval still 6.2 px. Stage 2's unmeasured emphasis is therefore measured where the
   line has room and covered by Stage 2's check where it hasn't. Lines still break by a count of characters:
   breaking by measure is left to Stage 5's `width: auto`, which is opt-in.
+- Stage 5 left the rule for more than five changed strips unused: two examples changed, *A dormir* and *El
+  estilo de…* (its mobile layout too), each looked at as a 2x crop of the changed panel.
 - Stage 4, the rule for looking at more than five changed strips, as Stage 2 read it: 76 example SVGs changed
   (41 pages and 35 mobile layouts) and no character sheet. A pixel diff of old and new PNGs found 291 changed
   places; every one was looked at before and after at 1:1 on seven sheets (the reader scales a sheet to about
@@ -233,5 +235,21 @@ strips use the style, *Cargando* and *El estilo de…*.
   `points` and `d`. Offsets must rise strictly, so two stops at one offset (a hard edge) are refused — because
   `regraded` steps only a gradient whose offsets rise, and one hard edge would leave the rest of the gradient
   smooth under `manga-bw` and `noir`, in greys between their tones. A `hatched` line leaves a gradient fill unhatched: light isn't shade.
+- 2026-12-13 — `width: auto` is opt-in and no `width` stays 150, chosen by the maintainer after a trial: only 3
+  non-chat balloons give no `width` once cast defaults are in (the plan's "40 of 394" counted captions as well),
+  and as `auto` none of the 3 changes, so the choice costs nothing now and spares a future strip a silent re-wrap.
+  `auto` sets each part between forced breaks in the fewest lines no wider than a character count (the same count
+  every balloon breaks by), the words shared by the least sum of squared measured widths, a lone word penalised;
+  the widest count runs from 0.2 to 0.7 of the panel's width, 60 to 220 px. The count bounds, `measure` judges
+  among candidates, because it is what the reader sees. A `thought` balloon takes `auto`, and a mobile balloon
+  override too; a `chat` balloon refuses it by name, its width being a share of the screen.
+- 2026-12-13 — The lint warns of a balloon of three lines or more, at a number of px, whose last line is one word
+  (a widow), chosen by the maintainer over any lone word (131 warnings in 34 strips, 60 desktop and 71 mobile).
+  `tests/test_lint_clean.py` pins the count each strip had (118 in 33 strips, both layouts, before the two trial
+  strips; 114 after), so a new one fails there and a fixed one lowers it. The brief's figure of 66 counted only
+  balloons whose one lone line is the last; a widow in a balloon with other lone lines is counted too.
+- 2026-12-13 — *A dormir* panel 9 and *El estilo de…* panel 5 (both layouts) take `width: auto` for good, and
+  their balloons move to suit: Pip's to `[.5, .27]`, Lucía's to `[.23, .3]` (mobile `[.36, .41]`), Tom's mobile
+  to `[.64, .16]`. Panel 9 sets in four lines, no word alone. The brief's "three balloons" of panel 5 are two.
 
 ## Corrections
