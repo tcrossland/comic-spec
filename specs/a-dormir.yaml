@@ -1,0 +1,248 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# A dormir / Go to Bed. A Saturday: Kai sets off with a cycling group for Hoyo de Manzanares and wants to stop
+# with an ear-ache; Tom leaves his breakfast, drives out and wrestles the bike into the car while the group waits.
+# At home the ear-ache is gone. After midnight the two of them draw comics, and a balloon nobody drew tells them to
+# go to bed.
+# References:
+# - The tostada con tomate: the Spanish breakfast of toast rubbed with grated tomato and olive oil.
+# - Kirby and Naruto are named in the caption and drawn nowhere: the television shows only a pink glow.
+# - Pip, the twig figure with a pencil, and the Guardian he speaks for are characters of the strip's own. Pip's
+#   maraca nods to Hestu, the Korok who dances with maracas in Nintendo's *The Legend of Zelda: Breath of the
+#   Wild*. Pip shares the maraca and the leaves on his head with the game's Koroks; the twig figure is the
+#   strip's own, and nothing of Hestu's design is drawn.
+# Kai and Tom speak English to each other; the cycling guide speaks Spanish, and Tom answers him in it.
+title: A dormir / Go to Bed
+subtitle: The comic that told everyone to go to bed
+lang: en
+alt: "Ten panels over one Saturday. On a road below the sierra, a cycling guide in a yellow jersey points the way beside his red bike and calls, in Spanish, come on Kai, all the way to Hoyo de Manzanares; Kai, slumped behind a blue bike, mutters: do I have to? Meanwhile Tom sits back at a café table, eyes closed, with a coffee and a tostada con tomate, until the phone on the table buzzes. The guide's message, in Spanish: Kai has an ear-ache and wants to stop. Tom answers: on my way. At the roadside in Hoyo de Manzanares, very, very far, Tom holds the bike's front wheel over his head by the open tailgate of his car, the rest of the bike inside, and asks why a bike has so many corners, while Kai holds his ear; across the road the whole group waits by their bikes, arms crossed, one of them sitting on the kerb. At home Tom, in the doorway, asks how the ear is; Kai, cross-legged in front of a pink-lit television with a games console, says: what ear? A Caprese pizza between two plates: Kirby all afternoon, pesto for lunch, Naruto after, and the brave little pizza didn't even have to stretch. After midnight, under a hanging lamp, Kai and Tom draw at the kitchen table: then the ninja goes kaboom, says Kai; one more page, says Tom. Their page: a ninja in a red headband throwing a star, an explosion lettered KABOOM, a purple villain, and in the last panel a balloon nobody drew: it's after midnight, even ninjas sleep. In its corner stands a tiny twig figure with leaves on his head, a pencil and a maraca, and Kai calls out: Pip! Pip, close up and mid-yawn, shaking his maraca: the Guardian says hello, we'll tell you everything tomorrow, but only if you sleep. Last, the dark kitchen, moonlight through the window on the closed sketchbook, and three Zs rising from it: goodnight, Kai."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  layers:
+    sierra:
+      z: 5
+      panels: [1, 4]
+      items:
+        - {type: shape, points: [[-200, 300], [-200, 250], [-60, 196], [40, 230], [150, 176], [250, 214], [380, 160], [470, 206], [600, 170], [820, 236], [820, 300]], fill: "#8E9AB0", stroke: none}
+        - {type: shape, points: [[-200, 320], [-200, 286], [120, 270], [400, 284], [820, 268], [820, 320]], fill: "#9DB27A", stroke: none}
+        - {type: shape, points: [[-200, 560], [-200, 316], [820, 316], [820, 560]], fill: "#B8A884", stroke: none}
+        - {type: shape, points: [[-200, 400], [-200, 350], [820, 350], [820, 400]], fill: "#5E6066", stroke: none}
+  tiers:
+    - h: 320
+      panels: [{w: .42}, {w: .33}, {w: .25}]
+    - h: 320
+      panels: [{w: .6}, {w: .4}]
+    - h: 300
+      panels: [{w: .3}, {w: .7}]
+    - h: 330
+      panels: [{w: .5}, {w: .25}, {w: .25}]
+
+cast:
+  tom: {from: tom, x: 300, y: 330}
+  kai: {from: kai, x: 420}
+  guide: {speaks: [es], x: 200, y: 330, shape: masculine, hairstyle: short, hair: "#2A2420", greying: .4, beard: short,
+          skin: "#C89A74", top: "#E8C232", bottom: "#22262C"}
+  # the rest of the cycling group, waiting across the road
+  rider1: {speaks: [es], s: .45, ground: 345, hairstyle: pony, hair: "#3A2A20", skin: "#E0B894", top: "#D8402E", bottom: "#22262C"}
+  rider2: {speaks: [es], s: .45, ground: 345, hairstyle: short, hair: "#8A8478", top: "#3E9A8A", bottom: "#22262C"}
+  rider3: {speaks: [es], s: .45, ground: 345, hairstyle: quiff, hair: "#6A4A2E", skin: "#B07A52", top: "#E8702A", bottom: "#22262C"}
+  # the hero and the villain of Kai and Tom's own comic, drawn small on its page in a wobbly line
+  ninja: {x: 150, s: .3, ground: 218, line: wobbly, hairstyle: short, hair: "#1E1E24", top: "#1E1E24", bottom: "#1E1E24"}
+  villain: {x: 200, s: .3, ground: 368, line: wobbly, hairstyle: spiky, hair: "#6A2A8A", top: "#6A2A8A", bottom: "#2A2A30"}
+
+panels:
+  # 1. The start: the guide calls them off towards the sierra; Kai, beside his bike, is not in the mood
+  - camera: [320, 290, .82]
+    background: {type: plain, color: "#BFD9EC"}
+    figures:
+      - {who: guide, x: 160, yaw: 40, hyaw: 50, pose: point, mouth: grin, eyes: happy}
+      - {who: kai, x: 545, yaw: -40, hyaw: -30, lean: 8, eyes: half, brows: worried, mouth: frown, marks: gloom}
+    over:
+      - {type: bicycle, x: 250, facing: right, color: "#C23A34"}
+      - {type: bicycle, x: 450, facing: left, color: "#3A7DC2"}
+    captions:
+      - {text: "Saturday started slowly.", at: top-left}
+    balloons:
+      - {text: "¡VAMOS, KAI! ¡HASTA HOYO DE MANZANARES!", at: [.5, .25], width: 140, speaker: guide}
+      - {text: "DO I *HAVE* TO?", at: [.8, .2], width: 90, speaker: kai, kind: small}
+
+  # 2. Meanwhile Tom, at a café with a coffee and a tostada con tomate; the phone on the table buzzes
+  - camera: [350, 300, 1.05]
+    background: {type: cafe, hour: 10, minute: 30}
+    under:
+      - {type: shape, d: "M262 384 h56 M268 384 l-6 41 M312 384 l6 41 M266 384 l-4 -78", stroke: "#3A3A3A", width: 4}
+    figures:
+      - {who: tom, x: 290, ground: 425, yaw: 45, hyaw: 35, legs: sit, lean: -10, hold: [coffee, A], armA: [40, 70], armB: [-10, 10], eyes: closed, mouth: smile}
+    over:
+      - {type: table, x: 390, top: 352}
+      - {type: shape, d: "M352 349 a22 5 0 1 0 44 0 a22 5 0 1 0 -44 0z", fill: "#F4F1EC", stroke: "#2A2A2A", width: 1.5}
+      - {type: shape, d: "M360 348 l6 -6 h22 l2 6 z", fill: "#D9A860", stroke: "#2A2A2A", width: 1.2}
+      - {type: shape, d: "M366 343 h20", stroke: "#C8402E", width: 3}
+      - {type: phone, x: 418, y: 350, glow: true}
+      - {type: sfx, text: "BZZT", x: 430, y: 310, size: 26, rot: 8}
+    captions:
+      - {text: "Meanwhile...", at: top-left}
+
+  # 3. The guide's message, and Tom's answer
+  - screen: {device: phone, who: guide}
+    balloons:
+      - {text: "Kai tiene dolor de oído. Quiere parar.", kind: chat, speaker: guide}
+      - {text: "¡Voy para allá!", kind: chat}
+
+  # 4. Hoyo de Manzanares: the bike won't go in; Tom holds up its front wheel, Kai holds his ear, and across the road
+  # the whole group waits
+  - camera: [300, 280, .86]
+    background: {type: plain, color: "#BFD9EC"}
+    under:
+      - {type: shape, x: -110, y: 345, s: .42, d: "M-112 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z M24 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z", stroke: "#1E1E22", width: 5}
+      - {type: shape, x: -110, y: 345, s: .42, d: "M-68 -44 L-6 -40 L-28 -126 Z M-6 -40 L58 -106 L52 -128 L-28 -126 M58 -106 L68 -44 M-46 -142 h26 M52 -128 l-2 -16 h-12", stroke: "#C23A34", width: 7}
+      - {type: shape, x: 20, y: 345, s: .42, d: "M-112 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z M24 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z", stroke: "#1E1E22", width: 5}
+      - {type: shape, x: 20, y: 345, s: .42, d: "M-68 -44 L-6 -40 L-28 -126 Z M-6 -40 L58 -106 L52 -128 L-28 -126 M58 -106 L68 -44 M-46 -142 h26 M52 -128 l-2 -16 h-12", stroke: "#3E9A8A", width: 7}
+      - {type: shape, x: 150, y: 345, s: .42, d: "M-112 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z M24 -44 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z", stroke: "#1E1E22", width: 5}
+      - {type: shape, x: 150, y: 345, s: .42, d: "M-68 -44 L-6 -40 L-28 -126 Z M-6 -40 L58 -106 L52 -128 L-28 -126 M58 -106 L68 -44 M-46 -142 h26 M52 -128 l-2 -16 h-12", stroke: "#E8702A", width: 7}
+      - {type: car, x: 740, tailgate: open, load: bicycle, bike: "#3A7DC2"}
+    figures:
+      - {who: rider1, x: -70, yaw: 20, pose: hands-on-hips, eyes: half, mouth: flat}
+      - {who: guide, x: 0, s: .45, ground: 345, yaw: 0, pose: arms-crossed, eyes: half, mouth: flat}
+      - {who: rider2, x: 70, yaw: -20, legs: floor, eyes: closed, mouth: flat}
+      - {who: rider3, x: 140, yaw: -30, pose: arms-crossed, eyes: half, brows: worried, mouth: flat}
+      - {who: kai, x: 220, yaw: 30, hyaw: 20, armB: [-150, -40], eyes: half, brows: worried, mouth: frown}
+      - {who: tom, x: 310, yaw: 10, hyaw: 10, armA: [170, 0], armB: [-170, 0], brows: angry, mouth: gritted, sweat: true}
+    over:
+      - {type: shape, d: "M266 150 a44 44 0 1 0 88 0 a44 44 0 1 0 -88 0z M306 150 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0z", stroke: "#1E1E22", width: 5}
+      - {type: motion, d: "M310 150 l0 -40 M310 150 l35 20 M310 150 l-35 20 M310 150 l35 -20 M310 150 l-35 -20 M310 150 l0 40", color: "#9AA0A8", width: 1.2}
+      - {type: motion, d: "M248 134 q-10 16 0 32 M372 134 q10 16 0 32", color: "#1E1E22", width: 2.5}
+    captions:
+      - {text: "Hoyo de Manzanares. Very, very far. The whole group waited.", at: top-left, width: 230}
+    balloons:
+      - {text: "WHY DOES A BIKE HAVE SO MANY *CORNERS*?", at: [.66, .19], width: 150, speaker: tom}
+      - {text: "MY EAR...", at: [.31, .29], width: 60, speaker: kai, kind: small}
+
+  # 5. Home: the ear-ache has flown away, and Kai is playing
+  - camera: [330, 300, .95]
+    background: {type: living_room, door_x: 110, window: false}
+    under:
+      - {type: shape, d: "M260 150 h130 v110 h-130z", fill: "#BFD9EC", stroke: "#F4F1EC", width: 8}
+      - {type: shape, d: "M325 150 v110 M260 205 h130", stroke: "#F4F1EC", width: 5}
+      - {type: television, x: 500, y: 400, w: 150, screen: "off"}
+      - {type: shape, d: "M430 300 h141 v78 h-141z", fill: "#F49AC8", stroke: none, opacity: .8}
+      - {type: shape, d: "M380 425 L430 300 h141 L640 425z", fill: "#F49AC8", stroke: none, opacity: .18}
+    figures:
+      - {who: tom, x: 110, yaw: 30, hyaw: 40, pose: hands-on-hips}
+      - {who: kai, x: 360, ground: 425, yaw: 70, hyaw: 75, legs: cross-legged, hold: [console, both], eyes: open, mouth: smile}
+    balloons:
+      - {text: "HOW'S THE EAR?", at: [.3, .15], width: 90, speaker: tom}
+      - {text: "WHAT EAR?", at: [.6, .34], width: 70, speaker: kai}
+
+  # 6. The rest of the day in one caption, over the pizza
+  - camera: [310, 320, 1.2]
+    background: {type: plain, color: "#E8D6B8"}
+    under:
+      - {type: shape, points: [[100, 300], [520, 300], [520, 460], [100, 460]], fill: "#DCE6EE", stroke: none}
+      - {type: shape, d: "M100 300 H520", stroke: "#9AAABB", width: 2}
+      # two plates, a slice on each
+      - {type: shape, d: "M140 402 a50 14 0 1 0 100 0 a50 14 0 1 0 -100 0z M380 402 a50 14 0 1 0 100 0 a50 14 0 1 0 -100 0z", fill: "#F7F5F0", stroke: "#2A2A2A", width: 1.6}
+      - {type: shape, points: [[160, 402], [222, 394], [214, 410]], fill: "#C8402E", stroke: "#B98848", width: 3}
+      - {type: shape, points: [[400, 396], [462, 404], [404, 410]], fill: "#C8402E", stroke: "#B98848", width: 3}
+      # the Caprese pizza: tomato, mozzarella and basil
+      - {type: shape, d: "M215 346 a95 36 0 1 0 190 0 a95 36 0 1 0 -190 0z", fill: "#D9A15A", stroke: "#2A2A2A", width: 1.8}
+      - {type: shape, d: "M228 346 a82 29 0 1 0 164 0 a82 29 0 1 0 -164 0z", fill: "#C8402E", stroke: none}
+      - {type: shape, d: "M262 340 a10 5 0 1 0 20 0 a10 5 0 1 0 -20 0z M300 356 a11 5 0 1 0 22 0 a11 5 0 1 0 -22 0z M338 336 a10 5 0 1 0 20 0 a10 5 0 1 0 -20 0z M342 360 a10 5 0 1 0 20 0 a10 5 0 1 0 -20 0z M252 358 a9 4 0 1 0 18 0 a9 4 0 1 0 -18 0z M296 330 a9 4 0 1 0 18 0 a9 4 0 1 0 -18 0z", fill: "#FAF6EC", stroke: none}
+      - {type: shape, d: "M282 346 q6 -8 12 0 q-6 4 -12 0z M322 344 q6 -8 12 0 q-6 4 -12 0z M312 366 q6 -8 12 0 q-6 4 -12 0z M268 330 q6 -8 12 0 q-6 4 -12 0z M360 348 q6 -8 12 0 q-6 4 -12 0z", fill: "#3E8A3A", stroke: none}
+    captions:
+      - {text: "Kirby all afternoon. Pesto for lunch, Naruto after, and then the brave little Caprese pizza. Only two of them this time, so it didn't even have to stretch.", at: top-left, width: .9}
+
+  # 7. After midnight: drawing comics at the kitchen table under the lamp
+  - camera: [325, 285, 1.3]
+    background: {type: plain, color: "#3A3F55"}
+    under:
+      - {type: shape, points: [[-300, 425], [940, 425], [940, 600], [-300, 600]], fill: "#2A2D3C", stroke: none}
+      - &window {type: shape, d: "M60 196 h110 v90 h-110z", fill: "#1A2240", stroke: "#C8C4BA", width: 6}
+      - &moon {type: shape, d: "M78 214 a14 14 0 1 0 0.1 0z", fill: "#F4EFC8", stroke: none}
+      - {type: clock, x: 580, y: 222, r: 22, drop: 0, hour: 0, minute: 20}
+      - {type: shape, points: [[302, 212], [338, 212], [470, 345], [170, 345]], fill: "#FFE8A0", stroke: none, opacity: .16}
+    figures:
+      - {who: kai, x: 230, ground: 400, yaw: 40, hyaw: 35, legs: sit, hold: [pencil, A], armA: [60, 50], armB: [-20, -20], eyes: sparkle, mouth: grin}
+      - {who: tom, x: 430, ground: 425, yaw: -40, hyaw: -35, legs: sit, hold: [pencil, B], armB: [-60, -50], armA: [10, 10], eyes: half, mouth: smile}
+    over:
+      - {type: desk, x1: 90, x2: 560, top: 342, color: "#7A5A3C"}
+      - {type: shape, d: "M210 340 l70 0 l4 -6 l-66 0z M380 340 l70 0 l-4 -6 l-66 0z", fill: "#F7F3E8", stroke: "#2A2A2A", width: 1.2}
+      - {type: shape, d: "M320 120 V196", stroke: "#2A2A2A", width: 2}
+      - {type: shape, points: [[302, 214], [338, 214], [330, 196], [310, 196]], fill: "#D8A040", stroke: "#2A2A2A", width: 1.6}
+    captions:
+      - {text: "After midnight.", at: top-left}
+    balloons:
+      - {text: "THEN THE NINJA GOES *KABOOM*!", at: [.24, .24], width: 130, speaker: kai}
+      - {text: "ONE MORE PAGE.", at: [.8, .22], width: 90, speaker: tom}
+
+  # 8. Their page: a ninja, an explosion, a villain, and in the last panel a balloon nobody drew; Pip in the corner
+  - camera: [310, 236, 1.0]
+    background: {type: plain, color: "#5A4636"}
+    under:
+      - {type: shape, points: [[36, 78], [584, 72], [588, 396], [40, 400]], fill: "#F7F3E8", stroke: "#2A2A2A", width: 1.2}
+      - {type: shape, d: "M60 96 L300 94 L301 226 L61 228 Z M320 94 L561 92 L560 225 L321 226 Z M61 246 L300 245 L302 377 L60 378 Z M321 245 L562 244 L561 376 L320 378 Z", stroke: "#2A2A2A", width: 2.5}
+      # panel a: the ninja throws a star, and says something in a scribble
+      - {type: shape, d: "M236 150 l6 -10 l2 10 l10 2 l-10 4 l-2 10 l-4 -10 l-10 -2z", fill: "#9AA0A8", stroke: "#2A2A2A", width: 1.2}
+      - {type: shape, d: "M190 118 a28 13 0 1 0 56 0 a28 13 0 1 0 -56 0z M196 131 l-10 12 l18 -10", fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.6}
+      - {type: shape, d: "M200 116 q4 -3 8 0 t8 0 t8 0 t8 0 M204 122 q4 -3 8 0 t8 0 t8 0", stroke: "#2A2A2A", width: 1.2}
+      # panel b: the explosion
+      - {type: shape, points: [[440, 104], [458, 136], [500, 118], [482, 152], [540, 160], [486, 178], [510, 216], [462, 194], [440, 222], [420, 192], [372, 210], [398, 174], [338, 160], [394, 146], [376, 110], [420, 134]], fill: "#F2C230", stroke: "#2A2A2A", width: 2}
+      - {type: shape, points: [[440, 132], [452, 150], [478, 146], [466, 166], [486, 180], [458, 182], [440, 202], [428, 180], [398, 184], [414, 164], [394, 148], [424, 150]], fill: "#E8702A", stroke: none}
+      - {type: sfx, text: "KABOOM", x: 440, y: 172, size: 26, rot: -8, fill: "#C8302A"}
+      # panel c: the villain laughs
+      - {type: shape, d: "M200 266 a40 14 0 1 0 80 0 a40 14 0 1 0 -80 0z M222 278 l-10 12 l20 -10", fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.6}
+      - {type: shape, d: "M212 264 q4 -3 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 M218 270 q4 -3 8 0 t8 0 t8 0 t8 0", stroke: "#2A2A2A", width: 1.2}
+      # Pip, standing on the corner of the last panel with his pencil
+      - &pip_body {type: shape, x: 548, y: 376, s: .5, d: "M-8 0 L-3 -30 M8 0 L3 -30 M0 -30 L0 -64 M0 -46 l7 -6 M0 -56 L-14 -46 L-20 -52 M0 -56 L14 -64 L19 -70", stroke: "#7A5230", width: 5}
+      - &pip_pencil {type: shape, x: 548, y: 376, s: .5, d: "M16 -50 L40 -130", stroke: "#F2C230", width: 9}
+      - &pip_tip {type: shape, x: 548, y: 376, s: .5, points: [[36, -132], [48, -128], [46, -150]], fill: "#E8D2A8", stroke: "#2A2A2A", width: 1}
+      - &pip_head {type: shape, x: 548, y: 376, s: .5, d: "M-12 -78 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0z", fill: "#9A6A3C", stroke: "#4A3020", width: 2}
+      - &pip_maraca {type: shape, x: 548, y: 376, s: .5, d: "M-20 -52 L-27 -64 M-36 -76 a8 10 -30 1 0 16 0 a8 10 -30 1 0 -16 0z", fill: "#D8402E", stroke: "#2A2A2A", width: 2}
+      - &pip_shake {type: motion, d: "M532 336 q-4 -6 0 -12 M526 340 q-6 -8 0 -16", color: "#2A2A2A", width: 1.4}
+      - &pip_leaves {type: shape, x: 548, y: 376, s: .5, d: "M-2 -89 q-12 -8 -8 -20 q10 6 8 20z M2 -89 q8 -12 18 -10 q-4 12 -18 10z", fill: "#6AAE4A", stroke: "#2A2A2A", width: 1}
+      - {type: shape, x: 548, y: 376, s: .5, d: "M-5.5 -80 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0z M2 -80 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0z", fill: "#1E1E22", stroke: none}
+      - {type: shape, x: 548, y: 376, s: .5, d: "M-5 -72 q5 5 10 0", stroke: "#1E1E22", width: 1.6}
+    figures:
+      - {who: ninja, yaw: 50, pose: point, eyes: narrow, brows: angry, mouth: flat}
+      - {who: villain, yaw: -20, eyes: glint, brows: angry, mouth: leer, shadow: true}
+    over:
+      - {type: shape, d: "M141 154 h18 l7 -4", stroke: "#C8302A", width: 4}
+    balloons:
+      - {text: "IT'S AFTER MIDNIGHT. EVEN NINJAS SLEEP.", at: [.75, .66], width: 140}
+      - {text: "PIP!", at: [.08, .9], width: 40, offpanel: [0, 1]}
+
+  # 9. Pip, close, mid-yawn, with a message from the Guardian
+  - camera: [310, 230, 1.0]
+    background: {type: plain, color: "#F7F3E8"}
+    under:
+      - {<<: *pip_body, x: 340, y: 404, s: 1.6}
+      - {<<: *pip_pencil, x: 340, y: 404, s: 1.6}
+      - {<<: *pip_tip, x: 340, y: 404, s: 1.6}
+      - {<<: *pip_head, x: 340, y: 404, s: 1.6}
+      - {<<: *pip_leaves, x: 340, y: 404, s: 1.6}
+      - {<<: *pip_maraca, x: 340, y: 404, s: 1.6}
+      - {type: motion, d: "M268 278 q-8 -12 0 -24 M254 284 q-10 -16 0 -32", color: "#2A2A2A", width: 2.5}
+      - {type: shape, x: 340, y: 404, s: 1.6, d: "M-6 -80 q2 2 4 0 M2 -80 q2 2 4 0", stroke: "#1E1E22", width: 1.2}
+      - {type: shape, x: 340, y: 404, s: 1.6, d: "M-3.5 -71 a3.5 4.5 0 1 0 7 0 a3.5 4.5 0 1 0 -7 0z", fill: "#3A1A10", stroke: none}
+    balloons:
+      - {text: "THE GUARDIAN SAYS HELLO.\nWE'LL TELL YOU EVERYTHING TOMORROW.\nBUT ONLY IF YOU SLEEP.", at: [.47, .27], width: 160, size: 13, tail_to: [338, 290], italic: true}
+
+  # 10. Lights out: the comic closed on the table, and even it is asleep
+  - camera: [300, 300, 1.2]
+    background: {type: plain, color: "#1A1D2A"}
+    under:
+      - {type: shape, points: [[-300, 425], [940, 425], [940, 600], [-300, 600]], fill: "#12141E", stroke: none}
+      - {<<: *window, d: "M190 176 h110 v100 h-110z"}
+      - {<<: *moon, d: "M258 202 a14 14 0 1 0 0.1 0z"}
+      - {type: shape, points: [[190, 276], [300, 276], [360, 342], [230, 342]], fill: "#BFD0F0", stroke: none, opacity: .14}
+    over:
+      - {type: desk, x1: 90, x2: 560, top: 342, color: "#3A2E26"}
+      - {type: shape, d: "M262 340 h92 l-6 -10 h-82z", fill: "#2E5A8A", stroke: "#0E0E14", width: 1.4}
+      - {type: sfx, text: "Z", x: 362, y: 318, size: 14, fill: "#BFD0F0"}
+      - {type: sfx, text: "Z", x: 378, y: 296, size: 18, fill: "#BFD0F0"}
+      - {type: sfx, text: "Z", x: 398, y: 268, size: 24, fill: "#BFD0F0"}
+    captions:
+      - {text: "Goodnight, Kai.", at: bottom-right}

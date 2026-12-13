@@ -15,10 +15,19 @@ REFUSED = {"foreignObject", "script", "image", "a", "animate", "animateTransform
            "set"}
 FETCH = re.compile(r"(?:url|src|image-set|image)\(\s*['\"]?(?!#)([^'\")\s]+)", re.I)   # what CSS can fetch with
 FONTS = {"Kalam", "Comic Neue", "Bangers", "Fraunces", "Atkinson Hyperlegible Next"}   # the brief's list
+SIZE = re.compile(r'`viewBox="0 0 (\d+) (\d+)"`, `width="\1"` and `height="\2"`')   # the brief's page size, as it says it
 
 
-def broken(svg: str) -> list[str]:
-    """What in `svg` breaks the brief's output rules, in words; empty for a file that keeps them."""
+def page_size(brief: str) -> tuple[str, str]:
+    """The width and height a brief's output rules give the page, as written there."""
+    found = SIZE.search(brief)
+    assert found, "the brief names no page size"
+    return found[1], found[2]
+
+
+def broken(svg: str, size: tuple[str, str]) -> list[str]:
+    """What in `svg` breaks the brief's output rules, in words, for a page `size` (width, height) wide and high;
+    empty for a file that keeps them."""
     try:
         root = ET.fromstring(svg)
     except ET.ParseError as e:
@@ -26,7 +35,7 @@ def broken(svg: str) -> list[str]:
     out = []
     if root.tag != f"{SVG}svg":
         return [f"its root is {root.tag}, not an SVG"]
-    if (root.get("viewBox"), root.get("width"), root.get("height")) != ("0 0 1216 1060", "1216", "1060"):
+    if (root.get("viewBox"), root.get("width"), root.get("height")) != (f"0 0 {size[0]} {size[1]}", *size):
         out.append("not the brief's page size")
     for el in root.iter():
         name = el.tag.removeprefix(SVG) if isinstance(el.tag, str) else "?"
@@ -59,6 +68,7 @@ def broken(svg: str) -> list[str]:
 
 PAGE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 1060" width="1216" height="1060">'
         '<title>T</title><desc>D</desc>{}</svg>')
+PAGE_SIZE = ("1216", "1060")   # PAGE's width and height
 
 
 @pytest.mark.parametrize("inside, says", [
@@ -83,17 +93,17 @@ PAGE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 1060" width="
      '</style>', "more than one thing fetched"),
 ])
 def test_the_check_names_each_way_a_copy_can_break_the_rules(inside, says):
-    assert any(says in fault for fault in broken(PAGE.format(inside))), broken(PAGE.format(inside))
+    assert any(says in fault for fault in broken(PAGE.format(inside), PAGE_SIZE)), broken(PAGE.format(inside), PAGE_SIZE)
 
 
 def test_the_check_passes_a_plain_page_and_refuses_one_that_is_not_a_page():
     fine = ('<style>@import url("https://fonts.googleapis.com/css2?family=Comic+Neue:ital,wght@0,700;1,700&amp;'
             'family=Kalam:wght@400;700&amp;display=swap");</style><defs><pattern id="p"/><clipPath id="c"/></defs>'
             '<rect fill="url(#p)" clip-path="url(#c)"/><use href="#p"/>')
-    assert broken(PAGE.format(fine)) == []
-    assert broken("<svg") and broken("<html/>")
-    assert "not the brief's page size" in broken(PAGE.format("").replace('width="1216"', 'width="800"'))
-    assert "no <title> or no <desc>" in broken(PAGE.format("").replace("<desc>D</desc>", ""))
+    assert broken(PAGE.format(fine), PAGE_SIZE) == []
+    assert broken("<svg", PAGE_SIZE) and broken("<html/>", PAGE_SIZE)
+    assert "not the brief's page size" in broken(PAGE.format("").replace('width="1216"', 'width="800"'), PAGE_SIZE)
+    assert "no <title> or no <desc>" in broken(PAGE.format("").replace("<desc>D</desc>", ""), PAGE_SIZE)
 
 
 def test_there_are_copies_to_check():
@@ -110,6 +120,19 @@ def test_a_strips_copies_are_the_ones_its_list_names_beside_its_brief(folder):
         ["README.md", "brief.md", "copies.yaml"] + [f"{c['file']}.svg" for c in listed["copies"]])
 
 
+def test_a_briefs_page_size_is_read_from_its_output_rules():
+    assert page_size('- One standalone SVG file, with `viewBox="0 0 1216 1330"`, `width="1216"` and '
+                     '`height="1330"`.') == ("1216", "1330")
+    with pytest.raises(AssertionError, match="no page size"):
+        page_size('`viewBox="0 0 1216 1330"`, `width="1216"` and `height="1060"`')
+
+
+def test_the_check_holds_a_copy_to_the_size_it_is_given():
+    tall = PAGE.format("").replace("0 0 1216 1060", "0 0 1216 1330").replace('height="1060"', 'height="1330"')
+    assert broken(tall, ("1216", "1330")) == []
+    assert "not the brief's page size" in broken(tall, PAGE_SIZE)
+
+
 @pytest.mark.parametrize("copy", COPIES, ids=lambda p: str(p.relative_to(ROOT / "examples")))
 def test_a_copy_keeps_the_output_rules(copy):
-    assert broken(copy.read_text()) == []
+    assert broken(copy.read_text(), page_size((copy.parent / "brief.md").read_text())) == []

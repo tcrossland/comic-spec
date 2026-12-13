@@ -25,3 +25,7 @@ Checked 2026-12-09 on ADR 0006 (museum-stated public domain, Yoshida prints).
 - Check a "life+70" test against longer terms (life+80, +100: Mexico, Colombia) and against the US publication term.
 - The collections.artsmia.org page is JS-rendered: curl shows no "Rights" text, so the quoted statement can't be
   re-read from the shell.
+- Model-drawn copies folders (examples/<strip>/copies.yaml, guarded by tests/test_copies.py; a-dormir added
+  2026-12-13): a new folder needs `LICENSE-CC-BY-4.0`'s paragraph naming the folders updated (it named only
+  `examples/el-estilo-de/` and "four SVG files") and the roadmap/CLAUDE.md counts. The page-size regex fails closed
+  (assert) on a brief without the exact backtick wording; check copies.yaml notes against the SVG panel by panel.
