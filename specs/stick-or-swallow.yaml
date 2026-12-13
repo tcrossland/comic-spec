@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schema/spec.schema.json
 # Stick or Swallow. Kai and his dad Tom argue on the sofa over whose game's hero is stronger: one sticks things on,
 # the other swallows them. The cat does both.
-# References (nothing of Nintendo's is drawn; Kai names Link, and Tom's hero is alluded to by what he does):
+# References (nothing of Nintendo's is drawn; Kai names Link and Tom names Kirby, and neither is shown):
 # - Kai's hero: Link in *The Legend of Zelda: Tears of the Kingdom*. Fuse sticks a rock, a fire fruit or a mushroom
 #   to a sword or shield; Ultrahand glues parts together, and players build their own cars from wheels and planks.
 # - Tom's hero: Kirby. He inhales an enemy and copies its power: swallow a rock enemy and he turns to stone. In
@@ -12,7 +12,7 @@
 title: Stick or Swallow
 subtitle: Two heroes, one sofa and a cat
 lang: en
-alt: "Four panels in a living room on a snowy night. Kai and his dad Tom sit on a sofa, each bent over a handheld games console; beside them stands a dressed Christmas tree, and a ginger cat crouches on the floor, eyeing it. Kai: Link glues stuff to his sword, a rock, a fire, a mushroom, and it all works. Tom: his eats the rock, then copies it and is a rock. Kai, grinning at his dad: he glued four wheels to a door and now he's got a car. Tom: his ate a car. And? And now he's the car. Still staring at their screens, Kai says glue beats eating and Tom says eating beats everything, while behind them the tree topples with a crash. Last, they turn: the tree lies on its side, baubles rolled across the floor, and the cat sits in its branches with baubles caught in its fur and tinsel hanging from its mouth. Kai, shocked and small: it's stuck to the tree and eating it. Tom, deadpan: we lose."
+alt: "Four panels in a living room on a snowy night. Kai and his dad Tom sit on a sofa, each bent over a handheld games console; beside them stands a dressed Christmas tree, and a ginger cat crouches on the floor, eyeing it. Kai: Link glues stuff to his sword, a rock, a fire, a mushroom, and it all works. Tom: Kirby eats the rock, then copies it and is a rock. Kai, grinning at his dad: he glued four wheels to a door and now he's got a car. Tom: his ate a car. And? And now he's the car. Still staring at their screens, Kai says glue beats eating and Tom says eating beats everything, while behind them the tree topples with a crash. Last, they turn: the tree lies on its side, baubles rolled across the floor, and the cat sits in its branches with baubles caught in its fur and tinsel hanging from its mouth. Kai, shocked and small: it's stuck to the tree and eating it. Tom, deadpan: we lose."
 
 page:
   width: 1216
@@ -44,7 +44,7 @@ panels:
       - {who: tom, x: 310, yaw: -20, hyaw: -25}
     balloons:
       - {text: "LINK GLUES STUFF TO HIS SWORD. A ROCK, A FIRE, A *MUSHROOM*... IT ALL WORKS.", at: [.13, .43], width: 180, speaker: kai}
-      - {text: "MINE *EATS* THE ROCK. THEN HE COPIES IT AND *IS* A ROCK.", at: [.62, .19], width: 190, speaker: tom}
+      - {text: "KIRBY *EATS* THE ROCK. THEN HE COPIES IT AND *IS* A ROCK.", at: [.62, .19], width: 190, speaker: tom}
 
   # 2. A car
   - camera: [250, 310, 1.4]
