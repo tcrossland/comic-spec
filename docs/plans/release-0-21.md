@@ -1,4 +1,4 @@
-# Plan: 0.20.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
+# Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
 **Status:** in progress — Stage 1 of 6
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
@@ -7,15 +7,15 @@
 Close the gaps that showed when two strips were set beside copies drawn by language models: emphasis that
 can't be seen in the default balloon font, balloons that wrap badly at a hand-set width, light drawn as a flat
 polygon, and a `manga-bw` panel that reads as one grey. A figure's errors also learn to say whose they are.
-These are the six items under `### 0.20.0` in `docs/backlog.md`.
+These are the six items under `### 0.21.0` in `docs/backlog.md`.
 
-**How it runs.** One branch a stage (`feat/v020-<stage>`), reviewed once before it merges. A stage that
+**How it runs.** One branch a stage (`feat/v021-<stage>`), reviewed once before it merges. A stage that
 changes how existing strips draw starts with a trial: the change is rendered, the strips it alters are counted
 and looked at, and only then is a key's name or a threshold fixed. Every other stage keeps the examples
 byte-identical. The maintainer cuts the release.
 
 ## Out of scope
-- The `lighting` prop, `noir` darkening its room, rounded balloons, groups and pattern fills (0.21.0).
+- The `lighting` prop, `noir` darkening its room, rounded balloons, groups and pattern fills (0.22.0).
 - Screentone at one dot size: Stage 6 moves which tone a colour takes, not the size of the dots.
 - Placing balloons automatically (`at: auto`): Stage 5 chooses a width, never a position.
 - Measured widths for captions, sound effects and chat text, unless Stage 4's table makes one a one-line change.
@@ -140,5 +140,7 @@ strips use the style, *Cargando* and *El estilo de…*.
   tests now run only where the Definition of Done asks for them.
 - 2026-12-13 — The Definition of Done's rule for a change that re-renders more than five strips (every
   changed example at page size, one changed panel of each at 2x) is a first guess — Stages 2 and 4 will test it.
+- 2026-12-13 — This plan is 0.21.0, where it was written as 0.20.0 — because the strips, props and Benchmark
+  page already under Unreleased were cut as 0.20.0 before Stage 1 began; the backlog's next group moved to 0.22.0.
 
 ## Corrections

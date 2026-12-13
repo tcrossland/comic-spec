@@ -13,11 +13,11 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/release-0-20.md`: 0.20.0, lettering that fits, gradient fills and manga tones.
+`docs/plans/release-0-21.md`: 0.21.0, lettering that fits, gradient fills and manga tones.
 
 ## Next
 
-### 0.20.0
+### 0.21.0
 - [ ] Emphasis that shows in Kalam: `*word*` set apart by more than bold italic in the default balloon font (a heavier stroke, a larger size or an underline), decided on a render — fix — value: H, effort: L — why now: Kalam is already bold and slanted, so "CORNERS" in *A dormir* reads as the words round it; the manga panel's Comic Neue shows the emphasis.
 - [ ] Gradient fills on a `shape`: `fill: {linear: […]}` or `{radial: […]}` of hex stops with an opacity each, so a cone of lamplight or a screen's glow fades out — feat — value: H, effort: L — why now: a `shape` fills flat, so *A dormir*'s lamp cone and moonbeam are polygons at 0.16 and 0.14 opacity that barely show; its model-drawn copy grades two skies, the television's glow and the lamp's cone. Lighting would draw with it.
 - [ ] Text measurement: real advance widths from a committed width table — feat — value: M, effort: M — why now: Kalam runs narrower than `CW = 0.64`, so balloons come out roomy. Balanced balloon lines waits on it.
@@ -25,7 +25,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] `manga-bw` tones by darkness: the edges between ink, the two screens and white moved so that a figure shows all of them — feat — value: H, effort: M — why now: the hair, top and trousers of Tom, Lucía and Kai all have a luma between 0.23 and 0.42 and take the dark screen, which starts at 0.2, so in *El estilo de…* the figures read as one grey; the model-drawn copies spot blacks. Tom's hair stays dots in that strip, by a key if need be.
 - [ ] A figure's errors name the figure: `line: no 'sketchy'` and the other checks in `figure.checked` say which cast member and panel — fix — value: M, effort: L — why now: an error from a figure's key names the key and not the figure, so in a strip of several the author has to hunt for it.
 
-### 0.21.0
+### 0.22.0
 - [ ] Groups: a named `group` of items defined once on the page and placed as one item with `x`, `y`, `s` and `rot` — feat — value: H, effort: M — why now: Pip in *A dormir* is seven `shape` items held together by YAML anchors, each restating its place and scale in both panels.
 - [ ] Pattern fills on a `shape`: `fill: {pattern: check | stripe | tile | dots, colours, size}` — feat — value: M, effort: L — why now: a tablecloth, floor tiles or a road's centre line each need a path a mark; Tessellation fill is the interlocking case.
 - [ ] Rounded balloons: `shape: rounded` draws speech in a rounded rectangle, which holds a long line in less room than an ellipse — feat — value: M, effort: L — why now: only `kind: chat` is a rounded rectangle; three of the five model-drawn copies letter speech in one.
