@@ -13,7 +13,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 ## Emphasis and case
 - ✓ Dialogue is upper-case.
 - ✓ Chat balloons (`kind: chat`) hold screen text, as a message or an AI's answer: sentence case in a sans (Atkinson Hyperlegible Next), in a rounded rectangle, so they read apart from speech.
-- ✓ Emphasis is bold italic (`*word*` in specs), not plain bold.
+- ✓ Emphasis is bold italic (`*word*` in specs), not plain bold. Kalam, the default balloon font, has no italic and is already set bold, so there the emphasised words are lettered a size larger instead (1.25 times), as a letterer writes a louder word; Comic Neue, Fraunces and a chat balloon's sans keep their bold italic.
 - ✓ Captions for time/place and editorial notes are italic. Spoken captions are roman and in quotation marks (open each caption in a series, close only on the last).
 - ✓ Italics for thoughts, transmitted voices, whispers and non-words like *uh*, by choice: `italic: true` on a balloon. A thought balloon is upright unless it sets it, since the cloud already says it's a thought.
 - The crossbar I belongs only to the pronoun "I" and acronyms. (Not implemented: needs a lettering font with a contextual alternate.)
