@@ -197,7 +197,7 @@ AUTO_FLOOR, AUTO_CEILING = 60, 220   # and between these in px, whatever the pan
 
 def auto_range(panel_width: float) -> tuple[float, float]:
     """The narrowest and widest line `width: auto` may set in a panel `panel_width` px across."""
-    lo = max(AUTO_FLOOR, AUTO_SHARE[0]*panel_width)
+    lo = min(AUTO_CEILING, max(AUTO_FLOOR, AUTO_SHARE[0]*panel_width))
     return lo, max(lo, min(AUTO_CEILING, AUTO_SHARE[1]*panel_width))
 
 

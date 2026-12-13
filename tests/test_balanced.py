@@ -45,6 +45,12 @@ def test_lines_are_never_wider_by_count_than_the_ceiling():
             assert len(words) == 1 or L.count(line) <= int(hi/(14*cw)) + 1
 
 
+def test_the_range_never_passes_the_ceiling_however_wide_the_panel():
+    for pw in (1100, 1216, 10**6):
+        assert L.auto_range(pw) == (L.AUTO_CEILING, L.AUTO_CEILING)
+    assert L.auto_range(10) == (L.AUTO_FLOOR, L.AUTO_FLOOR)
+
+
 def test_emphasis_across_a_line_end_closes_and_reopens():
     lines = _lines("THIS IS *A RUN OF EMPHASIS THAT GOES ON AND ON* AND THEN STOPS", pw=200)
     assert len(lines) > 1
