@@ -19,6 +19,7 @@ REACH = 10_000      # how far from the scene's origin a coordinate may lie
 # gradient write one definition twice, under one id, and two that differ never share one. `named` hashes it again
 # after a recolour or a strip style changes its stops.
 FILL_ID = re.compile(r'<(linearGradient|radialGradient) id="(fill[0-9a-f]{12})"(.*?</\1>)', re.S)
+FILL_URL = re.compile(r"url\(#(fill[0-9a-f]{12})\)")
 GRADIENT_KEYS = ("linear", "radial", "stops")
 Fill = str | Mapping[str, object]
 
@@ -36,10 +37,8 @@ def named(svg: Markup) -> Markup:
         renamed[m[2]] = new = _said(m[1], m[3])
         return f'<{m[1]} id="{new}"{m[3]}'
     svg = FILL_ID.sub(one, svg)
-    for old, new in renamed.items():
-        if old != new:
-            svg = svg.replace(f"url(#{old})", f"url(#{new})")
-    return svg
+    # in one pass, so two gradients that trade ids keep their own paths
+    return FILL_URL.sub(lambda m: f"url(#{renamed.get(m[1], m[1])})", svg) if renamed else svg
 
 
 def _stops(given: object) -> Markup:

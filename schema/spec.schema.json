@@ -7959,16 +7959,24 @@
             "type": "array",
             "prefixItems": [
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              },
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              },
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              },
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              }
             ],
             "minItems": 4,
@@ -8031,13 +8039,20 @@
             "type": "array",
             "prefixItems": [
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              },
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
              },
              {
-              "type": "number"
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000,
+              "exclusiveMinimum": 0
              }
             ],
             "minItems": 3,

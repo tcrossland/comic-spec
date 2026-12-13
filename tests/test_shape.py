@@ -171,6 +171,15 @@ def test_recolour_swaps_a_stop_and_renames_the_gradient_so_ids_never_collide():
     assert swapped(svg, {"#123456": "#00AA00"}) == svg                              # nothing swapped, nothing renamed
 
 
+def test_two_gradients_that_trade_ids_keep_their_own_paths():
+    red_blue = {"linear": [0, 0, 0, 40], "stops": [[0, "#FF0000"], [1, "#0000FF"]]}
+    blue_red = {**red_blue, "stops": [[0, "#0000FF"], [1, "#FF0000"]]}
+    both = shape(d=BOX, fill=red_blue) + shape(d=DOT, fill=blue_red)
+    traded = swapped(both, {"#FF0000": "#0000FF", "#0000FF": "#FF0000"})
+    ids = re.findall(r'Gradient id="(fill\w+)"', traded)
+    assert re.findall(r'fill="url\(#(fill\w+)\)"', traded) == ids and ids == re.findall(r'Gradient id="(fill\w+)"', both)[::-1]
+
+
 def _page(items, style=None):
     panel = {"camera": [310, 250, 1], "over": items}
     if style:
@@ -233,6 +242,7 @@ def test_the_schema_takes_a_colour_or_a_gradient(fill):
 @pytest.mark.parametrize("fill", [{"linear": [0, 0, 1, 1], "radial": [0, 0, 1], "stops": GLOW},
                                   {"linear": [0, 0, 1], "stops": GLOW}, {"radial": [0, 0, 1], "stops": GLOW[:1]},
                                   {"radial": [0, 0, 1], "stops": [[2, "#FFFFFF"], [1, "#FFFFFF"]]},
+                                  {"radial": [0, 0, 0], "stops": GLOW}, {"linear": [0, 0, 1, 20_000], "stops": GLOW},
                                   {"radial": [0, 0, 1]}, {"lienar": [0, 0, 1, 1], "stops": GLOW}, 3])
 def test_the_schema_flags_a_gradient_the_render_refuses(fill):
     assert _schema_errors(fill)
