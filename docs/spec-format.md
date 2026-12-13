@@ -435,7 +435,7 @@ The camera's zoom scales the drawing but not its ink: an ink line is as wide on 
 
 `*word*` in a balloon is emphasis. In Comic Neue (`font: comic`) and in a chat balloon it is bold italic. In Kalam, which has no italic and is already bold, it is lettered a size larger, 1.25 times the balloon's lettering, and reads the same in a browser and in a PNG. The larger words are not measured wider in a balloon: its lines break where they would without the asterisks and its outline is the same. A line is given more room than Kalam's letters take, and that slack holds them: on the committed strips the tightest emphasised line keeps 5 px of paper inside its outline. If a line that is mostly emphasis sets tight, widen the balloon.
 
-A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own.
+A balloon's or caption's text wraps at spaces to fit `width`. A newline in the text, written `\n` inside double quotes (`"...Wow.\n¡La hostia!"`), forces a line break there, and each part wraps on its own. A balloon's lines break by a count of characters, each taken as 0.64 of the lettering's size, so `width` is the most a line is counted as, not its width in ink. Its outline is then drawn round the widest line as measured from the font's own letter widths: a line of narrow letters (`ILL...I'LL LIE STILL.`) gets a narrower balloon than a line of wide ones with as many characters, and no line gets a wider balloon than its count gives. A `kind: chat` balloon and a caption go by the count alone.
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 

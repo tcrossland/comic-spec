@@ -108,3 +108,86 @@ def test_a_glyph_missing_from_the_table_is_measured_at_the_faces_average():
 def test_measure_refuses_a_font_that_letters_no_balloon():
     with pytest.raises(ValueError, match="unknown lettering font 'fraunces'"):
         lettering.measure("NO", "fraunces", 13)
+
+
+# ---------------- a balloon's outline follows its measured width, capped at its count ----------------
+
+SPECS = ROOT / "specs"
+
+
+def _half_width(text, **kw):
+    b = lettering.balloon(text, 0, 0, 400, **kw)
+    return max(x for x, _ in b["outline"])
+
+
+def test_a_line_of_narrow_letters_draws_a_narrower_balloon_than_one_of_wide_letters():
+    assert _half_width("ILLICIT LILI") < _half_width("MAMMOTH WOWS") - 10   # twelve characters each
+
+
+def test_no_balloon_is_wider_than_its_count_of_characters_gives():
+    for text in ("MAMMOTH WOWS", "*MAMMOTH WOWS*", "WWWW MMMM"):
+        chars = len(text.replace("*", ""))
+        assert _half_width(text) == pytest.approx(chars*13*lettering.CW/2*1.2 + 12)
+
+
+def test_an_outline_clears_its_widest_line_by_the_same_margin_whatever_its_narrow_letters():
+    """Up to the cap: the oval's half-width is the same multiple of the line's measured half-width, plus 12."""
+    k = 1.2*lettering.CW/lettering.MEAN["kalam"]
+    for text in ("ILLICIT LILI", "IT IS I, ELI.", "...", "TILT IT A LITTLE, JILL"):
+        assert _half_width(text) == pytest.approx(lettering.measure(text, "kalam", 13)/2*k + 12), text
+
+
+def test_the_widest_measured_line_sets_the_outline_not_the_one_with_most_characters():
+    lines, width = lettering._lines("IIII LILI II\nMAMMOTH", 400, 13, "kalam", False)
+    assert lines == ["IIII LILI II", "MAMMOTH"]   # twelve characters, then seven
+    assert width == pytest.approx(lettering.measure("MAMMOTH", "kalam", 13)*lettering.CW/lettering.MEAN["kalam"])
+
+
+@pytest.mark.parametrize("kind", ["normal", "small", "burst", "dashed", "thought"])
+@pytest.mark.parametrize("font", ["kalam", "comic"])
+def test_every_kind_of_balloon_narrows_for_narrow_letters_and_breaks_its_lines_by_count(kind, font):
+    narrow = lettering.balloon("ILLICIT LILI ILLICIT LILI", 0, 0, 110, kind=kind, font=font)
+    wide = lettering.balloon("MAMMOTH WOWS MAMMOTH WOWS", 0, 0, 110, kind=kind, font=font)
+    assert narrow["text"].count("<text") == wide["text"].count("<text") == 2
+    assert max(x for x, _ in narrow["outline"]) < max(x for x, _ in wide["outline"]) - 5
+
+
+def test_an_italic_comic_balloon_is_measured_in_the_bold_italic():
+    text = "ILLICIT LILI…"   # the ellipsis is wider in the bold italic
+    upright = lettering.measure(text, "comic", 13)
+    slanted = lettering.measure(text, "comic", 13, italic=True)
+    assert upright != slanted
+    k = 1.2*lettering.LETTERING["comic"][1]/lettering.MEAN["comic"]
+    assert _half_width(text, font="comic", italic=True) == pytest.approx(slanted/2*k + 12)
+
+
+def test_a_chat_balloon_still_goes_by_its_count():
+    a = lettering.balloon("illicit lili", 0, 0, 400, kind="chat")
+    b = lettering.balloon("mammoth wows", 0, 0, 400, kind="chat")
+    assert a["outline"] == b["outline"]
+
+
+def test_each_fonts_mean_is_its_average_over_the_committed_dialogue():
+    """MEAN scales a measured width to the count's units; it drifts as strips are added, so loosely."""
+    from comicspec import spec as S
+    total, chars = {}, {}
+    real = S.balloon
+
+    def recorded(text, cx, cy, maxw=150, target=None, kind="normal", **kw):
+        if kind != "chat":
+            font = kw.get("font", "kalam")
+            for line in lettering.wrap(str(text).upper(), 10_000):
+                plain = line.replace("*", "")
+                total[font] = total.get(font, 0) + lettering.measure(plain, font, 1)
+                chars[font] = chars.get(font, 0) + len(plain)
+        return real(text, cx, cy, maxw, target, kind=kind, **kw)
+
+    S.balloon = recorded
+    try:
+        for path in sorted(SPECS.glob("*.yaml")):
+            S._lint(S.load(str(path)))
+    finally:
+        S.balloon = real
+    assert set(total) == set(lettering.MEAN)
+    for font, mean in lettering.MEAN.items():
+        assert total[font]/chars[font] == pytest.approx(mean, abs=0.01), font

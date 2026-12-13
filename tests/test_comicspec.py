@@ -740,10 +740,15 @@ def test_emphasis_is_larger_than_the_size_its_own_balloon_is_lettered_at(kind, s
 
 @pytest.mark.parametrize("kind", ["normal", "small", "burst", "thought"])
 @pytest.mark.parametrize("text", ["not *that* happy", "*all of it*", "a long line that breaks *more than* once here"])
-def test_emphasis_leaves_a_balloons_breaks_and_outline_as_plain_text_has_them(kind, text):
-    plain, loud = (balloon(t, 300, 100, maxw=90, kind=kind) for t in (text.replace("*", ""), text))
-    assert loud["outline"] == plain["outline"] and loud["shapes"] == plain["shapes"]
+def test_emphasis_leaves_a_balloons_breaks_as_plain_text_has_them_and_widens_it_no_further_than_its_count(kind, text):
+    """The larger run is measured, so the outline may be wider than the plain text's, up to the width a count of
+    its characters gives: what a line of wide letters draws."""
+    plain, loud, widest = (balloon(t, 300, 100, maxw=90, kind=kind)
+                           for t in (text.replace("*", ""), text, re.sub(r"[^ *]", "W", text)))
     assert re.sub(r"</?tspan[^>]*>", "", loud["text"]) == plain["text"]
+    right = lambda b: max(x for x, _ in b["outline"])   # noqa: E731
+    assert right(plain) <= right(loud) + 1e-9 and right(loud) <= right(widest) + 1e-9
+    assert [y for _, y in loud["outline"]] == pytest.approx([y for _, y in plain["outline"]]) or kind == "thought"
 
 
 def test_emphasis_scale_is_larger_only_for_a_font_with_no_italic():
@@ -753,7 +758,8 @@ def test_emphasis_scale_is_larger_only_for_a_font_with_no_italic():
 
 
 def test_a_balloons_outline_has_room_for_a_line_that_is_all_emphasis():
-    """A balloon doesn't measure emphasis wider, so this must hold: the larger capitals' real width is inside
+    """A balloon's outline is never wider than its count of characters gives, emphasis or not, so this must
+    hold: the larger capitals' real width is inside
     the 1.2 measures the outline spans, and near enough the measure itself that the oval's ends clear it."""
     real = lettering.EMPHASIS_LARGER*lettering.KALAM_CAPS
     assert real < 1.2*lettering.CW and real <= 1.05*lettering.CW

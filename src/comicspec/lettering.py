@@ -14,6 +14,8 @@
   runs to the border: there is no target, which wins over `offpanel` when both are given).
 - font: kalam (default) | comic, from LETTERING; each has its own average caps width for wrapping. A spec's
   default comes from its strip style (`spec.STYLE_FONTS`).
+- A balloon's lines break by a count of characters; its outline follows the widest line's measured width
+  (`measure`, from the advance widths in `widths.py`), never wider than the count gives (`_lines`).
 """
 import math
 import re
@@ -140,13 +142,17 @@ def emphasis_open(line: str) -> bool:
         elif closes and open_: open_ = False
     return open_
 
-# *emphasis* in a font with no italic of its own is lettered this many times the line's size. In a balloon the
-# run is not measured wider: a line is given CW of its size a character and the outline 1.2 times that, Kalam
-# Bold's capitals average 0.53 (KALAM_CAPS), and at this scale they average 0.66, so a line that is all emphasis
-# still sets inside the outline its plain count draws. A caption's box has no such room at its sides, so there
-# the run is counted at this scale when the lines are broken
+# *emphasis* in a font with no italic of its own is lettered this many times the line's size. A balloon's lines
+# are broken without counting the run wider, and its outline is never drawn wider than the count gives
+# (`_lines`): a line is given CW of its size a character and the outline 1.2 times that, Kalam Bold's capitals
+# average 0.534 (KALAM_CAPS), and at this scale they average 0.67, so a line that is all emphasis still sets
+# inside the outline its plain count draws. A caption's box has no such room at its sides, so there the run is
+# counted at this scale when the lines are broken
 EMPHASIS_LARGER = 1.25
-KALAM_CAPS = 0.53   # Kalam Bold's average advance over dialogue in capitals, as a fraction of its size
+# each lettering font's average advance over the committed strips' dialogue in capitals, as a fraction of its
+# size (`measure` over every balloon of specs/, 2026-12-13: 6,605 characters in Kalam, 183 in Comic Neue)
+MEAN = frozendict({"kalam": 0.534, "comic": 0.532})
+KALAM_CAPS = MEAN["kalam"]
 NO_ITALIC = frozenset({"kalam"})   # the lettering fonts whose bold italic a renderer would have to fake
 
 
@@ -181,10 +187,16 @@ def measure(text: str, font: str = "kalam", size: float = 13, italic: bool = Fal
 
 
 def _lines(text: str, maxw: float, size: float, font: str, italic: bool) -> tuple[list[str], float]:
-    """A balloon's lines, in capitals, and the width its outline is drawn round."""
+    """A balloon's lines, in capitals, and the width its outline is drawn round. The lines break by the count
+    of their characters, at `cw` of the size each. The width is the widest line's as `measure` has it, scaled
+    so that a line of average letters is as wide as its count (`cw` over the font's MEAN), and never more than
+    the count gives: a line of narrow letters draws a narrower balloon, and one of wide letters or of larger
+    emphasis keeps the outline its count draws, which the strips were placed by."""
     cw = LETTERING[font][1]
     lines = wrap(text.upper(), max(6, int(maxw/(size*cw))))
-    return lines, max(len(l.replace("*", "")) for l in lines)*size*cw
+    counted = max(len(l.replace("*", "")) for l in lines)*size*cw
+    measured = max(measure(l, font, size, italic) for l in lines)*cw/MEAN[font]
+    return lines, min(counted, measured)
 
 
 def tspans(line: str, x: float, y: float, size: float, anchor: str = "middle", emph: float = 1.0) -> Markup:
