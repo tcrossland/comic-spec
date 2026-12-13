@@ -1,4 +1,4 @@
-- [comicspec review checks](comicspec-review-checks.md) — golden compare vs main, libm ulp flips, head() draw order, lint geometry, SVG regex and halo pairs, YAML nan/inf, blank/degrade, grounding, tail crossings, font widths, private-cast leaks/copies, cast look to overrides, DoD record labels, PNG crops, vendored fonts, CI pins
+- [comicspec review checks](comicspec-review-checks.md) — recurring, any renderer change: tree-vs-tree byte compares, libm ulp flips, SVG regex pairs, head() cuts, tails, lettering asterisks, lint geometry, YAML nan/inf, DoD records, private leaks, font and CI pins, mutation runs
 - [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, film names, BIP-39 claims
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, new values, byte-identical refactors, README skeleton, lists on the site
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
