@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A new strip, *Three Eyes*: Kai quizzes his dad on which monster has the most eyes.
 - A new strip, *Three Hovercraft*: a real one, a Zelda one and an AI one race across the bay.
 - A new strip, *A dormir / Go to Bed*: an ear-ache that flies away, and a comic that tells Kai and his dad to go to bed.
+- The gallery page of *A dormir / Go to Bed* shows the strip once more, written as SVG by Claude Opus from a brief, in `examples/a-dormir/`.
 - `hovercraft` prop: `build: real` (on its skirt, with `spray`), `plank` (two fans, a steering stick and a battery; `fall: true` drops it into the sea) or `boat` (a fan on top); `blueprint: true` draws any of them as a blueprint.
 - The documentation site has a Benchmark page: the time and tokens three routes cost a language model to draw one strip (a spec, typed SVG, a script), as an agent and in a single call. `scripts/model_bench.py` runs the single-call benchmark.
 - A `living_room` background, and `fir_tree` (`state: bare`, `dressed`, `netted` or `fallen`) and `cat` (`pose: sit`, `crouch` or `wash`) props.

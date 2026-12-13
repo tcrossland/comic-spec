@@ -1,6 +1,6 @@
 # comicspec
 
-Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line we draw is vector geometry we control. One folder holds files the renderer didn't draw: `examples/el-estilo-de/`, four copies of that strip, each written as SVG by an AI language model from the brief beside them, kept as they came, labelled as model-drawn wherever they are shown, and held to the output invariant by `tests/test_copies.py`. Don't add another such folder, or edit or redraw those four files, unless the maintainer asks.
+Comic strips as data. A YAML spec describes the page (tiers, gutters, slanted or borderless panels), a cast of posable figures, a camera per panel, and the lettering. `comicspec render` turns it into a standalone SVG or HTML page. No image generation: every line we draw is vector geometry we control. Two folders hold files the renderer didn't draw: `examples/el-estilo-de/`, four copies of that strip, and `examples/a-dormir/`, one. Each copy was written as SVG by an AI language model from the brief beside it, is kept as it came, is labelled as model-drawn wherever it is shown, and is held to the output invariant by `tests/test_copies.py`. Don't add another such folder, or edit or redraw those files, unless the maintainer asks.
 
 ## Invariants
 
