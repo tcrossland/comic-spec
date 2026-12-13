@@ -132,6 +132,7 @@ Use `/new-strip <idea>`. Draft the script first (beats, who speaks, the gag in t
 - Design decisions (ADRs): `docs/design/`
 - Plans (with folded status): `docs/plans/`
 - Backlog: `docs/backlog.md`
+- Private/working notes: `private/` (gitignored: see Layout and Invariants), read when they bear on the task and never copied into a tracked file
 - Changelog (user-facing, curated): `CHANGELOG.md`
 - Definition of Done and conditional rules: `.claude/rules/`
 - Subagents: the plugin's `minnel:code-reviewer` and `minnel:test-writer`
