@@ -81,6 +81,15 @@ of a line of `W`s.
   fonts with fontTools in the `dev` group (MIT by its PyPI metadata: unverified until its own LICENSE is read,
   before it is added) or with a short reader of the `hmtx` and `cmap` tables in the standard library; the trial
   picks one
+  - Measured 2026-12-13 with `hb-shape` 15.2.0 on the 446 distinct lines of dialogue in `specs/*.yaml`, in
+    capitals, shaped with the font's features and with `kern`, `liga`, `clig`, `calt`, `ccmp` and `case` off.
+    Kalam Bold has no Latin kerning (its GPOS positions only Devanagari marks): every line measured the same both
+    ways, so a table of advances is exact for it. Comic Neue Bold kerns: shaped lines are narrower by a median of
+    0.0034 em a character and at most 0.0225 em, about 7.6 px over 20 characters at 17 px, so a table of advances
+    gives its balloons that much slack; one strip of 45 sets Comic Neue. Its kern pairs can go in the same table
+    if the trial shows the slack. No shaper at render time (uharfbuzz, harfrust): the output is text the browser
+    or Pango shapes, and a committed table keeps the examples byte-stable. `hb-shape` checks the table in the
+    trial. A measure for Fraunces captions would need its `opsz` axis set from the size, as browsers do.
 - [ ] `lettering.measure(text, font, size)`: the sum of the advances, emphasis counted in its own face, a
   glyph missing from the table at the font's average
 - [ ] Trial: every committed balloon laid out both ways, and a count of those whose line breaks change and
