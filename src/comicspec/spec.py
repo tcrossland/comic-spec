@@ -152,6 +152,7 @@ def figure_checked(cast: Params, who: str) -> None:
     file's `who` alone."""
     pose = _pose(cast, {"who": who}, "")
     with _naming("", who):
+        _recolour(who, cast.get(who) or {})
         _draw(pose)
 
 
@@ -966,7 +967,6 @@ def _framing(where: str, cam: Params, ps: Params, pn: Params, cast: Params, shar
                              + (f"it draws {', '.join(here)}" if here else "it draws no figures"))
         for item in found:
             pose = _pose(cast, item, where)
-            _kind(pose)   # an unknown kind is refused as everywhere else
             x0, y0, x1, y1 = EXTENTS[pose.get("kind")](pose, shot)
             if (d := double_checked(pose.get("double"))) is not None:   # its double floats `rise` higher
                 y0 -= d["rise"]*pose.get("s", 1)

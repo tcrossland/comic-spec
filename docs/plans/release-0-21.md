@@ -135,7 +135,9 @@ strips use the style, *Cargando* and *El estilo de…*.
   error from either is named the same way. `_pose` now also refuses an unknown `kind`, naming the figure, where
   `_draw` did after it. A character sheet checks its figure once in `sheet_spec` (`spec.figure_checked`), so its
   error names the cast file and never `hero` or `rest`. A figure on a `page` prop's sheet of paper
-  (`scenes.page`) has no cast name and keeps its messages as they were.
+  (`scenes.page`) has no cast name and keeps its messages as they were. Not covered, and as on `main`: an
+  error that isn't a `ValueError` (`yaw: "x"` is a `TypeError`, `yaw: .nan` a `KeyError`) stays unnamed, and so
+  does a bad value inside a cast file's `moods:`, which a sheet's moods row reports without the figure's name.
 
 ## Decisions
 - 2026-12-13 — Balanced lines are opt-in (`width: auto`), where the backlog item had a balloon with no

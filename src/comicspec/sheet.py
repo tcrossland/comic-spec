@@ -197,6 +197,7 @@ def sheet_spec(name: str, look: Any) -> dict[str, Any]:
         raise ValueError(f"a cast file must be a mapping of keys, not {type(look).__name__}")
     figure_checked({name: _cast_entry(look)}, name)   # a figure that won't draw is refused by the cast file's name
     card = card_of(look)
+    figure_checked({name: {**_cast_entry(look), **(card.get("pose") or {})}}, name)   # and as its card poses it
     title = card.get("name", name.replace("-", " ").replace("_", " ").title())
     match look.get("kind"):
         case "ai":

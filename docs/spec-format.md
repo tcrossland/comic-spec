@@ -16,7 +16,7 @@ mobile: {...}            # optional: the same panels laid out for a phone (see m
 
 A key that nothing reads is an error, not ignored. The error names where the key is and the nearest key that
 is read: `panel 1, ana: a person has no eyse; did you mean eyes?`. Any other error found while a figure is checked
-or drawn starts the same way (`panel 3, tom: line: no 'sketchy'; use one of …`), in a panel, an inset or a layer, for a
+or drawn starts the same way (`panel 3, tom: line: no 'sketchy'; use one of …`), in a panel, an inset or a layer (the layer isn't named), for a
 person, a cephalopod or an AI; in an inset it reads `panel 3 inset, tom: …`. A character sheet has no panel, so its
 errors start with the cast file's name alone.
 

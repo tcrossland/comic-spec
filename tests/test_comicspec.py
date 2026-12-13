@@ -8894,7 +8894,7 @@ def test_a_figures_error_names_its_panel_and_its_cast_member_once(place, where, 
         to_svg(_figure_spec(place, {"who": who, **_BAD_FIGURES[who]}))
     msg = str(e.value)
     assert msg.startswith(f"{where}, {who}: ")
-    assert msg.count(who) == 1
+    assert msg.count(f"{who}:") == 1 and msg.count("panel 1") == 1
     assert msg.count("panel 1") == 1
 
 
@@ -8926,7 +8926,10 @@ def test_a_figure_with_no_who_is_named_a_figure():
     ("tom", {"line": "sketchy"}, r"^tom: line: no 'sketchy'"),
     ("ink", {"kind": "cephalopod", "expression": "wide"}, r"^ink: a cephalopod has no expression"),
     ("bot", {"kind": "ai", "state": "sulking"}, r"^bot: state must be one of"),
-    ("odd", {"kind": "robot"}, r"^odd: kind must be ai or cephalopod")])
+    ("odd", {"kind": "robot"}, r"^odd: kind must be ai or cephalopod"),
+    ("tom", {"card": {"pose": {"line": "zz"}}}, r"^tom: line: no 'zz'"),
+    ("bot", {"kind": "ai", "card": {"pose": {"zz": 1}}}, r"^bot: an AI cast member has no zz"),
+    ("tom", {"recolour": {"zz": "red"}}, r"^tom: recolour must be a mapping")])
 def test_a_character_sheets_error_names_the_cast_file_alone(name, look, said):
     with pytest.raises(ValueError, match=said) as e:
         sheet_spec(name, look)
