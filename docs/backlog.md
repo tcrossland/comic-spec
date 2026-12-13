@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/release-0-21.md`: 0.21.0, lettering that fits, gradient fills and manga tones.
+(none — no active plan)
 
 ## Next
 

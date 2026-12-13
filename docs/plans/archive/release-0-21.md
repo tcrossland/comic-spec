@@ -1,6 +1,7 @@
 # Plan: 0.21.0: lettering that fits, gradient fills and manga tones   (approved 2026-12-13)
 
-**Status:** all six stages done; the release is the maintainer's to cut
+**Status:** done (2026-12-13) — released as 0.21.0: all six stages shipped, with Stage 4's uniform margin held only
+for lines no wider than their count and Stage 5's `width: auto` opt-in
 <!-- The active-plan pointer is the backlog's "Now (this plan)". -->
 
 ## Goal
