@@ -13,19 +13,36 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-(none — no active plan)
+`docs/plans/release-0-20.md`: 0.20.0, lettering that fits, gradient fills and manga tones.
 
 ## Next
 
+### 0.20.0
+- [ ] Emphasis that shows in Kalam: `*word*` set apart by more than bold italic in the default balloon font (a heavier stroke, a larger size or an underline), decided on a render — fix — value: H, effort: L — why now: Kalam is already bold and slanted, so "CORNERS" in *A dormir* reads as the words round it; the manga panel's Comic Neue shows the emphasis.
+- [ ] Gradient fills on a `shape`: `fill: {linear: […]}` or `{radial: […]}` of hex stops with an opacity each, so a cone of lamplight or a screen's glow fades out — feat — value: H, effort: L — why now: a `shape` fills flat, so *A dormir*'s lamp cone and moonbeam are polygons at 0.16 and 0.14 opacity that barely show; its model-drawn copy grades two skies, the television's glow and the lamp's cone. Lighting would draw with it.
+- [ ] Text measurement: real advance widths from a committed width table — feat — value: M, effort: M — why now: Kalam runs narrower than `CW = 0.64`, so balloons come out roomy. Balanced balloon lines waits on it.
+- [ ] Balanced balloon lines: a balloon with no `width` takes the one that evens its lines and leaves no word alone on a line, and the lint warns of a one-word line in a balloon whose `width` is set — feat — value: H, effort: M — why now: every `width` is set by hand, and Pip's balloon in *A dormir* runs to seven lines, four of one word; the model-drawn copy sets it in four.
+- [ ] `manga-bw` tones by darkness: the edges between ink, the two screens and white moved so that a figure shows all of them — feat — value: H, effort: M — why now: the hair, top and trousers of Tom, Lucía and Kai all have a luma between 0.23 and 0.42 and take the dark screen, which starts at 0.2, so in *El estilo de…* the figures read as one grey; the model-drawn copies spot blacks. Tom's hair stays dots in that strip, by a key if need be.
+- [ ] A figure's errors name the figure: `line: no 'sketchy'` and the other checks in `figure.checked` say which cast member and panel — fix — value: M, effort: L — why now: an error from a figure's key names the key and not the figure, so in a strip of several the author has to hunt for it.
+
+### 0.21.0
+- [ ] Groups: a named `group` of items defined once on the page and placed as one item with `x`, `y`, `s` and `rot` — feat — value: H, effort: M — why now: Pip in *A dormir* is seven `shape` items held together by YAML anchors, each restating its place and scale in both panels.
+- [ ] Pattern fills on a `shape`: `fill: {pattern: check | stripe | tile | dots, colours, size}` — feat — value: M, effort: L — why now: a tablecloth, floor tiles or a road's centre line each need a path a mark; Tessellation fill is the interlocking case.
+- [ ] Rounded balloons: `shape: rounded` draws speech in a rounded rectangle, which holds a long line in less room than an ellipse — feat — value: M, effort: L — why now: only `kind: chat` is a rounded rectangle; three of the five model-drawn copies letter speech in one.
+- [ ] Lighting: a `lighting` prop (not `light`, the key that sets a panel's or a figure's shaded side) drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: a light has a side (`light: left | right`) but no shape or colour; `shadow` darkens the upper face but nothing lights it from below, and the music stage planned its own. Waits on Gradient fills.
+- [ ] `noir` darkens the room: scenery drops to low key, with a pool of light from the panel's `light` side and the blind's slats thrown across it — feat — value: M, effort: M — why now: `shadow: solid` halves the figures in black but the office behind stays pale grey; all four model-drawn copies darken the room. Waits on Gradient fills.
+- [ ] A room at night, a `window` and a `hanging_lamp`: `night: true` on a room background, a `window` prop showing day, night, a moon or stars, and a lamp on a flex that is lit or off — feat — value: M, effort: M — why now: *A dormir* builds its kitchen twice from raw paths, and a window three times. The lamp's cone waits on Gradient fills.
+- [ ] An open road: a `road` background of sky, a ridge of hills (`snow: true` caps them), fields and a road with a centre line, running across the panel or away from the reader — feat — value: M, effort: M — why now: *A dormir* draws its sierra and road as four polygons in a page layer over `plain`, flat where the model-drawn copy's road recedes.
+- [ ] Depth for figures: `depth` on a figure sets its scale and ground line from the background's ground plane — feat — value: M, effort: M — why now: a group across a road is `s` and `ground` set on each figure by hand. Waits on a background that says where its ground recedes, as An open road would.
+
 ### Unscheduled
-- [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop the warning counts it pins for three strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
 
 #### Figures: pose
 - [ ] Lying: turn the whole figure, legs included, to lie side-on — feat — value: M, effort: M — why now: a figure lies only in bed seen from its foot (`bedroom` with `duvet`).
 
 #### Figures: body and look
 - [ ] Age and build: `age: child | adult | old` sets proportions (child: bigger head, shorter limbs; old: lines at eyes and mouth, thinner, whiter hair unless `hair` is set, a bent back), with `height`, `build` and `head` to override; `build` sets `shoulders` and the body keys rather than duplicating them — feat — value: M, effort: M — why now: a child is a scaled-down adult (`s`) and everyone is one age; `degrade` already scales the head.
-- [ ] Hair and faces: more hairstyles (`curly`, `mullet`, `bob`, `bun`, `braids`, `afro`, `buzz`, swept-over, receding, bald, a side parting), facial hair beyond a short beard, and nose size, each turning with `hyaw` and fading with `degrade` — feat — value: M, effort: M — why now: four hairstyles, to which the first batch adds `wavy`; `geometry.wave` and `geometry.fringe` are there to build on.
+- [ ] Hair and faces: more hairstyles (`curly`, `mullet`, `bob`, `bun`, `braids`, `afro`, `buzz`, swept-over, receding, bald, a side parting), facial hair beyond stubble and a short beard, and nose size, each turning with `hyaw` and fading with `degrade` — feat — value: M, effort: M — why now: six hairstyles (`short`, `long`, `pony`, `spiky`, `wavy`, `quiff`); `geometry.wave` and `geometry.fringe` are there to build on.
 - [ ] Headwear: one `hat:` key (peaked cap, hard hat, beanie, sun hat, crown, hood), drawn over the hair and turning with `hyaw`, as the headphones do — feat — value: M, effort: M — why now: outfits, Yama's crown, Death's hood and caricature caps each planned their own; one key serves all.
 - [ ] Clothes and outfits: garments (suit jacket, tie, open collar, T-shirt, long coat, fleece, epaulettes with no real insignia) and `outfit:` presets built from garments, a hat and held objects (`builder`, `trekking`), colours still overridable — feat — value: M, effort: M — why now: a figure wears a coloured top, trousers or skirt and shoes; Nueve's long coat needs this.
 
@@ -40,12 +57,12 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
 #### Effects over figures (built on layers)
-- [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: only `beach`'s `overcast` sky has weather, and nothing falls from it; page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
-- [ ] Lighting: a `light` prop drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: no panel can be lit; `shadow` darkens the upper face but nothing lights it from below, and the music stage planned its own.
+- [ ] Weather props: `rain`, `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) as props with `intensity`, put in a page layer over the figures so one declaration rains on every panel — feat — value: M, effort: M — why now: nothing falls on a figure or across a panel: `beach` has an `overcast` sky and `living_room` snow past its window, each inside its own background; page layers make a `weather:` key unnecessary; Nueve's rain and La granja's binary feed need it.
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
 
 #### Styles
 - [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
+- [ ] A style's own accents: a style may name marks a panel can switch on (`manga-bw`: sparkles and speed lines; `hatched`: stubble and eye bags), drawn from `emit` and `marks` — feat — value: L, effort: M — why now: a style changes ink and palette only, and the copies that read most as their genre added these unasked.
 - [ ] Effects on any item or layer: `effect: halftone | posterise | outline`, generalising the `framed` print's `dots` — feat — value: M, effort: M — why now: Ben-Day dots exist on one prop only, and the `pop-art` style below would draw with them; dots in scene units vanish below about zoom 1.5, so settle their size with Screentone at one dot size.
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More of a traced print's style: `ukiyo-e` takes its inks and line colour from the great wave's trace; still to do are paper grain, a slight misregistration of fills against line, a graded sky, and the inks of another trace (`style: {like: mona-lisa}`) — feat — value: M, effort: M — why now: the palette half is in, and these are what would make a panel read as printed, not recoloured.
@@ -73,7 +90,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Lettering and text
 - [ ] Imitation: `copy: {who, panel}` takes another figure's pose from an earlier panel, mirrored when they face opposite ways; a balloon's `as: <name>` borrows their voice and language, and a thought balloon with `as:` shows their face small inside — feat — value: M, effort: M — why now: a figure can echo another only by repeating its keys, and can't mirror them; a quoted sacred text is never the butt of the joke.
-- [ ] Text measurement: real advance widths from a committed width table — feat — value: M, effort: M — why now: Kalam runs narrower than `CW = 0.64`, so balloons come out roomy.
 - [ ] Other scripts: `sa` for Sanskrit, fonts per language, right-to-left lines, caps only where a script has case, OFL fonts bundled (blocks Katha) — feat — value: M, effort: H — why now: the lint flags Sanskrit as Hindi; no bundled font has Arabic or Hebrew.
 - [ ] Multilingual strips: any rendered text as a map (`{es: …, en: …}`), picked by `--lang` — feat — value: M, effort: M — why now: translating a strip means copying its spec.
 - [ ] Mathematics: `$…$` typeset as SVG paths, measured as boxes, `\$` for a dollar — feat — value: M, effort: M — why now: no formula can be drawn; one spec has a single `$`, in a grawlix (`bici`), so a lone `$` must stay literal.
@@ -86,14 +102,14 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Scenes a strip waits on
 - [ ] Impossible staircase: a `stairwell` background of one flight and a landing seen from above and to one side, and a `whole: true` view that joins four flights in a square, each drawn going up (the Penroses' figure, in our own geometry); figures stand on a flight at a given step (blocks Sube) — feat — value: M, effort: H — why now: no background has stairs, and the strip is the staircase.
-- [ ] Tessellation fill: a floor or wall tiled edge to edge with one outline, generated from an edge curve so the tiles interlock, in two or three colours (blocks Sube) — feat — value: L, effort: M — why now: the last panel's floor, and no pattern fill is more than stripes or screentone.
+- [ ] Tessellation fill: a floor or wall tiled edge to edge with one outline, generated from an edge curve so the tiles interlock, in two or three colours (blocks Sube) — feat — value: L, effort: M — why now: the last panel's floor, and no pattern fill is more than stripes or screentone. Builds on Pattern fills on a `shape`.
 - [ ] Aquarium: a tank seen from the front, glass, gravel and rocks, a drain into a pipe that forks, and a crab tank beside it (blocks Ocho) — feat — value: M, effort: M — why now: the strip's whole scene, and no background is a tank.
 - [ ] City at night: towers, `neon` signs with the strip's own text, a wet street, and `origami` (unicorn, crane, frog); genre only (blocks Nueve) — feat — value: M, effort: H — why now: no city, neon or origami.
 - [ ] Reef: coral, sea grass, generic fish, light shafts, `cardboard: true` for a shoebox diorama (blocks Ultrafalso) — feat — value: M, effort: M — why now: no background is under water.
 - [ ] Fish farm: net pens with a walkway and a feed barge (blocks La granja) — feat — value: M, effort: M — why now: the strip's whole scene.
 - [ ] Crowds: a `crowd` prop of simplified figures packed in depth, for pens, rallies and queues (blocks La granja) — feat — value: M, effort: M — why now: a panel holds only the few figures it poses one by one.
 - [ ] Yama's house: a cast file for Yama from temple and painted tradition (red, with the crown from Headwear and the noose and staff from Held objects), a doorway and a sacrificial fire; never the butt of a joke (blocks Katha) — feat — value: M, effort: M — why now: the strip needs them.
-- [ ] Period computers: a 1990s PC with a CRT whose screen shows any picture, and a shelf of graphics cards; no maker's badge (blocks Trazado de rayos) — feat — value: M, effort: M — why now: nothing older than today's laptop and phone.
+- [ ] Period computers: a 1990s PC with a CRT whose screen shows any picture, and a shelf of graphics cards; no maker's badge (blocks Trazado de rayos) — feat — value: M, effort: M — why now: no computer is older than today's laptop.
 - [ ] Castle: a generic castle background, halls and battlements, no known game's or film's castle (blocks a strip not yet on the roadmap) — feat — value: M, effort: M — why now: no background is older than a street.
 - [ ] 1980s home computer: a home computer with a modem on the phone line, and a retro terminal for the screen close-up, typed text in a monospace phosphor font (OFL, its licence read from its own `OFL.txt` before it is bundled); no maker's badge (blocks a strip not yet on the roadmap) — feat — value: M, effort: M — why now: `screen` shows today's devices with a chat inside.
 
@@ -103,18 +119,19 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 #### Tooling and writing
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
-- [ ] A figure's errors name the figure: `line: no 'sketchy'` and the other checks in `figure.checked` say which cast member and panel — fix — value: M, effort: L — why now: an error from a figure's key names the key and not the figure, so in a strip of several the author has to hunt for it.
 - [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG.
+- [ ] Shared markup: scenery or a figure drawn the same in several panels written once in `<defs>` and placed with `<use>` — debt — value: L, effort: M — why now: *El estilo de…* is 166 kB against 28 to 35 kB for its model-drawn copies, two of which place over 200 `<use>` elements; the renderer writes none.
 - [ ] Writer's notes in cast files: `manner:` (catchphrases, how a character argues) in any cast file, and `traits:` only in gitignored files under `private/`, refused in tracked ones; `/new-strip` reads both, nothing draws them — feat — value: M, effort: M — why now: these notes live in YAML comments no tool reads.
 - [ ] Schema hover help: a one-line description per key in the JSON Schemas, from the spec format's key tables — feat — value: M, effort: M — why now: an editor flags a wrong key but can't say what a key does; the key tables would have to become data first.
 - [ ] Pinned renderer version: a top-level key naming the release a spec was written for; drawn as then where feasible, else refused with the release to install; pinning existing strips is decided strip by strip — feat — value: M, effort: H — why now: 0.7.0 changed how every figure draws, and 0.11.0 refuses keys earlier releases ignored.
+- [ ] A way to mark a lint warning as intended, on the balloon or the panel, so the render stays quiet and `tests/test_lint_clean.py` can drop the warning counts it pins for three strips — feat — value: L, effort: L — why now: 16 warnings remain by design, 5 in `comic`, 7 in `detras` and 4 in `raccord`, where balloons break a border as the gag or the lesson, and each render prints them.
 
 ## Later / maybe
 - Auto-placement of balloons, captions and insets — feat — in four stages, each useful alone: (1) a map of the art in each panel, from a low-resolution render without lettering, drawn with and without figures and props so faces, signs and props weigh more than scenery (the same map serves `comicspec check`); (2) a score for a balloon's place, reusing the lint's tail and border checks and adding cover of faces, text in the art and figures, tangents, and distance above the speaker; (3) a command that prints the best `at` for each balloon without changing any render; (4) `at: auto` on an inset, a caption or a balloon, placed in that order (insets are art the others avoid; a caption scores as a balloon without a speaker, with a small pull to the top left), balloons in the order `balloons:` lists them, deterministic, with a written `at` always winning so existing strips render unchanged.
 - Ears in near-profile — fix — scale them down as the head nears 90°.
 - PDF export — feat — a multi-page PDF of one or more strips.
 - Scene library — feat — each built when a strip needs it, generic, with no real logo, livery, insignia or profile:
-  - nature: `mountains`, `forest`;
+  - nature: `forest`;
   - travel: a train platform and carriage, a plane cabin, a hotel room;
   - work: `factory`, `lab` with a lettered `board:`;
   - space: `orbit`, a `launchpad` background (the `launch_tower` prop is built);
