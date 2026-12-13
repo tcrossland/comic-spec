@@ -4,20 +4,21 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
 ### Added
 
-- A `shape`'s `fill` may be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}` in the shape's own coordinates, each stop `[offset, colour]` or `[offset, colour, opacity]`. Strip styles map its stops as they do a fill, keeping each stop's opacity, and `recolour` swaps them.
-
-- `width: auto` on a balloon (also `thought`, and in a mobile override) sets its lines for you: the fewest that leave no word alone on one, shared as evenly as the letters measure, between a floor and a ceiling taken from the panel's width. A balloon with no `width`, or a number, is wrapped as before. The lint warns of a balloon of three lines or more, at a number of px, whose last line is one word. A balloon's `width` that is neither a number above 0 nor `auto` is an error naming it.
+- A `shape`'s `fill` may be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` or `{radial: [cx, cy, r], stops: […]}`, each stop `[offset, colour]` or `[offset, colour, opacity]`; strip styles and `recolour` apply to its stops.
+- `width: auto` on a balloon (also `thought`, and in a mobile override) balances its lines: the fewest that leave no word alone, between a floor and a ceiling taken from the panel's width. A `width` that is neither a number above 0 nor `auto` is an error naming the balloon.
+- The lint warns of a balloon of three lines or more, at a width in px, whose last line is one word.
 
 ### Changed
 
-- `manga-bw` moves its tones' edges: ink now takes fills darker than 0.3 in luma (was 0.2), and the light screentone fills from 0.4 (was 0.45), so dark clothes and hair print black, as they do in manga, where every figure came out one grey. In *El estilo de…* panel 2 Tom's jumper and trousers and Lucía's hair and skirt are black, and Tom's hair is still dots; *Cargando*'s framed print barely changes.
-- *A dormir* panel 9 and *El estilo de…* panel 5 set their balloons with `width: auto`, and move a little to suit.
-- A balloon's outline follows the measured width of its widest line, from the fonts' own letter widths, so a line of narrow letters draws a narrower balloon; no balloon is wider than before and no line breaks differently.
-- *A dormir* grades its lamp's cone, its moonbeam and its television's glow, which were flat and faint.
-- `*word*` emphasis in Kalam, the default balloon font, is lettered a size larger (1.25 times) instead of in a bold italic the font doesn't have, so it shows in a browser and in a PNG; a caption in `font: kalam` follows. Comic Neue, Fraunces and chat balloons keep their bold italic. A balloon's line breaks are unchanged; a Kalam caption counts the larger words when it breaks its lines.
-- An error raised while a figure is checked or drawn now starts with its panel and cast member (`panel 3, tom: line: no 'sketchy'; use one of …`), for a person, a cephalopod and an AI, in a panel, an inset or a layer; a character sheet's starts with the cast file's name.
+- `*word*` emphasis in Kalam, the default balloon font, is lettered 1.25 times larger, where its faked bold italic hardly showed; a caption in `font: kalam` follows and counts the larger words when it wraps. Comic Neue, Fraunces and chat balloons keep their bold italic.
+- A balloon's outline follows the measured width of its widest line, from the fonts' own letter widths: a line of narrow letters draws a narrower balloon, none is wider than before and no line breaks differently.
+- `manga-bw` prints ink below a luma of 0.3 (was 0.2) and the light screen from 0.4 (was 0.45), so dark clothes and hair print black where a figure came out one grey.
+- A figure's error starts with its panel and cast member (`panel 3, tom: line: no 'sketchy'; …`), for a person, a cephalopod and an AI, in a panel, an inset or a layer; a character sheet's starts with the cast file's name.
+- *A dormir* grades its lamp's cone, its moonbeam and its television's glow, and sets panel 9's balloon with `width: auto`; *El estilo de…* sets panel 5's the same way.
 
 ## [0.20.0] - 2026-12-13
 
