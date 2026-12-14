@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
+
 ### Fixed
 
 - A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.

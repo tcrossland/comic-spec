@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Ribbit. Kai finally gets the Froggy Armour; his dad Tom claims the credit, is told no, and sulks in its voice.
+# References (nothing of Nintendo's is drawn; the television shows only green light):
+# - The Froggy Armour is a set of armour in *The Legend of Zelda: Tears of the Kingdom*, Kai's game in Stick or
+#   Swallow. It is named, never drawn.
+# - "Ribbit": Tom, refused the credit, answers as the armour would.
+# - "Unconfirmed": the tag a wiki puts on a claim with no source.
+# Kai and Tom speak English.
+title: Ribbit
+subtitle: Froggy Armour, one claim and no source
+lang: en
+alt: "Four panels in a living room at night, lit green by a games console on the television. Kai jumps up on the sofa holding the controller over his head: I got the Froggy Armour! His dad Tom, beside him, hand on his chest, eyes shut with pride: thanks to my help with the side quests. Kai turns his head slowly towards him, flat-eyed: no. Last, Kai plays on, lit green, while Tom sits squashed into the far corner of the sofa, arms folded, sulking, and mutters: ribbit. A small caption: Dad's help: unconfirmed."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: 1}]
+    - h: 330
+      panels: [{w: .5}, {w: .5}]
+    - h: 360
+      panels: [{w: 1}]
+  layers:
+    # the television's green light, laid over the figures so it catches them
+    light:
+      z: 25
+      blend: screen
+      items:
+        - {type: shape, d: "M-400 0 h1600 v600 h-1600z", stroke: none,
+           fill: {radial: [560, 300, 380], stops: [[0, "#6FE08A", .5], [.5, "#3FAE5A", .2], [1, "#3FAE5A", 0]]}}
+
+cast:
+  kai: {from: kai, x: 320, y: 372, legs: sit, yaw: 35, hyaw: 40, hold: [console, both], armA: [10, 70], armB: [-10, -70]}
+  tom: {from: tom, x: 190, ground: 425, legs: sit, yaw: 35, hyaw: 40}
+
+panels:
+  # 1. The armour
+  - camera: [380, 298, 1.35]
+    background: &room {type: living_room, door: false, window_x: 70}
+    under: &set
+      - {type: sofa, x: 250}
+      # a low cabinet, the television on it, and its glow on the wall
+      - {type: shape, d: "M560 160 m-300 0 h600 v300 h-600z", stroke: none,
+         fill: {radial: [560, 290, 260], stops: [[0, "#7BE89A", .55], [.5, "#7BE89A", .18], [1, "#7BE89A", 0]]}}
+      - {type: shape, d: "M470 372 h180 v53 h-180z", fill: "#5A4232"}
+      - {type: shape, d: "M480 388 h75 v30 h-75z M565 388 h75 v30 h-75z", fill: "#4A3628"}
+      - {type: television, x: 560, y: 372, w: 170, screen: "off"}
+      - {type: shape, d: "M480 260 h160 v88 h-160z", stroke: none, opacity: .9,
+         fill: {radial: [560, 304, 90], stops: [[0, "#D8FBE0"], [1, "#4FC26E"]]}}
+    figures:
+      - {who: kai, yaw: 15, hyaw: 30, hold: [console, B], handA: fist, armA: [25, 70], armB: [150, 15], eyes: happy, mouth: grin, brows: up}
+      - {who: tom, mouth: smile}
+    balloons:
+      - {text: "I GOT THE *FROGGY ARMOUR*!", at: [.6, .2], width: 170, speaker: kai, kind: burst}
+
+  # 2. The claim
+  - camera: {frame: tom, shot: medium}
+    background: *room
+    under: *set
+    figures:
+      - {who: kai}
+      - {who: tom, pitch: -15, eyes: closed, brows: up, mouth: smile, armA: [15, 125]}
+    balloons:
+      - {text: "THANKS TO MY HELP WITH THE *SIDE QUESTS*.", at: [.3, .2], width: auto, speaker: tom}
+
+  # 3. The verdict
+  - camera: {frame: kai, shot: medium, zoom: 1.85}
+    background: *room
+    under: *set
+    figures:
+      - {who: kai, hyaw: -70, eyes: half, mouth: flat}
+      - {who: tom}
+    balloons:
+      - {text: "NO.", at: [.5, .2], width: 60, speaker: kai}
+
+  # 4. Ribbit
+  - camera: [330, 310, 1.4]
+    background: *room
+    under: *set
+    figures:
+      - {who: kai, x: 330}
+      - {who: tom, x: 165, yaw: 15, hyaw: -15, pitch: 12, pose: arms-crossed, eyes: half, brows: angry, mouth: pout, gaze: left, lean: -8, marks: [gloom]}
+    balloons:
+      - {text: "RIBBIT.", at: [.17, .5], width: 70, speaker: tom, kind: small}
+    captions:
+      - {text: "Dad's help: unconfirmed.", at: top-right, size: 14}
