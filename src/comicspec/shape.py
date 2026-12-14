@@ -16,8 +16,8 @@ REACH = 10_000      # how far from the scene's origin a coordinate may lie
 
 
 # A gradient fill's definition, written beside its path. Its id is a hash of what it draws, so two shapes with one
-# gradient write one definition twice, under one id, and two that differ never share one. `named` hashes it again
-# after a recolour or a strip style changes its stops.
+# gradient write one definition twice, under one id, which the page keeps once (`spec._once`), and two that differ
+# never share one. `named` hashes it again after a recolour or a strip style changes its stops.
 FILL_ID = re.compile(r'<(linearGradient|radialGradient) id="(fill[0-9a-f]{12})"(.*?</\1>)', re.S)
 FILL_URL = re.compile(r"url\(#(fill[0-9a-f]{12})\)")
 GRADIENT_KEYS = ("linear", "radial", "stops")
