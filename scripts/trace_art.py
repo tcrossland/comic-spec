@@ -2734,7 +2734,8 @@ def drawn_pixels(text: str, w: int, h: int) -> bytes:
 def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
     """The difference pane between two pictures of the same size, three bytes a pixel: `old` faded toward white
     where the two are the same, `DIFF_MARK` where they aren't. And how many pixels differ. Any change counts, an
-    antialiased edge's included: the same path data draws the same pixels, so a changed pixel is a moved edge."""
+    antialiased edge's included: the same path data in the same inks draws the same pixels, so a changed pixel is
+    a moved edge or another colour."""
     out = bytearray(len(old))
     changed = 0
     for k in range(0, len(old), 3):
@@ -2765,13 +2766,31 @@ def diff_picture(old: str, new: str, png: Path) -> float:
 
 
 def drawable(text: str) -> bool:
-    """Whether a committed file's text is a trace `diff_picture` can draw: a frame above 0 and layers `svg` takes."""
+    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. rsvg-convert may
+    still refuse the SVG it makes (`pictured`)."""
     try:
         w, h = diff_size(text)
         svg(text)
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return False
     return w > 0 and h > 0
+
+
+def pictured(old: str, new: str, png: Path) -> str:
+    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png` (`diff_picture`), and say
+    what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
+    check's verdict."""
+    if not drawable(old):
+        return "no picture: the committed file isn't a trace"
+    if diff_size(old) != diff_size(new):   # one stretched over the other would differ everywhere
+        return "no picture: the committed trace has another frame"
+    try:
+        share = diff_picture(old, new, png)
+    except subprocess.CalledProcessError as e:
+        return f"no picture: {Path(str(e.cmd[0])).name} failed: {e.stderr.decode(errors='replace').strip()[:200]}"
+    except OSError as e:
+        return f"no picture: {e}"
+    return f"{share:.2%} of pixels differ: {png}"
 
 
 def diff_name(path: Path) -> str:
@@ -3366,7 +3385,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close; write nothing")
+                        help="compare with the committed files, which pass if close; write nothing but --diffs' pictures")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
@@ -3454,6 +3473,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("--diffs goes with --check")
         if args.diffs.exists() and not args.diffs.is_dir():
             parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
+        nearest = args.diffs.expanduser().resolve()   # the folder, or the nearest folder above it that is there
+        while not nearest.exists():
+            nearest = nearest.parent
+        if not nearest.is_dir() or not os.access(nearest, os.W_OK):
+            parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
         if shutil.which("rsvg-convert") is None:
             parser.error("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
@@ -3671,11 +3695,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             fars.append(far)
             print(f"{path.name}: {verdict(far)}")
             if args.diffs is not None and far != 0 and old is not None:
-                if drawable(old):
-                    picture = args.diffs / diff_name(path)
-                    print(f"  {diff_picture(old, new, picture):.2%} of pixels differ: {picture}")
-                else:
-                    print("  no picture: the committed file isn't a trace")
+                print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
         return 0 if all(far is not None and far <= CLOSE for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)

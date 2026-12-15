@@ -2739,6 +2739,38 @@ def test_a_check_with_diffs_pictures_each_level_that_isnt_up_to_date(checked_dis
 
 @needs_magick
 @needs_rsvg
+def test_a_picture_that_cant_be_drawn_says_why_and_leaves_the_verdict_alone(checked_disc, tmp_path, capsys):
+    art, px = checked_disc
+    high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
+    high["layers"][-1]["d"] += "<"   # reads as a trace, but rsvg-convert refuses the SVG it makes
+    tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
+    assert tracer.main([art.name, "--check", "--diffs", str(tmp_path / "diffs")]) == 0   # close, so it passes
+    said = capsys.readouterr().out
+    assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: .*\n  no picture: rsvg-convert failed", said)
+    assert not (tmp_path / "diffs" / "disc.high.diff.png").exists()
+
+
+@needs_magick
+@needs_rsvg
+def test_a_level_with_no_committed_file_gets_no_picture_and_no_word_of_one(checked_disc, tmp_path, capsys):
+    art, _ = checked_disc
+    tracer.target(art, "low").unlink()
+    assert tracer.main([art.name, "--check", "--diffs", str(tmp_path / "diffs")]) == 1
+    said = capsys.readouterr().out
+    assert "disc.low.trace.json.gz: differs from a fresh trace: not the same version, frame and inks\n" in said
+    assert "picture" not in said and not (tmp_path / "diffs").exists()
+
+
+def test_a_trace_of_another_frame_gets_no_picture(tmp_path):
+    old = trace_text(("paper", "#FFFFFF", PAPER), frame=(300, 100))
+    new = trace_text(("paper", "#FFFFFF", PAPER))
+    assert tracer.pictured(old, new, tmp_path / "a.png") == "no picture: the committed trace has another frame"
+    assert tracer.pictured("{}\n", new, tmp_path / "a.png") == "no picture: the committed file isn't a trace"
+    assert not (tmp_path / "a.png").exists()
+
+
+@needs_magick
+@needs_rsvg
 def test_a_diff_picture_counts_the_pixels_that_differ(tmp_path):
     old = trace_text(("paper", "#FFFFFF", PAPER))
     new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
@@ -2771,8 +2803,11 @@ def test_a_diff_picture_is_named_after_its_trace():
 
 
 def test_diffs_go_with_check_into_a_folder_and_need_rsvg_convert(tmp_path, monkeypatch, capsys):
+    under_a_file = Path(__file__) / "diffs"
     for flags, msg in ((["--diffs", str(tmp_path)], "--diffs goes with --check"),
-                       (["--check", "--diffs", __file__], f"--diffs takes a folder, and {__file__} is a file")):
+                       (["--check", "--diffs", __file__], f"--diffs takes a folder, and {__file__} is a file"),
+                       (["--check", "--diffs", str(under_a_file)],
+                        f"--diffs {under_a_file} can't be written: {Path(__file__).resolve()} isn't a folder")):
         with pytest.raises(SystemExit):
             tracer.main(["great-wave", *flags])
         assert msg in capsys.readouterr().err

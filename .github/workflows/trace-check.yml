@@ -3,8 +3,9 @@ name: Trace check
 # Each traced artwork whose original is published, traced again from that original and compared with the
 # committed files. A source that serves a different file fails its SHA-256 check, and a tracer that traces
 # differently fails the comparison. Another build of ImageMagick moves a few pixels, so a trace within 3% of the
-# committed one passes (`CLOSE` in the script). Each level that isn't up to date, close or not, is drawn beside
-# its fresh trace with the pixels that differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`.
+# committed one passes (`CLOSE` in the script); the entries mapped in Oklab drift further, up to 8.9% on 2026-12-14,
+# and fail. Each level that isn't up to date, close or not, is drawn beside its fresh trace with the pixels that
+# differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
@@ -53,7 +54,7 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install ImageMagick
-        # rsvg-convert draws the stage pictures a failed comparison keeps
+        # rsvg-convert draws the diff pictures, and the stage pictures a failed comparison keeps
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
       - name: Check ImageMagick is version 7
         run: magick -version | grep -q '^Version. ImageMagick 7[.]'
