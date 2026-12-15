@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import re
 import shutil
 import sys
@@ -2759,6 +2760,39 @@ def test_a_level_with_no_committed_file_gets_no_picture_and_no_word_of_one(check
     said = capsys.readouterr().out
     assert "disc.low.trace.json.gz: differs from a fresh trace: not the same version, frame and inks\n" in said
     assert "picture" not in said and not (tmp_path / "diffs").exists()
+
+
+@needs_magick
+@needs_rsvg
+def test_a_picture_that_cant_be_written_says_why(tmp_path):
+    old = trace_text(("paper", "#FFFFFF", PAPER))
+    new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
+    (tmp_path / "a-file").write_text("")
+    said = tracer.pictured(old, new, tmp_path / "a-file" / "x.png")
+    assert said.startswith("no picture: ") and "a-file" in said
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="root may write in any folder")
+def test_diffs_into_a_folder_this_run_cant_write_in_is_refused_before_tracing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: "/usr/bin/" + name)
+    shut = tmp_path / "shut"
+    shut.mkdir()
+    shut.chmod(0o555)
+    try:
+        with pytest.raises(SystemExit):
+            tracer.main(["great-wave", "--check", "--diffs", str(shut / "diffs")])
+    finally:
+        shut.chmod(0o755)
+    assert f"--diffs {shut / 'diffs'} can't be written: {shut.resolve()} isn't a folder" in capsys.readouterr().err
+
+
+def test_diffs_reads_a_tilde_as_home_for_the_check_and_the_pictures(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "a-file").write_text("")
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: "/usr/bin/" + name)
+    with pytest.raises(SystemExit):   # a quoted ~ reaches the script unexpanded; it is the file in HOME
+        tracer.main(["great-wave", "--check", "--diffs", "~/a-file"])
+    assert f"--diffs takes a folder, and {tmp_path / 'a-file'} is a file" in capsys.readouterr().err
 
 
 def test_a_trace_of_another_frame_gets_no_picture(tmp_path):

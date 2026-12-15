@@ -3469,11 +3469,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
     if args.diffs is not None:   # found out now, not after minutes of tracing
+        args.diffs = args.diffs.expanduser()   # checked and written as the same folder, a quoted ~ included
         if not args.check:
             parser.error("--diffs goes with --check")
         if args.diffs.exists() and not args.diffs.is_dir():
             parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
-        nearest = args.diffs.expanduser().resolve()   # the folder, or the nearest folder above it that is there
+        nearest = args.diffs.resolve()   # the folder, or the nearest folder above it that is there
         while not nearest.exists():
             nearest = nearest.parent
         if not nearest.is_dir() or not os.access(nearest, os.W_OK):
