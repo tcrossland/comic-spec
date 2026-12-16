@@ -14,6 +14,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Changed
 
 - `scripts/trace_art.py` fits every trace's curves with kento, so any trace needs it; the committed traces are unchanged.
+- A `--config` entry's ink names are letters, digits, `-` or `_`, and `grid` and `decimals` at most 256 and 4.
 
 ### Removed
 

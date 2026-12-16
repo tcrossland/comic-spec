@@ -68,7 +68,7 @@ the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its
 - The path data is generated, not drawn: it is changed by changing the script's settings and tracing again, never
   by hand. `scripts/trace_art.py <name> --check` shows whether the committed file is what the script writes;
   [the tracing guide](../tracing.md) covers the script's stages and settings.
-- Re-tracing needs ImageMagick 7 and the original, which the script downloads and checks against its SHA-256.
+- Re-tracing needs ImageMagick 7 (since 2026-12-16, and kento) and the original, which the script downloads and checks against its SHA-256.
   Another ImageMagick version may map a few pixels differently, so the README entry records the one used.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings
   (the tones, the smoothing, the line's threshold) are chosen by eye for each work. `--score` puts two numbers

@@ -848,6 +848,7 @@ def recast(art: Artwork, kind: str | None = None, treatment: str | None = None) 
 # ---------------- entries from a file ----------------
 
 HEX_INK = re.compile(r"#[0-9A-Fa-f]{6}")
+INK_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
 CAPTURED = frozenset(f.name for f in dataclasses.fields(Capture))   # the settings an artwork's capture holds
 _FIELDS = (*dataclasses.fields(Artwork), *dataclasses.fields(Capture))
 NUMBERS = frozenset(f.name for f in _FIELDS if f.type in (int, float, "int", "float"))
@@ -874,7 +875,7 @@ LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
 AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01, "focus_detail": 1}
-AT_MOST = {"denoise": 100, "focus_detail": 16}   # a threshold and a share, in percent; and so many
+AT_MOST = {"denoise": 100, "focus_detail": 16, "grid": 256, "decimals": 4}   # a threshold and a share, in percent; and so many
 #                                                                times finer is past any picture's pixels
 
 
@@ -922,6 +923,13 @@ def _ink(what: str, value: object) -> str:
     if not isinstance(value, str) or not HEX_INK.fullmatch(value):
         raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
     return value.upper()   # as the vendored entries spell them, and kento writes them
+
+
+def _ink_name(what: str, name: str) -> str:
+    """An ink's name as kento writes it into a trace, as its layer's: plain, and not one a layer over the inks has."""
+    if not INK_NAME.fullmatch(name) or name in {over.name for over in OVERS}:
+        raise ValueError(f"{what}: an ink's name is 1 to 64 letters, digits, - or _, and not line or spray, not {name!r}")
+    return name
 
 
 def _space(what: str, value: object) -> str:
@@ -996,7 +1004,7 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
         elif key == "palette":
             if not isinstance(value, Mapping) or len(value) < 2:
                 raise ValueError(f"{what} must be a table of two or more ink names and their colours, not {value!r}")
-            out[key] = tuple((ink, _ink(f"{what}: {ink}", colour)) for ink, colour in value.items())
+            out[key] = tuple((_ink_name(what, ink), _ink(f"{what}: {ink}", colour)) for ink, colour in value.items())
         elif key == "frame":
             out[key] = _wholes(what, value, 2)
             if min(out[key]) <= 0:
@@ -1619,6 +1627,14 @@ def kento_component() -> tuple[Any, Any]:
     return engine, component.Component.from_file(engine, str(kento_wasm()))
 
 
+def kento_found() -> None:
+    """Stop now if there is no kento to run: the one `$KENTO` names, or kento.wasm and `wasmtime` to run it."""
+    if os.environ.get("KENTO"):
+        kento_exe()
+    else:
+        kento_component()
+
+
 def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> None:
     """Run kento with `args`, whose paths are `work`, files in it, and `original`: kento.wasm, in this process,
     granted those two folders and nothing else, the original's read-only; or the native kento `$KENTO` names. If
@@ -1750,10 +1766,18 @@ def pgm(rows: Rows, most: int) -> bytes:
 
 def kept_grids(art: Artwork, folder: Path, order: Sequence[tuple[str, str]], grid: Rows,
                masks: Mapping[str, Rows]) -> None:
-    """Grids sorted by ImageMagick, written into `folder` as kento's pixels would be, settings and all, for
-    `kento curves` to read: the settings' sizes are the grids' own."""
+    """Grids sorted by ImageMagick, written into `folder` as kento's pixels would be, for `kento curves` to read,
+    with the settings it reads: the frame, the inks and the grids' own sizes. What only sorts pixels is left at
+    nothing, since kento checks that too, and ImageMagick takes values kento's pixel stage doesn't."""
     settings = pixel_settings(art)
-    settings["blocks"] |= {"width": len(grid[0]), "height": len(grid)}
+    del settings["rectify"]
+    settings["blocks"] = {"width": len(grid[0]), "height": len(grid), "median": 0, "mode": 0, "only": []}
+    if "key" in settings:
+        settings["key"] |= {"smooth": 0, "window": 1}
+    if "line" in settings:
+        settings["line"] = {"threshold": 0}
+    if "spray" in settings:
+        settings["spray"] = {"threshold": 0, "over": []}
     (folder / "blocks.pgm").write_bytes(pgm(grid, max(1, len(order) - 1)))
     for name, rows in masks.items():
         settings["key"] |= {"width": len(rows[0]), "height": len(rows)}
@@ -1843,6 +1867,7 @@ def pixels(art: Artwork, source: Path, engine: str, work: Path, read: bool = Fal
     """An artwork's pixels sorted by `engine`, their grids left in the folder `work` for kento to trace: kento's
     pixels are left there, ImageMagick's written there (`kept_grids`). They are read back only if `read`, for the
     pictures of `--stages` or a line to score against."""
+    kento_found()   # one that can't be had is said now, not after the sorting
     if engine == "kento":
         order, grid, found_masks = through_kento(art, source, work, read)
     else:

@@ -174,6 +174,7 @@ def test_pixels_hold_a_mask_only_for_a_layer_the_artwork_has_an_ink_for(tmp_path
     order = [("paper", "#FFFFFF"), ("ink", "#000000")]
     monkeypatch.setattr(tracer, "quantise", lambda art, source: (order, grid))
     monkeypatch.setattr(tracer, "key", lambda art, source, light=False: [bytearray([1, 1]), bytearray([int(light), 0])])
+    monkeypatch.setattr(tracer, "kento_found", lambda: None)   # sorting alone, which traces nothing
     here = Path("unread")
     assert tracer.pixels(small(), here, "magick", tmp_path, read=True).masks == ()
     lined = tracer.pixels(small(line="#111111"), here, "magick", tmp_path, read=True)
@@ -1102,6 +1103,20 @@ def test_grids_imagemagick_sorted_are_written_as_kento_writes_them_sized_as_they
     assert settings["inks"] == ["#FFFFFF", "#D02010", "#000000"]
 
 
+def test_a_kento_that_cant_be_had_is_said_before_the_pixels_are_sorted(tmp_path, monkeypatch):
+    monkeypatch.setenv("KENTO", str(tmp_path / "none"))
+    with pytest.raises(SystemExit, match="which isn't a program"):
+        tracer.pixels(small(), tmp_path / "unread.png", "magick", tmp_path)
+
+
+@needs_magick
+@needs_kento
+@pytest.mark.parametrize("change", [dict(key_threshold=101), dict(median=1100), dict(only={"paper": ((0, 0, 60, 40),)})])
+def test_a_setting_only_imagemagick_reads_is_no_bar_to_kento_tracing_its_grids(toy, tmp_path, change):
+    art = dataclasses.replace(tracer.ARTWORKS["toy"], **change)
+    assert json.loads(tracer.document(art, tracer.pixels(art, toy, "magick", tmp_path)))["layers"]
+
+
 CURVES_STAND_IN = ('if [ "$1" = pixels ]; then printf "P5\\n2 2\\n1\\n\\000\\001\\001\\000" > "$5/blocks.pgm"; exit 0; fi\n'
                    'cp "$2" "$0.curves.json"; echo "$3 $4 $5" > "$0.args"\n')
 
@@ -1698,6 +1713,8 @@ def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (("median = 5", "budgets = 300"),
      "sketch: budgets must be a table of levels and what each may weigh, in kilobytes, not 300"),
     (("median = 5", "fills_width = 0"), "sketch: fills_width must be 1 or more, not 0"),
+    (("median = 5", "grid = 257"), "sketch: grid must be 256 or less, not 257"),
+    (("median = 5", "decimals = 5"), "sketch: decimals must be 4 or less, not 5"),
     (("median = 5", "saturation = 140"), "sketch: saturation goes in the table [sketch.capture]"),
     (("median = 5", "key_threshold = 1e300"), "sketch: key_threshold must be a number, not 1e+300"),
     (("median = 5", "space = inf"), "sketch: space must be one of sRGB, Oklab, not inf"),
@@ -1715,6 +1732,13 @@ def test_a_capture_that_isnt_a_table_is_refused(tmp_path, given, shown):
     text = ENTRY[:ENTRY.index("[sketch.capture]")].replace("median = 5", f"median = 5\ncapture = {given}")
     with pytest.raises(ValueError, match=re.escape(f"sketch: capture must be a table of corners, denoise, levelled, saturation, not {shown}")):
         entries_of(tmp_path, text)
+
+
+@pytest.mark.parametrize("name", ["deep sea", "añil", "line", "spray", "a"*65])
+def test_an_ink_name_a_trace_cant_hold_is_refused(tmp_path, name):
+    with pytest.raises(ValueError, match="an ink's name is 1 to 64 letters, digits, - or _"):
+        tracer.entered("sketch", {"sha256": "0"*64, "frame": [60, 40],
+                                  "palette": {"paper": "#FFFFFF", name: "#000000"}}, tmp_path)
 
 
 def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):

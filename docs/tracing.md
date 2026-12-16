@@ -86,14 +86,15 @@ How a strip draws and re-inks a graded layer:
 - The repository installed as in its README (`.venv/bin/python` below is that install).
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. By default it
   smooths the scan and maps its colours, and it draws the pictures a trace is scored against.
-- kento, for any trace: it fits the curves, and with `--pixels kento` it sorts the pixels too
+- [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it fits the curves, and with `--pixels kento` it sorts the pixels too
   ([below](#the-curves-fitted-by-kento)). The script runs its release's `kento.wasm` under the `wasmtime` package
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
-  skip without one or the other. `--palette`, `--kind` and `--order` trace nothing and don't need it.
+  skip without one or the other. `--palette` and `--kind` with no value
+  trace nothing and don't need it, nor does `--order` unless `--pixels kento` sorts its pixels.
 - `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
 
 ## The stages
@@ -682,6 +683,8 @@ levelled = [14, 90]
 saturation = 135
 ```
 
+An ink's name is 1 to 64 letters, digits, `-` or `_`, and not `line` or `spray`.
+
 ```bash
 .venv/bin/python scripts/trace_art.py my-print --config ~/tracing/entries.toml --stages out/stages/my-print
 ```
@@ -1012,8 +1015,8 @@ picture's 0.2711 to 0.2365) and doesn't have them yet.
 
 - **Graded tone** is bands, one per ink: a sky, a cheek or a slope.
 - **Thin line** that bends or joins (calligraphy, a lattice, hatching that curves) is traced as a filled
-  outline, two edges for every stroke, so it is the first thing lost as detail falls. Only a straight,
-  stroke is drawn along its middle.
+  outline, two edges for every stroke, so it is the first thing lost as detail falls. No stroke is
+  drawn along its middle.
 - **Photographs of people**: a dark photograph's noise traces as mottled skin, and nothing tells the tracer that a
   face deserves smaller patches than the wall behind it.
 - **Any image at render time**: the artworks are entries in the script and the traces live in the package.
