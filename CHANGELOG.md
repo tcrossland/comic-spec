@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
+- `scripts/trace_art.py --pixels kento` sorts an artwork's pixels into blocks and finds its line and spray with kento, a program not published yet that gives the same bytes on every platform; ImageMagick stays the default.
 
 ### Fixed
 

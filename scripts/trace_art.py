@@ -29,6 +29,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --kind             # suggest a kind from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
+    .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave   # blocks and line by kento
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -44,6 +45,10 @@ An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `hig
 It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
 original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
 with `rsvg-convert`, and leaves them out without it; `--score` needs it.
+
+`--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento, a program of its own that
+gives the same bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`). It
+is found as the file `$KENTO` names, or `kento` on the path. Everything else still runs on ImageMagick.
 """
 import argparse
 import concurrent.futures
@@ -1464,10 +1469,11 @@ def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float =
                    if (size := abs(area(loop))) >= min_area or size >= least and boxed(midpoints(loop), boxes))
 
 
-# ---------------- pixels: reading what ImageMagick hands back ----------------
+# ---------------- pixels: reading what ImageMagick and kento hand back ----------------
 
-def read_ppm(data: bytes) -> tuple[int, int, bytes]:
-    """A binary PPM's width, height and pixels, three bytes each."""
+def _netpbm(data: bytes) -> tuple[list[bytes], int]:
+    """A netpbm header's four fields (its magic number, width, height and largest value), and where its pixels
+    start."""
     parts: list[bytes] = []
     i = 0
     while len(parts) < 4:
@@ -1477,13 +1483,36 @@ def read_ppm(data: bytes) -> tuple[int, int, bytes]:
         while j < len(data) and not data[j:j + 1].isspace():
             j += 1
         if j == len(data):
-            raise ValueError("truncated PPM header")
+            raise ValueError("truncated netpbm header")
         parts.append(data[i:j])
         i = j
+    return parts, i + 1
+
+
+def read_ppm(data: bytes) -> tuple[int, int, bytes]:
+    """A binary PPM's width, height and pixels, three bytes each."""
+    parts, i = _netpbm(data)
     if parts[0] != b"P6" or parts[3] != b"255":
         raise ValueError(f"not an 8-bit binary PPM: {parts[0]!r}, depth {parts[3]!r}")
     w, h = int(parts[1]), int(parts[2])
-    return w, h, data[i + 1:i + 1 + w*h*3]
+    return w, h, data[i:i + w*h*3]
+
+
+def read_pgm(data: bytes) -> tuple[int, int, bytes]:
+    """A binary PGM's width, height and pixels, a byte each and none over its largest value: what kento writes,
+    an ink's index or a mask's 0 or 1."""
+    parts, i = _netpbm(data)
+    if parts[0] != b"P5" or not parts[3].isdigit() or not 1 <= int(parts[3]) <= 255:
+        raise ValueError(f"not an 8-bit binary PGM: {parts[0]!r}, largest value {parts[3]!r}")
+    if not (parts[1].isdigit() and parts[2].isdigit()):
+        raise ValueError(f"a PGM's size is {parts[1]!r} x {parts[2]!r}, not two counts of pixels")
+    w, h, most = int(parts[1]), int(parts[2]), int(parts[3])
+    pixels = data[i:]
+    if len(pixels) != w*h:
+        raise ValueError(f"a {w} x {h} PGM holds {w*h} bytes of pixels, not {len(pixels)}")
+    if pixels and max(pixels) > most:
+        raise ValueError(f"a PGM's pixel is {max(pixels)}, over its largest value {most}")
+    return w, h, pixels
 
 
 def magick(*args: str, given: bytes | None = None) -> bytes:
@@ -1550,6 +1579,13 @@ def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
 
 # ---------------- stage 2, rectify: the original as the flat picture ----------------
 
+def squared(art: Artwork, corners: tuple[Point, Point, Point, Point]) -> tuple[int, int]:
+    """The size a photograph's `corners` are pulled square to: as wide as its top edge, in the frame's shape."""
+    (x0, y0), (x1, y1), *_ = corners
+    w = round(math.hypot(x1 - x0, y1 - y0))
+    return w, round(w*art.frame[1]/art.frame[0])
+
+
 def rectify(art: Artwork, source: Path) -> list[str]:
     """ImageMagick's arguments that read the original as the flat picture: its `region` cropped out first, then a
     photograph's `corners` pulled square and cropped to them, its noise taken out (`denoise`), its haze levelled
@@ -1561,9 +1597,7 @@ def rectify(art: Artwork, source: Path) -> list[str]:
         rx0, ry0, rx1, ry1 = art.region
         args += ["-crop", f"{rx1 - rx0}x{ry1 - ry0}+{rx0}+{ry0}", "+repage"]
     if shot.corners is not None:
-        (x0, y0), (x1, y1), *_ = shot.corners
-        w = round(math.hypot(x1 - x0, y1 - y0))
-        h = round(w*art.frame[1]/art.frame[0])
+        w, h = squared(art, shot.corners)
         to = ((0, 0), (w, 0), (w, h), (0, h))
         pairs = "  ".join(f"{a:g},{b:g} {c},{d}" for (a, b), (c, d) in zip(shot.corners, to))
         args += ["-virtual-pixel", "edge", "-distort", "Perspective", pairs, "-crop", f"{w}x{h}+0+0", "+repage"]
@@ -1832,6 +1866,110 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
     h, w, gh, gw = len(mask), len(mask[0]), len(grid), len(grid[0])
     return [bytearray(1 if v and grid[y*gh//h][x*gw//w] in allowed else 0 for x, v in enumerate(row))
             for y, row in enumerate(mask)]
+
+
+# ---------------- stages 4 and 5 by kento, in place of ImageMagick ----------------
+
+ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
+
+
+class KentoRefused(SystemExit):
+    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento,
+    ImageMagick or rsvg-convert stops it."""
+
+
+def kento_exe() -> str:
+    """kento's binary: the file `$KENTO` names, or `kento` on the path."""
+    given = os.environ.get("KENTO")
+    if given:
+        path = Path(given).expanduser()
+        if not (path.is_file() and os.access(path, os.X_OK)):
+            raise SystemExit(f"KENTO is {given}, which isn't a program: point it at kento's binary")
+        return str(path)
+    found = shutil.which("kento")
+    if found is None:
+        raise SystemExit("--pixels kento needs kento, which isn't published yet: build it with `cargo build --release` "
+                         "in its repository, and set KENTO to its target/release/kento or put that on the PATH")
+    return found
+
+
+def kento_settings(art: Artwork) -> dict[str, Any]:
+    """kento's settings, version 1, for what `quantise` and `key` read of an artwork, in pixels. Its inks are in
+    the order the blocks are laid, so an index in kento's `blocks.pgm` is one in `quantise`'s order. A setting
+    kento has no step for yet is refused, not left out."""
+    for key, value in (("denoise", art.capture.denoise), ("grade", art.grade)):
+        if value:
+            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
+    order = laying(art)
+    names = [n for n, _ in order]
+    fw, fh = art.frame
+    size = sizes(art)
+    shot = art.capture
+    rectified: dict[str, Any] = {"saturation": shot.saturation}
+    if art.region is not None:
+        rectified["region"] = list(art.region)
+    if shot.corners is not None:
+        rectified["corners"] = {"points": [list(p) for p in shot.corners], "size": list(squared(art, shot.corners))}
+    if shot.levelled is not None:
+        rectified["levelled"] = list(shot.levelled)
+    settings: dict[str, Any] = {
+        "version": 1, "frame": [fw, fh], "inks": [c for _, c in order], "space": art.space, "rectify": rectified,
+        "blocks": {"width": art.fills_width, "height": round(art.fills_width*fh/fw), "median": size.median,
+                   "mode": size.mode, "only": [{"ink": names.index(name), "boxes": [list(b) for b in boxes]}
+                                               for name, boxes in art.only.items()]}}
+    if art.line or art.spray:
+        settings["key"] = {"width": art.key_width, "height": round(art.key_width*fh/fw), "smooth": size.key_smooth,
+                           "window": size.key_window}
+    if art.line:
+        settings["line"] = {"threshold": art.key_threshold}
+    if art.spray:
+        settings["spray"] = {"threshold": art.spray_threshold, "over": [names.index(n) for n in art.spray_over]}
+    return settings
+
+
+def through_kento(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
+    """What `quantise` and each of `OVERS` give, from kento: the blocks in the order they are laid, each pixel's
+    block as its index in that order, and each mask the artwork has an ink for, by name."""
+    settings = kento_settings(art)
+    exe = kento_exe()
+    blocks = settings["blocks"]["width"], settings["blocks"]["height"]
+    key = (settings["key"]["width"], settings["key"]["height"]) if "key" in settings else (0, 0)
+    order = laying(art)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "settings.json").write_text(json.dumps(settings, allow_nan=False))
+        ran = subprocess.run([exe, "pixels", str(folder / "settings.json"), str(source), "-o", str(folder)],
+                             capture_output=True, text=True)
+        if ran.returncode:
+            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
+
+        def rows(name: str, size: tuple[int, int], most: int) -> list[bytearray]:
+            path = folder / name
+            if not path.is_file():
+                raise KentoRefused(f"{art.name}: kento wrote no {name}")
+            try:
+                w, h, flat = read_pgm(path.read_bytes())
+            except ValueError as e:
+                raise KentoRefused(f"{art.name}: kento's {name} isn't a PGM this reads: {e}") from None
+            if (w, h) != size or (flat and max(flat) > most):
+                raise KentoRefused(f"{art.name}: kento's {name} is {w} x {h} up to {max(flat, default=0)}, where "
+                                 f"{size[0]} x {size[1]} up to {most} was asked for")
+            return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
+        grid = rows("blocks.pgm", blocks, len(order) - 1)
+        masks = {over.name: rows(f"{over.name}.pgm", key, 1) for over in OVERS if getattr(art, over.ink)}
+    return order, grid, masks
+
+
+def sorted_pixels(art: Artwork, source: Path, engine: str
+                  ) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
+    """The blocks in the order they are laid, each pixel's block, and each mask the artwork has an ink for, from
+    the engine named: ImageMagick (`quantise` and `key`) or kento (`through_kento`)."""
+    if engine == "kento":
+        return through_kento(art, source)
+    if engine != "magick":
+        raise ValueError(f"no engine {engine!r}; there are {', '.join(ENGINES)}")
+    order, grid = quantise(art, source)
+    return order, grid, {over.name: over.mask(art, source, order, grid) for over in OVERS if getattr(art, over.ink)}
 
 
 # ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
@@ -2455,8 +2593,8 @@ OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3
 
 @dataclass(frozen=True)
 class Pixels:
-    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks): ImageMagick's
-    part, the same at every level of detail."""
+    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks), by ImageMagick or
+    kento: the same at every level of detail."""
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
@@ -2471,11 +2609,10 @@ class Pixels:
         return dict(self.strokes).get(name)
 
 
-def pixels(art: Artwork, source: Path) -> Pixels:
-    order, grid = quantise(art, source)
+def pixels(art: Artwork, source: Path, engine: str = "magick") -> Pixels:
+    order, grid, found_masks = sorted_pixels(art, source, engine)
     frozen = lambda rows: tuple(bytes(r) for r in rows)
-    masks = tuple((over.name, frozen(over.mask(art, source, order, grid)))
-                  for over in OVERS if getattr(art, over.ink))
+    masks = tuple((name, frozen(rows)) for name, rows in found_masks.items())
     grades: tuple[Grade, ...] = ()
     if art.grade:   # after the masks, which are kept to the blocks as they were mapped
         grid, grades = graded(order, grid, toned(art, source, len(grid[0]), len(grid)), art.grade/100)
@@ -3121,13 +3258,14 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) -> tuple[float, list[Benched]]:
-    """The seconds ImageMagick took to sort an artwork's pixels and write the picture it is scored against, and
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick"
+            ) -> tuple[float, list[Benched]]:
+    """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
     each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
     a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
     on one scale. An artwork that can't be traced that small has no such row."""
     start = time.perf_counter()
-    px = pixels(art, original)
+    px = pixels(art, original, engine)
     against = tmp / "reference.png"
     reference(art, original, against)
     line_reference(px, against.with_name(against.stem + ".line.png"))
@@ -3158,15 +3296,19 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[float, list[Benched]] | str:
+def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick"
+              ) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
-    run at once; or why its original can't be had."""
+    run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
     try:
         original = source(art, None, cache)
     except (SystemExit, OSError) as e:   # no original to hand, or its download failed
         return str(e)
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp), budget)
+        try:
+            return benched(art, original, Path(tmp), budget, engine)
+        except KentoRefused as e:
+            return str(e)
 
 
 # ---------------- tune: one setting's values either side of the entry's ----------------
@@ -3216,10 +3358,10 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick") -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp), budget)[1]
+        return benched(art, original, Path(tmp), budget, engine)[1]
 
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
@@ -3339,6 +3481,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                              "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
+    parser.add_argument("--pixels", choices=ENGINES, default="magick",
+                        help="what sorts the pixels into blocks and finds the line and the spray: ImageMagick, the "
+                             "default, or kento, found as $KENTO or on the PATH. Scores stay on ImageMagick; --palette "
+                             "and --kind, which trace nothing, are refused with kento")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -3415,6 +3561,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
                          "full size")
         draft = lambda a: drafted(a, args.draft)
+    if args.pixels == "kento" and (args.palette is not None or suggests):
+        parser.error("--pixels kento sorts a trace's pixels, and --palette and --kind trace nothing: run them "
+                     "without it")
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.focus and (args.palette is None or args.accents):
@@ -3470,8 +3619,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     budget = None if args.budget is None else round(args.budget*1000)
-                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts)) if pool
-                               else (bench_one(art, cache, budget) for art in arts))
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
+                               if pool else (bench_one(art, cache, budget, args.pixels) for art in arts))
                     for name, result in zip(names, results):   # in the order named, whichever finishes first
                         if isinstance(result, str):
                             print(f"{name}: left out: {result}", file=sys.stderr)
@@ -3485,8 +3634,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         rows += levels
             finally:
                 sys.path.pop(0)
-            if args.output is not None:
+            if args.output is not None and rows:
                 args.output.write_text(bench_csv(rows))
+            elif args.output is not None:
+                print(f"{args.output} not written: nothing was benched", file=sys.stderr)
             print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
@@ -3497,8 +3648,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     arts = [a for _, a in tried_values]
-                    traced = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts)) if pool
-                              else (tune_one(a, original, budget) for a in arts))
+                    traced = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
+                              if pool else (tune_one(a, original, budget, args.pixels) for a in arts))
                     outcomes = []
                     for (value, _), rows in zip(tried_values, traced):
                         print(tuned_line(tuned, value, rows, value == entered_value))
@@ -3545,7 +3696,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(suggestion(measured(art, original)))
             return 0
         if args.order:
-            blocks, grid = quantise(art, original)
+            # the blocks alone: the line, the spray and the grade play no part in their order
+            blocks, grid, _ = sorted_pixels(dataclasses.replace(art, line=None, spray=None, grade=0), original,
+                                            args.pixels)
             shared = edges(grid, len(blocks))
             best = arrange(shared)
             total = sum(map(sum, shared))//2 or 1
@@ -3553,7 +3706,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
-        px = pixels(art, original)
+        px = pixels(art, original, args.pixels)
         if args.levels:
             with tempfile.TemporaryDirectory() as scoring:
                 against = Path(scoring) / "reference.png"

@@ -81,6 +81,8 @@ A stop names a layer and holds no colour, so whatever re-inks that layer re-inks
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
   scan and maps its colours. The curve fitting is plain Python.
 - `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
+- kento, only for `--pixels kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)), not published yet: its binary named by the
+  `KENTO` environment variable, or `kento` on the `PATH`.
 
 ## The stages
 
@@ -224,11 +226,13 @@ mona-lisa: pixels sorted in 12.3 s
 ...
 ```
 
-For each artwork it prints the seconds ImageMagick took to sort the pixels, then a line for each level: the JSON's
+For each artwork it prints the seconds it took to sort the pixels and draw the picture they are scored against, then a line for each level: the JSON's
 bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, the two
 `focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
-written. An artwork whose original can't be had is left out and named, and the run exits 1.
+written. An artwork whose original can't be had, or that kento refuses or fails on, is left out and named, and
+the run exits 1; with nothing benched, `-o` writes no table. A missing ImageMagick, `rsvg-convert` or kento
+stops the run.
 
 `--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
 from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture
@@ -272,6 +276,33 @@ it nor the curve fitting uses more than one core, so this is what shortens a ben
 a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
 table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
 same `--jobs`.
+
+### The pixels sorted by kento: `--pixels kento`
+
+`--pixels kento` hands the `quantise` and `key` stages to kento, a separate program, not published yet, that does the same work with
+its own integer image operations, so one original and one entry give the same bytes on every platform. Two
+builds of ImageMagick don't. kento reads the original itself and does the rectifying too: the `region`, the
+`corners`, `levelled` and `saturation`. The script writes kento's settings from the entry (`kento_settings`),
+runs it, and reads back each pixel's ink and the masks of the line and the spray (`through_kento`). The curves are
+fitted as before.
+
+```bash
+KENTO=/path/to/kento .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave
+```
+
+It goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`, `--levels`,
+`--order`, `--bench` and `--tune`. What isn't sorting stays on ImageMagick: `--stages`' `1-rectify.png` and the
+picture a score is measured against. `--palette` and `--kind` trace nothing and are refused with it. It refuses
+an entry that sets `denoise` or `grade`, which kento has no step for yet, an original that is neither JPEG nor
+PNG, and one over 16,384 pixels a side, 150 megapixels or 512 MiB of file. What it sorts to (the blocks,
+the key, and a photograph's `corners` pulled square) may be up to 100 megapixels.
+
+kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commonest ink, not the commonest value of
+each channel, and it resizes with Lanczos both ways. On twenty-four of the vendored artworks, on 2026-12-15, 0.1%
+to 15% of the blocks' pixels went to another ink. On all twenty-seven, on 2026-12-15 and 2026-12-16, a kento trace
+was 0.2% to 17% from the committed one by `--check`'s measure. A trace made with kento isn't one made with
+ImageMagick: trace every artwork again before relying on `--check` with it. Sorting six artworks at once on an
+eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
 
 ### Sizes are shares of the width
 
