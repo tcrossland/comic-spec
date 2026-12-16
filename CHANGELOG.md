@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- Groups: a named set of props under `page.groups`, placed in a panel as one item with `{type: group, name, x, y, s, rot}`.
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
 - A new strip, *Hielo*: Kai takes a song at its word, and hears "yellow" as *hielo*.
 - A `shape`'s `fill` may be a pattern, `{pattern: check | stripe | tile | dots, colours, size, angle}`, so a tablecloth, a tiled floor or a road's centre line is one shape.
