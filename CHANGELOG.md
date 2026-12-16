@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
+- `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace, with the pixels that differ marked; the weekly Trace check uploads these pictures as `diffs-<name>`.
 
 ### Fixed
 

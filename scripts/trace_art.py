@@ -21,6 +21,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
+    .venv/bin/python scripts/trace_art.py great-wave --check --diffs /tmp/wave  # and a picture of each that differs
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
@@ -2697,13 +2698,104 @@ def verdict(far: float | None) -> str:
     return f"{'close to' if far <= CLOSE else 'differs from'} a fresh trace: {far:.2%} apart"
 
 
+def compared(art: Artwork, px: Pixels) -> list[tuple[Path, str | None, str]]:
+    """Each level's committed file, the text it holds (None if there is none) and a fresh trace's text."""
+    return [(target(art, level), committed(target(art, level)), document(at_level(art, level), px))
+            for level in LEVELS]
+
+
 def check(art: Artwork, px: Pixels) -> list[tuple[Path, float | None]]:
     """Each level's committed file, and how far it is from a fresh trace (`apart`)."""
-    out = []
-    for level in LEVELS:
-        path = target(art, level)
-        out.append((path, apart(committed(path), document(at_level(art, level), px))))
-    return out
+    return [(path, apart(old, new)) for path, old, new in compared(art, px)]
+
+
+DIFF_SCALE = 2           # a diff picture's panes, in pixels a frame unit: a 400-wide frame draws 800 wide
+DIFF_FADE = .7           # how far toward white an unchanged pixel of the difference pane is faded
+DIFF_MARK = b"\xe0\x10\x2f"   # a changed pixel of the difference pane: red, which no faded pixel can be
+
+
+def diff_size(text: str) -> tuple[int, int]:
+    """The size a diff picture's panes are drawn at, from a trace's frame."""
+    data = json.loads(text)
+    return round(float(data["width"])*DIFF_SCALE), round(float(data["height"])*DIFF_SCALE)
+
+
+def drawn_pixels(text: str, w: int, h: int) -> bytes:
+    """A trace drawn at w by h with rsvg-convert, three bytes a pixel, row by row."""
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
+    png = subprocess.run([rsvg, "-w", str(w), "-h", str(h)], check=True, capture_output=True,
+                         input=svg(text).encode()).stdout
+    # rsvg keeps the frame's shape, which may round a pixel off w by h
+    return read_ppm(magick("png:-", "-alpha", "off", "-resize", f"{w}x{h}!", "-depth", "8", "ppm:-", given=png))[2]
+
+
+def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
+    """The difference pane between two pictures of the same size, three bytes a pixel: `old` faded toward white
+    where the two are the same, `DIFF_MARK` where they aren't. And how many pixels differ. Any change counts, an
+    antialiased edge's included: the same path data in the same inks draws the same pixels, so a changed pixel is
+    a moved edge or another colour."""
+    out = bytearray(len(old))
+    changed = 0
+    for k in range(0, len(old), 3):
+        if old[k:k + 3] == new[k:k + 3]:
+            out[k:k + 3] = bytes(v + round((255 - v)*DIFF_FADE) for v in old[k:k + 3])
+        else:
+            out[k:k + 3] = DIFF_MARK
+            changed += 1
+    return bytes(out), changed
+
+
+def diff_picture(old: str, new: str, png: Path) -> float:
+    """Write the committed trace `old`, the fresh trace `new` and the difference between them side by side as
+    `png`, each pane at the committed frame's size times `DIFF_SCALE`, and return the share of pixels that differ."""
+    w, h = diff_size(old)
+    a, b = drawn_pixels(old, w, h), drawn_pixels(new, w, h)
+    pane, changed = difference_pixels(a, b)
+    header = b"P6\n%d %d\n255\n" % (w, h)
+    png.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        panes = []
+        for name, pixels in (("old", a), ("new", b), ("diff", pane)):
+            path = Path(tmp) / f"{name}.ppm"
+            path.write_bytes(header + pixels)
+            panes.append(str(path))
+        magick(*panes, "-bordercolor", "#FFFFFF", "-border", "8", "+append", str(png))
+    return changed/(w*h)
+
+
+def drawable(text: str) -> bool:
+    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. rsvg-convert may
+    still refuse the SVG it makes (`pictured`)."""
+    try:
+        w, h = diff_size(text)
+        svg(text)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return False
+    return w > 0 and h > 0
+
+
+def pictured(old: str, new: str, png: Path) -> str:
+    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png` (`diff_picture`), and say
+    what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
+    check's verdict."""
+    if not drawable(old):
+        return "no picture: the committed file isn't a trace"
+    if diff_size(old) != diff_size(new):   # one stretched over the other would differ everywhere
+        return "no picture: the committed trace has another frame"
+    try:
+        share = diff_picture(old, new, png)
+    except subprocess.CalledProcessError as e:
+        return f"no picture: {Path(str(e.cmd[0])).name} failed: {e.stderr.decode(errors='replace').strip()[:200]}"
+    except OSError as e:
+        return f"no picture: {e}"
+    return f"{share:.2%} of pixels differ: {png}"
+
+
+def diff_name(path: Path) -> str:
+    """A diff picture's file name, from its committed trace's: `great-wave.high.diff.png`."""
+    return path.name.removesuffix(".trace.json.gz") + ".diff.png"
 
 
 # ---------------- stage 1, source ----------------
@@ -3293,7 +3385,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close; write nothing")
+                        help="compare with the committed files, which pass if close; write nothing but --diffs' pictures")
+    parser.add_argument("--diffs", type=Path, metavar="DIR",
+                        help="with --check, write a picture into DIR of each level that isn't up to date: the "
+                             "committed trace, the fresh one and the pixels that differ, side by side")
     parser.add_argument("--budget", type=float,
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
@@ -3373,6 +3468,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--budget takes kilobytes, from 1 to 100000")
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
+    if args.diffs is not None:   # found out now, not after minutes of tracing
+        args.diffs = args.diffs.expanduser()   # checked and written as the same folder, a quoted ~ included
+        if not args.check:
+            parser.error("--diffs goes with --check")
+        if args.diffs.exists() and not args.diffs.is_dir():
+            parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
+        nearest = args.diffs.resolve()   # the folder, or the nearest folder above it that is there
+        while not nearest.exists():
+            nearest = nearest.parent
+        if not nearest.is_dir() or not os.access(nearest, os.W_OK):
+            parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
+        if shutil.which("rsvg-convert") is None:
+            parser.error("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -3582,10 +3690,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{report(args.output, text)}, {by:.2f} times as coarse as high")
         return 0
     if args.check:
-        fresh = check(art, px)
-        for path, far in fresh:
+        fars = []
+        for path, old, new in compared(art, px):
+            far = apart(old, new)
+            fars.append(far)
             print(f"{path.name}: {verdict(far)}")
-        return 0 if all(far is not None and far <= CLOSE for _, far in fresh) else 1
+            if args.diffs is not None and far != 0 and old is not None:
+                print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
+        return 0 if all(far is not None and far <= CLOSE for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
         write(path, text)
