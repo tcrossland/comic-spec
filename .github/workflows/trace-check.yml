@@ -2,10 +2,10 @@ name: Trace check
 
 # Each traced artwork whose original is published, traced again from that original and compared with the
 # committed files. A source that serves a different file fails its SHA-256 check, and a tracer that traces
-# differently fails the comparison. Another build of ImageMagick moves a few pixels, so a trace within 3% of the
-# committed one passes (`CLOSE` in the script); the entries mapped in Oklab drift further, up to 8.9% on 2026-12-14,
-# and fail. Each level that isn't up to date, close or not, is drawn beside its fresh trace with the pixels that
-# differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`.
+# differently fails the comparison. kento sorts the pixels and fits the curves to the same bytes on every
+# platform, so only the same text passes. Each level that isn't up to date is drawn beside its fresh trace with the
+# pixels that differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`. ImageMagick draws the
+# pictures of each stage that a failed comparison keeps.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Mondays, 05:17 UTC

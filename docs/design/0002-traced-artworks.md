@@ -53,7 +53,8 @@ flowchart TB
 ImageMagick rectifies the original (a photograph squared up and its haze levelled out) and sorts its pixels into
 blocks, line and spray, once for every level. Plain Python then outlines each and fits cubic Béziers to the
 outline, more loosely at a lower level. (2026-12-16: kento, a program of its own, now fits the curves in
-Python's place, to the same text.) When a strip renders, `traced()` reads a level's file and `laid()` draws
+Python's place, to the same text. Later that day kento took over the rectifying and the sorting as well, which
+it does to the same bytes on every platform, and every artwork was traced again from its pixels.) When a strip renders, `traced()` reads a level's file and `laid()` draws
 the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its inks from the same file.
 [Tracing an artwork](../tracing.md) describes each stage.
 
@@ -68,8 +69,10 @@ the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its
 - The path data is generated, not drawn: it is changed by changing the script's settings and tracing again, never
   by hand. `scripts/trace_art.py <name> --check` shows whether the committed file is what the script writes;
   [the tracing guide](../tracing.md) covers the script's stages and settings.
-- Re-tracing needs ImageMagick 7 (since 2026-12-16, and kento) and the original, which the script downloads and checks against its SHA-256.
-  Another ImageMagick version may map a few pixels differently, so the README entry records the one used.
+- Re-tracing needs kento (since 2026-12-16; before that, ImageMagick 7) and the original, which the script
+  downloads and checks against its SHA-256. kento gives the same trace on every platform, so `--check` passes
+  only the same text, and the README entry records the kento release used. ImageMagick 7 still draws the
+  pictures a trace is scored against.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings
   (the tones, the smoothing, the line's threshold) are chosen by eye for each work. `--score` puts two numbers
   beside the eye: each level's distance from the original in colour and in structure, lower being nearer.

@@ -30,7 +30,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --kind             # suggest a kind from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
-    .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave   # blocks and line by kento
+    .venv/bin/python scripts/trace_art.py great-wave --pixels magick --stages /tmp/wave  # blocks and line by ImageMagick
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -43,15 +43,15 @@ be traced, a painting as a woodcut, for one run.
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
-It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping, and kento, a program of its own, to
-fit the curves (`curve_settings`, `document`). The original is refused unless its SHA-256 is the one its entry
-below names. `--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it;
-`--score` needs it.
+It needs kento, a program of its own, to rectify the original, sort its pixels into blocks, find the line and the
+spray (`kento_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
+bytes on every platform, so a trace is the same text wherever it is made. It runs as its release's `kento.wasm`,
+pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
+`$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
-`--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento too, which gives the same
-bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`). kento runs as its
-release's `kento.wasm`, pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as
-the native binary `$KENTO` names. Everything else runs on ImageMagick.
+ImageMagick 7 (`magick`) does the rest: the scores, `--palette`, `--kind` and the stage pictures. `--pixels
+magick` has it sort the pixels instead (`quantise`, `key`), which another build of it does a little differently.
+`--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
 import concurrent.futures
@@ -2581,7 +2581,7 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick"
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "kento"
             ) -> tuple[float, list[Benched]]:
     """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
     each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
@@ -2621,7 +2621,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick"
+def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "kento"
               ) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
@@ -2683,7 +2683,7 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick") -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "kento") -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
         return benched(art, original, Path(tmp), budget, engine)[1]
@@ -2816,11 +2816,11 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                              "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
-    parser.add_argument("--pixels", choices=ENGINES, default="magick",
-                        help="what sorts the pixels into blocks and finds the line and the spray: ImageMagick, the "
-                             "default, or kento (kento.wasm, downloaded once; $KENTO names a native kento to run "
-                             "instead). Scores stay on ImageMagick; --palette and --kind, which trace nothing, are "
-                             "refused with kento")
+    parser.add_argument("--pixels", choices=ENGINES,
+                        help="what sorts the pixels into blocks and finds the line and the spray: kento, the "
+                             "default (kento.wasm, downloaded once; $KENTO names a native kento to run instead), "
+                             "or ImageMagick. Scores stay on ImageMagick; --palette and --kind, which trace nothing, "
+                             "take neither")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -2910,9 +2910,10 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
                          "full size")
         draft = lambda a: drafted(a, args.draft)
-    if args.pixels == "kento" and (args.palette is not None or suggests):
-        parser.error("--pixels kento sorts a trace's pixels, and --palette and --kind trace nothing: run them "
-                     "without it")
+    if args.pixels is not None and (args.palette is not None or suggests):
+        parser.error(f"--pixels {args.pixels} sorts a trace's pixels, and --palette and --kind trace nothing: run "
+                     "them without it")
+    args.pixels = args.pixels or "kento"
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.focus and (args.palette is None or args.accents):

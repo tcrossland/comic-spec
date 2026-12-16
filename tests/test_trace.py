@@ -469,7 +469,7 @@ def test_a_fresh_trace_says_no_version_so_it_is_version_1(tmp_path):
 
 
 @needs_kento
-def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, monkeypatch, capsys):
+def test_with_imagemagicks_pixels_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
     px = wobbly(tmp_path / "grids")
@@ -478,18 +478,18 @@ def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, 
     monkeypatch.setattr(tracer, "pixels", lambda *a, **kw: px)
     for level in tracer.LEVELS:
         tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
-    assert tracer.main([art.name, "--check"]) == 0
+    assert tracer.main([art.name, "--check", "--pixels", "magick"]) == 0
     assert capsys.readouterr().out.count("up to date") == 4
     # another build's trace: the same layers, a little more path data in one of them
     high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
     size = sum(len(layer["d"]) for layer in high["layers"])
     high["layers"][-1]["d"] += "L1 1"*max(1, round(.01*size/4))
     tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
-    assert tracer.main([art.name, "--check"]) == 0
+    assert tracer.main([art.name, "--check", "--pixels", "magick"]) == 0
     assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: [01]\.\d\d% apart", capsys.readouterr().out)
     high["layers"][-1]["d"] += "L1 1"*round(.05*size/4)
     tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
-    assert tracer.main([art.name, "--check"]) == 1
+    assert tracer.main([art.name, "--check", "--pixels", "magick"]) == 1
     assert "disc.high.trace.json.gz: differs from a fresh trace: " in capsys.readouterr().out
 
 
@@ -509,13 +509,14 @@ def test_with_kentos_pixels_a_check_passes_only_the_same_text(tmp_path, monkeypa
     high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
     high["layers"][-1]["d"] += "L1 1"
     tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
-    assert tracer.main([art.name, "--check"]) == 0
+    assert tracer.main([art.name, "--check", "--pixels", "magick"]) == 0
     assert "disc.high.trace.json.gz: close to a fresh trace: " in capsys.readouterr().out
-    assert tracer.main([art.name, "--check", "--pixels", "kento"]) == 1
-    out = capsys.readouterr().out
-    assert re.search(r"disc\.high\.trace\.json\.gz: differs from a fresh trace: \d\.\d\d% apart, where kento's "
-                     r"pixels give the same text", out)
-    assert out.count("up to date") == 3
+    for given in (["--pixels", "kento"], []):   # kento's pixels are the default
+        assert tracer.main([art.name, "--check", *given]) == 1
+        out = capsys.readouterr().out
+        assert re.search(r"disc\.high\.trace\.json\.gz: differs from a fresh trace: \d\.\d\d% apart, where "
+                         r"kento's pixels give the same text", out)
+        assert out.count("up to date") == 3
 
 
 @pytest.mark.parametrize("far, close, exact", [(0.0, True, True), (sys.float_info.min, True, False),
@@ -993,11 +994,20 @@ def test_an_engine_there_isnt_is_refused(capsys):
     assert "invalid choice: 'gimp'" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("engine", tracer.ENGINES)
 @pytest.mark.parametrize("flags", [["--palette", "4"], ["--kind"]])
-def test_pixels_kento_goes_with_a_run_that_sorts_pixels(flags, capsys):
+def test_pixels_goes_with_a_run_that_sorts_pixels(flags, engine, capsys):
     with pytest.raises(SystemExit):
-        tracer.main(["great-wave", "--pixels", "kento", *flags])
-    assert "--palette and --kind trace nothing: run them without it" in capsys.readouterr().err
+        tracer.main(["great-wave", "--pixels", engine, *flags])
+    assert f"--pixels {engine} sorts a trace's pixels, and --palette and --kind trace nothing: run them without it" \
+        in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags", [["--palette", "4"], ["--kind"]])
+def test_a_palette_or_a_kind_without_pixels_isnt_refused_for_kentos_default(flags, monkeypatch):
+    monkeypatch.setattr(tracer, "source", lambda *a: (_ for _ in ()).throw(SystemExit("past the flags")))
+    with pytest.raises(SystemExit, match="past the flags"):
+        tracer.main(["great-wave", *flags])
 
 
 FAILING_KENTO = 'touch "$0.ran"; echo "kento: a stand-in" >&2; exit 1\n'
@@ -1006,11 +1016,13 @@ FAILING_KENTO = 'touch "$0.ran"; echo "kento: a stand-in" >&2; exit 1\n'
 @needs_magick
 @pytest.mark.parametrize("flags", [["--score"], ["--stages", "STAGES"], ["--order"], ["--tune", "median=4.17,12.5"],
                                    ["--tune", "median=4.17,12.5", "--jobs", "2"]])
-def test_pixels_kento_runs_kento_for_each_run_that_sorts_pixels(toy, tmp_path, monkeypatch, flags):
+@pytest.mark.parametrize("given", [["--pixels", "kento"], []], ids=["kento", "default"])
+def test_kento_sorts_the_pixels_of_each_run_that_sorts_them_unless_told_otherwise(toy, tmp_path, monkeypatch, flags,
+                                                                                   given):
     monkeypatch.setenv("KENTO", str(stand_in(tmp_path, FAILING_KENTO)))
     flags = [str(tmp_path / "stages") if f == "STAGES" else f for f in flags]
     with pytest.raises(SystemExit, match="toy: kento failed: kento: a stand-in"):
-        tracer.main(["toy", "--source", str(toy), *flags, "--pixels", "kento"])
+        tracer.main(["toy", "--source", str(toy), *flags, *given])
     assert (tmp_path / "kento.ran").exists()
 
 
@@ -1752,13 +1764,13 @@ def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):
 
 @pytest.fixture
 def toy_entries(tmp_path):
-    """The toy picture as a file, and a file that enters it under the name `tried`, by its path."""
-    data = toy_picture()
-    (tmp_path / "toy.ppm").write_bytes(data)
+    """The toy picture as a PNG file, and a file that enters it under the name `tried`, by its path."""
+    data = png(toy_picture())
+    (tmp_path / "toy.png").write_bytes(data)
     path = tmp_path / "entries.toml"
     path.write_text(f'''
 [tried]
-path = "toy.ppm"
+path = "toy.png"
 sha256 = "{hashlib.sha256(data).hexdigest()}"
 frame = [120, 80]
 line = "#141210"
@@ -1854,7 +1866,7 @@ def test_no_trace_of_an_entry_from_a_file_is_written_to_the_package_or_checked(t
 
 
 def test_an_entrys_file_must_be_the_one_its_hash_names(toy_entries, tmp_path):
-    (tmp_path / "toy.ppm").write_bytes(toy_picture()[:-3] + b"\x00\x00\x00")
+    (tmp_path / "toy.png").write_bytes(png(toy_picture()[:-3] + b"\x00\x00\x00"))
     with pytest.raises(SystemExit, match="isn't tried's original: its SHA-256 is"):
         tracer.main(["tried", "--config", str(toy_entries), "--stages", str(tmp_path / "s")])
 
@@ -2725,7 +2737,8 @@ def test_a_picture_that_cant_be_drawn_says_why_and_leaves_the_verdict_alone(chec
     high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
     high["layers"][-1]["d"] += "<"   # reads as a trace, but rsvg-convert refuses the SVG it makes
     tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
-    assert tracer.main([art.name, "--check", "--diffs", str(tmp_path / "diffs")]) == 0   # close, so it passes
+    # close with ImageMagick's pixels, so it passes
+    assert tracer.main([art.name, "--check", "--pixels", "magick", "--diffs", str(tmp_path / "diffs")]) == 0
     said = capsys.readouterr().out
     assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: .*\n  no picture: rsvg-convert failed", said)
     assert not (tmp_path / "diffs" / "disc.high.diff.png").exists()
