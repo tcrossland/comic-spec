@@ -826,8 +826,13 @@ def _voice_checked(name: str, entry: Params) -> None:
     if (why := shape_refused(d.get("shape"), d.get("kind"))) is not None:
         raise ValueError(f"cast entry {name!r}: balloon: {why}")
     s = d.get("size", 1)
-    if isinstance(s, bool) or not isinstance(s, (int, float)) or s <= 0:
+    if not _positive(s):
         raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
+
+
+def _positive(v: object) -> bool:
+    """Whether `v` is a finite number above 0; a bool doesn't count as one."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
 
 
 def _cast_name(cast: Params, ps: Params, speaker: str, shared: Shared | None = None, where: str = "panel") -> str:
@@ -873,8 +878,9 @@ def _with_defaults(defaults: Params, b: Params) -> dict[str, Any]:
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
     """A balloon, its cast defaults filled in, with `italic: null` read as false and `shape: null` as an oval; a
     `kind` that isn't one of `BALLOON_KINDS` or `null` (normal), a non-boolean `italic`, a `width` that is neither
-    a number above 0 nor `auto` (which a chat balloon can't take), a `shape` other than `oval` or `rounded` or one
-    its kind can't take, or a thought balloon run off panel, is an error naming it."""
+    a number above 0 nor `auto` (which a chat balloon can't take), a `size` that isn't a number above 0, a `shape`
+    other than `oval` or `rounded` or one its kind can't take, or a thought balloon run off panel, is an error
+    naming it."""
     b = null_kept(b, BALLOON_FLAGS)
     if (kind := b.get("kind")) is not None and kind not in BALLOON_KINDS:
         raise ValueError(f"{what}: kind must be one of {', '.join(BALLOON_KINDS)}, not {kind!r}")
@@ -887,6 +893,8 @@ def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
                                  f"the screen, so give a number of px or a fraction of it")
         elif isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or w <= 0:
             raise ValueError(f"{what}: width must be a number above 0 or auto, not {w!r}")
+    if (s := b.get("size")) is not None and not _positive(s):   # a null is refused earlier (`NOT_NULL`)
+        raise ValueError(f"{what}: size must be a number above 0, not {s!r}")
     if not isinstance(b.get("italic", False), bool):
         raise ValueError(f"{what}: italic must be true or false, not {b['italic']!r}")
     if b.get("kind") == "thought" and "offpanel" in b:
