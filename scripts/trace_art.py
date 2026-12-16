@@ -1190,8 +1190,13 @@ def loops(rows: Rows, level: int) -> list[list[Corner]]:
             if x == w - 1 or row[x + 1] < level:
                 after.setdefault((x + 1, y), []).append((x + 1, y + 1))
     out = []
+    # every corner is in `after` by now and only leaves it, so the next start is the first of `keys` still there.
+    # `next(iter(after))` finds the same corner, but steps over every one deleted before it, on every loop
+    keys, i = list(after), 0
     while after:
-        start = next(iter(after))
+        while keys[i] not in after:
+            i += 1
+        start = keys[i]
         ends = after[start]
         a, b = start, ends.pop()
         if not ends:
