@@ -33,7 +33,7 @@
 - [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
 - [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py itself: source() allow-list probes, redrawn/arrange brute force, --set/--tune refusals, byte budgets, gzipped traces, tracer CI
 - [comicspec artwork entry checks](comicspec-artwork-entry-checks.md) — new vendored artworks: README hashes, Commons and Met licences, empty layers, stale sizes and counts, multi-sheet painting
-- [comicspec trace line and tone checks](comicspec-trace-line-checks.md) — thin-line lenses and crossings, graded tone, focus and stepped detail: probe recipes and findings
+- [comicspec trace line and tone checks](comicspec-trace-line-checks.md) — art.py graded traces, focus and stepped detail: probe recipes and findings
 - [comicspec trace treatment checks](comicspec-trace-treatment-checks.md) — art.py treatments of a trace: ramp, silhouette, inks, wash, cut paper
 - [comicspec trace-check checks](comicspec-trace-check-checks.md) — --check, apart/CLOSE, --diffs pictures vs rsvg failures, Trace check workflow, gh run logs, job timeouts
 - [comicspec ink scenery checks](comicspec-ink-scenery-checks.md) — ink.py: panel-`line` probes, path_box vs spirits._path, fill-rule in clips, palette ink mismatch, survivors
@@ -41,4 +41,4 @@
 - [comicspec model-bench checks](comicspec-model-bench-checks.md) — model_bench.py: billed-call losses, dup names, OUT inside repo, surviving mutants, recomputing benchmark.md figures
 - [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim
 - [comicspec kento engine checks](comicspec-kento-engine-checks.md) — trace_art --pixels kento: wiring mutants that survive, error paths, found_kento dir, private repo reference, verified figures
-- [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, --curves kento: symlinked originals, import order, ink case, surviving mutants, verified equalities
+- [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, kento the only fitter: refused settings, no-kento test run, half-deleted sentences
