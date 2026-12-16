@@ -12,7 +12,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     survey     a first palette suggested: the picture's main colours, light to dark           `survey`
     quantise   smoothed and mapped to the palette, fringes cleared, `only` boxes applied      `quantise`
     key        the line and the light flecks, by local contrast                               `key`
-    trace      loops, corners, fitted curves and path data, a layer at a time                 `layers`
+    trace      the blocks and layers as fitted curves and path data, by kento                 `document`
     order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
     budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
     check      how far the committed files are from a fresh trace                             `check`, `apart`
@@ -31,7 +31,6 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
     .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave   # blocks and line by kento
-    .venv/bin/python scripts/trace_art.py great-wave --curves kento --levels   # the curves by kento
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -44,15 +43,15 @@ be traced, a painting as a woodcut, for one run.
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
-It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping; the tracing is plain Python. The
-original is refused unless its SHA-256 is the one its entry below names. `--stages` draws its PNGs of the traces
-with `rsvg-convert`, and leaves them out without it; `--score` needs it.
+It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping, and kento, a program of its own, to
+fit the curves (`curve_settings`, `document`). The original is refused unless its SHA-256 is the one its entry
+below names. `--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it;
+`--score` needs it.
 
-`--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento, a program of its own that
-gives the same bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`).
-`--curves kento` fits the curves with it, to the same text as the script's own fitter (`curve_settings`,
-`kento_document`). kento runs as its release's `kento.wasm`, pinned by its SHA-256, in this process under the
-`wasmtime` package (`run_kento`), or as the native binary `$KENTO` names. Everything else still runs on ImageMagick.
+`--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento too, which gives the same
+bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`). kento runs as its
+release's `kento.wasm`, pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as
+the native binary `$KENTO` names. Everything else runs on ImageMagick.
 """
 import argparse
 import concurrent.futures
@@ -83,8 +82,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "src" / "comicspec" / "art"
 
 type Point = tuple[float, float]
-type Corner = tuple[int, int]                     # a pixel's corner, on the pixel grid
-type Cubic = tuple[Point, Point, Point, Point]
 type Box = tuple[float, float, float, float]      # x0, y0, x1, y1, in the artwork's frame
 type Rows = Sequence[bytes | bytearray]           # one value per pixel, a row at a time
 type Region = tuple[int, int, int, int]           # x0, y0, x1, y1, in the original's pixels
@@ -128,7 +125,7 @@ class Artwork:
     focus: tuple[Box, ...] = ()                   # the boxes that matter most, a face: a trace is scored over
     #                                               them as well as over the whole picture (`focus_score`)
     focus_detail: float = 1                       # how many times finer than the rest of the picture those boxes
-    #                                               are traced, at any level (`trace`); 1 is no finer
+    #                                               are traced, at any level (`curve_settings`); 1 is no finer
     space: str = "sRGB"                           # the colour space a pixel's nearest ink is found in (`SPACES`)
     fills_width: int = 1200
     key_width: int = 2400
@@ -924,7 +921,7 @@ def _wholes(what: str, value: object, count: int) -> tuple[int, ...]:
 def _ink(what: str, value: object) -> str:
     if not isinstance(value, str) or not HEX_INK.fullmatch(value):
         raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
-    return value.upper()   # as the vendored entries spell them, and kento writes them: one trace, whichever fitter
+    return value.upper()   # as the vendored entries spell them, and kento writes them
 
 
 def _space(what: str, value: object) -> str:
@@ -1155,321 +1152,9 @@ def drafted(art: Artwork, by: float) -> Artwork:
     """The artwork worked at `by` times its widths, a draft. Every other size is relative to a width, so nothing
     else is scaled and the trace is the same picture from fewer pixels. The frame and the path units stay, so a
     draft is scored and drawn like the full trace. A curve's corners and tangents are still found over the same
-    count of pixels (`corners`, `TANGENT`), which a draft doesn't scale."""
+    count of pixels, which a draft doesn't scale."""
     return dataclasses.replace(art, fills_width=max(1, round(art.fills_width*by)),
                                key_width=max(1, round(art.key_width*by)))
-
-
-# ---------------- stage 6, trace: outlines, the boundary of a set of pixels ----------------
-
-def loops(rows: Rows, level: int) -> list[list[Corner]]:
-    """The closed boundaries of the pixels valued `level` or more, each a list of pixel corners with those pixels
-    on its right: clockwise round a patch, anticlockwise round a hole. Patches that touch only at a corner come
-    out as separate loops, and holes that touch only at a corner as one."""
-    h, w = len(rows), len(rows[0]) if rows else 0
-    after: dict[Corner, list[Corner]] = {}
-    blank = bytes(w)
-    for y in range(h):
-        row, up, down = rows[y], rows[y - 1] if y else blank, rows[y + 1] if y < h - 1 else blank
-        for x in range(w):
-            if row[x] < level:
-                continue
-            if up[x] < level:
-                after.setdefault((x, y), []).append((x + 1, y))
-            if down[x] < level:
-                after.setdefault((x + 1, y + 1), []).append((x, y + 1))
-            if x == 0 or row[x - 1] < level:
-                after.setdefault((x, y + 1), []).append((x, y))
-            if x == w - 1 or row[x + 1] < level:
-                after.setdefault((x + 1, y), []).append((x + 1, y + 1))
-    out = []
-    # every corner is in `after` by now and only leaves it, so the next start is the first of `keys` still there.
-    # `next(iter(after))` finds the same corner, but steps over every one deleted before it, on every loop
-    keys, i = list(after), 0
-    while after:
-        while keys[i] not in after:
-            i += 1
-        start = keys[i]
-        ends = after[start]
-        a, b = start, ends.pop()
-        if not ends:
-            del after[start]
-        loop = [a]
-        while b != start:
-            loop.append(b)
-            ends = after[b]
-            if len(ends) == 1:
-                c = ends[0]
-                del after[b]
-            else:   # two patches meet at this corner: turn right, back round the patch this loop is on
-                dx, dy = b[0] - a[0], b[1] - a[1]
-                c = max(ends, key=lambda e: dx*(e[1] - b[1]) - dy*(e[0] - b[0]))
-                ends.remove(c)
-            a, b = b, c
-        out.append(loop)
-    return out
-
-
-def area(loop: Sequence[Point] | Sequence[Corner]) -> float:
-    """A closed polygon's signed area: positive when it runs clockwise on the page, y down."""
-    return sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(loop, [*loop[1:], loop[0]]))/2
-
-
-def midpoints(loop: Sequence[Corner]) -> list[Point]:
-    """The middle of each edge of a loop: the staircase of pixel edges becomes a run of diagonals."""
-    return [((a[0] + b[0])/2, (a[1] + b[1])/2) for a, b in zip(loop, [*loop[1:], loop[0]])]
-
-
-def _simplify(pts: Sequence[Point], lo: int, hi: int, eps: float, keep: set[int]) -> None:
-    """Douglas-Peucker on pts[lo..hi]: add to `keep` the points further than eps from the line kept so far."""
-    stack = [(lo, hi)]
-    while stack:
-        lo, hi = stack.pop()
-        (ax, ay), (bx, by) = pts[lo], pts[hi]
-        dx, dy = bx - ax, by - ay
-        length = math.hypot(dx, dy) or 1
-        worst, at = eps, -1
-        for i in range(lo + 1, hi):
-            d = abs((pts[i][0] - ax)*dy - (pts[i][1] - ay)*dx)/length
-            if d > worst:
-                worst, at = d, i
-        if at >= 0:
-            keep.add(at)
-            stack += [(lo, at), (at, hi)]
-
-
-def corners(pts: Sequence[Point], eps: float = 1.3, angle: float = 55) -> list[int]:
-    """The indices at which a closed outline turns by more than `angle` degrees, judged on its Douglas-Peucker
-    skeleton so that the pixels' own steps don't count."""
-    n = len(pts)
-    far = max(range(n), key=lambda i: math.dist(pts[i], pts[0]))
-    keep = {0, far}
-    _simplify(pts, 0, far, eps, keep)
-    _simplify([*pts, pts[0]], far, n, eps, keep)
-    kept = sorted(k % n for k in keep)
-    out = []
-    for j, k in enumerate(kept):
-        a, b, c = pts[kept[j - 1]], pts[k], pts[kept[(j + 1) % len(kept)]]
-        ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]
-        lu, lv = math.hypot(ux, uy), math.hypot(vx, vy)
-        if lu and lv and math.degrees(math.acos(max(-1.0, min(1.0, (ux*vx + uy*vy)/(lu*lv))))) > angle:
-            out.append(k)
-    return out
-
-
-# ---------------- curves: Schneider's fit of cubic Béziers to points (Graphics Gems, 1990) ----------------
-
-TANGENT = 5   # a run's direction at a point is taken to the point this many along: nearer ones follow the pixels' steps
-
-def _unit(x: float, y: float) -> Point:
-    length = math.hypot(x, y) or 1
-    return x/length, y/length
-
-
-def bezier(c: Cubic, t: float) -> Point:
-    s = 1 - t
-    a, b, d, e = s*s*s, 3*s*s*t, 3*s*t*t, t*t*t
-    return (a*c[0][0] + b*c[1][0] + d*c[2][0] + e*c[3][0], a*c[0][1] + b*c[1][1] + d*c[2][1] + e*c[3][1])
-
-
-def _least_squares(pts: Sequence[Point], u: Sequence[float], t1: Point, t2: Point) -> Cubic:
-    """The cubic from the first point to the last, leaving along t1 and arriving against t2, that best fits the
-    points at parameters u."""
-    p0, p3 = pts[0], pts[-1]
-    c00 = c01 = c11 = x0 = x1 = 0.0
-    for p, t in zip(pts, u):
-        s = 1 - t
-        b0, b1, b2, b3 = s*s*s, 3*s*s*t, 3*s*t*t, t*t*t
-        a1x, a1y, a2x, a2y = t1[0]*b1, t1[1]*b1, t2[0]*b2, t2[1]*b2
-        c00 += a1x*a1x + a1y*a1y
-        c01 += a1x*a2x + a1y*a2y
-        c11 += a2x*a2x + a2y*a2y
-        tx = p[0] - (p0[0]*(b0 + b1) + p3[0]*(b2 + b3))
-        ty = p[1] - (p0[1]*(b0 + b1) + p3[1]*(b2 + b3))
-        x0 += a1x*tx + a1y*ty
-        x1 += a2x*tx + a2y*ty
-    det = c00*c11 - c01*c01
-    chord = math.dist(p0, p3)
-    left = right = 0.0
-    if abs(det) > 1e-12:
-        left, right = (x0*c11 - x1*c01)/det, (c00*x1 - c01*x0)/det
-    if left < 1e-6*chord or right < 1e-6*chord or left > 4*chord or right > 4*chord:
-        left = right = chord/3   # the fit ran away (a near-straight or looping run): fall back to an even curve
-    return p0, (p0[0] + t1[0]*left, p0[1] + t1[1]*left), (p3[0] + t2[0]*right, p3[1] + t2[1]*right), p3
-
-
-def _by_chord(pts: Sequence[Point]) -> list[float]:
-    u = [0.0]
-    for a, b in zip(pts, pts[1:]):
-        u.append(u[-1] + math.dist(a, b))
-    return [x/(u[-1] or 1) for x in u]
-
-
-def _worst(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> tuple[float, int]:
-    """The largest squared distance from a point to the curve at its parameter, and that point's index."""
-    worst, at = 0.0, len(pts)//2
-    for i, (p, t) in enumerate(zip(pts, u)):
-        q = bezier(c, t)
-        dx, dy = q[0] - p[0], q[1] - p[1]
-        d = dx*dx + dy*dy   # squared by multiplying, as kento does: `**2` is the platform's `pow`, not always exact
-        if d > worst:
-            worst, at = d, i
-    return worst, at
-
-
-def _reparameterise(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> list[float]:
-    """Each parameter moved one Newton step towards its point's nearest place on the curve."""
-    d1 = [(3*(c[i + 1][0] - c[i][0]), 3*(c[i + 1][1] - c[i][1])) for i in range(3)]
-    d2 = [(2*(d1[i + 1][0] - d1[i][0]), 2*(d1[i + 1][1] - d1[i][1])) for i in range(2)]
-    out = []
-    for p, t in zip(pts, u):
-        q, s = bezier(c, t), 1 - t
-        q1 = (s*s*d1[0][0] + 2*s*t*d1[1][0] + t*t*d1[2][0], s*s*d1[0][1] + 2*s*t*d1[1][1] + t*t*d1[2][1])
-        q2 = (s*d2[0][0] + t*d2[1][0], s*d2[0][1] + t*d2[1][1])
-        num = (q[0] - p[0])*q1[0] + (q[1] - p[1])*q1[1]
-        den = q1[0]*q1[0] + q1[1]*q1[1] + (q[0] - p[0])*q2[0] + (q[1] - p[1])*q2[1]
-        out.append(min(1.0, max(0.0, t - num/den)) if abs(den) > 1e-12 else t)
-    return out
-
-
-def fit(pts: Sequence[Point], t1: Point, t2: Point, tolerance: float) -> list[Cubic]:
-    """Cubics through a run of points, from its first to its last, leaving along t1 and arriving against t2,
-    none straying more than `tolerance` from the points."""
-    out: list[Cubic] = []
-    err = tolerance*tolerance
-    stack = [(list(pts), t1, t2)]
-    while stack:
-        run, a, b = stack.pop()
-        if len(run) == 2:
-            d = math.dist(run[0], run[1])/3
-            out.append((run[0], (run[0][0] + a[0]*d, run[0][1] + a[1]*d),
-                        (run[1][0] + b[0]*d, run[1][1] + b[1]*d), run[1]))
-            continue
-        u = _by_chord(run)
-        c = _least_squares(run, u, a, b)
-        e, at = _worst(run, c, u)
-        tries = 4 if e < err*16 else 0
-        while e >= err and tries:
-            u = _reparameterise(run, c, u)
-            c = _least_squares(run, u, a, b)
-            e, at = _worst(run, c, u)
-            tries -= 1
-        if e < err:
-            out.append(c)
-            continue
-        at = max(1, min(len(run) - 2, at))
-        k = min(TANGENT, at, len(run) - 1 - at)
-        tc = _unit(run[at - k][0] - run[at + k][0], run[at - k][1] - run[at + k][1])
-        stack.append((run[at:], (-tc[0], -tc[1]), b))   # pushed first, so the earlier half comes out first
-        stack.append((run[:at + 1], a, tc))
-    return out
-
-
-def _end_tangent(pts: Sequence[Point], last: bool = False) -> Point:
-    k = min(TANGENT, len(pts) - 1)
-    a, b = (pts[-1], pts[-1 - k]) if last else (pts[0], pts[k])
-    return _unit(b[0] - a[0], b[1] - a[1])
-
-
-def boxed(pts: Sequence[Point], boxes: Sequence[Box]) -> bool:
-    """Whether any of the points is in any of the boxes, edges included."""
-    return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in boxes for x, y in pts)
-
-
-def outline(loop: Sequence[Corner], tolerance: float, boxes: Sequence[Box] = (), detail: float = 1) -> list[Cubic]:
-    """A closed loop of pixel corners as cubics, end to end: sharp where the loop turns a corner, smooth between.
-    A run between two corners with a point in one of `boxes`, which are in the loop's pixels, is fitted `detail`
-    times as closely, along its whole length."""
-    pts = midpoints(loop)
-    n = len(pts)
-    if n <= 2*TANGENT:
-        return [(p, p, q, q) for p, q in zip(pts, [*pts[1:], pts[0]])]
-    close = lambda run: tolerance/detail if boxes and boxed(run, boxes) else tolerance
-    at = corners(pts)
-    if not at:   # smooth all the way round: one run from the first point back to it, with one tangent there
-        t = _unit(pts[TANGENT][0] - pts[-TANGENT][0], pts[TANGENT][1] - pts[-TANGENT][1])
-        return fit([*pts, pts[0]], t, (-t[0], -t[1]), close(pts))
-    out = []
-    for a, b in zip(at, [*at[1:], at[0] + n]):
-        run = [pts[i % n] for i in range(a, b + 1)]
-        out += fit(run, _end_tangent(run), _end_tangent(run, last=True), close(run))
-    return out
-
-
-# ---------------- path data ----------------
-
-def _number(units: int, decimals: int) -> str:
-    """A whole number of 10**-decimals as the shortest SVG number: `-.5`, `12`, `3.2`."""
-    if not decimals or not units:
-        return str(units)
-    whole, part = divmod(abs(units), 10**decimals)
-    return ("-" if units < 0 else "") + (str(whole) if whole else "") + (f".{part:0{decimals}}".rstrip("0") if part else "")
-
-
-def _joined(numbers: Sequence[str]) -> str:
-    """Numbers set side by side, a space only where the next has no minus sign to part them."""
-    return "".join(n if i == 0 or n.startswith("-") else " " + n for i, n in enumerate(numbers))
-
-
-def _straight(x1: int, y1: int, x2: int, y2: int, x: int, y: int) -> bool:
-    """Whether a cubic from the origin, its control points and end given in whole units, draws the line to its
-    end exactly: both control points on the chord, in order along it."""
-    if x1*y - y1*x or x2*y - y2*x:
-        return False
-    if not x and not y:   # back where it began: a point if its control points are there too, a loop if not
-        return not (x1 or y1 or x2 or y2)
-    return 0 <= x1*x + y1*y <= x2*x + y2*y <= x*x + y*y
-
-
-def path_data(curves: Sequence[Cubic], sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
-    """One closed subpath, `M` then relative segments then `z`, scaled by (sx, sy) and rounded to `decimals`
-    places. Each segment starts where the last one's rounded end fell, so rounding doesn't drift. A segment that
-    is exactly a line once rounded is written as `h`, `v` or `l`, the rest as `c`; one that goes nowhere is left
-    out, and a command's letter is written once for a run of it. Nothing is left of a subpath that never leaves
-    its start."""
-    k = 10**decimals
-    snap = lambda p: (round(p[0]*sx*k), round(p[1]*sy*k))
-    x, y = snap(curves[0][0])
-    out = ["M" + _joined([_number(x, decimals), _number(y, decimals)])]
-    last = "M"
-    for c in curves:
-        (x1, y1), (x2, y2), (x3, y3) = (snap(p) for p in c[1:])
-        units = (x1 - x, y1 - y, x2 - x, y2 - y, x3 - x, y3 - y)
-        x, y = x3, y3
-        dx, dy = units[4:]
-        written: tuple[int, ...]
-        if not _straight(*units):
-            command, written = "c", units
-        elif not dx and not dy:
-            continue
-        elif not dy:
-            command, written = "h", (dx,)
-        elif not dx:
-            command, written = "v", (dy,)
-        else:
-            command, written = "l", (dx, dy)
-        numbers = _joined([_number(u, decimals) for u in written])
-        # a letter again only when the command changes; after `M` more numbers would be absolute line-tos
-        out.append(command + numbers if command != last else numbers if numbers.startswith("-") else " " + numbers)
-        last = command
-    return "".join(out) + "z" if last != "M" else ""
-
-
-def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float = 1, sy: float = 1,
-          decimals: int = 1, boxes: Sequence[Box] = (), detail: float = 1, least: float | None = None) -> str:
-    """The path data of the pixels valued `level` or more: a subpath per patch and per hole, patches and holes
-    under `min_area` pixels left out. Fill it with `fill-rule="evenodd"`.
-    `boxes`, in the rows' pixels, are traced `detail` times finer: a run of an edge with a point in one is fitted
-    that much closer, and a patch or hole with a point in one is kept from an area of `least` pixels, which is
-    `min_area` over `detail` squared unless given. With no boxes, or a `detail` of 1, the trace is the same as
-    without them."""
-    if not boxes or detail == 1:
-        return "".join(path_data(outline(loop, tolerance), sx, sy, decimals)
-                       for loop in loops(rows, level) if abs(area(loop)) >= min_area)
-    least = min_area/(detail*detail) if least is None else min(least, min_area)
-    return "".join(path_data(outline(loop, tolerance, boxes, detail), sx, sy, decimals)
-                   for loop in loops(rows, level)
-                   if (size := abs(area(loop))) >= min_area or size >= least and boxed(midpoints(loop), boxes))
 
 
 # ---------------- pixels: reading what ImageMagick and kento hand back ----------------
@@ -1871,10 +1556,9 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
             for y, row in enumerate(mask)]
 
 
-# ---------------- stages 4 and 5 by kento, in place of ImageMagick, and stage 6, in place of Python ----------------
+# ---------------- stages 4 and 5 by kento, in place of ImageMagick, and stage 6, trace, by kento ----------------
 
 ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
-FITTERS = ("python", "kento")   # what traces the blocks and the layers as curves (`--curves`)
 
 # The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
 KENTO_WASM = "https://github.com/tcrossland/kento/releases/download/v0.1.0/kento.wasm"
@@ -2078,9 +1762,10 @@ def kept_grids(art: Artwork, folder: Path, order: Sequence[tuple[str, str]], gri
 
 
 def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[str, Any]:
-    """kento's settings for `kento curves`: the ones its grids were sorted with, `pixel`, and what `layers` traces
-    them at, each ink's name, the level's sizes, the focus and the layers' inks. A line's or a spray's least area
-    in the focus is given as `layers` works it out."""
+    """kento's settings for `kento curves`: the ones its grids were sorted with, `pixel`, and what it traces them
+    at, each ink's name, the level's sizes, the focus and the layers' inks. In a focus the line and the spray keep
+    a patch a level would drop, down to `least`: a share of what their finest trace keeps, since under that they
+    are specks, and a forehead shows them first."""
     size = sizes(art)
     finest = sizes(dataclasses.replace(art, coarseness=1))
     curves: dict[str, Any] = {"grid": art.grid, "decimals": art.decimals, "tolerance": size.tolerance,
@@ -2096,20 +1781,6 @@ def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[s
     return {**pixel, "names": [name for name, _ in px.order], "curves": curves}
 
 
-def kento_document(art: Artwork, px: Pixels) -> str:
-    """`document`, by `kento curves` from the grids in `px.grids`."""
-    if px.grids is None:
-        raise ValueError("kento traces the grids in a folder, and these pixels have none")
-    folder = px.grids
-    settings = curve_settings(art, px, json.loads((folder / PIXEL_SETTINGS).read_text()))
-    (folder / CURVE_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
-    (folder / TRACED).unlink(missing_ok=True)
-    run_kento(art, ["curves", folder / CURVE_SETTINGS, folder, "-o", folder / TRACED], folder)
-    if not (folder / TRACED).is_file():
-        raise KentoRefused(f"{art.name}: kento wrote no {TRACED}")
-    return (folder / TRACED).read_bytes().decode()
-
-
 def sorted_pixels(art: Artwork, source: Path, engine: str
                   ) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
     """The blocks in the order they are laid, each pixel's block, and each mask the artwork has an ink for, from
@@ -2122,7 +1793,7 @@ def sorted_pixels(art: Artwork, source: Path, engine: str
     return order, grid, {over.name: over.mask(art, source, order, grid) for over in OVERS if getattr(art, over.ink)}
 
 
-# ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
+# ---------------- stages 4 and 5 together, then stage 6 by kento ----------------
 
 def _line(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
     return key(art, source)
@@ -2137,39 +1808,21 @@ FOCUS_SPECK = 1.0   # the smallest patch of the line or the spray kept in a focu
 #                     artwork has at a coarseness of 1
 
 
-def focused(art: Artwork, rows: Rows) -> list[Box]:
-    """The artwork's `focus` in a grid's pixels, if it is traced finer there (`focus_detail`); none if it isn't."""
-    if art.focus_detail <= 1:
-        return []
-    kx, ky = len(rows[0])/art.frame[0], len(rows)/art.frame[1]
-    return [(x0*kx, y0*ky, x1*kx, y1*ky) for x0, y0, x1, y1 in art.focus]
-
-
-def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float, least: float | None = None) -> str:
-    """A mask's pixels as filled outlines, in the frame times `grid`: the one way a layer is traced so far. In the
-    artwork's `focus` its edges are fitted `focus_detail` times closer, and a patch is kept from `least` pixels,
-    `focus_detail` squared times smaller than `min_area` unless given."""
-    fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
-    return trace(rows, 1, tolerance, min_area, fw/len(rows[0]), fh/len(rows), art.decimals,
-                 focused(art, rows), art.focus_detail, least)
-
-
 @dataclass(frozen=True)
 class Over:
-    """A layer laid over the blocks: where its ink and its pixels come from, and how they are traced. A new way
-    to draw part of a picture is an entry in `OVERS`, not a branch in `pixels`, `layers` and `pictures`."""
+    """A layer laid over the blocks: where its ink and its pixels come from, and the sizes it is traced at. A
+    new way to draw part of a picture is an entry in `OVERS`, not a branch in `pixels`, `curve_settings` and
+    `pictures`."""
     name: str                                      # the layer's name in a trace's file
     ink: str                                       # the entry's setting that holds its colour; None there is no layer
     mask: Callable[[Artwork, Path, Sequence[tuple[str, str]], Rows], list[bytearray]]   # its pixels, 0 or 1
     tolerance: str                                 # the two of `Sizes` it is traced at
     min_area: str
-    traced: Callable[[Artwork, Rows, float, float, float | None], str]   # its mask as path data, and the least
-    #                                                area of a patch in the artwork's `focus`
     picture: str                                   # its mask's file among `--stages`' pictures
 
 
-OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm"),
-         Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", filled, "3-spray.ppm"))   # bottom up
+OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", "3-key.ppm"),
+         Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", "3-spray.ppm"))   # bottom up
 
 
 @dataclass(frozen=True)
@@ -2179,31 +1832,22 @@ class Pixels:
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
-    grids: Path | None = None                     # with kento's fitter, the folder the grids are kept in for it,
-    #                                               their settings beside them: then `document` is kento's
+    grids: Path | None = None                     # the folder the grids are kept in for kento to trace, their
+    #                                               settings beside them
 
     def mask(self, name: str) -> tuple[bytes, ...] | None:
         return dict(self.masks).get(name)
 
 
-def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "python", work: Path | None = None,
-           read: bool = False) -> Pixels:
-    """An artwork's pixels sorted by `engine`, to be traced by `fitter`. kento's fitter traces the grids in a
-    folder, `work`, where kento's pixels are left or ImageMagick's written, and Python reads them only if `read`
-    (for the pictures of `--stages`, or a bench's line): its own fitter always does."""
-    if fitter not in FITTERS:
-        raise ValueError(f"no fitter {fitter!r}; there are {', '.join(FITTERS)}")
-    if fitter == "kento":
-        if work is None:
-            raise ValueError("kento's fitter traces the grids in a folder: give pixels one")
-    else:
-        work, read = None, True
+def pixels(art: Artwork, source: Path, engine: str, work: Path, read: bool = False) -> Pixels:
+    """An artwork's pixels sorted by `engine`, their grids left in the folder `work` for kento to trace: kento's
+    pixels are left there, ImageMagick's written there (`kept_grids`). They are read back only if `read`, for the
+    pictures of `--stages` or a line to score against."""
     if engine == "kento":
         order, grid, found_masks = through_kento(art, source, work, read)
     else:
         order, grid, found_masks = sorted_pixels(art, source, engine)
-        if work is not None:
-            kept_grids(art, work, order, grid, found_masks)
+        kept_grids(art, work, order, grid, found_masks)
         if not read:
             grid, found_masks = [], {}
     frozen = lambda rows: tuple(bytes(r) for r in rows)
@@ -2211,38 +1855,22 @@ def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "py
     return Pixels(tuple(order), frozen(grid), masks, work)
 
 
-def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
-    """The artwork's layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`:
-    the paper, each block (covering every later block too, so no gap opens between two fitted edges), then each
-    of `OVERS` the work has, the key block's line and the spray."""
-    fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
-    out: list[dict[str, Any]] = []
-    sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
-    size = sizes(art)
-    boxes = focused(art, px.blocks)
-    finest = sizes(dataclasses.replace(art, coarseness=1))
-    for level in range(len(px.order)):
-        name, colour = px.order[level]
-        out.append({"name": name, "fill": colour, "d": f"M0 0h{fw}v{fh}h-{fw}z" if level == 0 else
-                    trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals, boxes, art.focus_detail)})
-    for over in OVERS:
-        ink, mask = getattr(art, over.ink), px.mask(over.name)
-        if ink and mask:
-            # in a focus the line keeps a patch a level would drop, down to a share of what its finest trace
-            # keeps: under that they are specks, and a forehead shows them first
-            least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail), getattr(finest, over.min_area)*FOCUS_SPECK)
-            d = over.traced(art, mask, getattr(size, over.tolerance), getattr(size, over.min_area), least)
-            out.append({"name": over.name, "fill": ink, "d": d})
-    return out
-
-
 def document(art: Artwork, px: Pixels) -> str:
-    """The traced artwork as the JSON text the renderer reads. A file that says no `version` is version 1, which
-    this is: a frame and layers of filled paths. The fitter is kento if the pixels keep their grids for it."""
-    if px.grids is not None:
-        return kento_document(art, px)
-    data = {"width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": layers(art, px)}
-    return json.dumps(data, separators=(",", ":")) + "\n"
+    """The traced artwork as the JSON text the renderer reads, by `kento curves` from the grids in `px.grids`: a
+    frame and its layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`. The
+    paper, each block (covering every later block too, so no gap opens between two fitted edges), then each of
+    `OVERS` the work has, the key block's line and the spray. A file that says no `version` is version 1, which
+    this is."""
+    if px.grids is None:
+        raise ValueError("kento traces the grids in a folder, and these pixels have none")
+    folder = px.grids
+    settings = curve_settings(art, px, json.loads((folder / PIXEL_SETTINGS).read_text()))
+    (folder / CURVE_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
+    (folder / TRACED).unlink(missing_ok=True)
+    run_kento(art, ["curves", folder / CURVE_SETTINGS, folder, "-o", folder / TRACED], folder)
+    if not (folder / TRACED).is_file():
+        raise KentoRefused(f"{art.name}: kento wrote no {TRACED}")
+    return (folder / TRACED).read_bytes().decode()
 
 
 def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float = 1.0) -> tuple[str, float]:
@@ -2928,8 +2556,8 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick",
-            fitter: str = "python") -> tuple[float, list[Benched]]:
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick"
+            ) -> tuple[float, list[Benched]]:
     """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
     each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
     a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
@@ -2937,7 +2565,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
     start = time.perf_counter()
     grids = tmp / "grids"
     grids.mkdir(exist_ok=True)
-    px = pixels(art, original, engine, fitter, grids, read=True)   # read: the line is scored against its mask
+    px = pixels(art, original, engine, grids, read=True)   # read: the line is scored against its mask
     against = tmp / "reference.png"
     reference(art, original, against)
     line_reference(px, against.with_name(against.stem + ".line.png"))
@@ -2968,8 +2596,8 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick",
-              fitter: str = "python") -> tuple[float, list[Benched]] | str:
+def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick"
+              ) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
     try:
@@ -2978,7 +2606,7 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str 
         return str(e)
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            return benched(art, original, Path(tmp), budget, engine, fitter)
+            return benched(art, original, Path(tmp), budget, engine)
         except KentoRefused as e:
             return str(e)
 
@@ -3030,11 +2658,10 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick", fitter: str = "python"
-             ) -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick") -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp), budget, engine, fitter)[1]
+        return benched(art, original, Path(tmp), budget, engine)[1]
 
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
@@ -3098,7 +2725,7 @@ def bench_csv(rows: Sequence[Benched]) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    with tempfile.TemporaryDirectory() as grids:   # kento's grids, kept for its fitter until the run is over
+    with tempfile.TemporaryDirectory() as grids:   # the grids, kept for kento to trace until the run is over
         return traced(argv, Path(grids))
 
 
@@ -3169,10 +2796,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                              "default, or kento (kento.wasm, downloaded once; $KENTO names a native kento to run "
                              "instead). Scores stay on ImageMagick; --palette and --kind, which trace nothing, are "
                              "refused with kento")
-    parser.add_argument("--curves", choices=FITTERS, default="python",
-                        help="what traces the blocks and the layers as curves: this script, the default, or kento, "
-                             "as for --pixels. --palette, --kind and --order, which fit no curves, are refused with "
-                             "kento")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -3265,9 +2888,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     if args.pixels == "kento" and (args.palette is not None or suggests):
         parser.error("--pixels kento sorts a trace's pixels, and --palette and --kind trace nothing: run them "
                      "without it")
-    if args.curves == "kento" and (args.palette is not None or suggests or args.order):
-        parser.error("--curves kento fits a trace's curves, and --palette, --kind and --order fit none: run them "
-                     "without it")
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.focus and (args.palette is None or args.accents):
@@ -3323,9 +2943,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     budget = None if args.budget is None else round(args.budget*1000)
-                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts),
-                                        [args.curves]*len(arts))
-                               if pool else (bench_one(art, cache, budget, args.pixels, args.curves) for art in arts))
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
+                               if pool else (bench_one(art, cache, budget, args.pixels) for art in arts))
                     for name, result in zip(names, results):   # in the order named, whichever finishes first
                         if isinstance(result, str):
                             print(f"{name}: left out: {result}", file=sys.stderr)
@@ -3354,8 +2973,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     arts = [a for _, a in tried_values]
                     tuned_rows = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts),
-                                           [args.pixels]*len(arts), [args.curves]*len(arts))
-                                  if pool else (tune_one(a, original, budget, args.pixels, args.curves) for a in arts))
+                                           [args.pixels]*len(arts))
+                                  if pool else (tune_one(a, original, budget, args.pixels) for a in arts))
                     outcomes = []
                     for (value, _), rows in zip(tried_values, tuned_rows):
                         print(tuned_line(tuned, value, rows, value == entered_value))
@@ -3411,7 +3030,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
-        px = pixels(art, original, args.pixels, args.curves, grids, read=args.stages is not None or args.score)
+        px = pixels(art, original, args.pixels, grids, read=args.stages is not None or args.score)
         if args.levels:
             with tempfile.TemporaryDirectory() as scoring:
                 against = Path(scoring) / "reference.png"

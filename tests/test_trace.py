@@ -1,4 +1,4 @@
-"""The artwork tracer, scripts/trace_art.py: outlines of a pixel mask, fitted with cubic Béziers."""
+"""The artwork tracer, scripts/trace_art.py: an original sorted into blocks and layers, which kento traces."""
 import concurrent.futures
 import dataclasses
 import functools
@@ -8,7 +8,6 @@ import json
 import math
 import multiprocessing
 import os
-import random
 import re
 import shutil
 import struct
@@ -36,227 +35,24 @@ def fresh_workers(monkeypatch):
     monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", spawned)
 
 
-def mask(*rows: str) -> list[bytes]:
-    """Rows of pixels from rows of text, `#` for a set pixel."""
-    return [bytes(1 if ch == "#" else 0 for ch in row) for row in rows]
+def found_kento_wasm() -> bool:
+    """kento.wasm kept where the tracer keeps it, and wasmtime to run it: a test downloads nothing."""
+    path = tracer.kento_wasm_path()
+    return (importlib.util.find_spec("wasmtime") is not None and path.is_file()
+            and hashlib.sha256(path.read_bytes()).hexdigest() == tracer.KENTO_SHA256)
 
 
-NUMBER = r"-?(?:\d++\.?\d*+|\.\d++)"   # possessive: no backtracking into a number
+def found_kento() -> bool:
+    """kento to run: the native one `$KENTO` names, or kento.wasm."""
+    given = os.environ.get("KENTO")
+    if given:
+        path = Path(given).expanduser()
+        return path.is_file() and os.access(path, os.X_OK)
+    return found_kento_wasm()
 
 
-def disc(size: int, r: float, hole: float = 0) -> list[bytes]:
-    c = size/2
-    return [bytes(1 if hole <= math.hypot(x + .5 - c, y + .5 - c) <= r else 0 for x in range(size))
-            for y in range(size)]
-
-
-def flattened(curves, steps: int = 16) -> list[tuple[float, float]]:
-    return [tracer.bezier(c, k/steps) for c in curves for k in range(steps)]
-
-
-def test_a_pixel_square_is_one_clockwise_loop_round_its_corners():
-    (loop,) = tracer.loops(mask("....", ".##.", ".##.", "...."), 1)
-    assert set(loop) == {(1, 1), (2, 1), (3, 1), (3, 2), (3, 3), (2, 3), (1, 3), (1, 2)}
-    assert tracer.area(loop) == 4   # clockwise on the page: the pixels are on its right
-
-
-def test_a_patch_at_the_images_edge_is_closed_along_it():
-    (loop,) = tracer.loops(mask("##", "##"), 1)
-    assert tracer.area(loop) == 4
-
-
-def test_a_hole_is_a_loop_of_its_own_running_the_other_way():
-    patch, hole = sorted(tracer.loops(mask("#####", "#...#", "#...#", "#####"), 1), key=tracer.area, reverse=True)
-    assert tracer.area(patch) == 20 and tracer.area(hole) == -6
-
-
-def test_pixels_touching_at_a_corner_are_separate_loops():
-    found = tracer.loops(mask("#.", ".#"), 1)
-    assert sorted(tracer.area(loop) for loop in found) == [1, 1]
-
-
-def test_holes_touching_at_a_corner_are_one_loop():
-    found = tracer.loops(mask("####", "#.##", "##.#", "####"), 1)
-    assert sorted(tracer.area(loop) for loop in found) == [-2, 16]
-
-
-def test_loops_take_the_pixels_at_or_over_the_level():
-    rows = [bytes([0, 1, 2]), bytes([0, 1, 2])]
-    assert [tracer.area(loop) for loop in tracer.loops(rows, 1)] == [4]
-    assert [tracer.area(loop) for loop in tracer.loops(rows, 2)] == [2]
-    assert tracer.loops(rows, 3) == []
-
-
-def loops_rescanning(rows, level: int) -> list[list[tuple[int, int]]]:
-    """`loops` as it was, taking each loop's start by `next(iter(after))`: the reference for which loops it gives
-    and in what order, on which every committed trace depends."""
-    h, w = len(rows), len(rows[0]) if rows else 0
-    after: dict[tuple[int, int], list[tuple[int, int]]] = {}
-    blank = bytes(w)
-    for y in range(h):
-        row, up, down = rows[y], rows[y - 1] if y else blank, rows[y + 1] if y < h - 1 else blank
-        for x in range(w):
-            if row[x] < level:
-                continue
-            if up[x] < level:
-                after.setdefault((x, y), []).append((x + 1, y))
-            if down[x] < level:
-                after.setdefault((x + 1, y + 1), []).append((x, y + 1))
-            if x == 0 or row[x - 1] < level:
-                after.setdefault((x, y + 1), []).append((x, y))
-            if x == w - 1 or row[x + 1] < level:
-                after.setdefault((x + 1, y), []).append((x + 1, y + 1))
-    out = []
-    while after:
-        start = next(iter(after))
-        ends = after[start]
-        a, b = start, ends.pop()
-        if not ends:
-            del after[start]
-        loop = [a]
-        while b != start:
-            loop.append(b)
-            ends = after[b]
-            if len(ends) == 1:
-                c = ends[0]
-                del after[b]
-            else:
-                dx, dy = b[0] - a[0], b[1] - a[1]
-                c = max(ends, key=lambda e: dx*(e[1] - b[1]) - dy*(e[0] - b[0]))
-                ends.remove(c)
-            a, b = b, c
-        out.append(loop)
-    return out
-
-
-def speckled(rng: random.Random, w: int, h: int) -> list[bytes]:
-    """A grid of pixels valued 0 to 3, each at random."""
-    return [bytes(rng.randrange(4) for _ in range(w)) for _ in range(h)]
-
-
-@pytest.mark.parametrize("level", [1, 2, 3])
-def test_loops_are_those_found_by_rescanning_the_corners_and_in_the_same_order(level):
-    rng = random.Random(level)
-    holes = meetings = 0
-    for _ in range(500):
-        rows = speckled(rng, rng.randint(1, 24), rng.randint(1, 24))
-        found = tracer.loops(rows, level)
-        assert found == loops_rescanning(rows, level)
-        corners = [c for loop in found for c in loop]
-        holes += any(tracer.area(loop) < 0 for loop in found)
-        meetings += len(set(corners)) < len(corners)
-    assert holes and meetings   # the grids do have holes, and patches that meet at a corner
-
-
-def test_loops_are_those_found_by_rescanning_on_large_grids_of_many_loops():
-    checks = [bytes(3*((x + y) % 2) for x in range(160)) for y in range(160)]   # every inner corner is a meeting
-    for rows in (speckled(random.Random(0), 320, 240), checks):
-        for level in (1, 2, 3):
-            assert tracer.loops(rows, level) == loops_rescanning(rows, level)
-
-
-def test_a_rectangle_keeps_its_four_corners():
-    rows = mask(*["."*40] + ["....." + "#"*30 + "....."]*20 + ["."*40])
-    (loop,) = tracer.loops(rows, 1)
-    pts = tracer.midpoints(loop)
-    at = [pts[i] for i in tracer.corners(pts)]
-    assert len(at) == 4
-    for corner in ((5, 1), (35, 1), (35, 21), (5, 21)):
-        assert min(math.dist(corner, p) for p in at) <= 1
-    curves = tracer.outline(loop, 1.0)
-    assert tracer.area(flattened(curves)) == pytest.approx(600, rel=.02)
-
-
-def test_a_disc_is_a_smooth_closed_path_of_few_curves():
-    (loop,) = tracer.loops(disc(120, 50), 1)
-    curves = tracer.outline(loop, 1.0)
-    assert len(curves) <= 12
-    assert all(a[3] == b[0] for a, b in zip(curves, [*curves[1:], curves[0]]))   # end to end, and closed
-    assert tracer.area(flattened(curves)) == pytest.approx(math.pi*50**2, rel=.02)
-    assert all(abs(math.hypot(x - 60, y - 60) - 50) < 1.5 for x, y in flattened(curves))
-
-
-def test_a_ring_keeps_its_hole():
-    d = tracer.trace(disc(120, 50, hole=20), 1, 1.0, 12)
-    assert d.count("M") == 2 and d.count("z") == 2
-
-
-def test_a_patch_under_the_least_area_is_left_out():
-    rows = mask("##........", "##........", "..........", "....######", "....######", "....######")
-    assert tracer.trace(rows, 1, 1.0, 4).count("M") == 2
-    assert tracer.trace(rows, 1, 1.0, 5).count("M") == 1
-    assert tracer.trace(rows, 1, 1.0, 19) == ""
-
-
-def test_tracing_is_deterministic():
-    rows = disc(90, 40, hole=12)
-    assert tracer.trace(rows, 1, 1.5, 12) == tracer.trace(rows, 1, 1.5, 12)
-
-
-def curves_in(d):
-    """How many cubics a path draws: the numbers after each `c`, six to a curve."""
-    return sum(len(re.findall(NUMBER, run))//6 for run in re.findall(r"c([^a-zA-Z]*)", d))
-
-
-def test_a_looser_tolerance_takes_fewer_curves():
-    rows = [bytes(1 if math.hypot(x - 100, (y - 60)*2) < 80 + 6*math.sin(x/5) else 0 for x in range(200))
-            for y in range(120)]
-    assert curves_in(tracer.trace(rows, 1, 4.0, 12)) < curves_in(tracer.trace(rows, 1, .7, 12))
-
-
-def test_a_number_is_written_from_its_whole_units_exactly_however_large():
-    assert [tracer._number(u, 1) for u in (0, 5, -5, 120, 123, -10)] == ["0", ".5", "-.5", "12", "12.3", "-1"]
-    assert tracer._number(-123, 2) == "-1.23" and tracer._number(1, 3) == ".001" and tracer._number(12, 0) == "12"
-    # past 2**53 a float can't hold a tenth: the units are worked in integers, as kento does
-    assert tracer._number(10**17 + 1, 1) == "10000000000000000.1"
-    assert tracer._number(-(2**60 + 7), 4) == "-115292150460684.6983"
-
-
-def test_path_data_is_relative_scaled_and_rounded_without_drift():
-    curves = [((0, 0), (1, 1), (2, 0), (3.3, 0)), ((3.3, 0), (4, 1), (3.3, 2), (3.3, 3.3)),
-              ((3.3, 3.3), (2, 3.3), (1, 2), (0, 0))]
-    assert tracer.path_data(curves, decimals=0) == "M0 0c1 1 2 0 3 0 1 1 0 2 0 3-1 0-2-1-3-3z"
-    assert tracer.path_data(curves, 2, 2, decimals=0) == "M0 0c2 2 4 0 7 0 1 2 0 4 0 7-3 0-5-3-7-7z"
-    assert tracer.path_data([((.26, -.5), (.5, 0), (10, 0), (12.5, .04))], decimals=1) == "M.3-.5c.2 .5 9.7 .5 12.2 .5z"
-
-
-def test_a_segment_that_is_a_line_once_rounded_is_written_as_one():
-    square = [((0, 0), (1, 0), (2, 0), (3, 0)), ((3, 0), (3, 0), (3, 4), (3, 4)), ((3, 4), (2, 4), (1, 4), (0, 4)),
-              ((0, 4), (0, 3), (0, 1), (0, 0))]
-    assert tracer.path_data(square, decimals=0) == "M0 0h3v4h-3v-4z"
-    slanted = [((0, 0), (1, 2), (2, 4), (3, 6)), ((3, 6), (3, 6), (5, 5), (5, 5)), ((5, 5), (5, 5), (0, 0), (0, 0))]
-    assert tracer.path_data(slanted, decimals=0) == "M0 0l3 6 2-1-5-5z"   # the letter once for the run
-    # a control point off the chord by less than the rounding is on it once rounded
-    assert tracer.path_data([((0, 0), (1, .04), (2, -.04), (3, 0)), ((3, 0), (2, 3), (1, 3), (0, 0))],
-                            decimals=1) == "M0 0h3c-1 3-2 3-3 0z"
-
-
-@pytest.mark.parametrize("cubic", [
-    ((0, 0), (1, 1), (2, 0), (3, 0)),      # a control point off the chord
-    ((0, 0), (-1, 0), (2, 0), (3, 0)),     # on its line, but behind the start: the curve doubles back
-    ((0, 0), (2, 0), (1, 0), (3, 0)),      # on the chord, out of order
-    ((0, 0), (1, 0), (4, 0), (3, 0)),      # past the end
-    ((0, 0), (3, 1), (3, -1), (0, 0)),     # a loop back to its start
-], ids=["off the chord", "behind the start", "out of order", "past the end", "a loop"])
-def test_a_curve_that_only_looks_like_a_line_stays_a_curve(cubic):
-    d = tracer.path_data([cubic, (cubic[3], (5, 5), (5, 6), cubic[0])], decimals=0)
-    assert d.startswith("M0 0c") and curves_in(d) == 2
-
-
-def test_a_segment_that_goes_nowhere_is_left_out_and_so_is_a_subpath_of_them():
-    still = ((3, 0), (3, 0), (3, 0), (3, 0))
-    assert tracer.path_data([((0, 0), (1, 1), (2, 0), (3, 0)), still, ((3, 0), (2, 3), (1, 3), (0, 0))],
-                            decimals=0) == "M0 0c1 1 2 0 3 0-1 3-2 3-3 0z"
-    assert tracer.path_data([((.1, .1), (.1, .1), (.2, .2), (.2, .2)), ((.2, .2), (.2, .2), (.1, .1), (.1, .1))],
-                            decimals=0) == ""
-
-
-def test_path_data_is_valid_svg_path_syntax():
-    d = tracer.trace(disc(60, 25, hole=8), 1, 1.0, 12, .5, .5, 1)
-    more = rf"(?: ?{NUMBER})"
-    segments = rf"(?:c{more}{{6}}(?:{more}{{6}})*|l{more}{{2}}(?:{more}{{2}})*|[hv]{more}+)"
-    assert re.fullmatch(rf"(?:M{NUMBER} ?{NUMBER}{segments}+z)+", d)
-    assert not re.search(r"([clhv])[^a-zA-Z]*\1", d)   # no letter twice running
+needs_kento_wasm = pytest.mark.skipif(not found_kento_wasm(), reason="needs kento.wasm, kept as docs/tracing.md says")
+needs_kento = pytest.mark.skipif(not found_kento(), reason="needs kento.wasm, kept as docs/tracing.md says, or $KENTO")
 
 
 def test_a_ppm_is_read_and_anything_else_refused():
@@ -324,27 +120,44 @@ def small(**kw):
                           **{"grid": 1, "fills_width": 1000, "key_width": 1000, **kw})
 
 
-def wobbly() -> "tracer.Pixels":
+def gridded(art: "tracer.Artwork", px: "tracer.Pixels", folder: Path) -> "tracer.Pixels":
+    """`px` as kento traces them: their grids written into `folder` as ImageMagick's are (`kept_grids`), sorted
+    for `art`, which needs an ink for each mask."""
+    folder.mkdir(parents=True, exist_ok=True)
+    tracer.kept_grids(art, folder, px.order, px.blocks, dict(px.masks))
+    return dataclasses.replace(px, grids=folder)
+
+
+def wobbly(folder: Path | None = None) -> "tracer.Pixels":
+    """A disc with a rippled edge, as blocks of paper and ink; with a folder, its grids written there for kento."""
     rows = tuple(bytes(1 if math.hypot(x - 60, y - 60) < 45 + 5*math.sin(math.atan2(y - 60, x - 60)*9) else 0
                        for x in range(120)) for y in range(120))
-    return tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), rows)
+    px = tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), rows)
+    return px if folder is None else gridded(small(), px, folder)
 
 
-def test_layers_are_the_paper_then_each_block_and_a_line_only_if_the_work_has_one():
-    px = wobbly()
-    plain = tracer.layers(small(), px)
+def layers(art: "tracer.Artwork", px: "tracer.Pixels") -> list[dict]:
+    """The layers of a trace kento makes of `px`."""
+    return json.loads(tracer.document(art, px))["layers"]
+
+
+@needs_kento
+def test_layers_are_the_paper_then_each_block_and_a_line_only_if_the_work_has_one(tmp_path):
+    plain = layers(small(), wobbly(tmp_path / "plain"))
     assert [v["name"] for v in plain] == ["paper", "ink"] and plain[0]["d"] == "M0 0h120v120h-120z"
-    masked = tracer.Pixels(px.order, px.blocks, (("line", px.blocks),))
-    lined = tracer.layers(small(line="#111111"), masked)
-    assert [(v["name"], v["fill"]) for v in lined] == [("paper", "#FFFFFF"), ("ink", "#000000"), ("line", "#111111")]
-    assert [v["name"] for v in tracer.layers(small(), masked)] == ["paper", "ink"]   # a mask with no ink draws nothing
-
-
-def test_layers_over_the_blocks_are_laid_in_the_lists_order_whatever_order_their_masks_come_in():
     px = wobbly()
-    both = tracer.Pixels(px.order, px.blocks, (("spray", px.blocks), ("line", px.blocks)))
-    drawn = tracer.layers(small(line="#111111", spray="#EEEEEE"), both)
-    assert [v["name"] for v in drawn][2:] == [over.name for over in tracer.OVERS] == ["line", "spray"]
+    masked = gridded(small(line="#111111"), tracer.Pixels(px.order, px.blocks, (("line", px.blocks),)),
+                     tmp_path / "masked")
+    lined = layers(small(line="#111111"), masked)
+    assert [(v["name"], v["fill"]) for v in lined] == [("paper", "#FFFFFF"), ("ink", "#000000"), ("line", "#111111")]
+    assert [v["name"] for v in layers(small(), masked)] == ["paper", "ink"]   # a mask with no ink draws nothing
+
+
+@needs_kento
+def test_layers_over_the_blocks_are_laid_in_the_lists_order_whatever_order_their_masks_come_in(tmp_path):
+    art, px = small(line="#111111", spray="#EEEEEE"), wobbly()
+    both = gridded(art, tracer.Pixels(px.order, px.blocks, (("spray", px.blocks), ("line", px.blocks))), tmp_path)
+    assert [v["name"] for v in layers(art, both)][2:] == [over.name for over in tracer.OVERS] == ["line", "spray"]
 
 
 def test_each_layer_over_the_blocks_names_settings_and_sizes_there_are():
@@ -356,16 +169,18 @@ def test_each_layer_over_the_blocks_names_settings_and_sizes_there_are():
     assert len({over.picture for over in tracer.OVERS}) == len(tracer.OVERS)
 
 
-def test_pixels_hold_a_mask_only_for_a_layer_the_artwork_has_an_ink_for(monkeypatch):
+def test_pixels_hold_a_mask_only_for_a_layer_the_artwork_has_an_ink_for(tmp_path, monkeypatch):
     grid = [bytearray([0, 1]), bytearray([1, 0])]
     order = [("paper", "#FFFFFF"), ("ink", "#000000")]
     monkeypatch.setattr(tracer, "quantise", lambda art, source: (order, grid))
     monkeypatch.setattr(tracer, "key", lambda art, source, light=False: [bytearray([1, 1]), bytearray([int(light), 0])])
     here = Path("unread")
-    assert tracer.pixels(small(), here).masks == ()
-    lined = tracer.pixels(small(line="#111111"), here)
+    assert tracer.pixels(small(), here, "magick", tmp_path, read=True).masks == ()
+    lined = tracer.pixels(small(line="#111111"), here, "magick", tmp_path, read=True)
     assert lined.masks == (("line", (b"\x01\x01", b"\x00\x00")),) and lined.mask("spray") is None
-    sprayed = tracer.pixels(small(line="#111111", spray="#EEEEEE", spray_over=("ink",)), here)
+    assert not (tmp_path / "spray.pgm").exists() and (tmp_path / "line.pgm").is_file()   # its grids kept for kento
+    sprayed = tracer.pixels(small(line="#111111", spray="#EEEEEE", spray_over=("ink",)), here, "magick", tmp_path,
+                            read=True)
     assert [name for name, _ in sprayed.masks] == ["line", "spray"]
     assert sprayed.mask("spray") == (b"\x00\x01", b"\x01\x00")   # the light pixels, kept where the ink is under them
 
@@ -378,16 +193,19 @@ def test_a_level_of_detail_is_the_artwork_with_that_levels_settings():
         assert tuple(work.levels) == tracer.LEVELS
 
 
-def test_coarser_loosens_curves_and_drops_bigger_patches():
+@needs_kento
+def test_coarser_loosens_curves_and_drops_bigger_patches(tmp_path):
     art = tracer.coarser(small(tolerance=1, min_area=10), 2)
     assert art.coarseness == 2 and (art.tolerance, art.min_area) == (1, 10)   # the settings stay; what comes of them loosens
     assert (tracer.sizes(art).tolerance, tracer.sizes(art).min_area) == (2, 40)
     assert tracer.sizes(tracer.coarser(art, 1.5)).tolerance == 3              # and again, on top
-    assert len(tracer.document(art, wobbly())) < len(tracer.document(small(tolerance=1, min_area=10), wobbly()))
+    px = wobbly(tmp_path)
+    assert len(tracer.document(art, px)) < len(tracer.document(small(tolerance=1, min_area=10), px))
 
 
-def test_a_budget_gets_the_finest_trace_that_fits_it():
-    art, px = small(tolerance=.5), wobbly()
+@needs_kento
+def test_a_budget_gets_the_finest_trace_that_fits_it(tmp_path):
+    art, px = small(tolerance=.5), wobbly(tmp_path)
     full = tracer.document(art, px)
     assert tracer.within(art, px, len(full)) == (full, 1.0)
     text, by = tracer.within(art, px, len(full)*2//3)
@@ -411,8 +229,9 @@ def levels_found(art, px, structure=len):
     return {f.level: f for f in tracer.found_levels(art, px, structure)}
 
 
-def test_levels_found_step_down_from_high_which_stays_where_it_is_when_finer_gains_nothing():
-    art, px = small(tolerance=.5), wobbly()
+@needs_kento
+def test_levels_found_step_down_from_high_which_stays_where_it_is_when_finer_gains_nothing(tmp_path):
+    art, px = small(tolerance=.5), wobbly(tmp_path)
     found = tracer.found_levels(art, px, lambda text: .1)   # every trace scores the same: finer isn't better
     assert [f.level for f in found] == list(tracer.LEVELS)
     assert [f.coarseness for f in found] == [4.2, 2, 1.4, 1] and [f.grid for f in found] == [1, 1, 2, 2]
@@ -420,8 +239,9 @@ def test_levels_found_step_down_from_high_which_stays_where_it_is_when_finer_gai
     assert found[-1].structure == .1 and all(f.structure is None for f in found[:-1])
 
 
-def test_high_goes_finer_only_when_the_finer_trace_is_better_by_more_than_the_bar():
-    art, px = small(tolerance=2), wobbly()
+@needs_kento
+def test_high_goes_finer_only_when_the_finer_trace_is_better_by_more_than_the_bar(tmp_path):
+    art, px = small(tolerance=2), wobbly(tmp_path)
     worse = lambda gain: lambda text: gain*len(text)**-1   # a longer trace scores lower, which is better
     longest = len(tracer.document(tracer.coarser(dataclasses.replace(art, grid=2), .25), px))
     shortest = len(tracer.document(dataclasses.replace(art, grid=2), px))
@@ -433,8 +253,9 @@ def test_high_goes_finer_only_when_the_finer_trace_is_better_by_more_than_the_ba
     assert [finer[level].coarseness for level in ("rough", "low", "medium")] == [1.05, .5, .35]   # each its step from it
 
 
-def test_a_level_over_its_budget_is_coarsened_until_it_fits():
-    px = wobbly()
+@needs_kento
+def test_a_level_over_its_budget_is_coarsened_until_it_fits(tmp_path):
+    px = wobbly(tmp_path)
     plain = small(tolerance=.5)
     full = {f.level: f.size for f in tracer.found_levels(plain, px, lambda text: .1)}
     tight = dataclasses.replace(plain, budgets={"high": full["high"]*.8/1000, "low": full["low"]*.8/1000})
@@ -447,8 +268,9 @@ def test_a_level_over_its_budget_is_coarsened_until_it_fits():
         tracer.found_levels(dataclasses.replace(plain, budgets={"rough": .04}), px, lambda text: .1)
 
 
-def test_a_level_whose_rounded_coarseness_is_over_its_budget_is_stepped_up_until_it_fits(monkeypatch):
-    px = wobbly()
+@needs_kento
+def test_a_level_whose_rounded_coarseness_is_over_its_budget_is_stepped_up_until_it_fits(tmp_path, monkeypatch):
+    px = wobbly(tmp_path)
     plain = small(tolerance=.5)
     full = {f.level: f.size for f in tracer.found_levels(plain, px, lambda text: .1)}
     tight = dataclasses.replace(plain, budgets={"low": full["low"]*.8/1000})
@@ -547,30 +369,35 @@ def test_rows_of_colour_indices_are_written_as_a_ppm_that_reads_back():
     assert tracer.read_ppm(data) == (2, 2, bytes.fromhex("FFFFFF" "102030" "102030" "FFFFFF"))
 
 
-def test_a_trace_is_drawn_as_a_standalone_svg_of_its_layers():
-    text = tracer.document(small(), wobbly())
+@needs_kento
+def test_a_trace_is_drawn_as_a_standalone_svg_of_its_layers(tmp_path):
+    text = tracer.document(small(), wobbly(tmp_path))
     drawn = tracer.svg(text)
     assert drawn.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M0 0h120v120h-120z"')
     assert drawn.count("<path") == 2 and drawn.count('fill-rule="evenodd"') == 2 and "<script" not in drawn
 
 
-def test_the_stages_pictures_are_the_blocks_the_line_and_each_level_there_is():
-    px = wobbly()
+@needs_kento
+def test_the_stages_pictures_are_the_blocks_the_line_and_each_level_there_is(tmp_path):
+    px = wobbly(tmp_path / "plain")
     art = small(levels={"rough": dict(tolerance=6), "high": dict(tolerance=1)})
     plain = tracer.pictures(art, px)
     assert list(plain) == ["2-quantise.ppm", "4-rough.svg", "4-high.svg"]
     assert tracer.read_ppm(plain["2-quantise.ppm"])[:2] == (120, 120)
     assert len(plain["4-rough.svg"]) < len(plain["4-high.svg"])
-    lined = tracer.pictures(dataclasses.replace(art, line="#111111", spray="#FFFFFF"),
-                            tracer.Pixels(px.order, px.blocks, (("line", px.blocks), ("spray", px.blocks))))
+    over = dataclasses.replace(art, line="#111111", spray="#FFFFFF")
+    lined = tracer.pictures(over, gridded(over, tracer.Pixels(px.order, px.blocks, (("line", px.blocks),
+                                                                                    ("spray", px.blocks))),
+                                          tmp_path / "lined"))
     assert list(lined) == ["2-quantise.ppm", "3-key.ppm", "3-spray.ppm", "4-rough.svg", "4-high.svg"]
     assert set(tracer.read_ppm(lined["3-key.ppm"])[2]) == {0, 255}
 
 
+@needs_kento
 def test_a_check_says_which_committed_files_a_fresh_trace_matches(tmp_path, monkeypatch):
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
-    px = wobbly()
+    px = wobbly(tmp_path / "grids")
     assert [far for _, far in tracer.check(art, px)] == [None]*4
     for level in tracer.LEVELS[:2]:
         assert tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
@@ -635,14 +462,16 @@ def test_a_file_that_says_it_is_version_1_is_as_far_as_one_that_says_nothing():
     assert 0 < tracer.apart('{"version":1,' + old[1:], old) < 1e-9   # other text, the same layers
 
 
-def test_a_fresh_trace_says_no_version_so_it_is_version_1():
-    assert set(json.loads(tracer.document(small(), wobbly()))) == {"width", "height", "layers"}
+@needs_kento
+def test_a_fresh_trace_says_no_version_so_it_is_version_1(tmp_path):
+    assert set(json.loads(tracer.document(small(), wobbly(tmp_path)))) == {"width", "height", "layers"}
 
 
+@needs_kento
 def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
-    px = wobbly()
+    px = wobbly(tmp_path / "grids")
     monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
     monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
     monkeypatch.setattr(tracer, "pixels", lambda *a, **kw: px)
@@ -663,10 +492,11 @@ def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, 
     assert "disc.high.trace.json.gz: differs from a fresh trace: " in capsys.readouterr().out
 
 
+@needs_kento
 def test_with_kentos_pixels_a_check_passes_only_the_same_text(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
-    px = wobbly()
+    px = wobbly(tmp_path / "grids")
     monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
     monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
     monkeypatch.setattr(tracer, "pixels", lambda *a, **kw: px)
@@ -704,8 +534,9 @@ def test_with_kentos_pixels_the_same_sizes_are_no_longer_close():
     assert tracer.verdict(None, exact=True) == tracer.verdict(None)
 
 
-def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass():
-    art, px = small(), wobbly()
+@needs_kento
+def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass(tmp_path):
+    art, px = small(), wobbly(tmp_path)
     texts = [tracer.document(dataclasses.replace(art, tolerance=t), px) for t in (1, 3)]
     assert tracer.apart(*texts) > tracer.CLOSE
 
@@ -809,28 +640,8 @@ def png(ppm: bytes) -> bytes:
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-def found_kento_wasm() -> bool:
-    """kento.wasm kept where the tracer keeps it, and wasmtime to run it: a test downloads nothing."""
-    path = tracer.kento_wasm_path()
-    return (importlib.util.find_spec("wasmtime") is not None and path.is_file()
-            and hashlib.sha256(path.read_bytes()).hexdigest() == tracer.KENTO_SHA256)
-
-
-def found_kento() -> bool:
-    """kento to run: the native one `$KENTO` names, or kento.wasm."""
-    given = os.environ.get("KENTO")
-    if given:
-        path = Path(given).expanduser()
-        return path.is_file() and os.access(path, os.X_OK)
-    return found_kento_wasm()
-
-
-needs_kento_wasm = pytest.mark.skipif(not found_kento_wasm(), reason="needs kento.wasm, kept as docs/tracing.md says")
-needs_kento = pytest.mark.skipif(not found_kento(), reason="needs kento.wasm, kept as docs/tracing.md says, or $KENTO")
 # each engine that sorts pixels: kento's runs still need ImageMagick for the rectified picture and the scores
 EACH_ENGINE = pytest.mark.parametrize("engine", ["magick", pytest.param("kento", marks=needs_kento)])
-# each fitter that traces the grids as curves
-EACH_FITTER = pytest.mark.parametrize("fitter", ["python", pytest.param("kento", marks=needs_kento)])
 
 
 @pytest.fixture
@@ -850,6 +661,7 @@ def toy(tmp_path, monkeypatch):
 
 
 @needs_magick
+@needs_kento
 @EACH_ENGINE
 def test_set_line_none_traces_an_artwork_without_its_line(toy, tmp_path, capsys, engine):
     out = tmp_path / "stages"
@@ -865,11 +677,11 @@ def near(a: str, b: str, by: int = 24) -> bool:
 
 
 @needs_magick
+@needs_kento
 @EACH_ENGINE
-@EACH_FITTER
-def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys, engine, fitter):
+def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys, engine):
     out = tmp_path / "stages"
-    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--pixels", engine, "--curves", fitter]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--pixels", engine]) == 0
     written = [Path(line) for line in capsys.readouterr().out.split()]
     names = {p.name for p in written}
     assert {"1-rectify.png", "2-quantise.png", "3-key.png", "4-rough.svg", "4-low.svg"} <= names
@@ -1109,13 +921,16 @@ def test_kento_is_run_on_the_original_and_its_blocks_and_masks_read_back(tmp_pat
     (tmp_path / "kento.seen").mkdir()
     monkeypatch.setenv("KENTO", str(kento))
     art = three(fills_width=2, key_width=4, median=500, mode=500, key_window=250, line="#111111", spray="#EEEEEE", spray_over=("red",))
-    px = tracer.pixels(art, tmp_path / "original.png", "kento")
+    work = tmp_path / "work"
+    work.mkdir()
+    px = tracer.pixels(art, tmp_path / "original.png", "kento", work, read=True)
     assert [name for name, _ in px.order] == ["paper", "red", "ink"]                  # laid light to dark
     assert px.blocks == (b"\x00\x01", b"\x02\x01")
     assert px.mask("line") == (b"\x01\x00\x00\x00", b"\x00" * 4, b"\x00" * 4, b"\x00\x00\x00\x01")
     assert px.mask("spray") == (b"\x00\x01\x00\x00", b"\x00" * 4, b"\x00" * 4, b"\x00" * 4)
     assert json.loads((tmp_path / "kento.seen" / "given.json").read_text()) == tracer.kento_settings(art)
     assert (tmp_path / "kento.seen" / "original").read_text().strip() == str(tmp_path / "original.png")
+    assert px.grids == work and (work / "blocks.pgm").is_file()                      # left there for kento curves
 
 
 @pytest.mark.parametrize("script, said", [
@@ -1130,7 +945,8 @@ def test_kento_is_run_on_the_original_and_its_blocks_and_masks_read_back(tmp_pat
 def test_kento_failing_or_writing_the_wrong_size_stops_the_run_saying_why(tmp_path, monkeypatch, script, said):
     monkeypatch.setenv("KENTO", str(stand_in(tmp_path, script)))
     with pytest.raises(tracer.KentoRefused, match=said):
-        tracer.pixels(small(fills_width=2, median=500, mode=500), tmp_path / "original.png", "kento")
+        tracer.pixels(small(fills_width=2, median=500, mode=500), tmp_path / "original.png", "kento", tmp_path,
+                      read=True)
 
 
 def test_a_mask_kento_writes_with_a_value_over_1_is_refused(tmp_path, monkeypatch):
@@ -1139,7 +955,7 @@ def test_a_mask_kento_writes_with_a_value_over_1_is_refused(tmp_path, monkeypatc
     monkeypatch.setenv("KENTO", str(kento))
     art = three(fills_width=2, key_width=4, median=500, mode=500, key_window=250, line="#111111")
     with pytest.raises(tracer.KentoRefused, match="line.pgm is 4 x 4 up to 2, where 4 x 4 up to 1"):
-        tracer.pixels(art, tmp_path / "original.png", "kento")
+        tracer.pixels(art, tmp_path / "original.png", "kento", tmp_path, read=True)
 
 
 def test_a_native_kento_is_the_program_kento_names_and_nothing_else(tmp_path, monkeypatch):
@@ -1268,11 +1084,9 @@ def test_a_layer_whose_pixels_were_sorted_without_it_isnt_asked_of_kento_curves(
     assert "line" not in tracer.curve_settings(art, px, tracer.pixel_settings(three()))["curves"]
 
 
-def test_a_fitter_there_isnt_or_kento_without_a_folder_is_refused(tmp_path):
-    with pytest.raises(ValueError, match="no fitter 'potrace'; there are python, kento"):
-        tracer.pixels(small(), tmp_path / "unread.png", "magick", "potrace")
-    with pytest.raises(ValueError, match="kento's fitter traces the grids in a folder"):
-        tracer.pixels(small(), tmp_path / "unread.png", "magick", "kento")
+def test_pixels_with_no_folder_of_grids_are_refused_a_trace():
+    with pytest.raises(ValueError, match="kento traces the grids in a folder, and these pixels have none"):
+        tracer.document(small(), wobbly())
 
 
 def test_grids_imagemagick_sorted_are_written_as_kento_writes_them_sized_as_they_are(tmp_path):
@@ -1298,14 +1112,14 @@ def test_kento_curves_traces_the_folder_kento_pixels_wrote_and_its_trace_is_read
     work = tmp_path / "grids"
     work.mkdir()
     art = small(fills_width=2, median=500, mode=500)
-    px = tracer.pixels(art, tmp_path / "original.png", "kento", "kento", work)
-    assert px.blocks == () and px.grids == work                  # left in the folder: Python's fitter isn't run
+    px = tracer.pixels(art, tmp_path / "original.png", "kento", work)
+    assert px.blocks == () and px.grids == work                  # left in the folder, and not read back
     assert tracer.document(art, px) == '{"width":120}\n'
     assert (tmp_path / "kento.args").read_text().split() == [str(work), "-o", str(work / tracer.TRACED)]
     given = json.loads((tmp_path / "kento.curves.json").read_text())
     assert given == tracer.curve_settings(art, px, tracer.kento_settings(art))
-    read = tracer.pixels(art, tmp_path / "original.png", "kento", "kento", work, read=True)
-    assert read.blocks == (b"\x00\x01", b"\x01\x00")              # read too, for a step Python still does
+    read = tracer.pixels(art, tmp_path / "original.png", "kento", work, read=True)
+    assert read.blocks == (b"\x00\x01", b"\x01\x00")              # read too, for --stages and the scores
 
 
 @pytest.mark.parametrize("script, said", [
@@ -1317,16 +1131,9 @@ def test_kento_curves_failing_stops_the_run_saying_why(tmp_path, monkeypatch, sc
     work = tmp_path / "grids"
     work.mkdir()
     art = small(fills_width=2, median=500, mode=500)
-    px = tracer.pixels(art, tmp_path / "original.png", "kento", "kento", work)
+    px = tracer.pixels(art, tmp_path / "original.png", "kento", work)
     with pytest.raises(tracer.KentoRefused, match=said):
         tracer.document(art, px)
-
-
-@pytest.mark.parametrize("flags", [["--palette", "4"], ["--kind"], ["--order"]])
-def test_curves_kento_goes_with_a_run_that_fits_curves(flags, capsys):
-    with pytest.raises(SystemExit):
-        tracer.main(["great-wave", "--curves", "kento", *flags])
-    assert "--palette, --kind and --order fit none: run them without it" in capsys.readouterr().err
 
 
 def test_kento_wasm_is_kept_once_downloaded_and_refused_unless_it_is_the_releases(tmp_path, monkeypatch, capsys):
@@ -1416,7 +1223,10 @@ def test_kento_wasm_reads_an_original_given_as_a_link_to_a_file_of_another_name_
     link = links / "original.png"
     link.symlink_to(toy)
     art = tracer.ARTWORKS["toy"]
-    assert tracer.pixels(art, link, "kento").blocks == tracer.pixels(art, toy, "kento").blocks
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    assert (tracer.pixels(art, link, "kento", tmp_path / "a", read=True).blocks
+            == tracer.pixels(art, toy, "kento", tmp_path / "b", read=True).blocks)
 
 
 @needs_kento_wasm
@@ -1432,20 +1242,23 @@ def test_kento_wasm_may_read_the_originals_folder_and_not_write_in_it(toy, tmp_p
     assert sorted(p.name for p in toy.parent.iterdir()) == before
 
 
-@needs_magick
+# The toy picture's trace by kento, pixels and curves both, as SHA-256 of each level's text. kento gives the same
+# bytes on every platform, so these hold everywhere. After a change meant to move them (a new kento, another toy
+# picture or other settings here), run this test and take the new hashes from its failure.
+TOY_TRACES = {
+    "rough": "22801b1ad793891b0a779f6fe0a0398137b49a40e6097225b1567d70c5229f31",
+    "low": "828c0e5ea311f01c0fa72dd1a799bf840121524e54cc96d4df55924c47858984",
+}
+
+
 @needs_kento
-@EACH_ENGINE
-def test_kentos_curves_are_pythons_text_from_either_pixels(toy, tmp_path, engine):
+def test_kento_traces_the_toy_picture_to_the_same_text_everywhere(toy, tmp_path):
     art = dataclasses.replace(tracer.ARTWORKS["toy"], spray="#F8F4E8", spray_over=("sea",), decimals=1,
                               focus=((60, 10, 110, 60),), focus_detail=2.5)
-    python = tracer.pixels(art, toy, engine)
-    kento = tracer.pixels(art, toy, engine, "kento", tmp_path)
-    for level in ("rough", "low"):
-        at = tracer.at_level(art, level)
-        assert tracer.document(at, kento) == tracer.document(at, python), level
-    # and as `within` tries it: coarser, on another grid
-    tried = dataclasses.replace(tracer.coarser(tracer.at_level(art, "low"), 1.7), grid=3, decimals=0)
-    assert tracer.document(tried, kento) == tracer.document(tried, python)
+    px = tracer.pixels(art, toy, "kento", tmp_path)
+    traced = {level: hashlib.sha256(tracer.document(tracer.at_level(art, level), px).encode()).hexdigest()
+              for level in TOY_TRACES}
+    assert traced == TOY_TRACES
 
 
 # ---------------- stage 9, score ----------------
@@ -1484,11 +1297,11 @@ def test_accents_sees_a_small_saturated_shape_lost_where_colour_barely_does(tmp_
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 @EACH_ENGINE
-@EACH_FITTER
-def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys, engine, fitter):
+def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys, engine):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--score", "--pixels", engine, "--curves", fitter]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--score", "--pixels", engine]) == 0
     lines = capsys.readouterr().out.splitlines()
     found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+), "
                           r"accents [\d.]+%, line ([\d.]+) kept, ([\d.]+) stray", v)
@@ -1504,11 +1317,11 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 @EACH_ENGINE
-@EACH_FITTER
-def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys, engine, fitter):
+def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys, engine):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--levels", "--pixels", engine, "--curves", fitter]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--levels", "--pixels", engine]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "levels={" and lines[-1] == "},"
     rows = [re.fullmatch(r'    "(\w+)": dict\(grid=(\d), coarseness=([\d.]+)\),   # ([\d,]+) bytes(, structure [\d.]+)?', v)
@@ -1535,7 +1348,7 @@ def test_a_score_is_reported_with_the_traces_size():
 def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
     monkeypatch.setattr(tracer.shutil, "which", lambda name: None)
     with pytest.raises(SystemExit, match="--score needs rsvg-convert, from librsvg"):
-        tracer.drawn(small(), tracer.document(small(), wobbly()), tmp_path / "a.png")
+        tracer.drawn(small(), '{"width": 120, "height": 120, "layers": []}\n', tmp_path / "a.png")
 
 
 @pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--kind"]])
@@ -1944,6 +1757,7 @@ key_min_area = 34.722
 
 
 @needs_magick
+@needs_kento
 def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_path, capsys):
     out = tmp_path / "stages"
     assert tracer.main(["tried", "--config", str(toy_entries), "--stages", str(out)]) == 0
@@ -1978,10 +1792,10 @@ def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_
 @needs_magick
 def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestion(toy_entries, monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None, engine="magick", fitter="python": seen.append(art) or "stopped")
+    monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None, engine="magick": seen.append(art) or "stopped")
     assert tracer.main(["tried", "--config", str(toy_entries), "--bench"]) == 1
     assert seen[0].kind == "print" and "tried names no kind: traced as a print" in capsys.readouterr().err
-    monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget, engine="magick", fitter="python": seen.append(art) or [])
+    monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget, engine="magick": seen.append(art) or [])
     assert tracer.main(["tried", "--config", str(toy_entries), "--tune", "median=4.17,12.5"]) == 0
     assert [a.kind for a in seen[1:]] == ["print", "print"] and "traced as a print" in capsys.readouterr().err
     assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
@@ -2050,6 +1864,7 @@ def kept(toy, tmp_path):
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, toy_entries, tmp_path, capsys):
     out = tmp_path / "bench.csv"
     before = sorted(tracer.ART.iterdir())
@@ -2074,6 +1889,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_original(kept, monkeypatch, capsys):
     toy = tracer.ARTWORKS["toy"]
     gone = dataclasses.replace(toy, name="gone", sha256="0"*64)
@@ -2086,6 +1902,7 @@ def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_origina
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):
     one, two = tmp_path / "one.csv", tmp_path / "two.csv"
     args = ["toy", "tried", "--config", str(toy_entries), "--originals", str(kept), "--bench"]
@@ -2285,6 +2102,7 @@ def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83"]) == 0
@@ -2301,6 +2119,7 @@ def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--tune", "key_threshold=7,11"]) == 0
     out = capsys.readouterr().out.splitlines()
@@ -2313,6 +2132,7 @@ def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83", "--draft", "0.5"]) == 0
     out = capsys.readouterr().out.splitlines()
@@ -2329,6 +2149,7 @@ def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_path, monkeypatch, capsys):
     art, path = flat(tmp_path, "#00FF80", levels={"low": dict(tolerance=1, min_area=1)})
     monkeypatch.setitem(tracer.ARTWORKS, "flat", art)
@@ -2342,6 +2163,7 @@ def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_pat
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
     full = capsys.readouterr().out.splitlines()
@@ -2360,6 +2182,7 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     out = tmp_path / "bench.csv"
     assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(out)]) == 0
@@ -2376,6 +2199,7 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
     small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
     assert tracer.main(["toy", "--originals", str(kept), "--bench", "--budget", "1.5", "-o", str(small_)]) == 0
@@ -2390,14 +2214,16 @@ def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_l
 
 @needs_magick
 @needs_rsvg
+@needs_kento
 def test_an_artwork_too_big_for_the_budget_keeps_its_levels_and_has_no_fitted_row(kept, tmp_path, capsys):
     rows = tracer.benched(tracer.ARTWORKS["toy"], next(kept.iterdir()), tmp_path, budget=10)[1]
     assert [r.level for r in rows] == ["rough", "low"] and "can't be traced in 10 bytes" in capsys.readouterr().err
 
 
-def test_a_budget_is_fitted_from_finer_than_the_settings_when_told():
+@needs_kento
+def test_a_budget_is_fitted_from_finer_than_the_settings_when_told(tmp_path):
     art = small()
-    px = wobbly()
+    px = wobbly(tmp_path)
     text, by = tracer.within(art, px, 10**9)
     assert by == 1 and text == tracer.document(art, px)                    # as before: no finer than the settings
     finer, by = tracer.within(art, px, 10**9, finest=.25)
@@ -2602,9 +2428,10 @@ def test_a_box_is_whole_pixels_and_never_empty():
 
 
 @needs_magick
+@needs_kento
 def test_a_trace_is_scored_over_its_focus_only_if_the_artwork_has_one(tmp_path):
     against = flat_picture(tmp_path / "reference.png", size=120)
-    text = tracer.document(small(), wobbly())
+    text = tracer.document(small(), wobbly(tmp_path / "grids"))
     assert tracer.focus_score(small(), text, against, tmp_path) is None
     centre = tracer.focus_score(small(focus=((40, 40, 80, 80),)), text, against, tmp_path)   # all ink, on a grey ground
     corner = tracer.focus_score(small(focus=((0, 0, 10, 10),)), text, against, tmp_path)     # all paper
@@ -2662,11 +2489,6 @@ def test_the_vendored_artworks_with_a_focus_have_it_inside_their_frames():
 
 # ---------------- focus_detail: the boxes that matter, traced finer ----------------
 
-def wavy() -> list[bytes]:
-    """A disc with a rippled edge and no corners sharp enough to pin a curve: a tolerance shows in its curves."""
-    return list(wobbly().blocks)
-
-
 def specks() -> list[bytes]:
     """Two 3 by 3 patches, one in the left half and one in the right."""
     return [bytes(1 if 10 <= y < 13 and (10 <= x < 13 or 40 <= x < 43) else 0 for x in range(60)) for y in range(30)]
@@ -2675,43 +2497,25 @@ def specks() -> list[bytes]:
 LEFT = ((0, 0, 30, 30),)
 
 
-def test_a_trace_with_no_boxes_or_no_finer_is_the_trace_it_was():
-    rows, box = wavy(), ((0, 0, 60, 120),)
-    plain = tracer.trace(rows, 1, 4.0, 12)
-    assert tracer.trace(rows, 1, 4.0, 12, boxes=box, detail=1) == plain
-    assert tracer.trace(rows, 1, 4.0, 12, boxes=(), detail=4) == plain
-    assert tracer.trace(rows, 1, 4.0, 12, boxes=((0, 0, 5, 5),), detail=4) == plain   # a box the shape isn't in
+def specked(**kw) -> "tracer.Artwork":
+    """An artwork 60 by 30, its left half its focus."""
+    return dataclasses.replace(small(focus=LEFT, **kw), frame=(60, 30))
 
 
-def test_an_edge_in_a_box_is_fitted_closer():
-    rows = wavy()
-    plain, fine = tracer.trace(rows, 1, 4.0, 12), tracer.trace(rows, 1, 1.0, 12)
-    boxed = tracer.trace(rows, 1, 4.0, 12, boxes=((0, 0, 120, 120),), detail=4)
-    assert boxed == fine                                                    # the whole shape in a box: four times finer
-    assert curves_in(plain) < curves_in(boxed)
-    loop = max(tracer.loops(rows, 1), key=lambda found: abs(tracer.area(found)))
-    assert tracer.outline(loop, 4.0, ((0, 0, 120, 120),), 4) == tracer.outline(loop, 1.0)
+@needs_kento
+def test_a_patch_in_a_focus_is_kept_smaller_and_one_outside_is_not(tmp_path):
+    px = gridded(specked(), tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), tuple(specks())), tmp_path)
+    ink = lambda art: layers(art, px)[1]["d"]                                        # each speck of 9 pixels
+    assert ink(specked(min_area=16)) == ""
+    kept = ink(specked(min_area=16, focus_detail=2))                                 # from 4 pixels in the box
+    assert kept.count("M") == 1 and kept.startswith("M1")                            # the left one alone
+    assert ink(specked(min_area=16, focus_detail=1.3)) == ""                         # from 9.5: still too small
+    assert ink(specked(min_area=4, focus_detail=2)).count("M") == 2                  # one big enough anywhere stays
 
 
-def test_a_patch_in_a_box_is_kept_smaller_and_one_outside_is_not():
-    rows = specks()                                                         # each of 9 pixels
-    assert tracer.trace(rows, 1, 1.0, 16) == ""
-    kept = tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2)             # from 4 pixels in the box
-    assert kept.count("M") == 1 and kept.startswith("M1")                   # the left one alone
-    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=1.3) == ""     # from 9.5: still too small
-    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2, least=10) == ""          # a least area given: 9 is under it
-    assert tracer.trace(rows, 1, 1.0, 16, boxes=LEFT, detail=2, least=9).count("M") == 1
-    assert tracer.trace(rows, 1, 1.0, 4, boxes=LEFT, detail=2, least=99).count("M") == 2   # never above the picture's own
-    assert tracer.trace(rows, 1, 1.0, 4, boxes=LEFT, detail=2).count("M") == 2   # one big enough anywhere stays
-
-
-def test_a_point_on_a_boxs_edge_is_in_it():
-    assert tracer.boxed([(5, 5)], [(5, 0, 9, 9)]) and tracer.boxed([(0, 0), (9, 9)], [(5, 0, 9, 9)])
-    assert not tracer.boxed([(4.9, 5)], [(5, 0, 9, 9)]) and not tracer.boxed([(5, 5)], [])
-
-
-def test_an_artworks_focus_is_traced_finer_only_with_a_focus_detail():
-    px = wobbly()
+@needs_kento
+def test_an_artworks_focus_is_traced_finer_only_with_a_focus_detail(tmp_path):
+    px = wobbly(tmp_path)
     plain = tracer.document(small(tolerance=4), px)
     assert tracer.document(small(tolerance=4, focus=((0, 0, 120, 120),)), px) == plain
     assert tracer.document(small(tolerance=4, focus_detail=4), px) == plain          # nowhere to be finer
@@ -2721,35 +2525,31 @@ def test_an_artworks_focus_is_traced_finer_only_with_a_focus_detail():
     assert len(plain) < len(half) < len(finer)                                       # only the edge in the box
 
 
-def test_a_focus_is_scaled_from_the_frame_to_the_pixels_it_is_traced_in():
-    art = small(focus=((30, 60, 60, 120),), focus_detail=2)                          # a frame of 120 by 120
-    assert tracer.focused(art, [bytes(240)]*480) == [(60, 240, 120, 480)]
-    assert tracer.focused(small(focus=((30, 60, 60, 120),)), [bytes(240)]*480) == []
-
-
 def lined(**kw) -> "tracer.Artwork":
     """An artwork 60 by 30 whose line is the two specks, each of 9 pixels, the left one in its focus."""
-    return dataclasses.replace(small(line="#000000", focus=LEFT, **kw), frame=(60, 30))
+    return specked(line="#000000", **kw)
 
 
-def line_of(art: "tracer.Artwork") -> str:
+def line_of(art: "tracer.Artwork", folder: Path) -> str:
     rows = tuple(specks())
     px = tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), tuple(bytes(60) for _ in range(30)), (("line", rows),))
-    return next(v["d"] for v in tracer.layers(art, px) if v["name"] == "line")
+    return next(v["d"] for v in layers(art, gridded(art, px, folder)) if v["name"] == "line")
 
 
-def test_a_line_in_a_focus_keeps_a_patch_its_level_would_drop():
+@needs_kento
+def test_a_line_in_a_focus_keeps_a_patch_its_level_would_drop(tmp_path):
     coarse = dict(key_min_area=8, coarseness=2)                                      # 8 at its finest, 32 at this level
-    assert line_of(lined(**coarse)) == ""
-    assert line_of(lined(**coarse, focus_detail=2)).count("M") == 1                  # from 8 in the box: the left one
-    assert line_of(lined(**coarse, focus_detail=1.5)) == ""                          # from 14.2: still too small
+    assert line_of(lined(**coarse), tmp_path) == ""
+    assert line_of(lined(**coarse, focus_detail=2), tmp_path).count("M") == 1        # from 8 in the box: the left one
+    assert line_of(lined(**coarse, focus_detail=1.5), tmp_path) == ""                # from 14.2: still too small
 
 
-def test_a_line_in_a_focus_keeps_nothing_its_finest_trace_would_drop():
+@needs_kento
+def test_a_line_in_a_focus_keeps_nothing_its_finest_trace_would_drop(tmp_path):
     coarse = dict(key_min_area=10, coarseness=2)                                     # 10 at its finest, 40 at this level
-    assert line_of(lined(**coarse, focus_detail=4)) == ""                            # 40/16 is 2.5, and the floor is 10
-    assert line_of(lined(key_min_area=10, focus_detail=4)) == ""                     # at its finest: no smaller either
-    assert line_of(lined(key_min_area=9, focus_detail=4)).count("M") == 2            # what the level keeps anywhere
+    assert line_of(lined(**coarse, focus_detail=4), tmp_path) == ""                  # 40/16 is 2.5, and the floor is 10
+    assert line_of(lined(key_min_area=10, focus_detail=4), tmp_path) == ""           # at its finest: no smaller either
+    assert line_of(lined(key_min_area=9, focus_detail=4), tmp_path).count("M") == 2  # what the level keeps anywhere
     assert tracer.FOCUS_SPECK == 1
 
 
@@ -2860,9 +2660,11 @@ def test_palette_with_focus_needs_boxes_and_one_count(toy, monkeypatch, capsys):
 @pytest.fixture
 def checked_disc(tmp_path, monkeypatch):
     """The small disc entered as an artwork whose committed files are in `tmp_path`, all four up to date."""
+    if not found_kento():
+        pytest.skip("needs kento.wasm, kept as docs/tracing.md says, or $KENTO")
     monkeypatch.setattr(tracer, "ART", tmp_path)
     art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
-    px = wobbly()
+    px = wobbly(tmp_path / "grids")
     monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
     monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
     monkeypatch.setattr(tracer, "pixels", lambda *a, **k: px)

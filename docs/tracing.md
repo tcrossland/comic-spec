@@ -84,16 +84,17 @@ How a strip draws and re-inks a graded layer:
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
-- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
-  scan and maps its colours. The curve fitting is plain Python.
-- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
-- kento, only for `--pixels kento` and `--curves kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)): its
-  release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
-  downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
-  Where the script can't download it (no network, or a proxy it doesn't pass), fetch the file with
+- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. By default it
+  smooths the scan and maps its colours, and it draws the pictures a trace is scored against.
+- kento, for any trace: it fits the curves, and with `--pixels kento` it sorts the pixels too
+  ([below](#the-curves-fitted-by-kento)). The script runs its release's `kento.wasm` under the `wasmtime` package
+  (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
+  `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
+  proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
-  skip without one or the other.
+  skip without one or the other. `--palette`, `--kind` and `--order` trace nothing and don't need it.
+- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
 
 ## The stages
 
@@ -107,7 +108,7 @@ names another.
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
-| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
+| trace (`document`) | Hands the sorted pixels to `kento curves`, which outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
@@ -241,12 +242,11 @@ It takes several names, or none for every entry, the script's and those of a `--
 ```
 
 ```text
-great-wave: pixels sorted in 47.0 s
-great-wave rough: 63,322 bytes, 17,817 gzipped, colour 8.20%, structure 0.2248, accents 4.70%, 5.5 s
-great-wave low: 127,994 bytes, 37,594 gzipped, colour 6.59%, structure 0.1614, accents 4.12%, 5.9 s
-great-wave medium: 201,781 bytes, 62,642 gzipped, colour 5.59%, structure 0.1322, accents 4.01%, 6.7 s
-great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
-mona-lisa: pixels sorted in 12.3 s
+great-wave: pixels sorted in 34.2 s
+great-wave rough: 68,394 bytes, 19,200 gzipped, colour 7.78%, structure 0.2162, accents 4.48%, line 0.230 kept, 0.093 stray, 2.8 s
+great-wave low: 126,578 bytes, 36,910 gzipped, colour 6.52%, structure 0.1619, accents 4.06%, line 0.626 kept, 0.006 stray, 2.2 s
+great-wave medium: 199,679 bytes, 61,618 gzipped, colour 5.57%, structure 0.1322, accents 3.95%, line 0.772 kept, 0.000 stray, 2.2 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray, 2.3 s
 ...
 ```
 
@@ -264,13 +264,12 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
-great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, 1.49 times as coarse as its finest level, 46.3 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray, 2.3 s
+great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, line 0.769 kept, 0.000 stray, 1.49 times as coarse as its finest level, 3.6 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
-four levels together: 25 pictures took 422 s with `--budget 200` where they take 149 s without, and 168 s at
-`--draft 0.5` (all with `--jobs 8`). An artwork whose coarsest trace is over the budget has no `fit` row and is
+four levels together. An artwork whose coarsest trace is over the budget has no `fit` row and is
 named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
 fell.
 
@@ -295,11 +294,9 @@ and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003
 most, `colour` by 0.13 points at most and the bytes by under 1%. Compare tables made on one machine, and don't
 read a difference smaller than that as one that will hold elsewhere.
 
-`--jobs N` works on N artworks at once and prints them in the order named. Neither ImageMagick as Homebrew builds
-it nor the curve fitting uses more than one core, so this is what shortens a bench: 25 pictures took 634 s one at
-a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
-table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
-same `--jobs`.
+`--jobs N` works on N artworks at once and prints them in the order named, with the same table as one at a time.
+ImageMagick as Homebrew builds it uses one core, so this is what shortens a bench. The seconds printed are then
+those of a busy machine: compare timings only between runs with the same `--jobs`.
 
 ### The pixels sorted by kento: `--pixels kento`
 
@@ -307,8 +304,8 @@ same `--jobs`.
 its own integer image operations, so one original and one entry give the same bytes on every platform. Two
 builds of ImageMagick don't. kento reads the original itself and does the rectifying too: the `region`, the
 `corners`, `levelled` and `saturation`. The script writes kento's settings from the entry (`kento_settings`),
-runs it, and reads back each pixel's ink and the masks of the line and the spray (`through_kento`). The curves are
-fitted as before, unless `--curves kento` says otherwise.
+runs it, and leaves each pixel's ink and the masks of the line and the spray in a folder for `kento curves`
+(`through_kento`).
 
 kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
 original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
@@ -333,23 +330,17 @@ ImageMagick, and `--check` with it passes only the same text: trace every artwor
 Sorting six artworks at once on an eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2
 to 44 s.
 
-### The curves fitted by kento: `--curves kento`
+### The curves fitted by kento
 
-`--curves kento` hands the `trace` stage to `kento curves`, which fits the same curves as the script's own fitter
-and writes the same text, character for character. The script writes its settings from the entry and the level
-(`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the folder the
-pixels are in, and reads the trace back (`kento_document`). With `--pixels kento` that is the folder kento's
-pixels were written to, and Python reads those grids only for `--stages`' pictures and the line a score is
-measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`).
-kento writes hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so
-a lower-case `#aabbcc` there gives the same text from either fitter.
+The `trace` stage is `kento curves`, whichever sorted the pixels. The script writes its settings from the entry
+and the level (`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the
+folder the pixels are in, and reads the trace back (`document`). With `--pixels kento` that is the folder kento's
+pixels were written to, and the script reads those grids only for `--stages`' pictures and the line a score is
+measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`). kento writes
+hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so a lower-case
+`#aabbcc` there is written as `#AABBCC`.
 
-```bash
-.venv/bin/python scripts/trace_art.py great-wave --pixels kento --curves kento --levels
-```
-
-It goes with the same runs as `--pixels kento`, and also refuses `--order`. `--levels`, `--bench` and `--tune`
-sort the pixels once and call `kento curves` once for each trace they try.
+`--levels`, `--bench` and `--tune` sort the pixels once and call `kento curves` once for each trace they try.
 
 ### Sizes are shares of the width
 
@@ -385,9 +376,8 @@ keep a print's 7.
 `--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and changes nothing else:
 every size follows the widths, a window to the nearest odd number of pixels. The frame
 stays, so a draft is drawn and scored like the full trace. It goes with `--bench`, `--score` and `--stages`; a
-trace that is kept is always made at full size. At 0.5 the sixteen artworks bench in 39 s where full size takes
-97 s (`--jobs 8`), and the draft's `structure` ranks all 64 traces almost as full size does (a rank correlation
-of 0.994, each score within 13% of the full one).
+trace that is kept is always made at full size. At 0.5 the draft's `structure` ranks the sixteen artworks' 64
+traces almost as full size does (a rank correlation of 0.994, each score within 13% of the full one).
 
 What a draft can't do is see a small change to a small window. With one setting changed at a time on the sixteen
 artworks, of the 32 changes that moved `structure` clearly at full size, the half-size draft moved it the same
@@ -438,8 +428,7 @@ Read the two halves of a line together. At `high` a lighter median scores a litt
 value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
 in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
 hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
-is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value:
-a minute for these five at five jobs.
+is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. A file there that
@@ -549,7 +538,7 @@ An entry that needs more than a budget says so in `budgets`, with its reason bes
 `structure` is worse by 0.0136, twice the bar.
 
 The levels are written into the entry, so a trace that is kept doesn't search again: finding them traces the
-artwork some twenty times, which took about nine minutes for the sixteen artworks, six at a time. An entry with no
+artwork some twenty times. An entry with no
 `levels` of its own has its kind's, each at its step from `high` whatever it weighs. Run `--levels` again after
 a change to the entry that moves a trace's size (its inks, its smoothing, its widths).
 

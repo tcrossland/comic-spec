@@ -1,6 +1,6 @@
 # Plan: retire Python's fitter   (approved 2026-12-16)
 
-**Status:** in progress — Stage 3 of 3; Stage 1 waits for a CI run
+**Status:** in progress — the three stages are written; the review and Stage 1's CI run are left
 <!-- The active-plan pointer is "Now (this plan)" in docs/backlog.md. -->
 
 ## Goal
@@ -39,15 +39,15 @@ Done while both fitters exist, so an unchanged trace is easy to check.
 - [x] `CHANGELOG.md`.
 - Acceptance: `--check` says "up to date" for all 108 traces.
 
-## Stage 3 — kento's fitter only   [current]   (Opus 5.5: which tests and sentences to keep is judgement)
+## Stage 3 — kento's fitter only   [done]   (Opus 5.5: which tests and sentences to keep is judgement)
 
-- [ ] `scripts/trace_art.py`: delete `loops` to `path_data`, `trace`, `filled` and `layers`; `document` becomes
+- [x] `scripts/trace_art.py`: delete `loops` to `path_data`, `trace`, `filled` and `layers`; `document` becomes
   `kento_document`. Drop `--curves`, `FITTERS` and the `fitter` argument of `pixels`, `benched` and `tune_one`.
   `sizes`, `kept_grids`, `within`, `found_levels` and the scoring stay.
-- [ ] `tests/test_trace.py`: delete the fitter's unit tests (kento has its own); replace "the same text as
+- [x] `tests/test_trace.py`: delete the fitter's unit tests (kento has its own); replace "the same text as
   Python's" with one golden test, the toy picture traced with `--pixels kento` compared by SHA-256; tests that
   trace hand-made `Pixels` write grids with `kept_grids` and need kento.
-- [ ] Docs: `docs/tracing.md`, `CLAUDE.md`'s layout line and test timings, a dated note in ADR 0002, and the
+- [x] Docs: `docs/tracing.md`, `CLAUDE.md`'s layout line and test timings, a dated note in ADR 0002, and the
   `CHANGELOG.md` Unreleased lines about `--curves` and the faster outlines.
 - Acceptance: `--check` with default flags says "up to date" for all 108; the full checks pass.
 
