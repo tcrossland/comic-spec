@@ -12,6 +12,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py --check --pixels kento` passes a level only when the fresh trace is the committed text, since kento's pixels are the same on every platform.
 - `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace, with the pixels that differ marked; the weekly Trace check uploads these pictures as `diffs-<name>`.
 
+### Changed
+
+- `scripts/trace_art.py` finds a mask's outlines much faster; its traces are unchanged.
+
 ### Fixed
 
 - A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.

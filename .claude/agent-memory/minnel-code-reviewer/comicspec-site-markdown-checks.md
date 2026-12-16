@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Text from specs and cast files reaching the documentation site (first noted 2026-12-05; re-check the code's shape before trusting a detail). Build and workflow checks are in [[comicspec-language-site-checks]].
+Text from specs and cast files reaching the documentation site (first noted 2026-12-05; re-check the code's shape before trusting a detail). Build and workflow checks are in [[comicspec-site-build-checks]].
 
 **Defaults, not plain Markdown.** Zensical's default extensions (`zensical.config.DEFAULT_MARKDOWN_EXTENSIONS`, left in place by `zensical.toml`) format far more than core Markdown: caret, tilde, mark, emoji, keys, smartsymbols, arithmatex (generic), magiclink, attr_list, abbr, def_list, admonition. Probe with a `markdown.Markdown` built from those defaults (configs where truthy), run as `.venv/bin/python -I`. List inline priorities with `m.inlinePatterns._priority`: backtick 190, arithmatex 189.9, keys-custom 185, escape 180 … image_link 150; a pattern above 150 acts inside `![…]`.
 

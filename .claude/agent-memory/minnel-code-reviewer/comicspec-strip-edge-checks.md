@@ -1,0 +1,20 @@
+---
+name: comicspec-strip-edge-checks
+description: "Checks for art and props against panel edges, captions and each other in a strip: tail tips on props, tangents from a reframed panel, insets"
+metadata:
+  type: project
+---
+
+Split from [[comicspec-strip-checks]] on 2026-12-16 (first noted 2026-12-05). Re-check the code's shape before trusting a detail.
+
+**Tail tips on background lines; props out of frame** (fourth review 2026-12-05, b30414e). The datacentre's rack uprights are ink `#1E1A16`, 2.5 px wide: panel 5's tail tip of Los cefalópodos ended on one, and no record caught it because records only measure tip-to-speaker. Sample the tip's row with `txt:-` and look for ink either side. A prop can sit wholly outside its panel: the panel's outer `<g transform="translate(tx ty) scale(z)">` maps scene x to page x (`tx + z·x`); compare each `under`/`over` prop's page x with the `clipPath`. The README alt named a padlock at scene x 500 that drew at page x ≥ 416 in a panel ending at 394.6. Also check figures drawn over background lines at eye height (a fence rail behind a small figure's glasses).
+
+**Props against background edges, limbs against devices.** A per-panel `desk` `x2` changed to reach a moved laptop put the desk's side 3 px from the bed's left outline (doubled line): page x of a prop edge is `cx_page + zoom·(x − camera_x)`; the bedroom bed's rect `x` is in the SVG. A raised forearm holding a mug grazed the laptop's top-left corner, outline on outline; scan the 2× row at the corner with `txt:-`. Moving the AI (`{who: claudia, x: …}` per panel) clears it.
+
+**Scene art against panel edges and captions.** The bedroom moon (scene circle x 88, cy 145, r 14) landed with its left edge on the panel's left clip at camera x 290, zoom 1.25 (La frase semilla p1). The fix (camera x 302, ba38911) halves it at the border, but its top still sits 3 px under the "Lunes." caption's bottom edge (caption rect y 0–28.2, stroke 2.2; moon top at page y 26.25), and the pan brings a 17 px lens of the pillow (ellipse cx `bed_x`, rx `bed_w`·.32) in at the right edge (re-review 2026-12-05). A fix for one edge can leave the other contact: check the caption's bottom and the opposite border too. Page coords come from the panel's `translate(tx ty) scale(z)`. To look, copy the SVG with its root `viewBox` cropped (`sed '1s/viewBox="0 0 W H" width=… height=…/viewBox="x y w h" width=… height=…/'`) and `rsvg-convert` it with `FONTCONFIG_FILE=fonts/fonts.conf`; `sips --cropOffset` is ignored and crops round the centre.
+
+- 2026-12-08 (The Squeeze, cd3b99b + 348fce5): reframing panel 2 to zoom .92 left balloon gaps of ~19-20 px (desktop) and 14 px (mobile) and the hand ~10 px off the border: crop the panel from a scratch render (`--left=-2*clipx`), and `cmp` the scratch SVG with examples first. `span`'s relative tolerance (1e-9 x product of lengths) is a sine test: a 1e-5 px offset over 200 px still draws four corners that round (0.1 px output) to an out-and-back; tiny (1e-200) perpendicular arrows underflow to a zero-length line; coordinates are limited to +-10000 so huge cases are refused first. The reframed rectangle is 8% smaller than panel 3's ghost rectangle (zoom 1): reads fine.
+
+- 2026-12-12 (three-hovercraft, hovercraft.py, uncommitted): prop tests and spec-input probes were clean (reuse `shore.flag/choice`, `collage._number/_hex`). The strip's only finding was an inset's right edge ~2 px from a balloon's left edge in panel 4: an `inset` is a tangent hazard like lattice dots, so crop the inset's neighbours at 4x. Recent strips (three-eyes, putting-it-up, three-hovercraft) have no `mobile:` block; that is the current convention.
+
+- 2026-12-13 (stick-or-swallow, sofa prop in home.py): scratch render matched examples (`cmp`); prop tests/spec-input probes clean. Findings were tail tips again: a speaker tail's tip landing on the sofa's corner outline and its shaft grazing the window sill (panel 1), and a tail ending on the sofa arm (panel 2). Crop the example PNG with `magick -crop … -scale 400%` to see them; lint ignores props.

@@ -1,10 +1,14 @@
 """The artwork tracer, scripts/trace_art.py: outlines of a pixel mask, fitted with cubic Béziers."""
+import concurrent.futures
 import dataclasses
+import functools
 import hashlib
 import importlib.util
 import json
 import math
+import multiprocessing
 import os
+import random
 import re
 import shutil
 import struct
@@ -21,6 +25,15 @@ _spec = importlib.util.spec_from_file_location("trace_art", ROOT / "scripts" / "
 tracer = importlib.util.module_from_spec(_spec)
 sys.modules["trace_art"] = tracer   # the dataclass in it looks its module up by name
 _spec.loader.exec_module(tracer)
+
+
+@pytest.fixture(autouse=True)
+def fresh_workers(monkeypatch):
+    """A run's workers start with the test's own environment. Linux's default, a fork server, keeps the one it
+    was started with, so a later test's workers would run an earlier test's `$KENTO`."""
+    spawned = functools.partial(concurrent.futures.ProcessPoolExecutor,
+                                mp_context=multiprocessing.get_context("spawn"))
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", spawned)
 
 
 def mask(*rows: str) -> list[bytes]:
@@ -72,6 +85,74 @@ def test_loops_take_the_pixels_at_or_over_the_level():
     assert [tracer.area(loop) for loop in tracer.loops(rows, 1)] == [4]
     assert [tracer.area(loop) for loop in tracer.loops(rows, 2)] == [2]
     assert tracer.loops(rows, 3) == []
+
+
+def loops_rescanning(rows, level: int) -> list[list[tuple[int, int]]]:
+    """`loops` as it was, taking each loop's start by `next(iter(after))`: the reference for which loops it gives
+    and in what order, on which every committed trace depends."""
+    h, w = len(rows), len(rows[0]) if rows else 0
+    after: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    blank = bytes(w)
+    for y in range(h):
+        row, up, down = rows[y], rows[y - 1] if y else blank, rows[y + 1] if y < h - 1 else blank
+        for x in range(w):
+            if row[x] < level:
+                continue
+            if up[x] < level:
+                after.setdefault((x, y), []).append((x + 1, y))
+            if down[x] < level:
+                after.setdefault((x + 1, y + 1), []).append((x, y + 1))
+            if x == 0 or row[x - 1] < level:
+                after.setdefault((x, y + 1), []).append((x, y))
+            if x == w - 1 or row[x + 1] < level:
+                after.setdefault((x + 1, y), []).append((x + 1, y + 1))
+    out = []
+    while after:
+        start = next(iter(after))
+        ends = after[start]
+        a, b = start, ends.pop()
+        if not ends:
+            del after[start]
+        loop = [a]
+        while b != start:
+            loop.append(b)
+            ends = after[b]
+            if len(ends) == 1:
+                c = ends[0]
+                del after[b]
+            else:
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                c = max(ends, key=lambda e: dx*(e[1] - b[1]) - dy*(e[0] - b[0]))
+                ends.remove(c)
+            a, b = b, c
+        out.append(loop)
+    return out
+
+
+def speckled(rng: random.Random, w: int, h: int) -> list[bytes]:
+    """A grid of pixels valued 0 to 3, each at random."""
+    return [bytes(rng.randrange(4) for _ in range(w)) for _ in range(h)]
+
+
+@pytest.mark.parametrize("level", [1, 2, 3])
+def test_loops_are_those_found_by_rescanning_the_corners_and_in_the_same_order(level):
+    rng = random.Random(level)
+    holes = meetings = 0
+    for _ in range(500):
+        rows = speckled(rng, rng.randint(1, 24), rng.randint(1, 24))
+        found = tracer.loops(rows, level)
+        assert found == loops_rescanning(rows, level)
+        corners = [c for loop in found for c in loop]
+        holes += any(tracer.area(loop) < 0 for loop in found)
+        meetings += len(set(corners)) < len(corners)
+    assert holes and meetings   # the grids do have holes, and patches that meet at a corner
+
+
+def test_loops_are_those_found_by_rescanning_on_large_grids_of_many_loops():
+    checks = [bytes(3*((x + y) % 2) for x in range(160)) for y in range(160)]   # every inner corner is a meeting
+    for rows in (speckled(random.Random(0), 320, 240), checks):
+        for level in (1, 2, 3):
+            assert tracer.loops(rows, level) == loops_rescanning(rows, level)
 
 
 def test_a_rectangle_keeps_its_four_corners():
