@@ -84,7 +84,7 @@ A stop names a layer and holds no colour, so whatever re-inks that layer re-inks
 - kento, only for `--pixels kento` and `--curves kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)): its
   release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
   downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
-  kento's repository isn't public yet, so with access to it, fetch the file with
+  Where the script can't download it (no network, or a proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other.

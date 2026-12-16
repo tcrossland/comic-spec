@@ -1913,10 +1913,10 @@ def kento_wasm() -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
             downloaded(KENTO_WASM, KENTO_SHA256, path, "kento 0.1.0's kento.wasm")
-        except OSError as e:   # urllib's errors among them: while kento's repository is private, a 404
-            raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. With access to kento's "
-                             f"repository, fetch it with `gh release download v0.1.0 --repo tcrossland/kento "
-                             f"--pattern kento.wasm --output {path}`") from None
+        except OSError as e:   # urllib's errors among them
+            raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. Fetch it another way, such "
+                             f"as `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output "
+                             f"{path}`") from None
     return path
 
 
