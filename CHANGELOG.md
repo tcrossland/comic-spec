@@ -9,6 +9,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
 - `scripts/trace_art.py --pixels kento` sorts an artwork's pixels into blocks and finds its line and spray with kento, which gives the same bytes on every platform; ImageMagick stays the default. kento runs as its release's `kento.wasm` under the `wasmtime` package, or as the native binary `$KENTO` names.
 - `scripts/trace_art.py --curves kento` fits an artwork's curves with kento, to the same text as the script's own fitter, which stays the default.
+- `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace, with the pixels that differ marked; the weekly Trace check uploads these pictures as `diffs-<name>`.
 
 ### Fixed
 

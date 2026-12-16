@@ -3095,3 +3095,153 @@ def test_palette_with_focus_needs_boxes_and_one_count(toy, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["toy", "--source", str(toy), "--palette", "2-4", "--focus"])
     assert "--focus takes one count of inks, --palette 3, not a range" in capsys.readouterr().err
+
+
+# ---------------- --check --diffs: a picture of each level that differs ----------------
+
+@pytest.fixture
+def checked_disc(tmp_path, monkeypatch):
+    """The small disc entered as an artwork whose committed files are in `tmp_path`, all four up to date."""
+    monkeypatch.setattr(tracer, "ART", tmp_path)
+    art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
+    px = wobbly()
+    monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
+    monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
+    monkeypatch.setattr(tracer, "pixels", lambda *a, **k: px)
+    for level in tracer.LEVELS:
+        tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
+    return art, px
+
+
+@needs_magick
+@needs_rsvg
+def test_a_check_with_diffs_pictures_each_level_that_isnt_up_to_date(checked_disc, tmp_path, capsys):
+    art, px = checked_disc
+    out = tmp_path / "diffs"
+    tracer.write(tracer.target(art, "high"),
+                 tracer.document(dataclasses.replace(tracer.at_level(art, "high"), tolerance=3), px))
+    tracer.write(tracer.target(art, "medium"), "{}\n")
+    assert tracer.main([art.name, "--check"]) == 1
+    assert not out.exists()   # without --diffs a check writes nothing
+    capsys.readouterr()
+    assert tracer.main([art.name, "--check", "--diffs", str(out)]) == 1
+    said = capsys.readouterr().out
+    assert sorted(p.name for p in out.iterdir()) == ["disc.high.diff.png"]
+    # three panes of the 120-unit frame at twice its size, each in an 8-pixel white border
+    assert tracer.magick(str(out / "disc.high.diff.png"), "-format", "%w %h", "info:") == b"768 256"
+    assert re.search(r"\n  \d+\.\d\d% of pixels differ: .*disc\.high\.diff\.png\n", said)
+    assert "disc.medium.trace.json.gz: differs from a fresh trace: not the same version, frame and inks\n" \
+           "  no picture: the committed file isn't a trace\n" in said
+
+
+@needs_magick
+@needs_rsvg
+def test_a_picture_that_cant_be_drawn_says_why_and_leaves_the_verdict_alone(checked_disc, tmp_path, capsys):
+    art, px = checked_disc
+    high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
+    high["layers"][-1]["d"] += "<"   # reads as a trace, but rsvg-convert refuses the SVG it makes
+    tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
+    assert tracer.main([art.name, "--check", "--diffs", str(tmp_path / "diffs")]) == 0   # close, so it passes
+    said = capsys.readouterr().out
+    assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: .*\n  no picture: rsvg-convert failed", said)
+    assert not (tmp_path / "diffs" / "disc.high.diff.png").exists()
+
+
+@needs_magick
+@needs_rsvg
+def test_a_level_with_no_committed_file_gets_no_picture_and_no_word_of_one(checked_disc, tmp_path, capsys):
+    art, _ = checked_disc
+    tracer.target(art, "low").unlink()
+    assert tracer.main([art.name, "--check", "--diffs", str(tmp_path / "diffs")]) == 1
+    said = capsys.readouterr().out
+    assert "disc.low.trace.json.gz: differs from a fresh trace: not the same version, frame and inks\n" in said
+    assert "picture" not in said and not (tmp_path / "diffs").exists()
+
+
+@needs_magick
+@needs_rsvg
+def test_a_picture_that_cant_be_written_says_why(tmp_path):
+    old = trace_text(("paper", "#FFFFFF", PAPER))
+    new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
+    (tmp_path / "a-file").write_text("")
+    said = tracer.pictured(old, new, tmp_path / "a-file" / "x.png")
+    assert said.startswith("no picture: ") and "a-file" in said
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="root may write in any folder")
+def test_diffs_into_a_folder_this_run_cant_write_in_is_refused_before_tracing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: "/usr/bin/" + name)
+    shut = tmp_path / "shut"
+    shut.mkdir()
+    shut.chmod(0o555)
+    try:
+        with pytest.raises(SystemExit):
+            tracer.main(["great-wave", "--check", "--diffs", str(shut / "diffs")])
+    finally:
+        shut.chmod(0o755)
+    assert f"--diffs {shut / 'diffs'} can't be written: {shut.resolve()} isn't a folder" in capsys.readouterr().err
+
+
+def test_diffs_reads_a_tilde_as_home_for_the_check_and_the_pictures(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / "a-file").write_text("")
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: "/usr/bin/" + name)
+    with pytest.raises(SystemExit):   # a quoted ~ reaches the script unexpanded; it is the file in HOME
+        tracer.main(["great-wave", "--check", "--diffs", "~/a-file"])
+    assert f"--diffs takes a folder, and {tmp_path / 'a-file'} is a file" in capsys.readouterr().err
+
+
+def test_a_trace_of_another_frame_gets_no_picture(tmp_path):
+    old = trace_text(("paper", "#FFFFFF", PAPER), frame=(300, 100))
+    new = trace_text(("paper", "#FFFFFF", PAPER))
+    assert tracer.pictured(old, new, tmp_path / "a.png") == "no picture: the committed trace has another frame"
+    assert tracer.pictured("{}\n", new, tmp_path / "a.png") == "no picture: the committed file isn't a trace"
+    assert not (tmp_path / "a.png").exists()
+
+
+@needs_magick
+@needs_rsvg
+def test_a_diff_picture_counts_the_pixels_that_differ(tmp_path):
+    old = trace_text(("paper", "#FFFFFF", PAPER))
+    new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
+    # a 10-unit square drawn at twice the size: 400 of the frame's 200 x 160 pixels, with no antialiased edge
+    assert tracer.diff_picture(old, new, tmp_path / "x" / "a.png") == pytest.approx(400/(200*160))
+    assert tracer.diff_picture(old, old, tmp_path / "x" / "b.png") == 0
+
+
+def test_the_difference_pane_fades_what_is_the_same_and_marks_what_isnt():
+    # black and white the same, faded to grey and kept white; a third pixel one step off, marked
+    pane, changed = tracer.difference_pixels(b"\x00\x00\x00\xff\xff\xff\x10\x20\x30", b"\x00\x00\x00\xff\xff\xff\x10\x20\x31")
+    assert pane == b"\xb2\xb2\xb2\xff\xff\xff" + tracer.DIFF_MARK and changed == 1
+
+
+@pytest.mark.parametrize("text, drawable", [
+    (trace_text(("paper", "#FFFFFF", PAPER)), True),
+    ("{}\n", False), ("not json", False), ("[1, 2]\n", False),
+    ('{"width": "wide", "height": 80, "layers": []}\n', False),
+    ('{"width": NaN, "height": 80, "layers": []}\n', False),
+    ('{"width": 1e400, "height": 80, "layers": []}\n', False),
+    ('{"width": 0, "height": 80, "layers": []}\n', False),
+    ('{"width": 100, "height": 80, "layers": [3]}\n', False),
+])
+def test_only_a_committed_file_that_is_a_trace_is_drawn(text, drawable):
+    assert tracer.drawable(text) is drawable
+
+
+def test_a_diff_picture_is_named_after_its_trace():
+    assert tracer.diff_name(Path("art/great-wave.high.trace.json.gz")) == "great-wave.high.diff.png"
+
+
+def test_diffs_go_with_check_into_a_folder_and_need_rsvg_convert(tmp_path, monkeypatch, capsys):
+    under_a_file = Path(__file__) / "diffs"
+    for flags, msg in ((["--diffs", str(tmp_path)], "--diffs goes with --check"),
+                       (["--check", "--diffs", __file__], f"--diffs takes a folder, and {__file__} is a file"),
+                       (["--check", "--diffs", str(under_a_file)],
+                        f"--diffs {under_a_file} can't be written: {Path(__file__).resolve()} isn't a folder")):
+        with pytest.raises(SystemExit):
+            tracer.main(["great-wave", *flags])
+        assert msg in capsys.readouterr().err
+    monkeypatch.setattr(tracer.shutil, "which", lambda name: None if name == "rsvg-convert" else "/bin/" + name)
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--check", "--diffs", str(tmp_path)])
+    assert "--diffs needs rsvg-convert, from librsvg" in capsys.readouterr().err
