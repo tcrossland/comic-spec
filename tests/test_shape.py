@@ -265,3 +265,157 @@ def test_the_schema_flags_a_gradient_the_render_refuses(fill):
     assert _schema_errors(fill)
     with pytest.raises(ValueError):
         shape(d=BOX, fill=fill)
+
+
+# ---------------- pattern fills ----------------
+from comicspec.shape import FILL_PATTERNS  # noqa: E402
+from comicspec.palette import TONE_GREYS  # noqa: E402
+
+GINGHAM = {"pattern": "check", "colours": ["#FFFFFF", "#C8102E"], "size": 7}
+
+
+def _tiles(svg):
+    """The one pattern in `svg`: the element, its tiles as (tag, fill), and the fill that paints with it."""
+    root = ET.fromstring(svg)
+    p = next(e for e in root.iter() if e.tag == "pattern")
+    fill = next(e for e in root.iter() if e.tag == "path" and e not in list(p)).get("fill")
+    return p, [(t.tag, t.get("fill")) for t in p], fill
+
+
+@pytest.mark.parametrize("kind, side, tiles", [
+    ("check", "14", [("rect", "#FFFFFF"), ("path", "#C8102E")]),
+    ("stripe", "14", [("rect", "#FFFFFF"), ("rect", "#C8102E")]),
+    ("tile", "7", [("rect", "#C8102E"), ("rect", "#FFFFFF")]),       # the grout is the second colour, under the face
+    ("dots", "7", [("rect", "#FFFFFF"), ("circle", "#C8102E"), ("circle", "#C8102E")]),
+])
+def test_each_pattern_is_written_beside_its_path_in_the_shapes_own_coordinates(kind, side, tiles):
+    svg = shape(d=BOX, x=300, y=200, s=2, fill={**GINGHAM, "pattern": kind}, stroke="none")
+    p, drawn, fill = _tiles(svg)
+    assert (p.get("width"), p.get("height"), p.get("patternUnits")) == (side, side, "userSpaceOnUse")
+    assert drawn == tiles and p.get("patternTransform") is None
+    assert fill == f"url(#{p.get('id')})" and re.fullmatch(r"fill[0-9a-f]{12}", p.get("id"))
+    assert svg.index("<pattern") < svg.index(f'<path d="{BOX}"')
+
+
+def test_a_pattern_turns_by_its_angle_takes_either_spelling_and_defaults_its_size():
+    p, _, _ = _tiles(shape(d=BOX, fill={"pattern": "stripe", "colors": ["#FFFFFF", "#000000"], "angle": 30}))
+    assert p.get("patternTransform") == "rotate(30)" and p.get("width") == "20"
+    assert _tiles(shape(d=BOX, fill={**GINGHAM, "angle": 360}))[0].get("patternTransform") is None
+
+
+def test_a_tile_patterns_faces_sit_inside_the_grout_and_dots_stay_inside_their_tile():
+    face = _tiles(shape(d=BOX, fill={**GINGHAM, "pattern": "tile", "size": 20}))[0][1]
+    assert [face.get(k) for k in ("x", "y", "width", "height")] == ["1", "1", "18", "18"]
+    for dot in list(_tiles(shape(d=BOX, fill={**GINGHAM, "pattern": "dots", "size": 20}))[0])[1:]:
+        c, r = float(dot.get("cx")), float(dot.get("r"))
+        assert r < c and c + r < 20
+
+
+def test_one_pattern_on_two_shapes_has_one_id_and_two_patterns_never_share_one():
+    one, two = (_tiles(shape(d=d, fill=GINGHAM))[0] for d in (BOX, DOT))
+    assert one.get("id") == two.get("id") and ET.tostring(one) == ET.tostring(two)
+    others = [{**GINGHAM, "pattern": k} for k in FILL_PATTERNS if k != "check"] + [
+        {**GINGHAM, "size": 8}, {**GINGHAM, "angle": 45}, {**GINGHAM, "colours": ["#FFFFFF", "#C8102F"]}]
+    ids = {_tiles(shape(d=BOX, fill=f))[0].get("id") for f in others}
+    assert len(ids) == len(others) and one.get("id") not in ids
+
+
+@pytest.mark.parametrize("fill, msg", [
+    *[({**GINGHAM, "pattern": bad}, "shape: fill's pattern must be one of check, stripe, tile, dots")
+      for bad in (*STOP_BAD, "plaid")],
+    ({"colours": ["#FFFFFF", "#000000"]}, "shape: fill's pattern must be one of"),
+    *[({**GINGHAM, "colours": bad}, "shape: fill's colours must be two hex colours")
+      for bad in (*STOP_BAD, ["#FFFFFF"], ["#FFFFFF", "#000000", "#C8102E"])],
+    *[({**GINGHAM, "colours": ["#FFFFFF", bad]}, "shape: fill's colours must be a hex colour")
+      for bad in (*STOP_BAD, "red", "none")],
+    ({"pattern": "check"}, "shape: fill's colours must be two hex colours"),
+    *[({**GINGHAM, key: bad}, f"shape: fill's {key} must be a number from ")
+      for key in ("size", "angle") for bad in STOP_BAD],
+    ({**GINGHAM, "size": 0}, "shape: fill's size must be a number from 1 to 1000, not 0"),
+    ({**GINGHAM, "size": 1001}, "shape: fill's size must be a number from 1 to 1000"),
+    ({**GINGHAM, "angle": 400}, "shape: fill's angle must be a number from -360 to 360"),
+    ({**GINGHAM, "colours": ["#FFFFFF", "#000000"], "colors": ["#FFFFFF", "#000000"]}, "colours and colors are one key"),
+    ({**GINGHAM, "sise": 3}, "shape: fill has no sise; did you mean size"),
+    ({**GINGHAM, "stops": GLOW}, "a gradient .* or a pattern .*, not both"),
+    ({"linear": [0, 0, 1, 1], "stops": GLOW, "size": 3}, "a gradient .* or a pattern .*, not both"),
+])
+def test_a_pattern_refuses_what_it_cant_draw(fill, msg):
+    with pytest.raises(ValueError, match=msg):
+        shape(d=BOX, fill=fill)
+
+
+@pytest.mark.parametrize("style", sorted(PALETTES))
+def test_a_strip_style_maps_each_tile_as_a_fill_and_renames_the_pattern(style):
+    for kind in FILL_PATTERNS:
+        svg = shape(d=BOX, fill={"pattern": kind, "colours": ["#F4E8C8", "#6A9FD8"]}, stroke="none")
+        styled = recoloured(svg, PALETTES[style])
+        p, tiles, url = _tiles(styled)
+        old, old_tiles, _ = _tiles(svg)
+        assert url == f"url(#{p.get('id')})" and p.get("id") != old.get("id")
+        greys = set(TONE_GREYS.values())
+        assert [c for _, c in tiles] == [TONE_GREYS.get(PALETTES[style](c, "fill"), PALETTES[style](c, "fill"))
+                                         for _, c in old_tiles]
+        assert all(c.startswith("#") for _, c in tiles) and "url(#t" not in styled   # no screentone cut by a tile
+        assert style != "manga-bw" or greys & {c for _, c in tiles}
+        assert recoloured(styled, PALETTES[style]) == styled                         # twice is once
+
+
+def test_recolour_swaps_a_tile_and_renames_the_pattern():
+    svg = shape(d=BOX, fill=GINGHAM)
+    p, tiles, url = _tiles(swapped(svg, {"#C8102E": "#2050A0"}))
+    assert [c for _, c in tiles] == ["#FFFFFF", "#2050A0"] and url == f"url(#{p.get('id')})"
+    assert p.get("id") != _tiles(svg)[0].get("id")
+
+
+def test_a_hatched_or_ligne_claire_line_leaves_a_pattern_as_it_is():
+    svg = shape(d=BOX, fill={**GINGHAM, "colours": ["#6A6A6A", "#303030"]}, s=4, stroke="none")
+    assert scenery(svg, "hatched", 1, "right") == svg == scenery(svg, "ligne-claire")
+
+
+def test_a_page_of_patterns_in_every_style_defines_each_once_as_plain_svg():
+    items = [{"type": "shape", "d": BOX, "fill": GINGHAM, "x": 200, "y": 200},
+             {"type": "shape", "d": BOX, "fill": {**GINGHAM, "pattern": "dots"}, "x": 300, "y": 200, "stroke": "none"},
+             {"type": "shape", "d": BOX, "fill": GINGHAM, "x": 400, "y": 200, "recolour": {"#C8102E": "#2050A0"}},
+             {"type": "shape", "d": BOX, "fill": {**GINGHAM, "pattern": "tile", "angle": 45}, "x": 300, "y": 300,
+              "degrade": .5, "saturate": .3}]
+    spec = _page(items)
+    spec["panels"][1]["style"] = "noir"
+    spec["panels"].append({**spec["panels"][0], "style": "manga-bw"})
+    spec["panels"].append({**spec["panels"][0], "style": "ukiyo-e", "line": "hatched"})
+    spec["page"]["tiers"].append({"h": 300, "panels": [{"w": .5}, {"w": .5}]})
+    svg = to_svg(spec)
+    ET.fromstring(svg)
+    assert "<foreignObject" not in svg and "<script" not in svg and "<image" not in svg
+    drawn = re.sub(r"<style>.*?</style>", "", svg, flags=re.S)
+    assert not re.search(r'url\((?!#)', drawn) and "http" not in drawn.replace('xmlns="http://www.w3.org/2000/svg"', "")
+    defined = {}
+    for pid, rest in re.findall(r'<pattern id="(fill\w+)"(.*?</pattern>)', svg, re.S):
+        defined.setdefault(pid, []).append(rest)
+    assert len(defined) >= 10 and all(len(v) == 1 for v in defined.values())   # each defined once, one markup an id
+    assert set(re.findall(r'fill="url\(#(fill\w+)\)"', svg)) == set(defined)
+
+
+def test_one_pattern_drawn_in_two_panels_is_defined_once():
+    svg = to_svg(_page([{"type": "shape", "d": BOX, "fill": GINGHAM, "x": 300, "y": 200}]))
+    ids = re.findall(r'<pattern id="(fill\w+)"', svg)
+    assert len(ids) == 1 and re.findall(r'fill="url\(#(fill\w+)\)"', svg) == ids * 2
+
+
+def test_a_pattern_fill_in_a_spec_is_checked_like_any_key():
+    with pytest.raises(ValueError, match="shape: fill's size"):
+        to_svg(_page([{"type": "shape", "d": BOX, "fill": {**GINGHAM, "size": float("inf")}}]))
+
+
+@pytest.mark.parametrize("fill", [GINGHAM, {"pattern": "dots", "colors": ["#FFFFFF", "#000000"], "angle": -30}])
+def test_the_schema_takes_a_pattern(fill):
+    assert _schema_errors(fill) == []
+
+
+@pytest.mark.parametrize("fill", [{**GINGHAM, "pattern": "plaid"}, {**GINGHAM, "colours": ["#FFFFFF"]},
+                                  {**GINGHAM, "size": 0}, {**GINGHAM, "angle": 400}, {**GINGHAM, "sise": 3},
+                                  {**GINGHAM, "stops": GLOW}, {"colours": ["#FFFFFF", "#000000"]},
+                                  {**GINGHAM, "size": True}, {"pattern": "check"}])
+def test_the_schema_flags_a_pattern_the_render_refuses(fill):
+    assert _schema_errors(fill)
+    with pytest.raises(ValueError):
+        shape(d=BOX, fill=fill)

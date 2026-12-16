@@ -156,19 +156,22 @@ def swapped(svg: Markup, mapping: Mapping[str, str]) -> Markup:
     return named(TAG.sub(lambda m: STOP_COLOUR.sub(stop, PAINT.sub(paint, m[0])), svg))
 
 
+def _toned(c: str, palette: Palette) -> str:
+    """A gradient stop's or a pattern tile's colour under a palette, mapped as a fill, a screentone as the grey it
+    averages to; one of those greys stays as it is, so twice is once."""
+    if hex6(c) in TONE_GREYS.values():
+        return c
+    to = palette(c, "fill")
+    return TONE_GREYS.get(to, to)
+
+
 def regraded(svg: Markup, palette: Palette) -> Markup:
     """`svg` with each gradient's stops, linear or radial, in the palette's colours, mapped as fills, a screentone
     as the grey it averages to, each stop keeping its opacity. Under a palette in `STEPPED` the gradient is stepped:
     each stop's colour and opacity held flat and changing halfway to the next. One already stepped (two stops at
     one offset) or already in those greys stays as it is, so twice is once. A shape's gradient takes the id its new
     stops hash to (`shape.named`)."""
-    greys = frozenset(TONE_GREYS.values())
-
-    def toned(c: str) -> str:
-        if hex6(c) in greys:
-            return c
-        to = palette(c, "fill")
-        return TONE_GREYS.get(to, to)
+    toned = lambda c: _toned(c, palette)
 
     def one(m: re.Match[str]) -> str:
         found = STOP.findall(m[3])
@@ -183,10 +186,25 @@ def regraded(svg: Markup, palette: Palette) -> Markup:
     return named(GRADIENT.sub(one, svg))
 
 
+# a shape's pattern fill (`shape._pattern`), whose tiles a palette maps by `repatterned` and not as other fills
+SHAPE_PATTERN = re.compile(r'<pattern id="fill[0-9a-f]{12}".*?</pattern>', re.S)
+PATTERN_OR_TAG = re.compile(f"{SHAPE_PATTERN.pattern}|{TAG.pattern}", re.S)
+TILE_FILL = re.compile(r'\bfill="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"')
+
+
+def repatterned(svg: Markup, palette: Palette) -> Markup:
+    """`svg` with each shape's pattern fill in the palette's colours, its tiles mapped as fills and a screentone as
+    the grey it averages to, as a gradient's stops are (`regraded`): a tone's dots, cut at the edge of each square
+    or band, read as noise. Twice is once. The pattern takes the id its new tiles hash to (`shape.named`)."""
+    return named(SHAPE_PATTERN.sub(
+        lambda m: TILE_FILL.sub(lambda t: f'fill="{_toned(t[1], palette)}"', m[0]), svg))
+
+
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:
-    """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; pattern fills, `none` and
-    colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
-    colour for the skin they print, and a gradient's stops (`regraded`). A limb, an outline stroked with a narrower fill stroke over
+    """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; a fill that names a pattern,
+    `none` and colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
+    colour for the skin they print, a gradient's stops (`regraded`) and a shape's pattern fill (`repatterned`).
+    A limb, an outline stroked with a narrower fill stroke over
     it along the same path, takes its fill stroke's colour as a fill's. With a `keyline`, a shape or a limb
     whose fill and outline both come out as the palette draws ink is outlined in the keyline's colour instead,
     unless its fill was one of the colours in `keep` (a figure's hair, whose outline stays ink)."""
@@ -206,6 +224,8 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
         return (outer[:o.start(1)] + new_o + outer[o.end(1):]) + (inner[:i.start(1)] + new_i + inner[i.end(1):])
 
     def tag(m: re.Match[str]) -> str:
+        if m[0].startswith("<pattern id=\"fill") and m[0].endswith("</pattern>"):
+            return m[0]   # a shape's pattern fill, mapped by `repatterned`
         new, old = {}, {}
         def swap(p: re.Match[str]) -> str:
             old[p[1]], new[p[1]] = p[2], palette(p[2], p[1])
@@ -219,4 +239,4 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
     # with no `keep`, the palettes map their own colours to themselves, so twice is once; with one, the kept
     # outlines come out keylined on a second pass, so a `keep` set must not be reapplied
     svg = svg.replace(f'fill="{BENDAY}"', f'fill="{SKIN}"')
-    return regraded(TAG.sub(tag, LIMB.sub(pair, svg)), palette)
+    return regraded(repatterned(PATTERN_OR_TAG.sub(tag, LIMB.sub(pair, svg)), palette), palette)
