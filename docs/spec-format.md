@@ -66,6 +66,8 @@ page:
   font: kalam            # balloon lettering: kalam (the default; under manga-bw, comic) or comic (Comic Neue)
   style: colour          # strip style: colour (default), grey, manga-bw, noir or ukiyo-e; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast
+  # layers: ...          # named layers drawn in every panel; see Layers
+  # groups: ...          # named sets of props, each placed as one item; see Groups
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -552,6 +554,45 @@ panels:
 - A merge key copies the named mapping's keys and lets the keys beside it win, one level deep: a nested mapping such as a cephalopod's `arms` is replaced whole, not merged.
 - A list can be repeated whole, but not changed item by item: `*stall` with one item more or less needs the list written out, and `<<:` takes only a mapping.
 
+To draw one object from several props in more than one place, at a different position or scale each time, define it once as a group (next section) rather than repeat each item's `x`, `y` and `s`.
+
+### Groups
+
+A **group** is a named set of props defined once under `page.groups` and placed in a panel as one item. Its items are drawn in the group's own coordinates, so they are written once and moved, scaled and turned together.
+
+```yaml
+page:
+  groups:
+    pip:                                   # a name: letters, digits, _ and -
+      items:                               # drawn around (0, 0), the point a placement puts at x, y
+        - {type: shape, d: "M-8 0 L-3 -30 M8 0 L3 -30 M0 -30 L0 -64", stroke: "#7A5230", width: 5}
+        - {type: shape, d: "M-12 -78 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0z", fill: "#9A6A3C"}
+panels:
+  - camera: [310, 236, 1]
+    under:
+      - {type: group, name: pip, x: 548, y: 376, s: .5}            # small, in a corner
+  - camera: [310, 230, 1]
+    under:
+      - {type: group, name: pip, x: 340, y: 404, s: 1.6, rot: -8}  # close, and tilted
+```
+
+A placement is a prop with `type: group`. It goes wherever a prop goes: a panel's `under` or `over`, an inset's, or a layer's `items`.
+
+| Key | Value | What it does |
+|---|---|---|
+| `name` | one of the page's groups | The group to draw. Required. |
+| `x`, `y` | -10000 to 10000; 0 by default | Where the group's (0, 0) goes in the scene. |
+| `s` | 0.01 to 100; 1 by default | The group's scale, about its (0, 0). Strokes scale with it, as a `shape`'s own `s` scales its stroke, and so does a panel's `line` (`hatched`, `ligne-claire`) drawn on its items. |
+| `rot` | degrees, -1000000 to 1000000; 0 by default | The group's turn about its (0, 0), clockwise. |
+| `style` | a strip style | The style the group's items are drawn in, as on any prop; an item's own `style` still wins. |
+| `recolour` | a mapping of hex colours | Colours swapped in every item of the group, over its layer's `recolour`; an item's own goes over both. |
+| `degrade`, `saturate` | 0 to 1 | One filter over the whole group, as on a background. |
+
+- **Transform.** A placement draws its items as they would draw alone, then moves them as one: scaled by `s`, turned by `rot`, then moved to `x`, `y` (SVG's `translate(x y) rotate(rot) scale(s)`). An item keeps its own `x`, `y` and `s` inside the group, so a shape at `x: 10, s: 2` in a group placed at `x: 300, s: .5` lands at scene x 305, at scale 1.
+- **Items.** A group holds props, `shape` and `motion` included, and placements of other groups. It holds no figure and no background. A group that holds itself, directly or through another, is refused, and so is an item with an `id`: give the placement the `id` instead.
+- **Layers.** A placement is one item of its layer, so the layer's treatment (`opacity`, `clip`, `parallax` and the rest) applies to it whole. In a named layer it takes an `id`, so a panel's patch can move or hide it: `{items: {pip1: {x: 200}}}`.
+- Every group on the page is checked, whether or not a panel places it. `groups: null` is no groups. Each number is a finite number: not `.nan`, `.inf`, a bool, `null` or text.
+
 ### Insets
 
 `inset:` puts a small panel in a corner of a panel, with its own camera and scene: a close-up of a watch, a phone or a face beside the wider shot.
@@ -664,13 +705,15 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 
 ## Props (`scenes.PROPS`)
 
+A placed group (`type: group`) is a prop too; see Groups.
+
 - `table`: `x`, `top`
 - `focus`: `cx`, `cy`, `color`, `opacity` (manga speed lines)
 - `floor_glow`: `x`, `rx`, `color`, `opacity`
 - `strut`: `x1`, `y1`, `x2`, `y2`
 - `gloom`: `xs`, `y`, `length`
 - `motion`: `d` (SVG path), `color`, `width`
-- `shape`: `d` or `points`, `x`, `y`, `s`, `fill`, `stroke`, `width`, `opacity` (one-off art drawn in the spec: `d` is SVG path data that starts with `M`, of commands and plain numbers with no exponents and at most eight digits each; `points` is three or more `[x, y]`, closed into a polygon; give one of the two. Scene coordinates, moved to `x`, `y` and scaled by `s` about its own origin. `fill`, default `none`, and `stroke`, default ink, are hex colours or `none`, not both `none`; `width` is the stroke's, from 0 to 100; `opacity` from 0 to 1. A path that crosses itself fills by the even-odd rule, so a ring is two circles in one `d`. `{type: shape, d: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z", x: 545, y: 262, fill: "#D8402E", stroke: none}` is a red dot. `fill` may instead be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` runs from the first point to the second, and `{radial: [cx, cy, r], stops: […]}` from a centre out to a radius above 0, both in the shape's own coordinates, before `x`, `y` and `s` move and scale it. A stop is `[offset, colour]` or `[offset, colour, opacity]`: the offset from 0 to 1, each above the one before, the colour hex (quoted, since `#` starts a YAML comment), and the opacity from 0 to 1, 1 if left out. Two stops at least. Past the last stop, and before the first, the gradient holds that stop's colour, so a glow that fades out ends on opacity 0 inside the shape. `{type: shape, points: [[302, 212], [338, 212], [470, 345], [170, 345]], stroke: none, fill: {linear: [320, 212, 320, 345], stops: [[0, "#FFE8A0", .6], [1, "#FFE8A0", .12]]}}` is a lamp's cone, brightest under the shade. `recolour` swaps a stop's colour as it does a fill's, `degrade` and `saturate` filter the shape with its gradient as they do any prop, and a palette style maps each stop as a fill, keeping its opacity: `manga-bw` and `noir` step it, each stop's tone held flat to halfway to the next, and `ukiyo-e` keeps it smooth. A `hatched` line leaves a gradient unhatched)
+- `shape`: `d` or `points`, `x`, `y`, `s`, `fill`, `stroke`, `width`, `opacity` (one-off art drawn in the spec: `d` is SVG path data that starts with `M`, of commands and plain numbers with no exponents and at most eight digits each; `points` is three or more `[x, y]`, closed into a polygon; give one of the two. Scene coordinates, moved to `x`, `y` and scaled by `s` about its own origin. `fill`, default `none`, and `stroke`, default ink, are hex colours or `none`, not both `none`; `width` is the stroke's, from 0 to 100; `opacity` from 0 to 1. A path that crosses itself fills by the even-odd rule, so a ring is two circles in one `d`. `{type: shape, d: "M-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z", x: 545, y: 262, fill: "#D8402E", stroke: none}` is a red dot. `fill` may instead be a gradient: `{linear: [x1, y1, x2, y2], stops: […]}` runs from the first point to the second, and `{radial: [cx, cy, r], stops: […]}` from a centre out to a radius above 0, both in the shape's own coordinates, before `x`, `y` and `s` move and scale it. A stop is `[offset, colour]` or `[offset, colour, opacity]`: the offset from 0 to 1, each above the one before, the colour hex (quoted, since `#` starts a YAML comment), and the opacity from 0 to 1, 1 if left out. Two stops at least. Past the last stop, and before the first, the gradient holds that stop's colour, so a glow that fades out ends on opacity 0 inside the shape. `{type: shape, points: [[302, 212], [338, 212], [470, 345], [170, 345]], stroke: none, fill: {linear: [320, 212, 320, 345], stops: [[0, "#FFE8A0", .6], [1, "#FFE8A0", .12]]}}` is a lamp's cone, brightest under the shade. `recolour` swaps a stop's colour as it does a fill's, `degrade` and `saturate` filter the shape with its gradient as they do any prop, and a palette style maps each stop as a fill, keeping its opacity: `manga-bw` and `noir` step it, each stop's tone held flat to halfway to the next, and `ukiyo-e` keeps it smooth. A `hatched` line leaves a gradient unhatched. `fill` may also be a pattern, `{pattern, colours, size, angle}`, in the shape's own coordinates too: `pattern` is `check`, `stripe`, `tile` or `dots`; `colours` (or `colors`) is two hex colours, the ground first and the marks second; `size`, from 1 to 1000 and 10 if left out, is a square's side in a check, a band's width in a stripe, a tile's side, its grout included, in a tile (the grout, a tenth of the side, is the second colour), and the distance between dots along a row in dots, which sit on a staggered grid; `angle`, in degrees from -360 to 360 and 0 if left out, turns the pattern about the shape's origin, so a stripe's bands run up and down until turned. The pattern starts at the shape's origin, and `s` scales it with the shape. `{type: shape, points: [[0, 0], [260, 0], [260, 90], [0, 90]], x: 180, y: 330, fill: {pattern: check, colours: ["#FFFFFF", "#C8102E"], size: 12}}` is a gingham tablecloth, and `{type: shape, d: "M0 0H400V6H0Z", x: 110, y: 400, stroke: none, fill: {pattern: stripe, colours: ["#4A4A4E", "#F4F1EC"], size: 20}}` a road's dashed centre line. `recolour` swaps a pattern's colours as it does a fill's, and a palette style maps each as a fill: under `manga-bw` a colour that comes out as a screentone is drawn as the grey the tone averages to, as in a gradient, since a tone's dots cut at each square's edge read as noise. A `hatched` line leaves a pattern unhatched too)
 - `text`: `x`, `y`, `lines`, `size`, `color`, `font`
 - `sfx`: `text`, `x`, `y`, `size`, `rot`, `fill`
 - `desk`: `x1`, `x2`, `top`, `color` (a long desk seen from the front; put it in `over` to hide legs behind it)
@@ -849,8 +892,9 @@ over: [{type: tequenos}]
 `recolour` swaps colours after an item is drawn: a mapping from a hex colour the item draws to the one wanted
 in its place, each quoted, since an unquoted `#` starts a YAML comment. Every `fill` and `stroke` in that
 colour changes, all at once, so `{A: B, B: A}` trades two colours. Three and six digits and either case name
-the same colour. A colour the item doesn't draw is left out without an error; patterns, gradients and `none`
-are never touched. A cast file's `recolour` is drawn on its character sheet as in a strip.
+the same colour. A colour the item doesn't draw is left out without an error. A `shape`'s gradient or
+pattern fill has its colours swapped as a fill's are; `none` is never touched. A cast file's `recolour` is
+drawn on its character sheet as in a strip.
 
 ```yaml
 under:

@@ -23,11 +23,12 @@ from .lettering import BALLOON_KINDS, BALLOON_SHAPES, CAPTION_FONTS, LETTERING
 from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
-from .shape import REACH
+from .shape import FILL_PATTERNS, REACH, SIZE
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
-from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BENEATH_KEYS, BLENDS, MOBILE_BENEATH_KEYS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, HAIRSTYLES, INSET_KEYS,
+from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BENEATH_KEYS, BLENDS, MOBILE_BENEATH_KEYS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, GROUP,
+                   GROUP_KEYS, GROUP_PLACE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
                    PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
@@ -115,7 +116,7 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 # (`keys.null_default`). Elsewhere the render refuses `null`, so the schema refuses it; tests/test_comicspec.py
 # checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
-    "spec": ("title", "subtitle", "alt", "lang", "caption", "mobile", "$schema"), "page": ("layers",), "tier panel": ("slant",),
+    "spec": ("title", "subtitle", "alt", "lang", "caption", "mobile", "$schema"), "page": ("layers", "groups"), "tier panel": ("slant",),
     "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind", "shape"), "cast balloon": ("shape",),
     "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
@@ -135,11 +136,16 @@ COLOUR = STR
 RECOLOURS: Schema = {"type": "object", "additionalProperties": COLOUR}   # `recolour`: hex colours to hex colours
 SHARE: Schema = {"type": "number", "minimum": 0, "maximum": 1}
 STOPS = {"type": "array", "minItems": 2, "items": either(tup(SHARE, COLOUR), tup(SHARE, COLOUR, SHARE))}
-# a `shape`'s fill: a colour, `none`, or a gradient in the shape's own coordinates (`shape._gradient`)
+# a `shape`'s fill: a colour, `none`, or a gradient or a pattern in the shape's own coordinates (`shape._gradient`,
+# `shape._pattern`)
 PLACE: Schema = {"type": "number", "minimum": -REACH, "maximum": REACH}
 SHAPE_FILL = either(COLOUR, obj({"linear": tup(PLACE, PLACE, PLACE, PLACE), "stops": STOPS}, ("linear", "stops")),
                     obj({"radial": tup(PLACE, PLACE, {**PLACE, "exclusiveMinimum": 0}), "stops": STOPS},
-                        ("radial", "stops")))
+                        ("radial", "stops")),
+                    {**obj({"pattern": enum(*FILL_PATTERNS), "colours": tup(COLOUR, COLOUR),
+                            "size": {"type": "number", "minimum": SIZE[0], "maximum": SIZE[1]},
+                            "angle": {"type": "number", "minimum": -360, "maximum": 360}}, ("pattern",)),
+                     "anyOf": [{"required": ["colours"]}, {"required": ["colors"]}]})
 STYLE = enum(*STYLES)
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
@@ -308,6 +314,16 @@ def items(table: Mapping[str, Callable[..., Any]]) -> Schema:
             "allOf": [{"if": {"properties": {"type": {"const": n}}}, "then": item(n, d)} for n, d in table.items()]}
 
 
+def placed_groups(table: Mapping[str, Callable[..., Any]]) -> Schema:
+    """Any item of `table`, or a placed group (`type: group`), checked as its `type` says."""
+    s = items(table)
+    placement = keyed("group placement", (*GROUP_PLACE_KEYS, "id"), {
+        "type": {"const": GROUP}, "name": STR, "x": NUM, "y": NUM, "s": NUM, "rot": NUM, "style": STYLE,
+        "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name"))
+    return {**s, "properties": {"type": enum(*table, GROUP)},
+            "allOf": [*s["allOf"], {"if": {"properties": {"type": {"const": GROUP}}}, "then": placement}]}
+
+
 def ref(name: str) -> Schema:
     return {"$ref": f"#/$defs/{name}"}
 
@@ -315,7 +331,7 @@ def ref(name: str) -> Schema:
 def build() -> tuple[Schema, Schema]:
     """The schema for a spec and the schema for a cast file."""
     kinds = members()
-    defs: dict[str, Schema] = {"prop": items(PROPS), "background": items(BACKGROUNDS),
+    defs: dict[str, Schema] = {"prop": placed_groups(PROPS), "background": items(BACKGROUNDS),
                                "figure": obj({**union(kinds), "who": nullable(STR),     # any kind's keys: its kind
                                               "speaks": nullable(EXTRA["speaks"])})}   # is the cast entry's
     prop, background, figure = ref("prop"), ref("background"), ref("figure")
@@ -349,7 +365,9 @@ def build() -> tuple[Schema, Schema]:
         "panels": arr(keyed("tier panel", TIER_PANEL_KEYS, {"w": NUM, "slant": NUM, "border": BOOL}))}, ("h", "panels"))
     page = keyed("page", PAGE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
-        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "tiers": arr(tier), "layers": layers},
+        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "tiers": arr(tier), "layers": layers,
+        "groups": {"type": "object", "additionalProperties": keyed("group", GROUP_KEYS, {   # an item in a group takes no id
+            "items": arr({"allOf": [prop], "not": {"required": ["id"]}})}, ("items",))}},
         ("tiers",))
     cast_entry = by_kind(kinds, {"from": STR})
     by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one

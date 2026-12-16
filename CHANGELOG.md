@@ -6,7 +6,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- Groups: a named set of props under `page.groups`, placed in a panel as one item with `{type: group, name, x, y, s, rot}`.
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
+- A new strip, *Hielo*: Kai takes a song at its word, and hears "yellow" as *hielo*.
+- A `shape`'s `fill` may be a pattern, `{pattern: check | stripe | tile | dots, colours, size, angle}`, so a tablecloth, a tiled floor or a road's centre line is one shape.
 - Rounded balloons: `shape: rounded` on a balloon, or in a cast entry's `balloon:` defaults, letters speech in a rounded rectangle, which takes less room than an oval.
 - `scripts/trace_art.py` sorts an artwork's pixels into blocks and finds its line and spray with kento, which gives the same bytes on every platform; `--pixels magick` has ImageMagick do it instead. kento runs as its release's `kento.wasm` under the `wasmtime` package, or as the native binary `$KENTO` names.
 - `scripts/trace_art.py --check` passes a level only when the fresh trace is the committed text, since kento's pixels are the same on every platform; with `--pixels magick` a close trace still passes.

@@ -24,12 +24,13 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
+from .shape import REACH
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .ink import UNLINED, hatch_defs, scenery
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
-from .geometry import HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
+from .geometry import E, HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
 
 # the Google Fonts URL every page loads, and what a page adds to it, all read from `lettering.FONTS`
 FONTS_CSS = fonts_url()
@@ -60,7 +61,7 @@ BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneat
 BENEATH_GAP = 14   # between the last tier and that caption
 MOBILE_BENEATH_KEYS = ("size",)   # what `mobile.caption` may change of it
 PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "tiers",
-             "layers")
+             "layers", "groups")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
@@ -211,6 +212,7 @@ def _spec_checked(spec: Params) -> None:
         refuse_unknown("page", page, PAGE_KEYS, "page")
         _light("page", page)
         refuse_null("page", page, NOT_NULL["page"])
+        _groups(page)
         for i, t in enumerate(page.get("tiers") or [], 1):
             if isinstance(t, dict):
                 refuse_unknown(f"page: tier {i}", t, TIER_KEYS, "page")
@@ -501,7 +503,7 @@ def _item_kind(at: str, item: object) -> str:
         t = item.get("type")
         if isinstance(t, str) and t in BACKGROUNDS:
             return "background"
-        if isinstance(t, str) and t in PROPS:
+        if isinstance(t, str) and (t in PROPS or t == GROUP):
             return "prop"
     raise ValueError(f"{at}: an item is a figure (with who), a background or a prop (with its type), not {item!r}")
 
@@ -598,6 +600,87 @@ def _patched(at: str, items: list[Any], patch: object) -> list[Any]:
                 raise ValueError(f"{at}, {i}: a patch can't change {key}; remove the item and add another")
         out[ids[i]] = {**out[ids[i]], **change}
     return [item for item in out if item is not None]
+
+
+GROUP = "group"   # the `type` of a placed group: the page's `groups` define them
+GROUP_KEYS = ("items",)
+GROUP_PLACE_KEYS = ("type", "name", "x", "y", "s", "rot", "style", *RECOLOUR, "degrade", "saturate")
+# a placement's numbers: its key, default, and the range it takes (`rot` in degrees, any turn)
+GROUP_PLACE: tuple[tuple[str, float, float, float], ...] = (("x", 0, -REACH, REACH), ("y", 0, -REACH, REACH),
+                                                            ("s", 1, .01, 100), ("rot", 0, -1e6, 1e6))
+
+
+def _group_names(groups: Mapping[str, object]) -> str:
+    return ", ".join(groups) or "none: the page defines no groups"
+
+
+def _groups(page: Params) -> dict[str, list[Params]]:
+    """The page's `groups:` checked: each name's items, props and placed groups, none of which reaches back to the
+    group that holds it. `null` is none. A placement's own keys are checked where it is drawn (`_placed`)."""
+    given = page.get("groups")
+    if given is None:
+        return {}
+    if not isinstance(given, dict):
+        raise ValueError(f"page: groups must be a mapping of group names, each with items, not {given!r}")
+    out: dict[str, list[Params]] = {}
+    for name, g in given.items():
+        if not isinstance(name, str) or not LAYER_NAME.fullmatch(name):
+            raise ValueError(f"page: a group's name is letters, digits, _ and -, not {name!r}")
+        at = f"page: group {name}"
+        if not isinstance(g, dict):
+            raise ValueError(f"{at}: a group is a mapping with items, not {g!r}")
+        refuse_unknown(at, g, GROUP_KEYS, "groups")
+        items = g.get("items")
+        if not isinstance(items, list):
+            raise ValueError(f"{at}: items must be a list of props and placed groups, not {items!r}")
+        for i, it in enumerate(items, 1):
+            t = it.get("type") if isinstance(it, dict) else None
+            if isinstance(it, dict) and "who" in it:
+                raise ValueError(f"{at}, item {i}: a group holds props and other groups, not a figure")
+            if isinstance(t, str) and t in BACKGROUNDS:
+                raise ValueError(f"{at}, item {i}: a group holds props and other groups, not a background ({t})")
+            if not isinstance(it, dict) or not isinstance(t, str) or not (t in PROPS or t == GROUP):
+                raise ValueError(f"{at}, item {i}: an item is a prop or a placed group, with its type, not {it!r}")
+            if "id" in it:
+                raise ValueError(f"{at}, item {i}: an item in a group takes no id; give the group's placement one")
+        out[name] = items
+    done: set[str] = set()
+
+    def visit(name: str, path: list[str]) -> None:   # depth first, each group once
+        for i, it in enumerate(out[name], 1):
+            if it["type"] != GROUP:
+                continue
+            inner = it.get("name")
+            if not isinstance(inner, str) or inner not in out:
+                raise ValueError(f"page: group {name}, item {i}: name must be one of the page's groups "
+                                 f"({_group_names(out)}), not {inner!r}")
+            if inner in path:
+                loop = [*path[path.index(inner):], inner]
+                raise ValueError(f"page: group {inner} holds itself, through {', '.join(loop)}")
+            if inner not in done:
+                visit(inner, [*path, inner])
+        done.add(name)
+
+    for name in out:
+        if name not in done:
+            visit(name, [name])
+    return out
+
+
+def _placed(at: str, item: Params, groups: Mapping[str, object]) -> tuple[str, dict[str, float]]:
+    """A placed group's name and its x, y, s and rot, checked; `at` names its panel in an error."""
+    refuse_unknown(f"{at}group", item, GROUP_PLACE_KEYS, "groups")
+    name = item.get("name")
+    if not isinstance(name, str) or name not in groups:
+        raise ValueError(f"{at}group: name must be one of the page's groups ({_group_names(groups)}), not {name!r}")
+    nums = {}
+    for key, default, lo, hi in GROUP_PLACE:
+        v = item.get(key, default)
+        if not _finite(v) or not lo <= v <= hi:
+            says = f"a number {'of degrees ' if key == 'rot' else ''}from {lo:.10g} to {hi:.10g}"
+            raise ValueError(f"{at}group {name}: {key} must be {says}, not {v!r}")
+        nums[key] = v
+    return name, nums
 
 
 def _page_layers(shared: Shared | None, where: str) -> dict[str, tuple[float, list[Any], dict[str, Any]]]:
@@ -844,6 +927,16 @@ def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> It
     yield from (item if isinstance(item, str) else str(item.get("type")) for item in _scenery(ps, shared, where))
 
 
+def _ungrouped(items: Iterable[Any], groups: Mapping[str, list[Params]]) -> Iterator[Any]:
+    """`items` with each placed group replaced by its items, groups within it too (`_groups` refuses a cycle)."""
+    for it in items:
+        name = it.get("name") if isinstance(it, dict) and it.get("type") == GROUP else None
+        if isinstance(name, str) and name in groups:
+            yield from _ungrouped(groups[name], groups)
+        else:
+            yield it
+
+
 def _screen_lettered(s: object) -> bool:
     """Whether a panel's `screen:` letters anything in the chat font beyond its chat lines: a title bar, a banner or
     a meter or a battery (one of 0 included)."""
@@ -859,7 +952,8 @@ def fonts_css(spec: Params) -> str:
     page = spec["page"]
     bs = [(ps, b) for ps in spec["panels"] for b in ps.get("balloons", [])]
     count = len(spec["panels"])
-    items = [i for n, ps in enumerate(spec["panels"], 1) for i in _scenery(ps, _shared(page, n, count), f"panel {n}")]
+    items = list(_ungrouped([i for n, ps in enumerate(spec["panels"], 1)
+                             for i in _scenery(ps, _shared(page, n, count), f"panel {n}")], _groups(page)))
     types = [i if isinstance(i, str) else str(i.get("type")) for i in items]
     sign_fonts = {i.get("font") for i in items if isinstance(i, dict) and i.get("type") == "sign"}
     under = spec.get("caption")
@@ -1153,6 +1247,63 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
                        True if ins.get("border") is None else ins["border"], f"{where} inset"), ins
 
 
+@dataclass(frozen=True)
+class Scenery:
+    """How a layer draws its backgrounds and props: in strip style `style`, errors starting `at`, colours swapped by
+    `swap`, in the panel's `line` (None for the style's own), lit from `lit`, under a camera at zoom `k`, with the
+    page's `groups`."""
+    style: str
+    at: str
+    swap: Mapping[str, str]
+    line: str | None
+    lit: str | None
+    k: float
+    groups: Mapping[str, list[Params]]
+
+
+def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
+    """A background's or prop's art in its layer (`sc`): in its own style, else the layer's, and in the panel's
+    line, else its style's. A placed group draws each of its items so, inside the group's transform."""
+    if kind != "background" and isinstance(item, dict) and item.get("type") == GROUP:
+        return _group_art(item, sc)
+    named, its = (item.get("type"), item.get("style", sc.style)) if isinstance(item, dict) else (item, sc.style)
+    # its panel's line, else its own style's, as `_drawn` draws it
+    line = sc.line or (STYLE_LINES.get(its) if isinstance(its, str) else None)
+    if line and kind != "background" and isinstance(item, dict) and named == "page" \
+            and isinstance(item.get("figure"), dict):
+        sheet = {"line": line, **({"light": sc.lit} if sc.lit else {}), **item["figure"]}
+        item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
+    art = (_background(item, sc.style, sc.at, sc.swap) if kind == "background"
+           else _drawn(PROPS, item, sc.style, sc.at, sc.swap))
+    if line and not (isinstance(named, str) and named in UNLINED):
+        pal = PALETTES.get(its) if isinstance(its, str) else None
+        art = scenery(art, line, sc.k, sc.lit, pal(INK, "stroke") if pal else INK)
+    return art
+
+
+def _group_art(item: Params, sc: Scenery) -> Markup:
+    """A placed group: its items drawn in its `style` (else the layer's) with its `recolour` over the layer's,
+    inside `translate(x y) rotate(rot) scale(s)`, then filtered as one by its `degrade` and `saturate`."""
+    name, n = _placed(sc.at, item, sc.groups)
+    at = f"{sc.at}group {name}"
+    style = _style(at, item.get("style", sc.style))
+    swap = {**sc.swap, **_recolour(at, item)}
+    d, s = item.get("degrade", 0), item.get("saturate", 1)
+    for key, v in (("degrade", d), ("saturate", s)):
+        if not _finite(v) or not 0 <= v <= 1:
+            raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
+    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups)
+    try:
+        art = "".join(_scenery_art("prop", it, inner) for it in sc.groups[name])
+    except ValueError as e:   # a drawer's own check (`shape: fill must be …`) told where it is
+        if not str(e).startswith(at):
+            e.args = (f"{at}, {e}", *e.args[1:])
+        raise
+    turn = f" rotate({n['rot']:g})" if n["rot"] else ""
+    art = E("g", art, transform=f"translate({n['x']:g} {n['y']:g}){turn} scale({n['s']:g})")
+    return _saturated(_degraded(art, d), s)
+
+
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
           shared: Shared | None = None, light: str | None = None) -> dict[str, Any]:
     """What compose needs to draw one panel or inset (`where` names it in an error, and it is the page's `i`th
@@ -1168,6 +1319,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     clips: list[Markup] = []
     shifts: dict[str | None, Point] = {}   # how far each figure in a parallax layer is moved, for its tails
     isolate = False   # a blended layer mixes only with its own panel
+    groups = _groups(page)
     for name, _, items, treat in _layers(ps, shared, where):
         st = treat.get("style", style)
         swap = _recolour(f"{where}, layer {name}", treat)
@@ -1211,18 +1363,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
                 lit = _light(where, ps) or light or _light("page", page)
-                named, its = (item.get("type"), item.get("style", st)) if isinstance(item, dict) else (item, st)
-                # its panel's line, else its own style's, as `_drawn` draws it
-                line = _line(where, ps) or (STYLE_LINES.get(its) if isinstance(its, str) else None)
-                if line and kind != "background" and isinstance(item, dict) and named == "page" \
-                        and isinstance(item.get("figure"), dict):
-                    sheet = {"line": line, **({"light": lit} if lit else {}), **item["figure"]}
-                    item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
-                art = _background(item, st, at, swap) if kind == "background" else _drawn(PROPS, item, st, at, swap)
-                if line and not (isinstance(named, str) and named in UNLINED):
-                    pal = PALETTES.get(its) if isinstance(its, str) else None
-                    art = scenery(art, line, cam[2], lit, pal(INK, "stroke") if pal else INK)
-                flat.append(art)
+                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups)))
         if treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -1404,14 +1545,14 @@ def _mobile(spec: Params) -> dict[str, Any]:
 
 
 # a gradient's opening tag must not close itself, or the match would run on to the next gradient's end
-ONCE = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>|<(linearGradient|radialGradient) id="[^"]+"[^>]*(?<!/)>.*?</\1>',
-                  re.S)
+ONCE = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>'
+                  r'|<(linearGradient|radialGradient|pattern) id="[^"]+"[^>]*(?<!/)>.*?</\1>', re.S)
 
 
 def _once(svg: Markup) -> Markup:
-    """svg with each clip path and gradient defined once. A figure names its clips by what they hold (a head's in
-    `figure.head`, a shadow's or a hatched part's beside them), and a shape's gradient fill is named by what it
-    draws (`shape.FILL_ID`), so two figures drawn alike, or one gradient drawn in two panels, define the same one:
+    """svg with each clip path, gradient and pattern defined once. A figure names its clips by what they hold (a
+    head's in `figure.head`, a shadow's or a hatched part's beside them), and a shape's gradient or pattern fill is
+    named by what it draws (`shape.FILL_ID`), so two figures drawn alike, or one fill drawn in two panels, define the same one:
     a definition that repeats an earlier one to the letter, id included, goes, and its uses find the first."""
     seen: set[str] = set()
     def one(m: re.Match[str]) -> str:

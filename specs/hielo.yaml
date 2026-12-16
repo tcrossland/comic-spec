@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Hielo. On a beach at night Kai, headphones on, does what the song tells him: looks up at the stars. The song's
+# word is "yellow", and he hears *hielo*, ice, in Spanish. So the stars are ice, he swims across for them, as the
+# song says, and a yellow submarine surfaces under his nose: hielo submarino.
+# References (nothing of the song's or the film's is drawn; the stars and the submarine are our own):
+# - Coldplay, *Yellow* (2000). Kai's lines paraphrase its instructions (look at the stars, swim across) and quote
+#   none of it; the stars and the submarine are yellow, as the song's are.
+# - The Beatles, *Yellow Submarine* (1966). The last panel's pun: in a Spanish ear "yellow submarine" is "hielo
+#   submarino", submarine ice, which is also a real thing, ice under the sea. The submarine is a plain yellow one with no
+#   faces, no psychedelia and no Beatles on it.
+# - "Hielo" is said "YEH-lo", and "yellow" is said "YEL-oh"; they differ only in their stress.
+# Kai speaks Spanish and English, and does both here.
+title: Hielo
+subtitle: Una canción al pie de la letra
+lang: es
+alt: "Four panels on a beach at night under a pale moon and yellow stars. Kai, a boy in headphones, sits on the sand with his phone lit, looking up; a caption reads Coldplay, Yellow. Kai: the song wants me looking up at the stars. Close up, he frowns, one hand at his headphones: they're all... hielo? Ice stars? Wading out into the sea up to his waist, phone held high, he says: then I swim across, for the hielo. Last, a yellow submarine surfaces in front of him, periscope up, and Kai, wide-eyed in the water, asks: hielo submarino?"
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 340
+      panels: [{w: .58}, {w: .42}]
+    - h: 420
+      panels: [{w: .4}, {w: .6}]
+  layers:
+    # yellow stars, the same in every panel: four-pointed sparkles of five sizes
+    stars:
+      z: 5
+      panels: [3, 4]
+      items:
+        - {type: shape, fill: "#F2D04A", stroke: none, d: "M323 147 L324.6 151.4 L329 153 L324.6 154.6 L323 159 L321.4 154.6 L317 153 L321.4 151.4Z M54 50 L55.8 55.2 L61 57 L55.8 58.8 L54 64 L52.2 58.8 L47 57 L52.2 55.2Z M672 53 L673.0 56.0 L676 57 L673.0 58.0 L672 61 L671.0 58.0 L668 57 L671.0 56.0Z M317 82 L318.3 85.7 L322 87 L318.3 88.3 L317 92 L315.7 88.3 L312 87 L315.7 85.7Z M-48 138 L-45.7 144.7 L-39 147 L-45.7 149.3 L-48 156 L-50.3 149.3 L-57 147 L-50.3 144.7Z M509 13 L510.8 18.2 L516 20 L510.8 21.8 L509 27 L507.2 21.8 L502 20 L507.2 18.2Z M265 116 L267.3 122.7 L274 125 L267.3 127.3 L265 134 L262.7 127.3 L256 125 L262.7 122.7Z M616 158 L618.3 164.7 L625 167 L618.3 169.3 L616 176 L613.7 169.3 L607 167 L613.7 164.7Z M21 165 L22.0 168.0 L25 169 L22.0 170.0 L21 173 L20.0 170.0 L17 169 L20.0 168.0Z M711 141 L712.0 144.0 L715 145 L712.0 146.0 L711 149 L710.0 146.0 L707 145 L710.0 144.0Z M-80 14 L-78.7 17.7 L-75 19 L-78.7 20.3 L-80 24 L-81.3 20.3 L-85 19 L-81.3 17.7Z M760 64 L761.8 69.2 L767 71 L761.8 72.8 L760 78 L758.2 72.8 L753 71 L758.2 69.2Z M-110 203 L-108.4 207.4 L-104 209 L-108.4 210.6 L-110 215 L-111.6 210.6 L-116 209 L-111.6 207.4Z M194 115 L195.8 120.2 L201 122 L195.8 123.8 L194 129 L192.2 123.8 L187 122 L192.2 120.2Z M99 168 L100.3 171.7 L104 173 L100.3 174.3 L99 178 L97.7 174.3 L94 173 L97.7 171.7Z M371 2 L373.3 8.7 L380 11 L373.3 13.3 L371 20 L368.7 13.3 L362 11 L368.7 8.7Z M144 107 L145.8 112.2 L151 114 L145.8 115.8 L144 121 L142.2 115.8 L137 114 L142.2 112.2Z M720 22 L722.3 28.7 L729 31 L722.3 33.3 L720 40 L717.7 33.3 L711 31 L717.7 28.7Z M385 79 L386.0 82.0 L389 83 L386.0 84.0 L385 87 L384.0 84.0 L381 83 L384.0 82.0Z M270 32 L271.3 35.7 L275 37 L271.3 38.3 L270 42 L268.7 38.3 L265 37 L268.7 35.7Z M439 166 L440.3 169.7 L444 171 L440.3 172.3 L439 176 L437.7 172.3 L434 171 L437.7 169.7Z M204 27 L205.3 30.7 L209 32 L205.3 33.3 L204 37 L202.7 33.3 L199 32 L202.7 30.7Z M-129 19 L-127.4 23.4 L-123 25 L-127.4 26.6 L-129 31 L-130.6 26.6 L-135 25 L-130.6 23.4Z M558 148 L559.3 151.7 L563 153 L559.3 154.3 L558 158 L556.7 154.3 L553 153 L556.7 151.7Z M77 5 L78.3 8.7 L82 10 L78.3 11.3 L77 15 L75.7 11.3 L72 10 L75.7 8.7Z M745 208 L746.8 213.2 L752 215 L746.8 216.8 L745 222 L743.2 216.8 L738 215 L743.2 213.2Z M51 103 L52.8 108.2 L58 110 L52.8 111.8 L51 117 L49.2 111.8 L44 110 L49.2 108.2Z M710 79 L711.6 83.4 L716 85 L711.6 86.6 L710 91 L708.4 86.6 L704 85 L708.4 83.4Z M355 216 L356.8 221.2 L362 223 L356.8 224.8 L355 230 L353.2 224.8 L348 223 L353.2 221.2Z M-2 103 L-0.7 106.7 L3 108 L-0.7 109.3 L-2 113 L-3.3 109.3 L-7 108 L-3.3 106.7Z M93 212 L94.8 217.2 L100 219 L94.8 220.8 L93 226 L91.2 220.8 L86 219 L91.2 217.2Z M427 51 L429.3 57.7 L436 60 L429.3 62.3 L427 69 L424.7 62.3 L418 60 L424.7 57.7Z M-34 33 L-33.0 36.0 L-30 37 L-33.0 38.0 L-34 41 L-35.0 38.0 L-38 37 L-35.0 36.0Z M198 169 L200.3 175.7 L207 178 L200.3 180.3 L198 187 L195.7 180.3 L189 178 L195.7 175.7Z"}
+    # the same sky seen from the sand, where the horizon sits lower
+    lowstars:
+      z: 5
+      panels: [1, 2]
+      items:
+        - {type: shape, fill: "#F2D04A", stroke: none, d: "M170 253 L172.3 259.7 L179 262 L172.3 264.3 L170 271 L167.7 264.3 L161 262 L167.7 259.7Z M103 294 L104.8 299.2 L110 301 L104.8 302.8 L103 308 L101.2 302.8 L96 301 L101.2 299.2Z M337 230 L338.3 233.7 L342 235 L338.3 236.3 L337 240 L335.7 236.3 L332 235 L335.7 233.7Z M383 216 L385.3 222.7 L392 225 L385.3 227.3 L383 234 L380.7 227.3 L374 225 L380.7 222.7Z M294 249 L296.3 255.7 L303 258 L296.3 260.3 L294 267 L291.7 260.3 L285 258 L291.7 255.7Z M584 321 L586.3 327.7 L593 330 L586.3 332.3 L584 339 L581.7 332.3 L575 330 L581.7 327.7Z M221 224 L222.0 227.0 L225 228 L222.0 229.0 L221 232 L220.0 229.0 L217 228 L220.0 227.0Z M167 337 L168.8 342.2 L174 344 L168.8 345.8 L167 351 L165.2 345.8 L160 344 L165.2 342.2Z M554 236 L555.3 239.7 L559 241 L555.3 242.3 L554 246 L552.7 242.3 L549 241 L552.7 239.7Z M495 278 L496.3 281.7 L500 283 L496.3 284.3 L495 288 L493.7 284.3 L490 283 L493.7 281.7Z M462 210 L463.6 214.4 L468 216 L463.6 217.6 L462 222 L460.4 217.6 L456 216 L460.4 214.4Z M101 239 L102.8 244.2 L108 246 L102.8 247.8 L101 253 L99.2 247.8 L94 246 L99.2 244.2Z M207 312 L208.3 315.7 L212 317 L208.3 318.3 L207 322 L205.7 318.3 L202 317 L205.7 315.7Z M422 283 L423.0 286.0 L426 287 L423.0 288.0 L422 291 L421.0 288.0 L418 287 L421.0 286.0Z M295 318 L296.6 322.4 L301 324 L296.6 325.6 L295 330 L293.4 325.6 L289 324 L293.4 322.4Z M508 231 L509.3 234.7 L513 236 L509.3 237.3 L508 241 L506.7 237.3 L503 236 L506.7 234.7Z M346 275 L347.8 280.2 L353 282 L347.8 283.8 L346 289 L344.2 283.8 L339 282 L344.2 280.2Z M258 342 L259.8 347.2 L265 349 L259.8 350.8 L258 356 L256.2 350.8 L251 349 L256.2 347.2Z M153 215 L154.6 219.4 L159 221 L154.6 222.6 L153 227 L151.4 222.6 L147 221 L151.4 219.4Z M548 288 L549.0 291.0 L552 292 L549.0 293.0 L548 296 L547.0 293.0 L544 292 L547.0 291.0Z M106 348 L107.3 351.7 L111 353 L107.3 354.3 L106 358 L104.7 354.3 L101 353 L104.7 351.7Z M258 285 L259.3 288.7 L263 290 L259.3 291.3 L258 295 L256.7 291.3 L253 290 L256.7 288.7Z M272 210 L274.3 216.7 L281 219 L274.3 221.3 L272 228 L269.7 221.3 L263 219 L269.7 216.7Z M536 337 L537.6 341.4 L542 343 L537.6 344.6 L536 349 L534.4 344.6 L530 343 L534.4 341.4Z"}
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 330, panels: [{w: 1}]}
+    - {h: 330, panels: [{w: 1}]}
+  panels:
+    1: {balloons: [{at: [.5, .2]}]}
+    2: {balloons: [{at: [.45, .14]}, {at: [.76, .45], width: 70}]}
+    3: {balloons: [{at: [.45, .14]}]}
+    4: {camera: [385, 300, .68], balloons: [{at: [.5, .14]}]}
+
+cast:
+  kai: {from: kai, headphones: true, x: 330}
+
+panels:
+  # 1. He does as the song says
+  - camera: [355, 350, 1.5]
+    background: &low {type: beach, horizon: 365, shore: 415, sun_x: 470, sky: "#16213D", glow: "#2C4478", sun: "#E8E4D0",
+                      sea: "#16324A", sand: "#5A5660"}
+    figures:
+      - {who: kai, x: 395, ground: 425, yaw: 55, hyaw: 70, pitch: -30, legs: cross-legged, hold: [phone, A], armA: [30, 80], armB: [10, 40], mouth: o}
+    captions:
+      - {text: "Coldplay, *Yellow*.", at: bottom-left, width: 190}
+    balloons:
+      - {text: "THE SONG WANTS ME LOOKING UP AT THE STARS.", at: [.3, .2], width: auto, speaker: kai}
+
+  # 2. The mishearing
+  - camera: [345, 300, 2.1]
+    background: {<<: *low, horizon: 420, shore: 450, sun_x: 900}
+    figures:
+      - {who: kai, x: 350, ground: 425, yaw: 15, hyaw: 10, pitch: 0, tilt: 8, legs: floor, brows: worried, eyes: half, mouth: flat, hold: [phone, A], armA: [30, 80]}
+    balloons:
+      - {text: "THEY WERE ALL...\n*HIELO*?", at: [.25, .2], width: auto, speaker: kai}
+      - {text: "ICE STARS?", at: [.78, .76], width: 90, speaker: kai, kind: small}
+
+  # 3. He wades out, as the song says
+  - camera: [330, 250, 1.25]
+    background: &night {type: beach, horizon: 250, shore: 380, sun_x: 600, sky: "#16213D", glow: "#2C4478", sun: "#E8E4D0",
+                        sea: "#16324A", sand: "#5A5660"}
+    figures:
+      - {who: kai, x: 380, ground: 372, yaw: 70, hyaw: 75, brows: angry, mouth: open, hold: [phone, B], armB: [160, 15], armA: [-20, -30]}
+    over:
+      - &water {type: shape, x: -100, y: 296, fill: "#1C3E5E", width: 2.2,
+                d: "M0 0 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V400 H0Z"}
+      - {type: shape, x: -100, y: 306, fill: none, stroke: "#D8EAF2", width: 1.6,
+         d: "M220 0 q10 -5 20 0 M270 12 q10 -5 20 0 M400 4 q10 -5 20 0 M320 -2 q10 -5 20 0"}
+    balloons:
+      - {text: "THEN I SWIM ACROSS. FOR THE *HIELO*.", at: [.27, .3], width: auto, speaker: kai}
+
+  # 4. Hielo submarino
+  - camera: [350, 290, 1.1]
+    background: {<<: *night, sun_x: 900}
+    under:
+      # the submarine, side on, her foot at (470, 335): hull, fin, conning tower, periscope and portholes
+      - {type: shape, x: 470, y: 335, fill: "#E0A92A", d: "M-124 -10 L-166 -38 L-156 0 L-166 38 L-124 10Z"}
+      - {type: shape, x: 470, y: 335, fill: "#F5D130",
+         d: "M-130 0 C-130 -40 -80 -54 0 -54 C80 -54 130 -40 130 0 C130 40 80 54 0 54 C-80 54 -130 40 -130 0Z"}
+      - {type: shape, x: 470, y: 335, fill: "#F5D130", d: "M-34 -50 L-26 -92 L28 -92 L38 -50Z"}
+      - {type: shape, x: 470, y: 335, fill: none, width: 5, d: "M0 -92 V-128 H22"}
+      - {type: shape, x: 470, y: 335, fill: "#CFE8F0", d: "M-69 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0Z M-29 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0Z M11 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0Z M-9 -74 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0Z"}
+    figures:
+      - {who: kai, x: 190, ground: 392, yaw: 55, hyaw: 60, brows: up, eyes: wide, mouth: o, hold: [phone, B], armB: [160, 15], armA: [-10, -20]}
+    over:
+      - {<<: *water, x: -100, y: 336, d: "M0 0 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V400 H0Z"}
+      - {type: shape, x: 0, y: 342, fill: none, stroke: "#D8EAF2", width: 1.8,
+         d: "M300 0 q10 -5 20 0 M350 10 q10 -5 20 0 M360 -4 q14 -6 28 0 M560 -2 q14 -6 28 0 M600 12 q10 -5 20 0 M215 6 q10 -5 20 0"}
+      - {type: sfx, text: BLUB, x: 585, y: 262, size: 24, rot: 8, fill: "#F4F2EA"}
+    balloons:
+      - {text: "...¿HIELO SUBMARINO?", at: [.2, .17], width: auto, speaker: kai}
