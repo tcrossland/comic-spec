@@ -933,7 +933,7 @@ def test_kento_is_asked_for_a_key_only_for_a_line_or_a_spray_and_heights_follow_
 
 @pytest.mark.parametrize("change", [dict(capture=tracer.Capture(denoise=3)), dict(grade=5)])
 def test_kento_refuses_what_it_has_no_step_for_yet(change):
-    with pytest.raises(SystemExit, match="kento has no (denoise|grade) yet; trace it with --pixels magick"):
+    with pytest.raises(tracer.KentoRefused, match="kento has no (denoise|grade) yet; trace it with --pixels magick"):
         tracer.kento_settings(small(**change))
 
 
@@ -943,7 +943,9 @@ def test_a_pgm_is_read_and_anything_else_refused():
     for wrong, said in ((b"P6\n1 1\n255\n\x00\x00\x00", "not an 8-bit binary PGM"), (b"P5\n1 1\n0\n\x00", "not an 8-bit"),
                         (b"P5\n1 1\n256\n\x00", "not an 8-bit"), (b"P5\n1 1\n-1\n\x00", "not an 8-bit"),
                         (b"P5\n2 1\n1\n\x00", "holds 2 bytes of pixels, not 1"), (b"P5\n1 1\n1\n\x00\x00", "not 2"),
-                        (b"P5\n2 1\n1\n\x00\x02", "pixel is 2, over its largest value 1"), (b"P5 1", "truncated")):
+                        (b"P5\n2 1\n1\n\x00\x02", "pixel is 2, over its largest value 1"), (b"P5 1", "truncated"),
+                        (b"P5\n-1 -1\n1\n\x01", "size is b'-1' x b'-1'"),
+                        (b"P5\n1_0 1\n1\n" + b"\x00"*10, "size is b'1_0' x b'1'")):
         with pytest.raises(ValueError, match=said):
             tracer.read_pgm(wrong)
 
@@ -986,8 +988,17 @@ def test_kento_is_run_on_the_original_and_its_blocks_and_masks_read_back(tmp_pat
 ])
 def test_kento_failing_or_writing_the_wrong_size_stops_the_run_saying_why(tmp_path, monkeypatch, script, said):
     monkeypatch.setenv("KENTO", str(stand_in(tmp_path, script)))
-    with pytest.raises(SystemExit, match=said):
+    with pytest.raises(tracer.KentoRefused, match=said):
         tracer.pixels(small(fills_width=2, median=500, mode=500), tmp_path / "original.png", "kento")
+
+
+def test_a_mask_kento_writes_with_a_value_over_1_is_refused(tmp_path, monkeypatch):
+    kento = stand_in(tmp_path, r'printf "P5\n2 2\n2\n\000\001\002\001" > "$5/blocks.pgm"' "\n"
+                               r'printf "P5\n4 4\n2\n\002' + r"\000"*15 + '" > "$5/line.pgm"\n')
+    monkeypatch.setenv("KENTO", str(kento))
+    art = three(fills_width=2, key_width=4, median=500, mode=500, key_window=250, line="#111111")
+    with pytest.raises(tracer.KentoRefused, match="line.pgm is 4 x 4 up to 2, where 4 x 4 up to 1"):
+        tracer.pixels(art, tmp_path / "original.png", "kento")
 
 
 def test_kento_is_found_by_kento_or_on_the_path_and_said_how_to_build_when_it_isnt(tmp_path, monkeypatch):
@@ -1040,10 +1051,24 @@ def test_pixels_kento_runs_kento_for_each_run_that_sorts_pixels(toy, tmp_path, m
 @pytest.mark.parametrize("jobs", ["1", "2"])
 def test_a_bench_through_kento_leaves_out_an_entry_kento_fails_on(kept, tmp_path, monkeypatch, capsys, jobs):
     monkeypatch.setenv("KENTO", str(stand_in(tmp_path, FAILING_KENTO)))
-    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--jobs", jobs, "--pixels", "kento"]) == 1
+    out = tmp_path / "bench.csv"
+    out.write_text("kept\n")
+    args = ["toy", "--originals", str(kept), "--bench", "--jobs", jobs, "--pixels", "kento", "-o", str(out)]
+    assert tracer.main(args) == 1
     said = capsys.readouterr()
     assert "toy: left out: toy: kento failed: kento: a stand-in" in said.err and "left out toy" in said.out
+    assert f"{out} not written: nothing was benched" in said.err and out.read_text() == "kept\n"
     assert (tmp_path / "kento.ran").exists()
+
+
+@needs_magick
+def test_a_bench_with_no_kento_to_run_stops_and_writes_no_table(kept, tmp_path, monkeypatch):
+    monkeypatch.setenv("KENTO", str(tmp_path / "nowhere"))
+    out = tmp_path / "bench.csv"
+    out.write_text("kept\n")
+    with pytest.raises(SystemExit, match="isn't a program: point it at kento's binary"):
+        tracer.main(["toy", "--originals", str(kept), "--bench", "--pixels", "kento", "-o", str(out)])
+    assert out.read_text() == "kept\n"
 
 
 @needs_magick

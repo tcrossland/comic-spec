@@ -230,7 +230,9 @@ For each artwork it prints the seconds it took to sort the pixels and draw the p
 bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, the two
 `focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
-written. An artwork whose original can't be had is left out and named, and the run exits 1.
+written. An artwork whose original can't be had, or that kento refuses or fails on, is left out and named, and
+the run exits 1; with nothing benched, `-o` writes no table. A missing ImageMagick, `rsvg-convert` or kento
+stops the run.
 
 `--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
 from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture

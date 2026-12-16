@@ -1504,6 +1504,8 @@ def read_pgm(data: bytes) -> tuple[int, int, bytes]:
     parts, i = _netpbm(data)
     if parts[0] != b"P5" or not parts[3].isdigit() or not 1 <= int(parts[3]) <= 255:
         raise ValueError(f"not an 8-bit binary PGM: {parts[0]!r}, largest value {parts[3]!r}")
+    if not (parts[1].isdigit() and parts[2].isdigit()):
+        raise ValueError(f"a PGM's size is {parts[1]!r} x {parts[2]!r}, not two counts of pixels")
     w, h, most = int(parts[1]), int(parts[2]), int(parts[3])
     pixels = data[i:]
     if len(pixels) != w*h:
@@ -1871,6 +1873,11 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
 ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
 
 
+class KentoRefused(SystemExit):
+    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento,
+    ImageMagick or rsvg-convert stops it."""
+
+
 def kento_exe() -> str:
     """kento's binary: the file `$KENTO` names, or `kento` on the path."""
     given = os.environ.get("KENTO")
@@ -1892,7 +1899,7 @@ def kento_settings(art: Artwork) -> dict[str, Any]:
     kento has no step for yet is refused, not left out."""
     for key, value in (("denoise", art.capture.denoise), ("grade", art.grade)):
         if value:
-            raise SystemExit(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
+            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
     order = laying(art)
     names = [n for n, _ in order]
     fw, fh = art.frame
@@ -1934,18 +1941,18 @@ def through_kento(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], li
         ran = subprocess.run([exe, "pixels", str(folder / "settings.json"), str(source), "-o", str(folder)],
                              capture_output=True, text=True)
         if ran.returncode:
-            raise SystemExit(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
+            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
 
         def rows(name: str, size: tuple[int, int], most: int) -> list[bytearray]:
             path = folder / name
             if not path.is_file():
-                raise SystemExit(f"{art.name}: kento wrote no {name}")
+                raise KentoRefused(f"{art.name}: kento wrote no {name}")
             try:
                 w, h, flat = read_pgm(path.read_bytes())
             except ValueError as e:
-                raise SystemExit(f"{art.name}: kento's {name} isn't a PGM this reads: {e}") from None
+                raise KentoRefused(f"{art.name}: kento's {name} isn't a PGM this reads: {e}") from None
             if (w, h) != size or (flat and max(flat) > most):
-                raise SystemExit(f"{art.name}: kento's {name} is {w} x {h} up to {max(flat, default=0)}, where "
+                raise KentoRefused(f"{art.name}: kento's {name} is {w} x {h} up to {max(flat, default=0)}, where "
                                  f"{size[0]} x {size[1]} up to {most} was asked for")
             return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
         grid = rows("blocks.pgm", blocks, len(order) - 1)
@@ -2586,8 +2593,8 @@ OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3
 
 @dataclass(frozen=True)
 class Pixels:
-    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks): ImageMagick's
-    part, the same at every level of detail."""
+    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks), by ImageMagick or
+    kento: the same at every level of detail."""
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
@@ -3300,7 +3307,7 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str 
     with tempfile.TemporaryDirectory() as tmp:
         try:
             return benched(art, original, Path(tmp), budget, engine)
-        except SystemExit as e:   # kento refusing the entry, or failing on its original
+        except KentoRefused as e:
             return str(e)
 
 
@@ -3476,8 +3483,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="how many artworks --bench works on at once; 1 if not given")
     parser.add_argument("--pixels", choices=ENGINES, default="magick",
                         help="what sorts the pixels into blocks and finds the line and the spray: ImageMagick, the "
-                             "default, or kento, found as $KENTO or on the PATH. Scores, --palette and --kind's "
-                             "measures stay on ImageMagick")
+                             "default, or kento, found as $KENTO or on the PATH. Scores stay on ImageMagick; --palette "
+                             "and --kind, which trace nothing, are refused with kento")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -3627,8 +3634,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                         rows += levels
             finally:
                 sys.path.pop(0)
-            if args.output is not None:
+            if args.output is not None and rows:
                 args.output.write_text(bench_csv(rows))
+            elif args.output is not None:
+                print(f"{args.output} not written: nothing was benched", file=sys.stderr)
             print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
