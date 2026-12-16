@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Split from [[comicspec-tracing-checks]] on 2026-12-16; each entry keeps the date it was checked. Re-check the code's shape before trusting a detail.
+Split from [[comicspec-tracing-checks]] on 2026-12-16 (first noted 2026-12-06). Re-check the code's shape before trusting a detail.
 
 **Empty layers.** Since 2026-12-07 `test_art` compares the empty set exactly with the `EMPTY` table (no more `> 12 layers` slack): a new empty layer needs an `EMPTY` entry (mada-primavesi rough `line`, takiyasha-left rough `sky`). Verify by listing `[l['name'] for l in layers if not l['d']]` per trace (layers are dicts with `name` and `d`).
 

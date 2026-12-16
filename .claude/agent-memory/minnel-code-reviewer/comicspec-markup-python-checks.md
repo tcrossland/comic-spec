@@ -25,4 +25,4 @@ First noted 2026-12-05, reviewing build/python-3.15 (floor 3.15, markup from t-s
 
 **CI before merge.** ci.yml runs on pull_request and pushes to main; branches merge locally, so a Python or platform change first runs on Linux after the merge unless a PR is opened.
 
-Related: [[comicspec-review-checks]], [[comicspec-language-site-checks]]
+Related: [[comicspec-review-checks]], [[comicspec-site-build-checks]]

@@ -19,4 +19,4 @@ First noted 2026-12-13 (feat/v021-measure, e69ce61). Re-check the code's shape b
 
 **Mutants (all killed, 2026-12-13).** Dropping the cap, emphasis scale, italic into `_lines`, the emphasis face, the average fallback. Recipe: scratch copy of src/tests/scripts/fonts/specs/cast/docs/schema/examples, `PYTHONPATH=<copy>/src`, a control run first (5,242 passed in 30 s with `-k "not hb"`).
 
-**Not libm-sensitive.** `measure` is sums and products of table values (IEEE exact; `sum` is compensated), so the `.1f` platform-flip risk in [[comicspec-review-checks]] doesn't arise from it.
+**Not libm-sensitive.** `measure` is sums and products of table values (IEEE exact; `sum` is compensated), so the `.1f` platform-flip risk in [[comicspec-review-compare-checks]] doesn't arise from it.

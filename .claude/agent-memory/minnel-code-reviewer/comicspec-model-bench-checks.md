@@ -24,4 +24,4 @@ First noted 2026-12-13, reviewing the uncommitted model_bench change on main at 
 
 **Costs to state.** A full run (48 calls) was about US$29 list price and ~50 min at 4 workers; the repair arm US$16 (from `total_cost_usd` in `call.json`; the committed script no longer records it, nor `stop_reason` or the serving model).
 
-Related: [[comicspec-review-checks]], [[comicspec-language-site-checks]]
+Related: [[comicspec-review-checks]], [[comicspec-site-build-checks]]

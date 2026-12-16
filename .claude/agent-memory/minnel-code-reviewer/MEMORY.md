@@ -1,15 +1,29 @@
-- [comicspec review checks](comicspec-review-checks.md) — recurring, any renderer change: tree-vs-tree byte compares, libm ulp flips, SVG regex pairs, head() cuts, tails, lettering asterisks, lint geometry, YAML nan/inf, DoD records, private leaks, font and CI pins, mutation runs
-- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now vs props, shared deliverables, private overlap, sacred texts, film names, BIP-39 claims
+- [comicspec review checks](comicspec-review-checks.md) — recurring, any renderer change: DoD records, off-plan work, private leaks, font and CI pins, ruff
+- [comicspec review compare checks](comicspec-review-compare-checks.md) — tree-vs-tree byte compares, libm ulp flips and a shim, mutation runs
+- [comicspec review figure checks](comicspec-review-figure-checks.md) — SVG regex pairs, head() cuts, pose grounding, lettering asterisks, tails, lint geometry, YAML nan/inf
+- [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now figures, background items, theme prop bundles
+- [comicspec backlog claim checks](comicspec-backlog-claim-checks.md) — 'nothing can draw X' claims, allusion guards, cast roadmap strips, private overlap
+- [comicspec backlog source checks](comicspec-backlog-source-checks.md) — sacred texts, religious themes, scripts and fonts, maths, BIP-39 claims
 - [comicspec plan checks](comicspec-plan-checks.md) — plans from backlog items: stage vs item, call sites, new values, byte-identical refactors, README skeleton, lists on the site
 - [comicspec AI and chat checks](comicspec-ai-chat-checks.md) — chat tail corners, AI silent keys, held() vs drawn phone, SMIL spinner, sheet cmp, AI mark originality
 - [comicspec release checks](comicspec-release-checks.md) — changelog vs last tag, fixes to unreleased regressions, version strings, multi-strip clauses
 - [comicspec cephalopod checks](comicspec-cephalopod-checks.md) — circular tests, mouth-from-SVG helper limits, open mutation survivors, held objects per arm, tilt framing
-- [comicspec face checks](comicspec-face-checks.md) — face keys and moods: blank/cutout-back leaks, profile mouths, gaze overflow, ceph marks, mood paths, sheet framing by mood
+- [comicspec face checks](comicspec-face-checks.md) — face keys: blank/cutout-back leaks, profile mouths, gaze overflow, ceph marks, weak tests
+- [comicspec face mood checks](comicspec-face-mood-checks.md) — moods that skip _pose, sheet framing by mood, head looks the tests can't see
+- [comicspec figure line checks](comicspec-figure-line-checks.md) — figure line styles: ligne-claire pass, hatched strokes and masks, hair cap arc
 - [comicspec cast checks](comicspec-cast-checks.md) — new cast files: sheet cmp recipe, distinctness rows, far-hand keys, unstated genders, private notes, real names
-- [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, mutation runs, scale wrappers, over: bottoms vs low zoom
-- [comicspec strip checks](comicspec-strip-checks.md) — new strips: expressions, every balloon's top from the SVG, tails on heads/lines, prop and limb tangents, stale backlog counts
-- [comicspec held-object checks](comicspec-held-objects-checks.md) — held.py, hands.py, poses.py: worn-bag depth, refusals, wobble, turns by hand, hand-shape compare, pose yaw sweeps (front and back bands)
-- [comicspec language, screen and site checks](comicspec-language-site-checks.md) — Python floor (3.15), ruff, guess false positives, threshold mutants, screen probes, title widths, site build, Pages tags and permissions
+- [comicspec scene checks](comicspec-scene-checks.md) — backgrounds and props: slivers, opacity, SMIL, scale wrappers, over: bottoms vs low zoom
+- [comicspec scene prop checks](comicspec-scene-prop-checks.md) — boards' user text, shipped backlog lines, originality, market, collage, framed, watch
+- [comicspec scene test checks](comicspec-scene-test-checks.md) — scene tests: surviving mutants, mutation harness, coverage claims, scratch renders
+- [comicspec strip checks](comicspec-strip-checks.md) — new strips: expression values, swapped brows, alt text vs staging, maths from the spec, branch moving
+- [comicspec strip balloon checks](comicspec-strip-balloon-checks.md) — balloons and tails: tops against panels, clearance to heads, bursts, tips on background lines
+- [comicspec strip edge checks](comicspec-strip-edge-checks.md) — art and props against panel edges, captions and balloons; tail tips on props, insets
+- [comicspec strip mobile checks](comicspec-strip-mobile-checks.md) — mobile layouts: own gutter and clips, fit captions, reframing that crops what alt names
+- [comicspec strip record checks](comicspec-strip-record-checks.md) — fix records, backlog and retro counts, rewritten plan entries, scratch and fixed-range recipes
+- [comicspec held objects checks](comicspec-held-objects-checks.md) — held.py: byte compares, worn-bag depth, refusals, wobble pairs, size claims
+- [comicspec hands pose checks](comicspec-hands-pose-checks.md) — turns by hand, hand-shape compare, pose yaw sweeps (front and back bands)
+- [comicspec language screen checks](comicspec-language-screen-checks.md) — language guess false positives, threshold mutants, screen panel probes
+- [comicspec site build checks](comicspec-site-build-checks.md) — site build, Pages tags and permissions, panel links, served AI copies
 - [comicspec markup and Python checks](comicspec-markup-python-checks.md) — t-string markup escaping and AST template check, whole-repo byte compare, match vs str, frozendict, lazy imports, CLI notes
 - [comicspec site Markdown checks](comicspec-site-markdown-checks.md) — heading/alt/paragraph writers vs Zensical defaults, smartsymbols case and \b after `\_`, <title> RCDATA, test helpers
 - [comicspec README checks](comicspec-readme-checks.md) — dropped examples vs feature list, alt text vs PNG crops, sheet cmp, link resolution, no changelog for README
