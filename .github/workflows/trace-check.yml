@@ -3,7 +3,9 @@ name: Trace check
 # Each traced artwork whose original is published, traced again from that original and compared with the
 # committed files. A source that serves a different file fails its SHA-256 check, and a tracer that traces
 # differently fails the comparison. Another build of ImageMagick moves a few pixels, so a trace within 3% of the
-# committed one passes (`CLOSE` in the script).
+# committed one passes (`CLOSE` in the script); the entries mapped in Oklab drift further, up to 8.9% on 2026-12-14,
+# and fail. Each level that isn't up to date, close or not, is drawn beside its fresh trace with the pixels that
+# differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
@@ -52,7 +54,7 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install ImageMagick
-        # rsvg-convert draws the stage pictures a failed comparison keeps
+        # rsvg-convert draws the diff pictures, and the stage pictures a failed comparison keeps
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
       - name: Check ImageMagick is version 7
         run: magick -version | grep -q '^Version. ImageMagick 7[.]'
@@ -60,7 +62,16 @@ jobs:
         id: check
         env:
           NAME: ${{ matrix.name }}
-        run: python scripts/trace_art.py "$NAME" --check
+        # with a picture of each level that isn't up to date, drawn from the trace this check made
+        run: python scripts/trace_art.py "$NAME" --check --diffs "$RUNNER_TEMP/diffs"
+      - name: Upload the pictures of what differs, for a week
+        if: always() && steps.check.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: diffs-${{ matrix.name }}
+          path: ${{ runner.temp }}/diffs
+          if-no-files-found: ignore   # every level up to date
+          retention-days: 7
       # what a failed comparison leaves to look at: the traces this runner makes, written over the checkout's, with
       # a list of the ones that changed, and the pictures of each stage. Each run fetches the original again.
       - name: Keep this runner's traces

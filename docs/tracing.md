@@ -81,8 +81,13 @@ A stop names a layer and holds no colour, so whatever re-inks that layer re-inks
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
   scan and maps its colours. The curve fitting is plain Python.
 - `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
-- kento, only for `--pixels kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)), not published yet: its binary named by the
-  `KENTO` environment variable, or `kento` on the `PATH`.
+- kento, only for `--pixels kento` and `--curves kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)): its
+  release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
+  downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
+  Where the script can't download it (no network, or a proxy it doesn't pass), fetch the file with
+  `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
+  `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
+  skip without one or the other.
 
 ## The stages
 
@@ -99,19 +104,32 @@ names another.
 | trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
-| `check` | Traces again and says how far each committed file is from the fresh trace | `--check` |
+| `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
 | `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
 | bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
 
-`--check` writes nothing. For each level it prints `up to date` when the committed file is the fresh trace,
-`close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two builds of
-ImageMagick 7 don't map every pixel to the same ink, so a trace made on another machine moves an edge here and
-drops a small patch there: between 7.1.2-18 on Linux and 7.1.2-36 on macOS the fifteen artworks with a
-published original came out at most 1.91% apart (`wheat-field` at `rough`), and twelve of them under 0.7% at
-every level. The distance is the larger of two shares, the path data whose length differs, layer by layer,
-and the sub-paths whose number does. Up to 3% passes; more than that, another frame or other inks fails. It
-measures sizes and counts, not coordinates, so a check that passes as close can still hide a small change to a
-setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork with a published original each week.
+`--check` writes nothing but `--diffs`' pictures. For each level it prints `up to date` when the committed file is
+the fresh trace, `close to a fresh trace` with how far apart the two are, or `differs from a fresh trace`. Two
+builds of ImageMagick 7 don't map every pixel to the same ink, so a trace made on another machine moves an edge
+here and drops a small patch there: between 7.1.2-18 on Linux and 7.1.2-36 on macOS the fifteen artworks with a
+published original came out at most 1.91% apart (`wheat-field` at `rough`), and twelve of them under 0.7% at every
+level. The nine entries that map their inks in Oklab drift further: on 2026-12-14, between 7.1.2-18 on Linux and
+7.1.2-38 on macOS (a build with HDRI), each had a level more than 3% apart, up to 8.91% (`glittering-sea` at
+`low`), and failed the weekly check. The distance is the larger of two shares, the path data whose length differs,
+layer by layer, and the sub-paths whose number does. Up to 3% passes; more than that, another frame or other inks
+fails. It measures sizes and counts, not coordinates, so a check that passes as close can still hide a small
+change to a setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork
+with a published original each week.
+
+`--check --pixels kento` passes a level only when the committed file is the fresh trace. kento gives the same bytes
+on every platform, so nothing is close: a trace that would pass as close with ImageMagick's pixels says
+`differs from a fresh trace`, how far apart, and `where kento's pixels give the same text`, and fails.
+
+`--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
+`<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
+differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
+pixel included, and the check prints the share of them. It needs `rsvg-convert`. The weekly workflow uploads each
+artwork's pictures as `diffs-<name>` and keeps them for a week, whether its check passed or not.
 
 `--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
 rectified original, so a change to a setting can be judged by number as well as by eye:
@@ -279,15 +297,19 @@ same `--jobs`.
 
 ### The pixels sorted by kento: `--pixels kento`
 
-`--pixels kento` hands the `quantise` and `key` stages to kento, a separate program, not published yet, that does the same work with
+`--pixels kento` hands the `quantise` and `key` stages to kento, a separate program that does the same work with
 its own integer image operations, so one original and one entry give the same bytes on every platform. Two
 builds of ImageMagick don't. kento reads the original itself and does the rectifying too: the `region`, the
 `corners`, `levelled` and `saturation`. The script writes kento's settings from the entry (`kento_settings`),
 runs it, and reads back each pixel's ink and the masks of the line and the spray (`through_kento`). The curves are
-fitted as before.
+fitted as before, unless `--curves kento` says otherwise.
+
+kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
+original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
+its stderr; an I/O error there names WASI's error number (`os error 44` for a missing file, not 2).
 
 ```bash
-KENTO=/path/to/kento .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave
+.venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave
 ```
 
 It goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`, `--levels`,
@@ -301,8 +323,28 @@ kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commone
 each channel, and it resizes with Lanczos both ways. On twenty-four of the vendored artworks, on 2026-12-15, 0.1%
 to 15% of the blocks' pixels went to another ink. On all twenty-seven, on 2026-12-15 and 2026-12-16, a kento trace
 was 0.2% to 17% from the committed one by `--check`'s measure. A trace made with kento isn't one made with
-ImageMagick: trace every artwork again before relying on `--check` with it. Sorting six artworks at once on an
-eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
+ImageMagick, and `--check` with it passes only the same text: trace every artwork again before relying on it.
+Sorting six artworks at once on an eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2
+to 44 s.
+
+### The curves fitted by kento: `--curves kento`
+
+`--curves kento` hands the `trace` stage to `kento curves`, which fits the same curves as the script's own fitter
+and writes the same text, character for character. The script writes its settings from the entry and the level
+(`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the folder the
+pixels are in, and reads the trace back (`kento_document`). With `--pixels kento` that is the folder kento's
+pixels were written to, and Python reads those grids only for `--stages`' pictures and the line a score is
+measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`).
+kento writes hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so
+a lower-case `#aabbcc` there gives the same text from either fitter.
+
+```bash
+.venv/bin/python scripts/trace_art.py great-wave --pixels kento --curves kento --levels
+```
+
+It goes with the same runs as `--pixels kento`, and also refuses `--order`. `--levels`, `--bench` and `--tune`
+sort the pixels once and call `kento curves` once for each trace they try. It refuses an entry that sets
+`key_stroke` or `grade`, which kento has no step for yet.
 
 ### Sizes are shares of the width
 

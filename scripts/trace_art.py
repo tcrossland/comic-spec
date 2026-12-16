@@ -21,6 +21,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
+    .venv/bin/python scripts/trace_art.py great-wave --check --diffs /tmp/wave  # and a picture of each that differs
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
@@ -30,6 +31,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
     .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave   # blocks and line by kento
+    .venv/bin/python scripts/trace_art.py great-wave --curves kento --levels   # the curves by kento
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -47,8 +49,10 @@ original is refused unless its SHA-256 is the one its entry below names. `--stag
 with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 
 `--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento, a program of its own that
-gives the same bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`). It
-is found as the file `$KENTO` names, or `kento` on the path. Everything else still runs on ImageMagick.
+gives the same bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`).
+`--curves kento` fits the curves with it, to the same text as the script's own fitter (`curve_settings`,
+`kento_document`). kento runs as its release's `kento.wasm`, pinned by its SHA-256, in this process under the
+`wasmtime` package (`run_kento`), or as the native binary `$KENTO` names. Everything else still runs on ImageMagick.
 """
 import argparse
 import concurrent.futures
@@ -927,7 +931,7 @@ def _wholes(what: str, value: object, count: int) -> tuple[int, ...]:
 def _ink(what: str, value: object) -> str:
     if not isinstance(value, str) or not HEX_INK.fullmatch(value):
         raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
-    return value
+    return value.upper()   # as the vendored entries spell them, and kento writes them: one trace, whichever fitter
 
 
 def _space(what: str, value: object) -> str:
@@ -1308,7 +1312,8 @@ def _worst(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> tuple[float, i
     worst, at = 0.0, len(pts)//2
     for i, (p, t) in enumerate(zip(pts, u)):
         q = bezier(c, t)
-        d = (q[0] - p[0])**2 + (q[1] - p[1])**2
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        d = dx*dx + dy*dy   # squared by multiplying, as kento does: `**2` is the platform's `pow`, not always exact
         if d > worst:
             worst, at = d, i
     return worst, at
@@ -1324,7 +1329,7 @@ def _reparameterise(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> list[
         q1 = (s*s*d1[0][0] + 2*s*t*d1[1][0] + t*t*d1[2][0], s*s*d1[0][1] + 2*s*t*d1[1][1] + t*t*d1[2][1])
         q2 = (s*d2[0][0] + t*d2[1][0], s*d2[0][1] + t*d2[1][1])
         num = (q[0] - p[0])*q1[0] + (q[1] - p[1])*q1[1]
-        den = q1[0]**2 + q1[1]**2 + (q[0] - p[0])*q2[0] + (q[1] - p[1])*q2[1]
+        den = q1[0]*q1[0] + q1[1]*q1[1] + (q[0] - p[0])*q2[0] + (q[1] - p[1])*q2[1]
         out.append(min(1.0, max(0.0, t - num/den)) if abs(den) > 1e-12 else t)
     return out
 
@@ -1399,8 +1404,8 @@ def _number(units: int, decimals: int) -> str:
     """A whole number of 10**-decimals as the shortest SVG number: `-.5`, `12`, `3.2`."""
     if not decimals or not units:
         return str(units)
-    s = f"{abs(units)/10**decimals:.{decimals}f}".rstrip("0").rstrip(".")
-    return ("-" if units < 0 else "") + (s[1:] if s.startswith("0.") else s)
+    whole, part = divmod(abs(units), 10**decimals)
+    return ("-" if units < 0 else "") + (str(whole) if whole else "") + (f".{part:0{decimals}}".rstrip("0") if part else "")
 
 
 def _joined(numbers: Sequence[str]) -> str:
@@ -1463,7 +1468,7 @@ def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float =
     if not boxes or detail == 1:
         return "".join(path_data(outline(loop, tolerance), sx, sy, decimals)
                        for loop in loops(rows, level) if abs(area(loop)) >= min_area)
-    least = min_area/detail**2 if least is None else min(least, min_area)
+    least = min_area/(detail*detail) if least is None else min(least, min_area)
     return "".join(path_data(outline(loop, tolerance, boxes, detail), sx, sy, decimals)
                    for loop in loops(rows, level)
                    if (size := abs(area(loop))) >= min_area or size >= least and boxed(midpoints(loop), boxes))
@@ -1868,9 +1873,16 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
             for y, row in enumerate(mask)]
 
 
-# ---------------- stages 4 and 5 by kento, in place of ImageMagick ----------------
+# ---------------- stages 4 and 5 by kento, in place of ImageMagick, and stage 6, in place of Python ----------------
 
 ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
+FITTERS = ("python", "kento")   # what traces the blocks and the layers as curves (`--curves`)
+
+# The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
+KENTO_WASM = "https://github.com/tcrossland/kento/releases/download/v0.1.0/kento.wasm"
+KENTO_SHA256 = "0a70312341d6f5586a247813f08042c592cdda3ca16829a37d077126c938297e"
+KENTO_RUN = "wasi:cli/run@0.2.12"   # the interface a WASI 0.2 command exports its `run` in
+PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.json"   # kento's files in its folder
 
 
 class KentoRefused(SystemExit):
@@ -1879,27 +1891,104 @@ class KentoRefused(SystemExit):
 
 
 def kento_exe() -> str:
-    """kento's binary: the file `$KENTO` names, or `kento` on the path."""
-    given = os.environ.get("KENTO")
-    if given:
-        path = Path(given).expanduser()
-        if not (path.is_file() and os.access(path, os.X_OK)):
-            raise SystemExit(f"KENTO is {given}, which isn't a program: point it at kento's binary")
-        return str(path)
-    found = shutil.which("kento")
-    if found is None:
-        raise SystemExit("--pixels kento needs kento, which isn't published yet: build it with `cargo build --release` "
-                         "in its repository, and set KENTO to its target/release/kento or put that on the PATH")
-    return found
+    """The native kento the file `$KENTO` names, run in place of kento.wasm: for working on kento itself."""
+    given = os.environ.get("KENTO", "")
+    path = Path(given).expanduser()
+    if not (given and path.is_file() and os.access(path, os.X_OK)):
+        raise SystemExit(f"KENTO is {given!r}, which isn't a program: point it at kento's binary, or unset it to run "
+                         "kento.wasm")
+    return str(path)
 
 
-def kento_settings(art: Artwork) -> dict[str, Any]:
+def kento_cache() -> Path:
+    """Where kento.wasm is kept once downloaded: `$XDG_CACHE_HOME/comicspec`, or `~/.cache/comicspec`."""
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "comicspec"
+
+
+def kento_wasm() -> Path:
+    """kento.wasm: the file kept in `kento_cache` under the first sixteen characters of its SHA-256, if it is the
+    release's, or else downloaded there, refused unless its SHA-256 matches."""
+    path = kento_wasm_path()
+    if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == KENTO_SHA256):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            downloaded(KENTO_WASM, KENTO_SHA256, path, "kento 0.1.0's kento.wasm")
+        except OSError as e:   # urllib's errors among them
+            raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. Fetch it another way, such "
+                             f"as `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output "
+                             f"{path}`") from None
+    return path
+
+
+def kento_wasm_path() -> Path:
+    """Where kento.wasm is kept, whether it is there or not."""
+    return kento_cache() / f"kento-{KENTO_SHA256[:16]}.wasm"
+
+
+@functools.cache
+def kento_component() -> tuple[Any, Any]:
+    """kento.wasm compiled, once a process, and the engine it was compiled for."""
+    try:
+        import wasmtime
+        from wasmtime import component
+    except ImportError:
+        raise SystemExit("kento runs under the wasmtime package, which isn't installed: run `uv sync`") from None
+    engine = wasmtime.Engine()
+    return engine, component.Component.from_file(engine, str(kento_wasm()))
+
+
+def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> None:
+    """Run kento with `args`, whose paths are `work`, files in it, and `original`: kento.wasm, in this process,
+    granted those two folders and nothing else, the original's read-only; or the native kento `$KENTO` names. If
+    kento fails, the run stops saying why: kento.wasm gives its reason on stderr alone, since WASI 0.2 carries
+    no exit code, and an I/O error there names WASI's error number (`os error 44`, not 2)."""
+    if os.environ.get("KENTO"):
+        ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True, text=True)
+        if ran.returncode:
+            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
+        return
+    engine, compiled = kento_component()   # first: it says how to install wasmtime if it isn't
+    import wasmtime
+    from wasmtime import component
+    home = work.resolve()
+    # a link's target, folder and name both: WASI follows no link out of a folder it grants
+    real = None if original is None else original.resolve()
+    def guest(arg: str | Path) -> str:
+        if isinstance(arg, str):
+            return arg
+        if real is not None and arg == original:
+            return f"/original/{real.name}"
+        return ("/work/" + arg.resolve().relative_to(home).as_posix()).removesuffix("/.")
+    config = wasmtime.WasiConfig()
+    config.argv = ["kento", *map(guest, args)]
+    config.preopen_dir(str(home), "/work")
+    if real is not None:
+        config.preopen_dir(str(real.parent), "/original", fs_mutable=False)
+    said: list[bytes] = []
+    config.stderr_custom = lambda chunk: said.append(bytes(chunk))
+    store = wasmtime.Store(engine)
+    store.set_wasi(config)
+    linker = component.Linker(engine)
+    linker.add_wasip2()
+    trapped = ""
+    try:
+        instance = linker.instantiate(store, compiled)
+        index = instance.get_export_index(store, "run", instance.get_export_index(store, KENTO_RUN))
+        run = None if index is None else instance.get_func(store, index)
+        if run is None:
+            raise SystemExit(f"kento.wasm exports no run in {KENTO_RUN}")
+        ok = run(store).tag == "ok"
+    except (wasmtime.Trap, wasmtime.WasmtimeError) as e:   # a panic, or memory past Wasm's 4 GiB
+        ok, trapped = False, (str(e).strip().splitlines() or [type(e).__name__])[0]
+    if not ok:
+        reason = b"".join(said).decode(errors="replace").strip()
+        raise KentoRefused(f"{art.name}: kento failed: " + "; ".join(filter(None, (reason, trapped)))
+                           if reason or trapped else f"{art.name}: kento failed, giving no reason")
+
+
+def pixel_settings(art: Artwork) -> dict[str, Any]:
     """kento's settings, version 1, for what `quantise` and `key` read of an artwork, in pixels. Its inks are in
-    the order the blocks are laid, so an index in kento's `blocks.pgm` is one in `quantise`'s order. A setting
-    kento has no step for yet is refused, not left out."""
-    for key, value in (("denoise", art.capture.denoise), ("grade", art.grade)):
-        if value:
-            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
+    the order the blocks are laid, so an index in kento's `blocks.pgm` is one in `quantise`'s order."""
     order = laying(art)
     names = [n for n, _ in order]
     fw, fh = art.frame
@@ -1927,37 +2016,109 @@ def kento_settings(art: Artwork) -> dict[str, Any]:
     return settings
 
 
-def through_kento(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
-    """What `quantise` and each of `OVERS` give, from kento: the blocks in the order they are laid, each pixel's
-    block as its index in that order, and each mask the artwork has an ink for, by name."""
-    settings = kento_settings(art)
-    exe = kento_exe()
+def kento_settings(art: Artwork) -> dict[str, Any]:
+    """`pixel_settings`, for kento to sort the pixels by: a setting it has no step for yet is refused, not left out."""
+    for key, value in (("denoise", art.capture.denoise), ("grade", art.grade)):
+        if value:
+            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
+    return pixel_settings(art)
+
+
+def read_grids(art: Artwork, folder: Path, settings: Mapping[str, Any], inks: int
+               ) -> tuple[list[bytearray], dict[str, list[bytearray]]]:
+    """The grids kento's pixels are in, in `folder`, checked against the `settings` they were sorted with: each
+    pixel's block, and each mask the artwork has an ink for, by name."""
+    def rows(name: str, size: tuple[int, int], most: int) -> list[bytearray]:
+        path = folder / name
+        if not path.is_file():
+            raise KentoRefused(f"{art.name}: kento wrote no {name}")
+        try:
+            w, h, flat = read_pgm(path.read_bytes())
+        except ValueError as e:
+            raise KentoRefused(f"{art.name}: kento's {name} isn't a PGM this reads: {e}") from None
+        if (w, h) != size or (flat and max(flat) > most):
+            raise KentoRefused(f"{art.name}: kento's {name} is {w} x {h} up to {max(flat, default=0)}, where "
+                               f"{size[0]} x {size[1]} up to {most} was asked for")
+        return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
     blocks = settings["blocks"]["width"], settings["blocks"]["height"]
     key = (settings["key"]["width"], settings["key"]["height"]) if "key" in settings else (0, 0)
-    order = laying(art)
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
-        (folder / "settings.json").write_text(json.dumps(settings, allow_nan=False))
-        ran = subprocess.run([exe, "pixels", str(folder / "settings.json"), str(source), "-o", str(folder)],
-                             capture_output=True, text=True)
-        if ran.returncode:
-            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
+    grid = rows("blocks.pgm", blocks, inks - 1)
+    return grid, {over.name: rows(f"{over.name}.pgm", key, 1) for over in OVERS if getattr(art, over.ink)}
 
-        def rows(name: str, size: tuple[int, int], most: int) -> list[bytearray]:
-            path = folder / name
-            if not path.is_file():
-                raise KentoRefused(f"{art.name}: kento wrote no {name}")
-            try:
-                w, h, flat = read_pgm(path.read_bytes())
-            except ValueError as e:
-                raise KentoRefused(f"{art.name}: kento's {name} isn't a PGM this reads: {e}") from None
-            if (w, h) != size or (flat and max(flat) > most):
-                raise KentoRefused(f"{art.name}: kento's {name} is {w} x {h} up to {max(flat, default=0)}, where "
-                                 f"{size[0]} x {size[1]} up to {most} was asked for")
-            return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
-        grid = rows("blocks.pgm", blocks, len(order) - 1)
-        masks = {over.name: rows(f"{over.name}.pgm", key, 1) for over in OVERS if getattr(art, over.ink)}
+
+def through_kento(art: Artwork, source: Path, work: Path | None = None, read: bool = True
+                  ) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
+    """What `quantise` and each of `OVERS` give, from kento: the blocks in the order they are laid, each pixel's
+    block as its index in that order, and each mask the artwork has an ink for, by name. kento writes them into
+    `work`, where they stay for `kento curves` with its settings beside them; with no folder they are read and
+    let go. Unless `read`, they are left in the folder, and the grids returned are empty."""
+    settings = kento_settings(art)
+    order = laying(art)
+    with tempfile.TemporaryDirectory() if work is None else contextlib.nullcontext(str(work)) as kept:
+        folder = Path(kept)
+        (folder / PIXEL_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
+        run_kento(art, ["pixels", folder / PIXEL_SETTINGS, source, "-o", folder], folder, source)
+        grid, masks = read_grids(art, folder, settings, len(order)) if read else ([], {})
     return order, grid, masks
+
+
+def pgm(rows: Rows, most: int) -> bytes:
+    """Rows of values from 0 to `most` as a binary PGM, as kento reads one."""
+    return b"P5\n%d %d\n%d\n" % (len(rows[0]), len(rows), most) + b"".join(rows)
+
+
+def kept_grids(art: Artwork, folder: Path, order: Sequence[tuple[str, str]], grid: Rows,
+               masks: Mapping[str, Rows]) -> None:
+    """Grids sorted by ImageMagick, written into `folder` as kento's pixels would be, settings and all, for
+    `kento curves` to read: the settings' sizes are the grids' own."""
+    settings = pixel_settings(art)
+    settings["blocks"] |= {"width": len(grid[0]), "height": len(grid)}
+    (folder / "blocks.pgm").write_bytes(pgm(grid, max(1, len(order) - 1)))
+    for name, rows in masks.items():
+        settings["key"] |= {"width": len(rows[0]), "height": len(rows)}
+        (folder / f"{name}.pgm").write_bytes(pgm(rows, 1))
+    (folder / PIXEL_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
+
+
+def curves_refused(art: Artwork) -> None:
+    """Stop at a setting `kento curves` has no step for yet, rather than leave it out."""
+    for key, value in (("key_stroke", art.key_stroke), ("grade", art.grade)):
+        if value:
+            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --curves python")
+
+
+def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[str, Any]:
+    """kento's settings for `kento curves`: the ones its grids were sorted with, `pixel`, and what `layers` traces
+    them at, each ink's name, the level's sizes, the focus and the layers' inks. A line's or a spray's least area
+    in the focus is given as `layers` works it out."""
+    curves_refused(art)
+    size = sizes(art)
+    finest = sizes(dataclasses.replace(art, coarseness=1))
+    curves: dict[str, Any] = {"grid": art.grid, "decimals": art.decimals, "tolerance": size.tolerance,
+                              "min_area": size.min_area}
+    if art.focus and art.focus_detail > 1:
+        curves["focus"] = {"boxes": [list(b) for b in art.focus], "detail": art.focus_detail}
+    for over in OVERS:
+        if (ink := getattr(art, over.ink)) and over.name in pixel:
+            least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail),
+                        getattr(finest, over.min_area)*FOCUS_SPECK)
+            curves[over.name] = {"fill": ink, "tolerance": getattr(size, over.tolerance),
+                                 "min_area": getattr(size, over.min_area), "least": least}
+    return {**pixel, "names": [name for name, _ in px.order], "curves": curves}
+
+
+def kento_document(art: Artwork, px: Pixels) -> str:
+    """`document`, by `kento curves` from the grids in `px.grids`."""
+    if px.grids is None:
+        raise ValueError("kento traces the grids in a folder, and these pixels have none")
+    folder = px.grids
+    settings = curve_settings(art, px, json.loads((folder / PIXEL_SETTINGS).read_text()))
+    (folder / CURVE_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
+    (folder / TRACED).unlink(missing_ok=True)
+    run_kento(art, ["curves", folder / CURVE_SETTINGS, folder, "-o", folder / TRACED], folder)
+    if not (folder / TRACED).is_file():
+        raise KentoRefused(f"{art.name}: kento wrote no {TRACED}")
+    return (folder / TRACED).read_bytes().decode()
 
 
 def sorted_pixels(art: Artwork, source: Path, engine: str
@@ -2601,6 +2762,8 @@ class Pixels:
     grades: tuple[Grade, ...] = ()                # the regions drawn as a gradient, their pixels in `blocks`
     #                                               given the block each is laid over
     strokes: tuple[tuple[str, Strokes], ...] = ()   # the strokes found in a mask, by its name, and what is left
+    grids: Path | None = None                     # with kento's fitter, the folder the grids are kept in for it,
+    #                                               their settings beside them: then `document` is kento's
 
     def mask(self, name: str) -> tuple[bytes, ...] | None:
         return dict(self.masks).get(name)
@@ -2609,8 +2772,27 @@ class Pixels:
         return dict(self.strokes).get(name)
 
 
-def pixels(art: Artwork, source: Path, engine: str = "magick") -> Pixels:
-    order, grid, found_masks = sorted_pixels(art, source, engine)
+def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "python", work: Path | None = None,
+           read: bool = False) -> Pixels:
+    """An artwork's pixels sorted by `engine`, to be traced by `fitter`. kento's fitter traces the grids in a
+    folder, `work`, where kento's pixels are left or ImageMagick's written, and Python reads them only if `read`
+    (for the pictures of `--stages`, or a bench's line): its own fitter always does."""
+    if fitter not in FITTERS:
+        raise ValueError(f"no fitter {fitter!r}; there are {', '.join(FITTERS)}")
+    if fitter == "kento":
+        if work is None:
+            raise ValueError("kento's fitter traces the grids in a folder: give pixels one")
+        curves_refused(art)
+    else:
+        work, read = None, True
+    if engine == "kento":
+        order, grid, found_masks = through_kento(art, source, work, read)
+    else:
+        order, grid, found_masks = sorted_pixels(art, source, engine)
+        if work is not None:
+            kept_grids(art, work, order, grid, found_masks)
+        if not read:
+            grid, found_masks = [], {}
     frozen = lambda rows: tuple(bytes(r) for r in rows)
     masks = tuple((name, frozen(rows)) for name, rows in found_masks.items())
     grades: tuple[Grade, ...] = ()
@@ -2618,7 +2800,7 @@ def pixels(art: Artwork, source: Path, engine: str = "magick") -> Pixels:
         grid, grades = graded(order, grid, toned(art, source, len(grid[0]), len(grid)), art.grade/100)
     found = tuple((over.name, taken) for over in OVERS for name, mask in masks
                   if over.strokes and name == over.name and (taken := over.strokes(art, mask)))
-    return Pixels(tuple(order), frozen(grid), masks, grades, found)
+    return Pixels(tuple(order), frozen(grid), masks, grades, found, work)
 
 
 def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
@@ -2648,7 +2830,7 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
             taken = px.stroked(over.name)   # its strokes are the same at every level: a lens is four points
             # in a focus the line keeps a patch a level would drop, down to a share of what its finest trace
             # keeps: under that they are specks, and a forehead shows them first
-            least = max(getattr(size, over.min_area)/art.focus_detail**2, getattr(finest, over.min_area)*FOCUS_SPECK)
+            least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail), getattr(finest, over.min_area)*FOCUS_SPECK)
             d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area),
                             least)
             if taken:
@@ -2661,7 +2843,9 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
 def document(art: Artwork, px: Pixels) -> str:
     """The traced artwork as the JSON text the renderer reads. A file that says no `version` is version 1, which
     this is: a frame and layers of filled paths. A file that holds more says so, and an older renderer refuses
-    it: one with a graded layer is version 2."""
+    it: one with a graded layer is version 2. The fitter is kento if the pixels keep their grids for it."""
+    if px.grids is not None:
+        return kento_document(art, px)
     laid = layers(art, px)
     version = {"version": 2} if any("grade" in v for v in laid) else {}
     data = {**version, "width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": laid}
@@ -2681,7 +2865,7 @@ def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float 
         return text, lo
     by = hi
     for _ in range(steps):
-        mid = (lo*hi)**.5
+        mid = math.sqrt(lo*hi)   # correctly rounded everywhere, where `**.5` is the platform's `pow`
         text = document(coarser(art, mid), px)
         if len(text) <= budget:
             best, by, hi = text, mid, mid
@@ -2823,24 +3007,125 @@ def apart(old: str | None, new: str) -> float | None:
     return max(chars, paths, sys.float_info.min)
 
 
-def verdict(far: float | None) -> str:
-    """What a check says of a level whose committed file is `far` from a fresh trace."""
+def passed(far: float | None, exact: bool = False) -> bool:
+    """Whether a level whose committed file is `far` from a fresh trace passes a check. ImageMagick's builds sort a
+    few pixels differently, so with its pixels a close trace passes. kento gives the same bytes on every platform,
+    so with its pixels (`exact`) only the same text does."""
+    return far is not None and (far == 0 if exact else far <= CLOSE)
+
+
+def verdict(far: float | None, exact: bool = False) -> str:
+    """What a check says of a level whose committed file is `far` from a fresh trace, `exact` as in `passed`."""
     if far is None:
         return "differs from a fresh trace: not the same version, frame and inks"
     if far == 0:
         return "up to date"
+    if exact:   # nothing is close when the same pixels must give the same text
+        apart_by = "the same sizes, other coordinates" if far == sys.float_info.min else f"{far:.2%} apart"
+        return f"differs from a fresh trace: {apart_by}, where kento's pixels give the same text"
     if far == sys.float_info.min:
         return "close to a fresh trace: the same sizes, other coordinates"
-    return f"{'close to' if far <= CLOSE else 'differs from'} a fresh trace: {far:.2%} apart"
+    return f"{'close to' if passed(far) else 'differs from'} a fresh trace: {far:.2%} apart"
+
+
+def compared(art: Artwork, px: Pixels) -> list[tuple[Path, str | None, str]]:
+    """Each level's committed file, the text it holds (None if there is none) and a fresh trace's text."""
+    return [(target(art, level), committed(target(art, level)), document(at_level(art, level), px))
+            for level in LEVELS]
 
 
 def check(art: Artwork, px: Pixels) -> list[tuple[Path, float | None]]:
     """Each level's committed file, and how far it is from a fresh trace (`apart`)."""
-    out = []
-    for level in LEVELS:
-        path = target(art, level)
-        out.append((path, apart(committed(path), document(at_level(art, level), px))))
-    return out
+    return [(path, apart(old, new)) for path, old, new in compared(art, px)]
+
+
+DIFF_SCALE = 2           # a diff picture's panes, in pixels a frame unit: a 400-wide frame draws 800 wide
+DIFF_FADE = .7           # how far toward white an unchanged pixel of the difference pane is faded
+DIFF_MARK = b"\xe0\x10\x2f"   # a changed pixel of the difference pane: red, which no faded pixel can be
+
+
+def diff_size(text: str) -> tuple[int, int]:
+    """The size a diff picture's panes are drawn at, from a trace's frame."""
+    data = json.loads(text)
+    return round(float(data["width"])*DIFF_SCALE), round(float(data["height"])*DIFF_SCALE)
+
+
+def drawn_pixels(text: str, w: int, h: int) -> bytes:
+    """A trace drawn at w by h with rsvg-convert, three bytes a pixel, row by row."""
+    rsvg = shutil.which("rsvg-convert")
+    if rsvg is None:
+        raise SystemExit("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
+    png = subprocess.run([rsvg, "-w", str(w), "-h", str(h)], check=True, capture_output=True,
+                         input=svg(text).encode()).stdout
+    # rsvg keeps the frame's shape, which may round a pixel off w by h
+    return read_ppm(magick("png:-", "-alpha", "off", "-resize", f"{w}x{h}!", "-depth", "8", "ppm:-", given=png))[2]
+
+
+def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
+    """The difference pane between two pictures of the same size, three bytes a pixel: `old` faded toward white
+    where the two are the same, `DIFF_MARK` where they aren't. And how many pixels differ. Any change counts, an
+    antialiased edge's included: the same path data in the same inks draws the same pixels, so a changed pixel is
+    a moved edge or another colour."""
+    out = bytearray(len(old))
+    changed = 0
+    for k in range(0, len(old), 3):
+        if old[k:k + 3] == new[k:k + 3]:
+            out[k:k + 3] = bytes(v + round((255 - v)*DIFF_FADE) for v in old[k:k + 3])
+        else:
+            out[k:k + 3] = DIFF_MARK
+            changed += 1
+    return bytes(out), changed
+
+
+def diff_picture(old: str, new: str, png: Path) -> float:
+    """Write the committed trace `old`, the fresh trace `new` and the difference between them side by side as
+    `png`, each pane at the committed frame's size times `DIFF_SCALE`, and return the share of pixels that differ."""
+    w, h = diff_size(old)
+    a, b = drawn_pixels(old, w, h), drawn_pixels(new, w, h)
+    pane, changed = difference_pixels(a, b)
+    header = b"P6\n%d %d\n255\n" % (w, h)
+    png.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        panes = []
+        for name, pixels in (("old", a), ("new", b), ("diff", pane)):
+            path = Path(tmp) / f"{name}.ppm"
+            path.write_bytes(header + pixels)
+            panes.append(str(path))
+        magick(*panes, "-bordercolor", "#FFFFFF", "-border", "8", "+append", str(png))
+    return changed/(w*h)
+
+
+def drawable(text: str) -> bool:
+    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. rsvg-convert may
+    still refuse the SVG it makes (`pictured`)."""
+    try:
+        w, h = diff_size(text)
+        svg(text)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return False
+    return w > 0 and h > 0
+
+
+def pictured(old: str, new: str, png: Path) -> str:
+    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png` (`diff_picture`), and say
+    what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
+    check's verdict."""
+    if not drawable(old):
+        return "no picture: the committed file isn't a trace"
+    if diff_size(old) != diff_size(new):   # one stretched over the other would differ everywhere
+        return "no picture: the committed trace has another frame"
+    try:
+        share = diff_picture(old, new, png)
+    except subprocess.CalledProcessError as e:
+        return f"no picture: {Path(str(e.cmd[0])).name} failed: {e.stderr.decode(errors='replace').strip()[:200]}"
+    except OSError as e:
+        return f"no picture: {e}"
+    return f"{share:.2%} of pixels differ: {png}"
+
+
+def diff_name(path: Path) -> str:
+    """A diff picture's file name, from its committed trace's: `great-wave.high.diff.png`."""
+    return path.name.removesuffix(".trace.json.gz") + ".diff.png"
 
 
 # ---------------- stage 1, source ----------------
@@ -2879,24 +3164,31 @@ def source(art: Artwork, given: Path | None, cache: Path) -> Path:
         else:
             suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
             path = cache / f"{art.sha256[:16]}{suffix}"
-            print(f"downloading {art.url}", file=sys.stderr)
-            request = urllib.request.Request(art.url, headers={"User-Agent": "comicspec-trace-art"})
-            with urllib.request.urlopen(request, timeout=120) as response:
-                data = response.read()
-            if sha(data) != art.sha256:   # checked before it is kept: a wrong file never lands in the folder
-                raise SystemExit(f"{art.url} isn't {art.name}'s original: its SHA-256 is {sha(data)}, not {art.sha256}")
-            # written whole, then moved: two runs at once may want one file, and neither reads half of it
-            part = cache / f".{path.name}.{os.getpid()}.part"
-            try:
-                part.write_bytes(data)
-                part.replace(path)
-            finally:
-                part.unlink(missing_ok=True)
+            data = downloaded(art.url, art.sha256, path, f"{art.name}'s original")
     if not set(str(path)) <= PLAIN:
         suffix = path.suffix if path.suffix[1:].isalnum() else ""
         path = cache / f"{art.sha256[:16]}{suffix}"
         path.write_bytes(data)
     return path
+
+
+def downloaded(url: str, sha256: str, path: Path, what: str) -> bytes:
+    """The file at `url`, kept at `path`, refused unless its SHA-256 is `sha256`: `what` it should be says why."""
+    print(f"downloading {url}", file=sys.stderr)
+    request = urllib.request.Request(url, headers={"User-Agent": "comicspec-trace-art"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        data = response.read()
+    found = hashlib.sha256(data).hexdigest()
+    if found != sha256:   # checked before it is kept: a wrong file never lands in the folder
+        raise SystemExit(f"{url} isn't {what}: its SHA-256 is {found}, not {sha256}")
+    # written whole, then moved: two runs at once may want one file, and neither reads half of it
+    part = path.with_name(f".{path.name}.{os.getpid()}.part")
+    try:
+        part.write_bytes(data)
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
+    return data
 
 
 # ---------------- the stages' pictures ----------------
@@ -3258,14 +3550,16 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick"
-            ) -> tuple[float, list[Benched]]:
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick",
+            fitter: str = "python") -> tuple[float, list[Benched]]:
     """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
     each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
     a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
     on one scale. An artwork that can't be traced that small has no such row."""
     start = time.perf_counter()
-    px = pixels(art, original, engine)
+    grids = tmp / "grids"
+    grids.mkdir(exist_ok=True)
+    px = pixels(art, original, engine, fitter, grids, read=True)   # read: the line is scored against its mask
     against = tmp / "reference.png"
     reference(art, original, against)
     line_reference(px, against.with_name(against.stem + ".line.png"))
@@ -3296,8 +3590,8 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick"
-              ) -> tuple[float, list[Benched]] | str:
+def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick",
+              fitter: str = "python") -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
     try:
@@ -3306,7 +3600,7 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str 
         return str(e)
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            return benched(art, original, Path(tmp), budget, engine)
+            return benched(art, original, Path(tmp), budget, engine, fitter)
         except KentoRefused as e:
             return str(e)
 
@@ -3358,10 +3652,11 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick") -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick", fitter: str = "python"
+             ) -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp), budget, engine)[1]
+        return benched(art, original, Path(tmp), budget, engine, fitter)[1]
 
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
@@ -3425,6 +3720,12 @@ def bench_csv(rows: Sequence[Benched]) -> str:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    with tempfile.TemporaryDirectory() as grids:   # kento's grids, kept for its fitter until the run is over
+        return traced(argv, Path(grids))
+
+
+def traced(argv: Sequence[str] | None, grids: Path) -> int:
+    """`main`, with a folder for the grids that lasts the run."""
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
     parser.add_argument("name", nargs="*",
                         help="an artwork entered in this script, or in the file --config names; --bench takes "
@@ -3435,7 +3736,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close; write nothing")
+                        help="compare with the committed files, which pass if close, or with --pixels kento only if "
+                             "the same; write nothing but --diffs' pictures")
+    parser.add_argument("--diffs", type=Path, metavar="DIR",
+                        help="with --check, write a picture into DIR of each level that isn't up to date: the "
+                             "committed trace, the fresh one and the pixels that differ, side by side")
     parser.add_argument("--budget", type=float,
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
@@ -3483,8 +3788,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="how many artworks --bench works on at once; 1 if not given")
     parser.add_argument("--pixels", choices=ENGINES, default="magick",
                         help="what sorts the pixels into blocks and finds the line and the spray: ImageMagick, the "
-                             "default, or kento, found as $KENTO or on the PATH. Scores stay on ImageMagick; --palette "
-                             "and --kind, which trace nothing, are refused with kento")
+                             "default, or kento (kento.wasm, downloaded once; $KENTO names a native kento to run "
+                             "instead). Scores stay on ImageMagick; --palette and --kind, which trace nothing, are "
+                             "refused with kento")
+    parser.add_argument("--curves", choices=FITTERS, default="python",
+                        help="what traces the blocks and the layers as curves: this script, the default, or kento, "
+                             "as for --pixels. --palette, --kind and --order, which fit no curves, are refused with "
+                             "kento")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -3519,6 +3829,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--budget takes kilobytes, from 1 to 100000")
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
+    if args.diffs is not None:   # found out now, not after minutes of tracing
+        args.diffs = args.diffs.expanduser()   # checked and written as the same folder, a quoted ~ included
+        if not args.check:
+            parser.error("--diffs goes with --check")
+        if args.diffs.exists() and not args.diffs.is_dir():
+            parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
+        nearest = args.diffs.resolve()   # the folder, or the nearest folder above it that is there
+        while not nearest.exists():
+            nearest = nearest.parent
+        if not nearest.is_dir() or not os.access(nearest, os.W_OK):
+            parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
+        if shutil.which("rsvg-convert") is None:
+            parser.error("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -3563,6 +3886,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         draft = lambda a: drafted(a, args.draft)
     if args.pixels == "kento" and (args.palette is not None or suggests):
         parser.error("--pixels kento sorts a trace's pixels, and --palette and --kind trace nothing: run them "
+                     "without it")
+    if args.curves == "kento" and (args.palette is not None or suggests or args.order):
+        parser.error("--curves kento fits a trace's curves, and --palette, --kind and --order fit none: run them "
                      "without it")
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
@@ -3619,8 +3945,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     budget = None if args.budget is None else round(args.budget*1000)
-                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
-                               if pool else (bench_one(art, cache, budget, args.pixels) for art in arts))
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts),
+                                        [args.curves]*len(arts))
+                               if pool else (bench_one(art, cache, budget, args.pixels, args.curves) for art in arts))
                     for name, result in zip(names, results):   # in the order named, whichever finishes first
                         if isinstance(result, str):
                             print(f"{name}: left out: {result}", file=sys.stderr)
@@ -3648,10 +3975,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     arts = [a for _, a in tried_values]
-                    traced = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
-                              if pool else (tune_one(a, original, budget, args.pixels) for a in arts))
+                    tuned_rows = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts),
+                                           [args.pixels]*len(arts), [args.curves]*len(arts))
+                                  if pool else (tune_one(a, original, budget, args.pixels, args.curves) for a in arts))
                     outcomes = []
-                    for (value, _), rows in zip(tried_values, traced):
+                    for (value, _), rows in zip(tried_values, tuned_rows):
                         print(tuned_line(tuned, value, rows, value == entered_value))
                         sys.stdout.flush()
                         outcomes.append((value, rows))
@@ -3706,7 +4034,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
-        px = pixels(art, original, args.pixels)
+        px = pixels(art, original, args.pixels, args.curves, grids, read=args.stages is not None or args.score)
         if args.levels:
             with tempfile.TemporaryDirectory() as scoring:
                 against = Path(scoring) / "reference.png"
@@ -3735,10 +4063,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{report(args.output, text)}, {by:.2f} times as coarse as high")
         return 0
     if args.check:
-        fresh = check(art, px)
-        for path, far in fresh:
-            print(f"{path.name}: {verdict(far)}")
-        return 0 if all(far is not None and far <= CLOSE for _, far in fresh) else 1
+        fars = []
+        exact = args.pixels == "kento"
+        for path, old, new in compared(art, px):
+            far = apart(old, new)
+            fars.append(far)
+            print(f"{path.name}: {verdict(far, exact)}")
+            if args.diffs is not None and far != 0 and old is not None:
+                print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
+        return 0 if all(passed(far, exact) for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
         write(path, text)
