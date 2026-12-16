@@ -8818,7 +8818,7 @@ def _null_places():
     take what it draws (a panel figure is typed for every kind at once)."""
     from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
                                 INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS,
-                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS)
+                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, GROUP_KEYS, GROUP_PLACE_KEYS)
     from comicspec.figure import PERSON_KEYS
     from comicspec.cephalopod import CEPH_KEYS
     from comicspec.ai import AI_KEYS
@@ -8833,7 +8833,14 @@ def _null_places():
     mobile_panel = lambda s: mobile(s).setdefault("panels", {1: {}})[1]
     mobile_balloon = lambda s: mobile_panel(s).setdefault("balloons", [{"width": 90}])[0]
     mobile_caption = lambda s: mobile_panel(s).setdefault("captions", [{"width": 90}])[0]
+    group = lambda s: s["page"].setdefault("groups", {"g": {"items": [{"type": "chair", "x": 200}]}})["g"]
+    def placement(s):
+        group(s)
+        s["panels"][0]["over"].append({"type": "group", "name": "g", "x": 10})
+        return s["panels"][0]["over"][-1]
     places = [
+        ("group", group, GROUP_KEYS, None, True),
+        ("group placement", placement, set(GROUP_PLACE_KEYS) - {"type"}, None, True),
         ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
         ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
         ("tier panel", lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS, None, True),

@@ -168,6 +168,27 @@
      "additionalProperties": {
       "$ref": "#/$defs/layer"
      }
+    },
+    "groups": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/prop"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "items"
+      ]
+     }
     }
    },
    "additionalProperties": false,
@@ -7921,7 +7942,8 @@
       "fir_tree",
       "cat",
       "sofa",
-      "hovercraft"
+      "hovercraft",
+      "group"
      ]
     }
    },
@@ -13133,6 +13155,73 @@
          ]
         }
        }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "group"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "group"
+       },
+       "name": {
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "rot": {
+        "type": "number"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "name"
       ]
      }
     }

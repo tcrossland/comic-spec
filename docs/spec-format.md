@@ -66,6 +66,8 @@ page:
   font: kalam            # balloon lettering: kalam (the default; under manga-bw, comic) or comic (Comic Neue)
   style: colour          # strip style: colour (default), grey, manga-bw, noir or ukiyo-e; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast
+  # layers: ...          # named layers drawn in every panel; see Layers
+  # groups: ...          # named sets of props, each placed as one item; see Groups
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -549,6 +551,45 @@ panels:
 - A merge key copies the named mapping's keys and lets the keys beside it win, one level deep: a nested mapping such as a cephalopod's `arms` is replaced whole, not merged.
 - A list can be repeated whole, but not changed item by item: `*stall` with one item more or less needs the list written out, and `<<:` takes only a mapping.
 
+To draw one object from several props in more than one place, at a different position or scale each time, define it once as a group (next section) rather than repeat each item's `x`, `y` and `s`.
+
+### Groups
+
+A **group** is a named set of props defined once under `page.groups` and placed in a panel as one item. Its items are drawn in the group's own coordinates, so they are written once and moved, scaled and turned together.
+
+```yaml
+page:
+  groups:
+    pip:                                   # a name: letters, digits, _ and -
+      items:                               # drawn around (0, 0), the point a placement puts at x, y
+        - {type: shape, d: "M-8 0 L-3 -30 M8 0 L3 -30 M0 -30 L0 -64", stroke: "#7A5230", width: 5}
+        - {type: shape, d: "M-12 -78 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0z", fill: "#9A6A3C"}
+panels:
+  - camera: [310, 236, 1]
+    under:
+      - {type: group, name: pip, x: 548, y: 376, s: .5}            # small, in a corner
+  - camera: [310, 230, 1]
+    under:
+      - {type: group, name: pip, x: 340, y: 404, s: 1.6, rot: -8}  # close, and tilted
+```
+
+A placement is a prop with `type: group`. It goes wherever a prop goes: a panel's `under` or `over`, an inset's, or a layer's `items`.
+
+| Key | Value | What it does |
+|---|---|---|
+| `name` | one of the page's groups | The group to draw. Required. |
+| `x`, `y` | -10000 to 10000; 0 by default | Where the group's (0, 0) goes in the scene. |
+| `s` | 0.01 to 100; 1 by default | The group's scale, about its (0, 0). Strokes scale with it, as a `shape`'s own `s` scales its stroke. |
+| `rot` | degrees; 0 by default | The group's turn about its (0, 0), clockwise. |
+| `style` | a strip style | The style the group's items are drawn in, as on any prop; an item's own `style` still wins. |
+| `recolour` | a mapping of hex colours | Colours swapped in every item of the group, over its layer's `recolour`; an item's own goes over both. |
+| `degrade`, `saturate` | 0 to 1 | One filter over the whole group, as on a background. |
+
+- **Transform.** A placement draws its items as they would draw alone, then moves them as one: scaled by `s`, turned by `rot`, then moved to `x`, `y` (SVG's `translate(x y) rotate(rot) scale(s)`). An item keeps its own `x`, `y` and `s` inside the group, so a shape at `x: 10, s: 2` in a group placed at `x: 300, s: .5` lands at scene x 305, at scale 1.
+- **Items.** A group holds props, `shape` and `motion` included, and placements of other groups. It holds no figure and no background. A group that holds itself, directly or through another, is refused, and so is an item with an `id`: give the placement the `id` instead.
+- **Layers.** A placement is one item of its layer, so the layer's treatment (`opacity`, `clip`, `parallax` and the rest) applies to it whole. In a named layer it takes an `id`, so a panel's patch can move or hide it: `{items: {pip1: {x: 200}}}`.
+- Every group on the page is checked, whether or not a panel places it. `groups: null` is no groups. Each number is a finite number: not `.nan`, `.inf`, a bool, `null` or text.
+
 ### Insets
 
 `inset:` puts a small panel in a corner of a panel, with its own camera and scene: a close-up of a watch, a phone or a face beside the wider shot.
@@ -660,6 +701,8 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `none`
 
 ## Props (`scenes.PROPS`)
+
+A placed group (`type: group`) is a prop too; see Groups.
 
 - `table`: `x`, `top`
 - `focus`: `cx`, `cy`, `color`, `opacity` (manga speed lines)
