@@ -294,15 +294,15 @@ It goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages
 `--order`, `--bench` and `--tune`. What isn't sorting stays on ImageMagick: `--stages`' `1-rectify.png` and the
 picture a score is measured against. `--palette` and `--kind` trace nothing and are refused with it. It refuses
 an entry that sets `denoise` or `grade`, which kento has no step for yet, an original that is neither JPEG nor
-PNG, and one over 16,384 pixels a side or 100 megapixels: the three `sailing-boats` prints, at 125 to 127
-megapixels, can't be traced with it.
+PNG, and one over 16,384 pixels a side, 150 megapixels or 512 MiB of file. What it sorts to (the blocks,
+the key, and a photograph's `corners` pulled square) may be up to 100 megapixels.
 
-kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commonest ink, not the commonest value
-of each channel, and it resizes with Lanczos both ways. On the twenty-four vendored artworks it reads, on
-2026-12-15, 0.1% to 15% of the blocks' pixels went to another ink, and a kento trace was 0.2% to 17%
-from the committed one by `--check`'s measure. A trace made with kento isn't one made with ImageMagick: trace
-every artwork again before relying on `--check` with it. Sorting six artworks at once on an eight-core laptop,
-kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
+kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commonest ink, not the commonest value of
+each channel, and it resizes with Lanczos both ways. On twenty-four of the vendored artworks, on 2026-12-15, 0.1%
+to 15% of the blocks' pixels went to another ink. On all twenty-seven, on 2026-12-15 and 2026-12-16, a kento trace
+was 0.2% to 17% from the committed one by `--check`'s measure. A trace made with kento isn't one made with
+ImageMagick: trace every artwork again before relying on `--check` with it. Sorting six artworks at once on an
+eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
 
 ### Sizes are shares of the width
 
