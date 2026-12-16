@@ -38,7 +38,7 @@ def test_a_placed_group_draws_its_items_inside_one_transform():
 
 def test_a_group_with_no_turn_writes_no_rotate_and_its_defaults_leave_the_items_where_they_are():
     svg = to_svg(_spec([_placed()], {"pip": PIP}))
-    assert '<g transform="translate(0 0) scale(1)">' in svg and "rotate(" not in svg
+    assert '<g transform="translate(0 0) scale(1)"><g transform="translate(10.0 20.0) scale(2)">' in svg
 
 
 @pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="needs rsvg-convert")
@@ -122,11 +122,12 @@ def test_a_placements_numbers_refuse_what_isnt_a_number(key, bad):
 @pytest.mark.parametrize("key, v, msg", [
     ("s", 0, "s must be a number from 0.01 to 100, not 0"),
     ("x", 20000, "x must be a number from -10000 to 10000, not 20000"),
-    ("rot", 1e300, "rot must be a number of degrees"),
+    ("rot", 2e6, "rot must be a number of degrees from -1000000 to 1000000, not 2000000.0"),
     *[(k, bad, f"{k} must be a number from 0 to 1") for k in ("degrade", "saturate") for bad in (*BAD, 1.5)],
     *[("name", bad, "name must be one of the page's groups") for bad in BAD],
     *[("style", bad, "no style") for bad in BAD],
-    ("recolour", None, "recolour must be a mapping of hex colours"),
+    *[(k, bad, f"{k} must be a mapping of hex colours") for k in ("recolour", "recolor")
+      for bad in (*BAD, {"#C0453A": "red"})],
     ("id", "p1", "group has no id"),   # outside a named layer, as for a prop
     ("nmae", "pip", "group has no nmae; did you mean name"),
 ])
@@ -166,3 +167,12 @@ def test_the_schema_takes_a_group_and_flags_a_misspelt_key():
     bad["page"]["groups"]["pip"]["itmes"] = []
     paths = sorted(list(e.absolute_path) for e in Draft202012Validator(spec_schema).iter_errors(bad))
     assert paths == [["page", "groups", "pip"], ["panels", 0, "over", 0]]
+
+
+def test_the_schema_refuses_an_id_inside_a_group_as_the_render_does():
+    spec_schema, _ = js.build()
+    spec = _spec([_placed()], {"pip": {"items": [{**SHAPE, "id": "dot"}]}})
+    assert [list(e.absolute_path) for e in Draft202012Validator(spec_schema).iter_errors(spec)] == \
+        [["page", "groups", "pip", "items", 0]]
+    with pytest.raises(ValueError, match="an item in a group takes no id"):
+        to_svg(spec)

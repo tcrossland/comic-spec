@@ -675,7 +675,7 @@ def _placed(at: str, item: Params, groups: Mapping[str, object]) -> tuple[str, d
     for key, default, lo, hi in GROUP_PLACE:
         v = item.get(key, default)
         if not _finite(v) or not lo <= v <= hi:
-            says = "a number of degrees" if key == "rot" else f"a number from {lo:g} to {hi:g}"
+            says = f"a number {'of degrees ' if key == 'rot' else ''}from {lo:.10g} to {hi:.10g}"
             raise ValueError(f"{at}group {name}: {key} must be {says}, not {v!r}")
         nums[key] = v
     return name, nums

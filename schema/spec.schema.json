@@ -180,7 +180,16 @@
        "items": {
         "type": "array",
         "items": {
-         "$ref": "#/$defs/prop"
+         "allOf": [
+          {
+           "$ref": "#/$defs/prop"
+          }
+         ],
+         "not": {
+          "required": [
+           "id"
+          ]
+         }
         }
        }
       },

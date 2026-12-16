@@ -358,7 +358,8 @@ def build() -> tuple[Schema, Schema]:
     page = keyed("page", PAGE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
         "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "tiers": arr(tier), "layers": layers,
-        "groups": {"type": "object", "additionalProperties": keyed("group", GROUP_KEYS, {"items": arr(prop)}, ("items",))}},
+        "groups": {"type": "object", "additionalProperties": keyed("group", GROUP_KEYS, {   # an item in a group takes no id
+            "items": arr({"allOf": [prop], "not": {"required": ["id"]}})}, ("items",))}},
         ("tiers",))
     cast_entry = by_kind(kinds, {"from": STR})
     by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one

@@ -579,8 +579,8 @@ A placement is a prop with `type: group`. It goes wherever a prop goes: a panel'
 |---|---|---|
 | `name` | one of the page's groups | The group to draw. Required. |
 | `x`, `y` | -10000 to 10000; 0 by default | Where the group's (0, 0) goes in the scene. |
-| `s` | 0.01 to 100; 1 by default | The group's scale, about its (0, 0). Strokes scale with it, as a `shape`'s own `s` scales its stroke. |
-| `rot` | degrees; 0 by default | The group's turn about its (0, 0), clockwise. |
+| `s` | 0.01 to 100; 1 by default | The group's scale, about its (0, 0). Strokes scale with it, as a `shape`'s own `s` scales its stroke, and so does a panel's `line` (`hatched`, `ligne-claire`) drawn on its items. |
+| `rot` | degrees, -1000000 to 1000000; 0 by default | The group's turn about its (0, 0), clockwise. |
 | `style` | a strip style | The style the group's items are drawn in, as on any prop; an item's own `style` still wins. |
 | `recolour` | a mapping of hex colours | Colours swapped in every item of the group, over its layer's `recolour`; an item's own goes over both. |
 | `degrade`, `saturate` | 0 to 1 | One filter over the whole group, as on a background. |
