@@ -17,7 +17,10 @@
 - [comicspec palette and style checks](comicspec-palette-style-checks.md) — ukiyo-e and tracer checks, recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
 - [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested; recolour, sheet drops NOT_DRAWN, fonts compare
 - [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
-- [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py: source() allow-list probes, redrawn/arrange brute force, empty-layer test slack, stale size ranges, Commons licence via API
+- [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py itself: source() allow-list probes, redrawn/arrange brute force, --set/--tune refusals, byte budgets, gzipped traces, tracer CI
+- [comicspec artwork entry checks](comicspec-artwork-entry-checks.md) — new vendored artworks: README hashes, Commons and Met licences, empty layers, stale sizes and counts, multi-sheet painting
+- [comicspec trace line and tone checks](comicspec-trace-line-checks.md) — thin-line lenses and crossings, graded tone, focus and stepped detail: probe recipes and findings
+- [comicspec trace treatment checks](comicspec-trace-treatment-checks.md) — art.py treatments of a trace: ramp, silhouette, inks, wash, cut paper
 - [comicspec trace-check checks](comicspec-trace-check-checks.md) — --check, apart/CLOSE, --diffs pictures vs rsvg failures, Trace check workflow, gh run logs, job timeouts
 - [comicspec ink scenery checks](comicspec-ink-scenery-checks.md) — ink.py: panel-`line` probes, path_box vs spirits._path, fill-rule in clips, palette ink mismatch, survivors
 - [comicspec ADR and rule checks](comicspec-adr-rule-checks.md) — invariant vs ADR drift, test claims ahead of the code, plan files addressed to the user
