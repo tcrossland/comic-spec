@@ -1,9 +1,12 @@
 """The artwork tracer, scripts/trace_art.py: outlines of a pixel mask, fitted with cubic Béziers."""
+import concurrent.futures
 import dataclasses
+import functools
 import hashlib
 import importlib.util
 import json
 import math
+import multiprocessing
 import os
 import random
 import re
@@ -22,6 +25,15 @@ _spec = importlib.util.spec_from_file_location("trace_art", ROOT / "scripts" / "
 tracer = importlib.util.module_from_spec(_spec)
 sys.modules["trace_art"] = tracer   # the dataclass in it looks its module up by name
 _spec.loader.exec_module(tracer)
+
+
+@pytest.fixture(autouse=True)
+def fresh_workers(monkeypatch):
+    """A run's workers start with the test's own environment. Linux's default, a fork server, keeps the one it
+    was started with, so a later test's workers would run an earlier test's `$KENTO`."""
+    spawned = functools.partial(concurrent.futures.ProcessPoolExecutor,
+                                mp_context=multiprocessing.get_context("spawn"))
+    monkeypatch.setattr(concurrent.futures, "ProcessPoolExecutor", spawned)
 
 
 def mask(*rows: str) -> list[bytes]:
