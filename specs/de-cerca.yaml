@@ -6,7 +6,7 @@
 # - Seurat painted in dots that mix in the eye from a distance. The painting on the wall is a trace of his study
 #   for A Sunday on La Grande Jatte, and a trace has no dots: up close it is flat patches inside Bézier curves.
 # - The long look into the Seurat, closer at every cut, nods to the museum scene in Ferris Bueller's Day Off (1986).
-# - 279 KB is the size of the trace hung in the last panel, `grande-jatte-study` at `detail: high`: 279,143 bytes.
+# - 277 KB is the size of the trace hung in the last panel, `grande-jatte-study` at `detail: high`: 277,468 bytes.
 #   Claudia's label is wrong for the painting and exact for the file.
 # - The other paintings in the room are Hokusai's Red Fuji, Van Gogh's Wheat Field with Cypresses and Sargent's
 #   Madame X, all `painting` works.
@@ -15,7 +15,7 @@
 title: De cerca / Up Close
 subtitle: Óleo sobre lienzo
 lang: es
-alt: "Six panels in an art gallery. Lucía and Octavia, an octopus in glasses, walk into a room hung with a red Mount Fuji, a wheat field under a swirling sky and a portrait of a woman in a black dress. In front of a woodcut of an armoured rhinoceros, Octavia asks if Lucía knows that Dürer never saw one; Lucía says it shows. Lucía leans towards a painting of a riverside park: they say that up close it's dots. Closer still, her nose at the canvas, the picture is flat patches of colour with smooth curved edges: curves? She holds up her phone and asks Claudia, the AI on its screen, what this is. Claudia answers, as calmly as ever: Georges Seurat, 1884, oil on canvas, 282 KB."
+alt: "Six panels in an art gallery. Lucía and Octavia, an octopus in glasses, walk into a room hung with a red Mount Fuji, a wheat field under a swirling sky and a portrait of a woman in a black dress. In front of a woodcut of an armoured rhinoceros, Octavia asks if Lucía knows that Dürer never saw one; Lucía says it shows. Lucía leans towards a painting of a riverside park: they say that up close it's dots. Closer still, her nose at the canvas, the picture is flat patches of colour with smooth curved edges: curves? She holds up her phone and asks Claudia, the AI on its screen, what this is. Claudia answers, as calmly as ever: Georges Seurat, 1884, oil on canvas, 277 KB."
 
 page:
   width: 1216
@@ -110,4 +110,4 @@ panels:
     figures:
       - {who: lucia, x: 185, y: 400, yaw: 40, hyaw: 25, armA: [48, 78], hold: [phone, A], screen: claudia, eyes: half, mouth: flat}
     balloons:
-      - {text: "Georges Seurat, 1884. Óleo sobre lienzo, 279 KB.", speaker: claudia, at: [.6, .82], width: 185}
+      - {text: "Georges Seurat, 1884. Óleo sobre lienzo, 277 KB.", speaker: claudia, at: [.6, .82], width: 185}

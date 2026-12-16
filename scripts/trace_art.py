@@ -223,10 +223,10 @@ SHEET_LEVELS = {
         "high": dict(grid=2, coarseness=2.41),
     },
     "centre": {
-        "rough": dict(grid=1, coarseness=10.8),
-        "low": dict(grid=1, coarseness=5.76),
-        "medium": dict(grid=2, coarseness=3.97),
-        "high": dict(grid=2, coarseness=2.57),
+        "rough": dict(grid=1, coarseness=11.34),
+        "low": dict(grid=1, coarseness=6.26),
+        "medium": dict(grid=2, coarseness=4.17),
+        "high": dict(grid=2, coarseness=2.7),
     },
     "right": {
         "rough": dict(grid=1, coarseness=5.21),
@@ -309,7 +309,7 @@ ARTWORKS = {a.name: a for a in (
         key_width=800, key_smooth=3.75, key_window=31.25, key_threshold=10,
         levels={
             "rough": dict(grid=1, coarseness=5.21),
-            "low": dict(grid=1, coarseness=3.07),
+            "low": dict(grid=1, coarseness=3.17),
             "medium": dict(grid=2, coarseness=1.92),
             "high": dict(grid=2, coarseness=1.24),
         },
@@ -436,8 +436,8 @@ ARTWORKS = {a.name: a for a in (
         # mapped in Oklab, as its kind is: dots of two colours side by side go to the ink their mixture resembles,
         # not the nearest by number
         levels={
-            "rough": dict(grid=1, coarseness=4.56),
-            "low": dict(grid=1, coarseness=3.11),
+            "rough": dict(grid=1, coarseness=4.71),
+            "low": dict(grid=1, coarseness=3.06),
             "medium": dict(grid=2, coarseness=1.63),
             "high": dict(grid=2, coarseness=1),
         },
@@ -500,10 +500,10 @@ ARTWORKS = {a.name: a for a in (
         # the windows a print has in pixels at its own widths, at these
         fills_width=800, median=8.75, mode=8.75, key_width=1184, key_window=12.67,
         levels={
-            "rough": dict(grid=1, coarseness=5.46),
-            "low": dict(grid=1, coarseness=3.27),
-            "medium": dict(grid=2, coarseness=2.11),
-            "high": dict(grid=2, coarseness=1.3),
+            "rough": dict(grid=1, coarseness=5.55),
+            "low": dict(grid=1, coarseness=3.16),
+            "medium": dict(grid=2, coarseness=2.08),
+            "high": dict(grid=2, coarseness=1.32),
         },
     ),
     entry(
@@ -642,10 +642,10 @@ ARTWORKS = {a.name: a for a in (
         tolerance=1.25, min_area=20.833,   # the blossom is small flat patches, kept as a print's are
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=9.2),
-            "low": dict(grid=1, coarseness=4.38),
-            "medium": dict(grid=2, coarseness=3.07),
-            "high": dict(grid=2, coarseness=2.19),
+            "rough": dict(grid=1, coarseness=9.33),
+            "low": dict(grid=1, coarseness=4.44),
+            "medium": dict(grid=2, coarseness=3.11),
+            "high": dict(grid=2, coarseness=2.22),
         },
     ),
     entry(
@@ -665,10 +665,10 @@ ARTWORKS = {a.name: a for a in (
         median=9.17, mode=9.17,
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=11.72),
-            "low": dict(grid=1, coarseness=6.26),
-            "medium": dict(grid=2, coarseness=4.04),
-            "high": dict(grid=2, coarseness=2.79),
+            "rough": dict(grid=1, coarseness=11.89),
+            "low": dict(grid=1, coarseness=6.35),
+            "medium": dict(grid=2, coarseness=4.11),
+            "high": dict(grid=2, coarseness=2.83),
         },
     ),
     entry(
@@ -687,10 +687,10 @@ ARTWORKS = {a.name: a for a in (
         median=9.17, mode=9.17,
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=5.93),
-            "low": dict(grid=1, coarseness=3.01),
+            "rough": dict(grid=1, coarseness=6.01),
+            "low": dict(grid=1, coarseness=3.06),
             "medium": dict(grid=2, coarseness=2.12),
-            "high": dict(grid=2, coarseness=1.41),
+            "high": dict(grid=2, coarseness=1.43),
         },
     ),
     entry(
@@ -737,7 +737,7 @@ ARTWORKS = {a.name: a for a in (
         space="sRGB", median=5.83, mode=4.17, key_threshold=8,
         levels={
             "rough": dict(grid=1, coarseness=8.32),
-            "low": dict(grid=1, coarseness=4.23),
+            "low": dict(grid=1, coarseness=4.37),
             "medium": dict(grid=2, coarseness=2.97),
             "high": dict(grid=2, coarseness=1.98),
         },

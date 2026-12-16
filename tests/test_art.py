@@ -95,7 +95,7 @@ MONA = ["light", "gold", "flesh", "amber", "sage", "ochre", "moss", "sienna", "o
 SHEETS = {"left": ["paper", "red", "bone", "peach", "straw", "gold", "rust", "shade", "mist", "ash", "grey", "black", "dusk", "blue", "deep", "sky"],
           "centre": ["sky", "peach", "straw", "paper", "bone", "mist", "gold", "shade", "ash", "grey", "dusk", "black", "rust", "red", "blue", "deep"],
           "right": ["sky", "red", "rust", "gold", "straw", "peach", "mist", "bone", "paper", "black", "dusk", "shade", "grey", "ash"]}
-EMPTY = {("takiyasha-left", "rough"): {"sky"}, ("takiyasha-left", "low"): {"sky"},
+EMPTY = {("takiyasha-left", "rough"): {"sky"},
          ("great-wave", "rough"): {"spray"}, ("glittering-sea", "rough"): {"spray"},
          ("yomei-gate", "rough"): {"line"}, ("hirosaki-castle", "rough"): {"line"}}   # blocks with no patch big enough at that level of detail
 POP = ["paper", "pale", "yellow", "sky", "ochre", "orange", "green", "grey", "blue", "red", "brown", "slate", "umber",
