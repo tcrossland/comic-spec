@@ -85,7 +85,7 @@ A stop names a layer and holds no colour, so whatever re-inks that layer re-inks
   release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
   downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
   kento's repository isn't public yet, so with access to it, fetch the file with
-  `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
+  `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other.
 
@@ -335,6 +335,8 @@ and writes the same text, character for character. The script writes its setting
 pixels are in, and reads the trace back (`kento_document`). With `--pixels kento` that is the folder kento's
 pixels were written to, and Python reads those grids only for `--stages`' pictures and the line a score is
 measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`).
+kento writes hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so
+a lower-case `#aabbcc` there gives the same text from either fitter.
 
 ```bash
 .venv/bin/python scripts/trace_art.py great-wave --pixels kento --curves kento --levels

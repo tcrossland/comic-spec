@@ -24,3 +24,4 @@
 - [comicspec model-bench checks](comicspec-model-bench-checks.md) — model_bench.py: billed-call losses, dup names, OUT inside repo, surviving mutants, recomputing benchmark.md figures
 - [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim
 - [comicspec kento engine checks](comicspec-kento-engine-checks.md) — trace_art --pixels kento: wiring mutants that survive, error paths, found_kento dir, private repo reference, verified figures
+- [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, --curves kento: symlinked originals, import order, ink case, surviving mutants, verified equalities

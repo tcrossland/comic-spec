@@ -1173,6 +1173,15 @@ def test_kento_curves_is_given_the_sizes_the_focus_and_each_layers_ink_with_the_
     assert "focus" not in plain["curves"] and "line" not in plain["curves"]   # a focus no finer is no focus
 
 
+def test_a_layers_least_area_in_a_focus_is_the_levels_over_the_detail_squared_where_that_is_larger():
+    art = three(line="#111111", fills_width=1000, key_width=1000, coarseness=4, key_min_area=8,
+                focus=((10, 20, 50, 60),), focus_detail=1.25)
+    px = tracer.Pixels((("paper", "#FFFFFF"), ("red", "#D02010"), ("ink", "#000000")), ())
+    line = tracer.curve_settings(art, px, tracer.pixel_settings(art))["curves"]["line"]
+    finest = tracer.sizes(dataclasses.replace(art, coarseness=1)).key_min_area*tracer.FOCUS_SPECK
+    assert line["least"] == line["min_area"]/(1.25*1.25) > finest
+
+
 def test_a_layer_whose_pixels_were_sorted_without_it_isnt_asked_of_kento_curves():
     art = three(line="#111111")
     px = tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), ())
@@ -1261,6 +1270,32 @@ def test_kento_wasm_is_kept_once_downloaded_and_refused_unless_it_is_the_release
     assert tracer.kento_wasm() == path
 
 
+def test_a_kept_kento_wasm_that_isnt_the_releases_is_never_run_and_is_downloaded_again(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(tracer, "KENTO_SHA256", hashlib.sha256(b"a component").hexdigest())
+    path = tracer.kento_wasm_path()
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"swapped")
+    def private(request, timeout):
+        raise tracer.urllib.error.HTTPError(request.full_url, 404, "Not Found", None, None)  # type: ignore[arg-type]
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", private)
+    with pytest.raises(SystemExit, match="can't be downloaded"):   # rather than hand back the file that's there
+        tracer.kento_wasm()
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"a component"))
+    assert tracer.kento_wasm() == path and path.read_bytes() == b"a component"
+
+
+def test_without_wasmtime_kento_wasm_says_how_to_install_it(tmp_path, monkeypatch):
+    monkeypatch.delenv("KENTO", raising=False)
+    monkeypatch.setitem(sys.modules, "wasmtime", None)   # an import of it fails
+    tracer.kento_component.cache_clear()
+    try:
+        with pytest.raises(SystemExit, match="kento runs under the wasmtime package, which isn't installed: run `uv sync`"):
+            tracer.run_kento(small(), ["pixels"], tmp_path)
+    finally:
+        tracer.kento_component.cache_clear()
+
+
 def test_a_kento_wasm_that_cant_be_downloaded_says_how_to_fetch_it(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     def private(request, timeout):
@@ -1283,6 +1318,30 @@ def test_kento_wasm_says_why_it_failed_from_its_stderr(tmp_path, monkeypatch):
     # granted the two folders and nothing else: a path outside them isn't there for it
     with pytest.raises(tracer.KentoRefused, match="os error 44"):
         tracer.run_kento(small(), ["pixels", tmp_path / "settings.json", "/etc/hosts", "-o", tmp_path], tmp_path)
+
+
+@needs_kento_wasm
+def test_kento_wasm_reads_an_original_given_as_a_link_to_a_file_of_another_name_elsewhere(toy, tmp_path, monkeypatch):
+    monkeypatch.delenv("KENTO", raising=False)
+    links = tmp_path / "originals"
+    links.mkdir()
+    link = links / "original.png"
+    link.symlink_to(toy)
+    art = tracer.ARTWORKS["toy"]
+    assert tracer.pixels(art, link, "kento").blocks == tracer.pixels(art, toy, "kento").blocks
+
+
+@needs_kento_wasm
+def test_kento_wasm_may_read_the_originals_folder_and_not_write_in_it(toy, tmp_path, monkeypatch):
+    monkeypatch.delenv("KENTO", raising=False)
+    work = tmp_path / "work"
+    work.mkdir()
+    art = tracer.ARTWORKS["toy"]
+    (work / "settings.json").write_text(json.dumps(tracer.kento_settings(art)))
+    before = sorted(p.name for p in toy.parent.iterdir())
+    with pytest.raises(tracer.KentoRefused, match="os error 63"):
+        tracer.run_kento(art, ["pixels", work / "settings.json", toy, "-o", "/original"], work, toy)
+    assert sorted(p.name for p in toy.parent.iterdir()) == before
 
 
 @needs_magick
@@ -2895,6 +2954,13 @@ def test_a_trace_is_scored_over_its_focus_only_if_the_artwork_has_one(tmp_path):
 
 
 ENTERED = {"sha256": "0"*64, "frame": [400, 300], "palette": {"paper": "#FFFFFF", "ink": "#000000"}}
+
+
+def test_an_entrys_inks_are_kept_in_capitals_as_kento_writes_them():
+    art = tracer.entered("face", {**ENTERED, "palette": {"paper": "#fffdf0", "ink": "#1a1A1a"}, "line": "#aabbcc",
+                                  "spray": "#f8F4e8"}, Path("."))
+    assert art.palette == (("paper", "#FFFDF0"), ("ink", "#1A1A1A"))
+    assert (art.line, art.spray) == ("#AABBCC", "#F8F4E8")
 
 
 def test_an_entry_names_its_focus_as_boxes_in_the_frame():

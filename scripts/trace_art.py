@@ -931,7 +931,7 @@ def _wholes(what: str, value: object, count: int) -> tuple[int, ...]:
 def _ink(what: str, value: object) -> str:
     if not isinstance(value, str) or not HEX_INK.fullmatch(value):
         raise ValueError(f"{what} must be a hex colour such as \"#284462\", not {value!r}")
-    return value
+    return value.upper()   # as the vendored entries spell them, and kento writes them: one trace, whichever fitter
 
 
 def _space(what: str, value: object) -> str:
@@ -1947,21 +1947,23 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
         if ran.returncode:
             raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
         return
+    engine, compiled = kento_component()   # first: it says how to install wasmtime if it isn't
     import wasmtime
     from wasmtime import component
-    engine, compiled = kento_component()
     home = work.resolve()
+    # a link's target, folder and name both: WASI follows no link out of a folder it grants
+    real = None if original is None else original.resolve()
     def guest(arg: str | Path) -> str:
         if isinstance(arg, str):
             return arg
-        if original is not None and arg == original:
-            return f"/original/{original.name}"
+        if real is not None and arg == original:
+            return f"/original/{real.name}"
         return ("/work/" + arg.resolve().relative_to(home).as_posix()).removesuffix("/.")
     config = wasmtime.WasiConfig()
     config.argv = ["kento", *map(guest, args)]
     config.preopen_dir(str(home), "/work")
-    if original is not None:
-        config.preopen_dir(str(original.resolve().parent), "/original", fs_mutable=False)
+    if real is not None:
+        config.preopen_dir(str(real.parent), "/original", fs_mutable=False)
     said: list[bytes] = []
     config.stderr_custom = lambda chunk: said.append(bytes(chunk))
     store = wasmtime.Store(engine)
@@ -1977,7 +1979,7 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
             raise SystemExit(f"kento.wasm exports no run in {KENTO_RUN}")
         ok = run(store).tag == "ok"
     except (wasmtime.Trap, wasmtime.WasmtimeError) as e:   # a panic, or memory past Wasm's 4 GiB
-        ok, trapped = False, str(e).strip().splitlines()[0]
+        ok, trapped = False, (str(e).strip().splitlines() or [type(e).__name__])[0]
     if not ok:
         reason = b"".join(said).decode(errors="replace").strip()
         raise KentoRefused(f"{art.name}: kento failed: " + "; ".join(filter(None, (reason, trapped)))
@@ -3734,7 +3736,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close; write nothing but --diffs' pictures")
+                        help="compare with the committed files, which pass if close, or with --pixels kento only if "
+                             "the same; write nothing but --diffs' pictures")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
