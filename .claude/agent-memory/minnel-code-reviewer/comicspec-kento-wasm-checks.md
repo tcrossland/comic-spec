@@ -19,4 +19,6 @@ First noted 2026-12-16 (claude/kento-wasm-hookup, 93fc734..8fed5a2). Re-check th
 
 **Verified.** Default path byte-identical: `--check great-wave --originals DIR` says up to date for four levels; `_number` old vs new on 2M random (units, decimals) equal; `pow(x, .5)` and `sqrt` differ in about 0.1% of random products on macOS (so `within`'s mid can move one ulp: harmless to text). kento's curves equal Python's text on mona-lisa, takiyasha-left, rhinoceros, madame-x (focus works) and great-wave, 4 levels each. wasmtime 51.0.0 METADATA: `License-Expression: Apache-2.0 WITH LLVM-exception`, no runtime dependencies; `uv lock --check` clean. A `Path` arg outside `work` that isn't the original gives a bare ValueError from `guest()` (no caller does it).
 
+**Re-running a kento timing (2026-12-16).** `--check --pixels kento` on a magick-traced artwork reports "differs from a fresh trace ... % apart" at every level by design (yomei-gate: 27 s with `--curves python`): not a regression. To compare an old and new tracer function, exec the function body cut from the script's source with the old lines swapped back, in `dict(vars(script))`.
+
 **Docs nits.** `--check` help still says "pass if close" (not that `--pixels kento` passes only the same text). docs/tracing.md's `gh release download --output ~/.cache/comicspec/...` doesn't create the folder (unverified for gh).
