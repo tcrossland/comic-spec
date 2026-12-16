@@ -1,6 +1,6 @@
 # Plan: retire Python's fitter   (approved 2026-12-16)
 
-**Status:** in progress — Stage 1 of 3
+**Status:** in progress — Stage 2 of 3; Stage 1 waits for a CI run
 <!-- The active-plan pointer is "Now (this plan)" in docs/backlog.md. -->
 
 ## Goal
@@ -19,16 +19,16 @@ The suggested models are judgement, not measured.
 
 ---
 
-## Stage 1 — CI runs the kento tests   [current]   (Sonnet 5.5: two workflow steps)
+## Stage 1 — CI runs the kento tests   [waits for CI]   (Sonnet 5.5: two workflow steps)
 
 CI has no `kento.wasm`, so the tests that need it skip. After Stage 3 that would be most of the tracer's.
 
-- [ ] `.github/workflows/ci.yml`: after `uv sync`, fetch it with the script's own `kento_wasm()`, which checks
+- [x] `.github/workflows/ci.yml`: after `uv sync`, fetch it with the script's own `kento_wasm()`, which checks
   the SHA-256.
-- [ ] `.github/workflows/trace-check.yml`: in the `check` job, install with `uv sync --locked`, for `wasmtime`.
+- [x] `.github/workflows/trace-check.yml`: in the `check` job, install with `uv sync --locked`, for `wasmtime`.
 - Acceptance: CI's log shows the kento tests run, and pass on Linux.
 
-## Stage 2 — Remove `key_stroke` and `grade`   [not started]   (Sonnet 5.5: deletions, checked by the traces)
+## Stage 2 — Remove `key_stroke` and `grade`   [current]   (Sonnet 5.5: deletions, checked by the traces)
 
 Done while both fitters exist, so an unchanged trace is easy to check.
 

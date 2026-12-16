@@ -28,6 +28,8 @@ jobs:
           version: "0.13.13"   # pinned while uv is pre-1.0
       - name: Install from uv.lock, failing if it no longer matches pyproject.toml
         run: uv sync --locked && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Fetch kento.wasm, which the tracer's tests skip without
+        run: python -c 'import sys; sys.path.insert(0, "scripts"); import trace_art; print(trace_art.kento_wasm())'
       - name: Lint
         run: ruff check
       - name: Check the type hints

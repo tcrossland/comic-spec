@@ -58,6 +58,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
       - name: Check ImageMagick is version 7
         run: magick -version | grep -q '^Version. ImageMagick 7[.]'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.13"   # pinned while uv is pre-1.0
+      # for wasmtime, which runs kento.wasm
+      - name: Install from uv.lock, failing if it no longer matches pyproject.toml
+        run: uv sync --locked && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Trace the artwork from its original and compare
         id: check
         env:
