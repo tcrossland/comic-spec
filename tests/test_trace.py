@@ -1296,6 +1296,20 @@ def test_without_wasmtime_kento_wasm_says_how_to_install_it(tmp_path, monkeypatc
         tracer.kento_component.cache_clear()
 
 
+def test_a_wasm_error_with_no_message_is_named_by_its_type(tmp_path, monkeypatch):
+    wasmtime = pytest.importorskip("wasmtime")
+    component = pytest.importorskip("wasmtime.component")
+    monkeypatch.delenv("KENTO", raising=False)
+    monkeypatch.setattr(tracer, "kento_component", lambda: (wasmtime.Engine(), None))
+    class Failing:
+        def __init__(self, engine): pass
+        def add_wasip2(self): pass
+        def instantiate(self, store, compiled): raise wasmtime.WasmtimeError("")
+    monkeypatch.setattr(component, "Linker", Failing)
+    with pytest.raises(tracer.KentoRefused, match=r"^disc: kento failed: WasmtimeError$"):
+        tracer.run_kento(small(), ["pixels"], tmp_path)
+
+
 def test_a_kento_wasm_that_cant_be_downloaded_says_how_to_fetch_it(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     def private(request, timeout):
