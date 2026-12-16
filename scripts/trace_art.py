@@ -2766,8 +2766,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close, or with --pixels kento only if "
-                             "the same; write nothing but --diffs' pictures")
+                        help="compare with the committed files, which pass only if the same, or with --pixels magick "
+                             "also if close; write nothing but --diffs' pictures")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")

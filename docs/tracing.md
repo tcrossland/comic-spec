@@ -136,8 +136,8 @@ level. The nine entries that map their inks in Oklab drift further: on 2026-12-1
 7.1.2-38 on macOS (a build with HDRI), each had a level more than 3% apart, up to 8.91% (`glittering-sea` at
 `low`). Up to 3% passes as `close to a fresh trace`. The distance measures sizes and counts, not coordinates, so a
 check that passes as close can still hide a small change to a setting: trace again and read the diff after
-changing one. The committed traces are made from kento's pixels, so every level of them is further than that from
-ImageMagick's.
+changing one. The committed traces are made from kento's pixels, so most levels of them are further than that from
+ImageMagick's (0.15% to 17% apart on 2026-12-16).
 
 `--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
@@ -192,7 +192,7 @@ An artwork with a `focus` has two numbers more. `focus` is a list of boxes in th
 top, right and bottom, round what matters most in the picture: a face.
 
 ```text
-mona-lisa.high.trace.json.gz: 279,749 bytes, colour 2.82%, structure 0.1492, accents 2.47%, line 0.397 kept, 0.000 stray, focus colour 3.85%, structure 0.1186
+mona-lisa.high.trace.json.gz: 276,820 bytes, colour 2.73%, structure 0.1464, accents 2.47%, line 0.403 kept, 0.000 stray, focus colour 3.69%, structure 0.1111
 ```
 
 They are `colour` and `structure` again, over the boxes alone. A face is a twentieth of a portrait, and the
@@ -271,8 +271,8 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray, 2.3 s
-great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, line 0.769 kept, 0.000 stray, 1.49 times as coarse as its finest level, 3.6 s
+great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.86%, structure 0.1112, accents 3.86%, line 0.839 kept, 0.000 stray, 3.1 s
+great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.57%, structure 0.1321, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 4.9 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
@@ -525,10 +525,10 @@ drops patches of four times the area. `grid` is how many units of the path data 
 
 ```text
 levels={
-    "rough": dict(grid=1, coarseness=5.46),   # 87,480 bytes
-    "low": dict(grid=1, coarseness=3.27),   # 128,838 bytes
-    "medium": dict(grid=2, coarseness=2.11),   # 198,161 bytes
-    "high": dict(grid=2, coarseness=1.3),   # 278,895 bytes, structure 0.1552
+    "rough": dict(grid=1, coarseness=5.55),   # 83,431 bytes
+    "low": dict(grid=1, coarseness=3.16),   # 129,217 bytes
+    "medium": dict(grid=2, coarseness=2.08),   # 199,046 bytes
+    "high": dict(grid=2, coarseness=1.32),   # 275,983 bytes, structure 0.1544
 },
 ```
 
@@ -709,7 +709,8 @@ nothing to do with what kind of picture it is; one of them written outside that 
 It is a wavelet threshold in percent (ImageMagick's `-wavelet-denoise`), 0 for none, and 2 to 4 is a place to
 start. Tried on 2026-12-07 at 4, it made four traces 8 to 34% smaller with `colour` and `structure` inside the
 noise, most on a portrait taken in low light, whose ragged edges it cleaned; it also took the loose hair at the
-edge of that portrait, so look at `--stages` with `--set denoise=4` before keeping it. A trace is scored
+edge of that portrait, so look at `--stages` with `--set denoise=4` before keeping it. kento has no step for
+it, so an entry that sets it is traced with `--pixels magick`. A trace is scored
 against the picture with its noise left in, so more denoising doesn't score better by itself. A key it doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the

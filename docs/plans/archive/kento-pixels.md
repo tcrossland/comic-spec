@@ -1,6 +1,6 @@
 # Plan: kento sorts the pixels by default   (approved 2026-12-16)
 
-**Status:** Stage 4 in progress (the Definition of Done, the review and the commits)
+**Status:** done (2026-12-16)
 
 ## Goal
 
@@ -29,7 +29,7 @@ The suggested models are judgement, not measured.
 ## Stage 1 — kento by default   (Sonnet 5.5: a default and its tests)
 
 - [x] `--pixels` defaults to `kento`; so do `benched`, `bench_one` and `tune_one`. `--palette` and `--kind`
-  refuse only a `--pixels kento` that is given.
+  refuse only a `--pixels` that is given.
 - [x] Tests that leaned on ImageMagick's default say `--pixels magick`; new tests for the default and the
   refusal.
 - [x] Docstring and `--help`.
@@ -50,12 +50,18 @@ The suggested models are judgement, not measured.
 - [x] Examples re-rendered; each changed one looked at.
 - [x] `.github/workflows/trace-check.yml`: an exact check.
 - [x] `docs/tracing.md`, ADR 0002, `CLAUDE.md`'s layout line, `CHANGELOG.md`.
-- [ ] Definition of Done; review on Sonnet; two commits.
+- [x] Definition of Done; review on Sonnet; two commits.
 
 ---
 
 ## Deviations
 
+- 2026-12-16, review — `/code-review` (high, run in the session, so with no time or tokens of its own) and
+  `code-reviewer` (thorough, on Sonnet, 216 s, 111,070 tokens) on `ba925f6..1437b84`: nothing Critical. One
+  Warning, the `--check` help still describing ImageMagick's leeway as the default, and five nits and four
+  suggestions, all in text: the guide's claims and its example outputs, the `denoise` advice, the ADR's lead
+  sentence, the workflow's comment and `rough`'s size in the spec format. All fixed in the commit after
+  `1437b84`, checked against the findings and not re-reviewed.
 - The tests' toy artwork is a PNG, not a PPM: kento reads only JPEG and PNG, and a toy trace now goes through it.
 - `takiyasha-left` at `low` keeps a small patch of `sky` with kento's pixels, so `tests/test_art.py` no longer
   lists that layer as empty there.

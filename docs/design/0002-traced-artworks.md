@@ -50,11 +50,12 @@ flowchart TB
   read --> palette["ukiyo-e"]
 ```
 
-ImageMagick rectifies the original (a photograph squared up and its haze levelled out) and sorts its pixels into
-blocks, line and spray, once for every level. Plain Python then outlines each and fits cubic Béziers to the
-outline, more loosely at a lower level. (2026-12-16: kento, a program of its own, now fits the curves in
-Python's place, to the same text. Later that day kento took over the rectifying and the sorting as well, which
-it does to the same bytes on every platform, and every artwork was traced again from its pixels.) When a strip renders, `traced()` reads a level's file and `laid()` draws
+As first built, ImageMagick rectified the original (a photograph squared up and its haze levelled out) and
+sorted its pixels into blocks, line and spray, once for every level, and plain Python outlined each and fitted
+cubic Béziers to the outline, more loosely at a lower level. (2026-12-16: kento, a program of its own, now fits
+the curves in Python's place, to the same text. Later that day kento took over the rectifying and the sorting
+as well, which it does to the same bytes on every platform, and every artwork was traced again from its
+pixels.) When a strip renders, `traced()` reads a level's file and `laid()` draws
 the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its inks from the same file.
 [Tracing an artwork](../tracing.md) describes each stage.
 
