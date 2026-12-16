@@ -4845,7 +4845,7 @@ def test_a_screen_panel_takes_an_ai_with_speaks():
     ('{x: 300, speaks: [es, 3]}', "speaks: 3 is not a language code"),
     ('{x: 300, speaks: []}', "speaks: give at least one language code, such as es or [en, es]"),
     ('{x: 300, balloon: {kind: shout}}', "balloon: kind must be one of normal, small, burst, dashed, thought, chat"),
-    ('{x: 300, balloon: {size: 0}}', "balloon: size must be a positive number"),
+    ('{x: 300, balloon: {size: 0}}', "balloon: size must be a number from 1 to 1000"),
     ('{x: 300, balloon: {at: [0, 0]}}', "balloon has no at: use kind, size"),
 ])
 def test_bad_voice_defaults_are_refused(cast, message):
@@ -4854,13 +4854,15 @@ def test_bad_voice_defaults_are_refused(cast, message):
         to_svg(spec)
 
 
-BAD_SIZES = [float("nan"), float("inf"), float("-inf"), True, False, "big", "12", 0, -3]
+BAD_SIZES = [float("nan"), float("inf"), float("-inf"), True, False, "big", "12", 0, -3,
+             1e-4, .99, 1000.5, 10**9, 10**400]   # the last five would hang the render or overflow
+BAD_LENGTHS = [float("nan"), float("inf"), True, "big", 0, -3, 10**400]   # a caption's width and height
 
 
 @pytest.mark.parametrize("value", BAD_SIZES)
-def test_a_balloons_size_must_be_a_number_above_0(value):
+def test_a_balloons_size_must_be_a_number_from_1_to_1000(value):
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "size": value}], figures=())
-    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": size must be a number above 0, not '):
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": size must be a number from 1 to 1000, not '):
         to_svg(spec)
 
 
@@ -4872,11 +4874,54 @@ def test_a_balloons_null_size_is_refused_even_over_a_cast_default():
 
 
 @pytest.mark.parametrize("value", [*BAD_SIZES, None])
-def test_a_cast_entrys_balloon_size_must_be_a_number_above_0(value):
+def test_a_cast_entrys_balloon_size_must_be_a_number_from_1_to_1000(value):
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "speaker": "ana"}],
                       cast={"ana": {"x": 310, "y": 330, "balloon": {"size": value}}})
-    with pytest.raises(ValueError, match=r"^cast entry 'ana': balloon: size must be a positive number, not "):
+    with pytest.raises(ValueError, match=r"^cast entry 'ana': balloon: size must be a number from 1 to 1000, not "):
         to_svg(spec)
+
+
+@pytest.mark.parametrize("size", [1, 1000])
+@pytest.mark.parametrize("extra", [{}, {"kind": "thought"}, {"kind": "chat"}, {"width": "auto"}, {"shape": "rounded"}])
+def test_the_smallest_and_largest_balloon_sizes_render(size, extra):
+    ET.fromstring(to_svg(_lint_spec([{"text": "Hola.", "at": [.5, .15], "speaker": "ana", "size": size, **extra}])))
+
+
+@pytest.mark.parametrize("size", [1, 1000])
+def test_the_smallest_and_largest_caption_sizes_render(size):
+    ET.fromstring(to_svg(_one_panel_spec(size=size)))
+    ET.fromstring(to_svg(_one_panel_spec(size=size, height=150, fit=True)))
+
+
+@pytest.mark.parametrize("fit", [False, True])
+@pytest.mark.parametrize("value", BAD_SIZES)
+def test_a_captions_size_must_be_a_number_from_1_to_1000(value, fit):
+    spec = _one_panel_spec(size=value, height=150, fit=fit)
+    for check in (to_svg, lint):
+        with pytest.raises(ValueError, match=r'^panel 1, caption 1 "x": size must be a number from 1 to 1000, not '):
+            check(spec)
+
+
+@pytest.mark.parametrize("key", ["width", "height"])
+@pytest.mark.parametrize("value", BAD_LENGTHS)
+def test_a_captions_width_and_height_must_be_numbers_above_0(key, value):
+    spec = _one_panel_spec(**{key: value})
+    for check in (to_svg, lint):
+        with pytest.raises(ValueError, match=rf'^panel 1, caption 1 "x": {key} must be a number above 0, not '):
+            check(spec)
+
+
+@pytest.mark.parametrize("key", ["width", "size"])
+def test_a_captions_null_width_or_size_is_refused(key):
+    with pytest.raises(ValueError, match=rf'^panel 1, caption 1 "x": {key} can\'t be null'):
+        to_svg(_one_panel_spec(**{key: None}))
+
+
+def test_a_captions_null_height_and_extreme_width_and_height_are_allowed():
+    for extremes in ({"height": None}, {"height": 10**9}, {"width": 1e-4}, {"width": 10**9}):
+        ET.fromstring(to_svg(_one_panel_spec(**extremes)))
+    with pytest.raises(ValueError, match="caption text needs"):   # a tiny height is a fraction the text won't fit
+        to_svg(_one_panel_spec(height=1e-4))
 
 
 def test_a_balloons_lang_must_be_a_language_code():
@@ -5678,18 +5723,21 @@ def test_a_json_specs_panel_numbers_are_strings():
 
 
 @pytest.mark.parametrize("key, value, says", [
-    (k, v, "a number above 0") for k in ("width", "size") for v in (float("nan"), float("inf"), True, "x", 0, -3)
+    ("width", v, "a number above 0") for v in (float("nan"), float("inf"), True, "x", 0, -3, 10**400)
+] + [
+    ("size", v, "a number from 1 to 1000") for v in BAD_SIZES
 ] + [
     ("at", v, "at takes a corner name") for v in ("top", [0.5], [float("nan"), 0.2], [True, 0.2], "x-y", 3)
 ])
 def test_a_mobile_balloons_overrides_are_checked(key, value, says):
     spec = _mobile_spec(panels={1: {"balloons": [{key: value}]}})
-    with pytest.raises(ValueError, match=rf'^mobile: panel 1, balloon 1 "Hola.": {re.escape(key) if says.startswith("a") else ""}'):
+    with pytest.raises(ValueError, match=rf'^mobile: panel 1, balloon 1 "Hola.": {re.escape(says if key == "at" else f"{key} must be {says}")}'):
         render(spec, "mobile")
 
 
 @pytest.mark.parametrize("key, value", [("height", float("inf")), ("size", "12"), ("width", float("nan")),
-                                        ("fit", "yes"), ("fit", 1)])
+                                        ("size", 1e-4), ("size", 10**9), ("size", 10**400), ("width", 10**400),
+                                        ("height", True), ("fit", "yes"), ("fit", 1)])
 def test_a_mobile_captions_overrides_are_checked(key, value):
     spec = _mobile_spec(panels={1: {"captions": [{key: value}]}})
     with pytest.raises(ValueError, match=rf'^mobile: panel 1, caption 1 "Arriba.": {key} must be'):
@@ -8808,6 +8856,24 @@ def test_every_spec_meets_the_schema(path):
                          ids=lambda p: p.stem)
 def test_every_cast_file_meets_the_schema(path):
     assert [e.message for e in Draft202012Validator(CAST_SCHEMA).iter_errors(_read(path))] == []
+
+
+@pytest.mark.parametrize("size, taken", [(.99, False), (1, True), (1000, True), (1000.5, False)])
+@pytest.mark.parametrize("place", ["balloon", "caption", "cast", "mobile balloon", "mobile caption"])
+def test_the_schema_takes_the_lettering_sizes_a_render_takes(place, size, taken):
+    spec = _one_panel_spec()
+    mobile = {"tiers": spec["page"]["tiers"], "panels": {"1": {}}}
+    sized = {"size": size}
+    if place == "balloon":
+        spec["panels"][0]["balloons"] = [{"text": "Hola.", **sized}]
+    elif place == "caption":
+        spec["panels"][0]["captions"][0].update(sized)
+    elif place == "cast":
+        spec["cast"] = {"ana": {"balloon": sized}}
+    else:
+        mobile["panels"]["1"] = {place.split()[1] + "s": [sized]}
+        spec["mobile"] = mobile
+    assert (not list(Draft202012Validator(SPEC_SCHEMA).iter_errors(spec))) == taken
 
 
 def _schema_errors(change, schema=SPEC_SCHEMA):

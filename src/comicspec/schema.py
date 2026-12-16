@@ -29,7 +29,7 @@ from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
 from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BENEATH_KEYS, BLENDS, MOBILE_BENEATH_KEYS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, GROUP,
                    GROUP_KEYS, GROUP_PLACE_KEYS, HAIRSTYLES, INSET_KEYS,
-                   LAYER_KEYS, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
+                   LAYER_KEYS, LETTERING_SIZES, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
                    PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
 
@@ -130,6 +130,7 @@ NULLS: dict[str | None, tuple[str, ...]] = {
 
 
 CORNER = enum(*(f"{y}-{x}" for y in CORNER_Y for x in CORNER_X))
+LETTER_SIZE: Schema = {"type": "number", "minimum": LETTERING_SIZES[0], "maximum": LETTERING_SIZES[1]}
 POINT = tup(NUM, NUM)
 AT = either(CORNER, POINT)
 COLOUR = STR
@@ -193,7 +194,7 @@ EXTRA: dict[str, Schema] = {
     "pose": enum(*POSES), "legs": enum(*LEG_POSES), "mood": STR,
     "card": obj({k: STR if k in ("name", "blurb") else {"type": "object"} if k == "pose" else ANY for k in CARD_KEYS}),
     "style": STYLE, "recolour": RECOLOURS, "recolor": RECOLOURS, "speaks": one_or_list(STR),
-    "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": NUM,
+    "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": LETTER_SIZE,
                                                          "shape": enum(*BALLOON_SHAPES)}),
 }
 
@@ -345,10 +346,10 @@ def build() -> tuple[Schema, Schema]:
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
         "text": STR, "at": AT, "width": either(NUM, enum("auto")), "speaker": STR, "tail_to": POINT, "offpanel": AT,
-        "kind": enum(*BALLOON_KINDS), "shape": enum(*BALLOON_SHAPES), "size": NUM, "font": enum(*LETTERING), "lang": STR,
+        "kind": enum(*BALLOON_KINDS), "shape": enum(*BALLOON_SHAPES), "size": LETTER_SIZE, "font": enum(*LETTERING), "lang": STR,
         "italic": BOOL}, ("text",))
     caption = keyed("caption", CAPTION_KEYS, {
-        "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": NUM, "italic": BOOL, "fill": COLOUR,
+        "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": LETTER_SIZE, "italic": BOOL, "fill": COLOUR,
         "font": enum(*CAPTION_FONTS)}, ("text",))
     scene = {"camera": CAMERA, "background": scene_bg, "under": arr(prop), "figures": arr(figure), "over": arr(prop),
              "style": STYLE}
@@ -373,9 +374,9 @@ def build() -> tuple[Schema, Schema]:
     by_place = lambda s: arr(either(s, NULL))   # an override for each balloon or caption in order; null keeps one
     mobile_panel = keyed("mobile panel", MOBILE_PANEL_KEYS, {
         "camera": CAMERA,
-        "balloons": by_place(keyed("mobile balloon", MOBILE_BALLOON_KEYS, {"at": AT, "width": either(NUM, enum("auto")), "size": NUM})),
+        "balloons": by_place(keyed("mobile balloon", MOBILE_BALLOON_KEYS, {"at": AT, "width": either(NUM, enum("auto")), "size": LETTER_SIZE})),
         "captions": by_place(keyed("mobile caption", MOBILE_CAPTION_KEYS,
-                                   {"at": AT, "width": NUM, "height": NUM, "size": NUM, "fit": BOOL}))})
+                                   {"at": AT, "width": NUM, "height": NUM, "size": LETTER_SIZE, "fit": BOOL}))})
     mobile = keyed("mobile", MOBILE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "tiers": arr(tier),
         "panels": {"type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},

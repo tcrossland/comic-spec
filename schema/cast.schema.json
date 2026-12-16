@@ -43,7 +43,9 @@
         ]
        },
        "size": {
-        "type": "number"
+        "type": "number",
+        "minimum": 1,
+        "maximum": 1000
        },
        "shape": {
         "enum": [
@@ -458,7 +460,9 @@
         ]
        },
        "size": {
-        "type": "number"
+        "type": "number",
+        "minimum": 1,
+        "maximum": 1000
        },
        "shape": {
         "enum": [
@@ -2242,7 +2246,9 @@
         ]
        },
        "size": {
-        "type": "number"
+        "type": "number",
+        "minimum": 1,
+        "maximum": 1000
        },
        "shape": {
         "enum": [

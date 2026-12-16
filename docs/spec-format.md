@@ -422,7 +422,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
       # offpanel: [0, 0.5]   # or run the tail to the border with a squink
       kind: normal           # normal | small | burst | dashed | thought | chat (screen text: sentence case, a sans, a rounded rectangle; no tail without a speaker)
       # shape: rounded       # oval (default) | rounded: speech in a rounded rectangle (normal, small and dashed only)
-      size: 14
+      size: 14             # the lettering's size, from 1 to 1000
       # italic: true         # letter the whole balloon in italics (default false)
       # font: comic          # this balloon only
       # lang: en             # the line's language, when the lint's guess is wrong
@@ -434,7 +434,7 @@ The camera's zoom scales the drawing but not its ink: an ink line is as wide on 
 
 `comicspec render` warns on stderr about a balloon whose tail ends on a head, stops within 8 px of one or crosses another balloon, or that touches or runs over its panel's border; see [the lint](lettering.md#lint).
 
-A balloon's `kind` is one of the six above; `null` reads as `normal`, and any other value is an error naming the balloon.
+A balloon's `kind` is one of the six above; `null` reads as `normal`, and any other value is an error naming the balloon. Its `size`, a cast entry's `balloon:` default included, is a number from 1 to 1000, as a caption's and a mobile override's are; anything else is an error naming it.
 
 `kind: thought` draws a cloud, and for a tail a trail of shrinking circles towards the thinker's head: three, or up to six on a long trail, the last stopping short of the head as a tail does. A thought balloon can't take `offpanel`. `italic: true` letters a balloon of any kind in italics, for a thought, a whisper, a transmitted voice or a non-word; `*word*` inside it stays emphasised, and `null` letters it upright. Kalam has no italic of its own, so its italic is the upright slanted by the browser or `rsvg-convert`, a slant that hardly shows on a hand that already leans.
 
@@ -448,7 +448,7 @@ A balloon's or caption's text wraps at spaces to fit `width`. A newline in the t
 
 `at` for captions is a corner (`top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, …) or `[fx, fy]`.
 
-Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size`, `fill`, `italic` (default true), `font` (`fraunces`, typeset, the default; or `kalam` or `comic`, the balloons' hand, as a narrator's captions were lettered in the comics of the 1940s and 50s). `*word*` in a caption is emphasised as in a balloon of its font, bold italic in `fraunces` and `comic` and a size larger in `kalam` (where each emphasised character counts as 1.25 when the lines are broken, since a box has no room to spare at its sides), and `*several words*` stays emphasised when a line breaks inside it.
+Caption keys: `text`, `at`, `width` (px, or a fraction of the panel's width when 1 or less), `height` (the box's maximum height, px or a fraction of the panel's height; the box hugs shorter text, and text that won't fit is an error), `fit: true` (shrink the text until it fits `height`, down to size 5), `size` (default 12.5, from 1 to 1000), `fill`, `italic` (default true), `font` (`fraunces`, typeset, the default; or `kalam` or `comic`, the balloons' hand, as a narrator's captions were lettered in the comics of the 1940s and 50s). `*word*` in a caption is emphasised as in a balloon of its font, bold italic in `fraunces` and `comic` and a size larger in `kalam` (where each emphasised character counts as 1.25 when the lines are broken, since a box has no room to spare at its sides), and `*several words*` stays emphasised when a line breaks inside it. A `width` or `height` that isn't a finite number above 0 is an error naming the caption; `height: null` is no height.
 
 ```yaml
 captions:
@@ -667,7 +667,7 @@ panel's `balloons` and `captions` lists override them in order, one entry per ba
 takes `at`, `width` and `size`; a caption takes `at`, `width`, `height`, `size` and `fit`. `null` in a list, or on
 a key, keeps the desktop value; a list may stop short, keeping the rest. A list longer than the panel's
 balloons or captions is an error, as is any other key, an `at` that isn't a corner name or two numbers, a
-`width`, `height` or `size` that isn't a number above 0, and a `fit` that isn't true or false.
+`width` or `height` that isn't a number above 0, a `size` that isn't a number from 1 to 1000, and a `fit` that isn't true or false.
 
 A caption beneath the panels keeps its size unless `mobile.caption` gives another: `size` is the one key it
 takes, and it is an error on a spec with no caption.

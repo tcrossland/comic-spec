@@ -2,6 +2,7 @@
 import json
 import math
 import re
+import sys
 from contextlib import contextmanager
 from dataclasses import dataclass
 from inspect import signature
@@ -55,6 +56,8 @@ STYLE_LINES: frozendict[str, str] = frozendict()
 # the font a style's balloons are lettered in unless the balloon, its panel or the page says: Kalam for the rest
 STYLE_FONTS: frozendict[str, str] = frozendict({"manga-bw": "comic"})
 BALLOON_DEFAULTS = ("kind", "size", "shape")
+# what a balloon's or a caption's `size` may be: far outside it the lettering hangs the render
+LETTERING_SIZES = (1, 1000)
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
 TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "panels", "mobile", "$schema")
 BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
@@ -825,14 +828,29 @@ def _voice_checked(name: str, entry: Params) -> None:
         raise ValueError(f"cast entry {name!r}: balloon: kind must be one of {', '.join(BALLOON_KINDS)}, not {d['kind']!r}")
     if (why := shape_refused(d.get("shape"), d.get("kind"))) is not None:
         raise ValueError(f"cast entry {name!r}: balloon: {why}")
-    s = d.get("size", 1)
-    if not _positive(s):
-        raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
+    _size_checked(f"cast entry {name!r}: balloon", d.get("size", 1))
 
 
 def _positive(v: object) -> bool:
-    """Whether `v` is a finite number above 0; a bool doesn't count as one."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+    """Whether `v` is a finite number above 0; a bool doesn't count as one, nor an int too big for a float."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= sys.float_info.max
+
+
+def _size_checked(what: str, v: object) -> None:
+    """A balloon's or a caption's `size`, refused unless it is a number within `LETTERING_SIZES`."""
+    low, high = LETTERING_SIZES
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= high:
+        raise ValueError(f"{what}: size must be a number from {low} to {high}, not {v!r}")
+
+
+def _caption_checked(what: str, c: Params) -> None:
+    """A caption's `width`, `height` and `size`, checked. A `null` width or size is refused earlier (`NOT_NULL`);
+    a `null` height is no height."""
+    for key in ("width", "height"):
+        if (v := c.get(key)) is not None and not _positive(v):
+            raise ValueError(f"{what}: {key} must be a number above 0, not {v!r}")
+    if (s := c.get("size")) is not None:
+        _size_checked(what, s)
 
 
 def _cast_name(cast: Params, ps: Params, speaker: str, shared: Shared | None = None, where: str = "panel") -> str:
@@ -844,8 +862,8 @@ def _cast_name(cast: Params, ps: Params, speaker: str, shared: Shared | None = N
 
 def resolve_voices(spec: Params) -> dict[str, Any]:
     """The spec with each balloon's speaker's `balloon:` defaults filled in under the balloon's own keys, after
-    checking every cast entry's `speaks` and `balloon` and every balloon's `lang`. A new spec; the same again if
-    resolved twice."""
+    checking every cast entry's `speaks` and `balloon`, every balloon and every caption's `width`, `height` and
+    `size`. A new spec; the same again if resolved twice."""
     cast = spec.get("cast") or {}
     page = spec.get("page") or {}
     for name, entry in cast.items():
@@ -861,6 +879,8 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
                      if "speaker" in b else None)
             bs.append(_balloon_checked(f"panel {n}, balloon {len(bs) + 1}{_quoted(b)}",
                                        _with_defaults((entry or {}).get("balloon") or {}, b)))
+        for i, c in enumerate(ps.get("captions", []), 1):
+            _caption_checked(f"panel {n}, caption {i}{_quoted(c)}", c)
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
 
@@ -878,7 +898,7 @@ def _with_defaults(defaults: Params, b: Params) -> dict[str, Any]:
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
     """A balloon, its cast defaults filled in, with `italic: null` read as false and `shape: null` as an oval; a
     `kind` that isn't one of `BALLOON_KINDS` or `null` (normal), a non-boolean `italic`, a `width` that is neither
-    a number above 0 nor `auto` (which a chat balloon can't take), a `size` that isn't a number above 0, a `shape`
+    a number above 0 nor `auto` (which a chat balloon can't take), a `size` outside `LETTERING_SIZES`, a `shape`
     other than `oval` or `rounded` or one its kind can't take, or a thought balloon run off panel, is an error
     naming it."""
     b = null_kept(b, BALLOON_FLAGS)
@@ -893,8 +913,8 @@ def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
                                  f"the screen, so give a number of px or a fraction of it")
         elif isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or w <= 0:
             raise ValueError(f"{what}: width must be a number above 0 or auto, not {w!r}")
-    if (s := b.get("size")) is not None and not _positive(s):   # a null is refused earlier (`NOT_NULL`)
-        raise ValueError(f"{what}: size must be a number above 0, not {s!r}")
+    if (s := b.get("size")) is not None:   # a null is refused earlier (`NOT_NULL`)
+        _size_checked(what, s)
     if not isinstance(b.get("italic", False), bool):
         raise ValueError(f"{what}: italic must be true or false, not {b['italic']!r}")
     if b.get("kind") == "thought" and "offpanel" in b:
@@ -1462,8 +1482,8 @@ def _overrides(where: str, given: object, base: object, keys: tuple[str, ...]) -
 
 
 def _override(what: str, key: str, v: object) -> object:
-    """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, and
-    `width`, `height` and `size` finite numbers above 0, a balloon's `width` also `auto`."""
+    """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, `size`
+    within `LETTERING_SIZES`, and `width` and `height` finite numbers above 0, a balloon's `width` also `auto`."""
     num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
     if key == "at":
         corner = isinstance(v, str) and len(p := v.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
@@ -1475,7 +1495,9 @@ def _override(what: str, key: str, v: object) -> object:
             raise ValueError(f"{what}: fit must be true or false, not {v!r}")
     elif key == "width" and v == "auto" and ", balloon " in what:
         pass   # a balloon takes the width that balances its lines; a chat balloon is refused once merged
-    elif not (isinstance(v, (int, float)) and num(v) and v > 0):
+    elif key == "size":
+        _size_checked(what, v)
+    elif not _positive(v):
         auto = " or auto" if key == "width" and ", balloon " in what else ""
         raise ValueError(f"{what}: {key} must be a number above 0{auto}, not {v!r}")
     return v

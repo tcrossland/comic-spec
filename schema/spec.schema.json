@@ -250,7 +250,9 @@
            ]
           },
           "size": {
-           "type": "number"
+           "type": "number",
+           "minimum": 1,
+           "maximum": 1000
           },
           "shape": {
            "enum": [
@@ -665,7 +667,9 @@
            ]
           },
           "size": {
-           "type": "number"
+           "type": "number",
+           "minimum": 1,
+           "maximum": 1000
           },
           "shape": {
            "enum": [
@@ -2465,7 +2469,9 @@
             ]
            },
            "size": {
-            "type": "number"
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
            },
            "shape": {
             "enum": [
@@ -4801,7 +4807,9 @@
             ]
            },
            "size": {
-            "type": "number"
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
            },
            "shape": {
             "enum": [
@@ -7178,7 +7186,9 @@
          ]
         },
         "size": {
-         "type": "number"
+         "type": "number",
+         "minimum": 1,
+         "maximum": 1000
         },
         "font": {
          "enum": [
@@ -7256,7 +7266,9 @@
          ]
         },
         "size": {
-         "type": "number"
+         "type": "number",
+         "minimum": 1,
+         "maximum": 1000
         },
         "italic": {
          "type": [
@@ -7793,7 +7805,9 @@
                "type": [
                 "number",
                 "null"
-               ]
+               ],
+               "minimum": 1,
+               "maximum": 1000
               }
              },
              "additionalProperties": false
@@ -7863,7 +7877,9 @@
                "type": [
                 "number",
                 "null"
-               ]
+               ],
+               "minimum": 1,
+               "maximum": 1000
               },
               "fit": {
                "type": [
@@ -14862,7 +14878,9 @@
        ]
       },
       "size": {
-       "type": "number"
+       "type": "number",
+       "minimum": 1,
+       "maximum": 1000
       },
       "shape": {
        "enum": [
