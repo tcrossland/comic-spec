@@ -1,7 +1,6 @@
 # Plan: retire Python's fitter   (approved 2026-12-16)
 
-**Status:** in progress — the three stages are written and reviewed; Stage 1's CI run is left
-<!-- The active-plan pointer is "Now (this plan)" in docs/backlog.md. -->
+**Status:** done (2026-12-16)
 
 ## Goal
 
@@ -19,7 +18,7 @@ The suggested models are judgement, not measured.
 
 ---
 
-## Stage 1 — CI runs the kento tests   [waits for CI]   (Sonnet 5.5: two workflow steps)
+## Stage 1 — CI runs the kento tests   [done]   (Sonnet 5.5: two workflow steps)
 
 CI has no `kento.wasm`, so the tests that need it skip. After Stage 3 that would be most of the tracer's.
 
