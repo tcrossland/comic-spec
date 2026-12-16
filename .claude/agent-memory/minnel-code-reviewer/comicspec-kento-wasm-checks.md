@@ -22,3 +22,5 @@ First noted 2026-12-16 (claude/kento-wasm-hookup, 93fc734..8fed5a2). Re-check th
 **Re-running a kento timing (2026-12-16).** `--check --pixels kento` on a magick-traced artwork reports "differs from a fresh trace ... % apart" at every level by design (yomei-gate: 27 s with `--curves python`): not a regression. To compare an old and new tracer function, exec the function body cut from the script's source with the old lines swapped back, in `dict(vars(script))`.
 
 **Docs nits.** `--check` help still says "pass if close" (not that `--pixels kento` passes only the same text). docs/tracing.md's `gh release download --output ~/.cache/comicspec/...` doesn't create the folder (unverified for gh).
+
+**Linux workers on macOS (2026-12-16).** Python 3.15 on Linux starts pool workers from a fork server that keeps its first environment; macOS spawns. To reproduce: a scratch plugin whose `pytest_configure` calls `multiprocessing.set_start_method("forkserver", force=True)`, loaded with `PYTHONPATH=<dir> pytest -p <plugin>`. `fresh_workers` in `tests/test_trace.py` forces spawn.
