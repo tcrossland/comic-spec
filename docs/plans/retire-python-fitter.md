@@ -1,6 +1,6 @@
 # Plan: retire Python's fitter   (approved 2026-12-16)
 
-**Status:** in progress — the three stages are written; the review and Stage 1's CI run are left
+**Status:** in progress — the three stages are written and reviewed; Stage 1's CI run is left
 <!-- The active-plan pointer is "Now (this plan)" in docs/backlog.md. -->
 
 ## Goal
@@ -54,6 +54,11 @@ Done while both fitters exist, so an unchanged trace is easy to check.
 ---
 
 ## Deviations
+
+- 2026-12-16, review — `/code-review` (high, run in the session, so with no time or tokens of its own) and
+  `code-reviewer` (thorough, 232 s, 219,552 tokens) on `f1b28ba..bbb6950`: nothing Critical. Fixed in `5a4ba43`,
+  which was checked against the findings and not re-reviewed. Left as it was: a value kento refuses still ends a
+  `--tune` with `--pixels kento`, as before this branch.
 
 ## Decisions
 
