@@ -62,7 +62,6 @@ import difflib
 import functools
 import gzip
 import hashlib
-import itertools
 import json
 import math
 import os
@@ -140,18 +139,12 @@ class Artwork:
     key_window: float = 10.42                     # the neighbourhood a line is darker than, of `key_width`
     key_threshold: float = 9                      # by this much, in percent of full scale
     spray_threshold: float = 9
-    key_stroke: float = 0                         # the least length, in thousandths of `key_width`, of a thin
-    #                                               straight stroke of the line drawn as a lens along its middle
-    #                                               and kept at every level (`strokes`); 0 outlines every stroke
     # the next five are the finest a trace is drawn: a level of detail is so many times coarser (`coarseness`)
     tolerance: float = 1.25                       # how far a curve may stray from the pixels' edge, in thousandths
     key_tolerance: float = 1.0417                 # of `fills_width`, and the line's of `key_width`
     min_area: float = 20.833                      # a block's patch smaller than this is dropped, in millionths of
     key_min_area: float = 8.6806                  # `fills_width` squared, and the line's and the spray's of
     spray_min_area: float = 4.1667                # `key_width` squared
-    grade: float = 0                              # the least share of the picture, in percent, that a region
-    #                                               whose tone grades evenly covers to be drawn as one gradient
-    #                                               and not as bands (`graded`); 0 grades nothing
     coarseness: float = 1                         # how many times as loosely as that it is traced (`coarser`)
     grid: int = 2                                 # path units to one unit of the frame: whole numbers, half a
     decimals: int = 0                             # unit fine, are shorter than tenths
@@ -884,7 +877,7 @@ LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
 AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01, "focus_detail": 1}
-AT_MOST = {"denoise": 100, "grade": 100, "focus_detail": 16}   # a threshold and a share, in percent; and so many
+AT_MOST = {"denoise": 100, "focus_detail": 16}   # a threshold and a share, in percent; and so many
 #                                                                times finer is past any picture's pixels
 
 
@@ -2023,9 +2016,8 @@ def pixel_settings(art: Artwork) -> dict[str, Any]:
 
 def kento_settings(art: Artwork) -> dict[str, Any]:
     """`pixel_settings`, for kento to sort the pixels by: a setting it has no step for yet is refused, not left out."""
-    for key, value in (("denoise", art.capture.denoise), ("grade", art.grade)):
-        if value:
-            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --pixels magick")
+    if art.capture.denoise:
+        raise KentoRefused(f"{art.name}: kento has no denoise yet; trace it with --pixels magick")
     return pixel_settings(art)
 
 
@@ -2085,18 +2077,10 @@ def kept_grids(art: Artwork, folder: Path, order: Sequence[tuple[str, str]], gri
     (folder / PIXEL_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
 
 
-def curves_refused(art: Artwork) -> None:
-    """Stop at a setting `kento curves` has no step for yet, rather than leave it out."""
-    for key, value in (("key_stroke", art.key_stroke), ("grade", art.grade)):
-        if value:
-            raise KentoRefused(f"{art.name}: kento has no {key} yet; trace it with --curves python")
-
-
 def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[str, Any]:
     """kento's settings for `kento curves`: the ones its grids were sorted with, `pixel`, and what `layers` traces
     them at, each ink's name, the level's sizes, the focus and the layers' inks. A line's or a spray's least area
     in the focus is given as `layers` works it out."""
-    curves_refused(art)
     size = sizes(art)
     finest = sizes(dataclasses.replace(art, coarseness=1))
     curves: dict[str, Any] = {"grid": art.grid, "decimals": art.decimals, "tolerance": size.tolerance,
@@ -2140,289 +2124,6 @@ def sorted_pixels(art: Artwork, source: Path, engine: str
 
 # ---------------- stages 4 and 5 together, then stage 6 a layer at a time ----------------
 
-# ---------------- graded tone: bands that are one gradient ----------------
-
-# Lengths here are in thousandths of `fills_width`, as an entry's are
-GRADE_BLUR = 1.25      # the blur the original is read through: a band's boundary is judged on tone, not on grain
-GRADE_REACH = 2.5      # how far behind each side of a boundary the original is read
-GRADE_SHARED = 37.5    # the boundary two patches must share to be judged at all
-GRADE_GROW = 1.9       # how far a graded shape reaches under a darker ink beside it
-GRADE_SOFT = .5        # a crossing is soft if the original changes by under this share of the two inks' distance
-GRADE_JOIN = .6        # two patches are one region if this share of their boundary is soft
-GRADE_INK = .05        # an ink counts in a region, and gets a stop, from this share of it
-GRADE_SLACK = 1.1      # how much further from the original than its bands a gradient may be and still be taken:
-#                        bands follow the tone's own contours and a gradient's are straight. A sky passes at 1.0 to
-#                        1.1; at 1.2 the Great Wave's cloud dissolved; a face and a mountain are at 1.7 and over
-GRADE_LOST = 1.3       # a patch the gradient is this much further from the original over than its own flat ink is
-#                        a shape the gradient would lose (a far shore in haze): it stays a band
-GRADE_UPRIGHT = 10     # a gradient within this many degrees of straight down or across is drawn straight
-GRADE_SNAP = 1.02      # if that is no further from the original than this times the free fit
-GRADE_BINS = 64        # the steps the tone's profile along the gradient is taken in, to place the stops
-GRADE_SAMPLE = 2       # every so many pixels each way is enough to fit a gradient and to measure it
-
-type Colour = tuple[float, float, float]
-
-
-def patches(blocks: Rows) -> tuple[list[list[int]], dict[int, int], dict[int, int]]:
-    """Each pixel's patch, a connected area of one ink (by its four neighbours), as rows of ids; and each patch's
-    ink and its area in pixels."""
-    w, h = len(blocks[0]), len(blocks)
-    parent: list[int] = []
-
-    def find(a: int) -> int:
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
-    label = [[0]*w for _ in range(h)]
-    for y in range(h):
-        row, lab = blocks[y], label[y]
-        x = 0
-        while x < w:
-            v, x0 = row[x], x
-            while x < w and row[x] == v:
-                x += 1
-            k = len(parent)
-            parent.append(k)
-            if y:
-                up, upl = blocks[y - 1], label[y - 1]
-                for i in range(x0, x):
-                    if up[i] == v and (a := find(upl[i])) != (b := find(k)):
-                        parent[b] = a
-            lab[x0:x] = [k]*(x - x0)
-    ink: dict[int, int] = {}
-    area: dict[int, int] = {}
-    for y in range(h):
-        lab = label[y]
-        for x in range(w):
-            r = lab[x] = find(lab[x])
-            area[r] = area.get(r, 0) + 1
-            ink[r] = blocks[y][x]
-    return label, ink, area
-
-
-def soft_regions(blocks: Rows, tone: bytes, inks: Sequence[Colour], reach: int, shared: int,
-                 least: float) -> tuple[list[list[int]], int]:
-    """The regions whose bands are a graded tone's: each pixel's region as rows of indices, -1 for none, and how
-    many there are, largest first. `tone` is the blurred original, three bytes a pixel. A crossing, two
-    neighbouring pixels of different inks, is soft if the original `reach` pixels behind each differs by less
-    than `GRADE_SOFT` of what the two inks do: at an edge in the picture it differs by all of it. Two patches
-    that share `shared` crossings, most of them soft, are one region; one counts if two inks or more each fill
-    `GRADE_INK` of it and it covers `least` of the picture."""
-    w, h = len(blocks[0]), len(blocks)
-    label, ink, area = patches(blocks)
-    far = lambda a, b: math.dist(a, b)
-    met: dict[tuple[int, int], int] = {}
-    gentle: dict[tuple[int, int], int] = {}
-    for y in range(h):
-        row, lab = blocks[y], label[y]
-        for x in range(w):
-            a = row[x]
-            for dx, dy in ((1, 0), (0, 1)):
-                x2, y2 = x + dx, y + dy
-                if x2 >= w or y2 >= h or (b := blocks[y2][x2]) == a:
-                    continue
-                xa, ya, xb, yb = x - dx*reach, y - dy*reach, x2 + dx*reach, y2 + dy*reach
-                if xa < 0 or ya < 0 or xb >= w or yb >= h:
-                    continue
-                p, q = 3*(ya*w + xa), 3*(yb*w + xb)
-                one, other = lab[x], label[y2][x2]
-                pair = (one, other) if one < other else (other, one)
-                met[pair] = met.get(pair, 0) + 1
-                if far(tone[p:p + 3], tone[q:q + 3]) < GRADE_SOFT*max(1, far(inks[a], inks[b])):
-                    gentle[pair] = gentle.get(pair, 0) + 1
-    group = {r: r for r in area}
-
-    def find(a: int) -> int:
-        while group[a] != a:
-            group[a] = group[group[a]]
-            a = group[a]
-        return a
-    for (a, b), n in met.items():
-        if n >= shared and gentle.get((a, b), 0) >= GRADE_JOIN*n:
-            group[find(b)] = find(a)
-    held: dict[int, dict[int, int]] = {}
-    for r, n in area.items():
-        by = held.setdefault(find(r), {})
-        by[ink[r]] = by.get(ink[r], 0) + n
-    found = sorted(((sum(by.values()), g) for g, by in held.items()
-                    if sum(by.values()) >= least*w*h and sum(n >= GRADE_INK*sum(by.values()) for n in by.values()) >= 2),
-                   key=lambda v: (-v[0], v[1]))
-    index = {g: i for i, (_, g) in enumerate(found)}
-    return [[index.get(find(v), -1) for v in lab] for lab in label], len(found)
-
-
-def shaded(inks: Sequence[Colour], stops: Sequence[tuple[float, int]], s: float) -> Colour:
-    """A gradient's colour `s` along it: between the inks of the stops either side, and flat past its ends."""
-    if s <= stops[0][0]:
-        return inks[stops[0][1]]
-    for (s0, k0), (s1, k1) in zip(stops, stops[1:]):
-        if s <= s1:
-            f = (s - s0)/(s1 - s0) if s1 > s0 else 0
-            u, v = inks[k0], inks[k1]
-            return (u[0] + (v[0] - u[0])*f, u[1] + (v[1] - u[1])*f, u[2] + (v[2] - u[2])*f)
-    return inks[stops[-1][1]]
-
-
-def upright(direction: tuple[float, float]) -> tuple[float, float] | None:
-    """The axis a direction is within `GRADE_UPRIGHT` degrees of, if it is and isn't on it already."""
-    dx, dy = direction
-    axis = (0.0, math.copysign(1, dy)) if abs(dy) >= abs(dx) else (math.copysign(1, dx), 0.0)
-    off = math.degrees(math.acos(min(1, abs(dx*axis[0] + dy*axis[1]))))
-    return axis if 0 < off <= GRADE_UPRIGHT else None
-
-
-def fitted_grade(points: Sequence[tuple[int, int, int, Colour]], inks: Sequence[Colour],
-                 direction: tuple[float, float] | None = None
-                 ) -> tuple[tuple[float, float], list[tuple[float, int]], float, float]:
-    """One linear gradient for a region's pixels, each an x, a y, its ink and the original's colour there: its
-    direction, the least squares slope of the original's grey on position; a stop for each ink that fills
-    `GRADE_INK` of the region, how far along that direction it sits; and how far the original is, root mean
-    square in RGB, from the bands and from the gradient. The stops start at the mean of each ink's pixels and are
-    then moved, in turn and keeping their order, to where the gradient through them all is nearest the tone's
-    profile along the direction: a narrow dark band above a wide flat one puts the wide one's stop at its near
-    edge, not its middle."""
-    n = len(points)
-    grey = [.2126*c[0] + .7152*c[1] + .0722*c[2] for _, _, _, c in points]
-    mx, my, mg = sum(p[0] for p in points)/n, sum(p[1] for p in points)/n, sum(grey)/n
-    sxx, syy = sum((p[0] - mx)**2 for p in points), sum((p[1] - my)**2 for p in points)
-    sxy = sum((p[0] - mx)*(p[1] - my) for p in points)
-    sxg = sum((p[0] - mx)*(g - mg) for p, g in zip(points, grey))
-    syg = sum((p[1] - my)*(g - mg) for p, g in zip(points, grey))
-    det = sxx*syy - sxy*sxy
-    a, b = ((sxg*syy - syg*sxy)/det, (syg*sxx - sxg*sxy)/det) if det else (0.0, 1.0)
-    dx, dy = direction or (_unit(a, b) if a or b else (0.0, 1.0))
-    along = [p[0]*dx + p[1]*dy for p in points]
-    total: dict[int, float] = {}
-    count: dict[int, int] = {}
-    for (_, _, k, _), s in zip(points, along):
-        total[k] = total.get(k, 0) + s
-        count[k] = count.get(k, 0) + 1
-    stops = sorted((total[k]/count[k], k) for k in count if count[k] >= GRADE_INK*n)
-    shade = lambda placed, s: shaded(inks, placed, s)
-    lo, hi = min(along), max(along)
-    step = (hi - lo)/GRADE_BINS or 1
-    tally = [[0.0, 0.0, 0.0, 0.0] for _ in range(GRADE_BINS)]
-    for (_, _, _, c), s in zip(points, along):
-        cell = tally[min(GRADE_BINS - 1, int((s - lo)/step))]
-        cell[0] += 1
-        cell[1] += c[0]
-        cell[2] += c[1]
-        cell[3] += c[2]
-    profile = [(lo + (i + .5)*step, m, (r/m, g/m, b/m)) for i, (m, r, g, b) in enumerate(tally) if m]
-    miss = lambda placed: sum(m*math.dist(c, shade(placed, s))**2 for s, m, c in profile)
-    for _ in range(4):
-        for i in range(len(stops)):
-            low = stops[i - 1][0] if i else lo
-            high = stops[i + 1][0] if i + 1 < len(stops) else hi
-            tries = [low + (high - low)*j/24 for j in range(25)]
-            best = min(tries, key=lambda s: miss([*stops[:i], (s, stops[i][1]), *stops[i + 1:]]))
-            stops[i] = (best, stops[i][1])
-    banded = math.sqrt(sum(math.dist(c, inks[k])**2 for _, _, k, c in points)/n)
-    graded = math.sqrt(sum(math.dist(c, shade(stops, s))**2 for (_, _, _, c), s in zip(points, along))/n)
-    return (dx, dy), stops, banded, graded
-
-
-@dataclass(frozen=True)
-class Grade:
-    """A region drawn as one gradient: its layer's name, the block it is laid over (the lightest of its inks,
-    which its pixels are given), its pixels and a little of the darker inks beside it, the two ends of the
-    gradient in pixels and its stops, each an offset between the ends and the name of a block."""
-    name: str
-    over: int
-    mask: tuple[bytes, ...]
-    start: Point
-    end: Point
-    stops: tuple[tuple[float, str], ...]
-
-
-def toned(art: Artwork, source: Path, w: int, h: int) -> bytes:
-    """The rectified original at the blocks' size, blurred, three bytes a pixel: what a graded region is judged on."""
-    blur = max(.5, GRADE_BLUR*w/1000)
-    pw, ph, data = read_ppm(magick(*rectify(art, source), "-resize", f"{w}x{h}!", "-blur", f"0x{blur:g}",
-                                   "-type", "TrueColor", "-depth", "8", "ppm:-"))
-    return data
-
-
-def graded(order: Sequence[tuple[str, str]], grid: Rows, tone: bytes, least: float
-           ) -> tuple[list[bytearray], tuple[Grade, ...]]:
-    """The regions of `grid` whose bands are a tone grading evenly, each as a `Grade`, and the grid with their
-    pixels given their lightest ink, so the bands between them are traced no more. A region is graded if it
-    covers `least` of the picture and one linear gradient is no further from the original than `GRADE_SLACK`
-    times what its bands are. A patch of it that the gradient is `GRADE_LOST` times further from than its own ink
-    is left out, to stay a band, and the gradient fitted again to the rest: the fit is a mean over the region,
-    and a small shape in a wide sky doesn't move it. A gradient nearly straight down or across is drawn straight
-    if that costs the fit little."""
-    w, h = len(grid[0]), len(grid)
-    inks: list[Colour] = [(c[0], c[1], c[2]) for c in (_hex(colour) for _, colour in order)]
-    scaled = lambda size: max(1, round(size*w/1000))
-    member, count = soft_regions(grid, tone, inks, scaled(GRADE_REACH), scaled(GRADE_SHARED), least)
-    out = [bytearray(row) for row in grid]
-    grades: list[Grade] = []
-    grow = scaled(GRADE_GROW)
-    label = patches(grid)[0] if count else []
-
-    def sampled(r: int) -> list[tuple[int, int, int, Colour]]:
-        return [(x, y, grid[y][x], (tone[3*(y*w + x)], tone[3*(y*w + x) + 1], tone[3*(y*w + x) + 2]))
-                for y in range(0, h, GRADE_SAMPLE) for x in range(0, w, GRADE_SAMPLE) if member[y][x] == r]
-
-    def fitted(points: Sequence[tuple[int, int, int, Colour]]
-               ) -> tuple[tuple[float, float], list[tuple[float, int]], float, float]:
-        free = fitted_grade(points, inks)
-        if (axis := upright(free[0])) is not None:
-            straight = fitted_grade(points, inks, axis)
-            if straight[3] <= GRADE_SNAP*free[3]:
-                return straight
-        return free
-    for r in range(count):
-        if not (points := sampled(r)):
-            continue
-        (dx, dy), stops, banded, fit = fitted(points)
-        if len(stops) < 2 or fit > GRADE_SLACK*banded:   # judged whole first: leaving its worst patches out
-            continue                                     # would pass a sky with a cloud in it
-        # each patch's distance from the original as its flat ink and as the gradient, squared and summed
-        err: dict[int, list[float]] = {}
-        for x, y, k, c in points:
-            e = err.setdefault(label[y][x], [0.0, 0.0])
-            e[0] += math.dist(c, inks[k])**2
-            e[1] += math.dist(c, shaded(inks, stops, x*dx + y*dy))**2
-        lost = {patch for patch, (flat, sloped) in err.items() if sloped > GRADE_LOST**2*max(flat, 1)}
-        if lost:
-            for y in range(h):
-                row, lab = member[y], label[y]
-                for x in range(w):
-                    if row[x] == r and lab[x] in lost:
-                        row[x] = -1
-            if len(points := sampled(r))*GRADE_SAMPLE**2 < least*w*h:
-                continue
-            (dx, dy), stops, banded, fit = fitted(points)
-        if len(stops) < 2 or stops[-1][0] <= stops[0][0] or fit > GRADE_SLACK*banded:
-            continue
-        over = min(k for _, k in stops)
-        mask = [bytearray(w) for _ in range(h)]
-        for y in range(h):
-            for x in range(w):
-                if member[y][x] == r:
-                    out[y][x] = over
-                    mask[y][x] = 1
-        # grown a little under the darker inks beside it, which are laid later and cover the overlap: no sliver
-        # of the flat ink shows where two fitted edges part
-        for y in range(h):
-            for x in range(w):
-                if member[y][x] == r:
-                    for yy in range(max(0, y - grow), min(h, y + grow + 1)):
-                        for xx in range(max(0, x - grow), min(w, x + grow + 1)):
-                            if out[yy][xx] > over and member[yy][xx] != r:
-                                mask[yy][xx] = 1
-        s0, s1 = stops[0][0], stops[-1][0]
-        name = f"{order[stops[0][1]][0]}-{order[stops[-1][1]][0]}"
-        taken = {g.name for g in grades} | {n for n, _ in order} | {v.name for v in OVERS}
-        name = name if name not in taken else next(f"{name}-{i}" for i in itertools.count(2) if f"{name}-{i}" not in taken)
-        grades.append(Grade(name, over, tuple(bytes(m) for m in mask), (s0*dx, s0*dy), (s1*dx, s1*dy),
-                            tuple((round((s - s0)/(s1 - s0), 3), order[k][0]) for s, k in stops)))
-    return out, tuple(grades)
-
-
 def _line(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
     return key(art, source)
 
@@ -2453,291 +2154,6 @@ def filled(art: Artwork, rows: Rows, tolerance: float, min_area: float, least: f
                  focused(art, rows), art.focus_detail, least)
 
 
-# ---------------- thin line: a stroke drawn along its middle ----------------
-
-# A stroke of rain or hatching is two edges as an outline, and the first thing a coarser level smooths away. One
-# that is long, thin and straight is drawn as a lens instead: two curves from end to end, four points in all.
-# Lengths here are in thousandths of the mask's width.
-STROKE_THIN = 3.0       # the widest a stroke may be, at the middle of its widths
-STROKE_STEADY = 1.25    # and the most its width may vary, between its quartiles
-STROKE_BEND = 1.5       # how far its middle may lie from the straight line between its ends
-STROKE_TURN = -.7       # two runs that meet are one stroke if their directions' cosine is under this: within 45 degrees
-STROKE_MET = 2          # a line that others end on at this many places is a rail or a wall, not a stroke
-STROKE_LOOK = 5         # a run's direction where it meets another is taken to the pixel this many along
-STROKE_LEAST = 1.5      # the narrowest a lens is drawn, in pixels of the mask: a thinner one hardly draws
-STROKE_SWELL = 1.5      # a lens's width at its middle over its mean width: it covers two thirds of its box
-
-type Pixel = tuple[int, int]
-AROUND = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
-
-
-@dataclass(frozen=True)
-class Stroke:
-    """A straight stroke in a mask's pixels: its two ends and its mean width."""
-    a: Point
-    b: Point
-    width: float
-
-
-@dataclass(frozen=True)
-class Strokes:
-    """A mask's strokes, and the mask less the pixels that were theirs: what is still traced as outlines."""
-    rest: tuple[bytes, ...]
-    found: tuple[Stroke, ...]
-
-
-def thinned(rows: Rows) -> list[bytearray]:
-    """The mask thinned to a line a pixel wide, each shape keeping its ends and its joins (Zhang and Suen's)."""
-    w, h = len(rows[0]), len(rows)
-    on = {(x, y) for y in range(h) for x in range(w) if rows[y][x]}
-    ring = ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))
-    changed = True
-    while changed:
-        changed = False
-        for second in (False, True):
-            gone = []
-            for x, y in on:
-                p = [(x + dx, y + dy) in on for dx, dy in ring]
-                if not 2 <= sum(p) <= 6 or sum(1 for i in range(8) if not p[i] and p[(i + 1) % 8]) != 1:
-                    continue
-                if (p[0] and p[2] and p[6]) or (p[0] and p[4] and p[6]) if second else \
-                        (p[0] and p[2] and p[4]) or (p[2] and p[4] and p[6]):
-                    continue
-                gone.append((x, y))
-            if gone:
-                on.difference_update(gone)
-                changed = True
-    out = [bytearray(w) for _ in range(h)]
-    for x, y in on:
-        out[y][x] = 1
-    return out
-
-
-def to_edge(rows: Rows) -> list[list[float]]:
-    """Each of the mask's pixels' distance to the nearest pixel outside it, 0 outside: a chamfer distance, in two
-    passes. Beyond the picture's edge counts as outside."""
-    w, h = len(rows[0]), len(rows)
-    far = float(w + h)
-    d = [[far if v else 0.0 for v in row] for row in rows]
-    diagonal = math.sqrt(2)
-    for ys, xs, step in ((range(h), range(w), -1), (range(h - 1, -1, -1), range(w - 1, -1, -1), 1)):
-        for y in ys:
-            row, beside = d[y], d[y + step] if 0 <= y + step < h else None
-            for x in xs:
-                if not row[x]:
-                    continue
-                inside = 0 <= x + step < w
-                best = min(row[x], (row[x + step] if inside else 0) + 1, (beside[x] if beside else 0) + 1)
-                if beside:
-                    if inside:
-                        best = min(best, beside[x + step] + diagonal)
-                    if 0 <= x - step < w:
-                        best = min(best, beside[x - step] + diagonal)
-                row[x] = best
-    return d
-
-
-def branches(skeleton: Rows) -> list[list[Pixel]]:
-    """A thinned mask as runs of pixels, each from an end or a join to the next, and each loop with neither. An
-    end is a pixel with one neighbour and a join one with three or more."""
-    w, h = len(skeleton[0]), len(skeleton)
-    on = lambda x, y: 0 <= x < w and 0 <= y < h and skeleton[y][x]
-
-    def around(x: int, y: int) -> list[Pixel]:
-        found = [(x + dx, y + dy) for dx, dy in AROUND if on(x + dx, y + dy)]
-        # a diagonal neighbour reached through a straight one is not a second way out
-        straight = {(p, q) for p, q in found if p == x or q == y}
-        return [(p, q) for p, q in found if (p, q) in straight or not ((p, y) in straight or (x, q) in straight)]
-    degree = {(x, y): len(around(x, y)) for y in range(h) for x in range(w) if skeleton[y][x]}
-    nodes = {p for p, n in degree.items() if n != 2}
-    seen: set[tuple[Pixel, Pixel]] = set()
-
-    def walk(start: Pixel, onward: Pixel) -> list[Pixel]:
-        run = [start, onward]
-        seen.update({(start, onward), (onward, start)})
-        before, here = start, onward
-        while here not in nodes:
-            ways = [p for p in around(*here) if p != before]
-            if not ways:
-                break
-            before, here = here, ways[0]
-            if here == run[0] and here not in nodes:
-                run.append(here)
-                break
-            seen.update({(before, here), (here, before)})
-            run.append(here)
-        return run
-    out = [walk(node, onward) for node in sorted(nodes) for onward in around(*node) if (node, onward) not in seen]
-    done = {p for run in out for p in run}
-    for p, n in sorted(degree.items()):   # what is left is loops with no end and no join
-        if n == 2 and p not in done:
-            run = walk(p, around(*p)[0])
-            done.update(run)
-            out.append(run)
-    return out
-
-
-def followed(runs: Sequence[list[Pixel]], spur: float = 0) -> list[tuple[list[Pixel], bool]]:
-    """Runs joined where one carries straight on into another, so a stroke is followed through the strokes that
-    cross it: at each meeting point the two whose directions are most nearly opposite are joined first, if
-    their cosine is under `STROKE_TURN`. With each, whether it holds other line together: other runs end on it at
-    `STROKE_MET` places or more along its length, as posts do on a rail and joints on a wall, where a stroke of
-    rain is crossed, or forks once. A run under `spur` pixels long with a free end doesn't count as one: the
-    thinning leaves such spurs on any stroke."""
-    ends: dict[Pixel, list[tuple[int, int]]] = {}
-    for i, run in enumerate(runs):
-        if len(run) > 1 and run[0] != run[-1]:
-            ends.setdefault(run[0], []).append((i, 0))
-            ends.setdefault(run[-1], []).append((i, 1))
-
-    def leaving(i: int, end: int) -> Point:
-        run = runs[i]
-        a = run[-1] if end else run[0]
-        b = run[max(-STROKE_LOOK - 1, -len(run))] if end else run[min(STROKE_LOOK, len(run) - 1)]
-        return _unit(b[0] - a[0], b[1] - a[1])
-    link: dict[tuple[int, int], tuple[int, int]] = {}
-    branched: set[tuple[int, int]] = set()   # the ends that carry on where another run stops
-    for meets in ends.values():
-        ways = {u: leaving(*u) for u in meets}
-        pairs = sorted((ways[u][0]*ways[v][0] + ways[u][1]*ways[v][1], u, v)
-                       for k, u in enumerate(meets) for v in meets[k + 1:] if u[0] != v[0])
-        for cosine, u, v in pairs:
-            if cosine > STROKE_TURN:
-                break
-            if u not in link and v not in link:
-                link[u], link[v] = v, u
-        solid = [u for u in meets if not (len(runs[u[0]]) < spur and len(ends[runs[u[0]][0 if u[1] else -1]]) == 1)]
-        if any(u not in link for u in solid):
-            branched.update(u for u in meets if u in link)
-    out: list[tuple[list[Pixel], bool]] = []
-    done: set[int] = set()
-
-    def chain(i: int, end: int) -> None:
-        path: list[Pixel] = []
-        touched = 0
-        while i not in done:
-            done.add(i)
-            run = runs[i][::-1] if end else runs[i]
-            path += run[1:] if path else run
-            onward = link.get((i, 1 - end))
-            if onward is None:
-                break
-            touched += (i, 1 - end) in branched
-            i, end = onward
-        out.append((path, touched >= STROKE_MET))
-    for i in range(len(runs)):   # from each run with a free end, then whatever rings of runs are left
-        if i not in done and ((i, 0) not in link or (i, 1) not in link):
-            chain(i, 0 if (i, 0) not in link else 1)
-    for i in range(len(runs)):
-        if i not in done:
-            chain(i, 0)
-    return out
-
-
-def nearest_run(mask: Rows, runs: Sequence[Sequence[Pixel]]) -> list[list[int]]:
-    """Each of the mask's pixels' run: the one nearest it, going through the mask's pixels only. -1 outside."""
-    w, h = len(mask[0]), len(mask)
-    own = [[-1]*w for _ in range(h)]
-    front: list[Pixel] = []
-    for i, run in enumerate(runs):
-        for x, y in run:
-            if own[y][x] < 0:
-                own[y][x] = i
-                front.append((x, y))
-    while front:
-        onward = []
-        for x, y in front:
-            for dx, dy in AROUND:
-                xx, yy = x + dx, y + dy
-                if 0 <= xx < w and 0 <= yy < h and mask[yy][xx] and own[yy][xx] < 0:
-                    own[yy][xx] = own[y][x]
-                    onward.append((xx, yy))
-        front = onward
-    return own
-
-
-def crossing(s: Stroke, t: Stroke) -> bool:
-    """Whether two strokes' middles cross or touch. Their widths aren't looked at: two lenses side by side may
-    still overlap at their middles by a fraction of a pixel."""
-    (ax, ay), (bx, by), (cx, cy), (dx, dy) = s.a, s.b, t.a, t.b
-    if max(ax, bx) < min(cx, dx) or max(cx, dx) < min(ax, bx) or max(ay, by) < min(cy, dy) or max(cy, dy) < min(ay, by):
-        return False
-    side = lambda px, py, qx, qy, rx, ry: (qx - px)*(ry - py) - (qy - py)*(rx - px)
-    return (side(ax, ay, bx, by, cx, cy)*side(ax, ay, bx, by, dx, dy) <= 0
-            and side(cx, cy, dx, dy, ax, ay)*side(cx, cy, dx, dy, bx, by) <= 0)
-
-
-def strokes(art: Artwork, mask: Rows) -> Strokes | None:
-    """The mask's long, thin, straight strokes, and the mask without them. The mask is thinned to its middle,
-    the middle followed through its crossings, and a run taken as a stroke if it is `key_stroke` long from end
-    to end, nowhere further than `STROKE_BEND` from the line between its ends, no wider than `STROKE_THIN`,
-    steady in width, and not a line that others end on (`followed`). Of two such strokes that cross, the longer
-    is taken and the other stays an outline: lenses are filled even-odd with the layer's outlines, and two that
-    overlapped would cut a hole in each other. A stroke's pixels, those nearer its middle than any other run's,
-    leave the mask, and their count gives the lens its width, so it covers what the stroke did. None if
-    `key_stroke` is 0 or nothing is found."""
-    if not art.key_stroke:
-        return None
-    w = len(mask[0])
-    per = w/1000
-    parts = branches(thinned(mask))
-    traced = followed(parts, STROKE_THIN*per)
-    runs = [run for run, _ in traced]
-    edge = to_edge(mask)
-    own = nearest_run(mask, runs)
-    owned = [0]*len(runs)
-    for row in own:
-        for i in row:
-            if i >= 0:
-                owned[i] += 1
-    fit: list[tuple[float, int, Stroke]] = []
-    for i, run in enumerate(runs):
-        (ax, ay), (bx, by) = run[0], run[-1]
-        chord = math.hypot(bx - ax, by - ay)
-        if not chord or chord < art.key_stroke*per:
-            continue
-        if traced[i][1]:   # it holds other line together: a lens's points would part it from them
-            continue
-        if max(abs((x - ax)*(by - ay) - (y - ay)*(bx - ax)) for x, y in run) > STROKE_BEND*per*chord:
-            continue
-        widths = sorted(2*edge[y][x] - .5 for x, y in run)   # a pixel's distance is to the next pixel's middle
-        n = len(widths)
-        if widths[n//2] > STROKE_THIN*per or widths[3*n//4] - widths[n//4] > STROKE_STEADY*per:
-            continue
-        width = min(STROKE_THIN*per, max(STROKE_LEAST/STROKE_SWELL, owned[i]/chord))
-        fit.append((chord, i, Stroke((ax + .5, ay + .5), (bx + .5, by + .5), width)))
-    found: dict[int, Stroke] = {}
-    for _, i, stroke in sorted(fit, key=lambda v: (-v[0], v[1])):   # the longest first
-        if not any(crossing(stroke, other) for other in found.values()):
-            found[i] = stroke
-    if not found:
-        return None
-    rest = tuple(bytes(0 if k in found else v for v, k in zip(row, mine)) for row, mine in zip(mask, own))
-    return Strokes(rest, tuple(found[i] for i in sorted(found)))
-
-
-def lens(stroke: Stroke, sx: float = 1, sy: float = 1, decimals: int = 1) -> str:
-    """A stroke as a closed subpath of two quadratic curves, a point at each end and `STROKE_SWELL` times its
-    mean width at the middle, written as `path_data` writes an outline, to go in the same layer's path. Nothing
-    if rounding leaves it no width or no length."""
-    k = 10**decimals
-    snap = lambda x, y: (round(x*sx*k), round(y*sy*k))
-    (ax, ay), (bx, by) = stroke.a, stroke.b
-    length = math.hypot(bx - ax, by - ay) or 1
-    # a quadratic curve reaches half as far from its chord as its control point lies
-    reach = STROKE_SWELL*stroke.width/length
-    nx, ny = -(by - ay)*reach, (bx - ax)*reach
-    mx, my = (ax + bx)/2, (ay + by)/2
-    (x0, y0), (x1, y1) = snap(ax, ay), snap(bx, by)
-    (px, py), (qx, qy) = snap(mx + nx, my + ny), snap(mx - nx, my - ny)
-    dx, dy = x1 - x0, y1 - y0
-    if not (dx or dy) or not ((px - x0)*dy - (py - y0)*dx or (qx - x0)*dy - (qy - y0)*dx):
-        return ""
-    numbers = (px - x0, py - y0, dx, dy, qx - x1, qy - y1, -dx, -dy)
-    return ("M" + _joined([_number(x0, decimals), _number(y0, decimals)])
-            + "q" + _joined([_number(v, decimals) for v in numbers]) + "z")
-
-
 @dataclass(frozen=True)
 class Over:
     """A layer laid over the blocks: where its ink and its pixels come from, and how they are traced. A new way
@@ -2750,10 +2166,9 @@ class Over:
     traced: Callable[[Artwork, Rows, float, float, float | None], str]   # its mask as path data, and the least
     #                                                area of a patch in the artwork's `focus`
     picture: str                                   # its mask's file among `--stages`' pictures
-    strokes: Callable[[Artwork, Rows], Strokes | None] | None = None   # the strokes taken out of its mask first
 
 
-OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm", strokes),
+OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", filled, "3-key.ppm"),
          Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", filled, "3-spray.ppm"))   # bottom up
 
 
@@ -2764,17 +2179,11 @@ class Pixels:
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
-    grades: tuple[Grade, ...] = ()                # the regions drawn as a gradient, their pixels in `blocks`
-    #                                               given the block each is laid over
-    strokes: tuple[tuple[str, Strokes], ...] = ()   # the strokes found in a mask, by its name, and what is left
     grids: Path | None = None                     # with kento's fitter, the folder the grids are kept in for it,
     #                                               their settings beside them: then `document` is kento's
 
     def mask(self, name: str) -> tuple[bytes, ...] | None:
         return dict(self.masks).get(name)
-
-    def stroked(self, name: str) -> Strokes | None:
-        return dict(self.strokes).get(name)
 
 
 def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "python", work: Path | None = None,
@@ -2787,7 +2196,6 @@ def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "py
     if fitter == "kento":
         if work is None:
             raise ValueError("kento's fitter traces the grids in a folder: give pixels one")
-        curves_refused(art)
     else:
         work, read = None, True
     if engine == "kento":
@@ -2800,20 +2208,13 @@ def pixels(art: Artwork, source: Path, engine: str = "magick", fitter: str = "py
             grid, found_masks = [], {}
     frozen = lambda rows: tuple(bytes(r) for r in rows)
     masks = tuple((name, frozen(rows)) for name, rows in found_masks.items())
-    grades: tuple[Grade, ...] = ()
-    if art.grade:   # after the masks, which are kept to the blocks as they were mapped
-        grid, grades = graded(order, grid, toned(art, source, len(grid[0]), len(grid)), art.grade/100)
-    found = tuple((over.name, taken) for over in OVERS for name, mask in masks
-                  if over.strokes and name == over.name and (taken := over.strokes(art, mask)))
-    return Pixels(tuple(order), frozen(grid), masks, grades, found, work)
+    return Pixels(tuple(order), frozen(grid), masks, work)
 
 
 def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
     """The artwork's layers from the bottom up, each a name, a fill and its path data, in the frame times `grid`:
     the paper, each block (covering every later block too, so no gap opens between two fitted edges), then each
-    of `OVERS` the work has, the key block's line and the spray. A graded region's layer comes straight after
-    the block it is laid over, and has a `grade` where the others have a `fill`: the gradient's two ends and its
-    stops, each an offset and the name of the block whose ink it takes."""
+    of `OVERS` the work has, the key block's line and the spray."""
     fw, fh = art.frame[0]*art.grid, art.frame[1]*art.grid
     out: list[dict[str, Any]] = []
     sx, sy = fw/len(px.blocks[0]), fh/len(px.blocks)
@@ -2824,36 +2225,23 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
         name, colour = px.order[level]
         out.append({"name": name, "fill": colour, "d": f"M0 0h{fw}v{fh}h-{fw}z" if level == 0 else
                     trace(px.blocks, level, size.tolerance, size.min_area, sx, sy, art.decimals, boxes, art.focus_detail)})
-        for g in px.grades:
-            if g.over == level:
-                ends = {"from": [round(g.start[0]*sx), round(g.start[1]*sy)], "to": [round(g.end[0]*sx), round(g.end[1]*sy)]}
-                out.append({"name": g.name, "d": filled(art, g.mask, size.tolerance, size.min_area),
-                            "grade": {**ends, "stops": [[at if at % 1 else int(at), ink] for at, ink in g.stops]}})
     for over in OVERS:
         ink, mask = getattr(art, over.ink), px.mask(over.name)
         if ink and mask:
-            taken = px.stroked(over.name)   # its strokes are the same at every level: a lens is four points
             # in a focus the line keeps a patch a level would drop, down to a share of what its finest trace
             # keeps: under that they are specks, and a forehead shows them first
             least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail), getattr(finest, over.min_area)*FOCUS_SPECK)
-            d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area),
-                            least)
-            if taken:
-                mx, my = fw/len(mask[0]), fh/len(mask)
-                d += "".join(lens(s, mx, my, art.decimals) for s in taken.found)
+            d = over.traced(art, mask, getattr(size, over.tolerance), getattr(size, over.min_area), least)
             out.append({"name": over.name, "fill": ink, "d": d})
     return out
 
 
 def document(art: Artwork, px: Pixels) -> str:
     """The traced artwork as the JSON text the renderer reads. A file that says no `version` is version 1, which
-    this is: a frame and layers of filled paths. A file that holds more says so, and an older renderer refuses
-    it: one with a graded layer is version 2. The fitter is kento if the pixels keep their grids for it."""
+    this is: a frame and layers of filled paths. The fitter is kento if the pixels keep their grids for it."""
     if px.grids is not None:
         return kento_document(art, px)
-    laid = layers(art, px)
-    version = {"version": 2} if any("grade" in v for v in laid) else {}
-    data = {**version, "width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": laid}
+    data = {"width": art.frame[0]*art.grid, "height": art.frame[1]*art.grid, "layers": layers(art, px)}
     return json.dumps(data, separators=(",", ":")) + "\n"
 
 
@@ -2997,11 +2385,8 @@ def apart(old: str | None, new: str) -> float | None:
         a, b = json.loads(old or ""), json.loads(new)
         if (a["width"], a["height"]) != (b["width"], b["height"]) or a.get("version", 1) != b.get("version", 1):
             return None
-        # a graded layer has no fill: the inks its stops name stand for one. Its ends and offsets are
-        # coordinates, which another build moves as it moves an edge
-        mine, fresh = ([(str(layer["name"]), str(layer["fill"] if "grade" not in layer else
-                                                 [ink for _, ink in layer["grade"]["stops"]]),
-                         str(layer["d"])) for layer in doc["layers"]] for doc in (a, b))
+        mine, fresh = ([(str(layer["name"]), str(layer["fill"]), str(layer["d"])) for layer in doc["layers"]]
+                       for doc in (a, b))
     except (ValueError, TypeError, KeyError, IndexError):
         return None
     if [v[:2] for v in mine] != [v[:2] for v in fresh]:
@@ -3207,17 +2592,7 @@ def ppm(rows: Rows, colours: Sequence[str]) -> bytes:
 def svg(text: str) -> str:
     """A trace's JSON text as a standalone SVG, drawn as the renderer draws it."""
     data = json.loads(text)
-    inks = {v["name"]: v["fill"] for v in data["layers"] if "fill" in v}
-    paths = ""
-    for i, v in enumerate(data["layers"]):
-        fill = v.get("fill")
-        if "grade" in v:   # a gradient between the inks its stops name
-            g = v["grade"]
-            stops = "".join(f'<stop offset="{at}" stop-color="{inks[ink]}"/>' for at, ink in g["stops"])
-            paths += (f'<linearGradient id="g{i}" gradientUnits="userSpaceOnUse" x1="{g["from"][0]}" '
-                      f'y1="{g["from"][1]}" x2="{g["to"][0]}" y2="{g["to"][1]}">{stops}</linearGradient>')
-            fill = f"url(#g{i})"
-        paths += f'<path d="{v["d"]}" fill="{fill}" fill-rule="evenodd"/>'
+    paths = "".join(f'<path d="{v["d"]}" fill="{v["fill"]}" fill-rule="evenodd"/>' for v in data["layers"])
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
             f"{paths}</svg>\n")
 
@@ -3229,8 +2604,6 @@ def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
     for over in OVERS:
         if mask := px.mask(over.name):
             out[over.picture] = ppm(mask, ["#FFFFFF", "#000000"])
-            if taken := px.stroked(over.name):   # what is still outlined, the strokes taken out
-                out[over.picture.replace(".ppm", "-outlined.ppm")] = ppm(taken.rest, ["#FFFFFF", "#000000"])
     for level in LEVELS:
         if level in art.levels:
             out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))
@@ -3666,7 +3039,7 @@ def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "ma
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
 # no stroke. On nine lined prints a smaller `key_window` scored better in colour on eight and drew a broken line
-LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold", "key_stroke"})
+LINE_SETTINGS = frozenset({"key_width", "key_smooth", "key_window", "key_threshold", "spray_threshold"})
 LINE_CAVEAT = ("{key} sets the line, and both scores reward a line that is thinner or left out: look at --stages' "
                "3-key.png before taking a value from this")
 
@@ -4029,9 +3402,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(suggestion(measured(art, original)))
             return 0
         if args.order:
-            # the blocks alone: the line, the spray and the grade play no part in their order
-            blocks, grid, _ = sorted_pixels(dataclasses.replace(art, line=None, spray=None, grade=0), original,
-                                            args.pixels)
+            # the blocks alone: the line and the spray play no part in their order
+            blocks, grid, _ = sorted_pixels(dataclasses.replace(art, line=None, spray=None), original, args.pixels)
             shared = edges(grid, len(blocks))
             best = arrange(shared)
             total = sum(map(sum, shared))//2 or 1

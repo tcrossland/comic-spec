@@ -1,6 +1,6 @@
 # Plan: retire Python's fitter   (approved 2026-12-16)
 
-**Status:** in progress — Stage 2 of 3; Stage 1 waits for a CI run
+**Status:** in progress — Stage 3 of 3; Stage 1 waits for a CI run
 <!-- The active-plan pointer is "Now (this plan)" in docs/backlog.md. -->
 
 ## Goal
@@ -28,18 +28,18 @@ CI has no `kento.wasm`, so the tests that need it skip. After Stage 3 that would
 - [x] `.github/workflows/trace-check.yml`: in the `check` job, install with `uv sync --locked`, for `wasmtime`.
 - Acceptance: CI's log shows the kento tests run, and pass on Linux.
 
-## Stage 2 — Remove `key_stroke` and `grade`   [current]   (Sonnet 5.5: deletions, checked by the traces)
+## Stage 2 — Remove `key_stroke` and `grade`   [done]   (Sonnet 5.5: deletions, checked by the traces)
 
 Done while both fitters exist, so an unchanged trace is easy to check.
 
-- [ ] `scripts/trace_art.py`: the graded-tone code, the stroke code, the two `Artwork` fields and their limits,
+- [x] `scripts/trace_art.py`: the graded-tone code, the stroke code, the two `Artwork` fields and their limits,
   `curves_refused`, the `3-key-outlined` stage picture, and the graded branches when comparing and drawing.
-- [ ] Their tests in `tests/test_trace.py`; their sections in `docs/tracing.md`.
-- [ ] `docs/backlog.md`: "Centrelines that bend and join" and "Gradients round a form" now need kento work.
-- [ ] `CHANGELOG.md`.
+- [x] Their tests in `tests/test_trace.py`; their sections in `docs/tracing.md`.
+- [x] `docs/backlog.md`: "Centrelines that bend and join" and "Gradients round a form" now need kento work.
+- [x] `CHANGELOG.md`.
 - Acceptance: `--check` says "up to date" for all 108 traces.
 
-## Stage 3 — kento's fitter only   [not started]   (Opus 5.5: which tests and sentences to keep is judgement)
+## Stage 3 — kento's fitter only   [current]   (Opus 5.5: which tests and sentences to keep is judgement)
 
 - [ ] `scripts/trace_art.py`: delete `loops` to `path_data`, `trace`, `filled` and `layers`; `document` becomes
   `kento_document`. Drop `--curves`, `FITTERS` and the `fitter` argument of `pixels`, `benched` and `tune_one`.

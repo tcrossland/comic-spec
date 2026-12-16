@@ -16,6 +16,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `scripts/trace_art.py` finds a mask's outlines much faster; its traces are unchanged.
 
+### Removed
+
+- The `grade` and `key_stroke` settings of `scripts/trace_art.py`, which no artwork set. comicspec still draws a graded trace.
+
 ### Fixed
 
 - A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.
