@@ -81,8 +81,13 @@ A stop names a layer and holds no colour, so whatever re-inks that layer re-inks
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
   scan and maps its colours. The curve fitting is plain Python.
 - `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
-- kento, only for `--pixels kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)), not published yet: its binary named by the
-  `KENTO` environment variable, or `kento` on the `PATH`.
+- kento, only for `--pixels kento` and `--curves kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)): its
+  release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
+  downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
+  kento's repository isn't public yet, so with access to it, fetch the file with
+  `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
+  `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
+  skip without one or the other.
 
 ## The stages
 
@@ -279,15 +284,19 @@ same `--jobs`.
 
 ### The pixels sorted by kento: `--pixels kento`
 
-`--pixels kento` hands the `quantise` and `key` stages to kento, a separate program, not published yet, that does the same work with
+`--pixels kento` hands the `quantise` and `key` stages to kento, a separate program that does the same work with
 its own integer image operations, so one original and one entry give the same bytes on every platform. Two
 builds of ImageMagick don't. kento reads the original itself and does the rectifying too: the `region`, the
 `corners`, `levelled` and `saturation`. The script writes kento's settings from the entry (`kento_settings`),
 runs it, and reads back each pixel's ink and the masks of the line and the spray (`through_kento`). The curves are
-fitted as before.
+fitted as before, unless `--curves kento` says otherwise.
+
+kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
+original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
+its stderr; an I/O error there names WASI's error number (`os error 44` for a missing file, not 2).
 
 ```bash
-KENTO=/path/to/kento .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave
+.venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave
 ```
 
 It goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`, `--levels`,
@@ -303,6 +312,23 @@ to 15% of the blocks' pixels went to another ink. On all twenty-seven, on 2026-1
 was 0.2% to 17% from the committed one by `--check`'s measure. A trace made with kento isn't one made with
 ImageMagick: trace every artwork again before relying on `--check` with it. Sorting six artworks at once on an
 eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
+
+### The curves fitted by kento: `--curves kento`
+
+`--curves kento` hands the `trace` stage to `kento curves`, which fits the same curves as the script's own fitter
+and writes the same text, character for character. The script writes its settings from the entry and the level
+(`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the folder the
+pixels are in, and reads the trace back (`kento_document`). With `--pixels kento` that is the folder kento's
+pixels were written to, and Python reads those grids only for `--stages`' pictures and the line a score is
+measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`).
+
+```bash
+.venv/bin/python scripts/trace_art.py great-wave --pixels kento --curves kento --levels
+```
+
+It goes with the same runs as `--pixels kento`, and also refuses `--order`. `--levels`, `--bench` and `--tune`
+sort the pixels once and call `kento curves` once for each trace they try. It refuses an entry that sets
+`key_stroke` or `grade`, which kento has no step for yet.
 
 ### Sizes are shares of the width
 
