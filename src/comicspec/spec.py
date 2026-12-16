@@ -782,7 +782,7 @@ def _with_defaults(defaults: Params, b: Params) -> dict[str, Any]:
     balloon whose kind draws a shape of its own (a burst, a thought, a chat line): a speaker who talks in
     rounded boxes still shouts in a burst."""
     merged = {**defaults, **b}
-    if "shape" not in b and merged.get("kind") in OWN_SHAPE:
+    if "shape" not in b and isinstance(kind := merged.get("kind"), str) and kind in OWN_SHAPE:
         merged.pop("shape", None)
     return merged
 

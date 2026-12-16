@@ -238,3 +238,13 @@ def test_a_large_short_balloon_keeps_its_tail_base_inside_the_corners():
     b = L.balloon("A", 200, 100, 150, (400, 300), size=40, shape="rounded")
     nums = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
     assert all(inside(p, b["outline"]) for p in (nums[:2], nums[-2:]))
+
+
+@pytest.mark.parametrize("kind", [["burst"], {"burst": 1}])
+def test_a_kind_that_isnt_text_doesnt_trip_the_cast_default(kind):
+    """Merging a cast default looks the kind up only when it is text: a list or mapping isn't a crash there."""
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"shape": "rounded"}}}
+    try:
+        to_svg(_spec({"kind": kind}, cast))
+    except ValueError:
+        pass   # a check on the kind itself may refuse it, naming the balloon
