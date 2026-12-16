@@ -140,9 +140,10 @@ PLACE: Schema = {"type": "number", "minimum": -REACH, "maximum": REACH}
 SHAPE_FILL = either(COLOUR, obj({"linear": tup(PLACE, PLACE, PLACE, PLACE), "stops": STOPS}, ("linear", "stops")),
                     obj({"radial": tup(PLACE, PLACE, {**PLACE, "exclusiveMinimum": 0}), "stops": STOPS},
                         ("radial", "stops")),
-                    obj({"pattern": enum(*FILL_PATTERNS), "colours": tup(COLOUR, COLOUR),
-                         "size": {"type": "number", "minimum": SIZE[0], "maximum": SIZE[1]},
-                         "angle": {"type": "number", "minimum": -360, "maximum": 360}}, ("pattern",)))
+                    {**obj({"pattern": enum(*FILL_PATTERNS), "colours": tup(COLOUR, COLOUR),
+                            "size": {"type": "number", "minimum": SIZE[0], "maximum": SIZE[1]},
+                            "angle": {"type": "number", "minimum": -360, "maximum": 360}}, ("pattern",)),
+                     "anyOf": [{"required": ["colours"]}, {"required": ["colors"]}]})
 STYLE = enum(*STYLES)
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))

@@ -414,7 +414,7 @@ def test_the_schema_takes_a_pattern(fill):
 @pytest.mark.parametrize("fill", [{**GINGHAM, "pattern": "plaid"}, {**GINGHAM, "colours": ["#FFFFFF"]},
                                   {**GINGHAM, "size": 0}, {**GINGHAM, "angle": 400}, {**GINGHAM, "sise": 3},
                                   {**GINGHAM, "stops": GLOW}, {"colours": ["#FFFFFF", "#000000"]},
-                                  {**GINGHAM, "size": True}])
+                                  {**GINGHAM, "size": True}, {"pattern": "check"}])
 def test_the_schema_flags_a_pattern_the_render_refuses(fill):
     assert _schema_errors(fill)
     with pytest.raises(ValueError):

@@ -846,8 +846,9 @@ over: [{type: tequenos}]
 `recolour` swaps colours after an item is drawn: a mapping from a hex colour the item draws to the one wanted
 in its place, each quoted, since an unquoted `#` starts a YAML comment. Every `fill` and `stroke` in that
 colour changes, all at once, so `{A: B, B: A}` trades two colours. Three and six digits and either case name
-the same colour. A colour the item doesn't draw is left out without an error; patterns, gradients and `none`
-are never touched. A cast file's `recolour` is drawn on its character sheet as in a strip.
+the same colour. A colour the item doesn't draw is left out without an error. A `shape`'s gradient or
+pattern fill has its colours swapped as a fill's are; `none` is never touched. A cast file's `recolour` is
+drawn on its character sheet as in a strip.
 
 ```yaml
 under:

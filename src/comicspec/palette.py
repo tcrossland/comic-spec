@@ -201,8 +201,8 @@ def repatterned(svg: Markup, palette: Palette) -> Markup:
 
 
 def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: frozenset[str] = frozenset()) -> Markup:
-    """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; pattern fills, `none` and
-    colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
+    """`svg` with every hex `fill` and `stroke` swapped for the palette's colour; a fill that names a pattern,
+    `none` and colours given any other way are left as they are, except a print's Ben-Day dots, which take the palette's
     colour for the skin they print, a gradient's stops (`regraded`) and a shape's pattern fill (`repatterned`).
     A limb, an outline stroked with a narrower fill stroke over
     it along the same path, takes its fill stroke's colour as a fill's. With a `keyline`, a shape or a limb
