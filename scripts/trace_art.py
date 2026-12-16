@@ -1308,7 +1308,8 @@ def _worst(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> tuple[float, i
     worst, at = 0.0, len(pts)//2
     for i, (p, t) in enumerate(zip(pts, u)):
         q = bezier(c, t)
-        d = (q[0] - p[0])**2 + (q[1] - p[1])**2
+        dx, dy = q[0] - p[0], q[1] - p[1]
+        d = dx*dx + dy*dy   # squared by multiplying, as kento does: `**2` is the platform's `pow`, not always exact
         if d > worst:
             worst, at = d, i
     return worst, at
@@ -1324,7 +1325,7 @@ def _reparameterise(pts: Sequence[Point], c: Cubic, u: Sequence[float]) -> list[
         q1 = (s*s*d1[0][0] + 2*s*t*d1[1][0] + t*t*d1[2][0], s*s*d1[0][1] + 2*s*t*d1[1][1] + t*t*d1[2][1])
         q2 = (s*d2[0][0] + t*d2[1][0], s*d2[0][1] + t*d2[1][1])
         num = (q[0] - p[0])*q1[0] + (q[1] - p[1])*q1[1]
-        den = q1[0]**2 + q1[1]**2 + (q[0] - p[0])*q2[0] + (q[1] - p[1])*q2[1]
+        den = q1[0]*q1[0] + q1[1]*q1[1] + (q[0] - p[0])*q2[0] + (q[1] - p[1])*q2[1]
         out.append(min(1.0, max(0.0, t - num/den)) if abs(den) > 1e-12 else t)
     return out
 
@@ -1399,8 +1400,8 @@ def _number(units: int, decimals: int) -> str:
     """A whole number of 10**-decimals as the shortest SVG number: `-.5`, `12`, `3.2`."""
     if not decimals or not units:
         return str(units)
-    s = f"{abs(units)/10**decimals:.{decimals}f}".rstrip("0").rstrip(".")
-    return ("-" if units < 0 else "") + (s[1:] if s.startswith("0.") else s)
+    whole, part = divmod(abs(units), 10**decimals)
+    return ("-" if units < 0 else "") + (str(whole) if whole else "") + (f".{part:0{decimals}}".rstrip("0") if part else "")
 
 
 def _joined(numbers: Sequence[str]) -> str:
@@ -1463,7 +1464,7 @@ def trace(rows: Rows, level: int, tolerance: float, min_area: float, sx: float =
     if not boxes or detail == 1:
         return "".join(path_data(outline(loop, tolerance), sx, sy, decimals)
                        for loop in loops(rows, level) if abs(area(loop)) >= min_area)
-    least = min_area/detail**2 if least is None else min(least, min_area)
+    least = min_area/(detail*detail) if least is None else min(least, min_area)
     return "".join(path_data(outline(loop, tolerance, boxes, detail), sx, sy, decimals)
                    for loop in loops(rows, level)
                    if (size := abs(area(loop))) >= min_area or size >= least and boxed(midpoints(loop), boxes))
@@ -2648,7 +2649,7 @@ def layers(art: Artwork, px: Pixels) -> list[dict[str, Any]]:
             taken = px.stroked(over.name)   # its strokes are the same at every level: a lens is four points
             # in a focus the line keeps a patch a level would drop, down to a share of what its finest trace
             # keeps: under that they are specks, and a forehead shows them first
-            least = max(getattr(size, over.min_area)/art.focus_detail**2, getattr(finest, over.min_area)*FOCUS_SPECK)
+            least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail), getattr(finest, over.min_area)*FOCUS_SPECK)
             d = over.traced(art, taken.rest if taken else mask, getattr(size, over.tolerance), getattr(size, over.min_area),
                             least)
             if taken:
@@ -2681,7 +2682,7 @@ def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float 
         return text, lo
     by = hi
     for _ in range(steps):
-        mid = (lo*hi)**.5
+        mid = math.sqrt(lo*hi)   # correctly rounded everywhere, where `**.5` is the platform's `pow`
         text = document(coarser(art, mid), px)
         if len(text) <= budget:
             best, by, hi = text, mid, mid

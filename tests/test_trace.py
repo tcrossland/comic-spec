@@ -123,6 +123,14 @@ def test_a_looser_tolerance_takes_fewer_curves():
     assert curves_in(tracer.trace(rows, 1, 4.0, 12)) < curves_in(tracer.trace(rows, 1, .7, 12))
 
 
+def test_a_number_is_written_from_its_whole_units_exactly_however_large():
+    assert [tracer._number(u, 1) for u in (0, 5, -5, 120, 123, -10)] == ["0", ".5", "-.5", "12", "12.3", "-1"]
+    assert tracer._number(-123, 2) == "-1.23" and tracer._number(1, 3) == ".001" and tracer._number(12, 0) == "12"
+    # past 2**53 a float can't hold a tenth: the units are worked in integers, as kento does
+    assert tracer._number(10**17 + 1, 1) == "10000000000000000.1"
+    assert tracer._number(-(2**60 + 7), 4) == "-115292150460684.6983"
+
+
 def test_path_data_is_relative_scaled_and_rounded_without_drift():
     curves = [((0, 0), (1, 1), (2, 0), (3.3, 0)), ((3.3, 0), (4, 1), (3.3, 2), (3.3, 3.3)),
               ((3.3, 3.3), (2, 3.3), (1, 2), (0, 0))]
