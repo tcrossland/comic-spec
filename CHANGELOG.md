@@ -27,6 +27,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Fixed
 
 - A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.
+- A balloon's or cast `balloon:` default's `size` that isn't a finite number above 0, such as `true`, `-3` or `.nan`, is an error naming it.
 
 ## [0.21.0] - 2026-12-13
 

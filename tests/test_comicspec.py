@@ -4841,6 +4841,31 @@ def test_bad_voice_defaults_are_refused(cast, message):
         to_svg(spec)
 
 
+BAD_SIZES = [float("nan"), float("inf"), float("-inf"), True, False, "big", "12", 0, -3]
+
+
+@pytest.mark.parametrize("value", BAD_SIZES)
+def test_a_balloons_size_must_be_a_number_above_0(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "size": value}], figures=())
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": size must be a number above 0, not '):
+        to_svg(spec)
+
+
+def test_a_balloons_null_size_is_refused_even_over_a_cast_default():
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "speaker": "ana", "size": None}],
+                      cast={"ana": {"x": 310, "y": 330, "balloon": {"size": 12}}})
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": size can\'t be null'):
+        to_svg(spec)
+
+
+@pytest.mark.parametrize("value", [*BAD_SIZES, None])
+def test_a_cast_entrys_balloon_size_must_be_a_number_above_0(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "speaker": "ana"}],
+                      cast={"ana": {"x": 310, "y": 330, "balloon": {"size": value}}})
+    with pytest.raises(ValueError, match=r"^cast entry 'ana': balloon: size must be a positive number, not "):
+        to_svg(spec)
+
+
 def test_a_balloons_lang_must_be_a_language_code():
     spec = _voice(balloons='[{text: "Hola, ¿qué tal estás hoy?", at: [.5, .2], speaker: ana, lang: spanish}]')
     with pytest.raises(ValueError, match="lang: 'spanish' is not a language code"):
