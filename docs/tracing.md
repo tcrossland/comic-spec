@@ -58,8 +58,8 @@ later `version`, and a comicspec that reads only up to an earlier one refuses it
 and the one it reads, where it would otherwise draw the picture wrong. A `version` that isn't a whole number from
 1 is refused too.
 
-Version 2 adds the **graded layer**, which [`grade`](#graded-tone-grade) makes. It has a `grade` where the
-others have a `fill`:
+Version 2 adds the **graded layer**, a region drawn as one shape with a linear gradient. comicspec draws one,
+though `scripts/trace_art.py` writes version 1 only. It has a `grade` where the others have a `fill`:
 
 ```json
 {"name": "deep-pale", "d": "M0 0h800v212c-90 4...",
@@ -71,23 +71,31 @@ others have a `fill`:
 | `from`, `to` | the two ends of a linear gradient, in the frame: two different points |
 | `stops` | two or more, in order: how far along the gradient (0 to 1) and the name of a layer with a `fill`, whose colour the stop takes |
 
-A stop names a layer and holds no colour, so whatever re-inks that layer re-inks the gradient. The tracer writes
-`"version": 2` only into a file that has a graded layer; a file without one is written as before, with no
-`version`.
+A stop names a layer and holds no colour, so whatever re-inks that layer re-inks the gradient.
+
+How a strip draws and re-inks a graded layer:
+
+- `layers` draws it when it is named, with its stops' colours whether or not their layers are drawn.
+- `colours` on a block re-inks every stop that names it; `colours` on the graded layer itself paints it flat.
+- A palette style maps each stop's colour as it maps a fill. `ukiyo-e` keeps the gradient smooth. `noir` and
+  `manga-bw` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
+  `manga-bw` screentone can't be a stop's colour, so a stop takes the grey its dots average to.
 
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
-- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It smooths the
-  scan and maps its colours. The curve fitting is plain Python.
-- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
-- kento, only for `--pixels kento` and `--curves kento` ([below](#the-pixels-sorted-by-kento-pixels-kento)): its
-  release's `kento.wasm`, which the script runs under the `wasmtime` package (installed with the repository) and
-  downloads on first use, pinned by its SHA-256, into `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`).
-  Where the script can't download it (no network, or a proxy it doesn't pass), fetch the file with
+- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. By default it
+  smooths the scan and maps its colours, and it draws the pictures a trace is scored against.
+- [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it fits the curves, and with `--pixels kento` it sorts the pixels too
+  ([below](#the-curves-fitted-by-kento)). The script runs its release's `kento.wasm` under the `wasmtime` package
+  (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
+  `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
+  proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
-  skip without one or the other.
+  skip without one or the other. `--palette` and `--kind` with no value
+  trace nothing and don't need it, nor does `--order` unless `--pixels kento` sorts its pixels.
+- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
 
 ## The stages
 
@@ -101,7 +109,7 @@ names another.
 | `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
 | `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
 | `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
-| trace (`layers`) | Outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `key_stroke`, `focus_detail` |
+| trace (`document`) | Hands the sorted pixels to `kento curves`, which outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
@@ -235,12 +243,11 @@ It takes several names, or none for every entry, the script's and those of a `--
 ```
 
 ```text
-great-wave: pixels sorted in 47.0 s
-great-wave rough: 63,322 bytes, 17,817 gzipped, colour 8.20%, structure 0.2248, accents 4.70%, 5.5 s
-great-wave low: 127,994 bytes, 37,594 gzipped, colour 6.59%, structure 0.1614, accents 4.12%, 5.9 s
-great-wave medium: 201,781 bytes, 62,642 gzipped, colour 5.59%, structure 0.1322, accents 4.01%, 6.7 s
-great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
-mona-lisa: pixels sorted in 12.3 s
+great-wave: pixels sorted in 34.2 s
+great-wave rough: 68,394 bytes, 19,200 gzipped, colour 7.78%, structure 0.2162, accents 4.48%, line 0.230 kept, 0.093 stray, 2.8 s
+great-wave low: 126,578 bytes, 36,910 gzipped, colour 6.52%, structure 0.1619, accents 4.06%, line 0.626 kept, 0.006 stray, 2.2 s
+great-wave medium: 199,679 bytes, 61,618 gzipped, colour 5.57%, structure 0.1322, accents 3.95%, line 0.772 kept, 0.000 stray, 2.2 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray, 2.3 s
 ...
 ```
 
@@ -258,13 +265,12 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, 7.6 s
-great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, 1.49 times as coarse as its finest level, 46.3 s
+great-wave high: 269,449 bytes, 80,175 gzipped, colour 4.91%, structure 0.1123, accents 3.92%, line 0.844 kept, 0.000 stray, 2.3 s
+great-wave fit: 197,432 bytes, 60,909 gzipped, colour 5.62%, structure 0.1336, accents 3.95%, line 0.769 kept, 0.000 stray, 1.49 times as coarse as its finest level, 3.6 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
-four levels together: 25 pictures took 422 s with `--budget 200` where they take 149 s without, and 168 s at
-`--draft 0.5` (all with `--jobs 8`). An artwork whose coarsest trace is over the budget has no `fit` row and is
+four levels together. An artwork whose coarsest trace is over the budget has no `fit` row and is
 named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
 fell.
 
@@ -289,11 +295,9 @@ and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003
 most, `colour` by 0.13 points at most and the bytes by under 1%. Compare tables made on one machine, and don't
 read a difference smaller than that as one that will hold elsewhere.
 
-`--jobs N` works on N artworks at once and prints them in the order named. Neither ImageMagick as Homebrew builds
-it nor the curve fitting uses more than one core, so this is what shortens a bench: 25 pictures took 634 s one at
-a time, 189 s with `--jobs 4` and 149 s with `--jobs 8` on an eight-core laptop (four of them fast), with the same
-table each time. The seconds printed are then those of a busy machine: compare timings only between runs with the
-same `--jobs`.
+`--jobs N` works on N artworks at once and prints them in the order named, with the same table as one at a time.
+ImageMagick as Homebrew builds it uses one core, so this is what shortens a bench. The seconds printed are then
+those of a busy machine: compare timings only between runs with the same `--jobs`.
 
 ### The pixels sorted by kento: `--pixels kento`
 
@@ -301,8 +305,8 @@ same `--jobs`.
 its own integer image operations, so one original and one entry give the same bytes on every platform. Two
 builds of ImageMagick don't. kento reads the original itself and does the rectifying too: the `region`, the
 `corners`, `levelled` and `saturation`. The script writes kento's settings from the entry (`kento_settings`),
-runs it, and reads back each pixel's ink and the masks of the line and the spray (`through_kento`). The curves are
-fitted as before, unless `--curves kento` says otherwise.
+runs it, and leaves each pixel's ink and the masks of the line and the spray in a folder for `kento curves`
+(`through_kento`).
 
 kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
 original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
@@ -315,7 +319,7 @@ its stderr; an I/O error there names WASI's error number (`os error 44` for a mi
 It goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`, `--levels`,
 `--order`, `--bench` and `--tune`. What isn't sorting stays on ImageMagick: `--stages`' `1-rectify.png` and the
 picture a score is measured against. `--palette` and `--kind` trace nothing and are refused with it. It refuses
-an entry that sets `denoise` or `grade`, which kento has no step for yet, an original that is neither JPEG nor
+an entry that sets `denoise`, which kento has no step for yet, an original that is neither JPEG nor
 PNG, and one over 16,384 pixels a side, 150 megapixels or 512 MiB of file. What it sorts to (the blocks,
 the key, and a photograph's `corners` pulled square) may be up to 100 megapixels.
 
@@ -327,24 +331,17 @@ ImageMagick, and `--check` with it passes only the same text: trace every artwor
 Sorting six artworks at once on an eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2
 to 44 s.
 
-### The curves fitted by kento: `--curves kento`
+### The curves fitted by kento
 
-`--curves kento` hands the `trace` stage to `kento curves`, which fits the same curves as the script's own fitter
-and writes the same text, character for character. The script writes its settings from the entry and the level
-(`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the folder the
-pixels are in, and reads the trace back (`kento_document`). With `--pixels kento` that is the folder kento's
-pixels were written to, and Python reads those grids only for `--stages`' pictures and the line a score is
-measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`).
-kento writes hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so
-a lower-case `#aabbcc` there gives the same text from either fitter.
+The `trace` stage is `kento curves`, whichever sorted the pixels. The script writes its settings from the entry
+and the level (`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the
+folder the pixels are in, and reads the trace back (`document`). With `--pixels kento` that is the folder kento's
+pixels were written to, and the script reads those grids only for `--stages`' pictures and the line a score is
+measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`). kento writes
+hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so a lower-case
+`#aabbcc` there is written as `#AABBCC`.
 
-```bash
-.venv/bin/python scripts/trace_art.py great-wave --pixels kento --curves kento --levels
-```
-
-It goes with the same runs as `--pixels kento`, and also refuses `--order`. `--levels`, `--bench` and `--tune`
-sort the pixels once and call `kento curves` once for each trace they try. It refuses an entry that sets
-`key_stroke` or `grade`, which kento has no step for yet.
+`--levels`, `--bench` and `--tune` sort the pixels once and call `kento curves` once for each trace they try.
 
 ### Sizes are shares of the width
 
@@ -354,7 +351,7 @@ and for its line. Every other size is a share of one of them, so a setting means
 | Setting | Unit | Of |
 |---|---|---|
 | `median`, `mode`, `tolerance` | thousandths of the width | `fills_width` |
-| `key_smooth`, `key_window`, `key_tolerance`, `key_stroke` | thousandths of the width | `key_width` |
+| `key_smooth`, `key_window`, `key_tolerance` | thousandths of the width | `key_width` |
 | `min_area` | millionths of the width squared | `fills_width` |
 | `key_min_area`, `spray_min_area` | millionths of the width squared | `key_width` |
 
@@ -380,9 +377,8 @@ keep a print's 7.
 `--draft F` works at F times each width (`fills_width`, `key_width`), from 0.1 to 1, and changes nothing else:
 every size follows the widths, a window to the nearest odd number of pixels. The frame
 stays, so a draft is drawn and scored like the full trace. It goes with `--bench`, `--score` and `--stages`; a
-trace that is kept is always made at full size. At 0.5 the sixteen artworks bench in 39 s where full size takes
-97 s (`--jobs 8`), and the draft's `structure` ranks all 64 traces almost as full size does (a rank correlation
-of 0.994, each score within 13% of the full one).
+trace that is kept is always made at full size. At 0.5 the draft's `structure` ranks the sixteen artworks' 64
+traces almost as full size does (a rank correlation of 0.994, each score within 13% of the full one).
 
 What a draft can't do is see a small change to a small window. With one setting changed at a time on the sixteen
 artworks, of the 32 changes that moved `structure` clearly at full size, the half-size draft moved it the same
@@ -433,8 +429,7 @@ Read the two halves of a line together. At `high` a lighter median scores a litt
 value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
 in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
 hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
-is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value:
-a minute for these five at five jobs.
+is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value.
 
 `--originals DIR` keeps each downloaded original in DIR, named by the first sixteen characters of its SHA-256,
 and uses the ones already there; without it an original is downloaded again on every run. A file there that
@@ -454,7 +449,6 @@ with those sixteen characters.
 | `1-rectify.png` | the original as the flat picture the later stages work from |
 | `2-quantise.png` | every pixel in the ink it was given |
 | `3-key.png`, `3-spray.png` | the line and the flecks, black on white, for a work that has them |
-| `3-key-outlined.png` | with [`key_stroke`](#thin-strokes-key_stroke) set, the line still traced as outlines, its strokes taken out |
 | `4-<level>.svg` | the trace at that level |
 | `4-<level>.png` | the rectified original and the trace side by side |
 
@@ -545,7 +539,7 @@ An entry that needs more than a budget says so in `budgets`, with its reason bes
 `structure` is worse by 0.0136, twice the bar.
 
 The levels are written into the entry, so a trace that is kept doesn't search again: finding them traces the
-artwork some twenty times, which took about nine minutes for the sixteen artworks, six at a time. An entry with no
+artwork some twenty times. An entry with no
 `levels` of its own has its kind's, each at its step from `high` whatever it weighs. Run `--levels` again after
 a change to the entry that moves a trace's size (its inks, its smoothing, its widths).
 
@@ -689,6 +683,8 @@ levelled = [14, 90]
 saturation = 135
 ```
 
+An ink's name is 1 to 64 letters, digits, `-` or `_`, and not `line` or `spray`.
+
 ```bash
 .venv/bin/python scripts/trace_art.py my-print --config ~/tracing/entries.toml --stages out/stages/my-print
 ```
@@ -732,8 +728,8 @@ strand of her hair went to the silk's grey while her `colour` improved.
 | A print in flat colours | The defaults. One palette entry per ink. `only` boxes for an ink the scan shows where the print has none (a stain read as a colour). |
 | A painting | No real blocks: choose eight to twelve tones, and expect a posterised reading. Set `key_smooth` so cracked varnish isn't traced as line, and lower `key_threshold`, since a painted edge is softer than a printed one. |
 | A painting in thick paint or in dots | Raise `levelled` and `saturation` before surveying: the smoothing that clears ridges and dots averages neighbouring colours towards grey, and the palette is picked from what is left. Leave `line` out, or the ridges' shadows become it. |
-| A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. [`grade`](#graded-tone-grade) to draw a graded sky as a gradient. |
-| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. [`key_stroke`](#thin-strokes-key_stroke) to keep free-standing strokes at the coarser levels. |
+| A print with graded colour | An ink for each end of the grade, and a narrow `key_window` so the light side of a hard edge isn't read as line. |
+| Thin line over colour (rain, hatching on a tint) | Let the key block carry it: `key_width` at the scan's own width and a narrow `key_window`. As fills, strokes two pixels wide are smoothed away. |
 | Pattern, or small bright marks | Add their inks by hand: a survey favours area and won't offer a flower's red. Expect to loosen the levels, since every mark is a patch. |
 | Line alone (a woodcut, an engraving) | Three inks and no `line`: the paper, the ink, and a grey between them for hatching too close to draw. A `median` of 3 pixels and a `mode` of 1, so thin strokes survive. |
 | A photograph of a framed print | `corners` to pull it square, `levelled` to lift the haze glass lays over the blacks, `saturation` to bring the colour back. Work at the photograph's own width (`fills_width`, `key_width`): enlarging adds nothing. Reflections are traced with the picture. |
@@ -868,123 +864,6 @@ It prints a `laid=(...)` line to paste into the artwork's entry, and how many ti
 after. The first ink named becomes the bottom layer, a plain rectangle. The picture is the same; the layers are no
 longer in order of darkness, so a spec that picks `layers` gets each named ink together with every ink laid after
 it.
-
-### Graded tone: `grade`
-
-A colour printed graded, a sky from deep blue down to pale, maps to two or three inks and comes out as bands
-with a hard step between them. `grade` draws such a region as one shape with a linear gradient. It is the least
-share of the picture, in percent, that a graded region must cover: 0, the default, grades nothing, 100 is the
-most it takes, and 5 kept the skies and left smaller patches alone on the prints it was tried on.
-
-The tracer looks for it in four steps:
-
-1. A boundary between two inks is **soft** where the original, lightly blurred, changes across it by less than
-   half the distance between the two inks. An edge in the picture changes by most of it.
-2. Patches of flat ink are joined into a region when most of the boundary they share is soft.
-3. One linear gradient is fitted to each region, its stops placed where the tone passes each ink. The region is
-   kept only if it covers `grade` percent of the picture and the gradient is no more than a tenth further from
-   the original than the bands were.
-4. A patch inside a kept region stays a band if the gradient is 1.3 times further from the original over it
-   than its own flat ink is, and the gradient is fitted again to the rest. The fit in step 3 is a mean over the
-   region, and a faint shape in a wide sky, a far shore in haze, doesn't move it.
-
-A gradient within 10 degrees of straight down or across is drawn straight when that fits within 2% as well.
-Otherwise its tilt is the picture's own: the dark band along the top of `red-fuji` is printed about 3 degrees
-off level, and a level gradient is 9% further from it.
-
-A region kept is a layer named after its first and last inks (`deep-pale`), laid over the lightest of them and
-under every darker block. The bands' own layers lose the region.
-
-| Tried at `high`, `grade = 5` | Banded | Graded | `structure` |
-|---|---|---|---|
-| `red-fuji` | 198 KB | 205 KB | 0.1531 to 0.1516 |
-| `sudden-shower` | 279 KB | 278 KB | 0.1552 to 0.1531 |
-| `great-wave`, `young-woman` | | unchanged: nothing fits | |
-
-Measured on 2026-12-08. A gradient doesn't save bytes: the graded shape has an outline of its own, which costs
-about what the band edges did. What it buys is the look of a graded sky. Step 3 is what keeps a face, a
-mountain's slope or a sky with a cloud in it as bands: one straight gradient fits none of them, and a face
-drawn as one reads as a mask. Look at `--stages` with `--set grade=5` before keeping it.
-
-No vendored artwork sets `grade`.
-
-How a strip draws and re-inks a graded layer:
-
-- `layers` draws it when it is named, with its stops' colours whether or not their layers are drawn.
-- `colours` on a block re-inks every stop that names it; `colours` on the graded layer itself paints it flat.
-- A palette style maps each stop's colour as it maps a fill. `ukiyo-e` keeps the gradient smooth. `noir` and
-  `manga-bw` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
-  `manga-bw` screentone can't be a stop's colour, so a stop takes the grey its dots average to.
-
-### Thin strokes: `key_stroke`
-
-A stroke of rain or hatching is traced as a filled outline, two edges for every stroke, and it is the first
-thing a coarser level smooths away. `key_stroke` draws a long, thin, straight stroke of the line as a **lens**
-instead: two curves from one end to the other, pointed at each end and widest at the middle. A lens is four
-points, 26 to 27 bytes on `sudden-shower`, whose numbers are whole (more where an artwork writes decimals),
-and every level keeps every one. `key_stroke` is the least length a stroke must have,
-in thousandths of `key_width`: 0, the default, outlines every stroke as before.
-
-The tracer looks for strokes in the line's mask, once for all levels:
-
-1. The mask is thinned to a line a pixel wide along the middle of every stroke.
-2. That line is followed through crossings: where strokes meet, the two that carry straight on into each other
-   are one stroke.
-3. A stroke is taken if it is `key_stroke` long from end to end, strays no more than 1.5 thousandths of the
-   width from the straight line between its ends, is no wider than 3 thousandths, and keeps a steady width.
-4. A line that two or more others end on is left alone. That is a rail with its posts or a wall with its
-   joints, and a lens's pointed ends would part it from them. A stroke that is only crossed, or forks once, is
-   taken.
-5. Of two strokes that cross or touch, the longer is taken and the other stays an outline. The layer is filled
-   even-odd, so two lenses that overlapped would cut a hole in each other.
-
-Each stroke's pixels leave the mask, the rest is outlined as before, and the lenses are written after the
-outlines in the same `line` layer. The lens is as wide as it needs to be to cover the area the stroke had. The
-file doesn't change shape: a lens is a closed, filled subpath, so `layers`, `colours` and the palette styles
-treat the line as they did.
-
-| `sudden-shower`, `key_stroke = 8` | Line, outlined | `kept` | Line, with lenses | `kept` |
-|---|---|---|---|---|
-| `rough` | 51 KB | 0.52 | 83 KB | 0.64 |
-| `low` | 73 KB | 0.63 | 96 KB | 0.74 |
-| `medium` | 114 KB | 0.74 | 126 KB | 0.80 |
-| `high` | 151 KB | 0.82 | 146 KB | 0.84 |
-
-Measured on 2026-12-08, each level at the coarseness it has now; 1,667 strokes are taken. `kept` ([The stages](#the-stages))
-is the share of the original's line the trace's covers. Lenses cost bytes at the coarser levels, where the
-outline had dropped the rain and paid nothing for it, and buy line there: with lenses `low` keeps what `medium`
-kept outlined, in 15% fewer bytes of line, and `medium` nearly what `high` did, in 17% fewer. A level's budget
-is for the whole trace, so after setting `key_stroke` find the levels again with `--levels`.
-
-Choose the length by looking. On a Kuniyoshi sheet 8 turned the strokes of its lettering into lenses; 24, longer
-than any stroke of a character, left the lettering alone and kept the hatching (`kept` at `rough` from 0.04 to
-0.09, at `high` from 0.40 to 0.42). Look at `--stages` with `--set key_stroke=8`: `3-key-outlined.png` shows
-what is left as outlines, and anything missing from it that isn't a free-standing stroke means the length is too
-short. The Great Wave has almost no such strokes and gains nothing, and the engraved rhinoceros has no `line`
-layer for the setting to work on.
-
-It is for a print's free-standing strokes, and the score can't tell you when it is wrong for a picture. On
-`dance-class`, a painting, 8 takes 69 strokes and `kept` rises at every level (0.06 to 0.13 at `rough`), but
-they are pieces of soft edges, and at `rough`, where the rest of each edge is dropped, they read as stray
-dashes.
-
-What it can't take, as tried on 2026-12-08:
-
-- **A line found too small.** Widths are measured in the mask's pixels, and a stroke under about two pixels wide
-  there thins away to nothing, so the mask needs to be 500 pixels wide at the least for a two-pixel stroke to
-  count as thin, and a hairline wants a wider `key_width`.
-- **Some slanted strokes.** A slanted stroke's edge is a staircase in pixels, so its measured width wavers: at
-  45 degrees one three pixels across was taken and ones of two and four were not.
-- **Strokes packed close.** Rule 5 looks at where two strokes' middles cross. A lens is half as wide again at
-  its middle as its stroke is on average, so two lenses side by side, or a lens beside an outline, can overlap
-  by a fraction of a pixel and cut a sliver from each other. None showed on the pictures tried.
-- **Every stroke that could be one.** The longer of two crossing strokes is taken first, so one long stroke
-  across two short ones leaves both as outlines.
-
-`--tune key_stroke=4,8,16` runs, with the warning it gives for every setting of the line: its verdict goes by
-`colour` and `structure`, which reward a line left out. Read `kept` and `stray` from `--score`.
-
-No vendored artwork sets `key_stroke`.
 
 ### Finer in a box: `focus_detail`
 
@@ -1134,11 +1013,10 @@ picture's 0.2711 to 0.2365) and doesn't have them yet.
 
 ## What the tracer can't do yet
 
-- **Graded tone** is one straight gradient or bands (`grade`, above). A tone that grades round a form, a cheek
-  or a slope, is still bands, one per ink.
+- **Graded tone** is bands, one per ink: a sky, a cheek or a slope.
 - **Thin line** that bends or joins (calligraphy, a lattice, hatching that curves) is traced as a filled
-  outline, two edges for every stroke, so it is the first thing lost as detail falls. Only a straight,
-  free-standing stroke can be drawn along its middle (`key_stroke`, above).
+  outline, two edges for every stroke, so it is the first thing lost as detail falls. No stroke is
+  drawn along its middle.
 - **Photographs of people**: a dark photograph's noise traces as mottled skin, and nothing tells the tracer that a
   face deserves smaller patches than the wall behind it.
 - **Any image at render time**: the artworks are entries in the script and the traces live in the package.
@@ -1212,8 +1090,7 @@ blocks and two colours printed graded (*bokashi*), the sky from deep blue down t
 to red.
 
 - **A graded block is bands.** The slope is three inks (`peak`, `red`, `rose`) and the sky three more. The steps
-  show, and where the grade is slow their edges wander. [`grade`](#graded-tone-grade) draws the sky as a
-  gradient; the vendored trace doesn't set it.
+  show, and where the grade is slow their edges wander.
 - **A narrow `key_window`.** At the default 25 px, the sky under every cloud was darker than a neighbourhood that
   was mostly cloud, and each cloud got a shadow of line. At 11 px, with a higher `key_threshold`, the line is the
   mountain's outline, the cartouche and the trees.
@@ -1345,8 +1222,7 @@ the middle and small glints all over.
   the Great Wave's foam is, over every ink of the sea. At a `spray_threshold` of 7 the layer was mostly the paper's
   grain; 10, and a least area of 20, keep the marks and drop it. The dark ripples and the boats are the line,
   found as a print's is, at 2,400 pixels with a narrow window.
-- **[`grade`](#graded-tone-grade) found nothing.** The sun's path runs down through the sea's grade, and one
-  straight gradient fits neither it nor the sky. Both stay bands.
+- **The sun's path runs down through the sea's grade.** Both stay bands.
 - The sails are two inks (`sail`, `dusk`) where the print grades one. At `rough` the `spray` layer is empty, and
   the only light on the water is the `glint` ink down the sun's path.
 
