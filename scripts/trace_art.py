@@ -3005,15 +3005,25 @@ def apart(old: str | None, new: str) -> float | None:
     return max(chars, paths, sys.float_info.min)
 
 
-def verdict(far: float | None) -> str:
-    """What a check says of a level whose committed file is `far` from a fresh trace."""
+def passed(far: float | None, exact: bool = False) -> bool:
+    """Whether a level whose committed file is `far` from a fresh trace passes a check. ImageMagick's builds sort a
+    few pixels differently, so with its pixels a close trace passes. kento gives the same bytes on every platform,
+    so with its pixels (`exact`) only the same text does."""
+    return far is not None and (far == 0 if exact else far <= CLOSE)
+
+
+def verdict(far: float | None, exact: bool = False) -> str:
+    """What a check says of a level whose committed file is `far` from a fresh trace, `exact` as in `passed`."""
     if far is None:
         return "differs from a fresh trace: not the same version, frame and inks"
     if far == 0:
         return "up to date"
+    if exact:   # nothing is close when the same pixels must give the same text
+        apart_by = "the same sizes, other coordinates" if far == sys.float_info.min else f"{far:.2%} apart"
+        return f"differs from a fresh trace: {apart_by}, where kento's pixels give the same text"
     if far == sys.float_info.min:
         return "close to a fresh trace: the same sizes, other coordinates"
-    return f"{'close to' if far <= CLOSE else 'differs from'} a fresh trace: {far:.2%} apart"
+    return f"{'close to' if passed(far) else 'differs from'} a fresh trace: {far:.2%} apart"
 
 
 def compared(art: Artwork, px: Pixels) -> list[tuple[Path, str | None, str]]:
@@ -4051,13 +4061,14 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         return 0
     if args.check:
         fars = []
+        exact = args.pixels == "kento"
         for path, old, new in compared(art, px):
             far = apart(old, new)
             fars.append(far)
-            print(f"{path.name}: {verdict(far)}")
+            print(f"{path.name}: {verdict(far, exact)}")
             if args.diffs is not None and far != 0 and old is not None:
                 print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
-        return 0 if all(far is not None and far <= CLOSE for far in fars) else 1
+        return 0 if all(passed(far, exact) for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
         write(path, text)

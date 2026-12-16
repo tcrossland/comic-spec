@@ -121,6 +121,10 @@ fails. It measures sizes and counts, not coordinates, so a check that passes as 
 change to a setting: trace again and read the diff after changing one. A workflow runs `--check` for every artwork
 with a published original each week.
 
+`--check --pixels kento` passes a level only when the committed file is the fresh trace. kento gives the same bytes
+on every platform, so nothing is close: a trace that would pass as close with ImageMagick's pixels says
+`differs from a fresh trace`, how far apart, and `where kento's pixels give the same text`, and fails.
+
 `--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
@@ -319,8 +323,9 @@ kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commone
 each channel, and it resizes with Lanczos both ways. On twenty-four of the vendored artworks, on 2026-12-15, 0.1%
 to 15% of the blocks' pixels went to another ink. On all twenty-seven, on 2026-12-15 and 2026-12-16, a kento trace
 was 0.2% to 17% from the committed one by `--check`'s measure. A trace made with kento isn't one made with
-ImageMagick: trace every artwork again before relying on `--check` with it. Sorting six artworks at once on an
-eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2 to 44 s.
+ImageMagick, and `--check` with it passes only the same text: trace every artwork again before relying on it.
+Sorting six artworks at once on an eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2
+to 44 s.
 
 ### The curves fitted by kento: `--curves kento`
 

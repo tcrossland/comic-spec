@@ -582,6 +582,47 @@ def test_a_check_passes_a_trace_that_is_close_and_fails_one_that_isnt(tmp_path, 
     assert "disc.high.trace.json.gz: differs from a fresh trace: " in capsys.readouterr().out
 
 
+def test_with_kentos_pixels_a_check_passes_only_the_same_text(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(tracer, "ART", tmp_path)
+    art = small(levels={level: dict(tolerance=1 + i) for i, level in enumerate(tracer.LEVELS)})
+    px = wobbly()
+    monkeypatch.setitem(tracer.ARTWORKS, art.name, art)
+    monkeypatch.setattr(tracer, "source", lambda *a: tmp_path)
+    monkeypatch.setattr(tracer, "pixels", lambda *a, **kw: px)
+    for level in tracer.LEVELS:
+        tracer.write(tracer.target(art, level), tracer.document(tracer.at_level(art, level), px))
+    assert tracer.main([art.name, "--check", "--pixels", "kento"]) == 0
+    assert capsys.readouterr().out.count("up to date") == 4
+    # a little more path data in one layer: close with ImageMagick's pixels, a failure with kento's
+    high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
+    high["layers"][-1]["d"] += "L1 1"
+    tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
+    assert tracer.main([art.name, "--check"]) == 0
+    assert "disc.high.trace.json.gz: close to a fresh trace: " in capsys.readouterr().out
+    assert tracer.main([art.name, "--check", "--pixels", "kento"]) == 1
+    out = capsys.readouterr().out
+    assert re.search(r"disc\.high\.trace\.json\.gz: differs from a fresh trace: \d\.\d\d% apart, where kento's "
+                     r"pixels give the same text", out)
+    assert out.count("up to date") == 3
+
+
+@pytest.mark.parametrize("far, close, exact", [(0.0, True, True), (sys.float_info.min, True, False),
+                                               (tracer.CLOSE, True, False), (tracer.CLOSE*1.01, False, False),
+                                               (None, False, False)])
+def test_a_level_passes_close_with_imagemagicks_pixels_and_only_the_same_with_kentos(far, close, exact):
+    assert tracer.passed(far) is close
+    assert tracer.passed(far, exact=True) is exact
+
+
+def test_with_kentos_pixels_the_same_sizes_are_no_longer_close():
+    tiny = sys.float_info.min
+    assert tracer.verdict(tiny) == "close to a fresh trace: the same sizes, other coordinates"
+    assert tracer.verdict(tiny, exact=True) == ("differs from a fresh trace: the same sizes, other coordinates, "
+                                                "where kento's pixels give the same text")
+    assert tracer.verdict(0.0, exact=True) == "up to date"
+    assert tracer.verdict(None, exact=True) == tracer.verdict(None)
+
+
 def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass():
     art, px = small(), wobbly()
     texts = [tracer.document(dataclasses.replace(art, tolerance=t), px) for t in (1, 3)]
