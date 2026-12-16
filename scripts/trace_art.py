@@ -30,7 +30,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --kind             # suggest a kind from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
-    .venv/bin/python scripts/trace_art.py great-wave --pixels kento --stages /tmp/wave   # blocks and line by kento
+    .venv/bin/python scripts/trace_art.py great-wave --pixels magick --stages /tmp/wave  # blocks and line by ImageMagick
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -43,15 +43,15 @@ be traced, a painting as a woodcut, for one run.
 An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `high`, a file each
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
-It needs ImageMagick 7 (`magick`) for the smoothing and the colour mapping, and kento, a program of its own, to
-fit the curves (`curve_settings`, `document`). The original is refused unless its SHA-256 is the one its entry
-below names. `--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it;
-`--score` needs it.
+It needs kento, a program of its own, to rectify the original, sort its pixels into blocks, find the line and the
+spray (`kento_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
+bytes on every platform, so a trace is the same text wherever it is made. It runs as its release's `kento.wasm`,
+pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
+`$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
-`--pixels kento` sorts the pixels into blocks and finds the line and the spray with kento too, which gives the same
-bytes on every platform, where ImageMagick's builds differ (`kento_settings`, `through_kento`). kento runs as its
-release's `kento.wasm`, pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as
-the native binary `$KENTO` names. Everything else runs on ImageMagick.
+ImageMagick 7 (`magick`) does the rest: the scores, `--palette`, `--kind` and the stage pictures. `--pixels
+magick` has it sort the pixels instead (`quantise`, `key`), which another build of it does a little differently.
+`--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it; `--score` needs it.
 """
 import argparse
 import concurrent.futures
@@ -223,10 +223,10 @@ SHEET_LEVELS = {
         "high": dict(grid=2, coarseness=2.41),
     },
     "centre": {
-        "rough": dict(grid=1, coarseness=10.8),
-        "low": dict(grid=1, coarseness=5.76),
-        "medium": dict(grid=2, coarseness=3.97),
-        "high": dict(grid=2, coarseness=2.57),
+        "rough": dict(grid=1, coarseness=11.34),
+        "low": dict(grid=1, coarseness=6.26),
+        "medium": dict(grid=2, coarseness=4.17),
+        "high": dict(grid=2, coarseness=2.7),
     },
     "right": {
         "rough": dict(grid=1, coarseness=5.21),
@@ -309,7 +309,7 @@ ARTWORKS = {a.name: a for a in (
         key_width=800, key_smooth=3.75, key_window=31.25, key_threshold=10,
         levels={
             "rough": dict(grid=1, coarseness=5.21),
-            "low": dict(grid=1, coarseness=3.07),
+            "low": dict(grid=1, coarseness=3.17),
             "medium": dict(grid=2, coarseness=1.92),
             "high": dict(grid=2, coarseness=1.24),
         },
@@ -436,8 +436,8 @@ ARTWORKS = {a.name: a for a in (
         # mapped in Oklab, as its kind is: dots of two colours side by side go to the ink their mixture resembles,
         # not the nearest by number
         levels={
-            "rough": dict(grid=1, coarseness=4.56),
-            "low": dict(grid=1, coarseness=3.11),
+            "rough": dict(grid=1, coarseness=4.71),
+            "low": dict(grid=1, coarseness=3.06),
             "medium": dict(grid=2, coarseness=1.63),
             "high": dict(grid=2, coarseness=1),
         },
@@ -500,10 +500,10 @@ ARTWORKS = {a.name: a for a in (
         # the windows a print has in pixels at its own widths, at these
         fills_width=800, median=8.75, mode=8.75, key_width=1184, key_window=12.67,
         levels={
-            "rough": dict(grid=1, coarseness=5.46),
-            "low": dict(grid=1, coarseness=3.27),
-            "medium": dict(grid=2, coarseness=2.11),
-            "high": dict(grid=2, coarseness=1.3),
+            "rough": dict(grid=1, coarseness=5.55),
+            "low": dict(grid=1, coarseness=3.16),
+            "medium": dict(grid=2, coarseness=2.08),
+            "high": dict(grid=2, coarseness=1.32),
         },
     ),
     entry(
@@ -642,10 +642,10 @@ ARTWORKS = {a.name: a for a in (
         tolerance=1.25, min_area=20.833,   # the blossom is small flat patches, kept as a print's are
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=9.2),
-            "low": dict(grid=1, coarseness=4.38),
-            "medium": dict(grid=2, coarseness=3.07),
-            "high": dict(grid=2, coarseness=2.19),
+            "rough": dict(grid=1, coarseness=9.33),
+            "low": dict(grid=1, coarseness=4.44),
+            "medium": dict(grid=2, coarseness=3.11),
+            "high": dict(grid=2, coarseness=2.22),
         },
     ),
     entry(
@@ -665,10 +665,10 @@ ARTWORKS = {a.name: a for a in (
         median=9.17, mode=9.17,
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=11.72),
-            "low": dict(grid=1, coarseness=6.26),
-            "medium": dict(grid=2, coarseness=4.04),
-            "high": dict(grid=2, coarseness=2.79),
+            "rough": dict(grid=1, coarseness=11.89),
+            "low": dict(grid=1, coarseness=6.35),
+            "medium": dict(grid=2, coarseness=4.11),
+            "high": dict(grid=2, coarseness=2.83),
         },
     ),
     entry(
@@ -687,10 +687,10 @@ ARTWORKS = {a.name: a for a in (
         median=9.17, mode=9.17,
         key_width=2400, key_smooth=0, key_window=10.42, key_threshold=9, key_tolerance=1.0417, key_min_area=8.6806,
         levels={
-            "rough": dict(grid=1, coarseness=5.93),
-            "low": dict(grid=1, coarseness=3.01),
+            "rough": dict(grid=1, coarseness=6.01),
+            "low": dict(grid=1, coarseness=3.06),
             "medium": dict(grid=2, coarseness=2.12),
-            "high": dict(grid=2, coarseness=1.41),
+            "high": dict(grid=2, coarseness=1.43),
         },
     ),
     entry(
@@ -737,7 +737,7 @@ ARTWORKS = {a.name: a for a in (
         space="sRGB", median=5.83, mode=4.17, key_threshold=8,
         levels={
             "rough": dict(grid=1, coarseness=8.32),
-            "low": dict(grid=1, coarseness=4.23),
+            "low": dict(grid=1, coarseness=4.37),
             "medium": dict(grid=2, coarseness=2.97),
             "high": dict(grid=2, coarseness=1.98),
         },
@@ -2581,7 +2581,7 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "magick"
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "kento"
             ) -> tuple[float, list[Benched]]:
     """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
     each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
@@ -2621,7 +2621,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "magick"
+def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "kento"
               ) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
@@ -2683,7 +2683,7 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "magick") -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "kento") -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
         return benched(art, original, Path(tmp), budget, engine)[1]
@@ -2766,8 +2766,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass if close, or with --pixels kento only if "
-                             "the same; write nothing but --diffs' pictures")
+                        help="compare with the committed files, which pass only if the same, or with --pixels magick "
+                             "also if close; write nothing but --diffs' pictures")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
@@ -2816,11 +2816,11 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                              "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
-    parser.add_argument("--pixels", choices=ENGINES, default="magick",
-                        help="what sorts the pixels into blocks and finds the line and the spray: ImageMagick, the "
-                             "default, or kento (kento.wasm, downloaded once; $KENTO names a native kento to run "
-                             "instead). Scores stay on ImageMagick; --palette and --kind, which trace nothing, are "
-                             "refused with kento")
+    parser.add_argument("--pixels", choices=ENGINES,
+                        help="what sorts the pixels into blocks and finds the line and the spray: kento, the "
+                             "default (kento.wasm, downloaded once; $KENTO names a native kento to run instead), "
+                             "or ImageMagick. Scores stay on ImageMagick; --palette and --kind, which trace nothing, "
+                             "take neither")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -2910,9 +2910,10 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
                          "full size")
         draft = lambda a: drafted(a, args.draft)
-    if args.pixels == "kento" and (args.palette is not None or suggests):
-        parser.error("--pixels kento sorts a trace's pixels, and --palette and --kind trace nothing: run them "
-                     "without it")
+    if args.pixels is not None and (args.palette is not None or suggests):
+        parser.error(f"--pixels {args.pixels} sorts a trace's pixels, and --palette and --kind trace nothing: run "
+                     "them without it")
+    args.pixels = args.pixels or "kento"
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.focus and (args.palette is None or args.accents):
