@@ -18,7 +18,8 @@ from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
-from .lettering import BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout
+from .lettering import (BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout,
+                        shape_refused)
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -52,7 +53,7 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
 STYLE_LINES: frozendict[str, str] = frozendict()
 # the font a style's balloons are lettered in unless the balloon, its panel or the page says: Kalam for the rest
 STYLE_FONTS: frozendict[str, str] = frozendict({"manga-bw": "comic"})
-BALLOON_DEFAULTS = ("kind", "size")
+BALLOON_DEFAULTS = ("kind", "size", "shape")
 # the keys each part of a spec takes; any other is refused (see keys.refuse_unknown)
 TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "panels", "mobile", "$schema")
 BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
@@ -64,7 +65,8 @@ TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
               "font", "style", "light", "line")
-BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "size", "font", "lang", "italic")
+BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "shape", "size", "font", "lang",
+                "italic")
 BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
 CAPTION_KEYS = ("text", "at", "width", "height", "fit", "size", "italic", "fill", "font")
 CAPTION_DEFAULTS = frozendict(italic=True, fit=False)   # a caption's true-or-false keys, which `null` leaves as these
@@ -726,18 +728,20 @@ def _font(page: Params, panel: Params, balloon: Params) -> str:
 
 
 def _voice_checked(name: str, entry: Params) -> None:
-    """A cast entry's `speaks` and `balloon`, checked: known language codes, and balloon defaults of `kind` and
-    `size` only."""
+    """A cast entry's `speaks` and `balloon`, checked: known language codes, and balloon defaults of `kind`,
+    `size` and `shape` only."""
     if "speaks" in entry:
         languages(entry["speaks"], f"cast entry {name!r}: speaks")
     d = entry.get("balloon")
     if d is None:
         return
     if not isinstance(d, dict):
-        raise ValueError(f"cast entry {name!r}: balloon must be a mapping with kind and size, not {d!r}")
+        raise ValueError(f"cast entry {name!r}: balloon must be a mapping with kind, size and shape, not {d!r}")
     refuse_unknown(f"cast entry {name!r}: balloon", d, BALLOON_DEFAULTS)
     if "kind" in d and d["kind"] not in BALLOON_KINDS:
         raise ValueError(f"cast entry {name!r}: balloon: kind must be one of {', '.join(BALLOON_KINDS)}, not {d['kind']!r}")
+    if (why := shape_refused(d.get("shape"), d.get("kind"))) is not None:
+        raise ValueError(f"cast entry {name!r}: balloon: {why}")
     s = d.get("size", 1)
     if isinstance(s, bool) or not isinstance(s, (int, float)) or s <= 0:
         raise ValueError(f"cast entry {name!r}: balloon: size must be a positive number, not {s!r}")
@@ -774,10 +778,13 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
 
 
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
-    """A balloon, its cast defaults filled in, with `italic: null` read as false; a non-boolean `italic`, a `width`
-    that is neither a number above 0 nor `auto` (which a chat balloon can't take), or a thought balloon run off
-    panel, is an error naming it."""
+    """A balloon, its cast defaults filled in, with `italic: null` read as false and `shape: null` as an oval; a
+    non-boolean `italic`, a `width` that is neither a number above 0 nor `auto` (which a chat balloon can't take),
+    a `shape` other than `oval` or `rounded` or one its kind can't take, or a thought balloon run off panel, is
+    an error naming it."""
     b = null_kept(b, BALLOON_FLAGS)
+    if (why := shape_refused(b.get("shape"), b.get("kind"))) is not None:
+        raise ValueError(f"{what}: {why}")
     if (w := b.get("width")) is not None:
         if w == "auto":
             if b.get("kind") == "chat":
@@ -1054,7 +1061,7 @@ def _balloons(page: Params, ps: Params, poses: Mapping[str | None, Params], mp: 
             off = anchor(pn, b["offpanel"])
         bs.append(balloon(b["text"], cx, cy, b.get("width", 150), target, kind=b.get("kind", "normal"),
                           size=b.get("size", 14), offpanel=off, font=_font(page, ps, b), avoid=avoid,
-                          italic=b.get("italic", False), panel_w=pn["bbox"][2]))
+                          italic=b.get("italic", False), panel_w=pn["bbox"][2], shape=b.get("shape") or "oval"))
     return bs
 
 

@@ -5,6 +5,8 @@
 - Balloons are ovals; tails aim at the speaker's mouth and stop ~55% of the way there.
 - kinds: normal | small (sheepish: small text, roomy balloon) | burst (shouting) | dashed (whisper) | thought (a
   cloud, its tail a trail of shrinking circles) | chat (screen text).
+- shapes: oval (default) | rounded (a rounded rectangle, which holds a long line in less room; normal, small and
+  dashed only), its tail the oval's, leaving from the straight part of an edge.
 - italic=True letters the whole balloon in italics (a thought, a whisper, a transmitted voice); *word* stays
   emphasised inside it.
 - offpanel=(x, y): tail runs to the panel border and ends in a squink.
@@ -79,6 +81,20 @@ CHAT = (FONTS["atkinson"].family, 0.48)
 DISPLAY = family("bangers", "kalam", "cursive")   # sound effects and painted signs
 SERIF = family("fraunces", "serif")
 BALLOON_KINDS = ("normal", "small", "burst", "dashed", "thought", "chat")
+BALLOON_SHAPES = ("oval", "rounded")
+# the kinds that draw a shape of their own, and so take no `shape: rounded`, with the reason given in the error
+OWN_SHAPE = frozendict({"burst": "a shout bursts", "thought": "a thought is a cloud",
+                        "chat": "a chat balloon is already a rounded rectangle"})
+
+
+def shape_refused(shape: object, kind: object) -> str | None:
+    """Why a balloon can't take `shape` with `kind`, or None when it can. `None` for `shape` is an oval."""
+    if shape is not None and (not isinstance(shape, str) or shape not in BALLOON_SHAPES):
+        return f"shape must be one of {', '.join(BALLOON_SHAPES)}, not {shape!r}"
+    if shape == "rounded" and isinstance(kind, str) and kind in OWN_SHAPE:
+        return f"a {kind} balloon can't take shape: rounded; {OWN_SHAPE[kind]}"
+    return None
+
 
 def count(line: str, emph: float = 1.0) -> float:
     """A line's width in characters of its own lettering: each character of a closed `*run*` counts `emph`, and
@@ -343,14 +359,18 @@ def _tip(ex: float, ey: float, tx: float, ty: float, k: float, avoid: Sequence[P
 
 def balloon(text: str, cx: float, cy: float, maxw: float | str = 150, target: Point | None = None, kind: str = "normal",
             size: float = 13, tail: float = .55, offpanel: Point | None = None, font: str = "kalam",
-            avoid: Sequence[Point] | None = None, italic: bool = False, panel_w: float = 400) -> dict[str, Any]:
+            avoid: Sequence[Point] | None = None, italic: bool = False, panel_w: float = 400,
+            shape: str = "oval") -> dict[str, Any]:
     """A balloon centred on (cx, cy), its tail aimed at `target` (stopping `tail` of the way there, and short of
     the polygon `avoid`, the speaker's head, when given) or run to the border at `offpanel`. A thought balloon
     can't run off panel: a thought isn't heard from outside it. `maxw` is the width its lines wrap at in px, or
     "auto", which balances them between the least and most a panel `panel_w` px across allows (`auto_range`);
-    a chat balloon takes no "auto"."""
+    a chat balloon takes no "auto". `shape` is `oval` or `rounded` (a rounded rectangle), which a burst, a
+    thought and a chat balloon don't take."""
     if font not in LETTERING:
         raise ValueError(f"unknown lettering font {font!r}: use one of {', '.join(LETTERING)}")
+    if (why := shape_refused(shape, kind)) is not None:
+        raise ValueError(why)
     if kind == "thought" and offpanel is not None:
         raise ValueError("a thought balloon can't take offpanel: a thought isn't heard from outside the panel")
     chat = kind == "chat"
@@ -374,6 +394,8 @@ def balloon(text: str, cx: float, cy: float, maxw: float | str = 150, target: Po
     lines, tw = _lines(text, wide, s, font, italic)
     th = len(lines)*s*1.18
     pad = 1.35 if kind == "small" else 1.0
+    if shape == "rounded":
+        return _rounded(lines, tw, th, s, cx, cy, kind, pad, target, tail, offpanel, avoid, family, italic, emph)
     rx, ry = tw/2*1.2*pad + 12, th/2*1.25*pad + 9
     shape = (f"M{f(cx-rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx+rx)} {f(cy)} A{f(rx)} {f(ry)} 0 1 0 {f(cx-rx)} {f(cy)}Z")
     outline = [(cx + rx*math.cos(a*math.pi/36), cy + ry*math.sin(a*math.pi/36)) for a in range(72)]
@@ -403,24 +425,103 @@ def balloon(text: str, cx: float, cy: float, maxw: float | str = 150, target: Po
             d += .5
         mx_, my_ = ex - d*ux, ey - d*uy
         b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
-        # each edge is the straight line from its base point to the tip, bowed sideways by the same amount, so
-        # the tail curves gently
-        vx, vy = tipx - mx_, tipy - my_
-        bow = .14  # sideways offset of each edge's control point, as a fraction of the tail's length
-        ox, oy = -vy*bow, vx*bow
-        c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
-        c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
-        tails.append(f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z")
+        tails.append(_bowed(b1, b2, (mx_, my_), (tipx, tipy)))
         root, tip = (mx_, my_), (tipx, tipy)
-        if offpanel:  # squink at the border
-            tails.append(poly([(tipx + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), tipy + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45)) for a in range(8)]))
+        if offpanel:
+            tails.append(_squink(tipx, tipy))
     y0 = cy - th/2 + s*.92
     txt = "".join(tspans(l, cx, y0 + i*s*1.18, s, emph=emph) for i, l in enumerate(lines))
     return dict(shapes=[shape] + tails, lines=lines, text=txt, kind=kind, size=s, family=family, italic=italic,
                 outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
 
 
-SCALLOP = 26     # the length of each of a thought cloud's scallops along its oval, in px at size 14
+TAIL_BOW = .14   # the sideways offset of each of a tail's edges' control point, as a fraction of the tail's length
+
+
+def _bowed(b1: Point, b2: Point, root: Point, tip: Point) -> str:
+    """A speech balloon's tail from the base b1-b2, whose middle is `root`, to `tip`: each edge is the straight
+    line from its base point to the tip, bowed sideways by the same amount, so the tail curves gently."""
+    tipx, tipy = tip
+    vx, vy = tipx - root[0], tipy - root[1]
+    ox, oy = -vy*TAIL_BOW, vx*TAIL_BOW
+    c1 = ((b1[0]+tipx)/2 + ox, (b1[1]+tipy)/2 + oy)
+    c2 = ((b2[0]+tipx)/2 + ox, (b2[1]+tipy)/2 + oy)
+    return f"M{f(b1[0])} {f(b1[1])} Q{f(c1[0])} {f(c1[1])} {f(tipx)} {f(tipy)} Q{f(c2[0])} {f(c2[1])} {f(b2[0])} {f(b2[1])}Z"
+
+
+def _squink(x: float, y: float) -> str:
+    """The star an off-panel tail ends in, at the border."""
+    return poly([(x + 7*math.cos(a*math.pi/4)*(1 if a % 2 else .45), y + 7*math.sin(a*math.pi/4)*(1 if a % 2 else .45))
+                 for a in range(8)])
+
+
+ROUNDED_PAD = (14, 9)   # the paper round a rounded balloon's lettering, across and up and down, in px
+ROUNDED_CORNER = 1.0    # a rounded balloon's corner radius, as a multiple of its lettering's size, at most its half-height
+ROUNDED_BASE = .2       # a rounded balloon's tail base: half as wide as this much of the edge it leaves,
+ROUNDED_BASE_MIN = 5    # and at least this many px
+ROUNDED_SINK = 6        # how far inside the edge the base runs, under the fill
+ROUNDED_ARC = 6         # the segments each corner is sampled in for the outline the lint reads
+
+
+def rounded_box(cx: float, cy: float, hx: float, hy: float, r: float) -> tuple[str, list[Point]]:
+    """A rounded rectangle centred on (cx, cy), hx by hy either way, with corners of radius r: its path, and
+    points round it clockwise from the top edge's left end, each corner sampled along its arc."""
+    x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
+    d = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{f(r)} {f(r)} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} "
+         f"A{f(r)} {f(r)} 0 0 1 {f(x1-r)} {f(y1)} H{f(x0+r)} A{f(r)} {f(r)} 0 0 1 {f(x0)} {f(y1-r)} "
+         f"V{f(y0+r)} A{f(r)} {f(r)} 0 0 1 {f(x0+r)} {f(y0)}Z")
+    pts: list[Point] = []
+    for (ox, oy), start in (((x1-r, y0+r), -90), ((x1-r, y1-r), 0), ((x0+r, y1-r), 90), ((x0+r, y0+r), 180)):
+        pts += [(ox + r*math.cos(math.radians(start + 90*i/ROUNDED_ARC)),
+                 oy + r*math.sin(math.radians(start + 90*i/ROUNDED_ARC))) for i in range(ROUNDED_ARC + 1)]
+    return d, pts
+
+
+def rounded_exit(cx: float, cy: float, hx: float, hy: float, r: float, aim: Point) -> tuple[Point, Point, float]:
+    """Where a tail aimed at `aim` leaves a rounded box (`rounded_box`): the point on its outline, the outward
+    normal of the edge it leaves, and the base's half-width. The edge is the one the line from the centre to
+    `aim` crosses, and the point is moved along it, if need be, until the base lies on its straight part, clear
+    of the corners. A side too short for the base gives the tail to the top or bottom edge on the aim's side."""
+    dx, dy = aim[0] - cx, aim[1] - cy
+    side_hw = max(ROUNDED_BASE_MIN, ROUNDED_BASE*hy)
+    if dx and abs(dy)*hx < abs(dx)*hy and hy - r >= side_hw:   # through a side, which has room for the base
+        sx = 1 if dx > 0 else -1
+        lim = hy - r - side_hw
+        return (cx + sx*hx, cy + min(max(dy*hx/abs(dx), -lim), lim)), (sx, 0), side_hw
+    hw = min(max(ROUNDED_BASE_MIN, ROUNDED_BASE*hx), max(ROUNDED_BASE_MIN, hx - r))
+    sy = 1 if dy >= 0 else -1   # an aim at the centre itself takes the bottom edge
+    lim = max(0.0, hx - r - hw)
+    along = dx*hy/abs(dy) if dy else math.copysign(hx, dx)
+    return (cx + min(max(along, -lim), lim), cy + sy*hy), (0, sy), hw
+
+
+def _rounded(lines: list[str], tw: float, th: float, s: float, cx: float, cy: float, kind: str, pad: float,
+             target: Point | None, tail: float, offpanel: Point | None, avoid: Sequence[Point] | None,
+             family: str, italic: bool, emph: float) -> dict[str, Any]:
+    """A speech balloon in a rounded rectangle round its lines (`_lines`): the oval's padding without the
+    oval's 1.2 and 1.25, so a long line takes less room, and the oval's bowed tail from the straight part of the
+    edge it leaves (`rounded_exit`), its base sunk under the fill."""
+    hx, hy = tw/2*pad + ROUNDED_PAD[0], th/2*pad + ROUNDED_PAD[1]
+    r = min(hy, hx, ROUNDED_CORNER*s)
+    shape, outline = rounded_box(cx, cy, hx, hy, r)
+    tails, root, tip = [], None, None
+    if end := target or offpanel:
+        (ex, ey), (ux, uy), hw = rounded_exit(cx, cy, hx, hy, r, end)
+        tipx, tipy = _tip(ex, ey, end[0], end[1], tail if target else 1.0, avoid if target else None)
+        mx_, my_ = ex - ROUNDED_SINK*ux, ey - ROUNDED_SINK*uy
+        nx, ny = -uy, ux
+        b1, b2 = (mx_ + hw*nx, my_ + hw*ny), (mx_ - hw*nx, my_ - hw*ny)
+        tails.append(_bowed(b1, b2, (mx_, my_), (tipx, tipy)))
+        root, tip = (mx_, my_), (tipx, tipy)
+        if offpanel:
+            tails.append(_squink(tipx, tipy))
+    y0 = cy - th/2 + s*.92
+    txt = "".join(tspans(l, cx, y0 + i*s*1.18, s, emph=emph) for i, l in enumerate(lines))
+    return dict(shapes=[shape] + tails, lines=lines, text=txt, kind=kind, size=s, family=family, italic=italic,
+                outline=outline, root=root, tip=tip, offpanel=offpanel is not None and not target)
+
+
+SCALLOP = 26    # the length of each of a thought cloud's scallops along its oval, in px at size 14
 TIE = 1e-9       # two lengths along a cloud's oval closer than this are the same point
 TRAIL = (.4, .17)   # a thought's trail: its first and last circle's radius, as a fraction of the lettering's size
 TRAIL_GAP = 2.5  # the clear space between a trail's circles, and between the first and the cloud, in px
