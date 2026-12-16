@@ -23,7 +23,7 @@ from .lettering import BALLOON_KINDS, CAPTION_FONTS, LETTERING
 from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
-from .shape import REACH
+from .shape import FILL_PATTERNS, REACH, SIZE
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
@@ -134,11 +134,15 @@ COLOUR = STR
 RECOLOURS: Schema = {"type": "object", "additionalProperties": COLOUR}   # `recolour`: hex colours to hex colours
 SHARE: Schema = {"type": "number", "minimum": 0, "maximum": 1}
 STOPS = {"type": "array", "minItems": 2, "items": either(tup(SHARE, COLOUR), tup(SHARE, COLOUR, SHARE))}
-# a `shape`'s fill: a colour, `none`, or a gradient in the shape's own coordinates (`shape._gradient`)
+# a `shape`'s fill: a colour, `none`, or a gradient or a pattern in the shape's own coordinates (`shape._gradient`,
+# `shape._pattern`)
 PLACE: Schema = {"type": "number", "minimum": -REACH, "maximum": REACH}
 SHAPE_FILL = either(COLOUR, obj({"linear": tup(PLACE, PLACE, PLACE, PLACE), "stops": STOPS}, ("linear", "stops")),
                     obj({"radial": tup(PLACE, PLACE, {**PLACE, "exclusiveMinimum": 0}), "stops": STOPS},
-                        ("radial", "stops")))
+                        ("radial", "stops")),
+                    obj({"pattern": enum(*FILL_PATTERNS), "colours": tup(COLOUR, COLOUR),
+                         "size": {"type": "number", "minimum": SIZE[0], "maximum": SIZE[1]},
+                         "angle": {"type": "number", "minimum": -360, "maximum": 360}}, ("pattern",)))
 STYLE = enum(*STYLES)
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
