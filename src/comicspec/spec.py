@@ -19,7 +19,7 @@ from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_n
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import (BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout,
-                        shape_refused)
+                        OWN_SHAPE, shape_refused)
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -772,9 +772,19 @@ def resolve_voices(spec: Params) -> dict[str, Any]:
             entry = (cast.get(_cast_name(cast, ps, b["speaker"], _shared(page, n, len(spec["panels"])), f"panel {n}"))
                      if "speaker" in b else None)
             bs.append(_balloon_checked(f"panel {n}, balloon {len(bs) + 1}{_quoted(b)}",
-                                       {**((entry or {}).get("balloon") or {}), **b}))
+                                       _with_defaults((entry or {}).get("balloon") or {}, b)))
         panels.append({**ps, "balloons": bs} if "balloons" in ps else ps)
     return {**spec, "panels": panels}
+
+
+def _with_defaults(defaults: Params, b: Params) -> dict[str, Any]:
+    """A balloon with its speaker's `balloon:` defaults under its own keys. A default `shape` doesn't reach a
+    balloon whose kind draws a shape of its own (a burst, a thought, a chat line): a speaker who talks in
+    rounded boxes still shouts in a burst."""
+    merged = {**defaults, **b}
+    if "shape" not in b and merged.get("kind") in OWN_SHAPE:
+        merged.pop("shape", None)
+    return merged
 
 
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from comicspec import lettering as L, spec as S, to_html, to_svg
+from comicspec import lettering as L, schema, spec as S, to_html, to_svg
 from comicspec.geometry import inside
 from comicspec.lint import border_gap
 
@@ -190,3 +190,51 @@ def test_the_lint_measures_the_border_gap_at_the_rounded_corner():
     corner = [(x0 - 3, y0 + 30), (x0 + 30, y0 - 3), (x0 + 1000, y0 + 1000)]   # a slanted edge across the corner
     square = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     assert border_gap(b, corner) > border_gap({**b, "outline": square}, corner)
+
+
+@pytest.mark.parametrize("kind", ["burst", "thought", "chat"])
+def test_a_cast_default_of_rounded_skips_a_kind_with_its_own_shape(kind):
+    """A speaker who talks in rounded boxes still shouts in a burst, thinks in a cloud and types in chat."""
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"shape": "rounded"}}}
+    resolved = S.resolve_voices(_spec({"kind": kind}, cast))["panels"][0]["balloons"][0]
+    assert "shape" not in resolved and resolved["kind"] == kind
+    assert to_svg(_spec({"kind": kind}, cast)) == to_svg(_spec({"kind": kind}))
+
+
+def test_a_cast_default_of_rounded_reaches_small_and_dashed():
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"shape": "rounded"}}}
+    for kind in ("small", "dashed"):
+        assert S.resolve_voices(_spec({"kind": kind}, cast))["panels"][0]["balloons"][0]["shape"] == "rounded"
+
+
+def test_a_cast_default_kind_with_its_own_shape_drops_a_default_shape_too():
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"kind": "burst"}}}
+    assert to_svg(_spec({"shape": "oval"}, cast)) == to_svg(_spec({}, cast))
+
+
+def test_a_balloons_own_rounded_on_a_burst_is_still_refused_under_a_cast_default():
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"shape": "rounded"}}}
+    with pytest.raises(ValueError, match="a burst balloon can't take shape: rounded"):
+        to_svg(_spec({"kind": "burst", "shape": "rounded"}, cast))
+
+
+def test_a_cast_default_shape_of_null_is_an_oval_and_the_schema_takes_it():
+    cast = {"ana": {"x": 310, "y": 330, "balloon": {"shape": None}}}
+    assert to_svg(_spec({}, cast)) == to_svg(_spec({}))
+    def shapes(node):   # every cast entry's balloon `shape` schema, wherever the cast schema nests it
+        if isinstance(node, dict):
+            if isinstance(node.get("balloon"), dict) and "shape" in node["balloon"].get("properties", {}):
+                yield node["balloon"]["properties"]["shape"]
+            for v in node.values():
+                yield from shapes(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from shapes(v)
+    found = list(shapes(schema.build()[1]))
+    assert found and all(None in s["enum"] for s in found)
+
+
+def test_a_large_short_balloon_keeps_its_tail_base_inside_the_corners():
+    b = L.balloon("A", 200, 100, 150, (400, 300), size=40, shape="rounded")
+    nums = [float(n) for n in re.findall(r"-?[\d.]+", b["shapes"][1])]
+    assert all(inside(p, b["outline"]) for p in (nums[:2], nums[-2:]))

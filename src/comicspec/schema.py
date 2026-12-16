@@ -116,7 +116,8 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 # checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
     "spec": ("title", "subtitle", "alt", "lang", "caption", "mobile", "$schema"), "page": ("layers",), "tier panel": ("slant",),
-    "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind", "shape"), "caption": ("height",),
+    "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind", "shape"), "cast balloon": ("shape",),
+    "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
     "camera": ("margin", "headroom", "zoom", "shot"), "mobile": ("panels", "caption"),
     "mobile panel": ("camera", "balloons", "captions"), "mobile balloon": ("at", "width", "size"),

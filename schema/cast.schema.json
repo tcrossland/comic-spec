@@ -48,7 +48,8 @@
        "shape": {
         "enum": [
          "oval",
-         "rounded"
+         "rounded",
+         null
         ]
        }
       },
@@ -462,7 +463,8 @@
        "shape": {
         "enum": [
          "oval",
-         "rounded"
+         "rounded",
+         null
         ]
        }
       },
@@ -2245,7 +2247,8 @@
        "shape": {
         "enum": [
          "oval",
-         "rounded"
+         "rounded",
+         null
         ]
        }
       },

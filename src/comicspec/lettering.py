@@ -465,7 +465,7 @@ ROUNDED_ARC = 6         # the segments each corner is sampled in for the outline
 
 def rounded_box(cx: float, cy: float, hx: float, hy: float, r: float) -> tuple[str, list[Point]]:
     """A rounded rectangle centred on (cx, cy), hx by hy either way, with corners of radius r: its path, and
-    points round it clockwise from the top edge's left end, each corner sampled along its arc."""
+    points round it clockwise from the top edge's right end, each corner sampled along its arc."""
     x0, y0, x1, y1 = cx - hx, cy - hy, cx + hx, cy + hy
     d = (f"M{f(x0+r)} {f(y0)} H{f(x1-r)} A{f(r)} {f(r)} 0 0 1 {f(x1)} {f(y0+r)} V{f(y1-r)} "
          f"A{f(r)} {f(r)} 0 0 1 {f(x1-r)} {f(y1)} H{f(x0+r)} A{f(r)} {f(r)} 0 0 1 {f(x0)} {f(y1-r)} "
@@ -490,6 +490,8 @@ def rounded_exit(cx: float, cy: float, hx: float, hy: float, r: float, aim: Poin
         return (cx + sx*hx, cy + min(max(dy*hx/abs(dx), -lim), lim)), (sx, 0), side_hw
     hw = min(max(ROUNDED_BASE_MIN, ROUNDED_BASE*hx), max(ROUNDED_BASE_MIN, hx - r))
     sy = 1 if dy >= 0 else -1   # an aim at the centre itself takes the bottom edge
+    # below 0 only when the corners take nearly all of the top (a large size on a short line, r near hx): the base
+    # then can't clear them, and the tail leaves the middle of the edge, its base still inside the corners' arcs
     lim = max(0.0, hx - r - hw)
     along = dx*hy/abs(dy) if dy else math.copysign(hx, dx)
     return (cx + min(max(along, -lim), lim), cy + sy*hy), (0, sy), hw
