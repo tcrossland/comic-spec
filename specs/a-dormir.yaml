@@ -30,6 +30,16 @@ page:
         - {type: shape, points: [[-200, 320], [-200, 286], [120, 270], [400, 284], [820, 268], [820, 320]], fill: "#9DB27A", stroke: none}
         - {type: shape, points: [[-200, 560], [-200, 316], [820, 316], [820, 560]], fill: "#B8A884", stroke: none}
         - {type: shape, points: [[-200, 400], [-200, 350], [820, 350], [820, 400]], fill: "#5E6066", stroke: none}
+  groups:
+    # Pip, the twig figure with a pencil and a maraca, standing on (0, 0); his face is drawn by each panel
+    pip:
+      items:
+        - {type: shape, d: "M-8 0 L-3 -30 M8 0 L3 -30 M0 -30 L0 -64 M0 -46 l7 -6 M0 -56 L-14 -46 L-20 -52 M0 -56 L14 -64 L19 -70", stroke: "#7A5230", width: 5}
+        - {type: shape, d: "M16 -50 L40 -130", stroke: "#F2C230", width: 9}
+        - {type: shape, points: [[36, -132], [48, -128], [46, -150]], fill: "#E8D2A8", stroke: "#2A2A2A", width: 1}
+        - {type: shape, d: "M-12 -78 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0z", fill: "#9A6A3C", stroke: "#4A3020", width: 2}
+        - {type: shape, d: "M-2 -89 q-12 -8 -8 -20 q10 6 8 20z M2 -89 q8 -12 18 -10 q-4 12 -18 10z", fill: "#6AAE4A", stroke: "#2A2A2A", width: 1}
+        - {type: shape, d: "M-20 -52 L-27 -64 M-36 -76 a8 10 -30 1 0 16 0 a8 10 -30 1 0 -16 0z", fill: "#D8402E", stroke: "#2A2A2A", width: 2}
   tiers:
     - h: 320
       panels: [{w: .42}, {w: .33}, {w: .25}]
@@ -201,13 +211,8 @@ panels:
       - {type: shape, d: "M200 266 a40 14 0 1 0 80 0 a40 14 0 1 0 -80 0z M222 278 l-10 12 l20 -10", fill: "#FFFFFF", stroke: "#2A2A2A", width: 1.6}
       - {type: shape, d: "M212 264 q4 -3 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 M218 270 q4 -3 8 0 t8 0 t8 0 t8 0", stroke: "#2A2A2A", width: 1.2}
       # Pip, standing on the corner of the last panel with his pencil
-      - &pip_body {type: shape, x: 548, y: 376, s: .5, d: "M-8 0 L-3 -30 M8 0 L3 -30 M0 -30 L0 -64 M0 -46 l7 -6 M0 -56 L-14 -46 L-20 -52 M0 -56 L14 -64 L19 -70", stroke: "#7A5230", width: 5}
-      - &pip_pencil {type: shape, x: 548, y: 376, s: .5, d: "M16 -50 L40 -130", stroke: "#F2C230", width: 9}
-      - &pip_tip {type: shape, x: 548, y: 376, s: .5, points: [[36, -132], [48, -128], [46, -150]], fill: "#E8D2A8", stroke: "#2A2A2A", width: 1}
-      - &pip_head {type: shape, x: 548, y: 376, s: .5, d: "M-12 -78 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0z", fill: "#9A6A3C", stroke: "#4A3020", width: 2}
-      - &pip_maraca {type: shape, x: 548, y: 376, s: .5, d: "M-20 -52 L-27 -64 M-36 -76 a8 10 -30 1 0 16 0 a8 10 -30 1 0 -16 0z", fill: "#D8402E", stroke: "#2A2A2A", width: 2}
-      - &pip_shake {type: motion, d: "M532 336 q-4 -6 0 -12 M526 340 q-6 -8 0 -16", color: "#2A2A2A", width: 1.4}
-      - &pip_leaves {type: shape, x: 548, y: 376, s: .5, d: "M-2 -89 q-12 -8 -8 -20 q10 6 8 20z M2 -89 q8 -12 18 -10 q-4 12 -18 10z", fill: "#6AAE4A", stroke: "#2A2A2A", width: 1}
+      - {type: group, name: pip, x: 548, y: 376, s: .5}
+      - {type: motion, d: "M532 336 q-4 -6 0 -12 M526 340 q-6 -8 0 -16", color: "#2A2A2A", width: 1.4}
       - {type: shape, x: 548, y: 376, s: .5, d: "M-5.5 -80 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0z M2 -80 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0z", fill: "#1E1E22", stroke: none}
       - {type: shape, x: 548, y: 376, s: .5, d: "M-5 -72 q5 5 10 0", stroke: "#1E1E22", width: 1.6}
     figures:
@@ -223,12 +228,7 @@ panels:
   - camera: [310, 230, 1.0]
     background: {type: plain, color: "#F7F3E8"}
     under:
-      - {<<: *pip_body, x: 340, y: 404, s: 1.6}
-      - {<<: *pip_pencil, x: 340, y: 404, s: 1.6}
-      - {<<: *pip_tip, x: 340, y: 404, s: 1.6}
-      - {<<: *pip_head, x: 340, y: 404, s: 1.6}
-      - {<<: *pip_leaves, x: 340, y: 404, s: 1.6}
-      - {<<: *pip_maraca, x: 340, y: 404, s: 1.6}
+      - {type: group, name: pip, x: 340, y: 404, s: 1.6}
       - {type: motion, d: "M268 278 q-8 -12 0 -24 M254 284 q-10 -16 0 -32", color: "#2A2A2A", width: 2.5}
       - {type: shape, x: 340, y: 404, s: 1.6, d: "M-6 -80 q2 2 4 0 M2 -80 q2 2 4 0", stroke: "#1E1E22", width: 1.2}
       - {type: shape, x: 340, y: 404, s: 1.6, d: "M-3.5 -71 a3.5 4.5 0 1 0 7 0 a3.5 4.5 0 1 0 -7 0z", fill: "#3A1A10", stroke: none}
