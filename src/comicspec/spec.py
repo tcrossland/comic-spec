@@ -872,10 +872,12 @@ def _with_defaults(defaults: Params, b: Params) -> dict[str, Any]:
 
 def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
     """A balloon, its cast defaults filled in, with `italic: null` read as false and `shape: null` as an oval; a
-    non-boolean `italic`, a `width` that is neither a number above 0 nor `auto` (which a chat balloon can't take),
-    a `shape` other than `oval` or `rounded` or one its kind can't take, or a thought balloon run off panel, is
-    an error naming it."""
+    `kind` that isn't one of `BALLOON_KINDS` or `null` (normal), a non-boolean `italic`, a `width` that is neither
+    a number above 0 nor `auto` (which a chat balloon can't take), a `shape` other than `oval` or `rounded` or one
+    its kind can't take, or a thought balloon run off panel, is an error naming it."""
     b = null_kept(b, BALLOON_FLAGS)
+    if (kind := b.get("kind")) is not None and kind not in BALLOON_KINDS:
+        raise ValueError(f"{what}: kind must be one of {', '.join(BALLOON_KINDS)}, not {kind!r}")
     if (why := shape_refused(b.get("shape"), b.get("kind"))) is not None:
         raise ValueError(f"{what}: {why}")
     if (w := b.get("width")) is not None:

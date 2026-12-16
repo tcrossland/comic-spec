@@ -28,6 +28,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Fixed
 
 - A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.
+- A balloon's `kind` that isn't one of the six, such as `shout` or `Burst`, is an error naming the balloon, not a normal balloon.
 
 ## [0.21.0] - 2026-12-13
 
