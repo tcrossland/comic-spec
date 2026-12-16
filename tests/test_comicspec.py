@@ -3951,6 +3951,19 @@ def test_italic_must_be_true_or_false(value):
         to_svg(spec)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "shout", "Burst"])
+def test_an_unknown_balloon_kind_is_refused(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "kind": value}], figures=())
+    with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": kind must be one of normal, small, burst, '
+                                         r'dashed, thought, chat, not '):
+        to_svg(spec)
+
+
+def test_a_null_balloon_kind_letters_a_normal_balloon():
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "kind": None}], figures=())
+    assert to_svg(spec) == to_svg(_lint_spec([{"text": "Hola.", "at": [.5, .15], "kind": "normal"}], figures=()))
+
+
 # ---------------- screen close-ups ----------------
 from comicspec import screen as scr  # noqa: E402
 from comicspec.ai import BEZEL  # noqa: E402
