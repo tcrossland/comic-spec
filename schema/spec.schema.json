@@ -8125,6 +8125,81 @@
            "radial",
            "stops"
           ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "pattern": {
+            "enum": [
+             "check",
+             "stripe",
+             "tile",
+             "dots"
+            ]
+           },
+           "colours": {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "string"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000
+           },
+           "angle": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+           },
+           "colors": {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "string"
+             },
+             {
+              "type": "string"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "pattern"
+          ],
+          "allOf": [
+           {
+            "not": {
+             "required": [
+              "colours",
+              "colors"
+             ]
+            }
+           }
+          ],
+          "anyOf": [
+           {
+            "required": [
+             "colours"
+            ]
+           },
+           {
+            "required": [
+             "colors"
+            ]
+           }
+          ]
          }
         ]
        },
