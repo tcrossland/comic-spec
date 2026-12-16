@@ -4,9 +4,12 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import re
 import shutil
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -171,7 +174,7 @@ def test_a_ppm_is_read_and_anything_else_refused():
     assert tracer.read_ppm(b"P6\n2 1\n255\n" + bytes(range(6))) == (2, 1, bytes(range(6)))
     assert tracer.read_ppm(b"P6\n#\n# made by magick\n2 1\n255\n" + bytes(range(6))) == (2, 1, bytes(range(6)))
     for cut in (b"", b"P6 2 1", b"P6 2 1 255", b"P6\n#c", b"P6\n# c\n2"):
-        with pytest.raises(ValueError, match="truncated PPM header"):
+        with pytest.raises(ValueError, match="truncated netpbm header"):
             tracer.read_ppm(cut)
     with pytest.raises(ValueError, match="not an 8-bit binary PPM"):
         tracer.read_ppm(b"P3\n2 1\n255\n0 0 0 0 0 0")
@@ -666,11 +669,34 @@ def toy_picture() -> bytes:
     return b"P6\n240 160\n255\n" + b"".join(at(x, y) for y in range(160) for x in range(240))
 
 
+def png(ppm: bytes) -> bytes:
+    """A binary PPM as an 8-bit RGB PNG, which ImageMagick and kento both read."""
+    w, h, pixels = tracer.read_ppm(ppm)
+    rows = b"".join(b"\0" + pixels[y*w*3:(y + 1)*w*3] for y in range(h))
+    chunk = lambda kind, data: (struct.pack(">I", len(data)) + kind + data
+                                + struct.pack(">I", zlib.crc32(kind + data)))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def found_kento() -> bool:
+    given = os.environ.get("KENTO")
+    if given:
+        path = Path(given).expanduser()
+        return path.is_file() and os.access(path, os.X_OK)
+    return shutil.which("kento") is not None
+
+
+needs_kento = pytest.mark.skipif(not found_kento(), reason="needs kento ($KENTO or kento on the PATH)")
+# each engine that sorts pixels: kento's runs still need ImageMagick for the rectified picture and the scores
+EACH_ENGINE = pytest.mark.parametrize("engine", ["magick", pytest.param("kento", marks=needs_kento)])
+
+
 @pytest.fixture
 def toy(tmp_path, monkeypatch):
-    """The toy picture as a file, and an artwork entered in the tracer for it under the name `toy`."""
-    data = toy_picture()
-    path = tmp_path / "toy.ppm"
+    """The toy picture as a PNG file, and an artwork entered in the tracer for it under the name `toy`."""
+    data = png(toy_picture())
+    path = tmp_path / "toy.png"
     path.write_bytes(data)
     # at 240 and 480 pixels: tolerances of 4 and 1.5 pixels, least areas of 40 and 8, windows of 3, 3 and 15
     levels = {"rough": dict(tolerance=16.667, min_area=694.444, key_tolerance=8.333, key_min_area=173.611),
@@ -683,9 +709,10 @@ def toy(tmp_path, monkeypatch):
 
 
 @needs_magick
-def test_set_line_none_traces_an_artwork_without_its_line(toy, tmp_path, capsys):
+@EACH_ENGINE
+def test_set_line_none_traces_an_artwork_without_its_line(toy, tmp_path, capsys, engine):
     out = tmp_path / "stages"
-    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--set", "line=none"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--set", "line=none", "--pixels", engine]) == 0
     names = {Path(line).name for line in capsys.readouterr().out.split()}
     assert "3-key.png" not in names and {"2-quantise.png", "4-low.svg"} <= names
     assert "#141210" not in (out / "4-low.svg").read_text()   # the line's own layer is gone; the blocks are still drawn
@@ -697,9 +724,10 @@ def near(a: str, b: str, by: int = 24) -> bool:
 
 
 @needs_magick
-def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys):
+@EACH_ENGINE
+def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys, engine):
     out = tmp_path / "stages"
-    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out)]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--pixels", engine]) == 0
     written = [Path(line) for line in capsys.readouterr().out.split()]
     names = {p.name for p in written}
     assert {"1-rectify.png", "2-quantise.png", "3-key.png", "4-rough.svg", "4-low.svg"} <= names
@@ -722,8 +750,8 @@ def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys):
 
 def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
     """A picture of one colour, and an artwork of two inks to map it to: a lime paper and a deeper green."""
-    data = b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16)
-    path = tmp_path / "flat.ppm"
+    data = png(b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16))
+    path = tmp_path / "flat.png"
     path.write_bytes(data)
     return tracer.Artwork(name="flat", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
                           palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=41.67, mode=41.67,   # a pixel each
@@ -731,10 +759,11 @@ def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
 
 
 @needs_magick
-def test_a_pixel_goes_to_the_ink_nearest_in_the_artworks_space(tmp_path):
+@EACH_ENGINE
+def test_a_pixel_goes_to_the_ink_nearest_in_the_artworks_space(tmp_path, engine):
     # a spring green: nearer the deeper green by sRGB's numbers, nearer the lime to the eye (Oklab)
     art, path = flat(tmp_path, "#00FF80")
-    blocks = lambda a: {v for row in tracer.quantise(a, path)[1] for v in row}
+    blocks = lambda a: {v for row in tracer.sorted_pixels(a, path, engine)[1] for v in row}
     assert blocks(art) == {1}                                                       # sRGB, as before: the green
     assert blocks(dataclasses.replace(art, space="Oklab")) == {0}                   # Oklab: the paper
 
@@ -850,8 +879,9 @@ def test_the_counts_of_inks_a_palette_is_asked_for():
 
 
 @needs_magick
-def test_order_suggests_how_to_lay_the_blocks_and_says_what_it_saves(toy, capsys):
-    assert tracer.main(["toy", "--source", str(toy), "--order"]) == 0
+@EACH_ENGINE
+def test_order_suggests_how_to_lay_the_blocks_and_says_what_it_saves(toy, capsys, engine):
+    assert tracer.main(["toy", "--source", str(toy), "--order", "--pixels", engine]) == 0
     laid, said = capsys.readouterr().out.splitlines()
     assert sorted(re.findall(r'"(\w+)"', laid)) == ["paper", "sea", "sun"] and laid.startswith("laid=(") and laid.endswith("),")
     now, then = (float(v) for v in re.fullmatch(r"an edge is drawn ([\d.]+) times as it is laid now, ([\d.]+) times in this order", said).groups())
@@ -865,6 +895,165 @@ def test_the_tracer_refuses_a_file_that_isnt_the_artworks_original(toy, tmp_path
     with pytest.raises(SystemExit, match="isn't toy's original: its SHA-256 is"):
         tracer.main(["toy", "--source", str(other), "--stages", str(tmp_path / "s")])
     assert not (tmp_path / "s").exists()
+
+
+# ---------------- stages 4 and 5 by kento ----------------
+
+def three(**kw):
+    """`small`, with a red ink besides its paper and its black."""
+    return dataclasses.replace(small(**kw), palette=(("paper", "#FFFFFF"), ("ink", "#000000"), ("red", "#D02010")))
+
+
+def test_kento_is_given_each_setting_it_reads_in_pixels_its_inks_in_the_order_they_are_laid():
+    art = three(laid=("paper", "red", "ink"), space="Oklab", region=(10, 20, 410, 420), only={"red": ((0, 0, 60, 120), (60, 60, 120, 120))},
+                capture=tracer.Capture(corners=((5, 5), (305.5, 10), (300, 300), (0, 290)), levelled=(14, 90),
+                                       saturation=160),
+                line="#111111", spray="#EEEEEE", spray_over=("ink",), median=7, mode=5, key_width=600,
+                key_smooth=5, key_window=25, key_threshold=8.25, spray_threshold=9)
+    assert tracer.kento_settings(art) == {
+        "version": 1, "frame": [120, 120], "inks": ["#FFFFFF", "#D02010", "#000000"], "space": "Oklab",
+        "rectify": {"saturation": 160, "region": [10, 20, 410, 420], "levelled": [14, 90],
+                    "corners": {"points": [[5, 5], [305.5, 10], [300, 300], [0, 290]], "size": [301, 301]}},
+        "blocks": {"width": 1000, "height": 1000, "median": 7, "mode": 5,
+                   "only": [{"ink": 1, "boxes": [[0, 0, 60, 120], [60, 60, 120, 120]]}]},
+        "key": {"width": 600, "height": 600, "smooth": 3, "window": 15},   # thousandths of 600, odd
+        "line": {"threshold": 8.25}, "spray": {"threshold": 9, "over": [2]}}
+    assert tracer.squared(art, art.capture.corners) == (301, 301)   # the size `rectify` pulls them to as well
+
+
+def test_kento_is_asked_for_a_key_only_for_a_line_or_a_spray_and_heights_follow_the_frame():
+    tall = lambda **kw: dataclasses.replace(small(**kw), frame=(400, 510))
+    plain = tracer.kento_settings(tall(median=0))
+    assert not {"key", "line", "spray"} & set(plain)
+    assert plain["blocks"] == {"width": 1000, "height": 1275, "median": 0, "mode": 5, "only": []}   # 5.83 of 1,000: the odd 5
+    assert plain["rectify"] == {"saturation": 100}
+    sprayed = tracer.kento_settings(tall(spray="#EEEEEE", spray_over=("ink",)))
+    assert sprayed["key"] == {"width": 1000, "height": 1275, "smooth": 0, "window": 11} and "line" not in sprayed
+
+
+@pytest.mark.parametrize("change", [dict(capture=tracer.Capture(denoise=3)), dict(grade=5)])
+def test_kento_refuses_what_it_has_no_step_for_yet(change):
+    with pytest.raises(SystemExit, match="kento has no (denoise|grade) yet; trace it with --pixels magick"):
+        tracer.kento_settings(small(**change))
+
+
+def test_a_pgm_is_read_and_anything_else_refused():
+    assert tracer.read_pgm(b"P5\n3 1\n1\n\x00\x01\x00") == (3, 1, b"\x00\x01\x00")
+    assert tracer.read_pgm(b"P5 2 2 255 \x00\x80\xff\x07") == (2, 2, b"\x00\x80\xff\x07")
+    for wrong, said in ((b"P6\n1 1\n255\n\x00\x00\x00", "not an 8-bit binary PGM"), (b"P5\n1 1\n0\n\x00", "not an 8-bit"),
+                        (b"P5\n1 1\n256\n\x00", "not an 8-bit"), (b"P5\n1 1\n-1\n\x00", "not an 8-bit"),
+                        (b"P5\n2 1\n1\n\x00", "holds 2 bytes of pixels, not 1"), (b"P5\n1 1\n1\n\x00\x00", "not 2"),
+                        (b"P5\n2 1\n1\n\x00\x02", "pixel is 2, over its largest value 1"), (b"P5 1", "truncated")):
+        with pytest.raises(ValueError, match=said):
+            tracer.read_pgm(wrong)
+
+
+def stand_in(tmp_path, script: str) -> Path:
+    """A program in kento's place: it is run as `kento pixels SETTINGS ORIGINAL -o DIR`, here `$2 $3 $4 $5`."""
+    path = tmp_path / "kento"
+    path.write_text("#!/bin/sh\n" + script)
+    path.chmod(0o755)
+    return path
+
+
+def test_kento_is_run_on_the_original_and_its_blocks_and_masks_read_back(tmp_path, monkeypatch):
+    # blocks 2 x 2 at fills_width 2; the line and the spray 4 x 4 at key_width 4
+    kento = stand_in(tmp_path, 'cp "$2" "$5/given.json"; echo "$3" > "$5/original"\n'
+                               r'printf "P5\n2 2\n2\n\000\001\002\001" > "$5/blocks.pgm"' "\n"
+                               r'printf "P5\n4 4\n1\n\001\000\000\000\000\000\000\000\000\000\000\000\000\000\000\001" > "$5/line.pgm"' "\n"
+                               r'printf "P5\n4 4\n1\n\000\001\000\000\000\000\000\000\000\000\000\000\000\000\000\000" > "$5/spray.pgm"' "\n"
+                               'cp "$5"/given.json "$5"/original "$0.seen/"\n')
+    (tmp_path / "kento.seen").mkdir()
+    monkeypatch.setenv("KENTO", str(kento))
+    art = three(fills_width=2, key_width=4, median=500, mode=500, key_window=250, line="#111111", spray="#EEEEEE", spray_over=("red",))
+    px = tracer.pixels(art, tmp_path / "original.png", "kento")
+    assert [name for name, _ in px.order] == ["paper", "red", "ink"]                  # laid light to dark
+    assert px.blocks == (b"\x00\x01", b"\x02\x01")
+    assert px.mask("line") == (b"\x01\x00\x00\x00", b"\x00" * 4, b"\x00" * 4, b"\x00\x00\x00\x01")
+    assert px.mask("spray") == (b"\x00\x01\x00\x00", b"\x00" * 4, b"\x00" * 4, b"\x00" * 4)
+    assert json.loads((tmp_path / "kento.seen" / "given.json").read_text()) == tracer.kento_settings(art)
+    assert (tmp_path / "kento.seen" / "original").read_text().strip() == str(tmp_path / "original.png")
+
+
+@pytest.mark.parametrize("script, said", [
+    ('echo "kento: the original is a truncated JPEG" >&2; exit 1', "kento failed: kento: the original is a truncated JPEG"),
+    ("exit 3", "kento failed: exit 3"),
+    (r'printf "P5\n3 2\n1\n\000\000\000\000\000\000" > "$5/blocks.pgm"', r"blocks.pgm is 3 x 2 up to 0, where 2 x 2 up to 1"),
+    (r'printf "P5\n2 2\n9\n\000\000\000\011" > "$5/blocks.pgm"', r"blocks.pgm is 2 x 2 up to 9, where 2 x 2 up to 1"),
+    ("exit 0", "disc: kento wrote no blocks.pgm"),
+    (r'printf "P5\n2 2\n1\n\000\000\000" > "$5/blocks.pgm"',
+     "disc: kento's blocks.pgm isn't a PGM this reads: a 2 x 2 PGM holds 4 bytes of pixels, not 3"),
+])
+def test_kento_failing_or_writing_the_wrong_size_stops_the_run_saying_why(tmp_path, monkeypatch, script, said):
+    monkeypatch.setenv("KENTO", str(stand_in(tmp_path, script)))
+    with pytest.raises(SystemExit, match=said):
+        tracer.pixels(small(fills_width=2, median=500, mode=500), tmp_path / "original.png", "kento")
+
+
+def test_kento_is_found_by_kento_or_on_the_path_and_said_how_to_build_when_it_isnt(tmp_path, monkeypatch):
+    monkeypatch.setenv("KENTO", str(tmp_path / "nowhere"))
+    with pytest.raises(SystemExit, match="isn't a program: point it at kento's binary"):
+        tracer.kento_exe()
+    plain = tmp_path / "plain"
+    plain.write_text("not run")
+    monkeypatch.setenv("KENTO", str(plain))   # there, but not a program
+    with pytest.raises(SystemExit, match="isn't a program"):
+        tracer.kento_exe()
+    monkeypatch.delenv("KENTO")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(SystemExit, match="cargo build --release"):
+        tracer.kento_exe()
+    found = stand_in(tmp_path, "exit 0")
+    assert tracer.kento_exe() == str(found)
+
+
+def test_an_engine_there_isnt_is_refused(capsys):
+    with pytest.raises(ValueError, match="no engine 'gimp'; there are magick, kento"):
+        tracer.sorted_pixels(small(), Path("unread"), "gimp")
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--score", "--pixels", "gimp"])
+    assert "invalid choice: 'gimp'" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags", [["--palette", "4"], ["--kind"]])
+def test_pixels_kento_goes_with_a_run_that_sorts_pixels(flags, capsys):
+    with pytest.raises(SystemExit):
+        tracer.main(["great-wave", "--pixels", "kento", *flags])
+    assert "--palette and --kind trace nothing: run them without it" in capsys.readouterr().err
+
+
+FAILING_KENTO = 'touch "$0.ran"; echo "kento: a stand-in" >&2; exit 1\n'
+
+
+@needs_magick
+@pytest.mark.parametrize("flags", [["--score"], ["--stages", "STAGES"], ["--order"], ["--tune", "median=4.17,12.5"],
+                                   ["--tune", "median=4.17,12.5", "--jobs", "2"]])
+def test_pixels_kento_runs_kento_for_each_run_that_sorts_pixels(toy, tmp_path, monkeypatch, flags):
+    monkeypatch.setenv("KENTO", str(stand_in(tmp_path, FAILING_KENTO)))
+    flags = [str(tmp_path / "stages") if f == "STAGES" else f for f in flags]
+    with pytest.raises(SystemExit, match="toy: kento failed: kento: a stand-in"):
+        tracer.main(["toy", "--source", str(toy), *flags, "--pixels", "kento"])
+    assert (tmp_path / "kento.ran").exists()
+
+
+@needs_magick
+@pytest.mark.parametrize("jobs", ["1", "2"])
+def test_a_bench_through_kento_leaves_out_an_entry_kento_fails_on(kept, tmp_path, monkeypatch, capsys, jobs):
+    monkeypatch.setenv("KENTO", str(stand_in(tmp_path, FAILING_KENTO)))
+    assert tracer.main(["toy", "--originals", str(kept), "--bench", "--jobs", jobs, "--pixels", "kento"]) == 1
+    said = capsys.readouterr()
+    assert "toy: left out: toy: kento failed: kento: a stand-in" in said.err and "left out toy" in said.out
+    assert (tmp_path / "kento.ran").exists()
+
+
+@needs_magick
+@needs_kento
+def test_kento_and_imagemagick_sort_the_toys_pixels_almost_alike(toy):
+    art = tracer.ARTWORKS["toy"]
+    (order, grid, masks), (k_order, k_grid, k_masks) = (tracer.sorted_pixels(art, toy, e) for e in ("magick", "kento"))
+    assert order == k_order and set(masks) == set(k_masks) == {"line"}
+    apart = lambda a, b: sum(x != y for ra, rb in zip(a, b) for x, y in zip(ra, rb))/(len(a)*len(a[0]))
+    assert apart(grid, k_grid) < .02 and apart(masks["line"], k_masks["line"]) < .02
 
 
 # ---------------- stage 9, score ----------------
@@ -903,9 +1092,10 @@ def test_accents_sees_a_small_saturated_shape_lost_where_colour_barely_does(tmp_
 
 @needs_magick
 @needs_rsvg
-def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys):
+@EACH_ENGINE
+def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys, engine):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--score", "--pixels", engine]) == 0
     lines = capsys.readouterr().out.splitlines()
     found = [re.fullmatch(r"toy\.(\w+)\.trace\.json\.gz: ([\d,]+) bytes, colour ([\d.]+)%, structure ([\d.]+), "
                           r"accents [\d.]+%, line ([\d.]+) kept, ([\d.]+) stray", v)
@@ -921,9 +1111,10 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
 
 @needs_magick
 @needs_rsvg
-def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys):
+@EACH_ENGINE
+def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys, engine):
     before = sorted(tmp_path.iterdir())
-    assert tracer.main(["toy", "--source", str(toy), "--levels"]) == 0
+    assert tracer.main(["toy", "--source", str(toy), "--levels", "--pixels", engine]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "levels={" and lines[-1] == "},"
     rows = [re.fullmatch(r'    "(\w+)": dict\(grid=(\d), coarseness=([\d.]+)\),   # ([\d,]+) bytes(, structure [\d.]+)?', v)
@@ -1064,7 +1255,7 @@ def test_a_kind_or_a_treatment_on_the_command_line_is_for_a_run_that_keeps_nothi
 @needs_magick
 def test_as_traces_an_artwork_as_another_kind_for_the_run_and_set_goes_over_it(toy, tmp_path, monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(tracer, "pixels", lambda art, original: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
+    monkeypatch.setattr(tracer, "pixels", lambda art, original, engine: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
     for flags in (["--as", "woodcut"], ["--kind", "woodcut"], ["--as", "woodcut", "--set", "median=5"]):
         with pytest.raises(SystemExit, match="seen"):
             tracer.main(["toy", "--source", str(toy), "--score", *flags])
@@ -1370,7 +1561,7 @@ def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_
 @needs_magick
 def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_and_says_so(toy_entries, monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(tracer, "pixels", lambda art, original: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
+    monkeypatch.setattr(tracer, "pixels", lambda art, original, engine: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
     def run(*flags):
         with pytest.raises(SystemExit, match="seen"):
             tracer.main(["tried", "--config", str(toy_entries), "--score", *flags])
@@ -1393,10 +1584,10 @@ def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_
 @needs_magick
 def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestion(toy_entries, monkeypatch, capsys):
     seen = []
-    monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None: seen.append(art) or "stopped")
+    monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None, engine="magick": seen.append(art) or "stopped")
     assert tracer.main(["tried", "--config", str(toy_entries), "--bench"]) == 1
     assert seen[0].kind == "print" and "tried names no kind: traced as a print" in capsys.readouterr().err
-    monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget: seen.append(art) or [])
+    monkeypatch.setattr(tracer, "tune_one", lambda art, original, budget, engine="magick": seen.append(art) or [])
     assert tracer.main(["tried", "--config", str(toy_entries), "--tune", "median=4.17,12.5"]) == 0
     assert [a.kind for a in seen[1:]] == ["print", "print"] and "traced as a print" in capsys.readouterr().err
     assert tracer.main(["tried", "--config", str(toy_entries), "--kind"]) == 0
