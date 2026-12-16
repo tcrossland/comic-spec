@@ -19,7 +19,7 @@ from .hands import HAND_SHAPES
 from .held import HANDS, HELD, WORN
 from .keys import SPELLINGS
 from .layout import CORNER_X, CORNER_Y, SHOTS
-from .lettering import BALLOON_KINDS, CAPTION_FONTS, LETTERING
+from .lettering import BALLOON_KINDS, BALLOON_SHAPES, CAPTION_FONTS, LETTERING
 from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
@@ -117,7 +117,8 @@ def keyed(name: str, keys: tuple[str, ...], types_: Mapping[str, Schema], requir
 # checks this table against the render both ways.
 NULLS: dict[str | None, tuple[str, ...]] = {
     "spec": ("title", "subtitle", "alt", "lang", "caption", "mobile", "$schema"), "page": ("layers", "groups"), "tier panel": ("slant",),
-    "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind",), "caption": ("height",),
+    "panel": ("inset", "layers", "over", "screen", "under"), "balloon": ("kind", "shape"), "cast balloon": ("shape",),
+    "caption": ("height",),
     "inset": ("over", "under"), "layer": ("blend", "clip", "items"), "screen": ("window",),
     "camera": ("margin", "headroom", "zoom", "shot"), "mobile": ("panels", "caption"),
     "mobile panel": ("camera", "balloons", "captions"), "mobile balloon": ("at", "width", "size"),
@@ -192,7 +193,8 @@ EXTRA: dict[str, Schema] = {
     "pose": enum(*POSES), "legs": enum(*LEG_POSES), "mood": STR,
     "card": obj({k: STR if k in ("name", "blurb") else {"type": "object"} if k == "pose" else ANY for k in CARD_KEYS}),
     "style": STYLE, "recolour": RECOLOURS, "recolor": RECOLOURS, "speaks": one_or_list(STR),
-    "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": NUM}),
+    "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": NUM,
+                                                         "shape": enum(*BALLOON_SHAPES)}),
 }
 
 
@@ -343,7 +345,8 @@ def build() -> tuple[Schema, Schema]:
     layers = {"type": "object", "additionalProperties": ref("layer")}
     balloon = keyed("balloon", BALLOON_KEYS, {
         "text": STR, "at": AT, "width": either(NUM, enum("auto")), "speaker": STR, "tail_to": POINT, "offpanel": AT,
-        "kind": enum(*BALLOON_KINDS), "size": NUM, "font": enum(*LETTERING), "lang": STR, "italic": BOOL}, ("text",))
+        "kind": enum(*BALLOON_KINDS), "shape": enum(*BALLOON_SHAPES), "size": NUM, "font": enum(*LETTERING), "lang": STR,
+        "italic": BOOL}, ("text",))
     caption = keyed("caption", CAPTION_KEYS, {
         "text": STR, "at": AT, "width": NUM, "height": NUM, "fit": BOOL, "size": NUM, "italic": BOOL, "fill": COLOUR,
         "font": enum(*CAPTION_FONTS)}, ("text",))

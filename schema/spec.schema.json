@@ -251,6 +251,13 @@
           },
           "size": {
            "type": "number"
+          },
+          "shape": {
+           "enum": [
+            "oval",
+            "rounded",
+            null
+           ]
           }
          },
          "additionalProperties": false
@@ -659,6 +666,13 @@
           },
           "size": {
            "type": "number"
+          },
+          "shape": {
+           "enum": [
+            "oval",
+            "rounded",
+            null
+           ]
           }
          },
          "additionalProperties": false
@@ -2452,6 +2466,13 @@
            },
            "size": {
             "type": "number"
+           },
+           "shape": {
+            "enum": [
+             "oval",
+             "rounded",
+             null
+            ]
            }
           },
           "additionalProperties": false
@@ -4781,6 +4802,13 @@
            },
            "size": {
             "type": "number"
+           },
+           "shape": {
+            "enum": [
+             "oval",
+             "rounded",
+             null
+            ]
            }
           },
           "additionalProperties": false
@@ -7139,6 +7167,13 @@
           "dashed",
           "thought",
           "chat",
+          null
+         ]
+        },
+        "shape": {
+         "enum": [
+          "oval",
+          "rounded",
           null
          ]
         },
@@ -14828,6 +14863,13 @@
       },
       "size": {
        "type": "number"
+      },
+      "shape": {
+       "enum": [
+        "oval",
+        "rounded",
+        null
+       ]
       }
      },
      "additionalProperties": false

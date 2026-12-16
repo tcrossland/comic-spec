@@ -25,6 +25,7 @@ Summarised from Blambot's guide to comic-book grammar and tradition (https://bla
 ## Balloons
 - ✓ Tails aim at the speaker's mouth and stop roughly halfway (50–60%) between balloon and head, and short of the speaker's head as drawn (hair, spikes, ponytail, chin and nose included; a cephalopod's mantle), leaving at least 8 px of paper between the tail's ink and the head's. A tail is never cut below 10 px: a balloon too near the head for that keeps its usual tail, and the lint flags it.
 - ✓ Burst balloon for shouting; `small` (small text, roomy balloon) for muttering or sheepishness; `dashed` for whispers.
+- ✓ Ovals are the default. `shape: rounded` letters speech in a rounded rectangle, which holds a long line in less room: use it for long lines in a narrow panel or a tight space above the heads, or for a strip whose look calls for boxes throughout (set it on each speaker's cast entry; their bursts, thoughts and chat lines keep their own shapes). Keep one shape for one strip's speech, so a change of shape doesn't read as a change of voice. A rounded box with dialogue in capitals stays speech; `kind: chat` is still the one for screen text.
 - ✓ Off-panel speech: tail runs to the border and ends in a squink.
 - ✓ Thought balloons (`kind: thought`): a cloud, its tail at least three shrinking circles pointing at the head and stopping short of it, as a tail does.
 - Radio/transmitted voices: spiky balloon, lightning tail, italic text.

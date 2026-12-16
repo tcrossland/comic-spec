@@ -44,6 +44,13 @@
        },
        "size": {
         "type": "number"
+       },
+       "shape": {
+        "enum": [
+         "oval",
+         "rounded",
+         null
+        ]
        }
       },
       "additionalProperties": false
@@ -452,6 +459,13 @@
        },
        "size": {
         "type": "number"
+       },
+       "shape": {
+        "enum": [
+         "oval",
+         "rounded",
+         null
+        ]
        }
       },
       "additionalProperties": false
@@ -2229,6 +2243,13 @@
        },
        "size": {
         "type": "number"
+       },
+       "shape": {
+        "enum": [
+         "oval",
+         "rounded",
+         null
+        ]
        }
       },
       "additionalProperties": false
