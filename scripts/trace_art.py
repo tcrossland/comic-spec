@@ -50,9 +50,9 @@ pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`
 `$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
 kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
-`png`, and scores a trace against its original (`scores`). ImageMagick 7 (`magick`) does the rest: `--palette`'s
-survey and `--kind`. `--pixels magick` has it sort the pixels instead (`quantise`, `key`), which another build of
-it does a little differently.
+`png`, scores a trace against its original (`scores`), surveys a palette (`kento_survey`) and measures a picture's
+kind (`measured`). ImageMagick 7 (`magick`) is left only for `--pixels magick`, which has it sort the pixels
+instead (`quantise`, `key`), and which another build of it does a little differently.
 """
 import argparse
 import concurrent.futures
@@ -1311,14 +1311,25 @@ def rectify(art: Artwork, source: Path) -> list[str]:
 
 SURVEY_WIDTH = 400   # the width the picture is surveyed at: its main colours don't need more
 
-def survey(pixels: bytes) -> list[tuple[str, float]]:
-    """The colours among RGB pixels, each with its share of them, from the lightest to the darkest."""
-    counts: dict[bytes, int] = {}
-    for k in range(0, len(pixels) - 2, 3):
-        counts[pixels[k:k + 3]] = counts.get(pixels[k:k + 3], 0) + 1
-    total = sum(counts.values()) or 1
-    luma = lambda c: .2126*c[0] + .7152*c[1] + .0722*c[2]
-    return [("#" + c.hex().upper(), n/total) for c, n in sorted(counts.items(), key=lambda cn: (-luma(cn[0]), cn[0]))]
+SURVEYED = "survey.json"   # what `kento survey` and `kento measure` read
+
+
+def kento_survey(art: Artwork, source: Path, colours: int, focus: bool = False) -> list[tuple[str, float]]:
+    """`kento survey`: the rectified picture at `SURVEY_WIDTH`, smoothed by a 3 x 3 median and reduced to at most
+    `colours` colours, each with its share of the pixels counted, lightest first; with `focus`, of the pixels in
+    the artwork's `focus` boxes alone, each counted once."""
+    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
+    settings = with_focus(art, kento_settings(art)) if focus else kento_settings(art)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SURVEYED).write_text(json.dumps(settings, allow_nan=False))
+        said = kento_json(art, ["survey", folder / SURVEYED, source, "--colours", str(colours),
+                                *size_flag(SURVEY_WIDTH, h), *(["--focus"] if focus else [])], folder, source)
+    try:
+        total = int(said["pixels"]) or 1
+        return [(str(c["colour"]), int(c["pixels"])/total) for c in said["colours"]]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento survey wrote {json.dumps(said)[:200]}, not a survey") from None
 
 
 POOL = 64      # the colours a survey that keeps accents chooses among
@@ -1342,14 +1353,11 @@ def far_apart(found: Sequence[tuple[str, float]], inks: int) -> list[tuple[str, 
 
 def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> list[tuple[str, float]]:
     """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
-    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name.
-    Reduced so, the colours are the ones that cover the most of the picture. With `accents` the picture is
-    reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the pool's picture:
-    the pixels it would take from the colours left out aren't counted."""
-    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
-    data = magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median", "3x3",
-                  "+dither", "-colors", str(max(POOL, inks) if accents else inks), "-depth", "8", "ppm:-")
-    found = survey(read_ppm(data)[2])
+    be before its colours are mapped, reduced to that many colours (`kento survey`). A start for a person to pick
+    from and name. Reduced so, the colours are the ones that cover the most of the picture. With `accents` the
+    picture is reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the
+    pool's picture: the pixels it would take from the colours left out aren't counted."""
+    found = kento_survey(art, source, max(POOL, inks) if accents else inks)
     return far_apart(found, inks) if accents else found
 
 
@@ -1372,21 +1380,10 @@ def further(pool: Sequence[tuple[str, float]], have: Sequence[str], inks: int) -
 
 def focus_surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
     """At most `inks` more inks suggested for the artwork from its `focus` boxes: the boxes' pixels, smoothed as
-    `surveyed` smooths them and reduced to `POOL` colours, and of those the ones furthest from every ink the
-    artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one flat ink: the
-    palette was chosen over the whole picture, where a face is a twentieth."""
-    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
-    w, _, pixels = read_ppm(magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median",
-                                   "3x3", "-depth", "8", "ppm:-"))
-    kx, ky = SURVEY_WIDTH/art.frame[0], h/art.frame[1]
-    boxed = bytearray()
-    for x0, y0, x1, y1 in art.focus:
-        left, top, wide, high = box_pixels((x0*kx, y0*ky, x1*kx, y1*ky))
-        for y in range(top, min(top + high, h)):
-            boxed += pixels[(y*w + left)*3:(y*w + min(left + wide, w))*3]
-    strip = b"P6\n%d 1\n255\n" % (len(boxed)//3) + bytes(boxed)
-    reduced = magick("ppm:-", "+dither", "-colors", str(POOL), "-depth", "8", "ppm:-", given=strip)
-    return further(survey(read_ppm(reduced)[2]), [c for _, c in art.palette], inks)
+    `surveyed` smooths them and reduced to `POOL` colours (`kento survey --focus`), and of those the ones furthest
+    from every ink the artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one
+    flat ink: the palette was chosen over the whole picture, where a face is a twentieth."""
+    return further(kento_survey(art, source, POOL, focus=True), [c for _, c in art.palette], inks)
 
 
 def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
@@ -2357,37 +2354,25 @@ class Measures:
     spread: float    # the share of all gradient in the steepest tenth of pixels: low where texture is everywhere
 
 
-def gradient(w: int, h: int, grey: bytes) -> tuple[float, float, float]:
-    """A grey picture's `edge`, `texture` and `spread`: of its pixels' gradients, by central differences and as a
-    share of full scale, the one that nine in ten fall under, the middle one, and the steepest tenth's share of
-    their sum."""
-    mags = sorted(math.hypot(grey[i + 1] - grey[i - 1], grey[i + w] - grey[i - w])/510
-                  for y in range(1, h - 1) for i in range(y*w + 1, y*w + w - 1))
-    if not mags:
-        return 0.0, 0.0, 0.0
-    n, total = len(mags), sum(mags)
-    return mags[n*9//10], mags[n//2], sum(mags[n*9//10:])/total if total else 0.0
-
-
 def measured(art: Artwork, source: Path) -> Measures:
-    """The original's measures, at `MEASURE_WIDTH`."""
+    """The original's measures, at `MEASURE_WIDTH` (`kento measure`), before it is levelled or resaturated."""
     bare = altered(art, levelled=None, saturation=100)
-    w = MEASURE_WIDTH
-    h = round(w*art.frame[1]/art.frame[0])
-    flat = [*rectify(bare, source), "-resize", f"{w}x{h}!", "-alpha", "off"]
-    colour = float(magick(*flat, "-colorspace", "HCL", "-channel", "1", "-separate", "-format", "%[fx:median]", "info:"))
-    line = float(magick(*flat, "-colorspace", "Gray", "(", "+clone", "-statistic", "median", "9x9", ")", "+swap",
-                        "-compose", "MinusSrc", "-composite", "-threshold", "9%", "-format", "%[fx:mean]", "info:"))
-    pw, ph, pixels = read_ppm(magick(*flat, "-statistic", "median", "3x3", "-colorspace", "Gray", "-type", "TrueColor",
-                                     "-depth", "8", "ppm:-"))
-    edge, texture, spread = gradient(pw, ph, pixels[0::3])
-    return Measures(colour=colour, line=line, edge=edge, texture=texture, spread=spread)
+    h = round(MEASURE_WIDTH*art.frame[1]/art.frame[0])
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SURVEYED).write_text(json.dumps(kento_settings(bare), allow_nan=False))
+        said = kento_json(art, ["measure", folder / SURVEYED, source, *size_flag(MEASURE_WIDTH, h)], folder, source)
+    try:
+        return Measures(**{k: float(said[k]) for k in ("colour", "line", "edge", "texture", "spread")})
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento measure wrote {json.dumps(said)[:200]}, not its measures") from None
 
 
-# The thresholds between kinds, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
-# a picture unlike them may fall on the wrong side
+# The thresholds between kinds, set by hand from the artworks traced so far: they sort those, and a picture unlike
+# them may fall on the wrong side. `EDGED` moved from .075 to .072 when kento took the measures over, where
+# kento measures `pop-mona`'s edge just under .075
 GREY, STROKES = .05, .15        # a woodcut has less colour than this and more line
-LINED, EDGED = .075, .075       # a print has this much line, or edges this hard,
+LINED, EDGED = .075, .072       # a print has this much line, or edges this hard,
 FLAT = .75                      # or, clean and sparse, this much of its gradient in a tenth of its pixels
 RIDGED, EVEN = .012, .35        # thick paint has this much texture, spread this evenly
 NEAR = .15                      # a measure within this share of its threshold makes the call a close one
@@ -2486,12 +2471,6 @@ def scores(art: Artwork, original: Path, px: Pixels, text: str) -> tuple[Score, 
                 None if focus is None else Focus(float(focus["colour"]), float(focus["structure"])))
     except (AttributeError, KeyError, TypeError, ValueError):
         raise KentoRefused(f"{art.name}: kento score wrote {json.dumps(said)[:200]}, not a trace's scores") from None
-
-
-def box_pixels(box: Box) -> tuple[int, int, int, int]:
-    """A box in the frame as whole pixels of a picture at the frame's size: left, top, width, height."""
-    x0, y0 = round(box[0]), round(box[1])
-    return x0, y0, max(1, round(box[2]) - x0), max(1, round(box[3]) - y0)
 
 
 def focus_said(focus: Focus | None) -> str:
@@ -2760,8 +2739,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--pixels", choices=ENGINES,
                         help="what sorts the pixels into blocks and finds the line and the spray: kento, the "
                              "default (kento.wasm, downloaded once; $KENTO names a native kento to run instead), "
-                             "or ImageMagick. Scores stay on ImageMagick; --palette and --kind, which trace nothing, "
-                             "take neither")
+                             "or ImageMagick. --palette and --kind, which trace nothing, take neither")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:

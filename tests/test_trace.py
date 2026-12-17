@@ -1,4 +1,5 @@
 """The artwork tracer, scripts/trace_art.py: an original sorted into blocks and layers, which kento traces."""
+import collections
 import concurrent.futures
 import dataclasses
 import functools
@@ -337,10 +338,34 @@ def test_a_region_is_cropped_out_of_the_original_before_anything_else(tmp_path):
     assert tracer.rectify(art, src)[-2:] == ["-level", "5%,95%"]
 
 
-def test_a_survey_is_each_colour_with_its_share_from_light_to_dark():
-    pixels = bytes.fromhex("102030" "FFFFFF" "808080" "FFFFFF")
-    assert tracer.survey(pixels) == [("#FFFFFF", .5), ("#808080", .25), ("#102030", .25)]
-    assert tracer.survey(b"") == []
+def shares(pixels: bytes) -> dict[str, float]:
+    """Each colour among RGB pixels, with its share of them."""
+    found = collections.Counter("#" + pixels[k:k + 3].hex().upper() for k in range(0, len(pixels) - 2, 3))
+    return {c: n/len(pixels)*3 for c, n in found.items()}
+
+
+@needs_kento
+def test_a_survey_is_each_colour_with_its_share_from_light_to_dark(tmp_path):
+    art, path = flat(tmp_path, "#00C080")
+    assert tracer.kento_survey(art, path, 4) == [("#00C080", 1.0)]                     # one colour, all of it
+    toy = tmp_path / "toy.png"
+    toy.write_bytes(png(toy_picture()))
+    found = tracer.kento_survey(dataclasses.replace(art, frame=(240, 160)), toy, 4)
+    assert len(found) == 4 and sum(share for _, share in found) == pytest.approx(1)
+    lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in found)]
+    assert lightness == sorted(lightness, reverse=True)
+    assert all(any(near(c, ink) for ink in (*(c for _, c in TOY_INKS), "#141210")) for c, _ in found)   # its inks and line
+
+
+@needs_kento
+def test_a_survey_kento_cant_read_says_what_kento_wrote(tmp_path, monkeypatch):
+    art, path = flat(tmp_path, "#00C080")
+    monkeypatch.setattr(tracer, "run_kento", lambda *a, **kw: b'{"pixels": 4}\n')
+    with pytest.raises(tracer.KentoRefused, match='flat: kento survey wrote {"pixels": 4}, not a survey'):
+        tracer.surveyed(art, path, 3)
+    monkeypatch.setattr(tracer, "run_kento", lambda *a, **kw: b'{"colour": 0.1}\n')
+    with pytest.raises(tracer.KentoRefused, match='flat: kento measure wrote {"colour": 0.1}, not its measures'):
+        tracer.measured(art, path)
 
 
 def test_a_source_is_a_path_and_one_magick_could_misread_is_copied_under_a_plain_name(tmp_path):
@@ -708,7 +733,7 @@ def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys, engine):
     assert read_png((out / "4-low.png").read_bytes())[:3] == (480, 160, 3)
     w, h, _, px = read_png((out / "2-quantise.png").read_bytes())
     assert (w, h) == (240, 160)
-    found = dict(tracer.survey(px))
+    found = shares(px)
     assert set(found) == {c for _, c in TOY_INKS}                       # every pixel given to one of the blocks
     assert .33 < found["#2F5F9F"] < .43 and .08 < found["#D0402F"] < .16   # the band and the disc, the dark line shared out
     kw, kh, _, key = read_png((out / "3-key.png").read_bytes())
@@ -748,7 +773,7 @@ def test_srgb_is_mapped_as_it_was_before_there_were_other_spaces(toy, monkeypatc
     assert calls and not any("-colorspace" in args for args in calls)
 
 
-@needs_magick
+@needs_kento
 def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--palette", "4"]) == 0
@@ -768,7 +793,7 @@ def test_palette_suggests_the_pictures_main_colours_and_writes_nothing(toy, tmp_
     assert lightness == sorted(lightness, reverse=True) and near(colours[0], "#F0E8D0")   # lightest first: the paper
 
 
-@needs_magick
+@needs_kento
 def test_palette_with_a_range_scores_each_count_of_inks_and_lists_none(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--palette", "2-4"]) == 0
     *curve, own = capsys.readouterr().out.splitlines()
@@ -827,15 +852,16 @@ def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_
                   "-fill", "#C02020", "-draw", "circle 300,100 300,116", str(path))
     art = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400), palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
     red = lambda inks: [c for c, _ in inks if int(c[1:3], 16) > int(c[3:5], 16) + 80]
-    plain, kept = tracer.surveyed(art, path, 5), tracer.surveyed(art, path, 5, accents=True)
-    assert len(plain) == len(kept) == 5 and not red(plain) and len(red(kept)) == 1
+    plain, kept = tracer.surveyed(art, path, 4), tracer.surveyed(art, path, 4, accents=True)
+    assert len(plain) == len(kept) == 4 and not red(plain) and len(red(kept)) == 1
     lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in kept)]
     assert lightness == sorted(lightness, reverse=True)                           # lightest first, the red among them
     tried = lambda inks: dataclasses.replace(art, palette=tuple((f"i{k}", c) for k, (c, _) in enumerate(inks)))
-    assert tracer.mapped(tried(kept), path)[0] < tracer.mapped(tried(plain), path)[0] + .6   # .55 on kento 0.2.0
+    # one ink of four given to the disc costs the ground: .83 on kento 0.2.0
+    assert tracer.mapped(tried(kept), path)[0] < tracer.mapped(tried(plain), path)[0] + 1
 
 
-@needs_magick
+@needs_kento
 def test_palette_with_accents_lists_and_scores_the_inks_far_apart(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--palette", "3", "--accents"]) == 0
     *inks, scored, own = capsys.readouterr().out.splitlines()
@@ -1036,7 +1062,7 @@ def test_a_palette_or_a_kind_without_pixels_isnt_refused_for_kentos_default(flag
 FAILING_KENTO = 'touch "$0.ran"; echo "kento: a stand-in" >&2; exit 1\n'
 
 
-@needs_magick
+@needs_kento
 @pytest.mark.parametrize("flags", [["--score"], ["--stages", "STAGES"], ["--order"], ["--tune", "median=4.17,12.5"],
                                    ["--tune", "median=4.17,12.5", "--jobs", "2"]])
 @pytest.mark.parametrize("given", [["--pixels", "kento"], []], ids=["kento", "default"])
@@ -1639,38 +1665,36 @@ def test_as_traces_an_artwork_as_another_kind_for_the_run_and_set_goes_over_it(t
 
 # ---------------- which kind: a picture measured ----------------
 
-# each artwork's measures as `--kind` printed them on 2026-12-07 (ImageMagick 7.1.2-36), with the kind its
-# settings were written for and whether the call is close
+# each artwork's measures as `--kind` printed them on 2026-12-17 (kento 0.2.0), with the kind its settings were
+# written for and whether the call is close
 MEASURED = {
-    "great-wave": (.129, .090, .129, .008, .555, "print", False),
-    "mona-lisa": (.121, .006, .027, .010, .330, "painting", False),
-    "pop-mona": (.140, .044, .077, .010, .479, "print", True),
-    "takiyasha-left": (.155, .111, .103, .022, .401, "print", False),
-    "takiyasha-centre": (.137, .098, .099, .012, .465, "print", False),
-    "takiyasha-right": (.133, .092, .103, .006, .570, "print", False),
-    "red-fuji": (.258, .079, .116, .009, .541, "print", True),
-    "young-woman": (.038, .001, .018, .006, .436, "painting", False),
-    "wheat-field": (.135, .068, .057, .018, .330, "impasto", True),
-    "grande-jatte-study": (.096, .010, .036, .014, .305, "impasto", True),
-    "rhinoceros": (.036, .208, .117, .033, .341, "woodcut", False),
-    "madame-x": (.091, .001, .011, .003, .518, "painting", False),
-    "sudden-shower": (.096, .110, .064, .015, .376, "print", False),
-    "harvesters": (.180, .065, .069, .015, .399, "painting", True),
-    "mada-primavesi": (.115, .028, .039, .011, .389, "painting", True),
-    "dance-class": (.103, .011, .033, .006, .476, "painting", False),
-    # measured 2026-12-08
-    "soup-can": (.058, .054, .118, .004, .783, "print", False),
-    "aneto-caldo": (.188, .057, .117, .003, .722, "print", False),
-    "avecrem": (.761, .045, .129, .002, .677, "print", False),
-    # measured 2026-12-09
-    "glittering-sea": (.155, .020, .031, .007, .475, "painting", False),
-    "sailing-boats-evening": (.125, .018, .025, .006, .498, "painting", False),
-    "sailing-boats-night": (.123, .004, .014, .006, .352, "painting", False),
-    "sailing-boats-mist": (.098, .012, .022, .008, .366, "painting", False),
-    "taj-mahal-mist": (.065, .016, .032, .006, .535, "painting", False),
-    "hirosaki-castle": (.266, .050, .058, .017, .330, "impasto", True),
-    "yomei-gate": (.196, .034, .051, .010, .395, "painting", False),
-    "toshogu-shrine": (.062, .016, .039, .009, .398, "painting", False),
+    "great-wave": (.129, .091, .129, .008, .555, "print", False),
+    "mona-lisa": (.122, .006, .027, .010, .330, "painting", False),
+    "pop-mona": (.141, .042, .075, .010, .475, "print", True),
+    "takiyasha-left": (.153, .114, .103, .022, .401, "print", False),
+    "takiyasha-centre": (.137, .099, .099, .012, .465, "print", False),
+    "takiyasha-right": (.133, .093, .103, .006, .570, "print", False),
+    "red-fuji": (.259, .080, .116, .009, .541, "print", True),
+    "young-woman": (.039, .001, .018, .006, .437, "painting", False),
+    "wheat-field": (.137, .071, .057, .018, .330, "impasto", True),
+    "grande-jatte-study": (.094, .010, .036, .014, .305, "impasto", True),
+    "rhinoceros": (.035, .210, .117, .033, .341, "woodcut", False),
+    "madame-x": (.090, .001, .011, .003, .515, "painting", False),
+    "sudden-shower": (.094, .113, .064, .015, .375, "print", False),
+    "glittering-sea": (.157, .020, .031, .007, .474, "painting", False),
+    "sailing-boats-evening": (.125, .018, .025, .006, .497, "painting", False),
+    "sailing-boats-night": (.122, .004, .014, .006, .351, "painting", False),
+    "sailing-boats-mist": (.098, .012, .022, .008, .364, "painting", False),
+    "taj-mahal-mist": (.063, .017, .032, .006, .534, "painting", False),
+    "hirosaki-castle": (.267, .053, .058, .017, .330, "impasto", True),
+    "yomei-gate": (.196, .036, .051, .010, .394, "painting", False),
+    "toshogu-shrine": (.063, .018, .039, .009, .397, "painting", False),
+    "harvesters": (.180, .067, .070, .015, .399, "painting", True),
+    "mada-primavesi": (.114, .029, .039, .011, .389, "painting", True),
+    "dance-class": (.102, .012, .033, .006, .475, "painting", False),
+    "soup-can": (.059, .054, .118, .004, .782, "print", False),
+    "aneto-caldo": (.188, .057, .117, .004, .720, "print", False),
+    "avecrem": (.761, .046, .129, .002, .676, "print", False),
 }
 
 
@@ -1692,19 +1716,10 @@ def test_a_suggestion_gives_the_measures_and_says_when_the_call_is_close():
         "kind: painting, a close call: look at --stages before keeping it")
 
 
-def test_a_flat_picture_has_no_gradient_and_a_hard_edge_has_all_of_it_in_few_pixels():
-    assert tracer.gradient(8, 8, bytes(64)) == (0, 0, 0)
-    assert tracer.gradient(2, 2, bytes(4)) == (0, 0, 0)            # too small to have an inner pixel
-    w = 40
-    halves = bytes(255 if x >= w//2 else 0 for _ in range(w) for x in range(w))
-    edge, texture, spread = tracer.gradient(w, w, halves)
-    assert (edge, texture, spread) == (0, 0, 1)                    # two columns in forty: under one pixel in ten
-    ramp = bytes(x*6 for _ in range(w) for x in range(w))
-    edge, texture, spread = tracer.gradient(w, w, ramp)
-    assert edge == texture == pytest.approx(12/510) and spread == pytest.approx(.1, abs=.01)   # the same all over
 
 
-@needs_magick
+
+@needs_kento
 def test_kind_measures_the_original_and_suggests_a_print_for_flat_inks_with_a_line(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--kind"]) == 0
@@ -1725,7 +1740,7 @@ def test_a_setting_is_read_and_changed_in_the_record_that_holds_it():
     assert not tracer.CAPTURED & {f.name for f in dataclasses.fields(tracer.Artwork)}             # held once
 
 
-@needs_magick
+@needs_kento
 def test_measures_are_taken_before_an_entrys_levelling_and_resaturation(toy):
     art = tracer.ARTWORKS["toy"]
     lifted = tracer.altered(art, levelled=(10, 70), saturation=160)
@@ -1938,7 +1953,7 @@ def test_an_entry_from_a_file_is_traced_from_the_file_it_names(toy_entries, tmp_
     assert "kind: print" in capsys.readouterr().out
 
 
-@needs_magick
+@needs_kento
 def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_and_says_so(toy_entries, monkeypatch, capsys):
     seen = []
     monkeypatch.setattr(tracer, "pixels", lambda art, original, engine, *more, **kw: seen.append(art) or (_ for _ in ()).throw(SystemExit("seen")))
@@ -1961,7 +1976,7 @@ def test_an_entry_that_names_no_kind_is_traced_as_the_kind_its_measures_suggest_
     assert (art.kind, art.space) == ("painting", "Oklab") and "names no kind" not in err
 
 
-@needs_magick
+@needs_kento
 def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestion(toy_entries, monkeypatch, capsys):
     seen = []
     monkeypatch.setattr(tracer, "bench_one", lambda art, cache, budget=None, engine="magick": seen.append(art) or "stopped")
@@ -1974,7 +1989,7 @@ def test_a_kindless_entry_is_measured_for_bench_and_tune_and_not_for_a_suggestio
     assert "names no kind" not in capsys.readouterr().err
 
 
-@needs_magick
+@needs_kento
 def test_a_trace_that_is_kept_is_refused_until_its_entry_names_a_kind(toy_entries, toy, tmp_path, monkeypatch, capsys):
     out = tmp_path / "kept.json"
     with pytest.raises(SystemExit):
@@ -2166,7 +2181,7 @@ def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said
     assert said in capsys.readouterr().err
 
 
-@needs_magick
+@needs_kento
 def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
     assert tracer.main(["toy", "--originals", str(kept), "--kind"]) == 0
     assert "kind: print" in capsys.readouterr().out
@@ -2326,7 +2341,6 @@ def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_pat
     assert colour(as_paper) < colour(as_green)                                     # drawn lime, it is nearer the picture
 
 
-@needs_magick
 @needs_kento
 def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
@@ -2338,8 +2352,7 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
     assert all(0 < structure(d) < 2.5*structure(f) + .1 for d, f in zip(draft, full))   # rougher, the same picture
     out = tmp_path / "stages"
     assert tracer.main(["toy", "--source", str(toy), "--stages", str(out), "--draft", "0.5"]) == 0
-    size = tracer.magick(str(out / "2-quantise.png"), "-format", "%w %h", "info:").decode()
-    assert size == "120 80"                                                   # half the toy's fills_width of 240
+    assert read_png((out / "2-quantise.png").read_bytes())[:2] == (120, 80)  # half the toy's fills_width of 240
 
 
 # ---------------- the headline: every picture's trace fitted to one size ----------------
@@ -2496,11 +2509,6 @@ def test_a_traces_line_is_scored_against_the_line_kento_found_and_an_artwork_wit
 
 
 # ---------------- focus: the boxes that matter, scored on their own ----------------
-
-def test_a_box_is_whole_pixels_and_never_empty():
-    assert tracer.box_pixels((10.4, 20.6, 30.5, 40)) == (10, 21, 20, 19)
-    assert tracer.box_pixels((10, 20, 10.2, 20.2)) == (10, 20, 1, 1)
-
 
 ENTERED = {"sha256": "0"*64, "frame": [400, 300], "palette": {"paper": "#FFFFFF", "ink": "#000000"}}
 
@@ -2664,7 +2672,7 @@ def test_an_artwork_with_inks_added_keeps_its_own_first():
     assert art.palette == (("paper", "#FFFFFF"), ("ink", "#000000"), ("focus1", "#D0402F"), ("focus2", "#2F5F9F"))
 
 
-@needs_magick
+@needs_kento
 def test_a_focus_survey_finds_the_ink_the_palette_has_none_for(toy):
     art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)   # paper and sea: no red
     found = tracer.focus_surveyed(art, toy, 2)
@@ -2685,7 +2693,7 @@ def test_the_mapped_colour_over_a_focus_falls_when_its_ink_is_added(toy):
     assert without > colour                                                                # the disc is most of the box
 
 
-@needs_magick
+@needs_kento
 def test_palette_with_focus_lists_more_inks_and_what_they_would_score(toy, monkeypatch, capsys):
     art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)
     monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
@@ -2708,7 +2716,7 @@ def test_focus_goes_with_palette_alone(flags, msg, capsys):
     assert msg in capsys.readouterr().err
 
 
-@needs_magick
+@needs_kento
 def test_palette_with_focus_needs_boxes_and_one_count(toy, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         tracer.main(["toy", "--source", str(toy), "--palette", "3", "--focus"])

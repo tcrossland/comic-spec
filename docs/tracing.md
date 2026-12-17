@@ -84,19 +84,18 @@ How a strip draws and re-inks a graded layer:
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
-- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It measures
-  the original for `--palette` and `--kind`. With `--pixels
-  magick` it also smooths the scan and maps its colours.
+- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command, only with `--pixels magick`: `brew install
+  imagemagick`. It then smooths the scan and maps its colours in kento's place.
 - [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it rectifies the original, sorts
   its pixels into blocks, finds the line and the spray ([below](#the-pixels-sorted-by-kento)) and fits the curves
-  ([below](#the-curves-fitted-by-kento)). The script runs its release's `kento.wasm` under the `wasmtime` package
+  ([below](#the-curves-fitted-by-kento)). It also scores the traces, surveys a palette (`--palette`) and measures
+  a picture's kind (`--kind`). The script runs its release's `kento.wasm` under the `wasmtime` package
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.2.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-62bb86f47d913fdb.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
-  skip without one or the other. `--palette` and `--kind` with no value
-  trace nothing and don't need it, nor does `--order` with `--pixels magick`.
+  skip without one or the other. `--order` with `--pixels magick` is the one run that doesn't need it.
 
 ## The stages
 
@@ -592,7 +591,9 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
     .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --palette 12
     ```
 
-   It prints each suggested ink as hex with its share of the picture. Name the ones worth keeping and put them in
+   It prints each suggested ink as hex with its share of the picture. kento finds them (`kento survey`): the
+   rectified picture at 400 pixels wide, smoothed by a 3 × 3 median and reduced by Wu's quantiser, which may
+   split a large ground into two tones close together. Name the ones worth keeping and put them in
    `palette`, the paper first. Close colours that the print used as one ink should be one entry; an ink that
    covers little but matters (a red seal, a face) may need adding by hand, since a survey favours area.
 
@@ -819,8 +820,8 @@ colour 0.129, line 0.090, edge 0.129, texture 0.008, spread 0.555
 kind: print
 ```
 
-The measures are taken at 600 pixels wide, after `region` and `corners` and before `levelled` and `saturation`,
-each from 0 to 1:
+kento takes the measures (`kento measure`) at 600 pixels wide, after `region` and `corners` and before
+`levelled` and `saturation`, each from 0 to 1:
 
 | Measure | What it is | What it tells |
 |---|---|---|
@@ -830,15 +831,18 @@ each from 0 to 1:
 | `texture` | The middle pixel's gradient | Paint in ridges or dots all over |
 | `spread` | The steepest tenth of pixels' share of all gradient | Low where texture is everywhere; near 1 for a clean, flat picture |
 
-The rules, in order: `woodcut` for `colour` under 0.05 with `line` over 0.15; `print` for `line` or `edge` of
-0.075 or more, or `spread` of 0.75 or more; `impasto` for `texture` of 0.012 or more with `spread` under 0.35;
+The rules, in order: `woodcut` for `colour` under 0.05 with `line` over 0.15; `print` for `line` of 0.075 or more,
+`edge` of 0.072 or more, or `spread` of 0.75 or more; `impasto` for `texture` of 0.012 or more with `spread` under 0.35;
 otherwise `painting`.
 
 The thresholds were set by hand on 2026-12-07 from the sixteen artworks traced so far. They give each of the
 sixteen the kind its settings were written for, which shows the rules fit those pictures and not that they
 hold for others. Six of the sixteen have a measure within 15% of a threshold, and `--kind` marks such a
 suggestion `a close call`. A hazy photograph measures flatter than the picture it shows (`pop-mona`, a print, is
-one of the six), and a painting crowded with small figures measures near a print (`harvesters`).
+one of the six), and a painting crowded with small figures measures near a print (`harvesters`). The measures
+were ImageMagick's then. When kento took them over (kento 0.2.0, 2026-12-17), `edge`'s threshold moved from
+0.075 to 0.072, where kento measures `pop-mona`'s edge just under 0.075; with that, each of the 27 artworks is
+suggested the kind its entry names, with the same seven close calls.
 
 They were then checked, on the same day, on 22 test pictures they weren't set from. Each was traced under all
 four kinds at half size (`--draft 0.5`) and fitted to 200 KB, and the suggested kind's `structure` was within
