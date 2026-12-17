@@ -191,7 +191,6 @@ def test_a_budget_gets_the_finest_trace_that_fits_it(tmp_path):
         tracer.within(art, px, 40)
 
 
-
 def bisected(art: "tracer.Artwork", px: "tracer.Pixels", budget: int, finest: float = 1.0) -> tuple[str, float]:
     """The search `within` made in Python before kento made it: eight times coarser, then `finest`, then seven
     halvings by the geometric mean, a trace at each try."""
@@ -224,7 +223,6 @@ def test_kentos_search_finds_the_trace_and_coarseness_the_python_bisection_found
     assert (text, by) == bisected(art, px, budget, finest)   # the same text, and `by` to the bit
 
 
-
 def with_specks(px: "tracer.Pixels") -> "tracer.Pixels":
     """`px` with a line: its blocks, with square specks 3 to 7 pixels a side in a row near the top, where a focus
     keeps the specks a level drops, down to a least area that grows with the coarseness."""
@@ -247,6 +245,7 @@ def test_a_search_returns_the_trace_a_fresh_one_at_the_coarseness_it_chose_is(tm
     text, by = tracer.within(art, px, budget)
     assert (text, by) == bisected(art, px, budget)
     assert text == tracer.document(tracer.coarser(art, by), px)
+
 
 def test_a_search_asks_kento_for_the_budget_and_a_finest_only_when_it_isnt_1(tmp_path, monkeypatch):
     seen = []
@@ -285,6 +284,7 @@ def test_only_a_budget_kento_cant_meet_is_said_as_the_tracer_says_it(tmp_path, m
     monkeypatch.setattr(tracer, "run_kento", refusing("curves.grid is 0: it must be 1 to 256"))
     with pytest.raises(tracer.KentoRefused, match="curves.grid is 0"):
         tracer.within(small(), px, 40)
+
 
 def test_a_level_may_weigh_what_every_artwork_may_or_what_its_entry_says():
     assert [tracer.budget(small(), level) for level in tracer.LEVELS] == [110_000, 130_000, 200_000, 280_000]
@@ -2028,6 +2028,19 @@ def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_origina
     assert "gone: left out: gone's original isn't published" in said.err
     assert said.out.splitlines()[-1].endswith("; left out gone") and "2 traces of 1 artworks" in said.out
 
+
+@needs_kento
+def test_bench_leaves_out_an_entry_kento_refuses_while_fitting_it_to_the_budget(kept, monkeypatch, capsys):
+    run = tracer.run_kento
+    def refusing(art, args, *rest, **kw):
+        if "--budget" in args:
+            raise tracer.KentoRefused(f"{art.name}: kento failed: kento: curves: a layer is past its work limit")
+        return run(art, args, *rest, **kw)
+    monkeypatch.setattr(tracer, "run_kento", refusing)
+    assert tracer.main(["toy", "--bench", "--budget", "1", "--originals", str(kept)]) == 1
+    said = capsys.readouterr()
+    assert "toy: left out: toy: kento failed: kento: curves: a layer is past its work limit" in said.err
+    assert said.out.splitlines()[-1].endswith("; left out toy")
 
 @needs_kento
 def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):

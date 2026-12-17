@@ -256,10 +256,10 @@ great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.58%, structure 0.1323, a
 ```
 
 A fit comes within about 2% under the budget. It is one run of `kento curves --budget`, which tries up to nine
-coarsenesses (eight times the finest, the finest, then seven halvings of the range between) and finds each
-layer's loops once for all of them, so it costs about as much as one level. An artwork whose coarsest trace is over the budget has no `fit` row and is
-named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
-fell.
+coarsenesses (eight times the finest level, a quarter of it, then seven halvings of the range between) and
+finds each layer's loops once for all of them, so it costs about as much as one level. An artwork whose
+coarsest trace is over the budget has no `fit` row and is named. One that is under it at its finest is fitted
+as fine as it may go, and its bytes say how far short it fell.
 
 `scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
 and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff

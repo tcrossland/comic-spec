@@ -2331,6 +2331,8 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) 
         start = time.perf_counter()
         try:
             text, by = within(at_level(art, finest[0]), px, budget, finest=FINER)
+        except KentoRefused:
+            raise   # kento refusing the entry, which `bench_one` leaves out, and not a budget it can't meet
         except SystemExit as e:
             print(e, file=sys.stderr)
         else:
