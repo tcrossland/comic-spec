@@ -24,14 +24,14 @@
 Suggested model: Sonnet 5.5. The design is settled and checking it is mechanical: `--check` must stay byte-identical. Opus 5.5 if capturing stdout under `wasmtime` doesn't behave as its docs say.
 - [x] Pin v0.2.0: `KENTO_WASM` and `KENTO_SHA256` (:1572), with one `KENTO_VERSION` constant feeding the download message and the `gh release download` hint (:1606)
 - [x] `run_kento` returns stdout; `kento_json`; `rectified`; `drawn_trace`; `png`, each with tests (the `png` writer round-tripped through `zlib`, and a toy picture rectified and drawn)
-- [ ] Acceptance: the quick tests, `mypy` and `ruff` pass. The full set passes, including `test_trace.py`'s check that every committed trace is what kento writes, which proves 0.2.0 changes no trace (its changelog says the output is unchanged).
+- [x] Acceptance: the quick tests, `mypy` and `ruff` pass. The full set passes, including `test_trace.py`'s check that every committed trace is what kento writes, which proves 0.2.0 changes no trace (its changelog says the output is unchanged).
 
 ## Stage 2: pictures without ImageMagick or rsvg   [done]
 Suggested model: Sonnet 5.5. Each function has a one-to-one replacement in the hand-over table.
 - [x] `staged` (:2266): `1-rectify.png` from `rectified` at twice the frame's width; the PPMs from `pictures` written as PNG by `png`; each level's pane drawn by `drawn_trace` and put beside the reference in Python
 - [x] `--diffs`: `drawn_pixels` (:2096) becomes `drawn_trace` at exactly W × H (no resize); `diff_picture` (:2123) puts the three panes side by side with an 8-pixel white border in Python. `pictured` reports a kento failure as it reported rsvg's.
 - [x] Tests in `test_trace.py` for `--stages` and `--diffs`: swap `needs_magick`/`needs_rsvg` for `needs_kento`
-- [ ] Acceptance: `--stages` and `--check --diffs` on a toy and on `great-wave` write the same files as before, looked at
+- [x] Acceptance: `--stages` and `--check --diffs` on a toy and on `great-wave` write the same files as before, looked at
 
 ## Stage 3: scores on kento   [done]
 Suggested model: Opus 5.5. It rewrites the baseline, changes what the bars mean, and `found_levels` (:1943) uses `structure` to pick each artwork's `high` level, so a small shift in scores can move a level. Sonnet 5.5 would do if the before/after `--levels` comparison shows nothing moving.

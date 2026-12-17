@@ -72,8 +72,8 @@ the layers a spec picks in the colours it gives; the `ukiyo-e` palette takes its
   [the tracing guide](../tracing.md) covers the script's stages and settings.
 - Re-tracing needs kento (since 2026-12-16; before that, ImageMagick 7) and the original, which the script
   downloads and checks against its SHA-256. kento gives the same trace on every platform, so `--check` passes
-  only the same text, and the README entry records the kento release used. ImageMagick 7 still draws the
-  pictures a trace is scored against.
+  only the same text, and the README entry records the kento release used. Since 2026-12-17 kento also draws
+  and scores the traces, and the script needs no ImageMagick.
 - The method suits prints and other flat-colour work best. A painting comes out posterised, and its settings
   (the tones, the smoothing, the line's threshold) are chosen by eye for each work. `--score` puts two numbers
   beside the eye: each level's distance from the original in colour and in structure, lower being nearer.

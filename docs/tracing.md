@@ -121,7 +121,7 @@ same text`. kento gives the same bytes on every platform, so only the same text 
 of two shares, the path data whose length differs, layer by layer, and the sub-paths whose number does; another
 frame or other inks has none. A workflow runs `--check` for every artwork with a published original each week.
 
-`--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
+`--check --diffs DIR` also draws each level that isn't up to date into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
 pixel included, and the check prints the share of them. kento draws them. The weekly workflow uploads each
@@ -238,7 +238,7 @@ great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.86%, structure 0.1112, 
 ...
 ```
 
-For each artwork it prints the seconds it took to sort the pixels and draw the picture they are scored against, then a line for each level: the JSON's
+For each artwork it prints the seconds it took to sort the pixels, then a line for each level: the JSON's
 bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the artwork has a line, the two
 `focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is

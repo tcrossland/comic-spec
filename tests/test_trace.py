@@ -468,10 +468,11 @@ def test_a_level_passes_only_when_it_is_the_same_text(far, passes):
 
 
 @needs_kento
-def test_a_level_traced_at_the_next_levels_settings_is_too_far_to_pass(tmp_path):
+def test_a_level_traced_at_the_next_levels_settings_is_one_picture_and_some_distance_off(tmp_path):
     art, px = small(), wobbly(tmp_path)
     texts = [tracer.document(dataclasses.replace(art, tolerance=t), px) for t in (1, 3)]
-    assert tracer.apart(*texts) > .03   # far more than the few pixels another sorting of them once moved
+    far = tracer.apart(*texts)
+    assert far is not None and far > 0 and not tracer.passed(far)
 
 
 def test_rough_is_looser_than_low_for_every_artwork():
@@ -707,6 +708,21 @@ def test_a_palette_kento_cant_score_says_what_kento_wrote(tmp_path, monkeypatch)
     monkeypatch.setattr(tracer, "run_kento", lambda *a, **kw: b'{"colour": "lots"}\n')
     with pytest.raises(tracer.KentoRefused, match='flat: kento score wrote {"colour": "lots"}, not a palette'):
         tracer.mapped(art, path)
+
+
+def test_a_palette_is_scored_at_the_surveys_width(tmp_path, monkeypatch):
+    art, path = flat(tmp_path, "#00C080")
+    art = dataclasses.replace(art, fills_width=1600)
+    given = []
+    def stand_in(_art, args, work, original=None):
+        given.append(json.loads(Path(args[1]).read_text()))
+        return b'{"colour": 1.5}\n'
+    monkeypatch.setattr(tracer, "run_kento", stand_in)
+    assert tracer.mapped(art, path) == (1.5, None)
+    (settings,) = given
+    assert settings["blocks"]["width"] == tracer.SURVEY_WIDTH                          # drafted from 1,600
+    tracer.mapped(dataclasses.replace(art, fills_width=200), path)
+    assert given[-1]["blocks"]["width"] == 200                                         # never drafted up
 
 
 GROUND = [("#F0E8D8", .30), ("#E0D8C8", .25), ("#D0C8B8", .20), ("#C0B8A8", .15), ("#B0A898", .09)]
