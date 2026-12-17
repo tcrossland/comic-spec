@@ -84,8 +84,6 @@ How a strip draws and re-inks a graded layer:
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
-- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command, only with `--pixels magick`: `brew install
-  imagemagick`. It then smooths the scan and maps its colours in kento's place.
 - [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it rectifies the original, sorts
   its pixels into blocks, finds the line and the spray ([below](#the-pixels-sorted-by-kento)) and fits the curves
   ([below](#the-curves-fitted-by-kento)). It also scores the traces, surveys a palette (`--palette`) and measures
@@ -95,47 +93,33 @@ How a strip draws and re-inks a graded layer:
   proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.2.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-62bb86f47d913fdb.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
-  skip without one or the other. `--order` with `--pixels magick` is the one run that doesn't need it.
+  skip without one or the other. Nothing else is needed: kento draws every picture the script writes.
 
 ## The stages
 
 The script is a pipeline. Each stage is a function of the same name in `scripts/trace_art.py`, unless the table
-names another.
+names another. kento does the work of `rectify`, `quantise` and `key` in one run, from the settings the script
+writes for it ([below](#the-pixels-sorted-by-kento)).
 
 | Stage | What it does | Settings that steer it |
 |---|---|---|
 | `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
-| `rectify` | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `denoise`, `levelled`, `saturation` |
-| `survey` | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
-| `quantise` | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
-| `key` | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
+| `rectify` (`pixel_settings`) | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `levelled`, `saturation` |
+| survey (`surveyed`) | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
+| quantise (`through_kento`) | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
+| key (`through_kento`) | Finds the line as the pixels darker than their neighbourhood, and the flecks as the lighter ones | `line`, `key_width`, `key_smooth`, `key_window`, `key_threshold`, `spray`, `spray_over`, `spray_threshold` |
 | trace (`document`) | Hands the sorted pixels to `kento curves`, which outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
 | `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
-| `score` | Traces again and says how far each level's trace is from the rectified original | `--score` |
+| score (`scores`) | Traces again and says how far each level's trace is from the rectified original | `--score` |
 | bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
-
-The functions `rectify`, `quantise` and `key` run on ImageMagick. A trace has kento do their work instead
-([below](#the-pixels-sorted-by-kento)), from the same settings, unless `--pixels magick` is given; the
-functions themselves still draw `--stages`' pictures and the picture a score is measured against.
 
 `--check` writes nothing but `--diffs`' pictures. For each level it prints `up to date` when the committed file is
 the fresh trace, or `differs from a fresh trace`, how far apart the two are, and `where kento's pixels give the
 same text`. kento gives the same bytes on every platform, so only the same text passes. The distance is the larger
 of two shares, the path data whose length differs, layer by layer, and the sub-paths whose number does; another
 frame or other inks has none. A workflow runs `--check` for every artwork with a published original each week.
-
-`--check --pixels magick` compares a trace made from ImageMagick's pixels, and lets a level that is close pass. Two
-builds of ImageMagick 7 don't map every pixel to the same ink, so a trace made on another machine moves an edge
-here and drops a small patch there: between 7.1.2-18 on Linux and 7.1.2-36 on macOS the fifteen artworks with a
-published original came out at most 1.91% apart (`wheat-field` at `rough`), and twelve of them under 0.7% at every
-level. The nine entries that map their inks in Oklab drift further: on 2026-12-14, between 7.1.2-18 on Linux and
-7.1.2-38 on macOS (a build with HDRI), each had a level more than 3% apart, up to 8.91% (`glittering-sea` at
-`low`). Up to 3% passes as `close to a fresh trace`. The distance measures sizes and counts, not coordinates, so a
-check that passes as close can still hide a small change to a setting: trace again and read the diff after
-changing one. The committed traces are made from kento's pixels, so most levels of them are further than that from
-ImageMagick's (0.15% to 17% apart on 2026-12-16).
 
 `--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
@@ -259,7 +243,7 @@ bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the
 `focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had, or that kento refuses or fails on, is left out and named, and
-the run exits 1; with nothing benched, `-o` writes no table. A missing ImageMagick or kento stops the run.
+the run exits 1; with nothing benched, `-o` writes no table. A missing kento stops the run.
 
 `--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
 from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture
@@ -309,44 +293,27 @@ those of a busy machine: compare timings only between runs with the same `--jobs
 
 ### The pixels sorted by kento
 
-kento does the `rectify`, `quantise` and `key` stages unless `--pixels magick` says otherwise. It is a separate
-program that does the work of those stages with its own integer image operations, so one original and one entry
-give the same bytes on every platform. Two builds of ImageMagick don't. kento reads the original itself and does
-the rectifying: the `region`, the `corners`, `levelled` and `saturation`. The script writes kento's settings from
-the entry (`kento_settings`), runs it, and leaves each pixel's ink and the masks of the line and the spray in a
-folder for `kento curves` (`through_kento`).
+kento does the `rectify`, `quantise` and `key` stages. It is a separate program that does their work with its own
+integer image operations, so one original and one entry give the same bytes on every platform. kento reads the
+original itself and does the rectifying: the `region`, the `corners`, `levelled` and `saturation`. The script
+writes kento's settings from the entry (`pixel_settings`), runs it, and leaves each pixel's ink and the masks of
+the line and the spray in a folder for `kento curves` (`through_kento`).
 
 kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
 original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
 its stderr; an I/O error there names WASI's error number (`os error 44` for a missing file, not 2).
 
-```bash
-.venv/bin/python scripts/trace_art.py great-wave --pixels magick --stages /tmp/wave   # ImageMagick's pixels instead
-```
-
-`--pixels` goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`,
-`--levels`, `--order`, `--bench` and `--tune`. kento rectifies the original and scores the
-traces whichever sorts the pixels. `--palette` and `--kind` trace nothing and refuse
-`--pixels`. kento refuses an entry that sets `denoise`, which it has no step for yet (trace one with `--pixels
-magick`), an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or 512 MiB
-of file. What it sorts to (the blocks,
-the key, and a photograph's `corners` pulled square) may be up to 100 megapixels.
-
-kento doesn't sort every pixel as ImageMagick does. Its `mode` takes the commonest ink, not the commonest value of
-each channel, and it resizes with Lanczos both ways. On twenty-four of the vendored artworks, on 2026-12-15, 0.1%
-to 15% of the blocks' pixels went to another ink. On 2026-12-16, when every vendored artwork was traced again
-from kento's pixels, the new traces were 0.15% to 17% from the ones made from ImageMagick's by `--check`'s
-measure. Eight artworks then came out up to 4.8% over a level's budget, and `--levels` found their levels again.
-Sorting six artworks at once on an eight-core laptop, kento took 0.3 to 1.4 s an artwork where ImageMagick took 2
-to 44 s.
+kento refuses an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or
+512 MiB of file. What it sorts to (the blocks, the key, and a photograph's `corners` pulled square) may be up to
+100 megapixels. Its `mode` takes the commonest ink in a window, and it resizes with Lanczos both ways. Sorting six
+artworks at once on an eight-core laptop, it takes 0.3 to 1.4 s an artwork.
 
 ### The curves fitted by kento
 
-The `trace` stage is `kento curves`, whichever sorted the pixels. The script writes its settings from the entry
+The `trace` stage is `kento curves`. The script writes its settings from the entry
 and the level (`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the
-folder the pixels are in, and reads the trace back (`document`). With kento's pixels that is the folder kento's
-pixels were written to, and the script reads those grids only for `--stages`' pictures and the line a score is
-measured against; with ImageMagick's pixels the script writes the grids there first (`kept_grids`). kento writes
+folder kento's pixels were written to, and reads the trace back (`document`). The script reads those grids
+itself only for `--stages`' pictures. kento writes
 hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so a lower-case
 `#aabbcc` there is written as `#AABBCC`.
 
@@ -703,17 +670,10 @@ An ink's name is 1 to 64 letters, digits, `-` or `_`, and not `line` or `spray`.
 A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
 each a list of boxes. `focus` is a list of boxes, `focus = [[140, 75, 240, 220]]`, each inside the frame, and
 `focus_detail` a number from 1 to 16. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
-in the script (`capture=Capture(...)`): `corners`, a list of four points, `denoise`, `levelled` and `saturation`. It holds
+in the script (`capture=Capture(...)`): `corners`, a list of four points, `levelled` and `saturation`. It holds
 what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
-nothing to do with what kind of picture it is; one of them written outside that table is refused.
-
-`denoise` takes a photograph's noise out before its levels are stretched, which would stretch the noise with them.
-It is a wavelet threshold in percent (ImageMagick's `-wavelet-denoise`), 0 for none, and 2 to 4 is a place to
-start. Tried on 2026-12-07 at 4, it made four traces 8 to 34% smaller with `colour` and `structure` inside the
-noise, most on a portrait taken in low light, whose ragged edges it cleaned; it also took the loose hair at the
-edge of that portrait, so look at `--stages` with `--set denoise=4` before keeping it. kento has no step for
-it, so an entry that sets it is traced with `--pixels magick`. A trace is scored
-against the picture with its noise left in, so more denoising doesn't score better by itself. A key it doesn't know, a number that is `nan`, `inf`
+nothing to do with what kind of picture it is; one of them written outside that table is refused. A key it
+doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths), a `sha256` that isn't
 64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
 key. An entry from a
@@ -766,7 +726,7 @@ tracer's own `kind`, not a strip's `style`.
 
 A kind sets no inks and no `line`: the palette is the picture's own (`--palette` suggests one), and `impasto` and
 `woodcut` are meant without a line. It doesn't set `region` or anything in the entry's `capture` (`levelled`,
-`saturation`, `corners`, `denoise`) either: those depend on the photograph, and no kind can reach them.
+`saturation`, `corners`) either: those depend on the photograph, and no kind can reach them.
 
 Settings are laid in one order: the defaults, the kind's, the treatment's, then the entry's own. All sixteen
 artworks are written this way, each under the kind that leaves it the fewest differences, and their traces are
