@@ -2042,6 +2042,7 @@ def test_bench_leaves_out_an_entry_kento_refuses_while_fitting_it_to_the_budget(
     assert "toy: left out: toy: kento failed: kento: curves: a layer is past its work limit" in said.err
     assert said.out.splitlines()[-1].endswith("; left out toy")
 
+
 @needs_kento
 def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):
     one, two = tmp_path / "one.csv", tmp_path / "two.csv"
