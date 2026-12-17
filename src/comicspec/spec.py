@@ -911,7 +911,7 @@ def _balloon_checked(what: str, b: Params) -> dict[str, Any]:
             if b.get("kind") == "chat":
                 raise ValueError(f"{what}: a chat balloon can't take width: auto; screen text wraps to a share of "
                                  f"the screen, so give a number of px or a fraction of it")
-        elif isinstance(w, bool) or not isinstance(w, (int, float)) or not math.isfinite(w) or w <= 0:
+        elif not _positive(w):
             raise ValueError(f"{what}: width must be a number above 0 or auto, not {w!r}")
     if (s := b.get("size")) is not None:   # a null is refused earlier (`NOT_NULL`)
         _size_checked(what, s)
@@ -1484,7 +1484,8 @@ def _overrides(where: str, given: object, base: object, keys: tuple[str, ...]) -
 def _override(what: str, key: str, v: object) -> object:
     """A mobile override's value, checked: `at` a corner name or two finite numbers, `fit` true or false, `size`
     within `LETTERING_SIZES`, and `width` and `height` finite numbers above 0, a balloon's `width` also `auto`."""
-    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    big = sys.float_info.max   # compared, not math.isfinite'd, which overflows on an int too big for a float
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and -big <= x <= big
     if key == "at":
         corner = isinstance(v, str) and len(p := v.split("-")) == 2 and p[0] in CORNER_Y and p[1] in CORNER_X
         if not corner and not (isinstance(v, list) and len(v) == 2 and all(num(x) for x in v)):

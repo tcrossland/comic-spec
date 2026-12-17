@@ -31,6 +31,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A balloon's `kind` that isn't one of the six, such as `shout` or `Burst`, is an error naming the balloon, not a normal balloon.
 - A `size` on a balloon, a cast entry's `balloon:` default, a caption or a mobile override that isn't a number from 1 to 1000, such as `true`, `-3`, `.nan` or `1.0e+9`, is an error naming it. A huge or tiny one could hang the render, and a caption's could write `nan` into the SVG.
 - A caption's `width` or `height` that isn't a finite number above 0, such as `true`, `-3` or `.inf`, is an error naming it, not a caption drawn wrong.
+- A balloon's `width`, or a mobile override's `at`, of an integer too big for a float, such as 1 followed by 400 zeros, is an error naming it, not an unnamed `OverflowError`.
 
 ## [0.21.0] - 2026-12-13
 

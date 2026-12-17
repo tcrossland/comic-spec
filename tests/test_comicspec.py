@@ -4866,6 +4866,14 @@ def test_a_balloons_size_must_be_a_number_from_1_to_1000(value):
         to_svg(spec)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "big", 0, -3, 10**400])
+def test_a_balloons_width_must_be_a_number_above_0_or_auto(value):
+    spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "width": value}], figures=())
+    for check in (to_svg, lint):
+        with pytest.raises(ValueError, match=r'^panel 1, balloon 1 "Hola\.": width must be a number above 0 or auto, not '):
+            check(spec)
+
+
 def test_a_balloons_null_size_is_refused_even_over_a_cast_default():
     spec = _lint_spec([{"text": "Hola.", "at": [.5, .15], "speaker": "ana", "size": None}],
                       cast={"ana": {"x": 310, "y": 330, "balloon": {"size": 12}}})
@@ -5727,7 +5735,7 @@ def test_a_json_specs_panel_numbers_are_strings():
 ] + [
     ("size", v, "a number from 1 to 1000") for v in BAD_SIZES
 ] + [
-    ("at", v, "at takes a corner name") for v in ("top", [0.5], [float("nan"), 0.2], [True, 0.2], "x-y", 3)
+    ("at", v, "at takes a corner name") for v in ("top", [0.5], [float("nan"), 0.2], [True, 0.2], "x-y", 3, [10**400, .2])
 ])
 def test_a_mobile_balloons_overrides_are_checked(key, value, says):
     spec = _mobile_spec(panels={1: {"balloons": [{key: value}]}})
