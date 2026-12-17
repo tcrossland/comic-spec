@@ -85,8 +85,8 @@ How a strip draws and re-inks a graded layer:
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
 - [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It draws the
-  pictures a trace is scored against and those of `--stages`, and measures the original for `--palette` and
-  `--kind`. With `--pixels magick` it also smooths the scan and maps its colours.
+  pictures a trace is scored against, and measures the original for `--palette` and `--kind`. With `--pixels
+  magick` it also smooths the scan and maps its colours.
 - [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it rectifies the original, sorts
   its pixels into blocks, finds the line and the spray ([below](#the-pixels-sorted-by-kento)) and fits the curves
   ([below](#the-curves-fitted-by-kento)). The script runs its release's `kento.wasm` under the `wasmtime` package
@@ -97,7 +97,7 @@ How a strip draws and re-inks a graded layer:
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other. `--palette` and `--kind` with no value
   trace nothing and don't need it, nor does `--order` with `--pixels magick`.
-- `rsvg-convert` (from librsvg), only for the `4-<level>.png` files that `--stages` draws and for `--score`.
+- `rsvg-convert` (from librsvg), only for `--score`. kento draws the pictures of `--stages` and `--diffs`.
 
 ## The stages
 
@@ -142,7 +142,7 @@ ImageMagick's (0.15% to 17% apart on 2026-12-16).
 `--check --diffs DIR` also draws each level that isn't up to date, close or not, into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
-pixel included, and the check prints the share of them. It needs `rsvg-convert`. The weekly workflow uploads each
+pixel included, and the check prints the share of them. kento draws them. The weekly workflow uploads each
 artwork's pictures as `diffs-<name>` and keeps them for a week, whether its check passed or not.
 
 `--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the

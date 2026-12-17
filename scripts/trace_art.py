@@ -49,9 +49,10 @@ bytes on every platform, so a trace is the same text wherever it is made. It run
 pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
 `$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
-ImageMagick 7 (`magick`) does the rest: the scores, `--palette`, `--kind` and the stage pictures. `--pixels
-magick` has it sort the pixels instead (`quantise`, `key`), which another build of it does a little differently.
-`--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it; `--score` needs it.
+kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
+`png`. ImageMagick 7 (`magick`) does the rest: the scores, `--palette` and `--kind`. `--pixels magick` has it
+sort the pixels instead (`quantise`, `key`), which another build of it does a little differently. `--score`
+needs `rsvg-convert` too.
 """
 import argparse
 import concurrent.futures
@@ -2159,17 +2160,6 @@ def diff_size(text: str) -> tuple[int, int]:
     return round(float(data["width"])*DIFF_SCALE), round(float(data["height"])*DIFF_SCALE)
 
 
-def drawn_pixels(text: str, w: int, h: int) -> bytes:
-    """A trace drawn at w by h with rsvg-convert, three bytes a pixel, row by row."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
-    png = subprocess.run([rsvg, "-w", str(w), "-h", str(h)], check=True, capture_output=True,
-                         input=svg(text).encode()).stdout
-    # rsvg keeps the frame's shape, which may round a pixel off w by h
-    return read_ppm(magick("png:-", "-alpha", "off", "-resize", f"{w}x{h}!", "-depth", "8", "ppm:-", given=png))[2]
-
-
 def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
     """The difference pane between two pictures of the same size, three bytes a pixel: `old` faded toward white
     where the two are the same, `DIFF_MARK` where they aren't. And how many pixels differ. Any change counts, an
@@ -2186,27 +2176,34 @@ def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
     return bytes(out), changed
 
 
-def diff_picture(old: str, new: str, png: Path) -> float:
+def side_by_side(panes: Sequence[bytes], w: int, h: int, border: int = 0) -> tuple[int, int, bytes]:
+    """Pictures of `w` by `h`, three bytes a pixel, each framed in `border` pixels of white and put side by side
+    from left to right: the width and height of the whole, and its pixels."""
+    pw, ph = w + 2*border, h + 2*border
+    white = b"\xff"*(3*pw*border)
+    rows = []
+    for y in range(h):
+        rows.append(b"".join(b"\xff"*(3*border) + pane[y*w*3:(y + 1)*w*3] + b"\xff"*(3*border) for pane in panes))
+    top = white*len(panes)
+    return pw*len(panes), ph, b"".join([top, *rows, top])
+
+
+def diff_picture(art: Artwork, old: str, new: str, png_path: Path) -> float:
     """Write the committed trace `old`, the fresh trace `new` and the difference between them side by side as
-    `png`, each pane at the committed frame's size times `DIFF_SCALE`, and return the share of pixels that differ."""
+    `png_path`, each pane drawn by kento at the committed frame's size times `DIFF_SCALE` in an 8-pixel white
+    border, and return the share of pixels that differ."""
     w, h = diff_size(old)
-    a, b = drawn_pixels(old, w, h), drawn_pixels(new, w, h)
+    a, b = drawn_trace(art, old, w, h), drawn_trace(art, new, w, h)
     pane, changed = difference_pixels(a, b)
-    header = b"P6\n%d %d\n255\n" % (w, h)
-    png.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        panes = []
-        for name, pixels in (("old", a), ("new", b), ("diff", pane)):
-            path = Path(tmp) / f"{name}.ppm"
-            path.write_bytes(header + pixels)
-            panes.append(str(path))
-        magick(*panes, "-bordercolor", "#FFFFFF", "-border", "8", "+append", str(png))
+    whole = side_by_side((a, b, pane), w, h, border=8)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    png_path.write_bytes(png(*whole))
     return changed/(w*h)
 
 
 def drawable(text: str) -> bool:
-    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. rsvg-convert may
-    still refuse the SVG it makes (`pictured`)."""
+    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. kento may still
+    refuse to draw it (`pictured`)."""
     try:
         w, h = diff_size(text)
         svg(text)
@@ -2215,21 +2212,21 @@ def drawable(text: str) -> bool:
     return w > 0 and h > 0
 
 
-def pictured(old: str, new: str, png: Path) -> str:
-    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png` (`diff_picture`), and say
-    what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
+def pictured(art: Artwork, old: str, new: str, png_path: Path) -> str:
+    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png_path` (`diff_picture`), and
+    say what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
     check's verdict."""
     if not drawable(old):
         return "no picture: the committed file isn't a trace"
     if diff_size(old) != diff_size(new):   # one stretched over the other would differ everywhere
         return "no picture: the committed trace has another frame"
     try:
-        share = diff_picture(old, new, png)
-    except subprocess.CalledProcessError as e:
-        return f"no picture: {Path(str(e.cmd[0])).name} failed: {e.stderr.decode(errors='replace').strip()[:200]}"
+        share = diff_picture(art, old, new, png_path)
+    except KentoRefused as e:
+        return f"no picture: {str(e).removeprefix(f'{art.name}: ')[:200]}"
     except OSError as e:
         return f"no picture: {e}"
-    return f"{share:.2%} of pixels differ: {png}"
+    return f"{share:.2%} of pixels differ: {png_path}"
 
 
 def diff_name(path: Path) -> str:
@@ -2318,41 +2315,38 @@ def svg(text: str) -> str:
 
 def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
     """What each stage after `rectify` made, by file name: the blocks as a PPM in their own colours, each mask
-    over them (the line, the flecks) as a PPM in black on white, and each level's trace as an SVG."""
+    over them (the line, the flecks) as a PPM in black on white, and each level's trace as its JSON text, which
+    `staged` writes as an SVG."""
     out: dict[str, bytes | str] = {"2-quantise.ppm": ppm(px.blocks, [c for _, c in px.order])}
     for over in OVERS:
         if mask := px.mask(over.name):
             out[over.picture] = ppm(mask, ["#FFFFFF", "#000000"])
     for level in LEVELS:
         if level in art.levels:
-            out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))
+            out[f"4-{level}.svg"] = document(at_level(art, level), px)
     return out
 
 
 def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     """Write every stage's picture into `out` as PNG and SVG, and say which files: the rectified original, the
-    blocks, the line and the flecks, and each level's trace, with a PNG of it beside the rectified original if
-    `rsvg-convert` is there to draw one."""
+    blocks, the line and the flecks, and each level's trace, as an SVG and as a PNG of it drawn by kento beside
+    the rectified original."""
     out.mkdir(parents=True, exist_ok=True)
     w = art.frame[0]*2
     h = round(w*art.frame[1]/art.frame[0])
-    flat = out / "1-rectify.png"
-    magick(*rectify(art, original), "-resize", f"{w}x{h}!", str(flat))
-    written = [flat]
-    rsvg = shutil.which("rsvg-convert")
+    flat = rectified(art, original, w, h)
+    (out / "1-rectify.png").write_bytes(png(w, h, flat))
+    written = [out / "1-rectify.png"]
     for name, content in pictures(art, px).items():
         path = out / name
         if isinstance(content, bytes):
             path = path.with_suffix(".png")
-            magick("ppm:-", str(path), given=content)
+            path.write_bytes(png(*read_ppm(content)))
         else:
-            path.write_text(content)
-            if rsvg:
-                drawn = subprocess.run([rsvg, "-w", str(w), "-h", str(h), str(path)], check=True,
-                                       capture_output=True).stdout
-                written.append(path)
-                path = path.with_suffix(".png")
-                magick(str(flat), "png:-", "+append", str(path), given=drawn)
+            path.write_text(svg(content))
+            written.append(path)
+            path = path.with_suffix(".png")
+            path.write_bytes(png(*side_by_side((flat, drawn_trace(art, content, w, h)), w, h)))
         written.append(path)
     return written
 
@@ -2932,8 +2926,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             nearest = nearest.parent
         if not nearest.is_dir() or not os.access(nearest, os.W_OK):
             parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
-        if shutil.which("rsvg-convert") is None:
-            parser.error("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -3158,7 +3150,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             fars.append(far)
             print(f"{path.name}: {verdict(far, exact)}")
             if args.diffs is not None and far != 0 and old is not None:
-                print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
+                print(f"  {pictured(art, old, new, args.diffs / diff_name(path))}")
         return 0 if all(passed(far, exact) for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)

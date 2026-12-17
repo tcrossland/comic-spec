@@ -1,6 +1,6 @@
 # Plan: the tracer on kento alone   (approved 2026-12-17)
 
-**Status:** in progress — Stage 2 of 5
+**Status:** in progress — Stage 3 of 5
 
 ## Goal
 `scripts/trace_art.py` sorts pixels and fits curves with kento, but still calls ImageMagick 7 (`magick()`, about 35 call sites) and `rsvg-convert` for everything else: the reference a trace is scored against, the scores, the palette survey, the kind measures, the stage pictures and the `--diffs` pictures. kento v0.2.0 (released 2026-12-17, `kento.wasm` SHA-256 `62bb86f4…1ff4`, checked) does all of it with byte-identical output on every machine, through `rectify`, `draw`, `score`, `survey` and `measure`. kento's `docs/plans/archive/advisory-measures.md` has a hand-over table mapping each comic-spec function to its replacement. This is the top 0.22.0 item in `docs/backlog.md`. The goal is a tracer that needs only kento (plus `wasmtime`), whose scores are the same everywhere, and a CI that no longer installs ImageMagick.
@@ -26,14 +26,14 @@ Suggested model: Sonnet 5.5. The design is settled and checking it is mechanical
 - [x] `run_kento` returns stdout; `kento_json`; `rectified`; `drawn_trace`; `png`, each with tests (the `png` writer round-tripped through `zlib`, and a toy picture rectified and drawn)
 - [ ] Acceptance: the quick tests, `mypy` and `ruff` pass. The full set passes, including `test_trace.py`'s check that every committed trace is what kento writes, which proves 0.2.0 changes no trace (its changelog says the output is unchanged).
 
-## Stage 2: pictures without ImageMagick or rsvg   [current]
+## Stage 2: pictures without ImageMagick or rsvg   [done]
 Suggested model: Sonnet 5.5. Each function has a one-to-one replacement in the hand-over table.
-- [ ] `staged` (:2266): `1-rectify.png` from `rectified` at twice the frame's width; the PPMs from `pictures` written as PNG by `png`; each level's pane drawn by `drawn_trace` and put beside the reference in Python
-- [ ] `--diffs`: `drawn_pixels` (:2096) becomes `drawn_trace` at exactly W × H (no resize); `diff_picture` (:2123) puts the three panes side by side with an 8-pixel white border in Python. `pictured` reports a kento failure as it reported rsvg's.
-- [ ] Tests in `test_trace.py` for `--stages` and `--diffs`: swap `needs_magick`/`needs_rsvg` for `needs_kento`
+- [x] `staged` (:2266): `1-rectify.png` from `rectified` at twice the frame's width; the PPMs from `pictures` written as PNG by `png`; each level's pane drawn by `drawn_trace` and put beside the reference in Python
+- [x] `--diffs`: `drawn_pixels` (:2096) becomes `drawn_trace` at exactly W × H (no resize); `diff_picture` (:2123) puts the three panes side by side with an 8-pixel white border in Python. `pictured` reports a kento failure as it reported rsvg's.
+- [x] Tests in `test_trace.py` for `--stages` and `--diffs`: swap `needs_magick`/`needs_rsvg` for `needs_kento`
 - [ ] Acceptance: `--stages` and `--check --diffs` on a toy and on `great-wave` write the same files as before, looked at
 
-## Stage 3: scores on kento   [not started]
+## Stage 3: scores on kento   [current]
 Suggested model: Opus 5.5. It rewrites the baseline, changes what the bars mean, and `found_levels` (:1943) uses `structure` to pick each artwork's `high` level, so a small shift in scores can move a level. Sonnet 5.5 would do if the before/after `--levels` comparison shows nothing moving.
 - [ ] `score` (:2546) becomes one `kento score <settings> <original> <trace> [--line line.pgm]`. Its settings are `curve_settings` (:1788), so the focus boxes go with them; `line.pgm` comes from the grids folder kento's `pixels` already writes. `Score`, `Focus` and `Line` stay as the shapes the rest reads.
 - [ ] Remove `reference`, `drawn`, `most_saturated`, `saturated`, `difference`, `line_reference`, `line_svg`, `line_difference`, `line_score`, `focus_difference` and `focus_score`, keeping `box_pixels` only if something else uses it
@@ -73,6 +73,7 @@ Suggested model: Sonnet 5.5. It's deletion and docs, and the tests and a `git gr
 
 ## Deviations
 - 2026-12-17, Stage 1 — `drawn_trace` and `rectified` take the artwork, as `run_kento` names it in a refusal, and a `checked_ppm` refuses a picture of another size than asked; `size_flag` gives `--size` in full. Checks on this stage's tree: `pytest -q` (full) 9588 passed in 95 s, `mypy` and `ruff check` clean. No test retraces a vendored artwork from its original, so 0.2.0's unchanged traces rest on the toy's trace hashes (`TOY_TRACES`) and kento's changelog until the whole-plan `--check`.
+- 2026-12-17, Stage 2 — `pictures` gives each level's trace as its JSON text, which `staged` writes as SVG and has kento draw; `side_by_side` lays the panes, with or without a white border. `diff_picture` and `pictured` take the artwork, for kento's refusals. `kento draw` reads only path data in the form kento writes (relative commands after the first move), so the two diff tests that draw use `DRAWN_PAPER` and `DRAWN_SQUARE`; a committed trace is always in that form. `--diffs` no longer asks for `rsvg-convert`. Looked at: `great-wave --stages` (`4-high.png`, the rectified scan beside the trace) and a diff picture of its committed `high` against `medium` (5.68% of pixels differ), both as ImageMagick and rsvg drew them. `great-wave --check` is up to date at every level under kento 0.2.0. Checks on this stage's tree: `pytest -q -m "not slow"` 9090 passed in 64 s, `pytest -q tests/test_trace.py` 498 passed in 31 s, `mypy` and `ruff check` clean.
 
 ## Decisions
 - 2026-12-17 — **`denoise` goes.** kento has no wavelet denoise and no entry sets one. Once `--pixels magick` is gone, nothing could run it. Remove the capture key, its tests and docs, and update the "Tracing photographs" backlog item's why-now to say a denoise step would be added to kento first.

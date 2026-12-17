@@ -415,6 +415,8 @@ def trace_text(*layers, frame=(100, 80)):
 
 
 PAPER = "M0 0H100V80H0Z"     # one sub-path, 14 characters
+DRAWN_PAPER = "M0 0h100v80h-100z"       # the paper and a 10-unit square as kento writes path data, which `kento
+DRAWN_SQUARE = "M10 10h10v10h-10z"      # draw` reads and no other: relative commands after the first move
 PATCH = "M0 0L9 0L9 9Z"      # one sub-path, 13 characters
 SEA = PATCH*40
 
@@ -642,7 +644,23 @@ def png(ppm: bytes) -> bytes:
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
-# each engine that sorts pixels: kento's runs still need ImageMagick for the rectified picture and the scores
+def read_png(data: bytes) -> tuple[int, int, int, bytes]:
+    """A PNG `tracer.png` wrote (8 bits a channel, grey or RGB, no filter): its width, height, channels and pixels."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    chunks, i = {}, 8
+    while i < len(data):
+        n = struct.unpack(">I", data[i:i + 4])[0]
+        chunks[data[i + 4:i + 8]] = data[i + 8:i + 8 + n]
+        i += 12 + n
+    w, h, depth, kind = struct.unpack(">IIBB", chunks[b"IHDR"][:10])
+    channels = {0: 1, 2: 3}[kind]
+    rows = zlib.decompress(chunks[b"IDAT"])
+    stride = w*channels + 1
+    assert depth == 8 and all(rows[y*stride] == 0 for y in range(h))
+    return w, h, channels, b"".join(rows[y*stride + 1:(y + 1)*stride] for y in range(h))
+
+
+# each engine that sorts pixels: kento's runs still need ImageMagick for the scores
 EACH_ENGINE = pytest.mark.parametrize("engine", ["magick", pytest.param("kento", marks=needs_kento)])
 
 
@@ -689,14 +707,15 @@ def test_stages_writes_a_picture_of_each_stage(toy, tmp_path, capsys, engine):
     assert {"1-rectify.png", "2-quantise.png", "3-key.png", "4-rough.svg", "4-low.svg"} <= names
     assert "3-spray.png" not in names and "4-medium.svg" not in names   # no flecks, and only the levels it has
     assert all(p.is_file() and p.stat().st_size > 0 for p in written) and {p.parent for p in written} == {out}
-    if shutil.which("rsvg-convert"):
-        assert {"4-rough.png", "4-low.png"} <= names                    # each trace beside the rectified original
-    w, h, px = tracer.read_ppm(tracer.magick(str(out / "2-quantise.png"), "-depth", "8", "ppm:-"))
+    assert {"4-rough.png", "4-low.png"} <= names                        # each trace beside the rectified original
+    assert read_png((out / "1-rectify.png").read_bytes())[:3] == (240, 160, 3)
+    assert read_png((out / "4-low.png").read_bytes())[:3] == (480, 160, 3)
+    w, h, _, px = read_png((out / "2-quantise.png").read_bytes())
     assert (w, h) == (240, 160)
     found = dict(tracer.survey(px))
     assert set(found) == {c for _, c in TOY_INKS}                       # every pixel given to one of the blocks
     assert .33 < found["#2F5F9F"] < .43 and .08 < found["#D0402F"] < .16   # the band and the disc, the dark line shared out
-    kw, kh, key = tracer.read_ppm(tracer.magick(str(out / "3-key.png"), "-depth", "8", "ppm:-"))
+    kw, kh, _, key = read_png((out / "3-key.png").read_bytes())
     dark = sum(1 for k in range(0, len(key), 3) if key[k] < 128)/(kw*kh)
     assert (kw, kh) == (480, 320) and .02 < dark < .12                  # the line, and little else
     low = (out / "4-low.svg").read_text()
@@ -2779,8 +2798,7 @@ def checked_disc(tmp_path, monkeypatch):
     return art, px
 
 
-@needs_magick
-@needs_rsvg
+@needs_kento
 def test_a_check_with_diffs_pictures_each_level_that_isnt_up_to_date(checked_disc, tmp_path, capsys):
     art, px = checked_disc
     out = tmp_path / "diffs"
@@ -2794,28 +2812,27 @@ def test_a_check_with_diffs_pictures_each_level_that_isnt_up_to_date(checked_dis
     said = capsys.readouterr().out
     assert sorted(p.name for p in out.iterdir()) == ["disc.high.diff.png"]
     # three panes of the 120-unit frame at twice its size, each in an 8-pixel white border
-    assert tracer.magick(str(out / "disc.high.diff.png"), "-format", "%w %h", "info:") == b"768 256"
+    assert read_png((out / "disc.high.diff.png").read_bytes())[:2] == (768, 256)
     assert re.search(r"\n  \d+\.\d\d% of pixels differ: .*disc\.high\.diff\.png\n", said)
     assert "disc.medium.trace.json.gz: differs from a fresh trace: not the same version, frame and inks\n" \
            "  no picture: the committed file isn't a trace\n" in said
 
 
 @needs_magick
-@needs_rsvg
+@needs_kento
 def test_a_picture_that_cant_be_drawn_says_why_and_leaves_the_verdict_alone(checked_disc, tmp_path, capsys):
     art, px = checked_disc
     high = json.loads(tracer.document(tracer.at_level(art, "high"), px))
-    high["layers"][-1]["d"] += "<"   # reads as a trace, but rsvg-convert refuses the SVG it makes
+    high["layers"][-1]["d"] += "<"   # reads as a trace, but kento refuses to draw it
     tracer.write(tracer.target(art, "high"), json.dumps(high) + "\n")
     # close with ImageMagick's pixels, so it passes
     assert tracer.main([art.name, "--check", "--pixels", "magick", "--diffs", str(tmp_path / "diffs")]) == 0
     said = capsys.readouterr().out
-    assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: .*\n  no picture: rsvg-convert failed", said)
+    assert re.search(r"disc\.high\.trace\.json\.gz: close to a fresh trace: .*\n  no picture: kento failed", said)
     assert not (tmp_path / "diffs" / "disc.high.diff.png").exists()
 
 
-@needs_magick
-@needs_rsvg
+@needs_kento
 def test_a_level_with_no_committed_file_gets_no_picture_and_no_word_of_one(checked_disc, tmp_path, capsys):
     art, _ = checked_disc
     tracer.target(art, "low").unlink()
@@ -2825,13 +2842,12 @@ def test_a_level_with_no_committed_file_gets_no_picture_and_no_word_of_one(check
     assert "picture" not in said and not (tmp_path / "diffs").exists()
 
 
-@needs_magick
-@needs_rsvg
+@needs_kento
 def test_a_picture_that_cant_be_written_says_why(tmp_path):
-    old = trace_text(("paper", "#FFFFFF", PAPER))
-    new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
+    old = trace_text(("paper", "#FFFFFF", DRAWN_PAPER))
+    new = trace_text(("paper", "#FFFFFF", DRAWN_PAPER), ("sea", "#224466", DRAWN_SQUARE))
     (tmp_path / "a-file").write_text("")
-    said = tracer.pictured(old, new, tmp_path / "a-file" / "x.png")
+    said = tracer.pictured(small(), old, new, tmp_path / "a-file" / "x.png")
     assert said.startswith("no picture: ") and "a-file" in said
 
 
@@ -2861,19 +2877,20 @@ def test_diffs_reads_a_tilde_as_home_for_the_check_and_the_pictures(tmp_path, mo
 def test_a_trace_of_another_frame_gets_no_picture(tmp_path):
     old = trace_text(("paper", "#FFFFFF", PAPER), frame=(300, 100))
     new = trace_text(("paper", "#FFFFFF", PAPER))
-    assert tracer.pictured(old, new, tmp_path / "a.png") == "no picture: the committed trace has another frame"
-    assert tracer.pictured("{}\n", new, tmp_path / "a.png") == "no picture: the committed file isn't a trace"
+    assert tracer.pictured(small(), old, new, tmp_path / "a.png") == "no picture: the committed trace has another frame"
+    assert tracer.pictured(small(), "{}\n", new, tmp_path / "a.png") == "no picture: the committed file isn't a trace"
     assert not (tmp_path / "a.png").exists()
 
 
-@needs_magick
-@needs_rsvg
+@needs_kento
 def test_a_diff_picture_counts_the_pixels_that_differ(tmp_path):
-    old = trace_text(("paper", "#FFFFFF", PAPER))
-    new = trace_text(("paper", "#FFFFFF", PAPER), ("sea", "#224466", "M10 10H20V20H10Z"))
+    old = trace_text(("paper", "#FFFFFF", DRAWN_PAPER))
+    new = trace_text(("paper", "#FFFFFF", DRAWN_PAPER), ("sea", "#224466", DRAWN_SQUARE))
     # a 10-unit square drawn at twice the size: 400 of the frame's 200 x 160 pixels, with no antialiased edge
-    assert tracer.diff_picture(old, new, tmp_path / "x" / "a.png") == pytest.approx(400/(200*160))
-    assert tracer.diff_picture(old, old, tmp_path / "x" / "b.png") == 0
+    assert tracer.diff_picture(small(), old, new, tmp_path / "x" / "a.png") == pytest.approx(400/(200*160))
+    assert tracer.diff_picture(small(), old, old, tmp_path / "x" / "b.png") == 0
+    w, h, _, pixels = read_png((tmp_path / "x" / "a.png").read_bytes())
+    assert (w, h) == (3*(200 + 16), 160 + 16) and pixels[:3] == b"\xff\xff\xff"   # three panes, each in a white border
 
 
 def test_the_difference_pane_fades_what_is_the_same_and_marks_what_isnt():
@@ -2899,7 +2916,7 @@ def test_a_diff_picture_is_named_after_its_trace():
     assert tracer.diff_name(Path("art/great-wave.high.trace.json.gz")) == "great-wave.high.diff.png"
 
 
-def test_diffs_go_with_check_into_a_folder_and_need_rsvg_convert(tmp_path, monkeypatch, capsys):
+def test_diffs_go_with_check_into_a_folder(tmp_path, capsys):
     under_a_file = Path(__file__) / "diffs"
     for flags, msg in ((["--diffs", str(tmp_path)], "--diffs goes with --check"),
                        (["--check", "--diffs", __file__], f"--diffs takes a folder, and {__file__} is a file"),
@@ -2908,7 +2925,3 @@ def test_diffs_go_with_check_into_a_folder_and_need_rsvg_convert(tmp_path, monke
         with pytest.raises(SystemExit):
             tracer.main(["great-wave", *flags])
         assert msg in capsys.readouterr().err
-    monkeypatch.setattr(tracer.shutil, "which", lambda name: None if name == "rsvg-convert" else "/bin/" + name)
-    with pytest.raises(SystemExit):
-        tracer.main(["great-wave", "--check", "--diffs", str(tmp_path)])
-    assert "--diffs needs rsvg-convert, from librsvg" in capsys.readouterr().err
