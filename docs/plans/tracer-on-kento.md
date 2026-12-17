@@ -1,6 +1,6 @@
 # Plan: the tracer on kento alone   (approved 2026-12-17)
 
-**Status:** in progress — Stage 3 of 5
+**Status:** in progress — Stage 4 of 5
 
 ## Goal
 `scripts/trace_art.py` sorts pixels and fits curves with kento, but still calls ImageMagick 7 (`magick()`, about 35 call sites) and `rsvg-convert` for everything else: the reference a trace is scored against, the scores, the palette survey, the kind measures, the stage pictures and the `--diffs` pictures. kento v0.2.0 (released 2026-12-17, `kento.wasm` SHA-256 `62bb86f4…1ff4`, checked) does all of it with byte-identical output on every machine, through `rectify`, `draw`, `score`, `survey` and `measure`. kento's `docs/plans/archive/advisory-measures.md` has a hand-over table mapping each comic-spec function to its replacement. This is the top 0.22.0 item in `docs/backlog.md`. The goal is a tracer that needs only kento (plus `wasmtime`), whose scores are the same everywhere, and a CI that no longer installs ImageMagick.
@@ -33,19 +33,19 @@ Suggested model: Sonnet 5.5. Each function has a one-to-one replacement in the h
 - [x] Tests in `test_trace.py` for `--stages` and `--diffs`: swap `needs_magick`/`needs_rsvg` for `needs_kento`
 - [ ] Acceptance: `--stages` and `--check --diffs` on a toy and on `great-wave` write the same files as before, looked at
 
-## Stage 3: scores on kento   [current]
+## Stage 3: scores on kento   [done]
 Suggested model: Opus 5.5. It rewrites the baseline, changes what the bars mean, and `found_levels` (:1943) uses `structure` to pick each artwork's `high` level, so a small shift in scores can move a level. Sonnet 5.5 would do if the before/after `--levels` comparison shows nothing moving.
-- [ ] `score` (:2546) becomes one `kento score <settings> <original> <trace> [--line line.pgm]`. Its settings are `curve_settings` (:1788), so the focus boxes go with them; `line.pgm` comes from the grids folder kento's `pixels` already writes. `Score`, `Focus` and `Line` stay as the shapes the rest reads.
-- [ ] Remove `reference`, `drawn`, `most_saturated`, `saturated`, `difference`, `line_reference`, `line_svg`, `line_difference`, `line_score`, `focus_difference` and `focus_score`, keeping `box_pixels` only if something else uses it
-- [ ] `mapped_colour` and `mapped_focus` (:1414, :1394) become `kento score` without a trace, on the `drafted` settings
-- [ ] `benched` and `tune_one` pass the original rather than a reference picture
-- [ ] Before the switch, record `--levels` for every artwork. After it, run `--levels` again and compare; give a reason in Deviations for any level that moves
-- [ ] Rewrite `scripts/trace_art.baseline.csv` (`--bench --budget 200 --jobs 8`, all 27 artworks; the four without a URL, `pop-mona` and the three in copyright, come from local originals)
-- [ ] Bars: reword their comments and docs; change their values only per the decision above
-- [ ] Tests: the score, accents, focus and line tests run through kento; tests of removed functions go
-- [ ] Acceptance: the baseline test passes on the new CSV; `--score` on a few artworks is within 0.01 of the old values (kento's archived plan reports the same on its fixtures); any moved level is explained
+- [x] `score` (:2546) becomes one `kento score <settings> <original> <trace> [--line line.pgm]`. Its settings are `curve_settings` (:1788), so the focus boxes go with them; `line.pgm` comes from the grids folder kento's `pixels` already writes. `Score`, `Focus` and `Line` stay as the shapes the rest reads.
+- [x] Remove `reference`, `drawn`, `most_saturated`, `saturated`, `difference`, `line_reference`, `line_svg`, `line_difference`, `line_score`, `focus_difference` and `focus_score`, keeping `box_pixels` only if something else uses it
+- [x] `mapped_colour` and `mapped_focus` (:1414, :1394) become `kento score` without a trace, on the `drafted` settings
+- [x] `benched` and `tune_one` pass the original rather than a reference picture
+- [x] Before the switch, record `--levels` for every artwork. After it, run `--levels` again and compare; give a reason in Deviations for any level that moves
+- [x] Rewrite `scripts/trace_art.baseline.csv` (`--bench --budget 200 --jobs 8`, all 27 artworks; the four without a URL, `pop-mona` and the three in copyright, come from local originals)
+- [x] Bars: reword their comments and docs; change their values only per the decision above
+- [x] Tests: the score, accents, focus and line tests run through kento; tests of removed functions go
+- [x] Acceptance: the baseline test passes on the new CSV; `--score` on a few artworks is within 0.01 of the old values (kento's archived plan reports the same on its fixtures); any moved level is explained
 
-## Stage 4: survey and measures on kento   [not started]
+## Stage 4: survey and measures on kento   [current]
 Suggested model: Sonnet 5.5 for the code. Re-measuring 27 artworks and checking each kind is mechanical. Opus 5.5 if more than one artwork's suggested kind changes besides `pop-mona`.
 - [ ] `surveyed` (:1342): `kento survey --colours N --size 400xH` (`max(POOL, N)` with `--accents`), each share a colour's count over `pixels`. `focus_surveyed` (:1371) adds `--focus`. `survey` (Python) goes if nothing else uses it. `far_apart` and `further` stay.
 - [ ] `measured` (:2321): `kento measure --size 600xH` on the `bare` settings. `gradient` goes.
@@ -74,6 +74,7 @@ Suggested model: Sonnet 5.5. It's deletion and docs, and the tests and a `git gr
 ## Deviations
 - 2026-12-17, Stage 1 — `drawn_trace` and `rectified` take the artwork, as `run_kento` names it in a refusal, and a `checked_ppm` refuses a picture of another size than asked; `size_flag` gives `--size` in full. Checks on this stage's tree: `pytest -q` (full) 9588 passed in 95 s, `mypy` and `ruff check` clean. No test retraces a vendored artwork from its original, so 0.2.0's unchanged traces rest on the toy's trace hashes (`TOY_TRACES`) and kento's changelog until the whole-plan `--check`.
 - 2026-12-17, Stage 2 — `pictures` gives each level's trace as its JSON text, which `staged` writes as SVG and has kento draw; `side_by_side` lays the panes, with or without a white border. `diff_picture` and `pictured` take the artwork, for kento's refusals. `kento draw` reads only path data in the form kento writes (relative commands after the first move), so the two diff tests that draw use `DRAWN_PAPER` and `DRAWN_SQUARE`; a committed trace is always in that form. `--diffs` no longer asks for `rsvg-convert`. Looked at: `great-wave --stages` (`4-high.png`, the rectified scan beside the trace) and a diff picture of its committed `high` against `medium` (5.68% of pixels differ), both as ImageMagick and rsvg drew them. `great-wave --check` is up to date at every level under kento 0.2.0. Checks on this stage's tree: `pytest -q -m "not slow"` 9090 passed in 64 s, `pytest -q tests/test_trace.py` 498 passed in 31 s, `mypy` and `ruff check` clean.
+- 2026-12-17, Stage 3 — `scores(art, original, px, text)` returns the `Score`, `Line` and `Focus` of one `kento score` run, with settings `curve_settings` plus the artwork's focus boxes (`with_focus`: at a detail of 1 where the trace isn't traced finer in them) and `--line` the grids' `line.pgm`. `mapped(art, source)` gives the mapped colour and focus colour of one traceless `kento score` in place of `mapped_colour` and `mapped_focus`; settings with curves need a name for each ink, so `with_focus` adds them. `box_pixels` stays for `focus_surveyed` (Stage 4). `--levels` before and after, all 27 artworks from local originals: no level moved. The rewritten baseline against the old: bytes and coarseness identical; `colour` moved 0.005 at the median and 0.083 at most (`pop-mona` rough), `structure` 0.0002 and 0.0036, focus `structure` 0.0045 at most, line `stray` 0.0017 at most, `accents` 0.03 and 0.38 (`wheat-field`, whose most saturated hundredth kento picks by Oklab chroma after a 3 × 3 median). The acceptance's "within 0.01" holds at the median, not at the maximum; every movement is under the bars, so they stay, and the maintainer accepted the drift (2026-12-17). `test_a_survey_with_accents_finds…` bounds the accent's cost at .6, not .5: ImageMagick put it at .46 and kento at .55 on the same inks. The tests of ImageMagick's scorers went; new ones score through kento (no distance from itself, accents, a focus, the line kept and stray, refusals). The `--tune` verdict says "the bars" for "two builds differ". `docs/tracing.md`'s `young-woman` tune sample and `pop-mona` score sample were stale before this stage (the entries have changed since) and only their wording changed; the `gh release download` line now names v0.2.0's file. Timings: `--levels` over 27 artworks 85 s at 6 jobs, `--bench --budget 200 --jobs 8` 64 s, `pytest -q tests/test_trace.py` 14 s (31 s before). Checks on this stage's tree: `pytest -q -m "not slow"` 9090 passed in 63 s, `pytest -q tests/test_trace.py` 493 passed in 15 s, `mypy` and `ruff check` clean.
 
 ## Decisions
 - 2026-12-17 — **`denoise` goes.** kento has no wavelet denoise and no entry sets one. Once `--pixels magick` is gone, nothing could run it. Remove the capture key, its tests and docs, and update the "Tracing photographs" backlog item's why-now to say a denoise step would be added to kento first.

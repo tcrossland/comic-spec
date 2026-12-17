@@ -84,8 +84,8 @@ How a strip draws and re-inks a graded layer:
 ## What you need
 
 - The repository installed as in its README (`.venv/bin/python` below is that install).
-- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It draws the
-  pictures a trace is scored against, and measures the original for `--palette` and `--kind`. With `--pixels
+- [ImageMagick](https://imagemagick.org/) 7, for the `magick` command: `brew install imagemagick`. It measures
+  the original for `--palette` and `--kind`. With `--pixels
   magick` it also smooths the scan and maps its colours.
 - [kento](https://github.com/tcrossland/kento), a separate program, for any trace: it rectifies the original, sorts
   its pixels into blocks, finds the line and the spray ([below](#the-pixels-sorted-by-kento)) and fits the curves
@@ -93,11 +93,10 @@ How a strip draws and re-inks a graded layer:
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
-  `mkdir -p ~/.cache/comicspec && gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-0a70312341d6f558.wasm`.
+  `mkdir -p ~/.cache/comicspec && gh release download v0.2.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-62bb86f47d913fdb.wasm`.
   `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other. `--palette` and `--kind` with no value
   trace nothing and don't need it, nor does `--order` with `--pixels magick`.
-- `rsvg-convert` (from librsvg), only for `--score`. kento draws the pictures of `--stages` and `--diffs`.
 
 ## The stages
 
@@ -161,15 +160,15 @@ pop-mona.high.trace.json.gz: 237,746 bytes, colour 7.79%, structure 0.2681, acce
 
 All three numbers are 0 for the same picture and grow with distance. `colour` is the root mean square difference
 of the pixels in Lab, in percent of full scale: what the palette and the smoothing cost. `structure` is
-ImageMagick's structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is `colour` again,
+the structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is `colour` again,
 taken over the hundredth of the original's pixels with the most saturated colour and nowhere else. The bytes are
 the JSON's, before it is gzipped.
 
 An artwork with a `line` has two numbers more, each a share from 0 to 1:
 
 ```text
-great-wave.rough.trace.json.gz: 69,876 bytes, colour 7.68%, structure 0.2150, accents 4.59%, line 0.231 kept, 0.090 stray
-great-wave.high.trace.json.gz: 270,440 bytes, colour 4.86%, structure 0.1112, accents 3.86%, line 0.839 kept, 0.000 stray
+great-wave.rough.trace.json.gz: 69,876 bytes, colour 7.69%, structure 0.2151, accents 4.60%, line 0.230 kept, 0.091 stray
+great-wave.high.trace.json.gz: 270,440 bytes, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray
 ```
 
 `kept` is how much of the original's line the trace's line covers, and `stray` how much of the trace's line
@@ -228,8 +227,7 @@ are not always the ones a picture's brightest part needs, and this is the number
   the number says little.
 - Like `colour`, it rewards a line left out: `pop-mona` scores 8.5 at `rough`, where little of its line is drawn
   over the bright inks, and 15.3 at every finer level.
-- It was not compared between two builds of ImageMagick, so it has no noise bar, and `--tune` prints it without
-  weighing it.
+- It has no bar, and `--tune` prints it without weighing it.
 
 The original keeps its grain and its gradients, so no trace scores 0, and scores compare settings for
 one artwork, not one artwork with another. Finer levels score nearer in structure; colour moves little between
@@ -262,8 +260,7 @@ bytes, the bytes gzipped, the three scores, the line's `kept` and `stray` if the
 `focus` scores if it has a `focus`, and the seconds to trace, draw and compare it. `-o` writes the table as
 CSV without the seconds, so two runs on one machine write the same file and a change shows as a diff. No trace is
 written. An artwork whose original can't be had, or that kento refuses or fails on, is left out and named, and
-the run exits 1; with nothing benched, `-o` writes no table. A missing ImageMagick, `rsvg-convert` or kento
-stops the run.
+the run exits 1; with nothing benched, `-o` writes no table. A missing ImageMagick or kento stops the run.
 
 `--bench --budget KB` adds one row to each artwork, named `fit`: the finest trace that fits that many kilobytes,
 from a quarter as coarse as the artwork's finest level to eight times, with how coarse it came out. Every picture
@@ -271,8 +268,8 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.86%, structure 0.1112, accents 3.86%, line 0.839 kept, 0.000 stray, 3.1 s
-great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.57%, structure 0.1321, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 4.9 s
+great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 1.3 s
+great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.58%, structure 0.1323, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 5.0 s
 ```
 
 A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
@@ -282,9 +279,9 @@ fell.
 
 `scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
 and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff
-the two files; a change to what is traced or how goes in with the baseline it makes. The file was written from
-kento's pixels, scored with ImageMagick 7.1.2-38 and `rsvg-convert` 2.63.4 on macOS, and [another build moves
-each row's scores a little](#the-bench-between-runs-and-builds).
+the two files; a change to what is traced or how goes in with the baseline it makes. kento sorts
+the pixels, fits the curves and scores each trace, so [the file is the same on every
+machine](#the-bench-between-runs-and-builds).
 
 The score has been tested against thirteen mistakes this guide records under
 [What each artwork taught](#what-each-artwork-taught), each traced beside its fix. It ranks the fix nearer in
@@ -296,15 +293,19 @@ one drawn a pixel off (the rain in `sudden-shower` costs two points of `colour`)
 that is nearer a photograph's noise. Use it to compare sizes and settings, and look at `--stages` before
 believing it about anything drawn.
 
-<a id="the-bench-between-runs-and-builds"></a>Two runs on one machine write the same table, so a difference between two runs there comes from what was
-changed. Another build of ImageMagick and `rsvg-convert` moves every row's scores a little: between 7.1.2-36 on
-macOS and Ubuntu 26.04's 7.1.2-18 the sixteen artworks' `structure` differed by 0.0003 at the median and 0.0062
-at most, and `colour` by 0.13 points at most. That was measured when ImageMagick sorted the pixels as well, which
-also moved the bytes by under 1%; from kento's pixels the bytes are the same on every platform. Compare tables
-made on one machine, and don't read a difference smaller than that as one that will hold elsewhere.
+<a id="the-bench-between-runs-and-builds"></a>Two runs write the same table on any machine, so a difference between two runs comes from what was
+changed. The bars `--tune` and `--levels` weigh a change against, 0.007 in `structure` and 0.2 points in
+`colour`, are the smallest change worth calling better. They were set at how far two builds of ImageMagick moved
+the scores when it drew and compared the traces (between 7.1.2-36 on macOS and Ubuntu 26.04's 7.1.2-18:
+`structure` 0.0062 at most, `colour` 0.13 points at most), and kept when kento took the scoring over. Against
+ImageMagick's scores of the same traces, kento's moved `colour` by 0.005 points at the median and 0.08 at most,
+and `structure` by 0.0002 and 0.0036, both under the bars, and no artwork's levels moved. `accents` moved by up
+to 0.38 points (`wheat-field`): kento picks the most saturated hundredth by chroma after a 3 × 3 median, which
+takes a few different pixels.
 
 `--jobs N` works on N artworks at once and prints them in the order named, with the same table as one at a time.
-ImageMagick as Homebrew builds it uses one core, so this is what shortens a bench. The seconds printed are then
+kento runs on one core, so this is what shortens a bench: all 27 artworks take about a minute at `--jobs 8` on
+an eight-core laptop. The seconds printed are then
 those of a busy machine: compare timings only between runs with the same `--jobs`.
 
 ### The pixels sorted by kento
@@ -325,8 +326,8 @@ its stderr; an I/O error there names WASI's error number (`os error 44` for a mi
 ```
 
 `--pixels` goes with any run that traces: a kept trace, `--check`, `--budget`, `--stages`, `--score`,
-`--levels`, `--order`, `--bench` and `--tune`. What isn't sorting stays on ImageMagick: `--stages`'
-`1-rectify.png` and the picture a score is measured against. `--palette` and `--kind` trace nothing and refuse
+`--levels`, `--order`, `--bench` and `--tune`. kento rectifies the original and scores the
+traces whichever sorts the pixels. `--palette` and `--kind` trace nothing and refuse
 `--pixels`. kento refuses an entry that sets `denoise`, which it has no step for yet (trace one with `--pixels
 magick`), an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or 512 MiB
 of file. What it sorts to (the blocks,
@@ -430,12 +431,12 @@ median 4.17: high 70,483 bytes, colour 2.44%, structure 0.1436, accents 3.46%; f
 median 5.83: high 58,238 bytes, colour 2.45%, structure 0.1442, accents 3.53%; fit colour 2.45%, structure 0.1441, accents 3.51%, 0.97 times as coarse (as entered)
 median 7.5: high 50,810 bytes, colour 2.47%, structure 0.1454, accents 3.51%; fit colour 2.46%, structure 0.1453, accents 3.59%, 0.82 times as coarse
 median 9.17: high 44,721 bytes, colour 2.48%, structure 0.1464, accents 3.51%; fit colour 2.47%, structure 0.1460, accents 3.57%, 0.72 times as coarse
-none of these beats median 5.83, as entered, by more than two builds differ (structure 0.007, colour 0.2), fitted to one size
+none of these beats median 5.83, as entered, by more than the bars (structure 0.007, colour 0.2), fitted to one size
 ```
 
 Read the two halves of a line together. At `high` a lighter median scores a little better and weighs far more
 (97 KB at 3 against 58 KB at 7); fitted to 60 KB it scores no better, and at 3 worse. The last line prefers a
-value only when it is better than the entry's by more than [two builds differ](#the-bench-between-runs-and-builds)
+value only when it is better than the entry's by more than [the bars](#the-bench-between-runs-and-builds)
 in `structure` or in `colour`, and not worse by that much in the other. It suggests, and the entry is edited by
 hand, after a look at `--stages` with `--set`. With `--draft` it says when two values round to one window, which
 is the reason to tune `median` and `mode` at full size. A run takes about as long as `--stages` for each value.
@@ -537,7 +538,7 @@ The rules it follows:
 - **`high` starts at 1**, the artwork's own sizes. Over its budget, it is coarsened until it fits.
 - **Under its budget, `high` goes finer only if that shows.** The trace that fills the budget (as fine as a
   quarter of the sizes) is scored against the one at 1, and kept only if its `structure` is better by more than
-  0.007, [what two builds differ by](#the-bench-between-runs-and-builds). A simple picture stays where it is:
+  0.007, [the bar](#the-bench-between-runs-and-builds). A simple picture stays where it is:
   *Study of a Young Woman* weighs 58 KB at `high`, and tracing it finer buys nothing the score can see.
 - **Each other level is its step coarser than `high`**, or coarser still if its budget needs it.
 - **A level that can't fit at eight times its step stops the run**, naming the size its coarsest trace has.

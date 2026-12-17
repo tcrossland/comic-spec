@@ -321,15 +321,11 @@ def test_a_photograph_is_pulled_square_levelled_and_resaturated_before_it_is_tra
         "-level", "14%,90%", "-modulate", "100,135"]
 
 
-def test_a_photographs_noise_is_taken_out_before_it_is_lifted_and_left_in_what_a_trace_is_scored_against(tmp_path, monkeypatch):
+def test_a_photographs_noise_is_taken_out_before_it_is_lifted(tmp_path):
     src = tmp_path / "photo.jpg"
     art = small(capture=tracer.Capture(levelled=(2, 80), saturation=140, denoise=2.5))
     assert tracer.rectify(art, src) == [str(src), "-wavelet-denoise", "2.5%", "-level", "2%,80%", "-modulate", "100,140"]
     assert "-wavelet-denoise" not in tracer.rectify(small(capture=tracer.Capture(levelled=(2, 80))), src)   # 0 is none
-    ran = []
-    monkeypatch.setattr(tracer, "magick", lambda *args, **kw: ran.append(args) or b"")
-    tracer.reference(art, src, tmp_path / "reference.png")
-    assert "-wavelet-denoise" not in ran[0] and "-level" in ran[0]   # scored against the picture, noise and all
 
 
 def test_a_region_is_cropped_out_of_the_original_before_anything_else(tmp_path):
@@ -784,12 +780,20 @@ def test_palette_with_a_range_scores_each_count_of_inks_and_lists_none(toy, caps
     assert read[0][2] is None and float(read[1][2]) == pytest.approx(colours[1] - colours[0], abs=.011)
 
 
-@needs_magick
+@needs_kento
 def test_a_picture_mapped_to_its_own_colours_scores_better_than_to_others(tmp_path):
     art, path = flat(tmp_path, "#00C080")                        # the picture is the green ink itself
-    assert tracer.mapped_colour(art, path) == pytest.approx(0, abs=.01)
+    assert tracer.mapped(art, path) == (pytest.approx(0, abs=.01), None)                 # no focus, no focus score
     wrong = dataclasses.replace(art, palette=(("paper", "#80FF00"), ("red", "#C02020")))
-    assert tracer.mapped_colour(wrong, path) > 10
+    assert tracer.mapped(wrong, path)[0] > 10
+
+
+@needs_kento
+def test_a_palette_kento_cant_score_says_what_kento_wrote(tmp_path, monkeypatch):
+    art, path = flat(tmp_path, "#00C080")
+    monkeypatch.setattr(tracer, "run_kento", lambda *a, **kw: b'{"colour": "lots"}\n')
+    with pytest.raises(tracer.KentoRefused, match='flat: kento score wrote {"colour": "lots"}, not a palette'):
+        tracer.mapped(art, path)
 
 
 GROUND = [("#F0E8D8", .30), ("#E0D8C8", .25), ("#D0C8B8", .20), ("#C0B8A8", .15), ("#B0A898", .09)]
@@ -828,7 +832,7 @@ def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_
     lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in kept)]
     assert lightness == sorted(lightness, reverse=True)                           # lightest first, the red among them
     tried = lambda inks: dataclasses.replace(art, palette=tuple((f"i{k}", c) for k, (c, _) in enumerate(inks)))
-    assert tracer.mapped_colour(tried(kept), path) < tracer.mapped_colour(tried(plain), path) + .5
+    assert tracer.mapped(tried(kept), path)[0] < tracer.mapped(tried(plain), path)[0] + .6   # .55 on kento 0.2.0
 
 
 @needs_magick
@@ -1382,37 +1386,87 @@ def test_a_drawing_kento_refuses_stops_the_run_naming_the_artwork():
 needs_rsvg = pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="needs rsvg-convert")
 
 
-@needs_magick
-def test_a_picture_is_no_distance_from_itself(toy):
-    assert tracer.difference(toy, toy) == tracer.Score(colour=0, structure=0, accents=0)
 
 
-def test_the_most_saturated_pixels_are_a_share_of_the_picture_the_earlier_first_among_equals():
-    grey, red, pink = bytes([128, 128, 128]), bytes([255, 0, 0]), bytes([230, 180, 180])
-    px = grey*5 + pink + grey*3 + red                       # ten pixels: one saturated, one a little
-    assert tracer.most_saturated(10, 1, px, .1) == bytes([0]*9 + [255])
-    assert tracer.most_saturated(10, 1, px, .2) == bytes([0]*5 + [255] + [0]*3 + [255])
-    assert tracer.most_saturated(10, 1, px, .01) == bytes([0]*9 + [255])   # never none: a pixel at least
-    assert tracer.most_saturated(5, 2, grey*10, .2) == bytes([255, 255] + [0]*8)   # no colour: the first ones
+
+def squares(tmp_path: Path, name: str, ground: str, square: str | None) -> Path:
+    """A picture 200 square of one colour, with a square of another a hundredth of it in the middle."""
+    g, q = bytes.fromhex(ground[1:]), bytes.fromhex((square or ground)[1:])
+    rows = (b"".join(q if 90 <= x < 110 and 90 <= y < 110 else g for x in range(200)) for y in range(200))
+    path = tmp_path / f"{name}.png"
+    path.write_bytes(tracer.png(200, 200, b"".join(rows)))
+    return path
 
 
-@needs_magick
+def square_trace(ground: str, square: str | None) -> str:
+    """A trace of `squares` in kento's form."""
+    inner = [] if square is None else [{"name": "square", "fill": square, "d": "M90 90h20v20h-20z"}]
+    return json.dumps({"width": 200, "height": 200,
+                       "layers": [{"name": "ground", "fill": ground, "d": "M0 0h200v200h-200z"}, *inner]})
+
+
+def square_scores(tmp_path: Path, original: Path, text: str, **kw) -> tuple:
+    art = dataclasses.replace(small(**kw), frame=(200, 200), palette=(("ground", "#808080"), ("square", "#D02010")))
+    grids = tmp_path / "grids"
+    grids.mkdir(exist_ok=True)
+    px = tracer.Pixels((("ground", "#808080"), ("square", "#D02010")), (), grids=grids)
+    return tracer.scores(art, original, px, text)
+
+
+@needs_kento
+def test_a_trace_is_no_distance_from_the_picture_it_is_of(tmp_path):
+    disc = squares(tmp_path, "disc", "#808080", "#D02010")
+    s, line, focus = square_scores(tmp_path, disc, square_trace("#808080", "#D02010"))
+    assert (s, line, focus) == (tracer.Score(0, 0, 0), None, None)
+
+
+@needs_kento
 def test_accents_sees_a_small_saturated_shape_lost_where_colour_barely_does(tmp_path):
-    """A red disc a hundredth of a grey picture: painted out, the mean over the frame moves a little and the
+    """A red square a hundredth of a grey picture: painted out, the mean over the frame moves a little and the
     score over the most saturated hundredth a lot; a ground a shade off moves both alike."""
-    disc, bare, dull = tmp_path / "disc.png", tmp_path / "bare.png", tmp_path / "dull.png"
-    tracer.magick("-size", "200x200", "xc:#808080", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(disc))
-    tracer.magick("-size", "200x200", "xc:#808080", str(bare))
-    tracer.magick("-size", "200x200", "xc:#868686", "-fill", "#D02010", "-draw", "circle 100,100 100,111", str(dull))
-    lost, shaded = tracer.difference(disc, bare), tracer.difference(disc, dull)
+    disc = squares(tmp_path, "disc", "#808080", "#D02010")
+    lost = square_scores(tmp_path, disc, square_trace("#808080", None))[0]
+    shaded = square_scores(tmp_path, disc, square_trace("#868686", "#D02010"))[0]
     assert lost.accents > 8*lost.colour and lost.accents > 15
     assert shaded.accents < 1 and shaded.accents < lost.accents/20
-    assert (tmp_path / "disc.accents.png").is_file()        # the mask, kept beside the picture it is of
-    assert tracer.difference(disc, bare) == lost             # and used again
+
+
+@needs_kento
+def test_a_focus_is_scored_over_its_boxes_alone(tmp_path):
+    disc = squares(tmp_path, "disc", "#808080", "#D02010")
+    lost = square_trace("#808080", None)
+    whole = square_scores(tmp_path, disc, lost)[0]
+    here = square_scores(tmp_path, disc, lost, focus=((80, 80, 120, 120),))[2]       # round the square
+    there = square_scores(tmp_path, disc, lost, focus=((0, 0, 40, 40),))[2]          # a corner of bare ground
+    assert here.colour > 4*whole.colour and here.structure > whole.structure
+    assert there == tracer.Focus(0, 0)
+
+
+def test_a_focus_is_added_to_the_settings_scored_unless_the_trace_has_one():
+    art = small(focus=((0, 0, 60, 60),))
+    plain = tracer.pixel_settings(art)
+    added = tracer.with_focus(art, plain)
+    assert added["curves"]["focus"] == {"boxes": [[0, 0, 60, 60]], "detail": 1}       # scored, traced no finer
+    assert added["names"] == ["paper", "ink"] and {k: added[k] for k in plain} == plain
+    finer = {**plain, "curves": {"grid": 1, "focus": {"boxes": [[0, 0, 30, 30]], "detail": 3}}}
+    assert tracer.with_focus(art, finer) == finer                                     # the trace's own boxes
+    assert tracer.with_focus(small(), plain) == plain                                 # no focus, nothing added
+
+
+@needs_kento
+def test_scores_kento_cant_read_say_what_kento_wrote(tmp_path, monkeypatch):
+    disc = squares(tmp_path, "disc", "#808080", "#D02010")
+    monkeypatch.setattr(tracer, "run_kento", lambda *a, **kw: b'{"colour": 1}\n')
+    with pytest.raises(tracer.KentoRefused, match='disc: kento score wrote {"colour": 1}, not a trace'):
+        square_scores(tmp_path, disc, square_trace("#808080", None))
+
+
+def test_pixels_with_no_grids_cant_be_scored(tmp_path):
+    with pytest.raises(ValueError, match="beside its grids"):
+        tracer.scores(small(), tmp_path / "x.png", tracer.Pixels((("paper", "#FFFFFF"),), ()), "{}")
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 @EACH_ENGINE
 def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(toy, tmp_path, capsys, engine):
@@ -1432,7 +1486,6 @@ def test_score_says_how_far_each_level_is_from_the_original_and_writes_nothing(t
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 @EACH_ENGINE
 def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(toy, tmp_path, capsys, engine):
@@ -1459,12 +1512,6 @@ def test_a_score_is_reported_with_the_traces_size():
     with_line = tracer.scored(Path("art/disc.low.trace.json.gz"), "x"*1234, tracer.Score(7.9386, .29056, 12.345),
                               tracer.Line(kept=.5, stray=.125))
     assert with_line == line + ", line 0.500 kept, 0.125 stray"
-
-
-def test_scoring_without_rsvg_convert_says_what_to_install(tmp_path, monkeypatch):
-    monkeypatch.setattr(tracer.shutil, "which", lambda name: None)
-    with pytest.raises(SystemExit, match="--score needs rsvg-convert, from librsvg"):
-        tracer.drawn(small(), '{"width": 120, "height": 120, "layers": []}\n', tmp_path / "a.png")
 
 
 @pytest.mark.parametrize("other", [["--check"], ["--budget", "200", "-o", "x.json"], ["--stages", "x"], ["--kind"]])
@@ -1988,7 +2035,6 @@ def kept(toy, tmp_path):
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, toy_entries, tmp_path, capsys):
     out = tmp_path / "bench.csv"
@@ -2013,7 +2059,6 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_original(kept, monkeypatch, capsys):
     toy = tracer.ARTWORKS["toy"]
@@ -2026,7 +2071,6 @@ def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_origina
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_bench_writes_the_same_table_with_several_artworks_at_once(kept, toy_entries, tmp_path, capsys):
     one, two = tmp_path / "one.csv", tmp_path / "two.csv"
@@ -2226,7 +2270,6 @@ def test_a_tuned_values_line_gives_its_finest_level_and_its_fit():
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path, capsys):
     before = sorted(tmp_path.iterdir())
@@ -2243,7 +2286,6 @@ def test_tune_traces_each_value_scores_it_and_says_which_to_prefer(toy, tmp_path
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--tune", "key_threshold=7,11"]) == 0
@@ -2256,7 +2298,6 @@ def test_tune_warns_that_the_scores_cant_judge_a_setting_of_the_line(toy, capsys
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_tune_says_when_a_draft_makes_two_values_one_setting(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--tune", "median=4.17,20.83", "--draft", "0.5"]) == 0
@@ -2273,7 +2314,6 @@ def test_a_setting_given_on_the_command_line_is_read_as_an_entries_would_be():
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_path, monkeypatch, capsys):
     art, path = flat(tmp_path, "#00FF80", levels={"low": dict(tolerance=1, min_area=1)})
@@ -2287,7 +2327,6 @@ def test_set_changes_a_setting_for_the_run_and_for_every_artwork_benched(tmp_pat
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--score"]) == 0
@@ -2306,7 +2345,6 @@ def test_a_draft_is_scored_in_the_same_frame_from_fewer_pixels(toy, tmp_path, ca
 # ---------------- the headline: every picture's trace fitted to one size ----------------
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
     out = tmp_path / "bench.csv"
@@ -2323,7 +2361,6 @@ def test_bench_with_a_budget_adds_a_trace_fitted_to_it(kept, tmp_path, capsys):
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_level(kept, tmp_path, capsys):
     small_, large = tmp_path / "small.csv", tmp_path / "large.csv"
@@ -2338,7 +2375,6 @@ def test_a_fitted_trace_spends_a_larger_budget_on_detail_finer_than_the_finest_l
 
 
 @needs_magick
-@needs_rsvg
 @needs_kento
 def test_an_artwork_too_big_for_the_budget_keeps_its_levels_and_has_no_fitted_row(kept, tmp_path, capsys):
     rows = tracer.benched(tracer.ARTWORKS["toy"], next(kept.iterdir()), tmp_path, budget=10)[1]
@@ -2443,124 +2479,27 @@ def test_bench_refuses_a_table_it_couldnt_write_before_it_traces_anything(where,
 
 # ---------------- a score for line ----------------
 
-def line_picture(path: Path, strokes: list[tuple[int, int, int, int]], size: int = 40) -> Path:
-    """A picture `size` square, black, with each stroke (x0, y0, x1, y1, ends included) in white."""
-    rows = [bytearray(size) for _ in range(size)]
-    for x0, y0, x1, y1 in strokes:
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                rows[y][x] = 255
-    path.write_bytes(b"P5\n%d %d\n255\n" % (size, size) + b"".join(bytes(r) for r in rows))
-    return path
-
-
-def test_a_line_drawn_where_it_was_is_all_kept_and_none_of_it_stray(tmp_path):
-    line = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 11), (20, 15, 21, 35)])
-    assert tracer.line_difference(line, line) == tracer.Line(kept=1, stray=0)
-
-
-def test_a_line_a_pixel_off_is_kept_and_one_further_off_is_not(tmp_path):
-    line = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 10)])                     # a stroke one pixel wide
-    near = tracer.line_difference(line, line_picture(tmp_path / "b.pgm", [(5, 11, 34, 11)]))
-    assert near == tracer.Line(kept=1, stray=0)                                     # within the reach
-    far = tracer.line_difference(line, line_picture(tmp_path / "c.pgm", [(5, 14, 34, 14)]))
-    assert far == tracer.Line(kept=0, stray=1)                                      # not the stroke at all
-
-
-def test_a_stroke_left_out_is_not_kept_and_a_stroke_added_is_stray(tmp_path):
-    both = line_picture(tmp_path / "a.pgm", [(5, 10, 34, 10), (5, 30, 34, 30)])
-    one = line_picture(tmp_path / "b.pgm", [(5, 10, 34, 10)])
-    lost = tracer.line_difference(both, one)
-    assert lost.kept == pytest.approx(.5) and lost.stray == 0                       # what is drawn is the original's
-    added = tracer.line_difference(one, both)
-    assert added.kept == 1 and added.stray == pytest.approx(.5)                     # all of it there, and as much again
-
-
-def test_no_line_in_the_original_is_all_kept_and_no_line_in_the_trace_is_none_stray(tmp_path):
-    none = line_picture(tmp_path / "a.pgm", [])
-    some = line_picture(tmp_path / "b.pgm", [(5, 10, 34, 10)])
-    assert tracer.line_difference(none, some) == tracer.Line(kept=1, stray=1)
-    assert tracer.line_difference(some, none) == tracer.Line(kept=0, stray=0)
-
-
-def test_a_traces_line_is_drawn_alone_white_on_black():
-    text = json.dumps({"width": 10, "height": 10, "layers": [
-        {"name": "paper", "fill": "#FFFFFF", "d": "M0 0h10v10h-10z"}, {"name": "line", "fill": "#111111", "d": "M2 2h3v1h-3z"}]})
-    drawn = tracer.line_svg(text)
-    assert drawn.count("<path") == 1 and 'd="M2 2h3v1h-3z" fill="#FFF"' in drawn and 'fill="#000"' in drawn
-    assert 'd=""' in tracer.line_svg(text.replace('"line"', '"spray"'))            # a trace with no line draws none
-
-
-def line_pixels(with_line: bool) -> "tracer.Pixels":
-    grid = [bytes([0]*8) for _ in range(8)]
-    mask = tuple(bytes([1 if y == 3 else 0]*8) for y in range(8))
-    return tracer.Pixels((("paper", "#FFFFFF"),), tuple(grid), (("line", mask),) if with_line else (), ())
-
-
-def test_the_line_a_trace_is_scored_against_is_the_key_blocks_mask_and_an_artwork_with_none_has_no_score(tmp_path):
-    against = tmp_path / "reference.png"
-    mask = tmp_path / "reference.line.png"
-    text = json.dumps({"width": 8, "height": 8, "layers": [{"name": "line", "fill": "#111111", "d": "M0 3h8v1h-8z"}]})
-    assert tracer.line_reference(line_pixels(False), mask) is False and not mask.exists()
-    assert tracer.line_score(small(), text, against, tmp_path) is None
-    assert tracer.line_reference(line_pixels(True), mask) is True
-    w, h, data = tracer.read_ppm(tracer.magick(str(mask), "-type", "TrueColor", "-depth", "8", "ppm:-"))
-    assert (w, h) == (8, 8) and [data[3*(y*8)] for y in range(8)] == [0, 0, 0, 255, 0, 0, 0, 0]
-    assert tracer.line_score(small(), text, against, tmp_path) == tracer.Line(kept=1, stray=0)
-    gone = text.replace("M0 3h8v1h-8z", "")
-    assert tracer.line_score(small(), gone, against, tmp_path) == tracer.Line(kept=0, stray=0)
+@needs_kento
+def test_a_traces_line_is_scored_against_the_line_kento_found_and_an_artwork_with_none_has_no_score(tmp_path):
+    art = lined()
+    rows = tuple(specks())
+    px = gridded(art, tracer.Pixels((("paper", "#FFFFFF"), ("ink", "#000000")), tuple(bytes(60) for _ in range(30)),
+                                    (("line", rows),)), tmp_path / "grids")
+    picture = b"".join(b"\0\0\0" if v else b"\xff\xff\xff" for row in rows for v in row)
+    original = tmp_path / "specks.png"
+    original.write_bytes(tracer.png(60, 30, picture))
+    text = tracer.document(art, px)
+    assert tracer.scores(art, original, px, text)[1] == tracer.Line(kept=1, stray=0)
+    bare = json.dumps({**json.loads(text), "layers": [v for v in json.loads(text)["layers"] if v["name"] != "line"]})
+    assert tracer.scores(art, original, px, bare)[1] == tracer.Line(kept=0, stray=0)
+    assert tracer.scores(specked(), original, px, bare)[1] is None                   # no line to score
 
 
 # ---------------- focus: the boxes that matter, scored on their own ----------------
 
-def flat_picture(path: Path, *patches: tuple[int, int, int, int, str], size: int = 40) -> Path:
-    """A grey picture with flat patches on it, each x0, y0, x1, y1 and a colour."""
-    drawn = [arg for x0, y0, x1, y1, colour in patches
-             for arg in ("-fill", colour, "-draw", f"rectangle {x0},{y0} {x1 - 1},{y1 - 1}")]
-    tracer.magick("-size", f"{size}x{size}", "xc:#808080", *drawn, str(path))
-    return path
-
-
-@needs_magick
-def test_a_focus_score_is_over_its_boxes_alone(tmp_path):
-    a = flat_picture(tmp_path / "a.png")
-    b = flat_picture(tmp_path / "b.png", (4, 4, 12, 12, "#FFFFFF"))            # changed inside the first box only
-    here, there = (0, 0, 20, 20), (20, 20, 40, 40)
-    changed = tracer.focus_difference(a, b, [here])
-    assert changed.colour > 5 and changed.structure > .01
-    assert tracer.focus_difference(a, b, [there]) == tracer.Focus(0, 0)        # a change outside leaves it alone
-    assert tracer.focus_difference(a, a, [here]) == tracer.Focus(0, 0)
-    whole = tracer.focus_difference(a, b, [(0, 0, 40, 40)])
-    assert whole.colour == pytest.approx(changed.colour/2, rel=.01)            # a quarter of the area: half the root
-
-
-@needs_magick
-def test_several_boxes_are_put_together_by_their_areas(tmp_path):
-    a = flat_picture(tmp_path / "a.png")
-    b = flat_picture(tmp_path / "b.png", (4, 4, 12, 12, "#FFFFFF"))
-    here, there = (0, 0, 20, 20), (20, 20, 40, 40)
-    one, both = tracer.focus_difference(a, b, [here]), tracer.focus_difference(a, b, [here, there])
-    assert both.colour == pytest.approx(one.colour/math.sqrt(2), rel=1e-6)
-    assert both.structure == pytest.approx(one.structure/2, rel=1e-6)
-    small_box = (20, 20, 30, 40)                                               # half the area of the other
-    mixed = tracer.focus_difference(a, b, [here, small_box])
-    assert mixed.structure == pytest.approx(one.structure*2/3, rel=1e-6)
-
-
 def test_a_box_is_whole_pixels_and_never_empty():
     assert tracer.box_pixels((10.4, 20.6, 30.5, 40)) == (10, 21, 20, 19)
     assert tracer.box_pixels((10, 20, 10.2, 20.2)) == (10, 20, 1, 1)
-
-
-@needs_magick
-@needs_kento
-def test_a_trace_is_scored_over_its_focus_only_if_the_artwork_has_one(tmp_path):
-    against = flat_picture(tmp_path / "reference.png", size=120)
-    text = tracer.document(small(), wobbly(tmp_path / "grids"))
-    assert tracer.focus_score(small(), text, against, tmp_path) is None
-    centre = tracer.focus_score(small(focus=((40, 40, 80, 80),)), text, against, tmp_path)   # all ink, on a grey ground
-    corner = tracer.focus_score(small(focus=((0, 0, 10, 10),)), text, against, tmp_path)     # all paper
-    assert centre.colour > corner.colour > 0 and centre.structure >= 0
 
 
 ENTERED = {"sha256": "0"*64, "frame": [400, 300], "palette": {"paper": "#FFFFFF", "ink": "#000000"}}
@@ -2738,12 +2677,12 @@ def test_a_focus_survey_finds_the_ink_the_palette_has_none_for(toy):
     assert all(share < .5 for _, share in tracer.focus_surveyed(away, toy, 3))
 
 
-@needs_magick
+@needs_kento
 def test_the_mapped_colour_over_a_focus_falls_when_its_ink_is_added(toy):
     art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:2], focus=DISC)
-    without, with_red = tracer.mapped_focus(art, toy), tracer.mapped_focus(tracer.with_inks(art, ["#D0402F"]), toy)
+    (colour, without), (_, with_red) = tracer.mapped(art, toy), tracer.mapped(tracer.with_inks(art, ["#D0402F"]), toy)
     assert with_red < without/2 and without > 15
-    assert tracer.mapped_focus(art, toy) > tracer.mapped_colour(art, toy)                  # the disc is most of the box
+    assert without > colour                                                                # the disc is most of the box
 
 
 @needs_magick

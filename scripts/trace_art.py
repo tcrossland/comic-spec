@@ -50,9 +50,9 @@ pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`
 `$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
 kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
-`png`. ImageMagick 7 (`magick`) does the rest: the scores, `--palette` and `--kind`. `--pixels magick` has it
-sort the pixels instead (`quantise`, `key`), which another build of it does a little differently. `--score`
-needs `rsvg-convert` too.
+`png`, and scores a trace against its original (`scores`). ImageMagick 7 (`magick`) does the rest: `--palette`'s
+survey and `--kind`. `--pixels magick` has it sort the pixels instead (`quantise`, `key`), which another build of
+it does a little differently.
 """
 import argparse
 import concurrent.futures
@@ -1395,32 +1395,23 @@ def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
                                laid=())
 
 
-def mapped_focus(art: Artwork, source: Path) -> float:
-    """`mapped_colour` over the artwork's `focus` boxes alone: how far the picture mapped to its palette is from
-    the picture itself there, several boxes put together by their areas."""
-    small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
-    order, grid = quantise(small, source)
-    w, h = len(grid[0]), len(grid)
-    kx, ky = w/art.frame[0], h/art.frame[1]
-    with tempfile.TemporaryDirectory() as tmp:
-        mapped, picture = Path(tmp)/"mapped.png", Path(tmp)/"picture.png"
-        magick("ppm:-", str(mapped), given=ppm(grid, [c for _, c in order]))
-        magick(*rectify(art, source), "-resize", f"{w}x{h}!", str(picture))
-        return focus_difference(picture, mapped, [(x0*kx, y0*ky, x1*kx, y1*ky) for x0, y0, x1, y1 in art.focus]).colour
-
-
-def mapped_colour(art: Artwork, source: Path) -> float:
+def mapped(art: Artwork, source: Path) -> tuple[float, float | None]:
     """How far the picture mapped to the artwork's palette is from the picture itself, as `--score` measures
-    colour: found at the survey's width with the settings scaled to it, and with nothing traced. It is what the
+    colour, and the same over its `focus` boxes alone if it has any, several boxes put together by their areas:
+    found by `kento score` with no trace, at the survey's width with the settings scaled to it. It is what the
     inks and the smoothing cost before a line is laid or a curve fitted, so it compares palettes for one picture.
     It isn't a trace's score: a trace loses small patches, the more of them the more inks there are, and gains
     its line."""
     small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
-    order, grid = quantise(small, source)
-    size = f"{len(grid[0])}x{len(grid)}!"
-    return 100*float(magick("(", *rectify(art, source), "-resize", size, ")", "ppm:-", "-alpha", "off",
-                            "-colorspace", "Lab", "-metric", "RMSE", "-compare", "-format", "%[distortion]", "info:",
-                            given=ppm(grid, [c for _, c in order])))
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SCORE_SETTINGS).write_text(json.dumps(with_focus(small, kento_settings(small)), allow_nan=False))
+        said = kento_json(small, ["score", folder / SCORE_SETTINGS, source], folder, source)
+    try:
+        focus = said.get("focus")
+        return float(said["colour"]), None if focus is None else float(focus["colour"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento score wrote {json.dumps(said)[:200]}, not a palette's scores") from None
 
 
 def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
@@ -1431,7 +1422,7 @@ def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
     for count in counts:
         inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count, accents)))
         tried = dataclasses.replace(art, palette=inks, laid=(), only={}, spray_over=())
-        out.append((len(inks), mapped_colour(tried, source)))
+        out.append((len(inks), mapped(tried, source)[0]))
     return out
 
 
@@ -1578,8 +1569,8 @@ PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.js
 
 
 class KentoRefused(SystemExit):
-    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento,
-    ImageMagick or rsvg-convert stops it."""
+    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento
+    or ImageMagick stops it."""
 
 
 def kento_exe() -> str:
@@ -2010,7 +2001,7 @@ def _up(by: float) -> float:
 def found_levels(art: Artwork, px: Pixels, structure: Callable[[str], float]) -> list[Found]:
     """Each level's coarseness, from what it may weigh (`budget`). `high` starts at the artwork's own tolerances,
     the finest its kind is drawn: over its budget it is coarsened to fit, and under it goes finer only if the
-    trace at the budget is better by more than two builds differ (`structure` scores a trace's text), so a
+    trace at the budget is better by more than `STRUCTURE_BAR` (`structure` scores a trace's text), so a
     simple picture doesn't spend bytes for nothing. Each other level is its step coarser than `high` (`STEPS`),
     or coarser still if its budget needs it. A level that can't fit at eight times its step ends the run, as
     `within` does."""
@@ -2433,139 +2424,68 @@ class Score:
     mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
     cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is
     `colour` over the original's most saturated hundredth alone: what a small bright shape cost, which a mean
-    over the frame hides."""
+    over the frame hides. kento works each out (`kento score`), the same on every machine."""
     colour: float
     structure: float
     accents: float
-
-
-def reference(art: Artwork, original: Path, png: Path) -> None:
-    """Write the picture a trace is scored against: the rectified original at the frame's size, its noise left
-    in. A trace is scored against the picture, not against what `denoise` made of it, or more denoising would
-    always score better."""
-    magick(*rectify(altered(art, denoise=0), original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
-
-
-def drawn(art: Artwork, text: str, png: Path) -> None:
-    """Draw a trace's JSON text to a PNG at the frame's size, with rsvg-convert."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
-    subprocess.run([rsvg, "-w", str(art.frame[0]), "-h", str(art.frame[1]), "-o", str(png)], check=True,
-                   capture_output=True, input=svg(text).encode())
-
-
-ACCENTS = .01   # the share of a picture, its most saturated pixels, that `accents` is scored over
-
-
-def most_saturated(w: int, h: int, pixels: bytes, share: float = ACCENTS) -> bytes:
-    """A mask of a picture's pixels, a byte each: 255 for the `share` of them with the most chroma in Oklab, the
-    earlier first among equals, and 0 for the rest."""
-    chroma = [a*a + b*b for _, a, b in (in_oklab(pixels[k:k + 3]) for k in range(0, 3*w*h, 3))]
-    kept = sorted(range(w*h), key=lambda k: -chroma[k])[:max(1, round(w*h*share))]
-    mask = bytearray(w*h)
-    for k in kept:
-        mask[k] = 255
-    return bytes(mask)
-
-
-def saturated(picture: Path) -> Path:
-    """The mask of a picture's accents, a file beside it, made if it isn't there: its most saturated hundredth,
-    found after a light median so a speck of the photograph's noise isn't taken for one. A mask that is there is
-    taken as this picture's, so a folder holds one picture's reference and no other's under the same name."""
-    mask = picture.with_name(picture.stem + ".accents.png")
-    if not mask.is_file():
-        w, h, px = read_ppm(magick(str(picture), "-alpha", "off", "-statistic", "median", "3x3", "-depth", "8", "ppm:-"))
-        magick("pgm:-", str(mask), given=b"P5\n%d %d\n255\n" % (w, h) + most_saturated(w, h, px))
-    return mask
-
-
-def difference(a: Path, b: Path) -> Score:
-    """How far picture `b` is from picture `a`, which must be the same size."""
-    def measured(*metric: str) -> float:
-        return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
-    # the mean square difference in Lab where the mask is, as RMSE takes it over the frame, and the mask's share
-    in_lab = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Lab", "-set", "colorspace", "sRGB", ")")
-    mask = ("(", str(saturated(a)), "-alpha", "off", "-set", "colorspace", "sRGB", ")")
-    within, share = (float(v) for v in magick(
-        *in_lab(a), *in_lab(b), "-compose", "difference", "-composite", "-evaluate", "Pow", "2",
-        *mask, "-compose", "multiply", "-composite", *mask, "-format", "%[fx:mean]\n", "info:").split())
-    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"),
-                 accents=100*math.sqrt(within/share))
-
-
-LINE = "line"      # the key block's layer, by its name in a trace's file and in `OVERS`
-LINE_REACH = 1.5   # how far, in thousandths of the width, a stroke may lie from where it was and still be the stroke
 
 
 @dataclass(frozen=True)
 class Line:
     """How a trace's line compares with the original's, each a share from 0 to 1: `kept`, how much of the
     original's line the trace's covers, and `stray`, how much of the trace's line isn't in the original. A pixel
-    counts as covered within `LINE_REACH` of the other's line, so a stroke drawn a pixel off is kept, where
-    `colour` and `structure` count it twice, once as missing and once as wrong."""
+    counts as covered within 1.5 thousandths of the width of the other's line, so a stroke drawn a pixel off is
+    kept, where `colour` and `structure` count it twice, once as missing and once as wrong."""
     kept: float
     stray: float
-
-
-def line_reference(px: Pixels, png: Path) -> bool:
-    """Write the line a trace's is scored against, white on black: the key block's mask as the tracer took it
-    from the original, before any level smoothed it. False, and nothing written, if the artwork has no line."""
-    rows = dict(px.masks).get(LINE)
-    if rows is None:
-        return False
-    data = b"P5\n%d %d\n255\n" % (len(rows[0]), len(rows)) + bytes(255 if v else 0 for row in rows for v in row)
-    magick("pgm:-", str(png), given=data)
-    return True
-
-
-def line_svg(text: str) -> str:
-    """A trace's line alone as a standalone SVG, white on black."""
-    data = json.loads(text)
-    d = "".join(str(v["d"]) for v in data["layers"] if v["name"] == LINE)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
-            f'<rect width="100%" height="100%" fill="#000"/><path d="{d}" fill="#FFF" fill-rule="evenodd"/></svg>\n')
-
-
-def line_difference(original: Path, traced: Path) -> Line:
-    """How the line in picture `traced` compares with the line in `original`, each white on black and the same
-    size. With no line in the original all of it is kept, and with none in the trace none of it is stray."""
-    w = int(magick(str(original), "-format", "%w", "info:"))
-    disk = f"Disk:{max(1.0, LINE_REACH*w/1000):.2f}"
-    bit = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%", ")")
-    near = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%",
-                      "-morphology", "Dilate", disk, ")")
-    mean = lambda *args: float(magick(*args, "-format", "%[fx:mean]", "info:"))
-    there, drawn_ = mean(*bit(original)), mean(*bit(traced))
-    kept = mean(*bit(original), *near(traced), "-compose", "Multiply", "-composite")/there if there else 1.0
-    lone = 1 - mean(*bit(traced), *near(original), "-compose", "Multiply", "-composite")/drawn_ if drawn_ else 0.0
-    return Line(kept=min(1.0, kept), stray=max(0.0, lone))
-
-
-def line_score(art: Artwork, text: str, against: Path, tmp: Path) -> Line | None:
-    """A trace's line against the mask `line_reference` wrote beside the picture `against`, if it wrote one:
-    the line drawn alone, at the mask's size, in the folder `tmp`."""
-    mask = against.with_name(against.stem + ".line.png")
-    if not mask.is_file():
-        return None
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
-    w, h = (int(v) for v in magick(str(mask), "-format", "%w %h", "info:").split())
-    png = tmp / "line.png"
-    subprocess.run([rsvg, "-w", str(w), "-h", str(h), "-o", str(png)], check=True, capture_output=True,
-                   input=line_svg(text).encode())
-    magick(str(png), "-resize", f"{w}x{h}!", str(png))   # rsvg keeps the frame's shape, a pixel off the mask's
-    return line_difference(mask, png)
 
 
 @dataclass(frozen=True)
 class Focus:
     """How far a drawn trace is from the original over the artwork's `focus` boxes alone: `colour` and
-    `structure` as a `Score` has them. A face is a twentieth of a portrait, and the whole picture's scores
-    barely move when it goes wrong."""
+    `structure` as a `Score` has them, each box scored as a picture of its own and put together by their areas. A
+    face is a twentieth of a portrait, and the whole picture's scores barely move when it goes wrong."""
     colour: float
     structure: float
+
+
+SCORE_SETTINGS, SCORED = "score.json", "scored.json"   # what `kento score` reads, in the grids' folder
+
+
+def with_focus(art: Artwork, settings: dict[str, Any]) -> dict[str, Any]:
+    """kento's settings with the artwork's `focus` boxes in them, for `kento score` to score each on its own:
+    in its curves, where a trace already has them if they are traced finer, or added there at a detail of 1,
+    which traces them no finer."""
+    if not art.focus or "focus" in settings.get("curves", {}):
+        return settings
+    size = sizes(art)
+    curves = settings.get("curves") or {"grid": art.grid, "tolerance": size.tolerance, "min_area": size.min_area}
+    return {"names": [n for n, _ in laying(art)], **settings,   # curves need a name for each ink
+            "curves": {**curves, "focus": {"boxes": [list(b) for b in art.focus], "detail": 1}}}
+
+
+def scores(art: Artwork, original: Path, px: Pixels, text: str) -> tuple[Score, Line | None, Focus | None]:
+    """A trace's scores against the original (`kento score`): the trace drawn at the frame's size against the
+    original rectified at it, its noise left in, so more smoothing never scores better by itself. With its line
+    against the line kento found (`line.pgm` beside the grids), if the artwork has one, and over its `focus`
+    boxes, if it has any."""
+    if px.grids is None:
+        raise ValueError("kento scores a trace beside its grids, and these pixels have none")
+    folder = px.grids
+    (folder / SCORE_SETTINGS).write_text(json.dumps(with_focus(art, curve_settings(art, px, pixel_settings(art))),
+                                                    allow_nan=False))
+    (folder / SCORED).write_text(text)
+    line = folder / "line.pgm"
+    against_line: list[str | Path] = ["--line", line] if art.line and line.is_file() else []
+    said = kento_json(art, ["score", folder / SCORE_SETTINGS, original, folder / SCORED, *against_line], folder,
+                      original)
+    try:
+        focus, lined = said.get("focus"), said.get("line")
+        return (Score(float(said["colour"]), float(said["structure"]), float(said["accents"])),
+                None if lined is None else Line(float(lined["kept"]), float(lined["stray"])),
+                None if focus is None else Focus(float(focus["colour"]), float(focus["structure"])))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento score wrote {json.dumps(said)[:200]}, not a trace's scores") from None
 
 
 def box_pixels(box: Box) -> tuple[int, int, int, int]:
@@ -2574,40 +2494,8 @@ def box_pixels(box: Box) -> tuple[int, int, int, int]:
     return x0, y0, max(1, round(box[2]) - x0), max(1, round(box[3]) - y0)
 
 
-def focus_difference(a: Path, b: Path, boxes: Sequence[Box]) -> Focus:
-    """How far picture `b` is from picture `a` over `boxes`, the two the same size and the boxes in their
-    pixels. Each box is scored as a picture of its own (`difference`), and several are put together by their
-    areas: `colour` as the root of the mean square, `structure` as the mean."""
-    squares = structure = total = 0.0
-    for x, y, w, h in map(box_pixels, boxes):
-        crop = lambda p: ("(", str(p), "-alpha", "off", "-crop", f"{w}x{h}+{x}+{y}", "+repage", ")")
-        measured = lambda *metric: float(magick(*crop(a), *crop(b), *metric, "-compare", "-format",
-                                                "%[distortion]", "info:"))
-        squares += w*h*(100*measured("-colorspace", "Lab", "-metric", "RMSE"))**2
-        structure += w*h*measured("-metric", "DSSIM")
-        total += w*h
-    return Focus(colour=math.sqrt(squares/total), structure=structure/total)
-
-
-def focus_score(art: Artwork, text: str, against: Path, tmp: Path) -> Focus | None:
-    """A trace's score over the artwork's `focus` boxes against the picture `reference` wrote, drawing it in
-    the folder `tmp`. None for an artwork with no boxes."""
-    if not art.focus:
-        return None
-    png = tmp / "focus.png"
-    drawn(art, text, png)
-    return focus_difference(against, png, art.focus)
-
-
 def focus_said(focus: Focus | None) -> str:
     return "" if focus is None else f", focus colour {focus.colour:.2f}%, structure {focus.structure:.4f}"
-
-
-def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
-    """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
-    png = tmp / "trace.png"
-    drawn(art, text, png)
-    return difference(against, png)
 
 
 def line_said(line: Line | None) -> str:
@@ -2631,7 +2519,7 @@ class Benched:
     colour: float
     structure: float
     accents: float
-    seconds: float     # to trace, draw and compare this level, the pixels already sorted
+    seconds: float     # to trace and score this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
     line: Line | None = None       # its line against the original's, if the artwork has one
     focus: Focus | None = None     # its score over the artwork's `focus` boxes, if it has any
@@ -2643,26 +2531,20 @@ FINER = .25     # how much finer than its finest level a fitted trace may go, so
 
 def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "kento"
             ) -> tuple[float, list[Benched]]:
-    """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
-    each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
+    """The seconds it took to sort an artwork's pixels, and each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
     a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
     on one scale. An artwork that can't be traced that small has no such row."""
     start = time.perf_counter()
     grids = tmp / "grids"
     grids.mkdir(exist_ok=True)
-    px = pixels(art, original, engine, grids, read=True)   # read: the line is scored against its mask
-    against = tmp / "reference.png"
-    reference(art, original, against)
-    line_reference(px, against.with_name(against.stem + ".line.png"))
+    px = pixels(art, original, engine, grids)
     sorting = time.perf_counter() - start
     rows = []
     for level in LEVELS:
         if level in art.levels:
             start = time.perf_counter()
             text = document(at_level(art, level), px)
-            s = score(art, text, against, tmp)
-            line = line_score(art, text, against, tmp)
-            focus = focus_score(art, text, against, tmp)
+            s, line, focus = scores(art, original, px, text)
             rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, line=line, focus=focus))
     finest = [level for level in LEVELS if level in art.levels][-1:]
@@ -2673,9 +2555,7 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
         except SystemExit as e:
             print(e, file=sys.stderr)
         else:
-            s = score(art, text, against, tmp)
-            line = line_score(art, text, against, tmp)
-            focus = focus_score(art, text, against, tmp)
+            s, line, focus = scores(art, original, px, text)
             rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, by, line, focus))
     return sorting, rows
@@ -2698,7 +2578,8 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str 
 
 # ---------------- tune: one setting's values either side of the entry's ----------------
 
-# How far the scores move between two builds of ImageMagick: a smaller change is noise
+# The smallest change in a score worth calling better. They were set at how far two builds of ImageMagick moved
+# the scores when it drew and compared the traces; kento scores alike everywhere, and the bars stay as they were
 STRUCTURE_BAR, COLOUR_BAR = .007, .2
 
 
@@ -2767,8 +2648,8 @@ def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
 
 
 def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benched]]], fitted: bool) -> str:
-    """Which value to prefer to the entry's, if any: one that is better by more than two builds differ in
-    `structure` or in `colour`, and not worse by that much in the other; of several, the best by structure. The
+    """Which value to prefer to the entry's, if any: one that is better by more than the bars in `structure` or
+    in `colour`, and not worse by that much in the other; of several, the best by structure. The
     fitted traces are compared if there are any, the finest level's if not. It suggests; the entry is edited by
     hand."""
     def judged(rows: Sequence[Benched]) -> Benched | None:
@@ -2784,11 +2665,11 @@ def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benc
               if (mine.structure - r.structure > STRUCTURE_BAR or mine.colour - r.colour > COLOUR_BAR)
               and r.structure - mine.structure <= STRUCTURE_BAR and r.colour - mine.colour <= COLOUR_BAR]
     if not better:
-        return f"none of these beats {key} {own}, as entered, by more than two builds differ ({bars}), {where}"
+        return f"none of these beats {key} {own}, as entered, by more than the bars ({bars}), {where}"
     best = scores[min(better, key=lambda v: scores[v].structure)]
     value = next(v for v in better if scores[v] is best)
     return (f"{key} {value} does better than {own}, as entered, {where}: structure {best.structure:.4f} against "
-            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (two builds differ by {bars})")
+            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (the bars: {bars})")
 
 
 def bench_line(row: Benched) -> str:
@@ -3084,10 +2965,10 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             for ink, share in suggested_inks:
                 print(f"{ink}  {share:6.1%} of the focus")
             more = with_inks(art, [ink for ink, _ in suggested_inks])
-            print(f"with {len(suggested_inks)} more inks: colour {mapped_colour(more, original):.2f}%, "
-                  f"focus colour {mapped_focus(more, original):.2f}%")
-            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%, "
-                  f"focus colour {mapped_focus(art, original):.2f}%")
+            for said, inked in ((f"with {len(suggested_inks)} more inks", more),
+                                (f"the entry's {len(art.palette)} inks", art)):
+                colour, focus = mapped(inked, original)
+                print(f"{said}: colour {colour:.2f}%, focus colour {focus or 0:.2f}%")
             return 0
         if args.palette is not None:
             if len(counts) == 1:
@@ -3099,7 +2980,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                 print(f"{found} inks: colour {colour:.2f}%"
                       + ("" if before is None else f", {round(colour - before, 2) or 0:+.2f}"))
                 before = colour
-            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%")
+            print(f"the entry's {len(art.palette)} inks: colour {mapped(art, original)[0]:.2f}%")
             return 0
         if suggests:
             print(suggestion(measured(art, original)))
@@ -3114,28 +2995,19 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
-        px = pixels(art, original, args.pixels, grids, read=args.stages is not None or args.score)
+        px = pixels(art, original, args.pixels, grids, read=args.stages is not None)
         if args.levels:
-            with tempfile.TemporaryDirectory() as scoring:
-                against = Path(scoring) / "reference.png"
-                reference(art, original, against)
-                fitted = found_levels(art, px, lambda text: score(art, text, against, Path(scoring)).structure)
-            print(levels_block(fitted))
+            print(levels_block(found_levels(art, px, lambda text: scores(art, original, px, text)[0].structure)))
             return 0
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):
                 print(path)
             return 0
         if args.score:
-            against = Path(tmp) / "reference.png"
-            reference(art, original, against)
-            line_reference(px, against.with_name(against.stem + ".line.png"))
             for level in LEVELS:
                 if level in art.levels:
                     text = document(at_level(art, level), px)
-                    print(scored(target(art, level), text, score(art, text, against, Path(tmp)),
-                                 line_score(art, text, against, Path(tmp)),
-                                 focus_score(art, text, against, Path(tmp))))
+                    print(scored(target(art, level), text, *scores(art, original, px, text)))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
