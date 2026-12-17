@@ -251,14 +251,15 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 1.3 s
-great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.58%, structure 0.1323, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 5.0 s
+great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 0.8 s
+great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.58%, structure 0.1323, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 1.0 s
 ```
 
-A fit comes within about 2% under the budget. It traces the artwork up to nine times, so it costs more than the
-four levels together. An artwork whose coarsest trace is over the budget has no `fit` row and is
-named. One that is under it at its finest is fitted as fine as it may go, and its bytes say how far short it
-fell.
+A fit comes within about 2% under the budget. It is one run of `kento curves --budget`, which tries up to nine
+coarsenesses (eight times the finest level, a quarter of it, then seven halvings of the range between) and
+finds each layer's loops once for all of them, so it costs about as much as one level. An artwork whose
+coarsest trace is over the budget has no `fit` row and is named. One that is under it at its finest is fitted
+as fine as it may go, and its bytes say how far short it fell.
 
 `scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
 and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff
@@ -311,13 +312,18 @@ artworks at once on an eight-core laptop, it takes 0.3 to 1.4 s an artwork.
 ### The curves fitted by kento
 
 The `trace` stage is `kento curves`. The script writes its settings from the entry
-and the level (`curve_settings`: the sizes, the focus and the inks of the line and the spray), points it at the
+and the level (`curve_settings`: the sizes at a coarseness of 1 with the level's `coarseness` beside them, the
+focus and the inks of the line and the spray), points it at the
 folder kento's pixels were written to, and reads the trace back (`document`). The script reads those grids
 itself only for `--stages`' pictures. kento writes
 hex inks in capitals, and an entry from a `--config` file has its inks read in capitals too, so a lower-case
 `#aabbcc` there is written as `#AABBCC`.
 
-`--levels`, `--bench` and `--tune` sort the pixels once and call `kento curves` once for each trace they try.
+`--levels`, `--bench` and `--tune` sort the pixels once and call `kento curves` once for each level they trace.
+A search for the finest trace under a size (`within`: `--budget`, a bench's `fit` row, a level over its budget
+in `--levels`) is one call of `kento curves --budget`, which loosens those sizes try by try. On an eight-core
+laptop, `--bench --budget 200 --jobs 8` over all 27 artworks took 44 s where Python's search, a trace a try,
+took 64 s, and `yomei-gate`'s fit took 2.2 s where it took 7.8 s.
 
 ### Sizes are shares of the width
 

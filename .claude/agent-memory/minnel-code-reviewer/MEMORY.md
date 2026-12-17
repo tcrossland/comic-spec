@@ -43,3 +43,4 @@
 - [comicspec kento engine checks](comicspec-kento-engine-checks.md) — trace_art --pixels kento: wiring mutants that survive, error paths, found_kento dir, private repo reference, verified figures
 - [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, kento the only fitter: refused settings, no-kento test run, half-deleted sentences
 - [comicspec kento-only checks](comicspec-kento-only-checks.md) — tracer without ImageMagick: baseline reproduce, mutants, stale-prose greps, changelog vs last tag
+- [comicspec kento search checks](comicspec-kento-search-checks.md) — within() as one kento --budget run: SystemExit swallow in benched, kento limits, mutants, speed claims
