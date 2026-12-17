@@ -1569,8 +1569,9 @@ def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[byte
 ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
 
 # The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
-KENTO_WASM = "https://github.com/tcrossland/kento/releases/download/v0.1.0/kento.wasm"
-KENTO_SHA256 = "0a70312341d6f5586a247813f08042c592cdda3ca16829a37d077126c938297e"
+KENTO_VERSION = "0.2.0"
+KENTO_WASM = f"https://github.com/tcrossland/kento/releases/download/v{KENTO_VERSION}/kento.wasm"
+KENTO_SHA256 = "62bb86f47d913fdbaaa5db6e00acd832252a65edc4832106274a5f556cdd1ff4"
 KENTO_RUN = "wasi:cli/run@0.2.12"   # the interface a WASI 0.2 command exports its `run` in
 PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.json"   # kento's files in its folder
 
@@ -1602,11 +1603,11 @@ def kento_wasm() -> Path:
     if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == KENTO_SHA256):
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            downloaded(KENTO_WASM, KENTO_SHA256, path, "kento 0.1.0's kento.wasm")
+            downloaded(KENTO_WASM, KENTO_SHA256, path, f"kento {KENTO_VERSION}'s kento.wasm")
         except OSError as e:   # urllib's errors among them
             raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. Fetch it another way, such "
-                             f"as `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output "
-                             f"{path}`") from None
+                             f"as `gh release download v{KENTO_VERSION} --repo tcrossland/kento --pattern kento.wasm "
+                             f"--output {path}`") from None
     return path
 
 
@@ -1635,16 +1636,18 @@ def kento_found() -> None:
         kento_component()
 
 
-def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> None:
-    """Run kento with `args`, whose paths are `work`, files in it, and `original`: kento.wasm, in this process,
-    granted those two folders and nothing else, the original's read-only; or the native kento `$KENTO` names. If
-    kento fails, the run stops saying why: kento.wasm gives its reason on stderr alone, since WASI 0.2 carries
-    no exit code, and an I/O error there names WASI's error number (`os error 44`, not 2)."""
+def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> bytes:
+    """Run kento with `args`, whose paths are `work`, files in it, and `original`, and return what it writes to
+    standard output: kento.wasm, in this process, granted those two folders and nothing else, the original's
+    read-only; or the native kento `$KENTO` names. If kento fails, the run stops saying why: kento.wasm gives its
+    reason on stderr alone, since WASI 0.2 carries no exit code, and an I/O error there names WASI's error number
+    (`os error 44`, not 2)."""
     if os.environ.get("KENTO"):
-        ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True, text=True)
+        ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True)
         if ran.returncode:
-            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
-        return
+            why = ran.stderr.decode(errors="replace").strip()
+            raise KentoRefused(f"{art.name}: kento failed: {why or f'exit {ran.returncode}'}")
+        return ran.stdout
     engine, compiled = kento_component()   # first: it says how to install wasmtime if it isn't
     import wasmtime
     from wasmtime import component
@@ -1664,6 +1667,8 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
         config.preopen_dir(str(real.parent), "/original", fs_mutable=False)
     said: list[bytes] = []
     config.stderr_custom = lambda chunk: said.append(bytes(chunk))
+    out: list[bytes] = []
+    config.stdout_custom = lambda chunk: out.append(bytes(chunk))
     store = wasmtime.Store(engine)
     store.set_wasi(config)
     linker = component.Linker(engine)
@@ -1682,6 +1687,67 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
         reason = b"".join(said).decode(errors="replace").strip()
         raise KentoRefused(f"{art.name}: kento failed: " + "; ".join(filter(None, (reason, trapped)))
                            if reason or trapped else f"{art.name}: kento failed, giving no reason")
+    return b"".join(out)
+
+
+def kento_json(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> Any:
+    """What a kento command that answers in a line of JSON on standard output (`score`, `survey`, `measure`)
+    says, read."""
+    said = run_kento(art, args, work, original).decode(errors="replace").strip()
+    try:
+        return json.loads(said.splitlines()[-1])
+    except (IndexError, ValueError):
+        raise KentoRefused(f"{art.name}: kento {args[0]} wrote no line of JSON: {said[:200]!r}") from None
+
+
+def size_flag(w: int, h: int) -> list[str]:
+    """kento's `--size`, given in full: kento rounds no size it is given, and Python's `round` is half-to-even."""
+    return ["--size", f"{w}x{h}"]
+
+
+def rectified(art: Artwork, original: Path, w: int, h: int) -> bytes:
+    """The original as kento's pixels see it (cropped to its `region`, pulled square, levelled and resaturated)
+    resized to `w` by `h`, three bytes a pixel: what a trace is scored against, at any size."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / PIXEL_SETTINGS).write_text(json.dumps(kento_settings(art), allow_nan=False))
+        run_kento(art, ["rectify", folder / PIXEL_SETTINGS, original, "-o", folder / "rectified.ppm",
+                        *size_flag(w, h)], folder, original)
+        return checked_ppm(art, (folder / "rectified.ppm").read_bytes(), w, h, "rectified picture")
+
+
+def drawn_trace(art: Artwork, text: str, w: int, h: int) -> bytes:
+    """A trace's JSON text drawn by kento at exactly `w` by `h`, three bytes a pixel: each layer filled even-odd
+    over the ones below, the same bytes on every machine."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / TRACED).write_text(text)
+        run_kento(art, ["draw", folder / TRACED, "-o", folder / "drawn.ppm", *size_flag(w, h)], folder)
+        return checked_ppm(art, (folder / "drawn.ppm").read_bytes(), w, h, "drawing")
+
+
+def checked_ppm(art: Artwork, data: bytes, w: int, h: int, what: str) -> bytes:
+    """The pixels of a PPM kento wrote, refused unless it is `w` by `h`."""
+    try:
+        pw, ph, pixels = read_ppm(data)
+    except ValueError as e:
+        raise KentoRefused(f"{art.name}: kento's {what} isn't a PPM this reads: {e}") from None
+    if (pw, ph) != (w, h) or len(pixels) != w*h*3:
+        raise KentoRefused(f"{art.name}: kento's {what} is {pw} x {ph}, where {w} x {h} was asked for")
+    return pixels
+
+
+def png(w: int, h: int, pixels: bytes, channels: int = 3) -> bytes:
+    """A picture as a PNG, 8 bits a channel: `channels` 3 for RGB, 1 for grey, a row at a time with no filter."""
+    if channels not in (1, 3) or len(pixels) != w*h*channels or w < 1 or h < 1:
+        raise ValueError(f"{len(pixels)} bytes aren't a {w} x {h} picture of {channels} channel(s)")
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    stride = w*channels
+    rows = b"".join(b"\0" + pixels[y*stride:(y + 1)*stride] for y in range(h))
+    header = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 2 if channels == 3 else 0, 0, 0, 0])
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 6))
+            + chunk(b"IEND", b""))
 
 
 def pixel_settings(art: Artwork) -> dict[str, Any]:

@@ -1167,7 +1167,7 @@ def test_kento_wasm_is_kept_once_downloaded_and_refused_unless_it_is_the_release
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     monkeypatch.setattr(tracer, "KENTO_SHA256", hashlib.sha256(b"a component").hexdigest())
     monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"a page"))
-    with pytest.raises(SystemExit, match="kento.wasm isn't kento 0.1.0's kento.wasm: its SHA-256 is"):
+    with pytest.raises(SystemExit, match=f"kento.wasm isn't kento {tracer.KENTO_VERSION}'s kento.wasm: its SHA-256 is"):
         tracer.kento_wasm()
     assert list((tmp_path / "comicspec").iterdir()) == []         # a wrong file never lands
     monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"a component"))
@@ -1223,8 +1223,9 @@ def test_a_kento_wasm_that_cant_be_downloaded_says_how_to_fetch_it(tmp_path, mon
     def private(request, timeout):
         raise tracer.urllib.error.HTTPError(request.full_url, 404, "Not Found", None, None)  # type: ignore[arg-type]
     monkeypatch.setattr(tracer.urllib.request, "urlopen", private)
-    with pytest.raises(SystemExit, match=r"can't be downloaded from .*404.*gh release download v0\.1\.0 --repo "
-                                         r"tcrossland/kento --pattern kento\.wasm --output .*kento-0a70312341d6f558\.wasm"):
+    said = (r"can't be downloaded from .*404.*gh release download v" + re.escape(tracer.KENTO_VERSION)
+            + r" --repo tcrossland/kento --pattern kento\.wasm --output .*kento-" + tracer.KENTO_SHA256[:16] + r"\.wasm")
+    with pytest.raises(SystemExit, match=said):
         tracer.kento_wasm()
 
 
@@ -1287,6 +1288,75 @@ def test_kento_traces_the_toy_picture_to_the_same_text_everywhere(toy, tmp_path)
               for level in TOY_TRACES}
     assert traced == TOY_TRACES
 
+
+
+# ---------------- kento's other commands, and the pictures written without ImageMagick ----------------
+
+def test_a_png_holds_the_pixels_given_a_row_at_a_time_unfiltered():
+    rgb = bytes(range(18))   # 3 x 2
+    data = tracer.png(3, 2, rgb)
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    chunks, i = {}, 8
+    while i < len(data):
+        n = struct.unpack(">I", data[i:i + 4])[0]
+        kind, body = data[i + 4:i + 8], data[i + 8:i + 8 + n]
+        assert struct.unpack(">I", data[i + 8 + n:i + 12 + n])[0] == zlib.crc32(kind + body)
+        chunks[kind] = body
+        i += 12 + n
+    assert list(chunks) == [b"IHDR", b"IDAT", b"IEND"]
+    assert struct.unpack(">IIBBBBB", chunks[b"IHDR"]) == (3, 2, 8, 2, 0, 0, 0)
+    assert zlib.decompress(chunks[b"IDAT"]) == b"\0" + rgb[:9] + b"\0" + rgb[9:]
+    grey = tracer.png(2, 2, b"\x00\x40\x80\xff", channels=1)
+    assert grey[16:29] == struct.pack(">IIBBBBB", 2, 2, 8, 0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("w, h, pixels, channels", [(2, 2, bytes(11), 3), (0, 1, b"", 3), (2, 1, bytes(2), 2)])
+def test_a_png_of_the_wrong_size_or_channels_is_refused(w, h, pixels, channels):
+    with pytest.raises(ValueError):
+        tracer.png(w, h, pixels, channels)
+
+
+def test_a_line_of_json_is_read_from_what_kento_writes_last(monkeypatch, tmp_path):
+    art = small()
+    monkeypatch.setattr(tracer, "run_kento", lambda *args, **kw: b'{"a":1}\n{"b":2}\n')
+    assert tracer.kento_json(art, ["measure"], tmp_path) == {"b": 2}
+    monkeypatch.setattr(tracer, "run_kento", lambda *args, **kw: b"not json\n")
+    with pytest.raises(tracer.KentoRefused, match="kento measure wrote no line of JSON"):
+        tracer.kento_json(art, ["measure"], tmp_path)
+
+
+@needs_kento
+def test_what_kento_writes_to_standard_output_is_returned(tmp_path):
+    said = tracer.run_kento(small(), ["--version"], tmp_path)
+    assert said.decode().strip() == f"kento {tracer.KENTO_VERSION}"
+
+
+@needs_kento
+def test_kento_rectifies_the_original_to_the_size_asked(toy):
+    art = tracer.ARTWORKS["toy"]
+    for w, h in ((240, 160), (60, 41)):
+        pixels = tracer.rectified(art, toy, w, h)
+        assert len(pixels) == w*h*3
+        corner, foot = pixels[:3], pixels[((h - 1)*w + 2)*3:((h - 1)*w + 3)*3]
+        assert max(abs(a - b) for a, b in zip(corner, bytes.fromhex("F0E8D0"))) <= 2   # the paper
+        assert max(abs(a - b) for a, b in zip(foot, bytes.fromhex("2F5F9F"))) <= 2     # the sea
+
+
+@needs_kento
+def test_kento_draws_a_trace_at_exactly_the_size_asked_each_axis_on_its_own():
+    text = json.dumps({"width": 10, "height": 10, "layers": [
+        {"name": "paper", "fill": "#FFFFFF", "d": "M0 0h10v10h-10z"},
+        {"name": "ink", "fill": "#000000", "d": "M0 0h5v10h-5z"}]}, separators=(",", ":"))
+    pixels = tracer.drawn_trace(small(), text, 20, 4)
+    assert len(pixels) == 20*4*3
+    row = [pixels[x*3] for x in range(20)]
+    assert row == [0]*10 + [255]*10
+
+
+@needs_kento
+def test_a_drawing_kento_refuses_stops_the_run_naming_the_artwork():
+    with pytest.raises(tracer.KentoRefused, match="disc: kento failed"):
+        tracer.drawn_trace(small(), "not a trace", 4, 4)
 
 # ---------------- stage 9, score ----------------
 
