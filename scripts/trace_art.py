@@ -8,15 +8,15 @@ apart, as the pixels darker than their neighbourhood, and laid on top. The resul
 The work is a pipeline of stages, each a function below (docs/tracing.md is the guide to them):
 
     source     the original's file, given or downloaded, refused unless its hash matches     `source`
-    rectify    a region cropped, a photograph pulled square, levelled and resaturated         `rectify`
-    survey     a first palette suggested: the picture's main colours, light to dark           `survey`
-    quantise   smoothed and mapped to the palette, fringes cleared, `only` boxes applied      `quantise`
-    key        the line and the light flecks, by local contrast                               `key`
+    rectify    a region cropped, a photograph pulled square, levelled and resaturated         `pixel_settings`
+    survey     a first palette suggested: the picture's main colours, light to dark           `surveyed`
+    quantise   smoothed and mapped to the palette, fringes cleared, `only` boxes applied      `through_kento`
+    key        the line and the light flecks, by local contrast                               `through_kento`
     trace      the blocks and layers as fitted curves and path data, by kento                 `document`
     order      (optional) the blocks laid in an order that redraws fewer edges                 `arrange`, `laid`
     budget     the levels of detail, or the finest trace within a size                        `at_level`, `within`
     check      how far the committed files are from a fresh trace                             `check`, `apart`
-    score      how far each level's trace is from the rectified original                       `score`, `difference`
+    score      how far each level's trace is from the rectified original                       `scores`
 
     .venv/bin/python scripts/trace_art.py great-wave            # download the original, trace, write the JSON
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
@@ -30,7 +30,6 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --kind             # suggest a kind from the original's measures
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
-    .venv/bin/python scripts/trace_art.py great-wave --pixels magick --stages /tmp/wave  # blocks and line by ImageMagick
 
 A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
 to the package.
@@ -44,14 +43,14 @@ An artwork is traced at four levels of detail, `rough`, `low`, `medium` and `hig
 (`great-wave.low.trace.json.gz`, the JSON gzipped), which a spec picks between with `detail`.
 
 It needs kento, a program of its own, to rectify the original, sort its pixels into blocks, find the line and the
-spray (`kento_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
+spray (`pixel_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
 bytes on every platform, so a trace is the same text wherever it is made. It runs as its release's `kento.wasm`,
 pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
 `$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
 
-ImageMagick 7 (`magick`) does the rest: the scores, `--palette`, `--kind` and the stage pictures. `--pixels
-magick` has it sort the pixels instead (`quantise`, `key`), which another build of it does a little differently.
-`--stages` draws its PNGs of the traces with `rsvg-convert`, and leaves them out without it; `--score` needs it.
+kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
+`png`, scores a trace against its original (`scores`), surveys a palette (`kento_survey`) and measures a picture's
+kind (`measured`), so a run needs no other program.
 """
 import argparse
 import concurrent.futures
@@ -65,7 +64,6 @@ import json
 import math
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -96,8 +94,6 @@ class Capture:
     #                                               the top left
     levelled: tuple[float, float] | None = None   # a photograph through glass: its black and white points, in percent
     saturation: float = 100                       # and its colour brought back up, in percent
-    denoise: float = 0                            # a photograph in low light: its noise taken out before it is
-    #                                               lifted, a wavelet threshold in percent; 0 is none
 
 
 @dataclass(frozen=True)
@@ -822,7 +818,7 @@ ARTWORKS = {a.name: a for a in (
     ),
 )}
 LEVELS = ("rough", "low", "medium", "high")
-# The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own, mapped by ImageMagick. In
+# The colour spaces a pixel's nearest ink may be found in. sRGB is the picture's own numbers. In
 # Oklab equal distances are nearer to equal differences to the eye, so a pixel between two inks goes to the one
 # it looks like: on the bench that suits a painting's tones and not a print's flat inks
 SPACES = ("sRGB", "Oklab")
@@ -875,8 +871,7 @@ LEVEL_SETTINGS = frozenset({"grid", "coarseness", "tolerance", "min_area", "key_
 BIGGEST = 1e9   # no setting is near it; past 1e308 a whole number isn't a float at all
 # The least a setting may be where that isn't 0: a width in pixels, and the grid a frame is multiplied by
 AT_LEAST = {"fills_width": 1, "key_width": 1, "grid": 1, "coarseness": .01, "focus_detail": 1}
-AT_MOST = {"denoise": 100, "focus_detail": 16, "grid": 256, "decimals": 4}   # a threshold and a share, in percent; and so many
-#                                                                times finer is past any picture's pixels
+AT_MOST = {"focus_detail": 16, "grid": 256, "decimals": 4}   # so many times finer is past any picture's pixels
 
 
 def _finite(what: str, value: object) -> float:
@@ -890,7 +885,7 @@ def _finite(what: str, value: object) -> float:
 
 def _setting(what: str, key: str, value: object) -> int | float:
     """A numeric setting an entry or `--set` gives: a number, whole where it counts pixels, and not below the
-    least that means anything, so a wrong one is refused here by name and not by ImageMagick later."""
+    least that means anything, so a wrong one is refused here by name and not by kento later."""
     number = _whole(what, value) if key in WHOLE else _finite(what, value)
     if number < AT_LEAST.get(key, 0):
         raise ValueError(f"{what} must be {AT_LEAST.get(key, 0)} or more, not {number!r}")
@@ -952,7 +947,7 @@ def _known(what: str, given: Mapping[str, object], known: frozenset[str] | set[s
 
 
 def _captured(what: str, value: object) -> Capture:
-    """An entry's `capture` table: `corners`, `levelled`, `saturation` and `denoise`, each checked as it is read."""
+    """An entry's `capture` table: `corners`, `levelled` and `saturation`, each checked as it is read."""
     if not isinstance(value, Mapping):
         raise ValueError(f"{what} must be a table of {', '.join(sorted(CAPTURED))}, not {value!r}")
     _known(what, value, CAPTURED)
@@ -1115,7 +1110,7 @@ def coarser(art: Artwork, by: float) -> Artwork:
 
 @dataclass(frozen=True)
 class Sizes:
-    """An artwork's sizes in the pixels it is worked at: the windows whole and odd, as ImageMagick takes them."""
+    """An artwork's sizes in the pixels it is worked at: the windows whole and odd, as kento takes them."""
     median: int
     mode: int
     key_smooth: int
@@ -1152,7 +1147,7 @@ def sizes(art: Artwork) -> Sizes:
 
 
 def _odd(size: float) -> int:
-    """The odd whole number nearest `size`, 1 at least: a window ImageMagick's statistics take."""
+    """The odd whole number nearest `size`, 1 at least: a window kento's medians and modes take."""
     return max(1, 2*round((size - 1)/2) + 1)
 
 
@@ -1165,7 +1160,7 @@ def drafted(art: Artwork, by: float) -> Artwork:
                                key_width=max(1, round(art.key_width*by)))
 
 
-# ---------------- pixels: reading what ImageMagick and kento hand back ----------------
+# ---------------- pixels: reading what kento hands back ----------------
 
 def _netpbm(data: bytes) -> tuple[list[bytes], int]:
     """A netpbm header's four fields (its magic number, width, height and largest value), and where its pixels
@@ -1211,27 +1206,8 @@ def read_pgm(data: bytes) -> tuple[int, int, bytes]:
     return w, h, pixels
 
 
-def magick(*args: str, given: bytes | None = None) -> bytes:
-    """Run ImageMagick, on `given` as its standard input if there is any, and return what it writes to standard
-    output."""
-    exe = shutil.which("magick")
-    if exe is None:
-        raise SystemExit("trace_art needs ImageMagick 7 (`magick`): brew install imagemagick")
-    return subprocess.run([exe, *args], check=True, capture_output=True, input=given).stdout
-
-
 def _hex(c: str) -> bytes:
     return bytes.fromhex(c[1:])
-
-
-def labels(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytearray]:
-    """Each pixel as the index of its colour in `colours`, a row at a time."""
-    index = {_hex(c): i for i, c in enumerate(colours)}
-    try:
-        flat = bytes(index[pixels[k:k + 3]] for k in range(0, w*h*3, 3))
-    except KeyError as e:
-        raise ValueError(f"a pixel of colour #{e.args[0].hex()} isn't in the palette") from None
-    return [bytearray(flat[y*w:(y + 1)*w]) for y in range(h)]
 
 
 def _linear(v: int) -> float:
@@ -1249,31 +1225,13 @@ def in_oklab(rgb: bytes) -> tuple[float, float, float]:
             .0259040371*l + .7827717662*m - .8086757660*s)
 
 
-def nearest(w: int, h: int, pixels: bytes, colours: Sequence[str]) -> list[bytearray]:
-    """Each pixel as the index of the colour in `colours` it is nearest in Oklab, a row at a time: an exact
-    search, the first colour winning a tie. ImageMagick's `-remap` in another colour space isn't one: on three
-    artworks it gave 22% to 40% of pixels to another ink than the nearest in Lab."""
-    inks = [in_oklab(_hex(c)) for c in colours]
-    found: dict[bytes, int] = {}
-    flat = bytearray(w*h)
-    for k in range(w*h):
-        pixel = pixels[3*k:3*k + 3]
-        at = found.get(pixel)
-        if at is None:
-            x, y, z = in_oklab(pixel)
-            at = found[pixel] = min(range(len(inks)), key=lambda i: (x - inks[i][0])**2 + (y - inks[i][1])**2
-                                    + (z - inks[i][2])**2)
-        flat[k] = at
-    return [flat[y*w:(y + 1)*w] for y in range(h)]
-
-
 def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     """The palette with the paper first and the other blocks from lightest to darkest, the order they are laid."""
     luma = lambda c: .2126*int(c[1:3], 16) + .7152*int(c[3:5], 16) + .0722*int(c[5:7], 16)
     return [palette[0], *sorted(palette[1:], key=lambda nc: -luma(nc[1]))]
 
 
-# ---------------- stage 2, rectify: the original as the flat picture ----------------
+# ---------------- stage 2, rectify: a photograph's corners pulled square ----------------
 
 def squared(art: Artwork, corners: tuple[Point, Point, Point, Point]) -> tuple[int, int]:
     """The size a photograph's `corners` are pulled square to: as wide as its top edge, in the frame's shape."""
@@ -1282,42 +1240,29 @@ def squared(art: Artwork, corners: tuple[Point, Point, Point, Point]) -> tuple[i
     return w, round(w*art.frame[1]/art.frame[0])
 
 
-def rectify(art: Artwork, source: Path) -> list[str]:
-    """ImageMagick's arguments that read the original as the flat picture: its `region` cropped out first, then a
-    photograph's `corners` pulled square and cropped to them, its noise taken out (`denoise`), its haze levelled
-    out and its colour brought back.
-    It reads the artwork's region, frame and capture, and nothing of how it is traced."""
-    shot = art.capture
-    args = [str(source)]
-    if art.region is not None:
-        rx0, ry0, rx1, ry1 = art.region
-        args += ["-crop", f"{rx1 - rx0}x{ry1 - ry0}+{rx0}+{ry0}", "+repage"]
-    if shot.corners is not None:
-        w, h = squared(art, shot.corners)
-        to = ((0, 0), (w, 0), (w, h), (0, h))
-        pairs = "  ".join(f"{a:g},{b:g} {c},{d}" for (a, b), (c, d) in zip(shot.corners, to))
-        args += ["-virtual-pixel", "edge", "-distort", "Perspective", pairs, "-crop", f"{w}x{h}+0+0", "+repage"]
-    if shot.denoise:   # before the levels are stretched, which stretches the noise with them
-        args += ["-wavelet-denoise", f"{shot.denoise:g}%"]
-    if shot.levelled is not None:
-        args += ["-level", f"{shot.levelled[0]:g}%,{shot.levelled[1]:g}%"]
-    if shot.saturation != 100:
-        args += ["-modulate", f"100,{shot.saturation:g}"]
-    return args
-
-
 # ---------------- stage 3, survey: a first palette ----------------
 
 SURVEY_WIDTH = 400   # the width the picture is surveyed at: its main colours don't need more
 
-def survey(pixels: bytes) -> list[tuple[str, float]]:
-    """The colours among RGB pixels, each with its share of them, from the lightest to the darkest."""
-    counts: dict[bytes, int] = {}
-    for k in range(0, len(pixels) - 2, 3):
-        counts[pixels[k:k + 3]] = counts.get(pixels[k:k + 3], 0) + 1
-    total = sum(counts.values()) or 1
-    luma = lambda c: .2126*c[0] + .7152*c[1] + .0722*c[2]
-    return [("#" + c.hex().upper(), n/total) for c, n in sorted(counts.items(), key=lambda cn: (-luma(cn[0]), cn[0]))]
+SURVEYED = "survey.json"   # what `kento survey` and `kento measure` read
+
+
+def kento_survey(art: Artwork, source: Path, colours: int, focus: bool = False) -> list[tuple[str, float]]:
+    """`kento survey`: the rectified picture at `SURVEY_WIDTH`, smoothed by a 3 x 3 median and reduced to at most
+    `colours` colours, each with its share of the pixels counted, lightest first; with `focus`, of the pixels in
+    the artwork's `focus` boxes alone, each counted once."""
+    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
+    settings = with_focus(art, pixel_settings(art)) if focus else pixel_settings(art)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SURVEYED).write_text(json.dumps(settings, allow_nan=False))
+        said = kento_json(art, ["survey", folder / SURVEYED, source, "--colours", str(colours),
+                                *size_flag(SURVEY_WIDTH, h), *(["--focus"] if focus else [])], folder, source)
+    try:
+        total = int(said["pixels"]) or 1
+        return [(str(c["colour"]), int(c["pixels"])/total) for c in said["colours"]]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento survey wrote {json.dumps(said)[:200]}, not a survey") from None
 
 
 POOL = 64      # the colours a survey that keeps accents chooses among
@@ -1341,14 +1286,11 @@ def far_apart(found: Sequence[tuple[str, float]], inks: int) -> list[tuple[str, 
 
 def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> list[tuple[str, float]]:
     """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
-    be before its colours are mapped, reduced to that many colours. A start for a person to pick from and name.
-    Reduced so, the colours are the ones that cover the most of the picture. With `accents` the picture is
-    reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the pool's picture:
-    the pixels it would take from the colours left out aren't counted."""
-    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
-    data = magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median", "3x3",
-                  "+dither", "-colors", str(max(POOL, inks) if accents else inks), "-depth", "8", "ppm:-")
-    found = survey(read_ppm(data)[2])
+    be before its colours are mapped, reduced to that many colours (`kento survey`). A start for a person to pick
+    from and name. Reduced so, the colours are the ones that cover the most of the picture. With `accents` the
+    picture is reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the
+    pool's picture: the pixels it would take from the colours left out aren't counted."""
+    found = kento_survey(art, source, max(POOL, inks) if accents else inks)
     return far_apart(found, inks) if accents else found
 
 
@@ -1371,21 +1313,10 @@ def further(pool: Sequence[tuple[str, float]], have: Sequence[str], inks: int) -
 
 def focus_surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
     """At most `inks` more inks suggested for the artwork from its `focus` boxes: the boxes' pixels, smoothed as
-    `surveyed` smooths them and reduced to `POOL` colours, and of those the ones furthest from every ink the
-    artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one flat ink: the
-    palette was chosen over the whole picture, where a face is a twentieth."""
-    h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
-    w, _, pixels = read_ppm(magick(*rectify(art, source), "-resize", f"{SURVEY_WIDTH}x{h}!", "-statistic", "median",
-                                   "3x3", "-depth", "8", "ppm:-"))
-    kx, ky = SURVEY_WIDTH/art.frame[0], h/art.frame[1]
-    boxed = bytearray()
-    for x0, y0, x1, y1 in art.focus:
-        left, top, wide, high = box_pixels((x0*kx, y0*ky, x1*kx, y1*ky))
-        for y in range(top, min(top + high, h)):
-            boxed += pixels[(y*w + left)*3:(y*w + min(left + wide, w))*3]
-    strip = b"P6\n%d 1\n255\n" % (len(boxed)//3) + bytes(boxed)
-    reduced = magick("ppm:-", "+dither", "-colors", str(POOL), "-depth", "8", "ppm:-", given=strip)
-    return further(survey(read_ppm(reduced)[2]), [c for _, c in art.palette], inks)
+    `surveyed` smooths them and reduced to `POOL` colours (`kento survey --focus`), and of those the ones furthest
+    from every ink the artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one
+    flat ink: the palette was chosen over the whole picture, where a face is a twentieth."""
+    return further(kento_survey(art, source, POOL, focus=True), [c for _, c in art.palette], inks)
 
 
 def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
@@ -1394,32 +1325,23 @@ def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
                                laid=())
 
 
-def mapped_focus(art: Artwork, source: Path) -> float:
-    """`mapped_colour` over the artwork's `focus` boxes alone: how far the picture mapped to its palette is from
-    the picture itself there, several boxes put together by their areas."""
-    small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
-    order, grid = quantise(small, source)
-    w, h = len(grid[0]), len(grid)
-    kx, ky = w/art.frame[0], h/art.frame[1]
-    with tempfile.TemporaryDirectory() as tmp:
-        mapped, picture = Path(tmp)/"mapped.png", Path(tmp)/"picture.png"
-        magick("ppm:-", str(mapped), given=ppm(grid, [c for _, c in order]))
-        magick(*rectify(art, source), "-resize", f"{w}x{h}!", str(picture))
-        return focus_difference(picture, mapped, [(x0*kx, y0*ky, x1*kx, y1*ky) for x0, y0, x1, y1 in art.focus]).colour
-
-
-def mapped_colour(art: Artwork, source: Path) -> float:
+def mapped(art: Artwork, source: Path) -> tuple[float, float | None]:
     """How far the picture mapped to the artwork's palette is from the picture itself, as `--score` measures
-    colour: found at the survey's width with the settings scaled to it, and with nothing traced. It is what the
+    colour, and the same over its `focus` boxes alone if it has any, several boxes put together by their areas:
+    found by `kento score` with no trace, at the survey's width with the settings scaled to it. It is what the
     inks and the smoothing cost before a line is laid or a curve fitted, so it compares palettes for one picture.
     It isn't a trace's score: a trace loses small patches, the more of them the more inks there are, and gains
     its line."""
     small = drafted(art, min(1.0, SURVEY_WIDTH/art.fills_width))
-    order, grid = quantise(small, source)
-    size = f"{len(grid[0])}x{len(grid)}!"
-    return 100*float(magick("(", *rectify(art, source), "-resize", size, ")", "ppm:-", "-alpha", "off",
-                            "-colorspace", "Lab", "-metric", "RMSE", "-compare", "-format", "%[distortion]", "info:",
-                            given=ppm(grid, [c for _, c in order])))
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SCORE_SETTINGS).write_text(json.dumps(with_focus(small, pixel_settings(small)), allow_nan=False))
+        said = kento_json(small, ["score", folder / SCORE_SETTINGS, source], folder, source)
+    try:
+        focus = said.get("focus")
+        return float(said["colour"]), None if focus is None else float(focus["colour"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento score wrote {json.dumps(said)[:200]}, not a palette's scores") from None
 
 
 def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
@@ -1430,7 +1352,7 @@ def palette_scores(art: Artwork, source: Path, counts: Sequence[int],
     for count in counts:
         inks = tuple((f"ink{i}", colour) for i, (colour, _) in enumerate(surveyed(art, source, count, accents)))
         tried = dataclasses.replace(art, palette=inks, laid=(), only={}, spray_over=())
-        out.append((len(inks), mapped_colour(tried, source)))
+        out.append((len(inks), mapped(tried, source)[0]))
     return out
 
 
@@ -1443,27 +1365,7 @@ def ink_counts(given: str) -> list[int]:
     return list(range(lo, hi + 1))
 
 
-# ---------------- stage 4, quantise: every pixel given to a block ----------------
-
-def _mapped(art: Artwork, source: Path, size: tuple[int, int], colours: Sequence[str]) -> list[bytearray]:
-    """The original at `size`, smoothed and mapped to `colours`, as labels: each pixel to its nearest colour in
-    the artwork's `space`, the fringes that leaves cleared, and what the clearing left mapped again."""
-    smoothed = [*rectify(art, source), "-resize", f"{size[0]}x{size[1]}!",
-                "-statistic", "median", f"{sizes(art).median}x{sizes(art).median}"]
-    cleared = ["-statistic", "mode", f"{sizes(art).mode}x{sizes(art).mode}"]
-    if art.space == "sRGB":
-        swatches = [f"xc:{c}" for c in colours]
-        remap = ["+dither", "-remap", "mpr:palette"]
-        data = magick("(", *swatches, "+append", "-write", "mpr:palette", "+delete", ")",
-                      *smoothed, *remap, *cleared, *remap, "-depth", "8", "ppm:-")
-        w, h, pixels = read_ppm(data)
-        return labels(w, h, pixels, colours)
-    w, h, pixels = read_ppm(magick(*smoothed, "-depth", "8", "ppm:-"))
-    mapped = nearest(w, h, pixels, colours)
-    # the mode is taken a channel at a time, so it can leave a colour that is no ink: those are mapped again
-    w, h, pixels = read_ppm(magick("ppm:-", *cleared, "-depth", "8", "ppm:-", given=ppm(mapped, colours)))
-    return nearest(w, h, pixels, colours)
-
+# ---------------- order: the blocks laid in an order that redraws fewer edges ----------------
 
 def laying(art: Artwork) -> list[tuple[str, str]]:
     """The blocks in the order they are laid: the artwork's own (`laid`), or light to dark."""
@@ -1516,68 +1418,19 @@ def arrange(shared: Sequence[Sequence[int]]) -> list[int]:
     return best if best.index(0) <= (n - 1)/2 else best[::-1]
 
 
-def quantise(art: Artwork, source: Path) -> tuple[list[tuple[str, str]], list[bytearray]]:
-    """The blocks in the order they are laid, and each pixel's block as its index in that order. A block kept
-    to boxes (`only`) gives up its pixels outside them to whichever block that isn't so kept is nearest in colour."""
-    order = laying(art)
-    w = art.fills_width
-    h = round(w*art.frame[1]/art.frame[0])
-    grid = _mapped(art, source, (w, h), [c for _, c in order])
-    if art.only:
-        free = [nc for nc in order if nc[0] not in art.only]
-        other = _mapped(art, source, (w, h), [c for _, c in free])
-        back = [order.index(nc) for nc in free]   # an index in `free` as one in `order`
-        kept = {[n for n, _ in order].index(name): boxes for name, boxes in art.only.items()}
-        sx, sy = art.frame[0]/w, art.frame[1]/h
-        for y, row in enumerate(grid):
-            for x in range(w):
-                boxes = kept.get(row[x])
-                if boxes is not None and not any(x0 <= x*sx < x1 and y0 <= y*sy < y1 for x0, y0, x1, y1 in boxes):
-                    row[x] = back[other[y][x]]
-    return order, grid
-
-
-# ---------------- stage 5, key: the line and the flecks ----------------
-
-def key(art: Artwork, source: Path, light: bool = False) -> list[bytearray]:
-    """The pixels darker than their neighbourhood (the key block's line), or with `light` the lighter ones,
-    as rows of 0 and 1."""
-    w = art.key_width
-    h = round(w*art.frame[1]/art.frame[0])
-    threshold = art.spray_threshold if light else art.key_threshold
-    size = sizes(art)
-    smooth = ["-statistic", "median", f"{size.key_smooth}x{size.key_smooth}"] if size.key_smooth else []
-    grey = [*rectify(art, source), "-resize", f"{w}x{h}!", "-colorspace", "Gray", *smooth]
-    around = ["(", "+clone", "-statistic", "median", f"{size.key_window}x{size.key_window}", ")"]
-    # MinusSrc takes the second image from the first: the neighbourhood less the pixel for a dark line
-    order = [] if light else ["+swap"]
-    data = magick(*grey, *around, *order, "-compose", "MinusSrc", "-composite",
-                  "-threshold", f"{threshold}%", "-type", "TrueColor", "-depth", "8", "ppm:-")
-    pw, ph, pixels = read_ppm(data)
-    return [bytearray(1 if pixels[(y*pw + x)*3] else 0 for x in range(pw)) for y in range(ph)]
-
-
-def kept_over(mask: list[bytearray], grid: Rows, allowed: set[int]) -> list[bytearray]:
-    """The mask where the block under it, in a grid that may be coarser, is one of `allowed`."""
-    h, w, gh, gw = len(mask), len(mask[0]), len(grid), len(grid[0])
-    return [bytearray(1 if v and grid[y*gh//h][x*gw//w] in allowed else 0 for x, v in enumerate(row))
-            for y, row in enumerate(mask)]
-
-
-# ---------------- stages 4 and 5 by kento, in place of ImageMagick, and stage 6, trace, by kento ----------------
-
-ENGINES = ("magick", "kento")   # what sorts the pixels into blocks and finds the layers over them (`--pixels`)
+# ---------------- stages 4 and 5, quantise and key, and stage 6, trace, by kento ----------------
 
 # The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
-KENTO_WASM = "https://github.com/tcrossland/kento/releases/download/v0.1.0/kento.wasm"
-KENTO_SHA256 = "0a70312341d6f5586a247813f08042c592cdda3ca16829a37d077126c938297e"
+KENTO_VERSION = "0.2.0"
+KENTO_WASM = f"https://github.com/tcrossland/kento/releases/download/v{KENTO_VERSION}/kento.wasm"
+KENTO_SHA256 = "62bb86f47d913fdbaaa5db6e00acd832252a65edc4832106274a5f556cdd1ff4"
 KENTO_RUN = "wasi:cli/run@0.2.12"   # the interface a WASI 0.2 command exports its `run` in
 PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.json"   # kento's files in its folder
 
 
 class KentoRefused(SystemExit):
-    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento,
-    ImageMagick or rsvg-convert stops it."""
+    """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento
+    stops it."""
 
 
 def kento_exe() -> str:
@@ -1602,11 +1455,11 @@ def kento_wasm() -> Path:
     if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == KENTO_SHA256):
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            downloaded(KENTO_WASM, KENTO_SHA256, path, "kento 0.1.0's kento.wasm")
+            downloaded(KENTO_WASM, KENTO_SHA256, path, f"kento {KENTO_VERSION}'s kento.wasm")
         except OSError as e:   # urllib's errors among them
             raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. Fetch it another way, such "
-                             f"as `gh release download v0.1.0 --repo tcrossland/kento --pattern kento.wasm --output "
-                             f"{path}`") from None
+                             f"as `gh release download v{KENTO_VERSION} --repo tcrossland/kento --pattern kento.wasm "
+                             f"--output {path}`") from None
     return path
 
 
@@ -1635,16 +1488,18 @@ def kento_found() -> None:
         kento_component()
 
 
-def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> None:
-    """Run kento with `args`, whose paths are `work`, files in it, and `original`: kento.wasm, in this process,
-    granted those two folders and nothing else, the original's read-only; or the native kento `$KENTO` names. If
-    kento fails, the run stops saying why: kento.wasm gives its reason on stderr alone, since WASI 0.2 carries
-    no exit code, and an I/O error there names WASI's error number (`os error 44`, not 2)."""
+def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> bytes:
+    """Run kento with `args`, whose paths are `work`, files in it, and `original`, and return what it writes to
+    standard output: kento.wasm, in this process, granted those two folders and nothing else, the original's
+    read-only; or the native kento `$KENTO` names. If kento fails, the run stops saying why: kento.wasm gives its
+    reason on stderr alone, since WASI 0.2 carries no exit code, and an I/O error there names WASI's error number
+    (`os error 44`, not 2)."""
     if os.environ.get("KENTO"):
-        ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True, text=True)
+        ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True)
         if ran.returncode:
-            raise KentoRefused(f"{art.name}: kento failed: {ran.stderr.strip() or f'exit {ran.returncode}'}")
-        return
+            why = ran.stderr.decode(errors="replace").strip()
+            raise KentoRefused(f"{art.name}: kento failed: {why or f'exit {ran.returncode}'}")
+        return ran.stdout
     engine, compiled = kento_component()   # first: it says how to install wasmtime if it isn't
     import wasmtime
     from wasmtime import component
@@ -1664,6 +1519,8 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
         config.preopen_dir(str(real.parent), "/original", fs_mutable=False)
     said: list[bytes] = []
     config.stderr_custom = lambda chunk: said.append(bytes(chunk))
+    out: list[bytes] = []
+    config.stdout_custom = lambda chunk: out.append(bytes(chunk))
     store = wasmtime.Store(engine)
     store.set_wasi(config)
     linker = component.Linker(engine)
@@ -1682,11 +1539,72 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
         reason = b"".join(said).decode(errors="replace").strip()
         raise KentoRefused(f"{art.name}: kento failed: " + "; ".join(filter(None, (reason, trapped)))
                            if reason or trapped else f"{art.name}: kento failed, giving no reason")
+    return b"".join(out)
+
+
+def kento_json(art: Artwork, args: Sequence[str | Path], work: Path, original: Path | None = None) -> Any:
+    """What a kento command that answers in a line of JSON on standard output (`score`, `survey`, `measure`)
+    says, read."""
+    said = run_kento(art, args, work, original).decode(errors="replace").strip()
+    try:
+        return json.loads(said.splitlines()[-1])
+    except (IndexError, ValueError):
+        raise KentoRefused(f"{art.name}: kento {args[0]} wrote no line of JSON: {said[:200]!r}") from None
+
+
+def size_flag(w: int, h: int) -> list[str]:
+    """kento's `--size`, given in full: kento rounds no size it is given, and Python's `round` is half-to-even."""
+    return ["--size", f"{w}x{h}"]
+
+
+def rectified(art: Artwork, original: Path, w: int, h: int) -> bytes:
+    """The original as kento's pixels see it (cropped to its `region`, pulled square, levelled and resaturated)
+    resized to `w` by `h`, three bytes a pixel: what a trace is scored against, at any size."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / PIXEL_SETTINGS).write_text(json.dumps(pixel_settings(art), allow_nan=False))
+        run_kento(art, ["rectify", folder / PIXEL_SETTINGS, original, "-o", folder / "rectified.ppm",
+                        *size_flag(w, h)], folder, original)
+        return checked_ppm(art, (folder / "rectified.ppm").read_bytes(), w, h, "rectified picture")
+
+
+def drawn_trace(art: Artwork, text: str, w: int, h: int) -> bytes:
+    """A trace's JSON text drawn by kento at exactly `w` by `h`, three bytes a pixel: each layer filled even-odd
+    over the ones below, the same bytes on every machine."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / TRACED).write_text(text)
+        run_kento(art, ["draw", folder / TRACED, "-o", folder / "drawn.ppm", *size_flag(w, h)], folder)
+        return checked_ppm(art, (folder / "drawn.ppm").read_bytes(), w, h, "drawing")
+
+
+def checked_ppm(art: Artwork, data: bytes, w: int, h: int, what: str) -> bytes:
+    """The pixels of a PPM kento wrote, refused unless it is `w` by `h`."""
+    try:
+        pw, ph, pixels = read_ppm(data)
+    except ValueError as e:
+        raise KentoRefused(f"{art.name}: kento's {what} isn't a PPM this reads: {e}") from None
+    if (pw, ph) != (w, h) or len(pixels) != w*h*3:
+        raise KentoRefused(f"{art.name}: kento's {what} is {pw} x {ph}, where {w} x {h} was asked for")
+    return pixels
+
+
+def png(w: int, h: int, pixels: bytes, channels: int = 3) -> bytes:
+    """A picture as a PNG, 8 bits a channel: `channels` 3 for RGB, 1 for grey, a row at a time with no filter."""
+    if channels not in (1, 3) or len(pixels) != w*h*channels or w < 1 or h < 1:
+        raise ValueError(f"{len(pixels)} bytes aren't a {w} x {h} picture of {channels} channel(s)")
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return len(data).to_bytes(4, "big") + kind + data + zlib.crc32(kind + data).to_bytes(4, "big")
+    stride = w*channels
+    rows = b"".join(b"\0" + pixels[y*stride:(y + 1)*stride] for y in range(h))
+    header = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 2 if channels == 3 else 0, 0, 0, 0])
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 6))
+            + chunk(b"IEND", b""))
 
 
 def pixel_settings(art: Artwork) -> dict[str, Any]:
-    """kento's settings, version 1, for what `quantise` and `key` read of an artwork, in pixels. Its inks are in
-    the order the blocks are laid, so an index in kento's `blocks.pgm` is one in `quantise`'s order."""
+    """kento's settings, version 1, for what its `pixels` reads of an artwork, in pixels. Its inks are in the
+    order the blocks are laid (`laying`), so an index in kento's `blocks.pgm` is one in that order."""
     order = laying(art)
     names = [n for n, _ in order]
     fw, fh = art.frame
@@ -1714,13 +1632,6 @@ def pixel_settings(art: Artwork) -> dict[str, Any]:
     return settings
 
 
-def kento_settings(art: Artwork) -> dict[str, Any]:
-    """`pixel_settings`, for kento to sort the pixels by: a setting it has no step for yet is refused, not left out."""
-    if art.capture.denoise:
-        raise KentoRefused(f"{art.name}: kento has no denoise yet; trace it with --pixels magick")
-    return pixel_settings(art)
-
-
 def read_grids(art: Artwork, folder: Path, settings: Mapping[str, Any], inks: int
                ) -> tuple[list[bytearray], dict[str, list[bytearray]]]:
     """The grids kento's pixels are in, in `folder`, checked against the `settings` they were sorted with: each
@@ -1745,11 +1656,11 @@ def read_grids(art: Artwork, folder: Path, settings: Mapping[str, Any], inks: in
 
 def through_kento(art: Artwork, source: Path, work: Path | None = None, read: bool = True
                   ) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
-    """What `quantise` and each of `OVERS` give, from kento: the blocks in the order they are laid, each pixel's
-    block as its index in that order, and each mask the artwork has an ink for, by name. kento writes them into
+    """The pixels sorted by kento: the blocks in the order they are laid, each pixel's block as its index in that
+    order, and each of `OVERS`' masks the artwork has an ink for, by name. kento writes them into
     `work`, where they stay for `kento curves` with its settings beside them; with no folder they are read and
     let go. Unless `read`, they are left in the folder, and the grids returned are empty."""
-    settings = kento_settings(art)
+    settings = pixel_settings(art)
     order = laying(art)
     with tempfile.TemporaryDirectory() if work is None else contextlib.nullcontext(str(work)) as kept:
         folder = Path(kept)
@@ -1762,27 +1673,6 @@ def through_kento(art: Artwork, source: Path, work: Path | None = None, read: bo
 def pgm(rows: Rows, most: int) -> bytes:
     """Rows of values from 0 to `most` as a binary PGM, as kento reads one."""
     return b"P5\n%d %d\n%d\n" % (len(rows[0]), len(rows), most) + b"".join(rows)
-
-
-def kept_grids(art: Artwork, folder: Path, order: Sequence[tuple[str, str]], grid: Rows,
-               masks: Mapping[str, Rows]) -> None:
-    """Grids sorted by ImageMagick, written into `folder` as kento's pixels would be, for `kento curves` to read,
-    with the settings it reads: the frame, the inks and the grids' own sizes. What only sorts pixels is left at
-    nothing, since kento checks that too, and ImageMagick takes values kento's pixel stage doesn't."""
-    settings = pixel_settings(art)
-    del settings["rectify"]
-    settings["blocks"] = {"width": len(grid[0]), "height": len(grid), "median": 0, "mode": 0, "only": []}
-    if "key" in settings:
-        settings["key"] |= {"smooth": 0, "window": 1}
-    if "line" in settings:
-        settings["line"] = {"threshold": 0}
-    if "spray" in settings:
-        settings["spray"] = {"threshold": 0, "over": []}
-    (folder / "blocks.pgm").write_bytes(pgm(grid, max(1, len(order) - 1)))
-    for name, rows in masks.items():
-        settings["key"] |= {"width": len(rows[0]), "height": len(rows)}
-        (folder / f"{name}.pgm").write_bytes(pgm(rows, 1))
-    (folder / PIXEL_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
 
 
 def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[str, Any]:
@@ -1805,29 +1695,6 @@ def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[s
     return {**pixel, "names": [name for name, _ in px.order], "curves": curves}
 
 
-def sorted_pixels(art: Artwork, source: Path, engine: str
-                  ) -> tuple[list[tuple[str, str]], list[bytearray], dict[str, list[bytearray]]]:
-    """The blocks in the order they are laid, each pixel's block, and each mask the artwork has an ink for, from
-    the engine named: ImageMagick (`quantise` and `key`) or kento (`through_kento`)."""
-    if engine == "kento":
-        return through_kento(art, source)
-    if engine != "magick":
-        raise ValueError(f"no engine {engine!r}; there are {', '.join(ENGINES)}")
-    order, grid = quantise(art, source)
-    return order, grid, {over.name: over.mask(art, source, order, grid) for over in OVERS if getattr(art, over.ink)}
-
-
-# ---------------- stages 4 and 5 together, then stage 6 by kento ----------------
-
-def _line(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
-    return key(art, source)
-
-
-def _flecks(art: Artwork, source: Path, order: Sequence[tuple[str, str]], grid: Rows) -> list[bytearray]:
-    names = [n for n, _ in order]
-    return kept_over(key(art, source, light=True), grid, {names.index(n) for n in art.spray_over})
-
-
 FOCUS_SPECK = 1.0   # the smallest patch of the line or the spray kept in a focus, over the least area the
 #                     artwork has at a coarseness of 1
 
@@ -1839,20 +1706,19 @@ class Over:
     `pictures`."""
     name: str                                      # the layer's name in a trace's file
     ink: str                                       # the entry's setting that holds its colour; None there is no layer
-    mask: Callable[[Artwork, Path, Sequence[tuple[str, str]], Rows], list[bytearray]]   # its pixels, 0 or 1
     tolerance: str                                 # the two of `Sizes` it is traced at
     min_area: str
     picture: str                                   # its mask's file among `--stages`' pictures
 
 
-OVERS = (Over("line", "line", _line, "key_tolerance", "key_min_area", "3-key.ppm"),
-         Over("spray", "spray", _flecks, "key_tolerance", "spray_min_area", "3-spray.ppm"))   # bottom up
+OVERS = (Over("line", "line", "key_tolerance", "key_min_area", "3-key.ppm"),
+         Over("spray", "spray", "key_tolerance", "spray_min_area", "3-spray.ppm"))   # bottom up
 
 
 @dataclass(frozen=True)
 class Pixels:
-    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks), by ImageMagick or
-    kento: the same at every level of detail."""
+    """An artwork's pixels sorted into blocks and the layers over them (the line, the flecks), by kento: the same
+    at every level of detail."""
     order: tuple[tuple[str, str], ...]            # the blocks in the order they are laid
     blocks: tuple[bytes, ...]                     # each pixel's block, as its index in `order`
     masks: tuple[tuple[str, tuple[bytes, ...]], ...] = ()   # each of `OVERS` the artwork has, by name: 0 or 1
@@ -1863,18 +1729,11 @@ class Pixels:
         return dict(self.masks).get(name)
 
 
-def pixels(art: Artwork, source: Path, engine: str, work: Path, read: bool = False) -> Pixels:
-    """An artwork's pixels sorted by `engine`, their grids left in the folder `work` for kento to trace: kento's
-    pixels are left there, ImageMagick's written there (`kept_grids`). They are read back only if `read`, for the
-    pictures of `--stages` or a line to score against."""
+def pixels(art: Artwork, source: Path, work: Path, read: bool = False) -> Pixels:
+    """An artwork's pixels sorted by kento, their grids left in the folder `work` for kento to trace. They are
+    read back only if `read`, for the pictures of `--stages`."""
     kento_found()   # one that can't be had is said now, not after the sorting
-    if engine == "kento":
-        order, grid, found_masks = through_kento(art, source, work, read)
-    else:
-        order, grid, found_masks = sorted_pixels(art, source, engine)
-        kept_grids(art, work, order, grid, found_masks)
-        if not read:
-            grid, found_masks = [], {}
+    order, grid, found_masks = through_kento(art, source, work, read)
     frozen = lambda rows: tuple(bytes(r) for r in rows)
     masks = tuple((name, frozen(rows)) for name, rows in found_masks.items())
     return Pixels(tuple(order), frozen(grid), masks, work)
@@ -1943,7 +1802,7 @@ def _up(by: float) -> float:
 def found_levels(art: Artwork, px: Pixels, structure: Callable[[str], float]) -> list[Found]:
     """Each level's coarseness, from what it may weigh (`budget`). `high` starts at the artwork's own tolerances,
     the finest its kind is drawn: over its budget it is coarsened to fit, and under it goes finer only if the
-    trace at the budget is better by more than two builds differ (`structure` scores a trace's text), so a
+    trace at the budget is better by more than `STRUCTURE_BAR` (`structure` scores a trace's text), so a
     simple picture doesn't spend bytes for nothing. Each other level is its step coarser than `high` (`STEPS`),
     or coarser still if its budget needs it. A level that can't fit at eight times its step ends the run, as
     `within` does."""
@@ -2022,16 +1881,13 @@ def report(path: Path, text: str) -> str:
 
 # ---------------- stage 8, check ----------------
 
-CLOSE = .03   # how far apart a committed trace and a fresh one may be and still pass a check
-
 def apart(old: str | None, new: str) -> float | None:
     """How far a committed trace's text is from a fresh one's: 0 only for the same text, else the larger of two
     shares, the path data whose length differs, layer by layer, and the sub-paths whose number does. None when
     they aren't one picture's layers (another frame, other inks or another order, or a file of another version,
-    whose layers hold other things) or `old` isn't a trace at all.
-    Another build of ImageMagick maps a few pixels to another ink, which moves an edge here and drops a small
-    patch there: under two parts in a hundred on the fifteen artworks measured. A changed setting moves far more.
-    It measures sizes and counts, not coordinates: two texts of the same sizes are the least distance apart."""
+    whose layers hold other things) or `old` isn't a trace at all. A check passes only the same text; this says
+    how far off a trace that differs is. It measures sizes and counts, not coordinates: two texts of the same
+    sizes are the least distance apart."""
     if old == new:
         return 0.0
     try:
@@ -2050,25 +1906,20 @@ def apart(old: str | None, new: str) -> float | None:
     return max(chars, paths, sys.float_info.min)
 
 
-def passed(far: float | None, exact: bool = False) -> bool:
-    """Whether a level whose committed file is `far` from a fresh trace passes a check. ImageMagick's builds sort a
-    few pixels differently, so with its pixels a close trace passes. kento gives the same bytes on every platform,
-    so with its pixels (`exact`) only the same text does."""
-    return far is not None and (far == 0 if exact else far <= CLOSE)
+def passed(far: float | None) -> bool:
+    """Whether a level whose committed file is `far` from a fresh trace passes a check: kento gives the same bytes
+    on every platform, so only the same text does."""
+    return far == 0
 
 
-def verdict(far: float | None, exact: bool = False) -> str:
-    """What a check says of a level whose committed file is `far` from a fresh trace, `exact` as in `passed`."""
+def verdict(far: float | None) -> str:
+    """What a check says of a level whose committed file is `far` from a fresh trace."""
     if far is None:
         return "differs from a fresh trace: not the same version, frame and inks"
     if far == 0:
         return "up to date"
-    if exact:   # nothing is close when the same pixels must give the same text
-        apart_by = "the same sizes, other coordinates" if far == sys.float_info.min else f"{far:.2%} apart"
-        return f"differs from a fresh trace: {apart_by}, where kento's pixels give the same text"
-    if far == sys.float_info.min:
-        return "close to a fresh trace: the same sizes, other coordinates"
-    return f"{'close to' if passed(far) else 'differs from'} a fresh trace: {far:.2%} apart"
+    apart_by = "the same sizes, other coordinates" if far == sys.float_info.min else f"{far:.2%} apart"
+    return f"differs from a fresh trace: {apart_by}, where kento's pixels give the same text"
 
 
 def compared(art: Artwork, px: Pixels) -> list[tuple[Path, str | None, str]]:
@@ -2093,17 +1944,6 @@ def diff_size(text: str) -> tuple[int, int]:
     return round(float(data["width"])*DIFF_SCALE), round(float(data["height"])*DIFF_SCALE)
 
 
-def drawn_pixels(text: str, w: int, h: int) -> bytes:
-    """A trace drawn at w by h with rsvg-convert, three bytes a pixel, row by row."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
-    png = subprocess.run([rsvg, "-w", str(w), "-h", str(h)], check=True, capture_output=True,
-                         input=svg(text).encode()).stdout
-    # rsvg keeps the frame's shape, which may round a pixel off w by h
-    return read_ppm(magick("png:-", "-alpha", "off", "-resize", f"{w}x{h}!", "-depth", "8", "ppm:-", given=png))[2]
-
-
 def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
     """The difference pane between two pictures of the same size, three bytes a pixel: `old` faded toward white
     where the two are the same, `DIFF_MARK` where they aren't. And how many pixels differ. Any change counts, an
@@ -2120,27 +1960,34 @@ def difference_pixels(old: bytes, new: bytes) -> tuple[bytes, int]:
     return bytes(out), changed
 
 
-def diff_picture(old: str, new: str, png: Path) -> float:
+def side_by_side(panes: Sequence[bytes], w: int, h: int, border: int = 0) -> tuple[int, int, bytes]:
+    """Pictures of `w` by `h`, three bytes a pixel, each framed in `border` pixels of white and put side by side
+    from left to right: the width and height of the whole, and its pixels."""
+    pw, ph = w + 2*border, h + 2*border
+    white = b"\xff"*(3*pw*border)
+    rows = []
+    for y in range(h):
+        rows.append(b"".join(b"\xff"*(3*border) + pane[y*w*3:(y + 1)*w*3] + b"\xff"*(3*border) for pane in panes))
+    top = white*len(panes)
+    return pw*len(panes), ph, b"".join([top, *rows, top])
+
+
+def diff_picture(art: Artwork, old: str, new: str, png_path: Path) -> float:
     """Write the committed trace `old`, the fresh trace `new` and the difference between them side by side as
-    `png`, each pane at the committed frame's size times `DIFF_SCALE`, and return the share of pixels that differ."""
+    `png_path`, each pane drawn by kento at the committed frame's size times `DIFF_SCALE` in an 8-pixel white
+    border, and return the share of pixels that differ."""
     w, h = diff_size(old)
-    a, b = drawn_pixels(old, w, h), drawn_pixels(new, w, h)
+    a, b = drawn_trace(art, old, w, h), drawn_trace(art, new, w, h)
     pane, changed = difference_pixels(a, b)
-    header = b"P6\n%d %d\n255\n" % (w, h)
-    png.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        panes = []
-        for name, pixels in (("old", a), ("new", b), ("diff", pane)):
-            path = Path(tmp) / f"{name}.ppm"
-            path.write_bytes(header + pixels)
-            panes.append(str(path))
-        magick(*panes, "-bordercolor", "#FFFFFF", "-border", "8", "+append", str(png))
+    whole = side_by_side((a, b, pane), w, h, border=8)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    png_path.write_bytes(png(*whole))
     return changed/(w*h)
 
 
 def drawable(text: str) -> bool:
-    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. rsvg-convert may
-    still refuse the SVG it makes (`pictured`)."""
+    """Whether a committed file's text reads as a trace: a frame above 0 and layers `svg` takes. kento may still
+    refuse to draw it (`pictured`)."""
     try:
         w, h = diff_size(text)
         svg(text)
@@ -2149,21 +1996,21 @@ def drawable(text: str) -> bool:
     return w > 0 and h > 0
 
 
-def pictured(old: str, new: str, png: Path) -> str:
-    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png` (`diff_picture`), and say
-    what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
+def pictured(art: Artwork, old: str, new: str, png_path: Path) -> str:
+    """Draw the diff picture of a committed trace `old` and a fresh one `new` as `png_path` (`diff_picture`), and
+    say what came of it. A picture is only ever a report: one that can't be drawn says why, and never changes a
     check's verdict."""
     if not drawable(old):
         return "no picture: the committed file isn't a trace"
     if diff_size(old) != diff_size(new):   # one stretched over the other would differ everywhere
         return "no picture: the committed trace has another frame"
     try:
-        share = diff_picture(old, new, png)
-    except subprocess.CalledProcessError as e:
-        return f"no picture: {Path(str(e.cmd[0])).name} failed: {e.stderr.decode(errors='replace').strip()[:200]}"
+        share = diff_picture(art, old, new, png_path)
+    except KentoRefused as e:
+        return f"no picture: {str(e).removeprefix(f'{art.name}: ')[:200]}"
     except OSError as e:
         return f"no picture: {e}"
-    return f"{share:.2%} of pixels differ: {png}"
+    return f"{share:.2%} of pixels differ: {png_path}"
 
 
 def diff_name(path: Path) -> str:
@@ -2179,8 +2026,8 @@ def source(art: Artwork, given: Path | None, cache: Path) -> Path:
     """The original's file, the one given, one already in `cache` (named by the first sixteen characters of its
     SHA-256) or one downloaded into it, refused unless its SHA-256 matches. A file in `cache` that doesn't match
     is passed over, and replaced by the download if it has the download's name.
-    `given` is a path and nothing else: one whose name ImageMagick could read as more than a file (a coder such as
-    `msl:`, a frame such as `[0]`) is copied into `cache` under a plain name first."""
+    `given` is a path and nothing else: one whose name isn't plain (`PLAIN`), which a program handed it could read
+    as more than a file, is copied into `cache` under a plain name first."""
     if given is None and art.path:
         given = Path(art.path)
     sha = lambda data: hashlib.sha256(data).hexdigest()
@@ -2252,41 +2099,38 @@ def svg(text: str) -> str:
 
 def pictures(art: Artwork, px: Pixels) -> dict[str, bytes | str]:
     """What each stage after `rectify` made, by file name: the blocks as a PPM in their own colours, each mask
-    over them (the line, the flecks) as a PPM in black on white, and each level's trace as an SVG."""
+    over them (the line, the flecks) as a PPM in black on white, and each level's trace as its JSON text, which
+    `staged` writes as an SVG."""
     out: dict[str, bytes | str] = {"2-quantise.ppm": ppm(px.blocks, [c for _, c in px.order])}
     for over in OVERS:
         if mask := px.mask(over.name):
             out[over.picture] = ppm(mask, ["#FFFFFF", "#000000"])
     for level in LEVELS:
         if level in art.levels:
-            out[f"4-{level}.svg"] = svg(document(at_level(art, level), px))
+            out[f"4-{level}.svg"] = document(at_level(art, level), px)
     return out
 
 
 def staged(art: Artwork, original: Path, px: Pixels, out: Path) -> list[Path]:
     """Write every stage's picture into `out` as PNG and SVG, and say which files: the rectified original, the
-    blocks, the line and the flecks, and each level's trace, with a PNG of it beside the rectified original if
-    `rsvg-convert` is there to draw one."""
+    blocks, the line and the flecks, and each level's trace, as an SVG and as a PNG of it drawn by kento beside
+    the rectified original."""
     out.mkdir(parents=True, exist_ok=True)
     w = art.frame[0]*2
     h = round(w*art.frame[1]/art.frame[0])
-    flat = out / "1-rectify.png"
-    magick(*rectify(art, original), "-resize", f"{w}x{h}!", str(flat))
-    written = [flat]
-    rsvg = shutil.which("rsvg-convert")
+    flat = rectified(art, original, w, h)
+    (out / "1-rectify.png").write_bytes(png(w, h, flat))
+    written = [out / "1-rectify.png"]
     for name, content in pictures(art, px).items():
         path = out / name
         if isinstance(content, bytes):
             path = path.with_suffix(".png")
-            magick("ppm:-", str(path), given=content)
+            path.write_bytes(png(*read_ppm(content)))
         else:
-            path.write_text(content)
-            if rsvg:
-                drawn = subprocess.run([rsvg, "-w", str(w), "-h", str(h), str(path)], check=True,
-                                       capture_output=True).stdout
-                written.append(path)
-                path = path.with_suffix(".png")
-                magick(str(flat), "png:-", "+append", str(path), given=drawn)
+            path.write_text(svg(content))
+            written.append(path)
+            path = path.with_suffix(".png")
+            path.write_bytes(png(*side_by_side((flat, drawn_trace(art, content, w, h)), w, h)))
         written.append(path)
     return written
 
@@ -2306,37 +2150,25 @@ class Measures:
     spread: float    # the share of all gradient in the steepest tenth of pixels: low where texture is everywhere
 
 
-def gradient(w: int, h: int, grey: bytes) -> tuple[float, float, float]:
-    """A grey picture's `edge`, `texture` and `spread`: of its pixels' gradients, by central differences and as a
-    share of full scale, the one that nine in ten fall under, the middle one, and the steepest tenth's share of
-    their sum."""
-    mags = sorted(math.hypot(grey[i + 1] - grey[i - 1], grey[i + w] - grey[i - w])/510
-                  for y in range(1, h - 1) for i in range(y*w + 1, y*w + w - 1))
-    if not mags:
-        return 0.0, 0.0, 0.0
-    n, total = len(mags), sum(mags)
-    return mags[n*9//10], mags[n//2], sum(mags[n*9//10:])/total if total else 0.0
-
-
 def measured(art: Artwork, source: Path) -> Measures:
-    """The original's measures, at `MEASURE_WIDTH`."""
+    """The original's measures, at `MEASURE_WIDTH` (`kento measure`), before it is levelled or resaturated."""
     bare = altered(art, levelled=None, saturation=100)
-    w = MEASURE_WIDTH
-    h = round(w*art.frame[1]/art.frame[0])
-    flat = [*rectify(bare, source), "-resize", f"{w}x{h}!", "-alpha", "off"]
-    colour = float(magick(*flat, "-colorspace", "HCL", "-channel", "1", "-separate", "-format", "%[fx:median]", "info:"))
-    line = float(magick(*flat, "-colorspace", "Gray", "(", "+clone", "-statistic", "median", "9x9", ")", "+swap",
-                        "-compose", "MinusSrc", "-composite", "-threshold", "9%", "-format", "%[fx:mean]", "info:"))
-    pw, ph, pixels = read_ppm(magick(*flat, "-statistic", "median", "3x3", "-colorspace", "Gray", "-type", "TrueColor",
-                                     "-depth", "8", "ppm:-"))
-    edge, texture, spread = gradient(pw, ph, pixels[0::3])
-    return Measures(colour=colour, line=line, edge=edge, texture=texture, spread=spread)
+    h = round(MEASURE_WIDTH*art.frame[1]/art.frame[0])
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / SURVEYED).write_text(json.dumps(pixel_settings(bare), allow_nan=False))
+        said = kento_json(art, ["measure", folder / SURVEYED, source, *size_flag(MEASURE_WIDTH, h)], folder, source)
+    try:
+        return Measures(**{k: float(said[k]) for k in ("colour", "line", "edge", "texture", "spread")})
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento measure wrote {json.dumps(said)[:200]}, not its measures") from None
 
 
-# The thresholds between kinds, set by hand from the sixteen artworks traced so far: they sort those sixteen, and
-# a picture unlike them may fall on the wrong side
+# The thresholds between kinds, set by hand from the artworks traced so far: they sort those, and a picture unlike
+# them may fall on the wrong side. `EDGED` moved from .075 to .072 when kento took the measures over, where
+# kento measures `pop-mona`'s edge just under .075
 GREY, STROKES = .05, .15        # a woodcut has less colour than this and more line
-LINED, EDGED = .075, .075       # a print has this much line, or edges this hard,
+LINED, EDGED = .075, .072       # a print has this much line, or edges this hard,
 FLAT = .75                      # or, clean and sparse, this much of its gradient in a tenth of its pixels
 RIDGED, EVEN = .012, .35        # thick paint has this much texture, spread this evenly
 NEAR = .15                      # a measure within this share of its threshold makes the call a close one
@@ -2373,181 +2205,72 @@ class Score:
     mean square difference of the pixels in Lab, in percent of full scale: what the palette and the smoothing
     cost. `structure` is the structural dissimilarity (DSSIM): what the lost edges and patches cost. `accents` is
     `colour` over the original's most saturated hundredth alone: what a small bright shape cost, which a mean
-    over the frame hides."""
+    over the frame hides. kento works each out (`kento score`), the same on every machine."""
     colour: float
     structure: float
     accents: float
-
-
-def reference(art: Artwork, original: Path, png: Path) -> None:
-    """Write the picture a trace is scored against: the rectified original at the frame's size, its noise left
-    in. A trace is scored against the picture, not against what `denoise` made of it, or more denoising would
-    always score better."""
-    magick(*rectify(altered(art, denoise=0), original), "-resize", f"{art.frame[0]}x{art.frame[1]}!", "-alpha", "off", str(png))
-
-
-def drawn(art: Artwork, text: str, png: Path) -> None:
-    """Draw a trace's JSON text to a PNG at the frame's size, with rsvg-convert."""
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
-    subprocess.run([rsvg, "-w", str(art.frame[0]), "-h", str(art.frame[1]), "-o", str(png)], check=True,
-                   capture_output=True, input=svg(text).encode())
-
-
-ACCENTS = .01   # the share of a picture, its most saturated pixels, that `accents` is scored over
-
-
-def most_saturated(w: int, h: int, pixels: bytes, share: float = ACCENTS) -> bytes:
-    """A mask of a picture's pixels, a byte each: 255 for the `share` of them with the most chroma in Oklab, the
-    earlier first among equals, and 0 for the rest."""
-    chroma = [a*a + b*b for _, a, b in (in_oklab(pixels[k:k + 3]) for k in range(0, 3*w*h, 3))]
-    kept = sorted(range(w*h), key=lambda k: -chroma[k])[:max(1, round(w*h*share))]
-    mask = bytearray(w*h)
-    for k in kept:
-        mask[k] = 255
-    return bytes(mask)
-
-
-def saturated(picture: Path) -> Path:
-    """The mask of a picture's accents, a file beside it, made if it isn't there: its most saturated hundredth,
-    found after a light median so a speck of the photograph's noise isn't taken for one. A mask that is there is
-    taken as this picture's, so a folder holds one picture's reference and no other's under the same name."""
-    mask = picture.with_name(picture.stem + ".accents.png")
-    if not mask.is_file():
-        w, h, px = read_ppm(magick(str(picture), "-alpha", "off", "-statistic", "median", "3x3", "-depth", "8", "ppm:-"))
-        magick("pgm:-", str(mask), given=b"P5\n%d %d\n255\n" % (w, h) + most_saturated(w, h, px))
-    return mask
-
-
-def difference(a: Path, b: Path) -> Score:
-    """How far picture `b` is from picture `a`, which must be the same size."""
-    def measured(*metric: str) -> float:
-        return float(magick(str(a), str(b), "-alpha", "off", *metric, "-compare", "-format", "%[distortion]", "info:"))
-    # the mean square difference in Lab where the mask is, as RMSE takes it over the frame, and the mask's share
-    in_lab = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Lab", "-set", "colorspace", "sRGB", ")")
-    mask = ("(", str(saturated(a)), "-alpha", "off", "-set", "colorspace", "sRGB", ")")
-    within, share = (float(v) for v in magick(
-        *in_lab(a), *in_lab(b), "-compose", "difference", "-composite", "-evaluate", "Pow", "2",
-        *mask, "-compose", "multiply", "-composite", *mask, "-format", "%[fx:mean]\n", "info:").split())
-    return Score(colour=100*measured("-colorspace", "Lab", "-metric", "RMSE"), structure=measured("-metric", "DSSIM"),
-                 accents=100*math.sqrt(within/share))
-
-
-LINE = "line"      # the key block's layer, by its name in a trace's file and in `OVERS`
-LINE_REACH = 1.5   # how far, in thousandths of the width, a stroke may lie from where it was and still be the stroke
 
 
 @dataclass(frozen=True)
 class Line:
     """How a trace's line compares with the original's, each a share from 0 to 1: `kept`, how much of the
     original's line the trace's covers, and `stray`, how much of the trace's line isn't in the original. A pixel
-    counts as covered within `LINE_REACH` of the other's line, so a stroke drawn a pixel off is kept, where
-    `colour` and `structure` count it twice, once as missing and once as wrong."""
+    counts as covered within 1.5 thousandths of the width of the other's line, so a stroke drawn a pixel off is
+    kept, where `colour` and `structure` count it twice, once as missing and once as wrong."""
     kept: float
     stray: float
-
-
-def line_reference(px: Pixels, png: Path) -> bool:
-    """Write the line a trace's is scored against, white on black: the key block's mask as the tracer took it
-    from the original, before any level smoothed it. False, and nothing written, if the artwork has no line."""
-    rows = dict(px.masks).get(LINE)
-    if rows is None:
-        return False
-    data = b"P5\n%d %d\n255\n" % (len(rows[0]), len(rows)) + bytes(255 if v else 0 for row in rows for v in row)
-    magick("pgm:-", str(png), given=data)
-    return True
-
-
-def line_svg(text: str) -> str:
-    """A trace's line alone as a standalone SVG, white on black."""
-    data = json.loads(text)
-    d = "".join(str(v["d"]) for v in data["layers"] if v["name"] == LINE)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {data["width"]} {data["height"]}">'
-            f'<rect width="100%" height="100%" fill="#000"/><path d="{d}" fill="#FFF" fill-rule="evenodd"/></svg>\n')
-
-
-def line_difference(original: Path, traced: Path) -> Line:
-    """How the line in picture `traced` compares with the line in `original`, each white on black and the same
-    size. With no line in the original all of it is kept, and with none in the trace none of it is stray."""
-    w = int(magick(str(original), "-format", "%w", "info:"))
-    disk = f"Disk:{max(1.0, LINE_REACH*w/1000):.2f}"
-    bit = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%", ")")
-    near = lambda p: ("(", str(p), "-alpha", "off", "-colorspace", "Gray", "-threshold", "50%",
-                      "-morphology", "Dilate", disk, ")")
-    mean = lambda *args: float(magick(*args, "-format", "%[fx:mean]", "info:"))
-    there, drawn_ = mean(*bit(original)), mean(*bit(traced))
-    kept = mean(*bit(original), *near(traced), "-compose", "Multiply", "-composite")/there if there else 1.0
-    lone = 1 - mean(*bit(traced), *near(original), "-compose", "Multiply", "-composite")/drawn_ if drawn_ else 0.0
-    return Line(kept=min(1.0, kept), stray=max(0.0, lone))
-
-
-def line_score(art: Artwork, text: str, against: Path, tmp: Path) -> Line | None:
-    """A trace's line against the mask `line_reference` wrote beside the picture `against`, if it wrote one:
-    the line drawn alone, at the mask's size, in the folder `tmp`."""
-    mask = against.with_name(against.stem + ".line.png")
-    if not mask.is_file():
-        return None
-    rsvg = shutil.which("rsvg-convert")
-    if rsvg is None:
-        raise SystemExit("--score needs rsvg-convert, from librsvg: brew install librsvg")
-    w, h = (int(v) for v in magick(str(mask), "-format", "%w %h", "info:").split())
-    png = tmp / "line.png"
-    subprocess.run([rsvg, "-w", str(w), "-h", str(h), "-o", str(png)], check=True, capture_output=True,
-                   input=line_svg(text).encode())
-    magick(str(png), "-resize", f"{w}x{h}!", str(png))   # rsvg keeps the frame's shape, a pixel off the mask's
-    return line_difference(mask, png)
 
 
 @dataclass(frozen=True)
 class Focus:
     """How far a drawn trace is from the original over the artwork's `focus` boxes alone: `colour` and
-    `structure` as a `Score` has them. A face is a twentieth of a portrait, and the whole picture's scores
-    barely move when it goes wrong."""
+    `structure` as a `Score` has them, each box scored as a picture of its own and put together by their areas. A
+    face is a twentieth of a portrait, and the whole picture's scores barely move when it goes wrong."""
     colour: float
     structure: float
 
 
-def box_pixels(box: Box) -> tuple[int, int, int, int]:
-    """A box in the frame as whole pixels of a picture at the frame's size: left, top, width, height."""
-    x0, y0 = round(box[0]), round(box[1])
-    return x0, y0, max(1, round(box[2]) - x0), max(1, round(box[3]) - y0)
+SCORE_SETTINGS, SCORED = "score.json", "scored.json"   # what `kento score` reads, in the grids' folder
 
 
-def focus_difference(a: Path, b: Path, boxes: Sequence[Box]) -> Focus:
-    """How far picture `b` is from picture `a` over `boxes`, the two the same size and the boxes in their
-    pixels. Each box is scored as a picture of its own (`difference`), and several are put together by their
-    areas: `colour` as the root of the mean square, `structure` as the mean."""
-    squares = structure = total = 0.0
-    for x, y, w, h in map(box_pixels, boxes):
-        crop = lambda p: ("(", str(p), "-alpha", "off", "-crop", f"{w}x{h}+{x}+{y}", "+repage", ")")
-        measured = lambda *metric: float(magick(*crop(a), *crop(b), *metric, "-compare", "-format",
-                                                "%[distortion]", "info:"))
-        squares += w*h*(100*measured("-colorspace", "Lab", "-metric", "RMSE"))**2
-        structure += w*h*measured("-metric", "DSSIM")
-        total += w*h
-    return Focus(colour=math.sqrt(squares/total), structure=structure/total)
+def with_focus(art: Artwork, settings: dict[str, Any]) -> dict[str, Any]:
+    """kento's settings with the artwork's `focus` boxes in them, for `kento score` to score each on its own:
+    in its curves, where a trace already has them if they are traced finer, or added there at a detail of 1,
+    which traces them no finer."""
+    if not art.focus or "focus" in settings.get("curves", {}):
+        return settings
+    size = sizes(art)
+    curves = settings.get("curves") or {"grid": art.grid, "tolerance": size.tolerance, "min_area": size.min_area}
+    return {"names": [n for n, _ in laying(art)], **settings,   # curves need a name for each ink
+            "curves": {**curves, "focus": {"boxes": [list(b) for b in art.focus], "detail": 1}}}
 
 
-def focus_score(art: Artwork, text: str, against: Path, tmp: Path) -> Focus | None:
-    """A trace's score over the artwork's `focus` boxes against the picture `reference` wrote, drawing it in
-    the folder `tmp`. None for an artwork with no boxes."""
-    if not art.focus:
-        return None
-    png = tmp / "focus.png"
-    drawn(art, text, png)
-    return focus_difference(against, png, art.focus)
+def scores(art: Artwork, original: Path, px: Pixels, text: str) -> tuple[Score, Line | None, Focus | None]:
+    """A trace's scores against the original (`kento score`): the trace drawn at the frame's size against the
+    original rectified at it, its noise left in, so more smoothing never scores better by itself. With its line
+    against the line kento found (`line.pgm` beside the grids), if the artwork has one, and over its `focus`
+    boxes, if it has any."""
+    if px.grids is None:
+        raise ValueError("kento scores a trace beside its grids, and these pixels have none")
+    folder = px.grids
+    (folder / SCORE_SETTINGS).write_text(json.dumps(with_focus(art, curve_settings(art, px, pixel_settings(art))),
+                                                    allow_nan=False))
+    (folder / SCORED).write_text(text)
+    line = folder / "line.pgm"
+    against_line: list[str | Path] = ["--line", line] if art.line and line.is_file() else []
+    said = kento_json(art, ["score", folder / SCORE_SETTINGS, original, folder / SCORED, *against_line], folder,
+                      original)
+    try:
+        focus, lined = said.get("focus"), said.get("line")
+        return (Score(float(said["colour"]), float(said["structure"]), float(said["accents"])),
+                None if lined is None else Line(float(lined["kept"]), float(lined["stray"])),
+                None if focus is None else Focus(float(focus["colour"]), float(focus["structure"])))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento score wrote {json.dumps(said)[:200]}, not a trace's scores") from None
 
 
 def focus_said(focus: Focus | None) -> str:
     return "" if focus is None else f", focus colour {focus.colour:.2f}%, structure {focus.structure:.4f}"
-
-
-def score(art: Artwork, text: str, against: Path, tmp: Path) -> Score:
-    """A trace's score against the picture `reference` wrote, drawing it in the folder `tmp`."""
-    png = tmp / "trace.png"
-    drawn(art, text, png)
-    return difference(against, png)
 
 
 def line_said(line: Line | None) -> str:
@@ -2571,7 +2294,7 @@ class Benched:
     colour: float
     structure: float
     accents: float
-    seconds: float     # to trace, draw and compare this level, the pixels already sorted
+    seconds: float     # to trace and score this level, the pixels already sorted
     coarser: float | None = None   # for the trace fitted to a size: how many times as coarse as the finest level
     line: Line | None = None       # its line against the original's, if the artwork has one
     focus: Focus | None = None     # its score over the artwork's `focus` boxes, if it has any
@@ -2581,28 +2304,21 @@ FIT = "fit"     # the name a bench gives the trace fitted to a size, where a lev
 FINER = .25     # how much finer than its finest level a fitted trace may go, so bytes saved can be spent on detail
 
 
-def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, engine: str = "kento"
-            ) -> tuple[float, list[Benched]]:
-    """The seconds it took to sort an artwork's pixels and write the picture it is scored against, and
-    each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
+def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None) -> tuple[float, list[Benched]]:
+    """The seconds it took to sort an artwork's pixels, and each level it has, traced and scored. With a `budget` in bytes, one trace more: the finest that fits it, from
     a quarter as coarse as the artwork's finest level to eight times, which puts every picture and every change
     on one scale. An artwork that can't be traced that small has no such row."""
     start = time.perf_counter()
     grids = tmp / "grids"
     grids.mkdir(exist_ok=True)
-    px = pixels(art, original, engine, grids, read=True)   # read: the line is scored against its mask
-    against = tmp / "reference.png"
-    reference(art, original, against)
-    line_reference(px, against.with_name(against.stem + ".line.png"))
+    px = pixels(art, original, grids)
     sorting = time.perf_counter() - start
     rows = []
     for level in LEVELS:
         if level in art.levels:
             start = time.perf_counter()
             text = document(at_level(art, level), px)
-            s = score(art, text, against, tmp)
-            line = line_score(art, text, against, tmp)
-            focus = focus_score(art, text, against, tmp)
+            s, line, focus = scores(art, original, px, text)
             rows.append(Benched(art.name, level, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, line=line, focus=focus))
     finest = [level for level in LEVELS if level in art.levels][-1:]
@@ -2613,16 +2329,13 @@ def benched(art: Artwork, original: Path, tmp: Path, budget: int | None = None, 
         except SystemExit as e:
             print(e, file=sys.stderr)
         else:
-            s = score(art, text, against, tmp)
-            line = line_score(art, text, against, tmp)
-            focus = focus_score(art, text, against, tmp)
+            s, line, focus = scores(art, original, px, text)
             rows.append(Benched(art.name, FIT, len(text), len(packed(text)), s.colour, s.structure, s.accents,
                                 time.perf_counter() - start, by, line, focus))
     return sorting, rows
 
 
-def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str = "kento"
-              ) -> tuple[float, list[Benched]] | str:
+def bench_one(art: Artwork, cache: Path, budget: int | None = None) -> tuple[float, list[Benched]] | str:
     """`benched` for an artwork whose original is in `cache` or can be had, in a folder of its own, so several can
     run at once; or why it can't be benched: its original can't be had, or kento refuses the entry or fails."""
     try:
@@ -2631,14 +2344,15 @@ def bench_one(art: Artwork, cache: Path, budget: int | None = None, engine: str 
         return str(e)
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            return benched(art, original, Path(tmp), budget, engine)
+            return benched(art, original, Path(tmp), budget)
         except KentoRefused as e:
             return str(e)
 
 
 # ---------------- tune: one setting's values either side of the entry's ----------------
 
-# How far the scores move between two builds of ImageMagick: a smaller change is noise
+# The smallest change in a score worth calling better. They were set at how far two machines' scores moved when
+# another program drew and compared the traces; kento scores alike everywhere, and the bars stay as they were
 STRUCTURE_BAR, COLOUR_BAR = .007, .2
 
 
@@ -2683,10 +2397,10 @@ def tuning(art: Artwork, given: str) -> tuple[str, list[Any]]:
     return key, values
 
 
-def tune_one(art: Artwork, original: Path, budget: int | None, engine: str = "kento") -> list[Benched]:
+def tune_one(art: Artwork, original: Path, budget: int | None) -> list[Benched]:
     """`benched` in a folder of its own, so several values can be tried at once."""
     with tempfile.TemporaryDirectory() as tmp:
-        return benched(art, original, Path(tmp), budget, engine)[1]
+        return benched(art, original, Path(tmp), budget)[1]
 
 
 # Settings of the line. Both scores reward a line that is thinner or left out: a stroke a pixel off costs more than
@@ -2707,8 +2421,8 @@ def tuned_line(key: str, value: Any, rows: Sequence[Benched], own: bool) -> str:
 
 
 def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benched]]], fitted: bool) -> str:
-    """Which value to prefer to the entry's, if any: one that is better by more than two builds differ in
-    `structure` or in `colour`, and not worse by that much in the other; of several, the best by structure. The
+    """Which value to prefer to the entry's, if any: one that is better by more than the bars in `structure` or
+    in `colour`, and not worse by that much in the other; of several, the best by structure. The
     fitted traces are compared if there are any, the finest level's if not. It suggests; the entry is edited by
     hand."""
     def judged(rows: Sequence[Benched]) -> Benched | None:
@@ -2724,11 +2438,11 @@ def tuned_verdict(key: str, own: Any, results: Sequence[tuple[Any, Sequence[Benc
               if (mine.structure - r.structure > STRUCTURE_BAR or mine.colour - r.colour > COLOUR_BAR)
               and r.structure - mine.structure <= STRUCTURE_BAR and r.colour - mine.colour <= COLOUR_BAR]
     if not better:
-        return f"none of these beats {key} {own}, as entered, by more than two builds differ ({bars}), {where}"
+        return f"none of these beats {key} {own}, as entered, by more than the bars ({bars}), {where}"
     best = scores[min(better, key=lambda v: scores[v].structure)]
     value = next(v for v in better if scores[v] is best)
     return (f"{key} {value} does better than {own}, as entered, {where}: structure {best.structure:.4f} against "
-            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (two builds differ by {bars})")
+            f"{mine.structure:.4f}, colour {best.colour:.2f}% against {mine.colour:.2f}% (the bars: {bars})")
 
 
 def bench_line(row: Benched) -> str:
@@ -2766,8 +2480,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
-                        help="compare with the committed files, which pass only if the same, or with --pixels magick "
-                             "also if close; write nothing but --diffs' pictures")
+                        help="compare with the committed files, which pass only if the same; write nothing but "
+                             "--diffs' pictures")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
@@ -2816,11 +2530,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                              "than once")
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
-    parser.add_argument("--pixels", choices=ENGINES,
-                        help="what sorts the pixels into blocks and finds the line and the spray: kento, the "
-                             "default (kento.wasm, downloaded once; $KENTO names a native kento to run instead), "
-                             "or ImageMagick. Scores stay on ImageMagick; --palette and --kind, which trace nothing, "
-                             "take neither")
     args = parser.parse_args(argv)
     tried: dict[str, Artwork] = {}
     if args.config is not None:
@@ -2866,8 +2575,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             nearest = nearest.parent
         if not nearest.is_dir() or not os.access(nearest, os.W_OK):
             parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
-        if shutil.which("rsvg-convert") is None:
-            parser.error("--diffs needs rsvg-convert, from librsvg: brew install librsvg")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -2910,10 +2617,6 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             parser.error("--draft goes with --bench, --score, --stages or --tune: a trace that is kept is made at "
                          "full size")
         draft = lambda a: drafted(a, args.draft)
-    if args.pixels is not None and (args.palette is not None or suggests):
-        parser.error(f"--pixels {args.pixels} sorts a trace's pixels, and --palette and --kind trace nothing: run "
-                     "them without it")
-    args.pixels = args.pixels or "kento"
     if args.accents and args.palette is None:
         parser.error("--accents goes with --palette")
     if args.focus and (args.palette is None or args.accents):
@@ -2938,7 +2641,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             try:
                 guess: tuple[str, bool] | None = suggested(measured(known[name], source(
                     known[name], None if args.bench else args.source, cache)))
-            except (SystemExit, OSError, subprocess.CalledProcessError):   # no original to hand: what follows says so, as it would have
+            except (SystemExit, OSError):   # no original to hand, or kento refused: what follows says so, as it would have
                 guess = None
             call = "" if guess is None else f"{guess[0]}, which its measures suggest" + (", a close call" if guess[1] else "")
             if kept:
@@ -2969,8 +2672,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     budget = None if args.budget is None else round(args.budget*1000)
-                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts), [args.pixels]*len(arts))
-                               if pool else (bench_one(art, cache, budget, args.pixels) for art in arts))
+                    results = (pool.map(bench_one, arts, [cache]*len(arts), [budget]*len(arts))
+                               if pool else (bench_one(art, cache, budget) for art in arts))
                     for name, result in zip(names, results):   # in the order named, whichever finishes first
                         if isinstance(result, str):
                             print(f"{name}: left out: {result}", file=sys.stderr)
@@ -2998,9 +2701,8 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             try:
                 with concurrent.futures.ProcessPoolExecutor(args.jobs) if args.jobs > 1 else contextlib.nullcontext() as pool:
                     arts = [a for _, a in tried_values]
-                    tuned_rows = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts),
-                                           [args.pixels]*len(arts))
-                                  if pool else (tune_one(a, original, budget, args.pixels) for a in arts))
+                    tuned_rows = (pool.map(tune_one, arts, [original]*len(arts), [budget]*len(arts))
+                                  if pool else (tune_one(a, original, budget) for a in arts))
                     outcomes = []
                     for (value, _), rows in zip(tried_values, tuned_rows):
                         print(tuned_line(tuned, value, rows, value == entered_value))
@@ -3026,10 +2728,10 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             for ink, share in suggested_inks:
                 print(f"{ink}  {share:6.1%} of the focus")
             more = with_inks(art, [ink for ink, _ in suggested_inks])
-            print(f"with {len(suggested_inks)} more inks: colour {mapped_colour(more, original):.2f}%, "
-                  f"focus colour {mapped_focus(more, original):.2f}%")
-            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%, "
-                  f"focus colour {mapped_focus(art, original):.2f}%")
+            for said, inked in ((f"with {len(suggested_inks)} more inks", more),
+                                (f"the entry's {len(art.palette)} inks", art)):
+                colour, focus = mapped(inked, original)
+                print(f"{said}: colour {colour:.2f}%, focus colour {focus or 0:.2f}%")
             return 0
         if args.palette is not None:
             if len(counts) == 1:
@@ -3041,14 +2743,14 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                 print(f"{found} inks: colour {colour:.2f}%"
                       + ("" if before is None else f", {round(colour - before, 2) or 0:+.2f}"))
                 before = colour
-            print(f"the entry's {len(art.palette)} inks: colour {mapped_colour(art, original):.2f}%")
+            print(f"the entry's {len(art.palette)} inks: colour {mapped(art, original)[0]:.2f}%")
             return 0
         if suggests:
             print(suggestion(measured(art, original)))
             return 0
         if args.order:
             # the blocks alone: the line and the spray play no part in their order
-            blocks, grid, _ = sorted_pixels(dataclasses.replace(art, line=None, spray=None), original, args.pixels)
+            blocks, grid, _ = through_kento(dataclasses.replace(art, line=None, spray=None), original)
             shared = edges(grid, len(blocks))
             best = arrange(shared)
             total = sum(map(sum, shared))//2 or 1
@@ -3056,28 +2758,19 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
-        px = pixels(art, original, args.pixels, grids, read=args.stages is not None or args.score)
+        px = pixels(art, original, grids, read=args.stages is not None)
         if args.levels:
-            with tempfile.TemporaryDirectory() as scoring:
-                against = Path(scoring) / "reference.png"
-                reference(art, original, against)
-                fitted = found_levels(art, px, lambda text: score(art, text, against, Path(scoring)).structure)
-            print(levels_block(fitted))
+            print(levels_block(found_levels(art, px, lambda text: scores(art, original, px, text)[0].structure)))
             return 0
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):
                 print(path)
             return 0
         if args.score:
-            against = Path(tmp) / "reference.png"
-            reference(art, original, against)
-            line_reference(px, against.with_name(against.stem + ".line.png"))
             for level in LEVELS:
                 if level in art.levels:
                     text = document(at_level(art, level), px)
-                    print(scored(target(art, level), text, score(art, text, against, Path(tmp)),
-                                 line_score(art, text, against, Path(tmp)),
-                                 focus_score(art, text, against, Path(tmp))))
+                    print(scored(target(art, level), text, *scores(art, original, px, text)))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
@@ -3086,14 +2779,13 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         return 0
     if args.check:
         fars = []
-        exact = args.pixels == "kento"
         for path, old, new in compared(art, px):
             far = apart(old, new)
             fars.append(far)
-            print(f"{path.name}: {verdict(far, exact)}")
+            print(f"{path.name}: {verdict(far)}")
             if args.diffs is not None and far != 0 and old is not None:
-                print(f"  {pictured(old, new, args.diffs / diff_name(path))}")
-        return 0 if all(passed(far, exact) for far in fars) else 1
+                print(f"  {pictured(art, old, new, args.diffs / diff_name(path))}")
+        return 0 if all(passed(far) for far in fars) else 1
     for level in LEVELS:
         text, path = document(at_level(art, level), px), target(art, level)
         write(path, text)

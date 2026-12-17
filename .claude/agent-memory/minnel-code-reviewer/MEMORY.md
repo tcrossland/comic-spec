@@ -42,3 +42,4 @@
 - [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim
 - [comicspec kento engine checks](comicspec-kento-engine-checks.md) — trace_art --pixels kento: wiring mutants that survive, error paths, found_kento dir, private repo reference, verified figures
 - [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, kento the only fitter: refused settings, no-kento test run, half-deleted sentences
+- [comicspec kento-only checks](comicspec-kento-only-checks.md) — tracer without ImageMagick: baseline reproduce, mutants, stale-prose greps, changelog vs last tag

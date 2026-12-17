@@ -4,8 +4,9 @@ name: Trace check
 # committed files. A source that serves a different file fails its SHA-256 check, and a tracer that traces
 # differently fails the comparison. kento sorts the pixels and fits the curves to the same bytes on every
 # platform, so only the same text passes. Each level that isn't up to date is drawn beside its fresh trace with the
-# pixels that differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`. ImageMagick draws the
-# pictures of each stage that a failed comparison keeps; `imagemagick.txt` names the build that drew them.
+# pixels that differ (`--diffs`), and the pictures are kept for a week as `diffs-<name>`. A failed comparison also
+# keeps this runner's traces and the pictures of each stage. kento draws every picture, so the check needs nothing
+# installed beyond Python and wasmtime.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
@@ -39,7 +40,7 @@ jobs:
 
   check:
     needs: artworks
-    runs-on: ubuntu-26.04   # named, not ubuntu-latest: 24.04 packages ImageMagick 6, which has no `magick`
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -53,11 +54,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
-      - name: Install ImageMagick
-        # rsvg-convert draws the diff pictures, and the stage pictures a failed comparison keeps
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick librsvg2-bin
-      - name: Check ImageMagick is version 7
-        run: magick -version | grep -q '^Version. ImageMagick 7[.]'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: "0.13.13"   # pinned while uv is pre-1.0
@@ -86,7 +82,6 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           mkdir -p "$RUNNER_TEMP/fresh/traces"
-          magick -version | head -n 1 > "$RUNNER_TEMP/fresh/imagemagick.txt"
           python scripts/trace_art.py "$NAME"
           git status --short -- src/comicspec/art > "$RUNNER_TEMP/fresh/changed.txt"
           cp src/comicspec/art/"$NAME".*.trace.json.gz "$RUNNER_TEMP/fresh/traces/"
