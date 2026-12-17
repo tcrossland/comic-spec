@@ -191,6 +191,101 @@ def test_a_budget_gets_the_finest_trace_that_fits_it(tmp_path):
         tracer.within(art, px, 40)
 
 
+
+def bisected(art: "tracer.Artwork", px: "tracer.Pixels", budget: int, finest: float = 1.0) -> tuple[str, float]:
+    """The search `within` made in Python before kento made it: eight times coarser, then `finest`, then seven
+    halvings by the geometric mean, a trace at each try."""
+    lo, hi = finest, 8.0
+    best = tracer.document(tracer.coarser(art, hi), px)
+    assert len(best) <= budget
+    text = tracer.document(tracer.coarser(art, lo), px) if lo != 1 else tracer.document(art, px)
+    if len(text) <= budget:
+        return text, lo
+    by = hi
+    for _ in range(7):
+        mid = math.sqrt(lo*hi)
+        text = tracer.document(tracer.coarser(art, mid), px)
+        if len(text) <= budget:
+            best, by, hi = text, mid, mid
+        else:
+            lo = mid
+    return best, by
+
+
+@needs_kento
+@pytest.mark.parametrize("focus", [(), ((20, 20, 70, 70),)], ids=["plain", "focus"])
+@pytest.mark.parametrize("share, finest", [(1, 1), (.97, 1), (.93, 1), (.88, 1), (1.6, .25), (1.2, .25), (1, .25), (.93, .25)])
+def test_kentos_search_finds_the_trace_and_coarseness_the_python_bisection_found(tmp_path, share, finest, focus):
+    # in a focus the line's least area changes with each try's coarseness, as `bisected` found it try by try
+    art, px = small(tolerance=.5, line="#111111", coarseness=1.3, focus=focus, focus_detail=3), wobbly(tmp_path)
+    px = gridded(art, tracer.Pixels(px.order, px.blocks, (("line", px.blocks),)), tmp_path / "lined")
+    budget = round(len(tracer.document(art, px))*share)
+    text, by = tracer.within(art, px, budget, finest=finest)
+    assert (text, by) == bisected(art, px, budget, finest)   # the same text, and `by` to the bit
+
+
+
+def with_specks(px: "tracer.Pixels") -> "tracer.Pixels":
+    """`px` with a line: its blocks, with square specks 3 to 7 pixels a side in a row near the top, where a focus
+    keeps the specks a level drops, down to a least area that grows with the coarseness."""
+    rows = [bytearray(r) for r in px.blocks]
+    for k, side in enumerate((3, 4, 5, 6, 7)):
+        for y in range(25, 25 + side):
+            for x in range(22 + 10*k, 22 + 10*k + side):
+                rows[y][x] = 0 if rows[y][x] else 1
+    return tracer.Pixels(px.order, px.blocks, (("line", tuple(bytes(r) for r in rows)),))
+
+
+@needs_kento
+@pytest.mark.parametrize("share", [.9, .7, .6, .5])
+def test_a_search_returns_the_trace_a_fresh_one_at_the_coarseness_it_chose_is(tmp_path, share):
+    # past three times coarser the focus's least area for the line is over its speck, and specks drop out try by
+    # try: a search given the least area worked out once kept them
+    art = small(tolerance=.5, line="#111111", coarseness=1.3, focus=((20, 20, 75, 40),), focus_detail=3)
+    px = gridded(art, with_specks(wobbly()), tmp_path)
+    budget = round(len(tracer.document(art, px))*share)
+    text, by = tracer.within(art, px, budget)
+    assert (text, by) == bisected(art, px, budget)
+    assert text == tracer.document(tracer.coarser(art, by), px)
+
+def test_a_search_asks_kento_for_the_budget_and_a_finest_only_when_it_isnt_1(tmp_path, monkeypatch):
+    seen = []
+    def stand_in(art, args, work, original=None):
+        seen.append([str(a) for a in args[5:]])
+        (work / tracer.TRACED).write_text("{}\n")
+        return b'{"by": 2.5}\n'
+    monkeypatch.setattr(tracer, "run_kento", stand_in)
+    px = gridded(small(), wobbly(), tmp_path)
+    assert tracer.within(small(), px, 500) == ("{}\n", 2.5)
+    assert tracer.within(small(), px, 500, finest=.25) == ("{}\n", 2.5)
+    assert seen == [["--budget", "500"], ["--budget", "500", "--finest", "0.25"]]
+
+
+@pytest.mark.parametrize("said", [b"", b"not json\n", b'{"by": "far"}\n', b'{"coarseness": 2}\n', b"[2]\n"])
+def test_a_search_kento_says_nothing_readable_of_is_refused(tmp_path, monkeypatch, said):
+    def stand_in(art, args, work, original=None):
+        (work / tracer.TRACED).write_text("{}\n")
+        return said
+    monkeypatch.setattr(tracer, "run_kento", stand_in)
+    with pytest.raises(tracer.KentoRefused, match="disc: kento curves --budget wrote .*, not the coarseness it chose"):
+        tracer.within(small(), gridded(small(), wobbly(), tmp_path), 500)
+
+
+def test_only_a_budget_kento_cant_meet_is_said_as_the_tracer_says_it(tmp_path, monkeypatch):
+    px = gridded(small(), wobbly(), tmp_path)
+    def refusing(why):
+        def stand_in(art, args, work, original=None):
+            raise tracer.KentoRefused(f"disc: kento failed: kento: {why}")
+        return stand_in
+    monkeypatch.setattr(tracer, "run_kento", refusing(
+        "budget: the coarsest trace, 8 times as coarse, is 352 bytes, over the budget of 40"))
+    with pytest.raises(SystemExit, match="^disc can't be traced in 40 bytes: the coarsest trace is 352$") as e:
+        tracer.within(small(), px, 40)
+    assert type(e.value) is SystemExit                     # a size not met, which a bench doesn't treat as refused
+    monkeypatch.setattr(tracer, "run_kento", refusing("curves.grid is 0: it must be 1 to 256"))
+    with pytest.raises(tracer.KentoRefused, match="curves.grid is 0"):
+        tracer.within(small(), px, 40)
+
 def test_a_level_may_weigh_what_every_artwork_may_or_what_its_entry_says():
     assert [tracer.budget(small(), level) for level in tracer.LEVELS] == [110_000, 130_000, 200_000, 280_000]
     own = small(budgets={"high": 330.5})
@@ -984,24 +1079,44 @@ def test_kento_curves_is_given_the_sizes_the_focus_and_each_layers_ink_with_the_
     got = tracer.curve_settings(art, px, pixel)
     assert {k: v for k, v in got.items() if k not in ("names", "curves")} == pixel
     assert got["names"] == ["paper", "red", "ink"]
-    # in pixels at 1,000 wide, twice as coarse: a length doubled, an area four times; the least area in the focus
-    # is the larger of the level's over the detail squared and the finest level's
+    # in pixels at 1,000 wide and at a coarseness of 1, with the coarseness beside them for kento to multiply in;
+    # in the focus a patch of the line or the spray is kept down to the speck, the finest level's least area
     assert got["curves"] == {
-        "grid": 4, "decimals": 1, "tolerance": 3.0, "min_area": 160.0,
+        "grid": 4, "decimals": 1, "coarseness": 2, "tolerance": 1.5, "min_area": 40.0,
         "focus": {"boxes": [[10, 20, 50, 60.5]], "detail": 2.5},
-        "line": {"fill": "#111111", "tolerance": 1.5, "min_area": 32.0, "least": max(32/6.25, 8.0)},
-        "spray": {"fill": "#EEEEEE", "tolerance": 1.5, "min_area": 8.0, "least": max(8/6.25, 2.0)}}
+        "line": {"fill": "#111111", "tolerance": .75, "min_area": 8.0, "speck": 8.0},
+        "spray": {"fill": "#EEEEEE", "tolerance": .75, "min_area": 2.0, "speck": 2.0}}
     plain = tracer.curve_settings(small(focus=((10, 20, 50, 60),)), px, tracer.pixel_settings(small()))
     assert "focus" not in plain["curves"] and "line" not in plain["curves"]   # a focus no finer is no focus
 
 
-def test_a_layers_least_area_in_a_focus_is_the_levels_over_the_detail_squared_where_that_is_larger():
-    art = three(line="#111111", fills_width=1000, key_width=1000, coarseness=4, key_min_area=8,
-                focus=((10, 20, 50, 60),), focus_detail=1.25)
-    px = tracer.Pixels((("paper", "#FFFFFF"), ("red", "#D02010"), ("ink", "#000000")), ())
-    line = tracer.curve_settings(art, px, tracer.pixel_settings(art))["curves"]["line"]
-    finest = tracer.sizes(dataclasses.replace(art, coarseness=1)).key_min_area*tracer.FOCUS_SPECK
-    assert line["least"] == line["min_area"]/(1.25*1.25) > finest
+def multiplied_out(art: "tracer.Artwork", settings: dict) -> dict:
+    """`curve_settings` as they were before kento's search: each size at the artwork's coarseness, and in a focus a
+    layer's least area worked out here, the larger of its area over the detail squared and its speck."""
+    size, curves = tracer.sizes(art), dict(settings["curves"])
+    del curves["coarseness"]
+    curves |= {"tolerance": size.tolerance, "min_area": size.min_area}
+    for over in tracer.OVERS:
+        if over.name in curves:
+            speck = curves[over.name]["speck"]
+            area = getattr(size, over.min_area)
+            curves[over.name] = {"fill": curves[over.name]["fill"], "tolerance": getattr(size, over.tolerance),
+                                 "min_area": area, "least": max(area/(art.focus_detail*art.focus_detail), speck)}
+    return {**settings, "curves": curves}
+
+
+@needs_kento
+@pytest.mark.parametrize("coarseness", [1, 1.7, 4])
+def test_a_coarseness_and_a_speck_given_to_kento_trace_as_the_sizes_multiplied_out_did(tmp_path, coarseness):
+    art = small(line="#111111", tolerance=.5, coarseness=coarseness, focus=((20, 20, 70, 70),), focus_detail=3)
+    px = wobbly()
+    px = gridded(art, tracer.Pixels(px.order, px.blocks, (("line", px.blocks),)), tmp_path)
+    new = tracer.document(art, px)
+    settings = json.loads((tmp_path / tracer.CURVE_SETTINGS).read_text())
+    (tmp_path / tracer.CURVE_SETTINGS).write_text(json.dumps(multiplied_out(art, settings)))
+    tracer.run_kento(art, ["curves", tmp_path / tracer.CURVE_SETTINGS, tmp_path, "-o", tmp_path / "old.json"],
+                     tmp_path)
+    assert (tmp_path / "old.json").read_text() == new
 
 
 def test_a_layer_whose_pixels_were_sorted_without_it_isnt_asked_of_kento_curves():

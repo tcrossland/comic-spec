@@ -1677,21 +1677,21 @@ def pgm(rows: Rows, most: int) -> bytes:
 
 def curve_settings(art: Artwork, px: Pixels, pixel: Mapping[str, Any]) -> dict[str, Any]:
     """kento's settings for `kento curves`: the ones its grids were sorted with, `pixel`, and what it traces them
-    at, each ink's name, the level's sizes, the focus and the layers' inks. In a focus the line and the spray keep
-    a patch a level would drop, down to `least`: a share of what their finest trace keeps, since under that they
-    are specks, and a forehead shows them first."""
-    size = sizes(art)
+    at, each ink's name, the level's sizes, the focus and the layers' inks. The sizes are the artwork's at a
+    coarseness of 1, with its `coarseness` beside them, which kento multiplies in as `sizes` does, so a search
+    (`within`) can loosen them try by try. In a focus the line and the spray keep a patch a level would drop, down
+    to the least area over the focus's detail squared, or `speck` if that is larger: what their finest trace
+    keeps, since under that they are specks, and a forehead shows them first."""
     finest = sizes(dataclasses.replace(art, coarseness=1))
-    curves: dict[str, Any] = {"grid": art.grid, "decimals": art.decimals, "tolerance": size.tolerance,
-                              "min_area": size.min_area}
+    curves: dict[str, Any] = {"grid": art.grid, "decimals": art.decimals, "coarseness": art.coarseness,
+                              "tolerance": finest.tolerance, "min_area": finest.min_area}
     if art.focus and art.focus_detail > 1:
         curves["focus"] = {"boxes": [list(b) for b in art.focus], "detail": art.focus_detail}
     for over in OVERS:
         if (ink := getattr(art, over.ink)) and over.name in pixel:
-            least = max(getattr(size, over.min_area)/(art.focus_detail*art.focus_detail),
-                        getattr(finest, over.min_area)*FOCUS_SPECK)
-            curves[over.name] = {"fill": ink, "tolerance": getattr(size, over.tolerance),
-                                 "min_area": getattr(size, over.min_area), "least": least}
+            curves[over.name] = {"fill": ink, "tolerance": getattr(finest, over.tolerance),
+                                 "min_area": getattr(finest, over.min_area),
+                                 "speck": getattr(finest, over.min_area)*FOCUS_SPECK}
     return {**pixel, "names": [name for name, _ in px.order], "curves": curves}
 
 
@@ -1745,38 +1745,43 @@ def document(art: Artwork, px: Pixels) -> str:
     paper, each block (covering every later block too, so no gap opens between two fitted edges), then each of
     `OVERS` the work has, the key block's line and the spray. A file that says no `version` is version 1, which
     this is."""
+    return _curves(art, px, [])[0]
+
+
+def _curves(art: Artwork, px: Pixels, more: Sequence[str]) -> tuple[str, bytes]:
+    """`kento curves` on the grids in `px.grids`, given `more` arguments: the trace it writes, and what it says."""
     if px.grids is None:
         raise ValueError("kento traces the grids in a folder, and these pixels have none")
     folder = px.grids
     settings = curve_settings(art, px, json.loads((folder / PIXEL_SETTINGS).read_text()))
     (folder / CURVE_SETTINGS).write_text(json.dumps(settings, allow_nan=False))
     (folder / TRACED).unlink(missing_ok=True)
-    run_kento(art, ["curves", folder / CURVE_SETTINGS, folder, "-o", folder / TRACED], folder)
+    said = run_kento(art, ["curves", folder / CURVE_SETTINGS, folder, "-o", folder / TRACED, *more], folder)
     if not (folder / TRACED).is_file():
         raise KentoRefused(f"{art.name}: kento wrote no {TRACED}")
-    return (folder / TRACED).read_bytes().decode()
+    return (folder / TRACED).read_bytes().decode(), said
 
 
-def within(art: Artwork, px: Pixels, budget: int, steps: int = 7, finest: float = 1.0) -> tuple[str, float]:
+SEARCH_REFUSED = re.compile(r"kento failed: (?:kento: )?budget: the coarsest trace, .* is (\d+) bytes, over the budget")
+
+
+def within(art: Artwork, px: Pixels, budget: int, finest: float = 1.0) -> tuple[str, float]:
     """The finest trace of at most `budget` bytes, and how many times coarser than the artwork's own settings it
-    is: found by halving the range from `finest` times those settings (as fine as they are, unless told finer)
-    to eight times coarser."""
-    lo, hi = finest, 8.0
-    best = document(coarser(art, hi), px)
-    if len(best) > budget:
-        raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {len(best)}")
-    text = document(coarser(art, lo), px) if lo != 1 else document(art, px)
-    if len(text) <= budget:
-        return text, lo
-    by = hi
-    for _ in range(steps):
-        mid = math.sqrt(lo*hi)   # correctly rounded everywhere, where `**.5` is the platform's `pow`
-        text = document(coarser(art, mid), px)
-        if len(text) <= budget:
-            best, by, hi = text, mid, mid
-        else:
-            lo = mid
-    return best, by
+    is: found by `kento curves --budget`, which tries eight times coarser, then `finest` times those settings
+    (as fine as they are, unless told finer), then halves the range between them seven times by the geometric
+    mean, keeping the finest try that fits. kento finds each layer's loops once for all the tries."""
+    try:
+        text, said = _curves(art, px, ["--budget", str(budget), *(["--finest", repr(finest)] if finest != 1 else [])])
+    except KentoRefused as e:
+        if found := SEARCH_REFUSED.search(str(e)):   # a size it can't meet, not kento refusing the entry
+            raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {found[1]}"
+                             ) from None
+        raise
+    try:
+        return text, float(json.loads(said.decode(errors="replace").strip().splitlines()[-1])["by"])
+    except (IndexError, KeyError, TypeError, ValueError):
+        raise KentoRefused(f"{art.name}: kento curves --budget wrote {said[:200]!r}, not the coarseness it chose"
+                           ) from None
 
 
 def budget(art: Artwork, level: str) -> int:

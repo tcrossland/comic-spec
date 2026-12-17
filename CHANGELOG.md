@@ -20,6 +20,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py` fits every trace's curves with kento, so any trace needs it.
 - `scripts/trace_art.py --stages` draws its pictures with kento.
 - `scripts/trace_art.py` scores traces with kento (`--score`, `--levels`, `--bench`, `--tune`), the same on every machine and without `rsvg-convert`; `scripts/trace_art.baseline.csv` is written again from kento's scores.
+- `scripts/trace_art.py` finds the finest trace under a size with `kento curves --budget` (`--budget`, `--levels`, a bench's `fit` row), choosing the same coarseness several times faster.
 - `scripts/trace_art.py --palette` and `--kind` survey and measure with kento; `--kind`'s `edge` threshold for a print is 0.072, where it was 0.075.
 - Every traced artwork is traced again from kento's pixels, so each draws a little differently; eight have new levels of detail to stay within their budgets.
 - A `--config` entry's ink names are letters, digits, `-` or `_`, and `grid` and `decimals` at most 256 and 4.

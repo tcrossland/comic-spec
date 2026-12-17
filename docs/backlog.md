@@ -17,9 +17,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 
 ## Next
 
-### 0.22.0
-- [ ] Levels found by kento: `--budget`, `--bench` and `--tune` call `kento curves --budget` in place of Python's bisection in `within`, choosing the same coarseness — debt — value: M, effort: L — why now: kento v0.2.0 searches with each layer's loops found once, where each of `within`'s tries finds them all again (17.2 s of `yomei-gate`'s 22.7 s when kento measured it). The tracer already runs the `kento.wasm` that has it.
-
 ### 0.23.0
 - [ ] Lighting: a `lighting` prop (not `light`, the key that sets a panel's or a figure's shaded side) drawn with a layer's `blend`: from below for a sinister face, a spot, coloured beams in haze, a warm wash; `stage` takes it for hall, jazz, rock and pop — feat — value: M, effort: M — why now: a light has a side (`light: left | right`) but no shape or colour; `shadow` darkens the upper face but nothing lights it from below, and the music stage planned its own. Builds on gradient fills (0.21.0).
 - [ ] `noir` darkens the room: scenery drops to low key, with a pool of light from the panel's `light` side and the blind's slats thrown across it — feat — value: M, effort: M — why now: `shadow: solid` halves the figures in black but the office behind stays pale grey; all four model-drawn copies darken the room. Builds on gradient fills (0.21.0).
