@@ -53,6 +53,27 @@ def _picture(sheets: list[Trace], pw: float, ph: float, gap: float, layers: list
     return out
 
 
+def _laid_out(w: float, aspects: list[float], framed: bool, mount: float) -> tuple[float, float, float, float, float]:
+    """Where a painting `w` wide puts its sheets, each `aspects` wide for its height: the frame's border, the
+    mount's card, the picture's width, the gap between sheets and their height."""
+    border = .07*w if framed else 0
+    card = mount*w
+    pw = w - 2*(border + card)
+    gap = GAP*pw if len(aspects) > 1 else 0
+    ph = (pw - gap*(len(aspects) - 1))/sum(aspects)   # the sheets' widths at this height add up to the picture's
+    return border, card, pw, gap, ph
+
+
+def widest(w: object = WIDTH, work: object = "mona-lisa", frame: object = FRAME, mount: object = 0) -> float:
+    """The widest sheet a painting hangs, in its own units: what `art.shown` sizes its level by, the frame, mount
+    and gaps taken off. Refuses what `painting` would, by name."""
+    w = _number("painting", "w", w, 1, 10000)
+    mount = _number("painting", "mount", mount, 0, .3)
+    aspects = [s.width/s.height for s in (traced(v, "rough") for v in _sheets(work))]   # the same at every level
+    *_, ph = _laid_out(w, aspects, bool(frame), mount)
+    return ph*max(aspects)
+
+
 def painting(x: float = 310, y: float = 170, w: float = WIDTH, work: str | list[str] = "mona-lisa",
              detail: Literal["rough", "low", "medium", "high"] | None = None, frame: str | None = FRAME,
              layers: list[str] | None = None, colours: dict[str, str | None] | None = None,
@@ -63,7 +84,8 @@ def painting(x: float = 310, y: float = 170, w: float = WIDTH, work: str | list[
     it. `work` names the trace (`mona-lisa`, `great-wave`, `pop-mona`, `takiyasha-left`, `-centre` or `-right`, or
     another of `art.traces()`), or lists several to hang side by side in one frame, as a triptych's sheets are
     mounted: at one height, with a thin gap between them. `detail` (`rough`, `low`, `medium` or `high`) picks how
-    finely it is traced; with none, a spec draws the level its width on the page needs (`art.shown`); `frame` is the wooden frame's colour, or `null` for the bare picture.
+    finely it is traced; with none, a spec draws the level the widest sheet's width on the page needs (`widest`,
+    `art.shown`); `frame` is the wooden frame's colour, or `null` for the bare picture.
     `layers` names the trace's layers to draw and `colours` gives a layer another colour, as `greatwave`'s do; with
     several sheets each takes the ones it has. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws
     the work in the tones of one colour, each ink by its rank in lightness; `colours` goes over it. `inks`
@@ -77,13 +99,9 @@ def painting(x: float = 310, y: float = 170, w: float = WIDTH, work: str | list[
     sheets = [traced(v, level) for v in _sheets(work)]
     if frame is not None:
         frame = _hex("painting", "frame", frame)
-    border = .07*w if frame else 0
-    card = _number("painting", "mount", mount, 0, .3)*w
+    border, card, pw, gap, ph = _laid_out(w, [s.width/s.height for s in sheets], bool(frame),
+                                          _number("painting", "mount", mount, 0, .3))
     pad = border + card   # from the outside edge in to the picture
-    pw = w - 2*pad
-    gap = GAP*pw if len(sheets) > 1 else 0
-    tall = sheets[0].height   # the sheets' widths at this height add up to the picture's, less the gaps
-    ph = (pw - gap*(len(sheets) - 1))*tall/sum(s.width*tall/s.height for s in sheets)
     h = ph + 2*pad
     x0, y0 = x - w/2, y - h/2
     picture = edge = ""

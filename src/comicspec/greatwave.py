@@ -258,14 +258,13 @@ def greatwave(title: str = "", fuji: bool = True, boats: bool = True, seed: int 
     off, to put something else there; `seed` varies the redraw's foam. A scan or a trace can't leave them off or
     vary. `layers` names the trace's layers to draw, `colours` gives a layer another colour, and `detail` (`rough`,
     `low`, `medium` or `high`; with none, a spec draws the level its width on the page needs) picks how finely it is
-    traced, from about 75 KB of paths to about
-    300; only a trace has them. A list of two or more levels as `detail` steps through them, each shown for
-    `step` seconds (half a second if not given) and the last one staying: the first is the still, and the page
-    holds every level's paths. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`) draws the trace in the
-    tones of one colour, each ink by its rank in lightness, with `colours` over it. `inks` prints the trace in
-    that many colours, the inks closest in colour becoming one. `wash`, from 0 to 1, lightens every layer but the
-    line towards the paper. `cut`, from 0 to 1, draws every outline in straight edges, as shapes cut from paper, and
-    leaves the line out."""
+    traced, from about 75 KB of paths to about 300; only a trace has them. A list of two or more levels as `detail`
+    steps through them, each shown for `step` seconds (half a second if not given) and the last one staying: the first
+    is the still, and the page holds every level's paths. `ramp` (`sepia`, `grisaille`, `blueprint` or `silhouette`)
+    draws the trace in the tones of one colour, each ink by its rank in lightness, with `colours` over it. `inks` prints
+    the trace in that many colours, the inks closest in colour becoming one. `wash`, from 0 to 1, lightens every layer
+    but the line towards the paper. `cut`, from 0 to 1, draws every outline in straight edges, as shapes cut from paper,
+    and leaves the line out."""
     if title is None:
         title = ""
     if isinstance(title, bool) or not isinstance(title, (str, int, float)):

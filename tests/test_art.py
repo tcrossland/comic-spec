@@ -12,7 +12,7 @@ import pytest
 from comicspec import art, palette, to_svg
 from comicspec.geometry import HEX, mix
 from comicspec.greatwave import greatwave
-from comicspec.painting import _picture, painting
+from comicspec.painting import GAP, _picture, painting, widest
 from comicspec.palette import PALETTES, recoloured
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -991,7 +991,7 @@ def _hung(item, zoom=1, group=None):
     (300, 2, .5, "medium"),
 ])
 def test_a_painting_with_no_detail_takes_the_level_its_width_on_the_page_needs(w, zoom, group, level):
-    item = {"type": "painting", "work": "mona-lisa", "w": w}
+    item = {"type": "painting", "work": "mona-lisa", "w": w, "frame": None}   # the picture is all of `w`
     given = _hung({**item, "detail": level}, zoom, group)
     assert _hung(item, zoom, group) == given == _hung({**item, "detail": None}, zoom, group)
     others = {_hung({**item, "detail": v}, zoom, group) for v in art.DETAILS if v != level}
@@ -999,8 +999,39 @@ def test_a_painting_with_no_detail_takes_the_level_its_width_on_the_page_needs(w
 
 
 def test_a_painting_that_gives_no_w_is_sized_at_its_default_width():
-    item = {"type": "painting", "work": "mona-lisa"}
+    item = {"type": "painting", "work": "mona-lisa", "frame": None}
     assert _hung(item) == _hung({**item, "w": 120, "detail": art.shown(120)})
+
+
+@pytest.mark.parametrize("item, level", [
+    ({"w": 112}, "rough"),                          # a frame 7% a side leaves 96 of 112
+    ({"w": 112, "frame": None}, "low"),             # with none the picture is 112
+    ({"w": 300, "frame": None, "mount": .3}, "rough"),   # a card 30% a side leaves 120 of 300: 60 at zoom .5
+    ({"w": 520, "work": ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]}, "low"),   # each sheet ~145
+])
+def test_a_painting_is_sized_by_its_widest_sheet_inside_the_frame_and_mount(item, level):
+    item = {"type": "painting", "work": "mona-lisa", **item}
+    zoom = .5 if item.get("mount") else 1
+    assert _hung(item, zoom) == _hung({**item, "detail": level}, zoom)
+
+
+def test_the_widest_sheet_is_the_picture_less_its_frame_mount_and_gaps():
+    triptych = ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]
+    assert widest(120, frame=None) == 120 and widest(120) == pytest.approx(120*.86)
+    assert widest(120, frame=None, mount=.25) == pytest.approx(60)
+    assert widest(520, triptych) == pytest.approx(520*.86*(1 - 2*GAP)/3)   # three sheets the same shape
+
+
+@pytest.mark.parametrize("detail", [["low", "medium"], []])
+def test_a_great_wave_given_a_list_of_details_keeps_it(detail):
+    bg = {"type": "greatwave", "source": "trace", "detail": detail}
+    hung = lambda b: to_svg({"page": {"tiers": [{"h": 400, "panels": [{"w": 1}]}]},
+                             "panels": [{"camera": [310, 230, 1], "background": b}]})
+    if detail:
+        assert hung(bg) != hung({**bg, "detail": None})
+    else:
+        with pytest.raises(ValueError, match="detail as a list"):
+            hung(bg)
 
 
 def test_a_detail_given_is_kept_whatever_the_size():

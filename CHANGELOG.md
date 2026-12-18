@@ -17,7 +17,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- A `painting`, or a traced `greatwave`, with no `detail` takes the level its width on the page needs: `rough` under 100 px, `low` under 250, `medium` under 500, `high` from there. It was always `medium`.
+- A `painting`, or a traced `greatwave`, with no `detail` takes the level its picture's width on the page needs (a painting's widest sheet, inside its frame and mount): `rough` under 100 px, `low` under 250, `medium` under 500, `high` from there. It was always `medium`.
 - `scripts/trace_art.py` fits every trace's curves with kento, so any trace needs it.
 - `scripts/trace_art.py --stages` draws its pictures with kento.
 - `scripts/trace_art.py` scores traces with kento (`--score`, `--levels`, `--bench`, `--tune`), the same on every machine and without `rsvg-convert`; `scripts/trace_art.baseline.csv` is written again from kento's scores.

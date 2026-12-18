@@ -32,8 +32,9 @@ Each artwork is traced at four **levels of detail**, a file each, which a spec c
 | `high` | the finest line and the smallest marks | 280 KB | 269 KB |
 
 A spec that gives no `detail` gets the level the picture's width on the page needs: `rough` under 100 pixels,
-`low` under 250, `medium` under 500 and `high` from there (`art.shown`, in the page's own pixels, its scene
-width times the camera's zoom and any group's scale).
+`low` under 250, `medium` under 500 and `high` from there (`art.shown`, in the page's own pixels: a painting's
+widest sheet inside its frame and mount, or the great wave's print, times the camera's zoom and any group's
+scale).
 
 A level is a [budget](#levels-are-budgets): what its trace may weigh, as JSON before it is gzipped. A picture of a
 few large shapes stays far under it: Vermeer's *Study of a Young Woman* is 22 KB at `rough` and 58 KB at `high`.

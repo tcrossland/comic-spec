@@ -13,6 +13,7 @@ lazy from typing import Any
 lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
+from .art import shown
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
 from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
@@ -25,16 +26,15 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
-from .art import shown
-from .greatwave import PRINT_W
-from .painting import WIDTH as PAINTING_W
 from .shape import REACH
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .ink import UNLINED, hatch_defs, scenery
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
+from .painting import widest
 from .geometry import E, HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
+from .greatwave import PRINT_W
 
 # the Google Fonts URL every page loads, and what a page adds to it, all read from `lettering.FONTS`
 FONTS_CSS = fonts_url()
@@ -1297,18 +1297,19 @@ class Scenery:
 
 def _sized(item: Any, scale: float) -> Any:
     """A `painting`, or a `greatwave` traced, that gives no `detail`, with the level its width on the page needs
-    (`shown`): its `w`, or the print's width, at `scale`. One whose `w` isn't a number is left for its drawer to
-    refuse by name."""
+    (`shown`): its widest sheet (`painting.widest`), or the print, at `scale`. One the drawer would refuse is left
+    for it to refuse by name."""
     if not isinstance(item, dict) or item.get("detail") is not None:
         return item
     named = item.get("type")
     if named == "painting":
-        w = item.get("w", PAINTING_W)
+        try:
+            w = widest(**{k: item[k] for k in ("w", "work", "frame", "mount") if k in item})
+        except ValueError:
+            return item
     elif named == "greatwave" and item.get("source") == "trace":
         w = PRINT_W
     else:
-        return item
-    if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 < w <= sys.float_info.max:
         return item
     return {**item, "detail": shown(w*abs(scale))}
 
