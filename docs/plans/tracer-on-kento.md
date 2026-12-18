@@ -88,3 +88,7 @@ Suggested model: Sonnet 5.5. It's deletion and docs, and the tests and a `git gr
 - 2026-12-17 — **One branch and one review.** Branch `feat/tracer-on-kento` gets a commit (or a few) per stage, with the quick tests, `mypy` and `ruff` passing on each. A single thorough review runs at the end: the change touches a script, CI and every tracer test.
 
 ## Corrections
+- 2026-12-17 — Said main was 4 commits ahead of origin before a push; it was 5. Stated from an earlier reading, not a fresh `git status`.
+- 2026-12-18 — Said kento v0.3.0 could be pinned before its release existed: it wasn't tagged yet, and its `kento.wasm` came only once the Release workflow ran.
+- 2026-12-18 — A `gh release create` command named its target as two commit IDs run together (`d3ea8fe561245d`); the right one was `d3ea8fe`.
+- 2026-12-18 — retro: 3 escaped of 6 fixes since 72b1509
