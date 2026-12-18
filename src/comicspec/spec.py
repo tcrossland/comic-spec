@@ -25,6 +25,9 @@ from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
+from .art import shown
+from .greatwave import PRINT_W
+from .painting import WIDTH as PAINTING_W
 from .shape import REACH
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
@@ -1281,7 +1284,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
 class Scenery:
     """How a layer draws its backgrounds and props: in strip style `style`, errors starting `at`, colours swapped by
     `swap`, in the panel's `line` (None for the style's own), lit from `lit`, under a camera at zoom `k`, with the
-    page's `groups`."""
+    page's `groups`; `scale` is the page's pixels to a unit of the items, the zoom times any group's `s`."""
     style: str
     at: str
     swap: Mapping[str, str]
@@ -1289,6 +1292,25 @@ class Scenery:
     lit: str | None
     k: float
     groups: Mapping[str, list[Params]]
+    scale: float
+
+
+def _sized(item: Any, scale: float) -> Any:
+    """A `painting`, or a `greatwave` traced, that gives no `detail`, with the level its width on the page needs
+    (`shown`): its `w`, or the print's width, at `scale`. One whose `w` isn't a number is left for its drawer to
+    refuse by name."""
+    if not isinstance(item, dict) or item.get("detail") is not None:
+        return item
+    named = item.get("type")
+    if named == "painting":
+        w = item.get("w", PAINTING_W)
+    elif named == "greatwave" and item.get("source") == "trace":
+        w = PRINT_W
+    else:
+        return item
+    if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 < w <= sys.float_info.max:
+        return item
+    return {**item, "detail": shown(w*abs(scale))}
 
 
 def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
@@ -1303,6 +1325,7 @@ def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
             and isinstance(item.get("figure"), dict):
         sheet = {"line": line, **({"light": sc.lit} if sc.lit else {}), **item["figure"]}
         item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
+    item = _sized(item, sc.scale)
     art = (_background(item, sc.style, sc.at, sc.swap) if kind == "background"
            else _drawn(PROPS, item, sc.style, sc.at, sc.swap))
     if line and not (isinstance(named, str) and named in UNLINED):
@@ -1322,7 +1345,7 @@ def _group_art(item: Params, sc: Scenery) -> Markup:
     for key, v in (("degrade", d), ("saturate", s)):
         if not _finite(v) or not 0 <= v <= 1:
             raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
-    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups)
+    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*n["s"])
     try:
         art = "".join(_scenery_art("prop", it, inner) for it in sc.groups[name])
     except ValueError as e:   # a drawer's own check (`shape: fill must be …`) told where it is
@@ -1393,7 +1416,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
                 lit = _light(where, ps) or light or _light("page", page)
-                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups)))
+                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups, cam[2])))
         if treated:
             runs.append(even("".join(flat)))
             flat = []

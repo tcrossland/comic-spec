@@ -155,8 +155,21 @@ def _read(name: str, detail: str) -> Trace:
     return Trace(data["width"], data["height"], layers, says)
 
 
+# The width on the page, in its own pixels, under which a trace that a spec gives no `detail` is drawn at each
+# level, and `high` from the last: the levels the strips chose by eye where its size was the reason, `low` for the
+# Mona Lisa 104 pixels wide, `high` for a close-up 1,900 wide
+SHOWN = (("rough", 100), ("low", 250), ("medium", 500))
+
+
+def shown(width: float) -> str:
+    """The level of detail a trace drawn `width` pixels wide on the page needs: finer path data is lost at that
+    size, and coarser shows."""
+    return next((level for level, under in SHOWN if width < under), "high")
+
+
 def detailed(what: str, detail: object) -> str:
-    """A level of detail a spec gives, `medium` if it gives none (`null`)."""
+    """A level of detail a spec gives, `medium` if it gives none (`null`): a spec's renderer gives one by size
+    (`shown`), so `medium` is for a drawer called by itself."""
     if detail is None:
         return "medium"
     if not isinstance(detail, str) or detail not in DETAILS:

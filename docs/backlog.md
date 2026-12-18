@@ -18,7 +18,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 ## Next
 
 ### 0.22.0
-- [ ] The level from the size shown: a `painting` or `greatwave` with no `detail` takes the level its size on the page needs — feat — value: M, effort: L — why now: `detail` defaults to `medium` whatever the size, so a painting hung 100 px wide carries path data nobody sees unless the spec says `rough`.
 - [ ] A small cut no heavier than its trace: fewer points along a curve that is nearly straight — fix — value: L, effort: L — why now: a cut takes six points along every curve (`ALONG`), so under about 0.01 it holds more path data than the trace it is cut from.
 
 ### 0.23.0
