@@ -1225,8 +1225,9 @@ def levels_block(found: Sequence[Found]) -> str:
     return "levels={\n" + "\n".join(lines) + "\n},"
 
 
-def target(art: Artwork, level: str) -> Path:
-    return ART / f"{art.name}.{level}.trace.json.gz"
+def target(art: Artwork, level: str, into: Path | None = None) -> Path:
+    """A level's trace file, in the folder the traces are written to: `into`, or the vendored ones' (`ART`)."""
+    return (ART if into is None else into) / f"{art.name}.{level}.trace.json.gz"
 
 
 def packed(text: str) -> bytes:
@@ -1302,9 +1303,9 @@ def verdict(far: float | None) -> str:
     return f"differs from a fresh trace: {apart_by}, where kento's pixels give the same text"
 
 
-def compared(art: Artwork, px: Pixels) -> list[tuple[Path, str | None, str]]:
-    """Each level's committed file, the text it holds (None if there is none) and a fresh trace's text."""
-    return [(target(art, level), committed(target(art, level)), document(at_level(art, level), px))
+def compared(art: Artwork, px: Pixels, into: Path | None = None) -> list[tuple[Path, str | None, str]]:
+    """Each level's committed file in `into`, the text it holds (None if there is none) and a fresh trace's text."""
+    return [(target(art, level, into), committed(target(art, level, into)), document(at_level(art, level), px))
             for level in LEVELS]
 
 
@@ -1858,10 +1859,16 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     """`main`, with a folder for the grids that lasts the run."""
     parser = argparse.ArgumentParser(description="Trace an artwork in the public domain to vector paths.")
     parser.add_argument("name", nargs="*",
-                        help="an artwork entered in this script, or in the file --config names; --bench takes "
-                             "several, or none for every entry")
+                        help="an artwork entered in the file --artworks names, or in the one --config names; --bench "
+                             "takes several, or none for every entry")
+    parser.add_argument("--artworks", type=Path, metavar="FILE",
+                        help="the TOML file of the vendored entries, whose traces are written to and checked in "
+                             "--into's folder; scripts/artworks.toml if not given")
+    parser.add_argument("--into", type=Path, default=ART, metavar="DIR",
+                        help="the folder the vendored traces are written to and checked in; src/comicspec/art if "
+                             "not given")
     parser.add_argument("--config", type=Path, metavar="FILE",
-                        help="a TOML file of more entries, to try pictures out; no trace of one is written to the package")
+                        help="a TOML file of more entries, to try pictures out; no trace of one is written or checked")
     parser.add_argument("--source", type=Path, help="the original's file, a path; downloaded if not given")
     parser.add_argument("--originals", type=Path, metavar="DIR",
                         help="keep downloaded originals in DIR, and use the ones already there")
@@ -1917,15 +1924,24 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
-    tried: dict[str, Artwork] = {}
+    vendored, tried = ARTWORKS, {}
+    if args.artworks is not None:
+        try:
+            vendored = entries(args.artworks)
+        except ValueError as e:
+            parser.error(str(e))
+    args.into = args.into.expanduser()
+    if not args.into.is_dir():
+        parser.error(f"--into takes the folder the traces are in, and {args.into} is not one")
     if args.config is not None:
         try:
             tried = entries(args.config)
         except ValueError as e:
             parser.error(str(e))
-        if clash := sorted(set(tried) & set(ARTWORKS)):
-            parser.error(f"{args.config.name} enters {', '.join(clash)}, which this script already has")
-    known = {**ARTWORKS, **tried}
+        if clash := sorted(set(tried) & set(vendored)):
+            parser.error(f"{args.config.name} enters {', '.join(clash)}, which "
+                         f"{(args.artworks or ARTWORKS_FILE).name} already has")
+    known = {**vendored, **tried}
     names: list[str] = list(dict.fromkeys(args.name)) or (list(known) if args.bench else [])
     for name in names:
         if name not in known:
@@ -1934,14 +1950,14 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         parser.error("name one artwork; only --bench takes several, or none for every entry")
     art = known[names[0]]
     suggests = args.kind is True   # a bare --kind is a thing to do; with a kind it is a setting for a run
-    # the runs whose trace is kept: written to the package, checked against it, or written where -o says
+    # the runs whose trace is kept: written to --into's folder, checked against it, or written where -o says
     kept = not (args.bench or args.score or args.stages is not None or args.tune is not None or suggests
                 or args.order or args.levels or args.palette is not None)
     if not args.bench and names[0] in tried and (args.check or not any(
             (args.budget is not None, args.palette is not None, args.stages is not None, args.order, args.levels, args.score,
              suggests, args.tune is not None))):
-        parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written to the "
-                     "package or checked there. Use --stages, --score, --kind, --palette, --order, --levels, --bench, "
+        parser.error(f"{names[0]} is entered in {args.config.name}, not vendored: no trace of it is written or "
+                     "checked. Use --stages, --score, --kind, --palette, --order, --levels, --bench, "
                      "--tune or --budget with -o")
     fits = args.bench or args.tune is not None   # the two that take --budget as a size to fit a trace to
     if args.budget is not None and args.output is None and not fits:
@@ -2156,7 +2172,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             for level in LEVELS:
                 if level in art.levels:
                     text = document(at_level(art, level), px)
-                    print(scored(target(art, level), text, *scores(art, original, px, text)))
+                    print(scored(target(art, level, args.into), text, *scores(art, original, px, text)))
             return 0
     if args.budget is not None:
         text, by = within(at_level(art, "high"), px, round(args.budget*1000))
@@ -2165,7 +2181,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         return 0
     if args.check:
         fars = []
-        for path, old, new in compared(art, px):
+        for path, old, new in compared(art, px, args.into):
             far = apart(old, new)
             fars.append(far)
             print(f"{path.name}: {verdict(far)}")
@@ -2173,7 +2189,7 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                 print(f"  {pictured(art, old, new, args.diffs / diff_name(path))}")
         return 0 if all(passed(far) for far in fars) else 1
     for level in LEVELS:
-        text, path = document(at_level(art, level), px), target(art, level)
+        text, path = document(at_level(art, level), px), target(art, level, args.into)
         write(path, text)
         print(report(path, text))
     return 0
