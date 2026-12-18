@@ -65,10 +65,9 @@ def test_a_ppm_is_read_and_anything_else_refused():
         tracer.read_ppm(b"P3\n2 1\n255\n0 0 0 0 0 0")
 
 
-def test_a_colour_in_oklab_is_where_that_space_puts_it():
-    white, black = bytes.fromhex("FFFFFF"), bytes.fromhex("000000")
-    assert tracer.in_oklab(white) == pytest.approx((1, 0, 0), abs=1e-3) and tracer.in_oklab(black) == pytest.approx((0, 0, 0))
-    assert tracer.in_oklab(bytes.fromhex("FF0000")) == pytest.approx((.628, .225, .126), abs=2e-3)
+def test_the_python_choices_oklab_is_where_that_space_puts_a_colour():
+    assert oklab("#FFFFFF") == pytest.approx((1, 0, 0), abs=1e-3) and oklab("#000000") == pytest.approx((0, 0, 0))
+    assert oklab("#FF0000") == pytest.approx((.628, .225, .126), abs=2e-3)
 
 
 def test_blocks_are_laid_paper_first_then_light_to_dark():
@@ -272,18 +271,54 @@ def test_a_search_kento_says_nothing_readable_of_is_refused(tmp_path, monkeypatc
 
 def test_only_a_budget_kento_cant_meet_is_said_as_the_tracer_says_it(tmp_path, monkeypatch):
     px = gridded(small(), wobbly(), tmp_path)
-    def refusing(why):
+    def refusing(why, **refusal):
         def stand_in(art, args, work, original=None):
-            raise tracer.KentoRefused(f"disc: kento failed: kento: {why}")
+            raise tracer.KentoRefused(f"disc: kento failed: kento: {why}", refusal)
         return stand_in
-    monkeypatch.setattr(tracer, "run_kento", refusing(
-        "budget: the coarsest trace, 8 times as coarse, is 352 bytes, over the budget of 40"))
+    budget = "budget: the coarsest trace, 8 times as coarse, is 352 bytes, over the budget of 40"
+    monkeypatch.setattr(tracer, "run_kento", refusing(budget, refused="budget", message=budget, coarsest=352,
+                                                      budget=40))
     with pytest.raises(SystemExit, match="^disc can't be traced in 40 bytes: the coarsest trace is 352$") as e:
         tracer.within(small(), px, 40)
     assert type(e.value) is SystemExit                     # a size not met, which a bench doesn't treat as refused
-    monkeypatch.setattr(tracer, "run_kento", refusing("curves.grid is 0: it must be 1 to 256"))
+    # told by its kind, not its words: the same words with another kind, or none, are kento refusing the entry
+    for refusal in ({"refused": "work", "message": budget}, {}, {"refused": "budget", "coarsest": "352"},
+                    {"refused": "budget", "coarsest": True}):
+        monkeypatch.setattr(tracer, "run_kento", refusing(budget, **refusal))
+        with pytest.raises(tracer.KentoRefused, match="coarsest trace"):
+            tracer.within(small(), px, 40)
+    monkeypatch.setattr(tracer, "run_kento", refusing("curves.grid is 0: it must be 1 to 256", refused="settings"))
     with pytest.raises(tracer.KentoRefused, match="curves.grid is 0"):
         tracer.within(small(), px, 40)
+
+
+@needs_kento
+def test_kento_says_why_it_refuses_as_a_line_of_json_read_back_into_its_words(tmp_path):
+    px = gridded(small(), wobbly(), tmp_path)
+    with pytest.raises(SystemExit) as e:
+        tracer.within(small(), px, 40)
+    assert type(e.value) is SystemExit and re.fullmatch(r"disc can't be traced in 40 bytes: the coarsest trace is \d+",
+                                                        str(e.value))
+    (tmp_path / tracer.PIXEL_SETTINGS).write_text("{}")
+    with pytest.raises(tracer.KentoRefused) as refused:
+        tracer.document(small(), px)
+    assert refused.value.refusal["refused"] == "settings"
+    assert str(refused.value) == f"disc: kento failed: kento: {refused.value.refusal['message']}"
+
+
+def test_a_refusal_is_read_from_kentos_last_line_only_when_it_is_one():
+    line = json.dumps({"refused": "work", "message": "curves: too many points", "limit": "points", "most": 9})
+    assert tracer.refused(f"warming up\n{line}\n") == ("warming up\nkento: curves: too many points",
+                                                        json.loads(line))
+    for said in ("", "kento: the original is a truncated JPEG", "thread 'main' panicked\n", '{"refused": 1}',
+                 '{"message": "no kind"}', "[1, 2]", '"text"'):
+        assert tracer.refused(said) == (said.strip(), {})
+
+
+def test_a_refusal_keeps_kentos_account_across_processes():
+    import pickle
+    e = pickle.loads(pickle.dumps(tracer.KentoRefused("disc: kento failed", {"refused": "budget", "coarsest": 5})))
+    assert type(e) is tracer.KentoRefused and str(e) == "disc: kento failed" and e.refusal["coarsest"] == 5
 
 
 def test_a_level_may_weigh_what_every_artwork_may_or_what_its_entry_says():
@@ -820,31 +855,38 @@ def test_a_palette_is_scored_at_the_surveys_width(tmp_path, monkeypatch):
     assert given[-1]["blocks"]["width"] == 200                                         # never drafted up
 
 
-GROUND = [("#F0E8D8", .30), ("#E0D8C8", .25), ("#D0C8B8", .20), ("#C0B8A8", .15), ("#B0A898", .09)]
-
-def test_inks_far_apart_keep_an_accent_a_graded_ground_would_take():
-    found = [*GROUND[:2], ("#C02020", .008), *GROUND[2:], ("#101010", .001)]
-    chosen = tracer.far_apart(found, 3)
-    # the commonest, the red disc though it is under a hundredth of the picture, and the ground's other end
-    assert chosen == [("#F0E8D8", .30), ("#C02020", .008), ("#B0A898", .09)]      # lightest first, shares kept
-    assert ("#101010", .001) not in tracer.far_apart(found, 7)                    # a speck is no accent
-    assert tracer.far_apart(found, 7) == found[:-1] and tracer.far_apart(found, 64) == found[:-1]
-    assert tracer.far_apart(found, 1) == [("#F0E8D8", .30)]
-
-
-def test_inks_far_apart_of_few_colours_or_none():
-    assert tracer.far_apart([], 4) == []
-    specks = [("#FFFFFF", .001), ("#000000", .001)]
-    assert tracer.far_apart(specks, 4) == specks                                  # nothing but specks: all are kept
-    level = [("#808080", .5), ("#C02020", .25), ("#2020C0", .25)]
-    assert [c for c, _ in tracer.far_apart(level, 1)] == ["#808080"]
-    tied = [("#404040", .5), ("#C0C0C0", .5)]
-    assert tracer.far_apart(tied, 1) == [("#404040", .5)]                         # the earlier wins a tie
+def oklab(c: str) -> tuple[float, float, float]:
+    """An sRGB colour in Oklab (Ottosson, 2020), as the tracer worked it out before kento chose its inks."""
+    linear = lambda v: (u/12.92 if (u := v/255) <= .04045 else ((u + .055)/1.055)**2.4)
+    r, g, b = (linear(v) for v in tracer._hex(c))
+    l, m, s = ((.4122214708*r + .5363325363*g + .0514459929*b)**(1/3),
+               (.2119034982*r + .6806995451*g + .1073969566*b)**(1/3),
+               (.0883024619*r + .2817188376*g + .6299787005*b)**(1/3))
+    return (.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s,
+            .0259040371*l + .7827717662*m - .8086757660*s)
 
 
-def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_path):
-    path = tmp_path / "disc.png"
-    # a ground grading between four dull corners, and a disc a two-hundredth of the picture
+def chosen_in_python(found: list, inks: int, have: list | None = None) -> list:
+    """The choice the tracer made in Python before kento made it (`far_apart`, or `further` given the inks it
+    `have`): the commonest first, or after those had, then each time the colour whose share's square root times
+    its squared distance in Oklab from the nearest chosen is greatest; under .2% a speck, left out unless every
+    colour is one (and always, with inks had); the earlier wins a tie. Lightest first as given, or with inks had
+    in the order chosen."""
+    pool = [cs for cs in found if cs[1] >= .002 and (have is None or cs[0] not in have)]
+    pool = pool or ([] if have is not None else list(found))
+    far = lambda c, chosen: min(sum((a - b)**2 for a, b in zip(oklab(c), oklab(k))) for k in chosen)
+    chosen = list(have) if have is not None else [max(pool, key=lambda cs: cs[1])[0]] if pool else []
+    out: list = []
+    while len(chosen) - len(have or []) < min(inks, len(pool)):
+        best = max((cs for cs in pool if cs[0] not in chosen),
+                   key=lambda cs: cs[1]**.5 * (far(cs[0], chosen) if chosen else 1.0))
+        chosen.append(best[0])
+        out.append(best)
+    return out if have is not None else [cs for cs in pool if cs[0] in chosen]
+
+
+def graded_disc(path: Path) -> Path:
+    """A ground grading between four dull corners, and a red disc a two-hundredth of the picture, as a PNG."""
     corners = [tracer._hex(c) for c in ("#F0E8D8", "#A8B0A8", "#C8B090", "#605850")]   # top left, top right, then below
     red = tracer._hex("#C02020")
     def at(x: int, y: int) -> bytes:
@@ -855,14 +897,30 @@ def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_
                      for i in range(4) for j in range(4))/16
         return bytes(round(g + (k - g)*inside) for g, k in zip(ground, red))
     path.write_bytes(tracer.png(400, 400, b"".join(at(x, y) for y in range(400) for x in range(400))))
-    art = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400), palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
+    return path
+
+
+DISC_ART = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400),
+                          palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
+
+
+@needs_kento
+@pytest.mark.parametrize("inks", [1, 2, 3, 4, 6, 8, 12])
+def test_kentos_accents_are_the_ones_the_python_chose(tmp_path, toy, inks):
+    for art, path in ((DISC_ART, graded_disc(tmp_path / "disc.png")), (tracer.ARTWORKS["toy"], toy)):
+        pool = tracer.kento_survey(art, path, max(tracer.POOL, inks))
+        assert tracer.surveyed(art, path, inks, accents=True) == chosen_in_python(pool, inks)
+
+
+def test_a_survey_with_accents_finds_the_small_red_disc_the_plain_one_loses(tmp_path):
+    art, path = DISC_ART, graded_disc(tmp_path / "disc.png")
     red = lambda inks: [c for c, _ in inks if int(c[1:3], 16) > int(c[3:5], 16) + 80]
     plain, kept = tracer.surveyed(art, path, 4), tracer.surveyed(art, path, 4, accents=True)
     assert len(plain) == len(kept) == 4 and not red(plain) and len(red(kept)) == 1
     lightness = [.2126*r + .7152*g + .0722*b for r, g, b in (tracer._hex(c) for c, _ in kept)]
     assert lightness == sorted(lightness, reverse=True)                           # lightest first, the red among them
     tried = lambda inks: dataclasses.replace(art, palette=tuple((f"i{k}", c) for k, (c, _) in enumerate(inks)))
-    # one ink of four given to the disc costs the ground: .83 on kento 0.2.0
+    # one ink of four given to the disc costs the ground: .83 on kento 0.2.0 and 0.3.0
     assert tracer.mapped(tried(kept), path)[0] < tracer.mapped(tried(plain), path)[0] + 1
 
 
@@ -2606,14 +2664,27 @@ def test_the_vendored_artworks_traced_finer_are_the_ones_with_a_focus():
 DISC = ((55, 10, 95, 50),)   # round the toy's red disc, in its frame of 120 by 80
 
 
-def test_the_colours_added_are_the_ones_furthest_from_those_had():
-    pool = [("#F0E8D0", .5), ("#EEE6CE", .2), ("#D0402F", .2), ("#2F5F9F", .099), ("#00FF00", .001)]
-    assert tracer.further(pool, ["#F0E8D0"], 2) == [("#2F5F9F", .099), ("#D0402F", .2)]    # the near cream last of all
-    assert tracer.further(pool, ["#F0E8D0"], 9) == [("#2F5F9F", .099), ("#D0402F", .2), ("#EEE6CE", .2)]
-    assert tracer.further(pool, ["#F0E8D0", "#D0402F"], 1) == [("#2F5F9F", .099)]          # one it has is not offered
-    assert tracer.further(pool, [], 1)[0][0] in {c for c, _ in pool}
-    assert tracer.further([], ["#F0E8D0"], 3) == [] and tracer.further(pool, ["#F0E8D0"], 0) == []
-    assert "#00FF00" not in [c for c, _ in tracer.further(pool, ["#F0E8D0"], 9)]           # a speck is no ink
+@needs_kento
+@pytest.mark.parametrize("inks", [1, 2, 3, 5])
+@pytest.mark.parametrize("had", [2, 3])
+def test_kentos_inks_to_add_are_the_ones_the_python_chose(toy, inks, had):
+    art = dataclasses.replace(tracer.ARTWORKS["toy"], palette=TOY_INKS[:had], focus=DISC)
+    pool = tracer.kento_survey(art, toy, tracer.POOL, focus=True)
+    assert tracer.focus_surveyed(art, toy, inks) == chosen_in_python(pool, inks, [c for _, c in art.palette])
+
+
+def test_a_survey_asks_kento_to_choose_only_for_accents_or_a_focus(monkeypatch, tmp_path):
+    seen = []
+    def stand_in(art, args, work, original=None):
+        seen.append([str(a) for a in args[3:]])
+        return {"pixels": 4, "colours": [{"colour": "#FFFFFF", "pixels": 4}]}
+    monkeypatch.setattr(tracer, "kento_json", stand_in)
+    art = dataclasses.replace(small(), focus=((0, 0, 10, 10),))
+    tracer.surveyed(art, tmp_path, 5), tracer.surveyed(art, tmp_path, 5, accents=True)
+    tracer.surveyed(art, tmp_path, 70, accents=True), tracer.focus_surveyed(art, tmp_path, 2)
+    size = ["--size", f"{tracer.SURVEY_WIDTH}x{tracer.SURVEY_WIDTH}"]
+    assert seen == [["--colours", "5", *size], ["--colours", "64", *size, "--accents", "5"],
+                    ["--colours", "70", *size, "--accents", "70"], ["--colours", "64", *size, "--focus", "--more", "2"]]
 
 
 def test_an_artwork_with_inks_added_keeps_its_own_first():

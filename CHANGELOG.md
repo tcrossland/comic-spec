@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A new strip, *Hielo*: Kai takes a song at its word, and hears "yellow" as *hielo*.
 - A `shape`'s `fill` may be a pattern, `{pattern: check | stripe | tile | dots, colours, size, angle}`, so a tablecloth, a tiled floor or a road's centre line is one shape.
 - Rounded balloons: `shape: rounded` on a balloon, or in a cast entry's `balloon:` defaults, letters speech in a rounded rectangle, which takes less room than an oval.
-- `scripts/trace_art.py` sorts an artwork's pixels into blocks and finds its line and spray with kento, which gives the same bytes on every platform. kento 0.2.0 runs as its release's `kento.wasm` under the `wasmtime` package, or as the native binary `$KENTO` names.
+- `scripts/trace_art.py` sorts an artwork's pixels into blocks and finds its line and spray with kento, which gives the same bytes on every platform. kento 0.3.0 runs as its release's `kento.wasm` under the `wasmtime` package, or as the native binary `$KENTO` names.
 - `scripts/trace_art.py --check` passes a level only when the fresh trace is the committed text, since kento's pixels are the same on every platform.
 - `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace, with the pixels that differ marked; the weekly Trace check uploads these pictures as `diffs-<name>`.
 
@@ -21,6 +21,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py --stages` draws its pictures with kento.
 - `scripts/trace_art.py` scores traces with kento (`--score`, `--levels`, `--bench`, `--tune`), the same on every machine and without `rsvg-convert`; `scripts/trace_art.baseline.csv` is written again from kento's scores.
 - `scripts/trace_art.py` finds the finest trace under a size with `kento curves --budget` (`--budget`, `--levels`, a bench's `fit` row), choosing the same coarseness up to three times faster.
+- `scripts/trace_art.py --palette --accents` and `--palette --focus` have kento choose their inks, the same choice on every machine.
 - `scripts/trace_art.py --palette` and `--kind` survey and measure with kento; `--kind`'s `edge` threshold for a print is 0.072, where it was 0.075.
 - Every traced artwork is traced again from kento's pixels, so each draws a little differently; eight have new levels of detail to stay within their budgets.
 - A `--config` entry's ink names are letters, digits, `-` or `_`, and `grid` and `decimals` at most 256 and 4.
