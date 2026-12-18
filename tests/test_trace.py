@@ -282,7 +282,7 @@ def test_only_a_budget_kento_cant_meet_is_said_as_the_tracer_says_it(tmp_path, m
         tracer.within(small(), px, 40)
     assert type(e.value) is SystemExit                     # a size not met, which a bench doesn't treat as refused
     # told by its kind, not its words: the same words with another kind, or none, are kento refusing the entry
-    for refusal in ({"refused": "work", "message": budget}, {}, {"refused": "budget", "coarsest": "352"},
+    for refusal in ({"refused": "work", "message": budget, "coarsest": 352, "budget": 40}, {}, {"refused": "budget", "coarsest": "352"},
                     {"refused": "budget", "coarsest": True}):
         monkeypatch.setattr(tracer, "run_kento", refusing(budget, **refusal))
         with pytest.raises(tracer.KentoRefused, match="coarsest trace"):

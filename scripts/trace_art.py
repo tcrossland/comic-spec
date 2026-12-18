@@ -1480,7 +1480,7 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
     read-only; or the native kento `$KENTO` names. If kento fails, the run stops saying why: kento.wasm gives its
     reason on stderr alone, since WASI 0.2 carries no exit code, and an I/O error there names WASI's error number
     (`os error 44`, not 2). A command is given `--errors json`, so a refusal comes with its kind (`refused`)."""
-    args = [*args, *ERRORS_JSON] if args and not str(args[0]).startswith("-") else list(args)
+    args = [*args, *ERRORS_JSON]
     if os.environ.get("KENTO"):
         ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True)
         if ran.returncode:
