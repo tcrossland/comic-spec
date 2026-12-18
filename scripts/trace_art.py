@@ -1210,21 +1210,6 @@ def _hex(c: str) -> bytes:
     return bytes.fromhex(c[1:])
 
 
-def _linear(v: int) -> float:
-    u = v/255
-    return u/12.92 if u <= .04045 else ((u + .055)/1.055)**2.4
-
-
-def in_oklab(rgb: bytes) -> tuple[float, float, float]:
-    """An sRGB colour in Oklab (Ottosson, 2020)."""
-    r, g, b = (_linear(v) for v in rgb)
-    l, m, s = ((.4122214708*r + .5363325363*g + .0514459929*b)**(1/3),
-               (.2119034982*r + .6806995451*g + .1073969566*b)**(1/3),
-               (.0883024619*r + .2817188376*g + .6299787005*b)**(1/3))
-    return (.2104542553*l + .7936177850*m - .0040720468*s, 1.9779984951*l - 2.4285922050*m + .4505937099*s,
-            .0259040371*l + .7827717662*m - .8086757660*s)
-
-
 def by_darkness(palette: Sequence[tuple[str, str]]) -> list[tuple[str, str]]:
     """The palette with the paper first and the other blocks from lightest to darkest, the order they are laid."""
     luma = lambda c: .2126*int(c[1:3], 16) + .7152*int(c[3:5], 16) + .0722*int(c[5:7], 16)
@@ -1247,17 +1232,19 @@ SURVEY_WIDTH = 400   # the width the picture is surveyed at: its main colours do
 SURVEYED = "survey.json"   # what `kento survey` and `kento measure` read
 
 
-def kento_survey(art: Artwork, source: Path, colours: int, focus: bool = False) -> list[tuple[str, float]]:
+def kento_survey(art: Artwork, source: Path, colours: int, focus: bool = False, choose: Sequence[str] = ()
+                 ) -> list[tuple[str, float]]:
     """`kento survey`: the rectified picture at `SURVEY_WIDTH`, smoothed by a 3 x 3 median and reduced to at most
     `colours` colours, each with its share of the pixels counted, lightest first; with `focus`, of the pixels in
-    the artwork's `focus` boxes alone, each counted once."""
+    the artwork's `focus` boxes alone, each counted once. `choose` is `--accents N` or `--more N`, which keep N of
+    those colours, as `surveyed` and `focus_surveyed` say."""
     h = round(SURVEY_WIDTH*art.frame[1]/art.frame[0])
     settings = with_focus(art, pixel_settings(art)) if focus else pixel_settings(art)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         (folder / SURVEYED).write_text(json.dumps(settings, allow_nan=False))
         said = kento_json(art, ["survey", folder / SURVEYED, source, "--colours", str(colours),
-                                *size_flag(SURVEY_WIDTH, h), *(["--focus"] if focus else [])], folder, source)
+                                *size_flag(SURVEY_WIDTH, h), *(["--focus"] if focus else []), *choose], folder, source)
     try:
         total = int(said["pixels"]) or 1
         return [(str(c["colour"]), int(c["pixels"])/total) for c in said["colours"]]
@@ -1265,58 +1252,30 @@ def kento_survey(art: Artwork, source: Path, colours: int, focus: bool = False) 
         raise KentoRefused(f"{art.name}: kento survey wrote {json.dumps(said)[:200]}, not a survey") from None
 
 
-POOL = 64      # the colours a survey that keeps accents chooses among
-LIFT = .5      # the power a colour's share is raised to in that choice: under 1, so a small shape counts for more
-LEAST = .002   # the share of the picture under which a colour is a speck, not an accent
-
-def far_apart(found: Sequence[tuple[str, float]], inks: int) -> list[tuple[str, float]]:
-    """At most `inks` of the surveyed colours, chosen to keep a picture's accents: the commonest first, then each
-    time the one whose share (raised to `LIFT`) times its squared distance in Oklab from the nearest colour
-    already chosen is greatest. A ground that grades takes few of them, since its tones are near each other, and
-    a small saturated shape takes one. A colour under `LEAST` of the picture is left out, unless that leaves
-    none. The earlier colour wins a tie. Lightest first, as they were given."""
-    pool = [cs for cs in found if cs[1] >= LEAST] or list(found)
-    at = {c: in_oklab(_hex(c)) for c, _ in pool}
-    far = lambda c, chosen: min(sum((a - b)**2 for a, b in zip(at[c], at[k])) for k in chosen)
-    chosen = [max(pool, key=lambda cs: cs[1])[0]] if pool else []
-    while len(chosen) < min(inks, len(pool)):
-        chosen.append(max((cs for cs in pool if cs[0] not in chosen), key=lambda cs: cs[1]**LIFT * far(cs[0], chosen))[0])
-    return [cs for cs in pool if cs[0] in chosen]
+POOL = 64      # the colours a survey that keeps accents, or adds inks, chooses among
 
 
 def surveyed(art: Artwork, source: Path, inks: int, accents: bool = False) -> list[tuple[str, float]]:
     """A palette of at most `inks` colours suggested for the artwork: the rectified picture, smoothed as it will
     be before its colours are mapped, reduced to that many colours (`kento survey`). A start for a person to pick
     from and name. Reduced so, the colours are the ones that cover the most of the picture. With `accents` the
-    picture is reduced to `POOL` colours and `far_apart` chooses among them, and each colour's share is of the
-    pool's picture: the pixels it would take from the colours left out aren't counted."""
-    found = kento_survey(art, source, max(POOL, inks) if accents else inks)
-    return far_apart(found, inks) if accents else found
-
-
-def further(pool: Sequence[tuple[str, float]], have: Sequence[str], inks: int) -> list[tuple[str, float]]:
-    """At most `inks` of the surveyed colours to add to the colours an artwork has: each time the one whose share
-    (raised to `LIFT`) times its squared distance in Oklab from the nearest colour had or already chosen is
-    greatest, as `far_apart` chooses. A colour under `LEAST` of what was surveyed, or one the artwork has, is
-    left out. In the order chosen: the one the artwork is shortest of first."""
-    pool = [cs for cs in pool if cs[1] >= LEAST and cs[0] not in have]
-    at = {c: in_oklab(_hex(c)) for c in [*have, *(c for c, _ in pool)]}
-    chosen = list(have)
-    far = lambda c: min(sum((a - b)**2 for a, b in zip(at[c], at[k])) for k in chosen) if chosen else 1.0
-    out: list[tuple[str, float]] = []
-    while len(out) < min(inks, len(pool)):
-        best = max((cs for cs in pool if cs[0] not in chosen), key=lambda cs: cs[1]**LIFT * far(cs[0]))
-        chosen.append(best[0])
-        out.append(best)
-    return out
+    picture is reduced to `POOL` colours and kento keeps `inks` of them (`--accents`): the commonest first, then
+    each time the one whose share's square root times its squared distance in Oklab from the nearest colour
+    already chosen is greatest, so a graded ground takes few and a small saturated shape takes one, and a colour
+    under 0.2% of the picture is a speck. Each colour's share is of the pool's picture: the pixels it would take
+    from the colours left out aren't counted."""
+    if accents:
+        return kento_survey(art, source, max(POOL, inks), choose=["--accents", str(inks)])
+    return kento_survey(art, source, inks)
 
 
 def focus_surveyed(art: Artwork, source: Path, inks: int) -> list[tuple[str, float]]:
     """At most `inks` more inks suggested for the artwork from its `focus` boxes: the boxes' pixels, smoothed as
-    `surveyed` smooths them and reduced to `POOL` colours (`kento survey --focus`), and of those the ones furthest
-    from every ink the artwork has (`further`). Each with its share of the boxes. What a face lacks when it is one
-    flat ink: the palette was chosen over the whole picture, where a face is a twentieth."""
-    return further(kento_survey(art, source, POOL, focus=True), [c for _, c in art.palette], inks)
+    `surveyed` smooths them and reduced to `POOL` colours (`kento survey --focus`), and of those the ones kento
+    chooses to add to the inks the artwork has (`--more`), as `surveyed` chooses accents with those inks chosen
+    from the start: the one the artwork is shortest of first. Each with its share of the boxes. What a face lacks
+    when it is one flat ink: the palette was chosen over the whole picture, where a face is a twentieth."""
+    return kento_survey(art, source, POOL, focus=True, choose=["--more", str(inks)])
 
 
 def with_inks(art: Artwork, colours: Sequence[str]) -> Artwork:
@@ -1421,16 +1380,43 @@ def arrange(shared: Sequence[Sequence[int]]) -> list[int]:
 # ---------------- stages 4 and 5, quantise and key, and stage 6, trace, by kento ----------------
 
 # The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
-KENTO_VERSION = "0.2.0"
+KENTO_VERSION = "0.3.0"
 KENTO_WASM = f"https://github.com/tcrossland/kento/releases/download/v{KENTO_VERSION}/kento.wasm"
-KENTO_SHA256 = "62bb86f47d913fdbaaa5db6e00acd832252a65edc4832106274a5f556cdd1ff4"
+KENTO_SHA256 = "cddd84e2adbe6d57f130c42c5ec6f3efebcd50a967b59cc931abd6ca3c5dc404"
 KENTO_RUN = "wasi:cli/run@0.2.12"   # the interface a WASI 0.2 command exports its `run` in
 PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.json"   # kento's files in its folder
 
 
 class KentoRefused(SystemExit):
     """kento refusing an entry, or failing on its original: a bench leaves that entry out, where a missing kento
-    stops it."""
+    stops it. `refusal` is kento's own account of it, the line `--errors json` writes: `refused`, its kind, and
+    `message`, with `coarsest` and `budget` when a search can't meet its budget, and the like; or nothing, when
+    kento wrote no such line (a panic, or a refusal of the script's own)."""
+
+    def __init__(self, message: str, refusal: Mapping[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.refusal: dict[str, Any] = dict(refusal or {})
+
+    def __reduce__(self) -> tuple[Any, ...]:   # whole across a pool's processes
+        return (type(self), (str(self), self.refusal))
+
+
+ERRORS_JSON = ["--errors", "json"]   # a kento command's refusal as a line of JSON, its kind told by no wording
+
+
+def refused(said: str) -> tuple[str, dict[str, Any]]:
+    """kento's reason for failing, from what it wrote on standard error, and its refusal read if the last line is
+    one: an object with `refused` and `message`, written back here as kento writes it as text (`kento: ` and the
+    message), so a reason reads the same either way. Anything else, a panic or a stand-in's text, is kept as it
+    was written, with no refusal read."""
+    lines = said.strip().splitlines()
+    try:
+        last = json.loads(lines[-1])
+    except (IndexError, ValueError):
+        return said.strip(), {}
+    if not (isinstance(last, dict) and isinstance(last.get("refused"), str) and isinstance(last.get("message"), str)):
+        return said.strip(), {}
+    return "\n".join([*lines[:-1], f"kento: {last['message']}"]), last
 
 
 def kento_exe() -> str:
@@ -1493,12 +1479,13 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
     standard output: kento.wasm, in this process, granted those two folders and nothing else, the original's
     read-only; or the native kento `$KENTO` names. If kento fails, the run stops saying why: kento.wasm gives its
     reason on stderr alone, since WASI 0.2 carries no exit code, and an I/O error there names WASI's error number
-    (`os error 44`, not 2)."""
+    (`os error 44`, not 2). A command is given `--errors json`, so a refusal comes with its kind (`refused`)."""
+    args = [*args, *ERRORS_JSON]
     if os.environ.get("KENTO"):
         ran = subprocess.run([kento_exe(), *map(str, args)], capture_output=True)
         if ran.returncode:
-            why = ran.stderr.decode(errors="replace").strip()
-            raise KentoRefused(f"{art.name}: kento failed: {why or f'exit {ran.returncode}'}")
+            why, refusal = refused(ran.stderr.decode(errors="replace"))
+            raise KentoRefused(f"{art.name}: kento failed: {why or f'exit {ran.returncode}'}", refusal)
         return ran.stdout
     engine, compiled = kento_component()   # first: it says how to install wasmtime if it isn't
     import wasmtime
@@ -1536,9 +1523,9 @@ def run_kento(art: Artwork, args: Sequence[str | Path], work: Path, original: Pa
     except (wasmtime.Trap, wasmtime.WasmtimeError) as e:   # a panic, or memory past Wasm's 4 GiB
         ok, trapped = False, (str(e).strip().splitlines() or [type(e).__name__])[0]
     if not ok:
-        reason = b"".join(said).decode(errors="replace").strip()
+        reason, refusal = refused(b"".join(said).decode(errors="replace"))
         raise KentoRefused(f"{art.name}: kento failed: " + "; ".join(filter(None, (reason, trapped)))
-                           if reason or trapped else f"{art.name}: kento failed, giving no reason")
+                           if reason or trapped else f"{art.name}: kento failed, giving no reason", refusal)
     return b"".join(out)
 
 
@@ -1762,9 +1749,6 @@ def _curves(art: Artwork, px: Pixels, more: Sequence[str]) -> tuple[str, bytes]:
     return (folder / TRACED).read_bytes().decode(), said
 
 
-SEARCH_REFUSED = re.compile(r"kento failed: (?:kento: )?budget: the coarsest trace, .* is (\d+) bytes, over the budget")
-
-
 def within(art: Artwork, px: Pixels, budget: int, finest: float = 1.0) -> tuple[str, float]:
     """The finest trace of at most `budget` bytes, and how many times coarser than the artwork's own settings it
     is: found by `kento curves --budget`, which tries eight times coarser, then `finest` times those settings
@@ -1773,8 +1757,9 @@ def within(art: Artwork, px: Pixels, budget: int, finest: float = 1.0) -> tuple[
     try:
         text, said = _curves(art, px, ["--budget", str(budget), *(["--finest", repr(finest)] if finest != 1 else [])])
     except KentoRefused as e:
-        if found := SEARCH_REFUSED.search(str(e)):   # a size it can't meet, not kento refusing the entry
-            raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {found[1]}"
+        coarsest = e.refusal.get("coarsest")
+        if e.refusal.get("refused") == "budget" and type(coarsest) is int:   # a size it can't meet, not a refusal
+            raise SystemExit(f"{art.name} can't be traced in {budget} bytes: the coarsest trace is {coarsest}"
                              ) from None
         raise
     try:

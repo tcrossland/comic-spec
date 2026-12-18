@@ -91,8 +91,9 @@ How a strip draws and re-inks a graded layer:
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
-  `mkdir -p ~/.cache/comicspec && gh release download v0.2.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-62bb86f47d913fdb.wasm`.
-  `KENTO` naming a native kento binary runs that instead, for working on kento itself. The tests that run kento
+  `mkdir -p ~/.cache/comicspec && gh release download v0.3.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-cddd84e2adbe6d57.wasm`.
+  `KENTO` naming a native kento binary (0.3.0 or later, for `--errors json`) runs that instead, for working on
+  kento itself. The tests that run kento
   skip without one or the other. Nothing else is needed: kento draws every picture the script writes.
 
 ## The stages
@@ -302,7 +303,10 @@ the line and the spray in a folder for `kento curves` (`through_kento`).
 
 kento runs as `kento.wasm` in the script's own process, granted two folders: the one it works in, and the
 original's, read-only. Under Wasm kento says only that it failed, so the script stops with the reason kento gave on
-its stderr; an I/O error there names WASI's error number (`os error 44` for a missing file, not 2).
+its stderr; an I/O error there names WASI's error number (`os error 44` for a missing file, not 2). Each command is
+given `--errors json`, so kento gives that reason as a line of JSON with its kind, which the script writes back in
+kento's words. A search that can't meet its budget is told from kento refusing the entry by that kind, not by
+the words.
 
 kento refuses an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or
 512 MiB of file. What it sorts to (the blocks, the key, and a photograph's `corners` pulled square) may be up to
@@ -572,9 +576,9 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 
    `--accents` with `--palette` favours area less. The plain survey returns the colours that cover the most of
    the picture, so a ground that grades takes most of them. With `--accents` the picture is reduced to 64
-   colours, and the inks are chosen from those one at a time: the commonest, then whichever is both common and
-   far in colour from every ink chosen so far. A colour under 0.2% of the picture is taken for a speck and left
-   out. The share printed beside each ink is its share among the 64, so the shares no longer add up to 100%.
+   colours, and kento chooses the inks from those one at a time (`kento survey --accents`): the commonest, then
+   whichever is both common and far in colour from every ink chosen so far, the same on every machine. A colour
+   under 0.2% of the picture is taken for a speck and left out. The share printed beside each ink is its share among the 64, so the shares no longer add up to 100%.
 
    Klimt's *Mäda Primavesi* shows the difference. Twelve inks surveyed plainly hold no red for the roses, which
    are under one per cent of the picture, and score 4.21. With `--accents` the twelve include a rose red
@@ -900,8 +904,8 @@ entry, find the levels again with `--levels`, since each level then weighs more.
 
 A palette is chosen over the whole picture, where a face is a twentieth, so a face can be left with two or
 three inks and its modelling inside one of them. `--palette N --focus` surveys the entry's `focus` boxes alone
-and suggests N more inks: of the colours there, the ones furthest from every ink the entry has, a colour's
-share of the boxes counting as `--accents` counts it.
+and suggests N more inks: of the colours there, the ones kento chooses as furthest from every ink the entry has
+(`kento survey --more`), a colour's share of the boxes counting as `--accents` counts it.
 
 ```bash
 .venv/bin/python scripts/trace_art.py young-woman --palette 3 --focus
