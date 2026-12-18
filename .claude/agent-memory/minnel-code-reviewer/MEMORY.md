@@ -35,12 +35,9 @@
 - [comicspec artwork entry checks](comicspec-artwork-entry-checks.md) — new vendored artworks: README hashes, Commons and Met licences, empty layers, stale sizes and counts, multi-sheet painting
 - [comicspec trace line and tone checks](comicspec-trace-line-checks.md) — art.py graded traces, focus and stepped detail: probe recipes and findings
 - [comicspec trace treatment checks](comicspec-trace-treatment-checks.md) — art.py treatments of a trace: ramp, silhouette, inks, wash, cut paper
-- [comicspec trace-check checks](comicspec-trace-check-checks.md) — --check, apart/CLOSE, --diffs pictures vs rsvg failures, Trace check workflow, gh run logs, job timeouts
+- [comicspec trace-check checks](comicspec-trace-check-checks.md) — --check, apart, --diffs pictures drawn by kento, Trace check workflow, gh run logs, job timeouts
 - [comicspec ink scenery checks](comicspec-ink-scenery-checks.md) — ink.py: panel-`line` probes, path_box vs spirits._path, fill-rule in clips, palette ink mismatch, survivors
 - [comicspec ADR and rule checks](comicspec-adr-rule-checks.md) — invariant vs ADR drift, test claims ahead of the code, plan files addressed to the user
 - [comicspec model-bench checks](comicspec-model-bench-checks.md) — model_bench.py: billed-call losses, dup names, OUT inside repo, surviving mutants, recomputing benchmark.md figures
 - [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim
-- [comicspec kento engine checks](comicspec-kento-engine-checks.md) — trace_art --pixels kento: wiring mutants that survive, error paths, found_kento dir, private repo reference, verified figures
-- [comicspec kento wasm checks](comicspec-kento-wasm-checks.md) — run_kento under wasmtime, kento the only fitter: refused settings, no-kento test run, half-deleted sentences
-- [comicspec kento-only checks](comicspec-kento-only-checks.md) — tracer without ImageMagick: baseline reproduce, mutants, stale-prose greps, changelog vs last tag
-- [comicspec kento search checks](comicspec-kento-search-checks.md) — within() as one kento --budget run: SystemExit swallow in benched, kento limits, mutants, speed claims
+- [comicspec kento checks](comicspec-kento-checks.md) — trace_art.py on kento: setup, probe and mutation recipes, KentoRefused and --errors json, limits, wasm quirks, figures that reproduce, stale-prose greps

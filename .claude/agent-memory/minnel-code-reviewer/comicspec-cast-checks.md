@@ -7,7 +7,7 @@ metadata:
 
 Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 2026-12-05, feat/new-cast: Nuria, Priya, Alba; re-check the code's shape before trusting a detail).
 
-**Sheet matches the committed one.** `comicspec sheet cast/<n>.yaml -o <dir>/` writes HTML by default; pass `-o <scratch>/<n>.svg` to get SVG, then `cmp` with `examples/cast/<n>.svg`. PNGs re-rendered with the "look at a render" env (`rsvg-convert -w 1216`) were byte-identical to the committed ones on this machine. Since 5a17f11 (2026-12-05) `test_every_cast_file_renders_as_a_sheet` sheets every file in `cast/` (well-formed SVG, no NaN); it does not catch unknown expression values in a card pose (see [[comicspec-strip-checks]]).
+**Sheet matches the committed one.** `comicspec sheet cast/<n>.yaml -o <dir>/` writes HTML by default; pass `-o <scratch>/<n>.svg` to get SVG, then `cmp` with `examples/cast/<n>.svg`. Since 5a17f11 (2026-12-05) `test_every_cast_file_renders_as_a_sheet` sheets every file in `cast/` (well-formed SVG, no NaN); it does not catch unknown expression values in a card pose (see [[comicspec-strip-checks]]).
 
 **Keys the figure draws.** Look keys are `figure()` kwargs (`style`, `fringe`, `glasses`, `skirt`, `hair`, `skin`, `iris`, `top`, `bottom`, ...); `sheet.CARD_KEYS` refuses unknown card keys. `hold` pairs come from `held.pairs`.
 
@@ -21,9 +21,9 @@ Checks for new `cast/*.yaml` files with sheets in `examples/cast/` (first noted 
 
 **Private overlap.** No private cast file shared a hex value or name; hits for the new traits were all in `private/notes.md` (the user's own notes). Check overlap without printing: collect capitalised words near the hits and `grep -qw` each against the branch diff, printing only words already in the diff. Report file type, never content.
 
-**Real names.** A surname in a cast comment can collide with a real public person (Nuria Vidal, a Spanish film critic, from recollection). The existing cast carries first names only.
+**Real names.** A surname in a cast comment can collide with a real public person; the cast carries first names only.
 
-**Backlog items for a cast member** (Don Anselmo). Check "for strip X in docs/roadmap.md" against the roadmap entries themselves: neither La bici (set at Plymouth) nor La granja named a fisherman. Body-shape presets: a preset equal to the default (`masculine` at bust/waist/hips 0) is a no-op unless a key it would change (shoulders) exists. Linear-algebra items: "eigenvectors stay on their line" holds only for real eigenvalues; rotations have none and a shear has one line.
+**Backlog items for a cast member** (Don Anselmo). Check "for strip X in docs/roadmap.md" against the roadmap entries themselves: neither La bici (set at Plymouth) nor La granja named a fisherman. Body-shape presets: a preset equal to the default (`masculine` at bust/waist/hips 0) is a no-op unless a key it would change (shoulders) exists.
 
 Related: [[comicspec-review-checks]], [[comicspec-backlog-checks]], [[comicspec-held-objects-checks]]
 

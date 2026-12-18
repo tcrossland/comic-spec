@@ -1,6 +1,6 @@
 # Plan: the tracer on kento alone   (approved 2026-12-17)
 
-**Status:** done — all five stages, reviewed; ready to merge
+**Status:** done (2026-12-17)
 
 ## Goal
 `scripts/trace_art.py` sorts pixels and fits curves with kento, but still calls ImageMagick 7 (`magick()`, about 35 call sites) and `rsvg-convert` for everything else: the reference a trace is scored against, the scores, the palette survey, the kind measures, the stage pictures and the `--diffs` pictures. kento v0.2.0 (released 2026-12-17, `kento.wasm` SHA-256 `62bb86f4…1ff4`, checked) does all of it with byte-identical output on every machine, through `rectify`, `draw`, `score`, `survey` and `measure`. kento's `docs/plans/archive/advisory-measures.md` has a hand-over table mapping each comic-spec function to its replacement. This is the top 0.22.0 item in `docs/backlog.md`. The goal is a tracer that needs only kento (plus `wasmtime`), whose scores are the same everywhere, and a CI that no longer installs ImageMagick.
