@@ -12,6 +12,7 @@ import os
 import re
 import struct
 import sys
+import tomllib
 import zlib
 from pathlib import Path
 
@@ -404,10 +405,12 @@ def test_a_coarseness_found_is_rounded_up_so_the_trace_still_fits():
 
 def test_the_levels_found_are_written_as_an_entry_writes_them():
     found = [tracer.Found("low", 2.86, 1, 129_871), tracer.Found("high", 1.24, 2, 276_004, .1051)]
-    assert tracer.levels_block(found) == ('levels={\n'
-                                          '    "low": dict(grid=1, coarseness=2.86),   # 129,871 bytes\n'
-                                          '    "high": dict(grid=2, coarseness=1.24),   # 276,004 bytes, structure 0.1051\n'
-                                          '},')
+    block = tracer.levels_block("wave", found)
+    assert block == ('[wave.levels]\n'
+                     'low = { grid = 1, coarseness = 2.86 }   # 129,871 bytes\n'
+                     'high = { grid = 2, coarseness = 1.24 }   # 276,004 bytes, structure 0.1051')
+    assert tomllib.loads(block) == {"wave": {"levels": {"low": {"grid": 1, "coarseness": 2.86},
+                                                        "high": {"grid": 2, "coarseness": 1.24}}}}
 
 
 def test_an_original_that_isnt_published_must_be_given(tmp_path):
@@ -949,7 +952,7 @@ def test_the_counts_of_inks_a_palette_is_asked_for():
 def test_order_suggests_how_to_lay_the_blocks_and_says_what_it_saves(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--order"]) == 0
     laid, said = capsys.readouterr().out.splitlines()
-    assert sorted(re.findall(r'"(\w+)"', laid)) == ["paper", "sea", "sun"] and laid.startswith("laid=(") and laid.endswith("),")
+    assert sorted(tomllib.loads(laid)["laid"]) == ["paper", "sea", "sun"]
     now, then = (float(v) for v in re.fullmatch(r"an edge is drawn ([\d.]+) times as it is laid now, ([\d.]+) times in this order", said).groups())
     assert 1 <= then <= now
 
@@ -1529,9 +1532,9 @@ def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(t
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--levels"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "levels={" and lines[-1] == "},"
-    rows = [re.fullmatch(r'    "(\w+)": dict\(grid=(\d), coarseness=([\d.]+)\),   # ([\d,]+) bytes(, structure [\d.]+)?', v)
-            for v in lines[1:-1]]
+    assert lines[0] == "[toy.levels]" and tomllib.loads("\n".join(lines))["toy"]["levels"].keys() == set(tracer.LEVELS)
+    rows = [re.fullmatch(r'(\w+) = \{ grid = (\d), coarseness = ([\d.]+) \}   # ([\d,]+) bytes(, structure [\d.]+)?', v)
+            for v in lines[1:]]
     assert all(rows) and [m.group(1) for m in rows] == list(tracer.LEVELS)   # all four, whichever the entry has
     assert [bool(m.group(5)) for m in rows] == [False, False, False, True]   # the finest is the one scored
     by = [float(m.group(3)) for m in rows]
@@ -2026,17 +2029,78 @@ def test_an_entrys_file_must_be_the_one_its_hash_names(toy_entries, tmp_path):
         tracer.main(["tried", "--config", str(toy_entries), "--stages", str(tmp_path / "s")])
 
 
-def test_a_file_cant_enter_a_name_the_script_has_and_an_unknown_name_lists_them_all(toy_entries, capsys):
+def test_a_file_cant_enter_a_name_the_vendored_file_has_and_an_unknown_name_lists_them_all(toy_entries, capsys):
     toy_entries.write_text(toy_entries.read_text().replace("[tried", "[great-wave"))
     with pytest.raises(SystemExit):
         tracer.main(["great-wave", "--config", str(toy_entries), "--kind"])
-    assert "entries.toml enters great-wave, which this script already has" in capsys.readouterr().err
+    assert "entries.toml enters great-wave, which artworks.toml already has" in capsys.readouterr().err
     toy_entries.write_text(toy_entries.read_text().replace("[great-wave", "[tried"))
     with pytest.raises(SystemExit):
         tracer.main(["nothing", "--config", str(toy_entries), "--kind"])
     err = capsys.readouterr().err
     assert "no artwork 'nothing'; there are" in err and "tried" in err and "great-wave" in err
 
+
+
+def vendored_entries(toy_entries: Path) -> Path:
+    """The toy entry as a vendored file would enter it: every level of detail, so all four are traced."""
+    levels = "".join(f"[tried.levels.{level}]\ngrid = 1\ncoarseness = {4 - i}\n" for i, level in enumerate(tracer.LEVELS))
+    text = toy_entries.read_text()
+    path = toy_entries.with_name("vendored.toml")
+    path.write_text(text[:text.index("[tried.levels.low]")].replace("[tried]\n", '[tried]\nkind = "print"\n') + levels)
+    return path
+
+
+def test_the_vendored_artworks_are_the_files_entries():
+    assert tracer.ARTWORKS == tracer.entries(tracer.ARTWORKS_FILE)
+
+
+@needs_kento
+def test_artworks_and_into_name_the_entries_and_the_folder_their_traces_are_written_to_and_checked_in(
+        toy_entries, tmp_path, capsys):
+    vendored, into = vendored_entries(toy_entries), tmp_path / "traces"
+    into.mkdir()
+    before = sorted(tracer.ART.iterdir())
+    assert tracer.main(["tried", "--artworks", str(vendored), "--into", str(into)]) == 0
+    assert sorted(p.name for p in into.iterdir()) == sorted(f"tried.{level}.trace.json.gz" for level in tracer.LEVELS)
+    assert tracer.main(["tried", "--artworks", str(vendored), "--into", str(into), "--check"]) == 0
+    assert capsys.readouterr().out.count("up to date") == 4
+    (into / "tried.low.trace.json.gz").unlink()
+    assert tracer.main(["tried", "--artworks", str(vendored), "--into", str(into), "--check"]) == 1
+    assert sorted(tracer.ART.iterdir()) == before                     # the package's folder is left alone
+    with pytest.raises(SystemExit):                                    # and its artworks aren't entered
+        tracer.main(["great-wave", "--artworks", str(vendored), "--kind"])
+    assert "no artwork 'great-wave'; there are tried" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flags, said", [
+    (["--artworks", "missing.toml"], "missing.toml can't be read as entries"),
+    (["--into", "missing"], "--into takes the folder the traces are in, and"),
+    (["--into", "vendored.toml"], "--into takes the folder the traces are in, and"),
+    (["--into", "~nobody-here-at-all/traces"], "--into: "),
+])
+def test_artworks_and_into_refuse_a_file_or_a_folder_that_isnt_one(toy_entries, monkeypatch, capsys, flags, said):
+    vendored_entries(toy_entries)
+    monkeypatch.chdir(toy_entries.parent)
+    with pytest.raises(SystemExit):
+        tracer.main(["tried", *flags])
+    assert said in capsys.readouterr().err
+
+
+def test_artworks_config_and_into_read_a_quoted_tilde_as_the_home_folder(toy_entries, tmp_path, monkeypatch, capsys):
+    vendored = vendored_entries(toy_entries)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(SystemExit):   # each read from the home folder: the clash is found, so both files were read
+        tracer.main(["tried", "--artworks", "~/vendored.toml", "--config", "~/entries.toml", "--into", "~", "--kind"])
+    assert "entries.toml enters tried, which vendored.toml already has" in capsys.readouterr().err
+    assert vendored.parent == tmp_path
+
+
+def test_a_tried_entry_cant_take_a_name_from_the_file_artworks_names(toy_entries, capsys):
+    vendored = vendored_entries(toy_entries)
+    with pytest.raises(SystemExit):
+        tracer.main(["tried", "--artworks", str(vendored), "--config", str(toy_entries), "--kind"])
+    assert "entries.toml enters tried, which vendored.toml already has" in capsys.readouterr().err
 
 # ---------------- the bench: every entry traced and scored ----------------
 

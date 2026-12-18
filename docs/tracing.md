@@ -224,7 +224,7 @@ traces score 0.209 to 0.185. The tracer doesn't score that way, because a smooth
 levels backwards and the number follows the window chosen. Judge such a picture by whether its own score moves.
 
 `--bench` does the same for many artworks at once, so a change to the tracer itself can be judged on all of them.
-It takes several names, or none for every entry, the script's and those of a `--config` file:
+It takes several names, or none for every entry, the vendored file's and those of a `--config` file:
 
 ```bash
 .venv/bin/python scripts/trace_art.py --bench --originals ~/tracing/originals -o bench.csv
@@ -262,7 +262,7 @@ finds each layer's loops once for all of them, so it costs about as much as one 
 coarsest trace is over the budget has no `fit` row and is named. One that is under it at its finest is fitted
 as fine as it may go, and its bytes say how far short it fell.
 
-`scripts/trace_art.baseline.csv` is that bench for the artworks in the script, committed: each one's four levels
+`scripts/trace_art.baseline.csv` is that bench for the vendored artworks, committed: each one's four levels
 and its `fit` at 200 KB. A change to the tracer is judged against it. Bench again on the same machine and diff
 the two files; a change to what is traced or how goes in with the baseline it makes. kento sorts
 the pixels, fits the curves and scores each trace, so [the file is the same on every
@@ -500,13 +500,12 @@ drops patches of four times the area. `grid` is how many units of the path data 
 .venv/bin/python scripts/trace_art.py sudden-shower --levels
 ```
 
-```text
-levels={
-    "rough": dict(grid=1, coarseness=5.55),   # 83,431 bytes
-    "low": dict(grid=1, coarseness=3.16),   # 129,217 bytes
-    "medium": dict(grid=2, coarseness=2.08),   # 199,046 bytes
-    "high": dict(grid=2, coarseness=1.32),   # 275,983 bytes, structure 0.1544
-},
+```toml
+[sudden-shower.levels]
+rough = { grid = 1, coarseness = 5.55 }   # 83,431 bytes
+low = { grid = 1, coarseness = 3.16 }   # 129,217 bytes
+medium = { grid = 2, coarseness = 2.08 }   # 199,046 bytes
+high = { grid = 2, coarseness = 1.32 }   # 275,983 bytes, structure 0.1544
 ```
 
 The rules it follows:
@@ -557,11 +556,12 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
     shasum -a 256 ~/Downloads/original.jpg
     ```
 
-3. **Add an entry** to `ARTWORKS` in `scripts/trace_art.py`: a `name`, the `url` (or `""` for a file that isn't
+3. **Add an entry** to `scripts/artworks.toml`, a table under the artwork's name, written as
+   [an entries file](#trying-a-picture-out-an-entries-file) writes one: the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
-   units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks.
-   Write it as `entry("painting", name=..., ...)`, naming what [kind](#kinds-and-treatment) of picture it is: its
-   settings start from that kind's. `--kind` suggests which.
+   units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and
+   a `kind`, what [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind`
+   suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -613,9 +613,10 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
    the artwork has them, `3-key.png` until the line is the artwork's line and not its paper grain, then the
    levels. `--tune SETTING` scores a setting's values either side of the entry's, where the pictures alone
    don't settle it.
-6. **Find the four levels** with `--levels`, and paste the block it prints into the entry as `levels`. Each
-   is how coarse the trace must be to weigh what [its level may](#levels-are-budgets). Run it again after any
-   change to the entry that moves a trace's size:
+6. **Find the four levels** with `--levels`. It prints the entry's `[name.levels]` table: put it in place of
+   the one the entry has, since a second table of the same name is refused. Each level is how coarse the trace
+   must be to weigh what [its level may](#levels-are-budgets). Run it again after any change to the entry that
+   moves a trace's size:
 
     ```bash
     .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg --levels
@@ -628,7 +629,7 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
     .venv/bin/python scripts/trace_art.py my-print --source ~/Downloads/original.jpg
     ```
 
-8. **Write the baseline again**, the bench of every artwork in the script, with the originals kept in a folder
+8. **Write the baseline again**, the bench of every vendored artwork, with the originals kept in a folder
    of your own (an unpublished one under its hash's first sixteen characters):
 
     ```bash
@@ -643,8 +644,8 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 
 ### Trying a picture out: an entries file
 
-A picture can be tried without an entry in the script. `--config FILE` reads more entries from a TOML file, a
-table for each artwork under its name:
+A picture can be tried without a vendored entry. `--config FILE` reads more entries from a TOML file, a table
+for each artwork under its name, as `scripts/artworks.toml` holds the vendored ones:
 
 ```toml
 [my-print]
@@ -677,10 +678,10 @@ An ink's name is 1 to 64 letters, digits, `-` or `_`, and not `line` or `spray`.
 .venv/bin/python scripts/trace_art.py my-print --config ~/tracing/entries.toml --stages out/stages/my-print
 ```
 
-A table takes the settings an entry in the script takes, under the same names. `only` is a table of ink names,
+A table takes the settings a vendored entry takes, under the same names. `only` is a table of ink names,
 each a list of boxes. `focus` is a list of boxes, `focus = [[140, 75, 240, 220]]`, each inside the frame, and
 `focus_detail` a number from 1 to 16. The **capture** is a table of its own, `[my-print.capture]`, as it is a record of its own
-in the script (`capture=Capture(...)`): `corners`, a list of four points, `levelled` and `saturation`. It holds
+in the script (`Capture`): `corners`, a list of four points, `levelled` and `saturation`. It holds
 what a scan or a photograph did to the picture, which is undone before anything is measured or traced and has
 nothing to do with what kind of picture it is; one of them written outside that table is refused. A key it
 doesn't know, a number that is `nan`, `inf`
@@ -689,8 +690,22 @@ or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths)
 key. An entry from a
 file isn't vendored: `--stages`, `--score`, `--kind`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
 work on it,
-and the tracer refuses to write its traces into the package or to `--check` it. Move it into the script when it
-is ready and in the public domain.
+and the tracer refuses to write its traces or to `--check` it. Move it into `scripts/artworks.toml` when it is
+ready and in the public domain.
+
+### Another set of artworks: `--artworks` and `--into`
+
+The vendored entries are `scripts/artworks.toml`, and their traces are written to and checked in
+`src/comicspec/art/`. `--artworks FILE` names another entries file to take their place, and `--into DIR` another
+folder for their traces, which must be there already. Nothing else changes: `--config` still adds entries to try
+out, whose names may not be the vendored file's, and the script holds no artwork of its own.
+
+Give the two together. `--artworks` alone writes that file's traces into `src/comicspec/art/`, over any
+vendored trace of the same name.
+
+```bash
+.venv/bin/python scripts/trace_art.py my-print --artworks ~/tracing/artworks.toml --into ~/tracing/traces --check
+```
 
 ## Which settings suit which picture
 
@@ -724,7 +739,7 @@ budget.
 
 An entry says two things apart: what the original is, its **kind**, and how its trace is to look, its
 **treatment**. A kind is a named set of settings that suited the artworks of that kind traced so far. An entry
-written `entry("woodcut", ...)` starts from them and writes only the settings it differs by. This is the
+written with `kind = "woodcut"` starts from them and writes only the settings it differs by. This is the
 tracer's own `kind`, not a strip's `style`.
 
 | Kind | For | What it sets | Entries of that kind |
@@ -740,11 +755,11 @@ A kind sets no inks and no `line`: the palette is the picture's own (`--palette`
 
 Settings are laid in one order: the defaults, the kind's, the treatment's, then the entry's own. All sixteen
 artworks are written this way, each under the kind that leaves it the fewest differences, and their traces are
-the same bytes as before. An entry that says `space="sRGB"` under a kind that maps in Oklab was traced before the
+the same bytes as before. An entry that says `space = "sRGB"` under a kind that maps in Oklab was traced before the
 kind was, and keeps its trace until it is traced again.
 
 With no treatment an artwork is traced as its kind. The one treatment there is traces it **as another kind**
-would be traced: `treatment="woodcut"` in an entry, `treatment = "woodcut"` in an entries file, or `--as woodcut`
+would be traced: `treatment = "woodcut"` in an entry, or `--as woodcut`
 for one run. That kind's settings go over the artwork's own kind's, and the entry's own still go over both. A
 kind meant without a line (`woodcut`, `impasto`) takes the entry's `line` away as a treatment: the line's
 colour says what the original has, and the treatment says what is drawn.
@@ -845,8 +860,9 @@ times on average.
 .venv/bin/python scripts/trace_art.py takiyasha-left --order
 ```
 
-It prints a `laid=(...)` line to paste into the artwork's entry, and how many times an edge is drawn before and
-after. The first ink named becomes the bottom layer, a plain rectangle. The picture is the same; the layers are no
+It prints a `laid = [...]` line for the artwork's entry, and how many times an edge is drawn before and
+after. Put the line with the entry's other keys, above its first sub-table such as `[name.palette]`: below one,
+TOML reads it as a key of that table, and the entry is refused. The first ink named becomes the bottom layer, a plain rectangle. The picture is the same; the layers are no
 longer in order of darkness, so a spec that picks `layers` gets each named ink together with every ink laid after
 it.
 
@@ -1004,7 +1020,8 @@ picture's 0.2711 to 0.2365) and doesn't have them yet.
   drawn along its middle.
 - **Photographs of people**: a dark photograph's noise traces as mottled skin, and nothing tells the tracer that a
   face deserves smaller patches than the wall behind it.
-- **Any image at render time**: the artworks are entries in the script and the traces live in the package.
+- **Any image at render time**: the artworks are entries in `scripts/artworks.toml` and the traces live in the
+  package.
 
 ## What each artwork taught
 

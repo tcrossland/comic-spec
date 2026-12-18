@@ -41,3 +41,4 @@
 - [comicspec model-bench checks](comicspec-model-bench-checks.md) — model_bench.py: billed-call losses, dup names, OUT inside repo, surviving mutants, recomputing benchmark.md figures
 - [comicspec text-measure checks](comicspec-text-measure-checks.md) — font_widths.py reader vs hb-shape per char, balloon geometry probe, MEAN vs test, emphasis doc claim
 - [comicspec kento checks](comicspec-kento-checks.md) — trace_art.py on kento: setup, probe and mutation recipes, KentoRefused and --errors json, limits, wasm quirks, figures that reproduce, stale-prose greps
+- [comicspec artworks.toml checks](comicspec-artworks-toml-checks.md) — vendored entries as TOML: old-vs-new equality recipe, --artworks/--into probes, paste traps

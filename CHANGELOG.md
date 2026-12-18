@@ -23,6 +23,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py` finds the finest trace under a size with `kento curves --budget` (`--budget`, `--levels`, a bench's `fit` row), choosing the same coarseness up to three times faster.
 - `scripts/trace_art.py --palette --accents` and `--palette --focus` have kento choose their inks, the same choice on every machine.
 - `scripts/trace_art.py --palette` and `--kind` survey and measure with kento; `--kind`'s `edge` threshold for a print is 0.072, where it was 0.075.
+- The vendored artworks' entries moved from `scripts/trace_art.py` to `scripts/artworks.toml`; `--artworks FILE` and `--into DIR` name another entries file and traces folder, and `--levels` and `--order` print TOML to paste into an entry.
 - Every traced artwork is traced again from kento's pixels, so each draws a little differently; eight have new levels of detail to stay within their budgets.
 - A `--config` entry's ink names are letters, digits, `-` or `_`, and `grid` and `decimals` at most 256 and 4.
 
