@@ -1926,13 +1926,18 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
     parser.add_argument("--jobs", type=int, default=1, metavar="N",
                         help="how many artworks --bench works on at once; 1 if not given")
     args = parser.parse_args(argv)
+    for flag in ("artworks", "into", "config"):   # a quoted ~ is the home folder too, as with --diffs
+        if (given := getattr(args, flag)) is not None:
+            try:
+                setattr(args, flag, given.expanduser())
+            except RuntimeError as e:   # ~someone who isn't a user here
+                parser.error(f"--{flag}: {e}")
     vendored, tried = ARTWORKS, {}
     if args.artworks is not None:
         try:
             vendored = entries(args.artworks)
         except ValueError as e:
             parser.error(str(e))
-    args.into = args.into.expanduser()
     if not args.into.is_dir():
         parser.error(f"--into takes the folder the traces are in, and {args.into} is not one")
     if args.config is not None:

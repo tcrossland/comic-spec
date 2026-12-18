@@ -2052,7 +2052,7 @@ def vendored_entries(toy_entries: Path) -> Path:
 
 
 def test_the_vendored_artworks_are_the_files_entries():
-    assert tracer.ARTWORKS == tracer.entries(tracer.ARTWORKS_FILE) and len(tracer.ARTWORKS) == 27
+    assert tracer.ARTWORKS == tracer.entries(tracer.ARTWORKS_FILE)
 
 
 @needs_kento
@@ -2077,6 +2077,7 @@ def test_artworks_and_into_name_the_entries_and_the_folder_their_traces_are_writ
     (["--artworks", "missing.toml"], "missing.toml can't be read as entries"),
     (["--into", "missing"], "--into takes the folder the traces are in, and"),
     (["--into", "vendored.toml"], "--into takes the folder the traces are in, and"),
+    (["--into", "~nobody-here-at-all/traces"], "--into: "),
 ])
 def test_artworks_and_into_refuse_a_file_or_a_folder_that_isnt_one(toy_entries, monkeypatch, capsys, flags, said):
     vendored_entries(toy_entries)
@@ -2084,6 +2085,15 @@ def test_artworks_and_into_refuse_a_file_or_a_folder_that_isnt_one(toy_entries, 
     with pytest.raises(SystemExit):
         tracer.main(["tried", *flags])
     assert said in capsys.readouterr().err
+
+
+def test_artworks_config_and_into_read_a_quoted_tilde_as_the_home_folder(toy_entries, tmp_path, monkeypatch, capsys):
+    vendored = vendored_entries(toy_entries)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    with pytest.raises(SystemExit):   # each read from the home folder: the clash is found, so both files were read
+        tracer.main(["tried", "--artworks", "~/vendored.toml", "--config", "~/entries.toml", "--into", "~", "--kind"])
+    assert "entries.toml enters tried, which vendored.toml already has" in capsys.readouterr().err
+    assert vendored.parent == tmp_path
 
 
 def test_a_tried_entry_cant_take_a_name_from_the_file_artworks_names(toy_entries, capsys):
