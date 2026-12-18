@@ -1218,11 +1218,11 @@ def found_levels(art: Artwork, px: Pixels, structure: Callable[[str], float]) ->
     return out[::-1]
 
 
-def levels_block(found: Sequence[Found]) -> str:
-    """The levels found, as an entry writes them."""
-    lines = [f'    "{f.level}": dict(grid={f.grid}, coarseness={f.coarseness:g}),   # {f.size:,} bytes'
+def levels_block(name: str, found: Sequence[Found]) -> str:
+    """The levels found, as an entry in an artworks file writes them: its `levels` table."""
+    lines = [f"{f.level} = {{ grid = {f.grid}, coarseness = {f.coarseness:g} }}   # {f.size:,} bytes"
              + ("" if f.structure is None else f", structure {f.structure:.4f}") for f in found]
-    return "levels={\n" + "\n".join(lines) + "\n},"
+    return f"[{name}.levels]\n" + "\n".join(lines)
 
 
 def target(art: Artwork, level: str, into: Path | None = None) -> Path:
@@ -2156,13 +2156,13 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             shared = edges(grid, len(blocks))
             best = arrange(shared)
             total = sum(map(sum, shared))//2 or 1
-            print("laid=(" + ", ".join(f'"{blocks[i][0]}"' for i in best) + "),")
+            print("laid = [" + ", ".join(f'"{blocks[i][0]}"' for i in best) + "]")
             print(f"an edge is drawn {redrawn(shared, range(len(blocks)))/total:.2f} times as it is laid now, "
                   f"{redrawn(shared, best)/total:.2f} times in this order")
             return 0
         px = pixels(art, original, grids, read=args.stages is not None)
         if args.levels:
-            print(levels_block(found_levels(art, px, lambda text: scores(art, original, px, text)[0].structure)))
+            print(levels_block(art.name, found_levels(art, px, lambda text: scores(art, original, px, text)[0].structure)))
             return 0
         if args.stages is not None:
             for path in staged(art, original, px, args.stages):

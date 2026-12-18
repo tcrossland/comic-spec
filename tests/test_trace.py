@@ -12,6 +12,7 @@ import os
 import re
 import struct
 import sys
+import tomllib
 import zlib
 from pathlib import Path
 
@@ -404,10 +405,12 @@ def test_a_coarseness_found_is_rounded_up_so_the_trace_still_fits():
 
 def test_the_levels_found_are_written_as_an_entry_writes_them():
     found = [tracer.Found("low", 2.86, 1, 129_871), tracer.Found("high", 1.24, 2, 276_004, .1051)]
-    assert tracer.levels_block(found) == ('levels={\n'
-                                          '    "low": dict(grid=1, coarseness=2.86),   # 129,871 bytes\n'
-                                          '    "high": dict(grid=2, coarseness=1.24),   # 276,004 bytes, structure 0.1051\n'
-                                          '},')
+    block = tracer.levels_block("wave", found)
+    assert block == ('[wave.levels]\n'
+                     'low = { grid = 1, coarseness = 2.86 }   # 129,871 bytes\n'
+                     'high = { grid = 2, coarseness = 1.24 }   # 276,004 bytes, structure 0.1051')
+    assert tomllib.loads(block) == {"wave": {"levels": {"low": {"grid": 1, "coarseness": 2.86},
+                                                        "high": {"grid": 2, "coarseness": 1.24}}}}
 
 
 def test_an_original_that_isnt_published_must_be_given(tmp_path):
@@ -949,7 +952,7 @@ def test_the_counts_of_inks_a_palette_is_asked_for():
 def test_order_suggests_how_to_lay_the_blocks_and_says_what_it_saves(toy, capsys):
     assert tracer.main(["toy", "--source", str(toy), "--order"]) == 0
     laid, said = capsys.readouterr().out.splitlines()
-    assert sorted(re.findall(r'"(\w+)"', laid)) == ["paper", "sea", "sun"] and laid.startswith("laid=(") and laid.endswith("),")
+    assert sorted(tomllib.loads(laid)["laid"]) == ["paper", "sea", "sun"]
     now, then = (float(v) for v in re.fullmatch(r"an edge is drawn ([\d.]+) times as it is laid now, ([\d.]+) times in this order", said).groups())
     assert 1 <= then <= now
 
@@ -1529,9 +1532,9 @@ def test_levels_prints_each_levels_coarseness_for_the_entry_and_writes_nothing(t
     before = sorted(tmp_path.iterdir())
     assert tracer.main(["toy", "--source", str(toy), "--levels"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "levels={" and lines[-1] == "},"
-    rows = [re.fullmatch(r'    "(\w+)": dict\(grid=(\d), coarseness=([\d.]+)\),   # ([\d,]+) bytes(, structure [\d.]+)?', v)
-            for v in lines[1:-1]]
+    assert lines[0] == "[toy.levels]" and tomllib.loads("\n".join(lines))["toy"]["levels"].keys() == set(tracer.LEVELS)
+    rows = [re.fullmatch(r'(\w+) = \{ grid = (\d), coarseness = ([\d.]+) \}   # ([\d,]+) bytes(, structure [\d.]+)?', v)
+            for v in lines[1:]]
     assert all(rows) and [m.group(1) for m in rows] == list(tracer.LEVELS)   # all four, whichever the entry has
     assert [bool(m.group(5)) for m in rows] == [False, False, False, True]   # the finest is the one scored
     by = [float(m.group(3)) for m in rows]
