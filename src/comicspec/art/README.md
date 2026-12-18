@@ -60,7 +60,7 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   <https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/1920px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg>,
   fetched 2026-12-06, 1920 × 2861, 2,379,957 bytes, SHA-256
   `276868845c54914913c965b208eec75db55c1675489e563852f155c5db58b536`. It isn't kept here. Commons makes its
-  renderings on request, so a later fetch may differ by a few bytes and need this hash and the script's updated.
+  renderings on request, so a later fetch may differ by a few bytes and need this hash and the one in `scripts/artworks.toml` updated.
 - **Licence:** Public Domain. The Commons page (read 2026-12-06) calls the file "a faithful photographic
   reproduction of a two-dimensional, public domain work of art", marks it with the Public Domain Mark 1.0, and
   notes that the contributor who retouched it released that work into the public domain. It adds that re-use

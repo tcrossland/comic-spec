@@ -31,8 +31,10 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --stages /tmp/wave  # each stage's picture; trace nothing else
     .venv/bin/python scripts/trace_art.py great-wave --score            # each level's distance from the original
 
-A picture can be tried out from an entry in a TOML file (`--config FILE`, `entries`); no trace of one is written
-to the package.
+The artworks it vendors are entries in `scripts/artworks.toml`, a TOML table each (`entries`), and their traces
+are written to and checked in `src/comicspec/art/`; `--artworks FILE` and `--into DIR` name another file and
+folder. A picture can be tried out from an entry in another TOML file (`--config FILE`); no trace of one is
+written.
 
 An entry says what kind of picture its original is (`KINDS`, `entry`): `print`, `painting`, `impasto` or
 `woodcut`. Its settings start from that kind's, and it writes only those it differs by. `--kind` suggests which,
@@ -46,7 +48,7 @@ It needs kento, a program of its own, to rectify the original, sort its pixels i
 spray (`pixel_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
 bytes on every platform, so a trace is the same text wherever it is made. It runs as its release's `kento.wasm`,
 pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
-`$KENTO` names. The original is refused unless its SHA-256 is the one its entry below names.
+`$KENTO` names. The original is refused unless its SHA-256 is the one its entry names.
 
 kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
 `png`, scores a trace against its original (`scores`), surveys a palette (`kento_survey`) and measures a picture's
