@@ -1022,6 +1022,12 @@ def test_the_widest_sheet_is_the_picture_less_its_frame_mount_and_gaps():
     assert widest(520, triptych) == pytest.approx(520*.86*(1 - 2*GAP)/3)   # three sheets the same shape
 
 
+@pytest.mark.parametrize("name", art.traces())
+def test_a_trace_has_the_same_shape_at_every_level(name):   # `widest` reads it at `rough`, whatever level is drawn
+    shapes = {d: (t := art.traced(name, d)).width/t.height for d in art.DETAILS}
+    assert shapes == {d: pytest.approx(shapes["rough"], rel=.01) for d in art.DETAILS}   # but for rounding to a pixel
+
+
 @pytest.mark.parametrize("detail", [["low", "medium"], []])
 def test_a_great_wave_given_a_list_of_details_keeps_it(detail):
     bg = {"type": "greatwave", "source": "trace", "detail": detail}
