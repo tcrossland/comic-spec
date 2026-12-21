@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from comicspec import art, palette
+from comicspec import art, palette, to_svg
 from comicspec.geometry import HEX, mix
 from comicspec.greatwave import greatwave
-from comicspec.painting import _picture, painting
+from comicspec.painting import GAP, _picture, painting, widest
 from comicspec.palette import PALETTES, recoloured
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -964,3 +964,97 @@ def test_a_strip_with_a_graded_painting_keeps_the_output_plain(monkeypatch):
     monkeypatch.setattr("comicspec.painting.traced", lambda name, detail="medium": GRADED)
     drawn = painting(work="great-wave")
     assert drawn.count("<linearGradient") == 1 and "http" not in drawn and "<image" not in drawn
+
+
+# ---------------- the level a spec's size on the page needs ----------------
+
+def test_the_level_shown_is_the_coarsest_whose_detail_the_size_on_the_page_keeps():
+    assert [art.shown(w) for w in (1, 99.9, 100, 249.9, 250, 499.9, 500, 1e9)] == [
+        "rough", "rough", "low", "low", "medium", "medium", "high", "high"]
+
+
+def _hung(item, zoom=1, group=None):
+    """A one-panel page hanging `item`, under a camera at `zoom`; with `group`, inside a group placed at that scale."""
+    over = [item] if group is None else [{"type": "group", "name": "g", "x": 0, "y": 0, "s": group}]
+    page = {"tiers": [{"h": 400, "panels": [{"w": 1}]}]}
+    if group is not None:
+        page["groups"] = {"g": {"items": [item]}}
+    return to_svg({"page": page, "panels": [{"camera": [310, 230, zoom], "over": over}]})
+
+
+@pytest.mark.parametrize("w, zoom, group, level", [
+    (80, 1, None, "rough"),       # 80 px on the page
+    (120, 1, None, "low"),        # a painting's own width, 120
+    (300, 1, None, "medium"),
+    (300, 2, None, "high"),       # the camera's zoom counts
+    (300, 1, .5, "low"),          # and so does a group's scale: 150 px
+    (300, 2, .5, "medium"),
+])
+def test_a_painting_with_no_detail_takes_the_level_its_width_on_the_page_needs(w, zoom, group, level):
+    item = {"type": "painting", "work": "mona-lisa", "w": w, "frame": None}   # the picture is all of `w`
+    given = _hung({**item, "detail": level}, zoom, group)
+    assert _hung(item, zoom, group) == given == _hung({**item, "detail": None}, zoom, group)
+    others = {_hung({**item, "detail": v}, zoom, group) for v in art.DETAILS if v != level}
+    assert given not in others
+
+
+def test_a_painting_that_gives_no_w_is_sized_at_its_default_width():
+    item = {"type": "painting", "work": "mona-lisa", "frame": None}
+    assert _hung(item) == _hung({**item, "w": 120, "detail": art.shown(120)})
+
+
+@pytest.mark.parametrize("item, level", [
+    ({"w": 112}, "rough"),                          # a frame 7% a side leaves 96 of 112
+    ({"w": 112, "frame": None}, "low"),             # with none the picture is 112
+    ({"w": 300, "frame": None, "mount": .3}, "rough"),   # a card 30% a side leaves 120 of 300: 60 at zoom .5
+    ({"w": 520, "work": ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]}, "low"),   # each sheet ~145
+])
+def test_a_painting_is_sized_by_its_widest_sheet_inside_the_frame_and_mount(item, level):
+    item = {"type": "painting", "work": "mona-lisa", **item}
+    zoom = .5 if item.get("mount") else 1
+    assert _hung(item, zoom) == _hung({**item, "detail": level}, zoom)
+
+
+def test_the_widest_sheet_is_the_picture_less_its_frame_mount_and_gaps():
+    triptych = ["takiyasha-left", "takiyasha-centre", "takiyasha-right"]
+    assert widest(120, frame=None) == 120 and widest(120) == pytest.approx(120*.86)
+    assert widest(120, frame=None, mount=.25) == pytest.approx(60)
+    assert widest(520, triptych) == pytest.approx(520*.86*(1 - 2*GAP)/3)   # three sheets the same shape
+
+
+@pytest.mark.parametrize("name", art.traces())
+def test_a_trace_has_the_same_shape_at_every_level(name):   # `widest` reads it at `rough`, whatever level is drawn
+    shapes = {d: (t := art.traced(name, d)).width/t.height for d in art.DETAILS}
+    assert shapes == {d: pytest.approx(shapes["rough"], rel=.01) for d in art.DETAILS}   # but for rounding to a pixel
+
+
+@pytest.mark.parametrize("detail", [["low", "medium"], []])
+def test_a_great_wave_given_a_list_of_details_keeps_it(detail):
+    bg = {"type": "greatwave", "source": "trace", "detail": detail}
+    hung = lambda b: to_svg({"page": {"tiers": [{"h": 400, "panels": [{"w": 1}]}]},
+                             "panels": [{"camera": [310, 230, 1], "background": b}]})
+    if detail:
+        assert hung(bg) != hung({**bg, "detail": None})
+    else:
+        with pytest.raises(ValueError, match="detail as a list"):
+            hung(bg)
+
+
+def test_a_detail_given_is_kept_whatever_the_size():
+    item = {"type": "painting", "work": "mona-lisa", "w": 40, "detail": "high"}
+    assert _hung(item) != _hung({**item, "detail": "rough"})
+
+
+def test_a_traced_great_wave_with_no_detail_takes_the_level_the_prints_width_needs():
+    bg = {"type": "greatwave", "source": "trace"}
+    hung = lambda b, zoom: to_svg({"page": {"tiers": [{"h": 400, "panels": [{"w": 1}]}]},
+                                   "panels": [{"camera": [310, 230, zoom], "background": b}]})
+    for zoom in (.1, .25, .5, 1):   # the print is 800 wide: 80, 200, 400 and 800 px
+        assert hung(bg, zoom) == hung({**bg, "detail": art.shown(800*zoom)}, zoom)
+    assert [art.shown(800*z) for z in (.1, .25, .5, 1)] == ["rough", "low", "medium", "high"]
+
+
+@pytest.mark.parametrize("w", ["wide", True, None, float("nan"), float("inf"), -5])
+def test_a_painting_whose_width_isnt_a_size_is_refused_by_its_own_check(w):
+    with pytest.raises(ValueError, match="painting"):
+        _hung({"type": "painting", "work": "mona-lisa", "w": w})

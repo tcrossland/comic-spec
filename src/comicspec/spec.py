@@ -13,6 +13,7 @@ lazy from typing import Any
 lazy import yaml   # only specs and cast files written in YAML need it
 
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
+from .art import shown
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
 from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
@@ -31,7 +32,9 @@ from .spirits import double_checked, waver_defs
 from .ink import UNLINED, hatch_defs, scenery
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
 from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
+from .painting import widest
 from .geometry import E, HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
+from .greatwave import PRINT_W
 
 # the Google Fonts URL every page loads, and what a page adds to it, all read from `lettering.FONTS`
 FONTS_CSS = fonts_url()
@@ -1281,7 +1284,7 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
 class Scenery:
     """How a layer draws its backgrounds and props: in strip style `style`, errors starting `at`, colours swapped by
     `swap`, in the panel's `line` (None for the style's own), lit from `lit`, under a camera at zoom `k`, with the
-    page's `groups`."""
+    page's `groups`; `scale` is the page's pixels to a unit of the items, the zoom times any group's `s`."""
     style: str
     at: str
     swap: Mapping[str, str]
@@ -1289,6 +1292,26 @@ class Scenery:
     lit: str | None
     k: float
     groups: Mapping[str, list[Params]]
+    scale: float
+
+
+def _sized(item: Any, scale: float) -> Any:
+    """A `painting`, or a `greatwave` traced, that gives no `detail`, with the level its width on the page needs
+    (`shown`): its widest sheet (`painting.widest`), or the print, at `scale`. One the drawer would refuse is left
+    for it to refuse by name."""
+    if not isinstance(item, dict) or item.get("detail") is not None:
+        return item
+    named = item.get("type")
+    if named == "painting":
+        try:
+            w = widest(**{k: item[k] for k in ("w", "work", "frame", "mount") if k in item})
+        except ValueError:
+            return item
+    elif named == "greatwave" and item.get("source") == "trace":
+        w = PRINT_W
+    else:
+        return item
+    return {**item, "detail": shown(w*abs(scale))}
 
 
 def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
@@ -1303,6 +1326,7 @@ def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
             and isinstance(item.get("figure"), dict):
         sheet = {"line": line, **({"light": sc.lit} if sc.lit else {}), **item["figure"]}
         item = {**item, "figure": sheet}   # the figure on a sheet of paper is drawn in the style's line too
+    item = _sized(item, sc.scale)
     art = (_background(item, sc.style, sc.at, sc.swap) if kind == "background"
            else _drawn(PROPS, item, sc.style, sc.at, sc.swap))
     if line and not (isinstance(named, str) and named in UNLINED):
@@ -1322,7 +1346,7 @@ def _group_art(item: Params, sc: Scenery) -> Markup:
     for key, v in (("degrade", d), ("saturate", s)):
         if not _finite(v) or not 0 <= v <= 1:
             raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
-    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups)
+    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*n["s"])
     try:
         art = "".join(_scenery_art("prop", it, inner) for it in sc.groups[name])
     except ValueError as e:   # a drawer's own check (`shape: fill must be …`) told where it is
@@ -1393,7 +1417,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
             else:
                 lit = _light(where, ps) or light or _light("page", page)
-                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups)))
+                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups, cam[2])))
         if treated:
             runs.append(even("".join(flat)))
             flat = []
