@@ -26,10 +26,11 @@ and some tests call `.venv/bin/` under the tree's root.
 - [ ] Lints cleanly (`.venv/bin/ruff check`).
 - [ ] The site builds with no broken link (`.venv/bin/python scripts/site_pages.py &&
       .venv/bin/zensical build --strict`).
-- [ ] `minnel:code-reviewer` subagent run once on the final branch diff before merge, not after
-      every change, on Sonnet (`model: "sonnet"` on the Agent call, re-runs included), with no
-      Critical findings outstanding. Re-run it only where its description says; check any other
-      fix against its finding yourself, and new work after the last re-run against this list.
+- [ ] `/minnel:premerge` run once on the final branch diff before merge, not after every change,
+      with its `minnel:code-reviewer` subagent on Sonnet (`model: "sonnet"` on the Agent call,
+      re-runs included) and no Critical findings outstanding. Re-run it only where that skill
+      says; check any other fix against its finding yourself, and new work after the last re-run
+      against this list.
       Until the branch is ready to merge, report this item as *pending*, not FAIL.
 - [ ] Each command above that you ran is recorded, with its result and the commit it ran on (for
       a run made before committing, the commit that holds that tree), in that commit's body:
