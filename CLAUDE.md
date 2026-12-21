@@ -115,8 +115,8 @@ other, so keep them consistent.
 - **One plan file, status folded in.** Each plan is a sequence of Stages worked through
   in order; status (current stage, ticked steps, deviations, decisions) lives in the
   same file. After a compaction or restart, resume from the active plan.
-- **Review before merge.** The Definition of Done says when the `minnel:code-reviewer`
-  subagent runs and re-runs. There is no second reviewer; this is it. A branch
+- **Review before merge.** The Definition of Done says when `/minnel:premerge` (which runs the
+  `minnel:code-reviewer` subagent) runs and re-runs. There is no second reviewer; this is it. A branch
   that only adds or changes a strip (its spec in `specs/`, its renders in `examples/` and its line
   in `CHANGELOG.md`) is trivial: the maintainer reviews it by reading the strip, and the reviewer
   doesn't run. One that also touches renderer code, a cast file, a trace or the docs is not. Commit the
