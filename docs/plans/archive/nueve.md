@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 7 of 7
+**Status:** done (2026-12-22)
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -55,9 +55,9 @@ Model: Fable 5.2 (poses, a line-up and lettering judged panel by panel).
 - [x] `examples/nueve.*`, the mobile pair, the roadmap entry and the backlog items
 - Acceptance: every panel looked at at 2x; the lint clean.
 
-## Stage 7 — finish   [current]
+## Stage 7 — finish   [done]
 Model: the reviewer on Sonnet 5.6, as the project's rule says.
-- [ ] `CLAUDE.md`'s layout of the code; the full Definition of Done; `/minnel:premerge` at `high`
+- [x] `CLAUDE.md`'s layout of the code; the full Definition of Done; `/minnel:premerge` at `high`
 - Acceptance: no Critical findings outstanding.
 
 ---
@@ -67,7 +67,8 @@ Model: the reviewer on Sonnet 5.6, as the project's rule says.
 - 2026-12-22, Stage 6 — the bitten copy holds its hand up inside the panel: a figure can't be drawn through its panel's border without new layout code. The copies' differences are grey, glasses, `manga-bw`, a size too big and the clear raincoat; a flipped parting and swapped arms can't be drawn. The line-up comes before the bitten copy, which reads as a reaction to it.
 - 2026-12-22, Stage 3 — `city` takes `seed`, `wet` and `glow`, not `towers` and `haze`: the skyline is the seed's, and the glow's colour is what a strip would change.
 - 2026-12-22, Stage 7 — `city` and `rain` keep their span (x -700 to 1320) and their docs now claim a page-wide panel at zoom 0.65, not any camera at 0.5: widening them would redraw every seed's skyline.
-- 2026-12-22, Stage 7 — pre-merge review, thorough (`high`), range `ad7bcbb..e811e6a`: `/code-review high` first (three findings, all in the coat), then `minnel:code-reviewer` on Sonnet, 5 min 33 s, 192,148 tokens. No Critical, seven Warnings, nine Suggestions. Fixed: all seven Warnings (a skirt or seat behind the coat, the coat under `lean`, its shading, mobile panel 1's balloon, the alt text, rooftop masts lost on the sky, the span the docs claimed) and Suggestions 1, 2, 4, 5, 6 and 8. Left: a neon frame sized for average letters (3), and REVERT off the phone's panel 3 (7).
+- 2026-12-22, Stage 7 — pre-merge review, thorough (`high`), range `ad7bcbb..e811e6a`: `/code-review high` first (three findings, all in the coat), then `minnel:code-reviewer` on Sonnet, 5 min 33 s, 192,148 tokens. No Critical, seven Warnings, nine Suggestions. Fixed: all seven Warnings (a skirt or seat behind the coat, the coat under `lean`, its shading, mobile panel 1's balloon, the alt text, rooftop masts lost on the sky, the span the docs claimed) and Suggestions 1, 2, 4, 5, 6 and 8. Left: a neon frame sized for average letters (3), and REVERT off the phone's panel 3 (7). Suggestion 9, archiving this plan, is done with the last commit.
+- 2026-12-22, Stage 7 — re-run, thorough, range `e811e6a..a16b257`: `/code-review high` first (one finding, `coat: null` on a `from:` entry, fixed in a16b257), then the reviewer on Sonnet, 3 min 38 s, 137,238 tokens. No Critical, one Warning (five coat tests that passed with their fix removed: strengthened with the assertions it gave), three Suggestions (the kneel limit is now in `docs/spec-format.md`; the last copy's coat ends at his seat and stays). No further re-run: the fixes are tests and prose.
 
 ## Decisions
 - 2026-12-22 — Claudia's first line reports fifteen mutants and her last offers nine — because the first is the

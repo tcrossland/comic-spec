@@ -131,7 +131,8 @@ def test_a_leaning_figures_hem_stays_over_its_legs(coat, lean):
     assert _hem(leant) == _hem(upright)   # the hem is where the legs are, whatever the torso does
     skirt = leant.index(HEM)
     assert leant.rindex("<g", 0, skirt) < leant.rindex("</g>", 0, skirt)   # and it is drawn outside the lean's group
-    assert leant != upright
+    start = lambda a: re.search(rf'd="M([^"L]*) L[^"]* {COAT_HEM}\.0 L', a)[1]
+    assert start(leant) != start(upright)   # while its top goes with the torso
 
 
 def test_a_long_coat_is_shaded_as_the_torso_would_be():
@@ -141,6 +142,8 @@ def test_a_long_coat_is_shaded_as_the_torso_would_be():
     for lit in (solid, hatched):
         _parsed(lit)
         assert lit.count("<clipPath") >= plain.count("<clipPath") + 2   # the coat over the torso, and its skirt
+    for kw in (dict(shadow="solid", light="left"), dict(line="hatched", light="left")):   # one more shape than the figure with no coat: its skirt
+        assert figure(yaw=30, coat="long", **kw).count("<clipPath") == figure(yaw=30, **kw).count("<clipPath") + 1
         ids = re.findall(r'<clipPath id="([^"]+)"', lit)
         assert len(ids) == len(set(ids))
 
@@ -150,7 +153,8 @@ def test_a_long_coat_hides_a_skirt_and_the_seat_and_a_mac_covers_the_skirts_flar
     assert f'fill="{bottom}"' in figure(yaw=45, skirt=True, bottom=bottom)
     assert f'fill="{bottom}"' not in figure(yaw=45, skirt=True, bottom=bottom, coat="long")
     assert figure(yaw=90, coat="long", seat=1) == figure(yaw=90, coat="long", seat=0)   # no seat's curve past the coat
-    mac = figure(yaw=45, skirt=True, bottom=bottom, coat="mac")
+    assert figure(yaw=90, coat="long", shape="hourglass") == figure(yaw=90, coat="long", shape="hourglass", seat=0)
+    mac = figure(yaw=0, skirt=True, bottom=bottom, coat="mac")
     assert f'fill="{bottom}"' in mac
     flare = max(abs(float(x)) for x in re.findall(r"L(-?[\d.]+) 34", mac))
     assert max(abs(x) for x in _hem(mac)) > flare

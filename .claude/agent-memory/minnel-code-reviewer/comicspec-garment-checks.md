@@ -18,3 +18,11 @@ sheet (call `figure()` in a row, `rsvg-convert` it) with:
 - A cast entry setting the garment and its colour, then a panel figure setting the garment `null`.
 
 In the strip, crop every figure wearing it at 4x to 6x behind the legs.
+
+Poses (2026-12-22): `sitting()` counts a kneel with a thigh past 45 degrees, so the coat loses its skirt; a kneel on
+both knees (thigh under 45) hangs the hem below the ground line.
+
+Garment tests pass without their fix; mutate each one (scratch copy from `git archive`, `PYTHONPATH` at it):
+- `<clipPath` counts against the plain figure: limbs add their own. Compare with the same light and no coat.
+- `seat` alone changes only `seat_d`; the torso's curve needs `shape: hourglass`.
+- A mac's flare clamp only matters near yaw 0.
