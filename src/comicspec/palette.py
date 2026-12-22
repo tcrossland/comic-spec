@@ -31,9 +31,10 @@ MANGA_STROKE_WHITE = .75   # a stroke this light or lighter stays white (a glint
 NOIR_BANDS = ((.8, "#D9D7D2"), (.5, "#8A8A8E"), (.2, "#45454A"))
 NOIR_RED = "#B8282A"
 NOIR_LIGHTS = frozenset({LIT, LAMP})   # lit windows, streetlamps and headlights keep their incandescent warmth
-# cyberpunk: noir's bands in three cold indigos, ink the darkest, with a city's neon inks and its lamplight kept
-# and a strong red drawn in the magenta tube's ink
+# cyberpunk: noir's bands in three cold indigos over a blue-black, which is its ink as well, with a city's neon
+# inks and its lamplight kept and a strong red drawn in the magenta tube's ink
 CYBER_BANDS = ((.8, "#C9D4F2"), (.5, "#7A86C6"), (.2, "#343A6E"))
+CYBER_INK = "#131129"
 CYBER_LIGHTS = frozenset({LIT, LAMP, *NEONS})
 
 
@@ -81,11 +82,12 @@ def noir(c: str, attr: str) -> str:
 
 
 def cyberpunk(c: str, attr: str) -> str:
-    """Three indigos weighted towards black, ink the darkest, with the neon inks and lamplight (the colours
-    `CYBER_LIGHTS` names) kept as they are and strong reds drawn in the magenta tube's ink."""
+    """Three indigos weighted towards black and a blue-black below them, which is its line too, with the neon
+    inks and lamplight (the colours `CYBER_LIGHTS` names) kept as they are and strong reds drawn in the magenta
+    tube's ink."""
     if c.upper() in CYBER_LIGHTS:
         return c
-    return MAGENTA if strong_red(c) else banded(c, CYBER_BANDS, INK)
+    return MAGENTA if strong_red(c) else banded(c, CYBER_BANDS, CYBER_INK)
 
 
 # ukiyo-e: the inks of a traced woodblock print, Hokusai's great wave. A fill is printed from the block whose ink

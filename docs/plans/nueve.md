@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 3 of 7
+**Status:** in progress — Stage 4 of 7
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -29,13 +29,13 @@ Model: Sonnet 5.6 (one module on an existing pattern, checked by tests; up a mod
 - [x] One declaration in a page layer above the figures rains on the panels it names
 - Acceptance: number keys refuse `.nan`, `.inf`, `true`, `null` and a string; no layer code changed.
 
-## Stage 3 — `city` background and `neon` prop   [current]
+## Stage 3 — `city` background and `neon` prop   [done]
 Model: Fable 5.2 (a new scene, all visual judgement).
-- [ ] `city.py`: `city` (night sky, two depths of seeded towers with lit windows, a wet street with reflections)
-- [ ] `neon`: tube lettering with a glow, the strip's own `text`
+- [x] `city.py`: `city` (night sky, two depths of seeded towers with lit windows, a wet street with reflections)
+- [x] `neon`: tube lettering with a glow, the strip's own `text`
 - Acceptance: looked at in colour and in `cyberpunk` at 2x.
 
-## Stage 4 — `origami` and `skycar` props   [not started]
+## Stage 4 — `origami` and `skycar` props   [current]
 Model: Opus 5.6 (drawing on the pattern of `launch.py` and `hovercraft.py`).
 - [ ] `origami`: `fold: unicorn | crane | frog`, flat facets in two shades of the paper; `print: true` for a printed sheet
 - [ ] `skycar`: a cabin between four ducted fans, a headlamp, a glow under the fans; our own design, no livery
@@ -63,6 +63,8 @@ Model: the reviewer on Sonnet 5.6, as the project's rule says.
 ---
 
 ## Deviations
+- 2026-12-22, Stage 1 — `cyberpunk` draws its darkest tone and its line in a blue-black of its own, not the page's ink, because the warm ink read brown beside the indigos.
+- 2026-12-22, Stage 3 — `city` takes `seed`, `wet` and `glow`, not `towers` and `haze`: the skyline is the seed's, and the glow's colour is what a strip would change.
 
 ## Decisions
 - 2026-12-22 — Claudia's first line reports fifteen mutants and her last offers nine — because the first is the

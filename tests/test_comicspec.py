@@ -8251,7 +8251,7 @@ def test_a_cast_file_spells_the_beards_colour_either_way():
     assert 'fill="#7A6450"' in svg
 
 # ---------------- strip styles' palettes ----------------
-from comicspec.palette import (CYBER_BANDS, MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
+from comicspec.palette import (CYBER_BANDS, CYBER_INK, MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
                                cyberpunk, manga_bw, noir, recoloured)
 
 
@@ -8267,7 +8267,7 @@ def _either_side(edge):
 
 @pytest.mark.parametrize("palette, bands", [(manga_bw, MANGA_BANDS), (noir, NOIR_BANDS), (cyberpunk, CYBER_BANDS)])
 def test_each_band_starts_at_its_edge(palette, bands):
-    below = [to for _, to in bands[1:]] + [INK]
+    below = [to for _, to in bands[1:]] + [palette(INK, "fill")]
     for (edge, to), under in zip(bands, below):
         at, just_under = _either_side(edge)
         assert palette(at, "fill") == to and palette(just_under, "fill") == under
@@ -8309,6 +8309,7 @@ def test_cyberpunk_keeps_neon_and_lamplight_and_draws_strong_reds_in_magenta():
     assert cyberpunk("#E0453A", "fill") == MAGENTA   # a strong red
     assert cyberpunk("#3F7FA6", "fill") in {to for _, to in CYBER_BANDS}   # any other colour goes to an indigo
     assert cyberpunk("#EFC66B", "fill") in {to for _, to in CYBER_BANDS}   # a yellow that is no lamp's
+    assert cyberpunk(INK, "fill") == cyberpunk(INK, "stroke") == CYBER_INK != INK   # its line is a blue-black
 
 
 @pytest.mark.parametrize("palette", [manga_bw, noir, cyberpunk])
