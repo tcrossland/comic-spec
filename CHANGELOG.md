@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - A `city` background, a city at night over a wet street, and a `neon` prop, a sign in glowing tubes (`text`, `color`, `vertical`).
+- An `origami` prop, a folded paper `unicorn`, `crane` or `frog`, and a `skycar` prop, a flying car on four electric fans.
 - A `rain` prop (`intensity`, `slant`, `splash`): in a page layer above the figures, one declaration rains on every panel the layer names.
 - A strip style, `style: cyberpunk`: cold indigos by lightness, with four neon inks and lamplight kept in colour.
 - Groups: a named set of props under `page.groups`, placed in a panel as one item with `{type: group, name, x, y, s, rot}`.

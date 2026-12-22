@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 4 of 7
+**Status:** in progress — Stage 5 of 7
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -35,13 +35,13 @@ Model: Fable 5.2 (a new scene, all visual judgement).
 - [x] `neon`: tube lettering with a glow, the strip's own `text`
 - Acceptance: looked at in colour and in `cyberpunk` at 2x.
 
-## Stage 4 — `origami` and `skycar` props   [current]
+## Stage 4 — `origami` and `skycar` props   [done]
 Model: Opus 5.6 (drawing on the pattern of `launch.py` and `hovercraft.py`).
-- [ ] `origami`: `fold: unicorn | crane | frog`, flat facets in two shades of the paper; `print: true` for a printed sheet
-- [ ] `skycar`: a cabin between four ducted fans, a headlamp, a glow under the fans; our own design, no livery
+- [x] `origami`: `fold: unicorn | crane | frog`, flat facets in two shades of the paper; `printed: true` for a printed sheet
+- [x] `skycar`: a cabin between four ducted fans, a headlamp, a glow under the fans; our own design, no livery
 - Acceptance: each fold and the car looked at at 2x, facing both ways.
 
-## Stage 5 — `coat` on a figure   [not started]
+## Stage 5 — `coat` on a figure   [current]
 Model: Fable 5.2 (changes how a figure is drawn at every yaw).
 - [ ] `coat: long | mac` and `coat_color` — files: `src/comicspec/figure.py`, `src/comicspec/schema.py`
 - [ ] Sitting, and with `skirt` or `hivis`: drawn, or refused with a clear error

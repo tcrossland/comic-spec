@@ -112,3 +112,102 @@ def test_a_signs_number_that_is_none_is_refused(key, bad):
 def test_a_bad_sign_value_is_refused(key, bad, msg):
     with pytest.raises(ValueError, match=f"neon.*{msg}"):
         _props([{"type": "neon", key: bad}])
+
+
+# ---------------- origami and the flying car ----------------
+from comicspec.city import FACETS, FOLDS, HULL, PAPER, origami, skycar  # noqa: E402
+from comicspec.geometry import shade  # noqa: E402
+from comicspec.street import LAMP  # noqa: E402
+
+
+def _placing(svg):
+    """The numbers in the transforms that place a prop: its translate, then its turn and scale."""
+    return [float(v) for v in re.findall(r"-?[\d.]+", " ".join(re.findall(r'<g transform="([^"]+)">', svg)[:2]))]
+
+
+def test_the_paper_animal_and_the_car_are_registered():
+    assert PROPS["origami"] is origami and PROPS["skycar"] is skycar
+
+
+@pytest.mark.parametrize("item", [
+    {"type": "origami"}, {"type": "origami", "fold": "crane", "facing": "left", "s": 3, "color": "#F2C9D0"},
+    {"type": "origami", "fold": "frog", "printed": True, "x": 10, "y": 20},
+    {"type": "skycar"}, {"type": "skycar", "facing": "left", "tilt": 12, "s": .4, "color": "#7A2E2E", "lights": False},
+])
+@pytest.mark.parametrize("style", STYLES)
+def test_each_draws_and_parses_in_every_style(item, style):
+    _parsed(_props([item], style))
+
+
+@pytest.mark.parametrize("fold", FOLDS)
+def test_a_fold_is_flat_facets_in_the_paper_and_two_shades_of_it(fold):
+    art = origami(fold=fold, color="#AABBCC")
+    assert len(_parsed(art).findall(".//path")) == len(FACETS[fold])
+    assert {m for m in re.findall(r'fill="(#\w+)"', art)} == {"#AABBCC", shade("#AABBCC", .86), shade("#AABBCC", .7)}
+    assert PAPER in origami(fold=fold) and PAPER not in art
+
+
+@pytest.mark.parametrize("fold", FOLDS)
+def test_a_fold_stands_on_its_feet(fold):
+    ys = [y for _, pts in FACETS[fold] for _, y in pts]
+    assert max(ys) <= 1.5 and 0 in ys
+
+
+def test_a_printed_sheet_shows_rows_of_print():
+    plain, printed = origami(), origami(printed=True)
+    assert len(_parsed(printed).findall(".//path")) == len(_parsed(plain).findall(".//path")) + 1
+
+
+def test_a_fold_is_placed_scaled_and_turned_to_face():
+    assert _placing(origami(x=100, y=300, s=2)) == [100, 300, 2, 2]
+    assert _placing(origami(facing="left", s=.5)) == [310, 425, -.5, .5]
+
+
+@pytest.mark.parametrize("key", ["x", "y", "s"])
+@pytest.mark.parametrize("bad", BAD)
+def test_a_folds_number_that_is_none_is_refused(key, bad):
+    with pytest.raises(ValueError, match=f"origami: {key} must be a number from"):
+        _props([{"type": "origami", key: bad}])
+
+
+@pytest.mark.parametrize("key, bad", [("fold", "swan"), ("fold", None), ("fold", 3), ("facing", "up"), ("color", "white"),
+                                      ("color", None), ("printed", "yes"), ("s", 0), ("s", 50)])
+def test_a_bad_fold_value_is_refused(key, bad):
+    with pytest.raises(ValueError, match=f"origami: {key} must be"):
+        _props([{"type": "origami", key: bad}])
+
+
+def test_the_car_is_placed_scaled_tilted_and_turned_to_face():
+    assert _placing(skycar(x=100, y=300, s=.5, tilt=10)) == [100, 300, 10, .5, .5]
+    assert _placing(skycar(facing="left", tilt=10)) == [310, 150, -10, -1, 1]   # nose down either way
+
+
+def test_the_car_takes_a_colour_and_glows_cyan_under_two_fans():
+    art = skycar(color="#7A2E2E")
+    assert "#7A2E2E" in art and HULL not in art and HULL in skycar()
+    assert len([e for e in _parsed(art).iter("ellipse") if e.get("fill") == CYAN]) == 2
+    assert len(_parsed(art).findall(".//ellipse")) == 4*2 + 2   # four fans, each a mouth and a rotor, and the glows
+
+
+def test_the_cars_headlamp_throws_a_beam_unless_its_lights_are_off():
+    lit, dark = skycar(), skycar(lights=False)
+    assert lit.count(LAMP) == 2 and dark.count(LAMP) == 1   # the lamp stays; the beam goes
+
+
+def test_cyberpunk_keeps_the_cars_glow_and_lamp():
+    art = _props([{"type": "skycar"}], "cyberpunk")
+    assert f'fill="{CYAN}"' in art and f'stroke="{CYAN}"' in art and f'fill="{LAMP}"' in art
+
+
+@pytest.mark.parametrize("key", ["x", "y", "s", "tilt"])
+@pytest.mark.parametrize("bad", BAD)
+def test_a_cars_number_that_is_none_is_refused(key, bad):
+    with pytest.raises(ValueError, match=f"skycar: {key} must be a number from"):
+        _props([{"type": "skycar", key: bad}])
+
+
+@pytest.mark.parametrize("key, bad", [("facing", "up"), ("facing", None), ("color", "silver"), ("color", None),
+                                      ("lights", "on"), ("s", 0), ("tilt", 200)])
+def test_a_bad_car_value_is_refused(key, bad):
+    with pytest.raises(ValueError, match=f"skycar: {key} must be"):
+        _props([{"type": "skycar", key: bad}])

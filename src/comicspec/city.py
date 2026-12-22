@@ -1,16 +1,17 @@
 """A city at night, of our own design and in a genre's manner only, with no film's or maker's signs, vehicles or
-skyline: the `city` background (towers with lit windows over a wet street) and the `neon` prop, a sign of glowing
-tubes lettered with the strip's own words. Its neon inks are here, where the `cyberpunk` style finds the colours
+skyline: the `city` background (towers with lit windows over a wet street), the `neon` prop, a sign of glowing
+tubes lettered with the strip's own words, the `skycar`, a flying car on four electric fans, and `origami`, a
+folded paper animal. Its neon inks are here, where the `cyberpunk` style finds the colours
 it keeps. Scene space is ~620 x 460, ground at y=425."""
 import html as _html
 import random
 lazy from collections.abc import Callable
 
 from .collage import _hex, _number
-from .geometry import INK, Markup, E, P, f, mix
+from .geometry import INK, Markup, Point, E, P, f, markup, mix, poly, shade
 from .lettering import DISPLAY
-from .shore import flag
-from .street import LIT
+from .shore import choice, flag
+from .street import LAMP, LIT
 
 GROUND = 425
 # the neon tubes' inks: magenta, cyan, amber and acid green. `cyberpunk` keeps each as it is
@@ -156,4 +157,106 @@ def neon(x: float = 310, y: float = 150, text: str = "OPEN", color: str = "magen
     return art
 
 
-CITY_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(neon=neon)
+# ---------------- origami ----------------
+PAPER = "#F4F1EC"
+FOLDS = ("unicorn", "crane", "frog")
+FACINGS = ("right", "left")
+# Each fold as flat facets, drawn in order, facing right with its feet on y = 0: a tone (0 the paper in the light,
+# 1 and 2 its two shades) and the facet's corners. Then the rows of print a sheet from a printer shows on its
+# largest facet: x0, x1 and y.
+type Facet = tuple[int, tuple[Point, ...]]
+FACETS: frozendict[str, tuple[Facet, ...]] = frozendict(
+    unicorn=((2, ((-16, -22), (-25, -15), (-15, -16))),                      # the tail
+             (2, ((-9, -12), (-3, -11), (-5, 0))), (2, ((0, -12), (5, -12), (3, 0))),   # the far legs
+             (0, ((-16, -22), (6, -24), (12, -12), (-14, -10))),             # the body
+             (1, ((-15, -12), (-8, -11), (-13, 0))), (1, ((5, -12), (12, -12), (9, 0))),   # the near legs
+             (1, ((3, -23), (12, -13), (16, -38))),                          # the neck
+             (0, ((11, -38), (25, -30), (15, -29))),                         # the head
+             (2, ((11, -38), (12.5, -43), (14, -37))),                       # an ear
+             (0, ((14, -37.5), (16.5, -37), (21, -51)))),                    # the horn
+    crane=((2, ((-3, -5), (-24, -30), (0, -12))),                            # the tail
+           (1, ((3, -5), (19, -31), (0, -12))),                              # the neck
+           (0, ((19, -31), (27, -25), (17.5, -27))),                         # the head, folded down
+           (2, ((-13, -3), (13, -3), (9, 0), (-9, 0))),                      # the body's base
+           (1, ((0, -3), (13, -3), (2, -27))),                               # the far wing
+           (0, ((-13, -3), (4, -3), (-3, -26)))),                            # the near wing
+    frog=((0, ((-9, -10), (6, -15), (18, -9), (13, 0), (-5, 0))),            # the back, rising to the head
+          (1, ((18, -9), (13, 0), (23, -3))),                                # the snout
+          (2, ((5, -15), (9, -20.5), (12, -13))),                            # an eye's fold
+          (1, ((-3, -3), (-20, -10), (-8, -11.5))), (2, ((-20, -10), (-23, 0), (-5, 0))),   # a back leg, folded twice
+          (2, ((7, -5), (12, -5.5), (19, 0), (12, 0)))))                     # a front leg
+PRINT: frozendict[str, tuple[tuple[float, float, float], ...]] = frozendict(
+    unicorn=((-13, 3, -20), (-13, 5, -17.5), (-12, 2, -15), (-12, 6, -12.5)),
+    crane=((-8, 0, -6), (-7, -1, -9), (-6, -1.5, -12), (-5, -2, -15), (-4.5, -2.5, -18)),
+    frog=((-3, 10, -12), (-2, 12, -10), (0, 13, -8)))
+
+
+def origami(x: float = 310, y: float = 425, s: float = 1, fold: str = "unicorn", facing: str = "right",
+            color: str = PAPER, printed: bool = False) -> Markup:
+    """A folded paper animal standing on (x, y), about 45 wide at `s` 1 (from 0.05 to 40): `fold` is `unicorn`
+    (the default), `crane` or `frog`, looking to `facing`, in flat facets of paper `color` and two shades of it.
+    `printed: true` folds it from a printed sheet: rows of print show on its largest facet."""
+    x, y = _number("origami", "x", x, -10000, 10000), _number("origami", "y", y, -10000, 10000)
+    s = _number("origami", "s", s, .05, 40)
+    fold, facing = choice("origami", "fold", fold, FOLDS), choice("origami", "facing", facing, FACINGS)
+    paper, printed = _hex("origami", "color", color), flag("origami", "printed", printed)
+    tones = (paper, shade(paper, .86), shade(paper, .7))
+    art = "".join(P(poly(pts), fill=tones[t], sw=1.1) for t, pts in FACETS[fold])
+    if printed:
+        art += P(" ".join(f"M{f(x0)} {f(at)} H{f(x1)}" for x0, x1, at in PRINT[fold]), stroke=shade(paper, .45), sw=.6)
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(-s if facing == "left" else s)} {f(s)})">{art}</g>')
+
+
+# ---------------- a flying car ----------------
+HULL, DUCT, ROTOR, CANOPY, TAIL = "#D8DCE6", "#4A5062", "#151827", "#7FB7D9", "#E0453A"
+# the two fans on the near side, and the two beyond the hull: each duct's centre and half-width
+FANS_NEAR, FANS_FAR = ((-62, -4, 32), (66, -6, 30)), ((-40, -30, 24), (78, -28, 22))
+
+
+def _fan(cx: float, cy: float, r: float, near: bool) -> Markup:
+    """A ducted fan seen from a little above: a short drum, its mouth an ellipse with the rotor's blur in it, and
+    under a near one the glow of its motor and the air it pushes down."""
+    ry, depth = r*.26, r*.34
+    duct = DUCT if near else shade(DUCT, .7)
+    drum = P(f"M{f(cx - r)} {f(cy)} v{f(depth)} a{f(r)} {f(ry)} 0 0 0 {f(2*r)} 0 v{f(-depth)}Z", fill=shade(duct, .78), sw=2)
+    mouth = (E("ellipse", cx=f(cx), cy=f(cy), rx=f(r), ry=f(ry), fill=duct, stroke=INK, stroke_width=2)
+             + E("ellipse", cx=f(cx), cy=f(cy), rx=f(r*.8), ry=f(ry*.72), fill=ROTOR, stroke=INK, stroke_width=1.2)
+             + P(f"M{f(cx - r*.7)} {f(cy)} H{f(cx + r*.7)}", stroke=mix(ROTOR, WHITE, .35), sw=1.2)
+             + E("circle", cx=f(cx), cy=f(cy), r=f(r*.12), fill=duct, stroke=INK, stroke_width=1))
+    if not near:
+        return drum + mouth
+    base = cy + depth + ry
+    wash = (P(poly([(cx - r*.8, base), (cx + r*.8, base), (cx + r*1.2, base + r*1.5), (cx - r*1.2, base + r*1.5)]),
+              fill=CYAN, stroke="none", sw=0, opacity=".16")
+            + E("ellipse", cx=f(cx), cy=f(base - 1), rx=f(r*.78), ry=f(ry*.7), fill=CYAN, opacity=".75"))
+    return wash + drum + mouth
+
+
+def skycar(x: float = 310, y: float = 150, s: float = 1, facing: str = "right", tilt: float = 0, color: str = HULL,
+           lights: bool = True) -> Markup:
+    """A flying car seen from the side, about 200 long at `s` 1 (from 0.05 to 20), its belly on (x, y) and its
+    nose to `facing`, tilted `tilt` degrees, nose down when positive. A wedge of a cabin in `color` under a glass
+    canopy, carried on four ducted fans, each with the cyan glow of an electric motor under it; `lights`, on by
+    default, throws a headlamp's beam ahead. Our own design: no film's, game's or maker's vehicle, name or livery."""
+    x, y = _number("skycar", "x", x, -10000, 10000), _number("skycar", "y", y, -10000, 10000)
+    s, tilt = _number("skycar", "s", s, .05, 20), _number("skycar", "tilt", tilt, -180, 180)
+    facing, hull, lights = choice("skycar", "facing", facing, FACINGS), _hex("skycar", "color", color), flag("skycar", "lights", lights)
+    far = "".join(_fan(cx, cy, r, False) for cx, cy, r in FANS_FAR)
+    body = (P("M-92 -10 L-82 -27 L-30 -35 L20 -35 L70 -25 L98 -13 L93 -2 L-84 0Z", fill=hull, sw=2.4)
+            + P("M-92 -10 L98 -13 L93 -2 L-84 0Z", fill=shade(hull, .74), sw=2)
+            + P("M-24 -35 L-8 -53 L34 -53 L62 -28 L20 -35Z", fill=CANOPY, sw=2.2)
+            + P("M10 -53 L4 -35", sw=1.6) + P("M-2 -48 L14 -48 M30 -47 L44 -36", stroke=mix(CANOPY, WHITE, .6), sw=1.6)
+            + P("M-74 -17 H78", stroke=CYAN, sw=2.2)
+            + E("rect", x=-93, y=-24, width=5, height=9, rx=1, fill=TAIL, stroke=INK, stroke_width=1.2)
+            + P("M-78 -27 L-96 -44 L-70 -29", fill=shade(hull, .86), sw=2))   # a tail fin
+    arms = "".join(P(f"M{f(cx*.55)} -8 L{f(cx)} {f(cy + 2)}", stroke=INK, sw=7) + P(f"M{f(cx*.55)} -8 L{f(cx)} {f(cy + 2)}", stroke=DUCT, sw=4)
+                   for cx, cy, _ in FANS_NEAR)
+    near = "".join(_fan(cx, cy, r, True) for cx, cy, r in FANS_NEAR)
+    lamp = E("circle", cx=95, cy=-9, r=3.6, fill=LAMP, stroke=INK, stroke_width=1.2)
+    beam = P(poly([(97, -11), (290, -4), (270, 70), (97, -7)]), fill=LAMP, stroke="none", sw=0, opacity=".2") if lights else ""
+    art = far + beam + body + arms + near + lamp
+    turn = tilt if facing == "right" else -tilt
+    return markup(t'<g transform="translate({f(x)} {f(y)})"><g transform="rotate({f(turn)}) scale({f(-s if facing == "left" else s)} {f(s)})">{art}</g></g>')
+
+
+CITY_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(neon=neon, origami=origami, skycar=skycar)
