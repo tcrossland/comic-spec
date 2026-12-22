@@ -120,6 +120,8 @@ def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
             look = _read(found) or {}
             if isinstance(look.get("moods"), dict) and isinstance(entry.get("moods"), dict):
                 entry["moods"] = {**look["moods"], **entry["moods"]}   # the entry's moods add to the file's
+            if "coat" in entry and entry["coat"] is None and not {"coat_colour", "coat_color"} & set(entry):
+                look = {k: v for k, v in look.items() if k not in ("coat_colour", "coat_color")}   # the file's coat taken off, colour and all
             entry = {**look, **entry}
         out[name] = entry
     return out

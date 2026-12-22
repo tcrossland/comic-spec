@@ -163,3 +163,16 @@ def test_a_panel_takes_off_the_coat_its_cast_entry_gives_colour_and_all():
     spec["panels"][0]["figures"][0]["coat_colour"] = "#112233"   # a colour given beside it is still refused
     with pytest.raises(ValueError, match="coat_colour: the figure wears no coat"):
         to_svg(spec)
+
+
+@pytest.mark.parametrize("key", ["coat_colour", "coat_color"])
+def test_a_cast_entry_takes_off_the_coat_its_cast_file_gives_colour_and_all(tmp_path, key):
+    from comicspec.spec import resolve_cast
+    (tmp_path / "ana.yaml").write_text(f'coat: long\n{key}: "#7A4A3A"\ntop: "#112233"\n')
+    cast = resolve_cast({"ana": {"from": "ana", "x": 300, "y": 330, "coat": None}}, [tmp_path])
+    assert key not in cast["ana"] and cast["ana"]["top"] == "#112233"
+    spec = _spec({})
+    spec["cast"] = cast
+    assert to_svg(spec) == to_svg(_spec({"top": "#112233"}))
+    kept = resolve_cast({"ana": {"from": "ana", "coat": "mac"}}, [tmp_path])   # another coat keeps the file's colour
+    assert kept["ana"][key] == "#7A4A3A"
