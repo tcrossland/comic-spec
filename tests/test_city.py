@@ -33,7 +33,8 @@ def test_the_city_draws_and_parses_in_every_style(style):
     assert "<image" not in svg and "foreignObject" not in svg and "<script" not in svg
 
 
-def test_the_city_is_wide_enough_for_a_camera_at_half_zoom():
+def test_the_city_is_wide_enough_for_the_panel_its_docs_name():
+    assert LEFT <= 310 - 1216/.65/2 and RIGHT >= 310 + 1216/.65/2   # a page-wide panel at zoom 0.65, its camera at x 310
     xs = [float(e.get("x")) for e in _parsed(city()).findall("rect")]
     assert min(xs) <= LEFT and max(xs) > RIGHT - 200
 
@@ -69,7 +70,7 @@ def test_a_bad_city_value_is_refused(key, bad):
 @pytest.mark.parametrize("item", [
     {"type": "neon"}, {"type": "neon", "text": "FIDEOS", "color": "cyan", "vertical": True, "size": 20},
     {"type": "neon", "text": "A & B <3", "color": "#FF8800", "frame": False, "back": False, "x": 10, "y": 20},
-    {"type": "neon", "text": 24},
+    {"type": "neon", "text": "24:00"},
 ])
 @pytest.mark.parametrize("style", STYLES)
 def test_a_sign_draws_and_parses_in_every_style(item, style):
@@ -105,7 +106,7 @@ def test_a_signs_number_that_is_none_is_refused(key, bad):
 
 
 @pytest.mark.parametrize("key, bad, msg", [
-    ("text", None, "text must be the sign's words"), ("text", "  ", "text must be"), ("text", True, "text must be"),
+    ("text", None, "text must be the sign's words"), ("text", "  ", "text must be"), ("text", True, "text must be"), ("text", 1440, "quote a number or a time"), ("text", float("nan"), "text must be"),
     ("text", ["A"], "text must be"), ("text", "X"*41, "at most 40 characters"), ("color", "pink", "color"),
     ("color", None, "color"), ("vertical", "yes", "vertical must be true or false"), ("frame", "no", "frame must be"),
     ("back", 1, "back must be"), ("size", 1000, "from 4 to 400")])
@@ -211,3 +212,16 @@ def test_a_cars_number_that_is_none_is_refused(key, bad):
 def test_a_bad_car_value_is_refused(key, bad):
     with pytest.raises(ValueError, match=f"skycar: {key} must be"):
         _props([{"type": "skycar", key: bad}])
+
+
+@pytest.mark.parametrize("prop", ["origami", "skycar"])
+def test_a_props_scale_is_not_rounded(prop):
+    from comicspec.scenes import PROPS
+    assert "scale(0.25 0.25)" in PROPS[prop](s=.25) and "scale(-1.25 1.25)" in PROPS[prop](s=1.25, facing="left")
+
+
+def test_a_roofs_mast_and_tank_legs_are_drawn_in_the_towers_colour():
+    from comicspec.city import NEAR
+    art = city(seed=4)
+    assert f'stroke="{NEAR}"' in art
+    assert all(f'stroke="{NEAR}"' in m for m in re.findall(r'<path d="M[^"]* v-(?:12|52)[^"]*"[^>]*>', art))

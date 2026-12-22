@@ -82,8 +82,8 @@ How a strip draws and re-inks a graded layer:
 
 - `layers` draws it when it is named, with its stops' colours whether or not their layers are drawn.
 - `colours` on a block re-inks every stop that names it; `colours` on the graded layer itself paints it flat.
-- A palette style maps each stop's colour as it maps a fill. `ukiyo-e` keeps the gradient smooth. `noir` and
-  `manga-bw` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
+- A palette style maps each stop's colour as it maps a fill. `ukiyo-e` keeps the gradient smooth. `noir`,
+  `manga-bw` and `cyberpunk` draw flat tones, so they step it: each stop's tone runs flat to halfway to the next. A
   `manga-bw` screentone can't be a stop's colour, so a stop takes the grey its dots average to.
 
 ## What you need

@@ -4,9 +4,12 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from comicspec import to_svg
+import re
+
 from comicspec.figure import COAT_COLOURS, COAT_HEM, COATS, MAC_FILL, figure
 
 YAWS = [0, 45, -45, 90, -90, 180]
+HEM = f" {COAT_HEM}.0 L"   # the hem's first corner in the skirt's path
 TOP, BOTTOM = "#C0453A", "#2E3A6B"
 
 
@@ -32,7 +35,7 @@ def test_no_coat_draws_the_figure_as_before():
 def test_a_coat_draws_and_parses_at_every_turn(coat, yaw, pitch):
     art = figure(yaw=yaw, pitch=pitch, coat=coat)
     _parsed(art)
-    assert COAT_COLOURS[coat] in art and f" {COAT_HEM} " in art + " "
+    assert COAT_COLOURS[coat] in art and HEM in art
 
 
 @pytest.mark.parametrize("coat", COATS)
@@ -70,7 +73,7 @@ def test_a_mac_is_a_film_over_the_clothes_which_keep_their_colours():
 
 def test_a_coats_skirt_goes_over_both_legs_and_under_the_near_arm():
     art = figure(yaw=40, coat="long", top=TOP, bottom=BOTTOM)
-    skirt = art.index(f" {COAT_HEM} H")
+    skirt = art.index(HEM)
     assert art.rindex(f'stroke="{BOTTOM}"') < skirt   # the last leg is drawn before it
     assert art.index(f'stroke="{COAT_COLOURS["long"]}"', skirt) > skirt   # and a sleeve after it
 
@@ -78,7 +81,7 @@ def test_a_coats_skirt_goes_over_both_legs_and_under_the_near_arm():
 def test_sitting_ends_the_coat_at_the_seat():
     sat = figure(yaw=-60, coat="long", legA={"forward": 90, "knee": 90}, legB={"forward": 90, "knee": 90})
     _parsed(sat)
-    assert f" {COAT_HEM} H" not in sat and COAT_COLOURS["long"] in sat
+    assert HEM not in sat and COAT_COLOURS["long"] in sat
 
 
 def test_a_coat_goes_over_a_skirt_and_a_mac_over_a_vest():
@@ -113,3 +116,50 @@ def test_a_colour_with_no_coat_and_a_long_coat_over_a_vest_are_refused():
 def test_null_means_no_coat_and_the_kinds_own_colour():
     assert to_svg(_spec({"coat": None})) == to_svg(_spec({}))
     assert to_svg(_spec({"coat": "long", "coat_colour": None})) == to_svg(_spec({"coat": "long"}))
+
+
+def _hem(art):
+    """The x of the two ends of the coat's hem, from its filled shape."""
+    d = re.search(rf'd="(M[^"]* {COAT_HEM}\.0 L[^"]*Z)"', art)[1]
+    return sorted(float(x) for x, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d) if float(y) == COAT_HEM)
+
+
+@pytest.mark.parametrize("coat", COATS)
+@pytest.mark.parametrize("lean", [20, 34, -34])
+def test_a_leaning_figures_hem_stays_over_its_legs(coat, lean):
+    upright, leant = figure(yaw=60, coat=coat), figure(yaw=60, coat=coat, lean=lean)
+    assert _hem(leant) == _hem(upright)   # the hem is where the legs are, whatever the torso does
+    skirt = leant.index(HEM)
+    assert leant.rindex("<g", 0, skirt) < leant.rindex("</g>", 0, skirt)   # and it is drawn outside the lean's group
+    assert leant != upright
+
+
+def test_a_long_coat_is_shaded_as_the_torso_would_be():
+    plain = figure(yaw=30, coat="long")
+    solid = figure(yaw=30, coat="long", shadow="solid", light="left")
+    hatched = figure(yaw=30, coat="long", line="hatched", light="left")
+    for lit in (solid, hatched):
+        _parsed(lit)
+        assert lit.count("<clipPath") >= plain.count("<clipPath") + 2   # the coat over the torso, and its skirt
+        ids = re.findall(r'<clipPath id="([^"]+)"', lit)
+        assert len(ids) == len(set(ids))
+
+
+def test_a_long_coat_hides_a_skirt_and_the_seat_and_a_mac_covers_the_skirts_flare():
+    bottom = "#123456"
+    assert f'fill="{bottom}"' in figure(yaw=45, skirt=True, bottom=bottom)
+    assert f'fill="{bottom}"' not in figure(yaw=45, skirt=True, bottom=bottom, coat="long")
+    assert figure(yaw=90, coat="long", seat=1) == figure(yaw=90, coat="long", seat=0)   # no seat's curve past the coat
+    mac = figure(yaw=45, skirt=True, bottom=bottom, coat="mac")
+    assert f'fill="{bottom}"' in mac
+    flare = max(abs(float(x)) for x in re.findall(r"L(-?[\d.]+) 34", mac))
+    assert max(abs(x) for x in _hem(mac)) > flare
+
+
+def test_a_panel_takes_off_the_coat_its_cast_entry_gives_colour_and_all():
+    spec = _spec({"coat": "long", "coat_colour": "#7A4A3A"})
+    spec["panels"][0]["figures"][0]["coat"] = None
+    assert to_svg(spec) == to_svg(_spec({}))
+    spec["panels"][0]["figures"][0]["coat_colour"] = "#112233"   # a colour given beside it is still refused
+    with pytest.raises(ValueError, match="coat_colour: the figure wears no coat"):
+        to_svg(spec)

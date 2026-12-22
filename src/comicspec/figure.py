@@ -1249,13 +1249,16 @@ def _coat_paint(p: Params, lc: str) -> dict[str, Any]:
     return dict(fill=coat_colour(p), stroke=lc, sw=2)
 
 
-def coat_upper(p: Params, lc: str) -> Markup:
+def coat_upper(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | None = None, chest: float = 0) -> Markup:
     """A coat over the torso: the torso's own outline in the coat's colour and, seen from the front, a long coat
     open in a V at the neck with the top showing in it, a lapel down each side of the V and its closing edge
-    running down to the hem; a mac shows the clothes through itself, with a streak of light down its front."""
+    running down to the hem; a mac shows the clothes through itself, with a streak of light down its front. A
+    long coat is inked or hatched on the side away from the light, as the torso under it would be."""
     sY, cY = sn(p["yaw"]), cs(p["yaw"])
     d = torso_d({**p, "seat": 0})
     art = P(d, **_coat_paint(p, lc))
+    if dark and p["coat"] == "long":
+        art += inked(d, dark, (chest, -33), (-42, -76, 42, 6), hatch) + P(d, stroke=lc, sw=2)
     xc = 12*sY + 3*sY
     if p["coat"] == "mac":
         if cY > .2:   # a streak of light, a third of the way in from the torso's left edge at any turn
@@ -1281,27 +1284,36 @@ def coat_collar(p: Params, lc: str, chest: float) -> Markup:
     return "".join(P(f"M{f(x + k*4)} -67 L{f(x + k*6)} -84 L{f(x + k*13)} -71Z", **paint) for k in (-1, 1))
 
 
-def coat_skirt(p: Params, lc: str) -> Markup:
+def coat_skirt(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | None = None, chest: float = 0) -> Markup:
     """A coat below the waist: from the torso's sides down to its hem at mid-shin, flaring a little, over the
-    legs; its closing edge down the front, or a vent up the back. Nothing when the figure sits, which leaves the
-    coat ending at the seat."""
+    legs; its closing edge down the front, or a vent up the back. Its top leans with the torso and its hem stays
+    over the legs, so it is drawn outside the figure's `lean`. A long coat is inked or hatched away from the
+    light. Nothing when the figure sits, which leaves the coat ending at the seat."""
     if sitting(p):
         return ""
     sY, cY = sn(p["yaw"]), cs(p["yaw"])
     _, ww, hw, _ = widths(p)
     x0 = ww + (hw - ww)*(COAT_TOP + 30)/32   # the torso's edge at the skirt's top, so the two edges run on
     hip = max(hw, 10*abs(cY) + (14 + 5*p["degrade"])/2 + 2.6)   # out over the tops of the legs, which lie under it
+    if p["skirt"] and p["coat"] == "mac":
+        hip = max(hip, hw + 9)   # and over a skirt's flare, which shows through it
     lo, back = hip + COAT_FLARE - 2, _back(p)*3*abs(sY)   # the hem swings a little to the back as the figure turns
+    sl, cl = sn(p["lean"]), cs(p["lean"])
+    leant = lambda x, y: (x*cl - y*sl, x*sl + y*cl)   # a point of the torso's, where `lean` puts it
+    at = lambda pt: f"{f(pt[0])} {f(pt[1])}"
+    pts = [leant(-x0, COAT_TOP), leant(-hip, 1), (-lo + back, COAT_HEM), (lo + back, COAT_HEM), leant(hip, 1), leant(x0, COAT_TOP)]
     paint = _coat_paint(p, lc)
-    sides = (f"M{f(-x0)} {COAT_TOP} L{f(-hip)} 1 L{f(-lo + back)} {COAT_HEM} H{f(lo + back)} L{f(hip)} 1 "
-             f"L{f(x0)} {COAT_TOP}")
-    art = P(sides + "Z", **{**paint, "stroke": "none", "sw": 0}) + P(sides, stroke=lc, sw=paint["sw"])
+    sides = "M" + " L".join(at(pt) for pt in pts)
+    art = P(sides + "Z", **{**paint, "stroke": "none", "sw": 0})
+    if dark and p["coat"] == "long":
+        art += inked(sides + "Z", dark, (chest, 20), boxed(pts), hatch)
+    art += P(sides, stroke=lc, sw=paint["sw"])
     xc = 15*sY
     if p["coat"] == "mac":
         if cY > .2:
-            art += P(f"M{f(3*sY - 7*cY)} 2 L{f(3*sY - 9*cY)} 44", stroke="#FFFFFF", sw=2.2, opacity=".75")
+            art += P(f"M{at(leant(3*sY - 7*cY, 2))} L{f(3*sY - 9*cY)} 44", stroke="#FFFFFF", sw=2.2, opacity=".75")
     elif cY > .2:
-        art += P(f"M{f(xc)} {COAT_TOP} V{COAT_HEM}", stroke=lc, sw=1.6)
+        art += P(f"M{at(leant(xc, COAT_TOP))} L{f(xc)} {COAT_HEM}", stroke=lc, sw=1.6)
     elif cY < -.2:
         art += P(f"M{f(-xc)} 24 V{COAT_HEM}", stroke=lc, sw=1.6)
     return art
@@ -1460,20 +1472,23 @@ def figure(**kw: Any) -> Markup:
     shA, shB = (-21*cY*k + chest, -66), (21*cY*k + chest, -66)
     zA, zB = 21*sY*k, -21*sY*k
     hpA, hpB = (-10*cY, -2), (10*cY, -2)
-    torso = P(torso_d(p), fill=p["top"], stroke=lc, sw=2)
-    dark, hatch = unlit(p), hatching(p)
-    if dark:   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink
-        torso += inked(torso_d(p), dark, (chest, -33), (-42, -76, 42, 6), hatch) + P(torso_d(p), stroke=lc, sw=2)
-    if p["hivis"]:
-        torso += hivis(torso_d(p), lc)
-    if p["skirt"] and not sitting(p):   # sitting, the skirt is the lap and the seat
-        torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
-        if dark:
-            torso += inked(skirt_d(p), dark, (chest, 10), (-48, -6, 48, 46), hatch) + P(skirt_d(p), stroke=lc, sw=2)
     coat = p["coat"]
+    under = {**p, "seat": 0} if coat and not sitting(p) else p   # a standing coat hangs straight: no seat's curve past it
+    td = torso_d(under)
+    torso = P(td, fill=p["top"], stroke=lc, sw=2)
+    dark, hatch = unlit(p), hatching(p)
+    if dark and coat != "long":   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink; a long coat is inked in its place
+        torso += inked(td, dark, (chest, -33), (-42, -76, 42, 6), hatch) + P(td, stroke=lc, sw=2)
+    if p["hivis"]:
+        torso += hivis(td, lc)
+    if p["skirt"] and not sitting(p) and coat != "long":   # sitting, the skirt is the lap and the seat; a long coat hides it
+        sk = skirt_d(under)
+        torso += P(sk, fill=p["bottom"], stroke=lc, sw=2)
+        if dark:
+            torso += inked(sk, dark, (chest, 10), (-48, -6, 48, 46), hatch) + P(sk, stroke=lc, sw=2)
     hood = coat_collar(p, lc, chest) if coat == "mac" else ""
     if coat:
-        torso += coat_upper(p, lc)
+        torso += coat_upper(p, lc, dark, hatch, chest)
         if hood and cY >= -.2:   # from the front the hood lies behind the neck
             torso += hood
     if cY > .2 and not p["blank"]:
@@ -1571,7 +1586,7 @@ def figure(**kw: Any) -> Markup:
     trunk = rot + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
     if posed or coat:   # the legs in front go over the torso and under the near arms, so hands lie on a lap; a
         # coat's skirt goes over the legs and under those arms
-        upper = trunk + "</g>" + nearL + rot + (coat_skirt(p, lc) if coat else "") + near_arms + hold + "</g>"
+        upper = trunk + "</g>" + nearL + (coat_skirt(p, lc, dark, hatch, chest) if coat else "") + rot + near_arms + hold + "</g>"
         nearL = ""
     else:
         upper = trunk + near_arms + hold + "</g>"

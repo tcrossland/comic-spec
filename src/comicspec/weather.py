@@ -11,7 +11,7 @@ from .shore import flag
 
 GROUND = 425
 RAIN = "#CFE0F2"
-# the box the streaks are scattered over, wide of any scene a camera frames at a zoom of a half or more, and how
+# the box the streaks are scattered over, as wide as a page-wide panel sees at zoom 0.65 with its camera near x 310, and how
 # many fall in it at `intensity` 1: about 290 across a panel at zoom 1
 LEFT, TOP, RIGHT, BOTTOM = -700, -300, 1320, 700
 STREAKS = 1900

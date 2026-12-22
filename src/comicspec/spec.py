@@ -176,6 +176,8 @@ def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
     else:
         d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
     d = with_legs(name, entry, own, with_pose(name, entry, own, d))
+    if "coat" in own and own["coat"] is None and "coat_colour" not in own:   # the coat taken off in a panel: its cast entry's colour goes with it
+        d.pop("coat_colour", None)
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):

@@ -66,6 +66,8 @@ Model: the reviewer on Sonnet 5.6, as the project's rule says.
 - 2026-12-22, Stage 1 — `cyberpunk` draws its darkest tone and its line in a blue-black of its own, not the page's ink, because the warm ink read brown beside the indigos.
 - 2026-12-22, Stage 6 — the bitten copy holds its hand up inside the panel: a figure can't be drawn through its panel's border without new layout code. The copies' differences are grey, glasses, `manga-bw`, a size too big and the clear raincoat; a flipped parting and swapped arms can't be drawn. The line-up comes before the bitten copy, which reads as a reaction to it.
 - 2026-12-22, Stage 3 — `city` takes `seed`, `wet` and `glow`, not `towers` and `haze`: the skyline is the seed's, and the glow's colour is what a strip would change.
+- 2026-12-22, Stage 7 — `city` and `rain` keep their span (x -700 to 1320) and their docs now claim a page-wide panel at zoom 0.65, not any camera at 0.5: widening them would redraw every seed's skyline.
+- 2026-12-22, Stage 7 — pre-merge review, thorough (`high`), range `ad7bcbb..e811e6a`: `/code-review high` first (three findings, all in the coat), then `minnel:code-reviewer` on Sonnet, 5 min 33 s, 192,148 tokens. No Critical, seven Warnings, nine Suggestions. Fixed: all seven Warnings (a skirt or seat behind the coat, the coat under `lean`, its shading, mobile panel 1's balloon, the alt text, rooftop masts lost on the sky, the span the docs claimed) and Suggestions 1, 2, 4, 5, 6 and 8. Left: a neon frame sized for average letters (3), and REVERT off the phone's panel 3 (7).
 
 ## Decisions
 - 2026-12-22 — Claudia's first line reports fifteen mutants and her last offers nine — because the first is the

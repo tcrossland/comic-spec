@@ -77,3 +77,8 @@ def test_one_page_layer_rains_on_the_panels_it_names_and_over_their_figures():
     assert svg.count(streak) == 1
     assert svg.index(streak) > svg.rindex("<circle")   # after the second panel's figure, whose head is a circle
     assert "foreignObject" not in svg and "<script" not in svg and "<image" not in svg
+
+
+def test_rain_is_wide_enough_for_the_panel_its_docs_name():
+    from comicspec.weather import LEFT, RIGHT
+    assert LEFT <= 310 - 1216/.65/2 and RIGHT >= 310 + 1216/.65/2

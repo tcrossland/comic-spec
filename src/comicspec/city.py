@@ -25,7 +25,7 @@ WHITE = "#FFFFFF"
 # sky's glow, the near towers and the pavement to its deep indigo, so the far towers stand against the glow and
 # the near ones against them.
 SKY, GLOW, FAR, NEAR, PAVEMENT, ROAD, GLASS = "#0B0D1C", "#3B3470", "#14172B", "#2E3566", "#3F4678", "#12142A", "#0C0E1E"
-LEFT, RIGHT, SKY_TOP, DEEP = -700, 1320, -500, 760   # as far as a camera at zoom 0.5 sees, and a little over
+LEFT, RIGHT, SKY_TOP, DEEP = -700, 1320, -500, 760   # as far as a page-wide panel sees at zoom 0.65, its camera near x 310
 BASE, KERB = 392, 446    # where the towers meet the pavement, and the pavement the road
 WINDOW_INKS = (LIT,)*7 + (CYAN, MAGENTA, AMBER)   # most lit windows are lamplit, a few neon
 
@@ -61,11 +61,11 @@ def _near(rnd: random.Random) -> Markup:
             out.append(E("rect", x=f(x + w*.2), y=f(top - 26), width=f(w*.6), height=30, fill=NEAR, stroke=INK, stroke_width=2))
         elif roof < .55:  # a water tank on legs
             tx = x + w*rnd.uniform(.25, .6)
-            out.append(P(f"M{f(tx + 4)} {f(top)} v-12 M{f(tx + 24)} {f(top)} v-12", sw=2))
-            out.append(E("rect", x=f(tx), y=f(top - 34), width=28, height=22, rx=3, fill=shade_of(NEAR), stroke=INK, stroke_width=2))
+            out.append(P(f"M{f(tx + 4)} {f(top)} v-12 M{f(tx + 24)} {f(top)} v-12", stroke=NEAR, sw=2.4))   # in the towers' colour: ink is lost on the sky
+            out.append(E("rect", x=f(tx), y=f(top - 34), width=28, height=22, rx=3, fill=NEAR, stroke=shade_of(NEAR), stroke_width=2))
         elif roof < .75:  # a mast with a light
             mx = x + w*rnd.uniform(.3, .7)
-            out.append(P(f"M{f(mx)} {f(top)} v-52 M{f(mx - 7)} {f(top - 30)} h14", sw=2))
+            out.append(P(f"M{f(mx)} {f(top)} v-52 M{f(mx - 7)} {f(top - 30)} h14", stroke=NEAR, sw=2.4))
             out.append(E("circle", cx=f(mx), cy=f(top - 54), r=2.4, fill="#E0453A"))
         out.append(E("rect", x=f(x), y=f(top), width=f(w), height=f(h), fill=NEAR, stroke=INK, stroke_width=2.2))
         cols = max(2, int((w - 16)//22))
@@ -129,9 +129,8 @@ def neon(x: float = 310, y: float = 150, text: str = "OPEN", color: str = "magen
     x, y = _number("neon", "x", x, -10000, 10000), _number("neon", "y", y, -10000, 10000)
     size = _number("neon", "size", size, 4, 400)
     vertical, frame, back = flag("neon", "vertical", vertical), flag("neon", "frame", frame), flag("neon", "back", back)
-    if not isinstance(text, (str, int, float)) or isinstance(text, bool) or not str(text).strip():
-        raise ValueError(f"neon: text must be the sign's words, not {text!r}")
-    text = str(text)
+    if not isinstance(text, str) or not text.strip():   # YAML reads an unquoted 24 or 24:00 as a number
+        raise ValueError(f"neon: text must be the sign's words, not {text!r}; quote a number or a time (\"24:00\")")
     if len(text) > 40:
         raise ValueError(f"neon: text is at most 40 characters, not {len(text)}")
     ink = NEON_NAMES[color] if isinstance(color, str) and color in NEON_NAMES else _hex("neon", "color", color)
@@ -204,7 +203,7 @@ def origami(x: float = 310, y: float = 425, s: float = 1, fold: str = "unicorn",
     art = "".join(P(poly(pts), fill=tones[t], sw=1.1) for t, pts in FACETS[fold])
     if printed:
         art += P(" ".join(f"M{f(x0)} {f(at)} H{f(x1)}" for x0, x1, at in PRINT[fold]), stroke=shade(paper, .45), sw=.6)
-    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({f(-s if facing == "left" else s)} {f(s)})">{art}</g>')
+    return markup(t'<g transform="translate({f(x)} {f(y)}) scale({-s if facing == "left" else s:g} {s:g})">{art}</g>')
 
 
 # ---------------- a flying car ----------------
@@ -256,7 +255,7 @@ def skycar(x: float = 310, y: float = 150, s: float = 1, facing: str = "right", 
     beam = P(poly([(97, -11), (290, -4), (270, 70), (97, -7)]), fill=LAMP, stroke="none", sw=0, opacity=".2") if lights else ""
     art = far + beam + body + arms + near + lamp
     turn = tilt if facing == "right" else -tilt
-    return markup(t'<g transform="translate({f(x)} {f(y)})"><g transform="rotate({f(turn)}) scale({f(-s if facing == "left" else s)} {f(s)})">{art}</g></g>')
+    return markup(t'<g transform="translate({f(x)} {f(y)})"><g transform="rotate({f(turn)}) scale({-s if facing == "left" else s:g} {s:g})">{art}</g></g>')
 
 
 CITY_PROPS: frozendict[str, Callable[..., Markup]] = frozendict(neon=neon, origami=origami, skycar=skycar)

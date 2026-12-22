@@ -22,7 +22,7 @@
 title: Nueve / Nine
 subtitle: Fifteen mutants caught, and a guard too many
 lang: en
-alt: "Seven panels. In an office at night Tom sits at his laptop, eyelids low. On its screen Claudia reports: all 15 mutants are caught; simplifying the loop slightly (dropping a variable and a redundant guard), then re-running tests and mutants. Lucía, passing in her coat, asks in Spanish: mutants? What kind of office is this? Tom falls asleep on the desk. Then a city at night in indigo and neon, in the rain: towers with lit windows, signs reading TESTS 24H, FIDEOS and REVERT, a flying car crossing the sky, and Tom, small on the wet pavement in a long coat. Mutant 15 of 15. Under a sign reading ASSERT he walks a line-up of copies of himself, each wrong in one way: one drawn grey, one in glasses, one in black and white with screentone, one a size too big, one in a clear raincoat. Fifteen of you, he says, one change each. One copy holds up a hand with tooth marks on it: the test bit me. The last copy, who looks exactly like him, kneels in the rain: I passed fourteen assertions your suite was proud of. I returned true where you'd have said false. And you, guard, which of us did she call redundant? Morning: Tom wakes wide-eyed at his desk. Beside the laptop stands an origami unicorn folded from a printed page. Claudia: loop simplified. Nine new mutants are ready when you are."
+alt: "Seven panels. In an office at night Tom stands at his laptop, eyelids low. On its screen Claudia reports: all 15 mutants are caught; simplifying the loop slightly (dropping a variable and a redundant guard), then re-running tests and mutants. Lucía, passing in her coat, asks in Spanish: mutants? What kind of office is this? Tom dozes off on his feet, bowed over the desk. Then a city at night in indigo and neon, in the rain: towers with lit windows, signs reading TESTS 24H, FIDEOS and REVERT, a flying car crossing the sky, and Tom, small on the wet pavement in a long coat. Mutant 15 of 15. Under a sign reading ASSERT he walks a line-up of copies of himself, each wrong in one way: one drawn grey, one in glasses, one in black and white with screentone, one a size too big, one in a clear raincoat. Fifteen of you, he says, one change each. One copy holds up a hand with a row of tooth marks above and below it: the test bit me. The last copy, who looks exactly like him, long coat and all, kneels in the rain: I passed fourteen assertions your suite was proud of. I returned true where you'd have said false. And you, guard, which of us did she call redundant? Morning: Tom starts awake, wide-eyed, still standing at the desk. Beside the laptop stands an origami unicorn folded from a printed page. Claudia: loop simplified. Nine new mutants are ready when you are."
 
 page:
   width: 1216
@@ -54,7 +54,7 @@ mobile:
     - {h: 280, panels: [{w: 1}]}
   panels:
     1:
-      camera: [300, 170, .62]   # the lettering stacked above their heads
+      camera: [300, 140, .62]   # the lettering stacked above their heads
       balloons: [{at: [.42, .11], width: 200}, {at: [.66, .42], width: 190}]
     3: {camera: [475, 190, .33]}   # the signs, Tom and the car; REVERT is off to the left
     4:
@@ -132,7 +132,7 @@ panels:
       - {who: copy, id: bitten, x: 300, yaw: 20, hyaw: 30, armB: [60, 120], eyes: wide, brows: worried, mouth: frown}
     over:
       # tooth marks on the raised hand
-      - {type: motion, d: "M341 238 q9 -6 18 0 M341 256 q9 6 18 0", color: "#E0453A", width: 2.4}
+      - {type: motion, d: "M340 240 l3 5 l3 -5 l3 5 l3 -5 l3 5 l3 -5 M340 255 l3 -5 l3 5 l3 -5 l3 5 l3 -5 l3 5", color: "#E0453A", width: 2}
     balloons:
       - {text: "The test *bit* me.", at: [.36, .17], width: auto, speaker: bitten, size: 11}
 
@@ -141,7 +141,7 @@ panels:
     style: cyberpunk
     background: {type: city, seed: 2}
     figures:
-      - {who: copy, id: last, x: 150, ground: 425, yaw: 55, hyaw: 50, pitch: -15, legA: {forward: 20, knee: 110}, legB: {forward: 95, knee: 95},
+      - {who: copy, id: last, x: 150, ground: 425, yaw: 55, hyaw: 50, pitch: -15, coat: long, legA: {forward: 20, knee: 110}, legB: {forward: 95, knee: 95},
          armA: [30, 60], armB: [10, 20], eyes: half, brows: worried, mouth: open}
       - {who: tom, x: 610, yaw: -55, hyaw: -50, pitch: 15, coat: long, pocket: both, brows: worried, mouth: flat}
     balloons:
