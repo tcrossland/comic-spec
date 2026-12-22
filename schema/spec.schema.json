@@ -8010,6 +8010,7 @@
       "cat",
       "sofa",
       "hovercraft",
+      "rain",
       "group"
      ]
     }
@@ -13342,6 +13343,92 @@
           "type": "null"
          }
         ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "rain"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "intensity": {
+        "type": "number"
+       },
+       "slant": {
+        "type": "number"
+       },
+       "seed": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "splash": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "ground": {
+        "type": "number"
+       },
+       "type": {
+        "const": "rain"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
        }
       },
       "additionalProperties": false,

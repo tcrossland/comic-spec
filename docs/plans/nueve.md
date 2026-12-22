@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 2 of 7
+**Status:** in progress — Stage 3 of 7
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -23,13 +23,13 @@ Model: Opus 5.6 (one table to add to, but the inks are a visual choice; Sonnet 5
 - [x] A `cyberpunk` palette beside `noir`: cold indigo tones by luma, neon inks and lit windows kept — files: `src/comicspec/palette.py`, `src/comicspec/spec.py`
 - Acceptance: a strip in `style: cyberpunk` renders; neon inks survive it; twice is once.
 
-## Stage 2 — `rain` prop   [current]
+## Stage 2 — `rain` prop   [done]
 Model: Sonnet 5.6 (one module on an existing pattern, checked by tests; up a model if the layer code must change).
-- [ ] `weather.py`: `rain` with `intensity`, `slant`, `seed`, `color`, `splash`, registered in `scenes.py`
-- [ ] One declaration in a page layer above the figures rains on the panels it names
+- [x] `weather.py`: `rain` with `intensity`, `slant`, `seed`, `color`, `splash`, registered in `scenes.py`
+- [x] One declaration in a page layer above the figures rains on the panels it names
 - Acceptance: number keys refuse `.nan`, `.inf`, `true`, `null` and a string; no layer code changed.
 
-## Stage 3 — `city` background and `neon` prop   [not started]
+## Stage 3 — `city` background and `neon` prop   [current]
 Model: Fable 5.2 (a new scene, all visual judgement).
 - [ ] `city.py`: `city` (night sky, two depths of seeded towers with lit windows, a wet street with reflections)
 - [ ] `neon`: tube lettering with a glow, the strip's own `text`

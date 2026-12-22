@@ -29,6 +29,7 @@ from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
 from .vectors import VECTOR_PROPS
 from .watch import watch
+from .weather import WEATHER_PROPS
 from .lettering import DISPLAY, FONTS, family, sfx as _sfx
 from .figure import figure as _figure
 from .poses import with_legs, with_pose
@@ -857,4 +858,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=ta
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS, **LOTTERY_PROPS,
-                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS)
+                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS, **WEATHER_PROPS)
