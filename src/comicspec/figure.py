@@ -36,7 +36,8 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        blush=True, sweat=False, gaze=None, marks=None, shadow=False, light=None, lc=INK, cutout=None, blank=False, skirt=False, hivis=False, hold=None, ground=None, pocket=None, line="clean", outline=None, dissolve=None, double=None, seed=1, degrade=0,
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None, greying=0, head=None,
-                                       beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False)
+                                       beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False,
+                                       coat=None, coat_colour=None)
 HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy", "quiff")
 # head shapes: how far down the chin sits, how far out and how far down the jaw's corners, in head radii
 HEADS: frozendict[str | None, tuple[float, float, float]] = frozendict({None: (1.2, .72, .78), "round": (1.08, .8, .7),
@@ -1230,6 +1231,82 @@ def skirt_d(p: Params) -> str:
     return f"M{f(-hw)} -6 {left} H{f(hw+10)} {right}Z"
 
 
+COATS = ("long", "mac")
+COAT_COLOURS = frozendict(long="#6E6253", mac="#DCEFF5")   # a taupe overcoat, and a clear raincoat's pale blue
+COAT_HEM, COAT_FLARE, COAT_TOP = 58, 7, -12   # the hem, at mid-shin; how far it flares past the hips; where the skirt leaves the torso
+MAC_FILL, MAC_LINE = ".34", 1.4     # how much of a clear raincoat's colour lies over what is under it, and its finer outline
+
+
+def coat_colour(p: Params) -> str:
+    """The coat's colour: its own, or its kind's."""
+    return p["coat_colour"] or COAT_COLOURS[p["coat"]]
+
+
+def _coat_paint(p: Params, lc: str) -> dict[str, Any]:
+    """How a coat's shapes are painted: a long coat solid, a mac as a film of its colour with a finer outline."""
+    if p["coat"] == "mac":
+        return dict(fill=coat_colour(p), stroke=lc, sw=MAC_LINE, fill_opacity=MAC_FILL)
+    return dict(fill=coat_colour(p), stroke=lc, sw=2)
+
+
+def coat_upper(p: Params, lc: str) -> Markup:
+    """A coat over the torso: the torso's own outline in the coat's colour and, seen from the front, a long coat
+    open in a V at the neck with the top showing in it, a lapel down each side of the V and its closing edge
+    running down to the hem; a mac shows the clothes through itself, with a streak of light down its front."""
+    sY, cY = sn(p["yaw"]), cs(p["yaw"])
+    d = torso_d({**p, "seat": 0})
+    art = P(d, **_coat_paint(p, lc))
+    xc = 12*sY + 3*sY
+    if p["coat"] == "mac":
+        if cY > .2:   # a streak of light, a third of the way in from the torso's left edge at any turn
+            art += P(f"M{f(3*sY - 7*cY)} -60 V-14", stroke="#FFFFFF", sw=2.2, opacity=".75")
+        return art
+    if cY > .2:
+        art += P(f"M{f(xc - 9*cY)} -71 L{f(xc)} -42 L{f(xc + 9*cY)} -71Z", fill=p["top"], stroke=lc, sw=1.6)
+        art += P(f"M{f(xc - 9*cY)} -71 L{f(xc - 13*cY)} -56 L{f(xc)} -42 L{f(xc + 13*cY)} -56 L{f(xc + 9*cY)} -71", stroke=lc, sw=1.6)
+        art += P(f"M{f(xc)} -42 V2", stroke=lc, sw=1.6)
+    return art
+
+
+def coat_collar(p: Params, lc: str, chest: float) -> Markup:
+    """What a coat does at the neck: a long coat's collar turned up, a wing either side of the neck from the
+    front and a band across it from behind; a mac's hood lying down its back, behind the neck from the front."""
+    cY, x = cs(p["yaw"]), chest*.5
+    paint = _coat_paint(p, lc)
+    if p["coat"] == "mac":
+        bx = x + _back(p)*8*abs(sn(p["yaw"]))
+        return P(f"M{f(bx - 13)} -67 Q{f(bx - 14)} -80 {f(bx)} -81 Q{f(bx + 14)} -80 {f(bx + 13)} -67 Q{f(bx)} -60 {f(bx - 13)} -67Z", **paint)
+    if cY < -.2:
+        return P(f"M{f(x - 10)} -66 L{f(x - 9)} -83 H{f(x + 9)} L{f(x + 10)} -66Z", **paint)
+    return "".join(P(f"M{f(x + k*4)} -67 L{f(x + k*6)} -84 L{f(x + k*13)} -71Z", **paint) for k in (-1, 1))
+
+
+def coat_skirt(p: Params, lc: str) -> Markup:
+    """A coat below the waist: from the torso's sides down to its hem at mid-shin, flaring a little, over the
+    legs; its closing edge down the front, or a vent up the back. Nothing when the figure sits, which leaves the
+    coat ending at the seat."""
+    if sitting(p):
+        return ""
+    sY, cY = sn(p["yaw"]), cs(p["yaw"])
+    _, ww, hw, _ = widths(p)
+    x0 = ww + (hw - ww)*(COAT_TOP + 30)/32   # the torso's edge at the skirt's top, so the two edges run on
+    hip = max(hw, 10*abs(cY) + (14 + 5*p["degrade"])/2 + 2.6)   # out over the tops of the legs, which lie under it
+    lo, back = hip + COAT_FLARE - 2, _back(p)*3*abs(sY)   # the hem swings a little to the back as the figure turns
+    paint = _coat_paint(p, lc)
+    sides = (f"M{f(-x0)} {COAT_TOP} L{f(-hip)} 1 L{f(-lo + back)} {COAT_HEM} H{f(lo + back)} L{f(hip)} 1 "
+             f"L{f(x0)} {COAT_TOP}")
+    art = P(sides + "Z", **{**paint, "stroke": "none", "sw": 0}) + P(sides, stroke=lc, sw=paint["sw"])
+    xc = 15*sY
+    if p["coat"] == "mac":
+        if cY > .2:
+            art += P(f"M{f(3*sY - 7*cY)} 2 L{f(3*sY - 9*cY)} 44", stroke="#FFFFFF", sw=2.2, opacity=".75")
+    elif cY > .2:
+        art += P(f"M{f(xc)} {COAT_TOP} V{COAT_HEM}", stroke=lc, sw=1.6)
+    elif cY < -.2:
+        art += P(f"M{f(-xc)} 24 V{COAT_HEM}", stroke=lc, sw=1.6)
+    return art
+
+
 def a_colour(v: object) -> bool:
     """Whether v is a colour a new key takes: a hex colour, or a screentone's `url(#...)`."""
     return isinstance(v, str) and bool(HEX.fullmatch(v) or re.fullmatch(r"url\(#[\w-]+\)", v))
@@ -1273,6 +1350,16 @@ def checked[T: Params](p: T) -> T:
         raise ValueError(f"headphones must be true, false, a hex colour or a screentone (url(#t1)), not {hp!r}")
     if not isinstance(p.get("hivis", False), bool):
         raise ValueError(f"hivis must be true or false, not {p['hivis']!r}")
+    ct = p.get("coat")
+    if ct is not None and (not isinstance(ct, str) or ct not in COATS):
+        raise ValueError(f"coat: no {ct!r}; use one of {', '.join(COATS)}")
+    cc = p.get("coat_colour")
+    if cc is not None and (not isinstance(cc, str) or not HEX.fullmatch(cc)):
+        raise ValueError(f"coat_colour must be a hex colour, not {cc!r}")
+    if cc is not None and ct is None:
+        raise ValueError("coat_colour: the figure wears no coat; give it `coat: long` or `coat: mac`")
+    if ct == "long" and p.get("hivis"):
+        raise ValueError("coat: a long coat would cover the hivis vest; wear one or the other, or `coat: mac` over it")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
@@ -1354,6 +1441,7 @@ def figure(**kw: Any) -> Markup:
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
+                                 coat=None, coat_colour=None,
                                  blank=True, lc="#6B4A2E", hairstyle="long" if p["hairstyle"] in ("long", "wavy") else "short", greying=0, headphones=False)
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
@@ -1382,6 +1470,12 @@ def figure(**kw: Any) -> Markup:
         torso += P(skirt_d(p), fill=p["bottom"], stroke=lc, sw=2)
         if dark:
             torso += inked(skirt_d(p), dark, (chest, 10), (-48, -6, 48, 46), hatch) + P(skirt_d(p), stroke=lc, sw=2)
+    coat = p["coat"]
+    hood = coat_collar(p, lc, chest) if coat == "mac" else ""
+    if coat:
+        torso += coat_upper(p, lc)
+        if hood and cY >= -.2:   # from the front the hood lies behind the neck
+            torso += hood
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
@@ -1392,6 +1486,10 @@ def figure(**kw: Any) -> Markup:
             neck += inked(poly(nk), dark, (chest*.5, -73), boxed(nk), hatch) + P(poly(nk), stroke=lc, sw=1.6)
         else:
             neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
+    if coat == "long":
+        neck += coat_collar(p, lc, chest)
+    elif hood and cY < -.2:   # from behind it lies over the neck
+        neck += hood
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None, freckles=False, beard=None))
     hx, hy = chest*.5 + hdx, -104
     sc = f" scale({hs:.2f})" if hs != 1 else ""
@@ -1411,8 +1509,12 @@ def figure(**kw: Any) -> Markup:
             side = 1 if sh[0] >= 0 else -1
             p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
     shapes = hand_shapes(p)
+    sleeve = coat_colour(p) if coat == "long" else p["top"]   # a long coat's sleeves are the coat's
     def arm(a: Point, ang: Sequence[float], w: str) -> tuple[Markup, Point]:
-        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, p["top"], lc, dark, hatch)
+        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, sleeve, lc, dark, hatch)
+        if coat == "mac":   # the sleeve of a clear raincoat, a little wider than the arm in it
+            over, _ = limb(a, ang[0], ang[1], 34*la, 32*la, aw + 3, coat_colour(p), lc)
+            s += markup(t'<g opacity="{MAC_FILL}">{over}</g>')
         if w in pockets:
             return s, end
         return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
@@ -1446,11 +1548,11 @@ def figure(**kw: Any) -> Markup:
         farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
         if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
     far = (lambda c: c) if p["line"] == "ligne-claire" else shade   # ligne claire: flat colour, no darker far limb
-    darkA = aA.replace(p["top"], far(p["top"])) if zA < 0 else aA
-    darkB = aB.replace(p["top"], far(p["top"])) if zB < 0 else aB
+    darkA = aA.replace(sleeve, far(sleeve)) if zA < 0 else aA
+    darkB = aB.replace(sleeve, far(sleeve)) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
     near_arms = (aA if zA >= -2 else "") + (aB if zB >= -2 else "")
-    if cY < -.2: far_arms, near_arms = near_arms.replace(p["top"], far(p["top"])), far_arms  # back view: swap
+    if cY < -.2: far_arms, near_arms = near_arms.replace(sleeve, far(sleeve)), far_arms  # back view: swap
     hold, low, bag, straps = "", "", "", ""
     for kind, which, deg in entries(p["hold"]):
         if which == "back":
@@ -1463,10 +1565,13 @@ def figure(**kw: Any) -> Markup:
         else: hold += drawn
     behind, before = ("", bag) if cY < -.2 else (bag, "")   # back view: the bag on the back faces the reader
     seat = (P(sd[0], fill=p["bottom"], stroke="none") + P(sd[1], stroke=lc, sw=2)) if (sd := seat_d(p)) else ""
+    if coat and not sitting(p):   # a coat hangs straight over the seat
+        seat = ""
     rot = markup(t'<g transform="rotate({p["lean"]} 0 0)">')
     trunk = rot + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
-    if posed:   # the legs in front go over the torso and under the near arms, so hands lie on a lap
-        upper = trunk + "</g>" + nearL + rot + near_arms + hold + "</g>"
+    if posed or coat:   # the legs in front go over the torso and under the near arms, so hands lie on a lap; a
+        # coat's skirt goes over the legs and under those arms
+        upper = trunk + "</g>" + nearL + rot + (coat_skirt(p, lc) if coat else "") + near_arms + hold + "</g>"
         nearL = ""
     else:
         upper = trunk + near_arms + hold + "</g>"

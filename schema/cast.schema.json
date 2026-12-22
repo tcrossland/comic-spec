@@ -2377,6 +2377,29 @@
       },
       "additionalProperties": false
      },
+     "coat": {
+      "anyOf": [
+       {
+        "enum": [
+         "long",
+         "mac"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "coat_colour": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "cutout": {
       "anyOf": [
        {
@@ -4357,6 +4380,16 @@
         "type": "null"
        }
       ]
+     },
+     "coat_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -4366,6 +4399,14 @@
        "required": [
         "beard_colour",
         "beard_color"
+       ]
+      }
+     },
+     {
+      "not": {
+       "required": [
+        "coat_colour",
+        "coat_color"
        ]
       }
      }

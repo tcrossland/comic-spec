@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - A `city` background, a city at night over a wet street, and a `neon` prop, a sign in glowing tubes (`text`, `color`, `vertical`).
+- A figure's `coat`: `long`, an overcoat to mid-shin, or `mac`, a clear raincoat the clothes show through; `coat_colour` sets its colour.
 - An `origami` prop, a folded paper `unicorn`, `crane` or `frog`, and a `skycar` prop, a flying car on four electric fans.
 - A `rain` prop (`intensity`, `slant`, `splash`): in a page layer above the figures, one declaration rains on every panel the layer names.
 - A strip style, `style: cyberpunk`: cold indigos by lightness, with four neon inks and lamplight kept in colour.

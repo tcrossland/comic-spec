@@ -21,7 +21,7 @@ person, a cephalopod or an AI; in an inset it reads `panel 3 inset, tom: …`. A
 errors start with the cast file's name alone.
 
 A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
-`pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`. The tables below give each key as its item spells it. Both spellings on one item are an
+`pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`, `coat_colour` or `coat_color`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
 `null` on a key that is true or false sets it to the renderer's default, and so does `null` on any key of a
@@ -146,6 +146,8 @@ cast:
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
+| `coat` | `long`, `mac` | a coat over the clothes, to mid-shin. `long` is an overcoat with its collar turned up, open in a V at the neck where the `top` shows, its sleeves in the coat's colour. `mac` is a clear raincoat with its hood down: the clothes show through it. Sitting, the coat ends at the seat. A `long` coat can't go over `hivis`, which it would hide |
+| `coat_colour` | hex colour | the coat's, where it isn't its kind's own: taupe `#6E6253` for `long`, a pale blue film `#DCEFF5` for `mac` (`coat_color` is read too) |
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, `stare`, or a pair `[left, right]` | `stare` is wide open and shows its colour: the white, the whole `iris` and a pupil, where `wide` is a white with a dot. `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down`, `reader` | where the pupils look, left and right as the reader sees them, whichever way the head turns. `reader` turns them out of the page, against the head's `hyaw`: a head in three-quarter view looks at the reader from the corner of its eyes, and a head facing the reader looks as it does with no gaze. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
 | `brows` | `neutral`, `up`, `angry`, `worried`, `sly`, or a pair `[left, right]` | `sly` arches the brow over the eye nearer the reader and lowers the other. A pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |

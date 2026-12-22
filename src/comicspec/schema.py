@@ -14,7 +14,7 @@ lazy from typing import Any
 from .ai import AI_DEF, AI_EYES, AI_KEYS, AI_MOUTHS, DEVICES, STATES
 from .cephalopod import CEPH_DEF, CEPH_KEYS, PATTERNS, SPECIES
 from .emanations import KINDS as EMIT_KINDS, TUNES
-from .figure import BEARDS, BROWS, DEF, EYES, GAZES, HEADS, LEG_KEYS, LIGHTS, LINES, MARKS, MOUTHS, PERSON_KEYS, SHAPES
+from .figure import BEARDS, BROWS, COATS, DEF, EYES, GAZES, HEADS, LEG_KEYS, LIGHTS, LINES, MARKS, MOUTHS, PERSON_KEYS, SHAPES
 from .hands import HAND_SHAPES
 from .held import HANDS, HELD, WORN
 from .keys import SPELLINGS
@@ -172,7 +172,7 @@ TYPES: dict[str, Schema] = {
     "marks": opt(one_or_list(enum(*MARKS))), "cutout": opt(enum("edge", "back")), "pocket": opt(enum("A", "B", "both")),
     "shape": opt(enum(*SHAPES)), "hands": opt(enum(*HAND_SHAPES)), "handA": opt(enum(*HAND_SHAPES)),
     "handB": opt(enum(*HAND_SHAPES)), "hairstyle": enum(*HAIRSTYLES), "head": opt(enum(*(k for k in HEADS if k))),
-    "beard": opt(enum(*BEARDS)), "beard_colour": opt(COLOUR), "headphones": either(BOOL, COLOUR), "line": enum(*LINES), "shadow": either(BOOL, enum("solid")), "light": opt(enum(*LIGHTS)), "outline": opt(enum(*OUTLINES)),
+    "beard": opt(enum(*BEARDS)), "beard_colour": opt(COLOUR), "coat": opt(enum(*COATS)), "coat_colour": opt(COLOUR), "headphones": either(BOOL, COLOUR), "line": enum(*LINES), "shadow": either(BOOL, enum("solid")), "light": opt(enum(*LIGHTS)), "outline": opt(enum(*OUTLINES)),
     "dissolve": opt(either(BOOL, obj({"amount": opt(NUM), "towards": opt(either(enum(*DIRECTIONS), NUM))}))),
     "double": opt(either(BOOL, obj({"rise": opt(NUM), "colour": opt(COLOUR)}))),
     "glasses": either(BOOL, enum("aviator")), "seed": INT,

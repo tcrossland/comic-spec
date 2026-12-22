@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 5 of 7
+**Status:** in progress — Stage 6 of 7
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -41,14 +41,14 @@ Model: Opus 5.6 (drawing on the pattern of `launch.py` and `hovercraft.py`).
 - [x] `skycar`: a cabin between four ducted fans, a headlamp, a glow under the fans; our own design, no livery
 - Acceptance: each fold and the car looked at at 2x, facing both ways.
 
-## Stage 5 — `coat` on a figure   [current]
+## Stage 5 — `coat` on a figure   [done]
 Model: Fable 5.2 (changes how a figure is drawn at every yaw).
-- [ ] `coat: long | mac` and `coat_color` — files: `src/comicspec/figure.py`, `src/comicspec/schema.py`
-- [ ] Sitting, and with `skirt` or `hivis`: drawn, or refused with a clear error
+- [x] `coat: long | mac` and `coat_colour` — files: `src/comicspec/figure.py`, `src/comicspec/schema.py`
+- [x] Sitting, the coat ends at the seat; it goes over a `skirt`; a `mac` goes over `hivis` and a `long` coat is refused there
 - Acceptance: no coat leaves every example byte-identical; a turnaround of each coat at yaw 0, 45, -45, 90, -90
   and 180 and pitch -40 and 40, in light hair, looked at.
 
-## Stage 6 — the strip   [not started]
+## Stage 6 — the strip   [current]
 Model: Fable 5.2 (poses, a line-up and lettering judged panel by panel).
 - [ ] `specs/nueve.yaml`, seven panels: the office at night, Tom asleep, the city in the rain, the bitten copy,
   the line-up, the last copy's speech, the morning and the unicorn

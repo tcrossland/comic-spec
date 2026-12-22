@@ -33,7 +33,8 @@ def refuse_unknown(what: str, given: Iterable[object], known: Collection[str], d
     raise ValueError(msg)
 
 
-SPELLINGS = (("colour", "color"), ("colours", "colors"), ("pattern_colours", "pattern_colors"), ("beard_colour", "beard_color"))
+SPELLINGS = (("colour", "color"), ("colours", "colors"), ("pattern_colours", "pattern_colors"), ("beard_colour", "beard_color"),
+             ("coat_colour", "coat_color"))
 
 
 def colour_spelled[T](what: str, d: Mapping[str, T], takes: Collection[str]) -> dict[str, T]:
