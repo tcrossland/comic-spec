@@ -1,0 +1,20 @@
+---
+name: comicspec-garment-checks
+description: "Review probes for a new garment or layer on a person (coat): skirt and seat poke-out, lean, shadow and hatched, cast-colour with a null kind"
+metadata:
+  type: project
+---
+
+First noted 2026-12-22 (feat/nueve, `coat` in figure.py). Re-check the code's shape before trusting a detail.
+
+A new garment is tested for "draws and parses" at every yaw and style, which sees none of these. Render a probe
+sheet (call `figure()` in a row, `rsvg-convert` it) with:
+
+- `skirt: true` and each `shape` preset, with and without a skirt: the skirt's flare and the torso's `seat` curve
+  are wider than a coat drawn from `widths()` and showed behind it at every yaw, in a shipped strip.
+- `lean: ±20, ±34`: parts inside the lean `rotate` group swing off the legs, which stay upright.
+- `shadow: solid` with `light:`, and `line: hatched`: a new shape needs its own `inked(...)`; sleeves get it
+  from `limb`, a torso overlay doesn't.
+- A cast entry setting the garment and its colour, then a panel figure setting the garment `null`.
+
+In the strip, crop every figure wearing it at 4x to 6x behind the legs.
