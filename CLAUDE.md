@@ -30,7 +30,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 ## Layout of the code
 
 - `src/comicspec/geometry.py`: SVG string helpers (`E`, `P`, `poly`, `hull`, `shade`).
-- `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, `cutout` gags.
+- `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, a `coat`, `cutout` gags.
 - `src/comicspec/held.py`: the objects a figure holds (`hold`), one function each, and the hands they go in.
 - `src/comicspec/hands.py`: the shape drawn at the end of each arm (`hands`, `handA`, `handB`), turned along the forearm.
 - `src/comicspec/lettering.py`: balloons, tails, captions, SFX; and `FONTS`, the one table of each font's family and Google Fonts fragment (`family`, `fonts_url`).
@@ -49,6 +49,8 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/home.py`: a home at Christmas: the `living_room` background, and the `fir_tree` (bare, dressed, netted or fallen), `cat` and `sofa` props, registered in `scenes.py`.
+- `src/comicspec/city.py`: a city at night: the `city` background, and the `neon` (a sign in glowing tubes), `skycar` (a flying car) and `origami` (a folded paper unicorn, crane or frog) props, registered in `scenes.py`; its neon inks are the ones `cyberpunk` keeps.
+- `src/comicspec/weather.py`: the `rain` prop, for a page layer over the figures, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`; a trace is gzipped JSON (`.trace.json.gz`, read with `trace_text`).
 - `scripts/trace_art.py`: traces an artwork's scan to the layers `art.traced` reads, as a pipeline of named stages, from its entry in `scripts/artworks.toml` (a dev tool; needs kento, which sorts the pixels and fits the curves, run as `kento.wasm` under the `wasmtime` package or as the native binary `$KENTO` names, and which also draws the stage pictures, scores the traces, surveys a palette and measures a kind; the tests that run it skip without kento; `docs/tracing.md` is its guide). `scripts/trace_art.baseline.csv` is its bench of the vendored artworks (`--bench --budget 200`), written again when one is traced again or added; a test fails on a stale one.
 - `scripts/model_bench.py`: the model-alone benchmark of `docs/benchmark.md`: one call to a language model per strip, with no tools, then a call to repair a spec (a dev tool; needs the `claude` command, bills its account, and runs the programs models write). Its brief, reference card and judges' checklist are in `scripts/model_bench/`.
@@ -61,7 +63,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
 - `src/comicspec/ink.py`: a strip style's line on scenery (`scenery`): `ligne-claire` evens a background's or prop's ink outlines, `hatched` shades its fills by tone (`hatch_fills`), in strokes on large shapes and a line pattern (`hatch_defs`) on small dark ones.
-- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws; and `swapped`, an item's own `recolour`.
+- `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, `cyberpunk`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws; and `swapped`, an item's own `recolour`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.
 - `src/comicspec/keys.py`: unknown keys refused with the nearest known one (`refuse_unknown`), colour keys' two spellings (`colour_spelled`), and `null` on a true-or-false key (`null_kept`).

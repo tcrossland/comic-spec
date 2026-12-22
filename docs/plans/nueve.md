@@ -1,6 +1,6 @@
 # Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
 
-**Status:** in progress — Stage 6 of 7
+**Status:** in progress — Stage 7 of 7
 
 ## Goal
 Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
@@ -48,14 +48,14 @@ Model: Fable 5.2 (changes how a figure is drawn at every yaw).
 - Acceptance: no coat leaves every example byte-identical; a turnaround of each coat at yaw 0, 45, -45, 90, -90
   and 180 and pitch -40 and 40, in light hair, looked at.
 
-## Stage 6 — the strip   [current]
+## Stage 6 — the strip   [done]
 Model: Fable 5.2 (poses, a line-up and lettering judged panel by panel).
-- [ ] `specs/nueve.yaml`, seven panels: the office at night, Tom asleep, the city in the rain, the bitten copy,
-  the line-up, the last copy's speech, the morning and the unicorn
-- [ ] `examples/nueve.*`, the mobile pair, the roadmap entry and the backlog items
+- [x] `specs/nueve.yaml`, seven panels: the office at night, Tom asleep, the city in the rain, the line-up, the
+  bitten copy, the last copy's speech, the morning and the unicorn
+- [x] `examples/nueve.*`, the mobile pair, the roadmap entry and the backlog items
 - Acceptance: every panel looked at at 2x; the lint clean.
 
-## Stage 7 — finish   [not started]
+## Stage 7 — finish   [current]
 Model: the reviewer on Sonnet 5.6, as the project's rule says.
 - [ ] `CLAUDE.md`'s layout of the code; the full Definition of Done; `/minnel:premerge` at `high`
 - Acceptance: no Critical findings outstanding.
@@ -64,6 +64,7 @@ Model: the reviewer on Sonnet 5.6, as the project's rule says.
 
 ## Deviations
 - 2026-12-22, Stage 1 — `cyberpunk` draws its darkest tone and its line in a blue-black of its own, not the page's ink, because the warm ink read brown beside the indigos.
+- 2026-12-22, Stage 6 — the bitten copy holds its hand up inside the panel: a figure can't be drawn through its panel's border without new layout code. The copies' differences are grey, glasses, `manga-bw`, a size too big and the clear raincoat; a flipped parting and swapped arms can't be drawn. The line-up comes before the bitten copy, which reads as a reaction to it.
 - 2026-12-22, Stage 3 — `city` takes `seed`, `wet` and `glow`, not `towers` and `haze`: the skyline is the seed's, and the glow's colour is what a strip would change.
 
 ## Decisions
