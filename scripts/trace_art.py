@@ -772,9 +772,9 @@ def arrange(shared: Sequence[Sequence[int]]) -> list[int]:
 # ---------------- stages 4 and 5, quantise and key, and stage 6, trace, by kento ----------------
 
 # The kento that runs: its release's kento.wasm, one file for every machine, pinned as an original is (kento's ADR 0002)
-KENTO_VERSION = "0.3.0"
+KENTO_VERSION = "0.7.0"
 KENTO_WASM = f"https://github.com/tcrossland/kento/releases/download/v{KENTO_VERSION}/kento.wasm"
-KENTO_SHA256 = "cddd84e2adbe6d57f130c42c5ec6f3efebcd50a967b59cc931abd6ca3c5dc404"
+KENTO_SHA256 = "951e6fc43c9549a56b3fb4bcda08bf069de428f2691b3d68fba24b8e78057d7e"
 KENTO_RUN = "wasi:cli/run@0.2.12"   # the interface a WASI 0.2 command exports its `run` in
 PIXEL_SETTINGS, CURVE_SETTINGS, TRACED = "pixels.json", "curves.json", "trace.json"   # kento's files in its folder
 
