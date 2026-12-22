@@ -394,7 +394,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "who": {
@@ -1959,7 +1960,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "sweat": {
@@ -4130,7 +4132,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "sweat": {

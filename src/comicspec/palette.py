@@ -8,6 +8,7 @@ import re
 from collections.abc import Callable, Mapping
 
 from .art import traced
+from .city import MAGENTA, NEONS
 from .collage import BENDAY, SKIN
 from .geometry import INK, Markup
 from .shape import named
@@ -30,6 +31,10 @@ MANGA_STROKE_WHITE = .75   # a stroke this light or lighter stays white (a glint
 NOIR_BANDS = ((.8, "#D9D7D2"), (.5, "#8A8A8E"), (.2, "#45454A"))
 NOIR_RED = "#B8282A"
 NOIR_LIGHTS = frozenset({LIT, LAMP})   # lit windows, streetlamps and headlights keep their incandescent warmth
+# cyberpunk: noir's bands in three cold indigos, ink the darkest, with a city's neon inks and its lamplight kept
+# and a strong red drawn in the magenta tube's ink
+CYBER_BANDS = ((.8, "#C9D4F2"), (.5, "#7A86C6"), (.2, "#343A6E"))
+CYBER_LIGHTS = frozenset({LIT, LAMP, *NEONS})
 
 
 def rgb(c: str) -> tuple[float, float, float]:
@@ -75,6 +80,14 @@ def noir(c: str, attr: str) -> str:
     return NOIR_RED if strong_red(c) else banded(c, NOIR_BANDS, INK)
 
 
+def cyberpunk(c: str, attr: str) -> str:
+    """Three indigos weighted towards black, ink the darkest, with the neon inks and lamplight (the colours
+    `CYBER_LIGHTS` names) kept as they are and strong reds drawn in the magenta tube's ink."""
+    if c.upper() in CYBER_LIGHTS:
+        return c
+    return MAGENTA if strong_red(c) else banded(c, CYBER_BANDS, INK)
+
+
 # ukiyo-e: the inks of a traced woodblock print, Hokusai's great wave. A fill is printed from the block whose ink
 # is nearest it, and every line is the key block's colour.
 # The trace is read when the module is imported; it is vendored and packaged, so a missing file is a broken install.
@@ -114,12 +127,12 @@ def ukiyo_e(c: str, attr: str) -> str:
     return nearest(c, PRINT_BLOCKS)
 
 
-PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": ukiyo_e}
+PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": ukiyo_e, "cyberpunk": cyberpunk}
 # A gradient (a traced artwork's graded layer, or a shape's gradient fill) under a palette: each stop's colour is
 # mapped as a fill, and its opacity kept. A palette
 # of a few flat tones steps the gradient, each tone held to halfway to the next, since a smooth one would put
 # colours between its tones; a print's palette keeps it smooth, as a printer grades an ink.
-STEPPED: frozenset[Palette] = frozenset({manga_bw, noir})
+STEPPED: frozenset[Palette] = frozenset({manga_bw, noir, cyberpunk})
 GRADIENT = re.compile(r"(<(linear|radial)Gradient [^>]*>)(.*?)(</\2Gradient>)")
 STOP = re.compile(r'<stop offset="([^"]+)" stop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"'
                   r'(?: stop-opacity="([^"]+)")?></stop>')
@@ -136,7 +149,7 @@ def _tone(share: float) -> str:
 TONE_GREYS = {T1: _tone(.113), T2: _tone(.358)}
 # the outline a shape filled in the style's darkest colour takes instead of its darkest line, so black clothes,
 # hair and arms read apart
-KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E", "ukiyo-e": PRINT["mid"]}
+KEYLINES: dict[str, str] = {"manga-bw": WHITE, "noir": "#8A8A8E", "ukiyo-e": PRINT["mid"], "cyberpunk": "#7A86C6"}
 
 
 def hex6(c: str) -> str:

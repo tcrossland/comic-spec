@@ -6,6 +6,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- A strip style, `style: cyberpunk`: cold indigos by lightness, with four neon inks and lamplight kept in colour.
 - Groups: a named set of props under `page.groups`, placed in a panel as one item with `{type: group, name, x, y, s, rot}`.
 - A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
 - A new strip, *Hielo*: Kai takes a song at its word, and hears "yellow" as *hielo*.

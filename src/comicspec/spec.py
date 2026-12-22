@@ -52,7 +52,8 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
                                                              grey=frozendict(saturate=0),
                                                              **{"manga-bw": frozendict(saturate=1.0),
                                                                 "noir": frozendict(saturate=1.0),
-                                                                "ukiyo-e": frozendict(saturate=1.0)})
+                                                                "ukiyo-e": frozendict(saturate=1.0),
+                                                                "cyberpunk": frozendict(saturate=1.0)})
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 # the line a style's figures are drawn in unless they or their cast entry say: none sets one yet
 STYLE_LINES: frozendict[str, str] = frozendict()

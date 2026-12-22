@@ -1,0 +1,74 @@
+# Plan: Nueve / Nine, and the pieces it waits on   (approved 2026-12-22)
+
+**Status:** in progress — Stage 2 of 7
+
+## Goal
+Draw the roadmap's strip *Nueve / Nine*, and build what it waits on: the `cyberpunk` style, rain, a city at night
+with neon signs, origami, a flying car, and a long coat and a clear raincoat for a figure.
+
+## Out of scope
+- Weather other than rain (snow, wind, fog, sun, heat, binary), and a `weather:` key: rain is a prop in a page layer.
+- Garments other than the two coats, and `outfit:` presets.
+- Strip styles other than `cyberpunk`.
+- Anything of a known film's designs: no copied vehicle, costume, sign, logo or line. Genre only.
+
+---
+
+Each stage ends with the quick tests, `mypy`, `ruff check`, its line in `CHANGELOG.md`, its entry in
+`docs/spec-format.md`, regenerated `schema/`, and a look at what it draws at 2x. The model beside each stage is a
+judgement, not from a measured run.
+
+## Stage 1 — `cyberpunk` style   [done]
+Model: Opus 5.6 (one table to add to, but the inks are a visual choice; Sonnet 5.6 if the palette were given).
+- [x] A `cyberpunk` palette beside `noir`: cold indigo tones by luma, neon inks and lit windows kept — files: `src/comicspec/palette.py`, `src/comicspec/spec.py`
+- Acceptance: a strip in `style: cyberpunk` renders; neon inks survive it; twice is once.
+
+## Stage 2 — `rain` prop   [current]
+Model: Sonnet 5.6 (one module on an existing pattern, checked by tests; up a model if the layer code must change).
+- [ ] `weather.py`: `rain` with `intensity`, `slant`, `seed`, `color`, `splash`, registered in `scenes.py`
+- [ ] One declaration in a page layer above the figures rains on the panels it names
+- Acceptance: number keys refuse `.nan`, `.inf`, `true`, `null` and a string; no layer code changed.
+
+## Stage 3 — `city` background and `neon` prop   [not started]
+Model: Fable 5.2 (a new scene, all visual judgement).
+- [ ] `city.py`: `city` (night sky, two depths of seeded towers with lit windows, a wet street with reflections)
+- [ ] `neon`: tube lettering with a glow, the strip's own `text`
+- Acceptance: looked at in colour and in `cyberpunk` at 2x.
+
+## Stage 4 — `origami` and `skycar` props   [not started]
+Model: Opus 5.6 (drawing on the pattern of `launch.py` and `hovercraft.py`).
+- [ ] `origami`: `fold: unicorn | crane | frog`, flat facets in two shades of the paper; `print: true` for a printed sheet
+- [ ] `skycar`: a cabin between four ducted fans, a headlamp, a glow under the fans; our own design, no livery
+- Acceptance: each fold and the car looked at at 2x, facing both ways.
+
+## Stage 5 — `coat` on a figure   [not started]
+Model: Fable 5.2 (changes how a figure is drawn at every yaw).
+- [ ] `coat: long | mac` and `coat_color` — files: `src/comicspec/figure.py`, `src/comicspec/schema.py`
+- [ ] Sitting, and with `skirt` or `hivis`: drawn, or refused with a clear error
+- Acceptance: no coat leaves every example byte-identical; a turnaround of each coat at yaw 0, 45, -45, 90, -90
+  and 180 and pitch -40 and 40, in light hair, looked at.
+
+## Stage 6 — the strip   [not started]
+Model: Fable 5.2 (poses, a line-up and lettering judged panel by panel).
+- [ ] `specs/nueve.yaml`, seven panels: the office at night, Tom asleep, the city in the rain, the bitten copy,
+  the line-up, the last copy's speech, the morning and the unicorn
+- [ ] `examples/nueve.*`, the mobile pair, the roadmap entry and the backlog items
+- Acceptance: every panel looked at at 2x; the lint clean.
+
+## Stage 7 — finish   [not started]
+Model: the reviewer on Sonnet 5.6, as the project's rule says.
+- [ ] `CLAUDE.md`'s layout of the code; the full Definition of Done; `/minnel:premerge` at `high`
+- Acceptance: no Critical findings outstanding.
+
+---
+
+## Deviations
+
+## Decisions
+- 2026-12-22 — Claudia's first line reports fifteen mutants and her last offers nine — because the first is the
+  line the strip was asked for, and a simpler loop has fewer places to mutate, so the title holds.
+- 2026-12-22 — The redundant guard of Claudia's line is read as Tom, the guard of his own dream — because it
+  gives the last copy's speech its sting and the unicorn its doubt.
+- 2026-12-22 — Each piece is built as far as the strip needs it; the backlog items are narrowed, not closed.
+
+## Corrections

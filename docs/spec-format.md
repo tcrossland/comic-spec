@@ -64,7 +64,7 @@ page:
   border: "#F4F1EC"      # panel border colour
   border_width: 3
   font: kalam            # balloon lettering: kalam (the default; under manga-bw, comic) or comic (Comic Neue)
-  style: colour          # strip style: colour (default), grey, manga-bw, noir or ukiyo-e; see Strip styles
+  style: colour          # strip style: colour (default), grey, manga-bw, noir, ukiyo-e or cyberpunk; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast
   # layers: ...          # named layers drawn in every panel; see Layers
   # groups: ...          # named sets of props, each placed as one item; see Groups
@@ -142,7 +142,7 @@ cast:
 | `freckles` | `true` or `false` (default) | a scatter of freckles across each cheek |
 | `headphones` | `true`, `false` (default) or a colour | on-ear headphones: a thin band over the hair and a cup at each ear, dark unless a hex colour or a screentone is given. A cardboard `cutout` seen from the back wears none |
 | `head` | `round`, `long`, `square` | the head's shape: a shorter chin and fuller jaw, a longer chin, or a wide jaw set low. Left out, the usual pointed chin |
-| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
+| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e`, `cyberpunk` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
@@ -508,7 +508,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 | `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
 | `recolour` | a mapping of hex colours, such as `{"#F2C230": "#5FA8D8"}` | Colours swapped in every item of the layer, as `recolour` on an item (see Props). An item's own `recolour`, or a figure's cast entry's, is added over it, colour by colour. A panel's patch replaces the layer's map whole, and `recolour: {}` lifts it for that panel. |
-| `style` | `colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
+| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
@@ -914,20 +914,21 @@ given twice in two spellings.
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
 
 A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
 
-`manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
+`manga-bw`, `noir` and `cyberpunk` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
 | Style | Fills | Strokes |
 |---|---|---|
 | `manga-bw` | white from 0.8 up, the light screentone from 0.4, the dark one from 0.3, ink below | white from 0.75 up, ink below |
 | `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
+| `cyberpunk` | pale indigo from 0.8 up, mid indigo from 0.5, deep indigo from 0.2, ink below; a strong red is drawn in neon magenta, and the four neon inks (magenta `#FF2E9A`, cyan `#22E0F0`, amber `#FFB52E`, acid green `#B6FF3C`) and lamplight are kept as they are, so give a sign or a light one of them to have it glow | as fills |
 
 `ukiyo-e` prints an item in the inks of a woodblock print, the ones the traced great wave is drawn in (`greatwave` with `source: trace`): a cream paper, a warmer sky, a pale blue-grey, a wood pink, three greys, and a mid and a deep Prussian blue. A fill takes the ink nearest its colour, lightness counting twice as much as hue, so a green jumper and a brown one of the same lightness come out the same ink. A stroke takes the key block's blue-black, or the paper's cream if it is light (luma 0.75 or more). A figure drawn in it sits in the print as if cut on the same blocks, and the traced wave itself is unchanged by it.
 
-A shape whose fill and outline both come out ink is outlined in white (`manga-bw`), mid grey (`noir`) or the print's mid blue (`ukiyo-e`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
+A shape whose fill and outline both come out ink is outlined in white (`manga-bw`), mid grey (`noir`), the print's mid blue (`ukiyo-e`) or mid indigo (`cyberpunk`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
 
 Each item is drawn with the most specific setting it has:
 
