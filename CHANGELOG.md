@@ -4,49 +4,41 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-27
+
 ### Added
 
-- A `city` background, a city at night over a wet street, and a `neon` prop, a sign in glowing tubes (`text`, `color`, `vertical`).
-- A new strip, *Nueve / Nine*: fifteen mutants caught, a dream of rain and neon, and a guard too many.
-- A figure's `coat`: `long`, an overcoat to mid-shin, or `mac`, a clear raincoat the clothes show through; `coat_colour` sets its colour.
-- An `origami` prop, a folded paper `unicorn`, `crane` or `frog`, and a `skycar` prop, a flying car on four electric fans.
-- A `rain` prop (`intensity`, `slant`, `splash`): in a page layer above the figures, one declaration rains on every panel the layer names.
+- Three new strips: *Ribbit*, *Hielo* and *Nueve / Nine*.
 - A strip style, `style: cyberpunk`: cold indigos by lightness, with four neon inks and lamplight kept in colour.
+- A `city` background, a city at night over a wet street, with `neon`, `origami` and `skycar` props (`docs/spec-format.md`).
+- A `rain` prop (`intensity`, `slant`, `splash`): in a page layer above the figures, it rains on every panel the layer names.
+- A figure's `coat`: `long`, an overcoat to mid-shin, or `mac`, a clear raincoat; `coat_colour` sets its colour.
 - Groups: a named set of props under `page.groups`, placed in a panel as one item with `{type: group, name, x, y, s, rot}`.
-- A new strip, *Ribbit*: Kai gets the Froggy Armour, his dad claims the credit, and doesn't get it.
-- A new strip, *Hielo*: Kai takes a song at its word, and hears "yellow" as *hielo*.
-- A `shape`'s `fill` may be a pattern, `{pattern: check | stripe | tile | dots, colours, size, angle}`, so a tablecloth, a tiled floor or a road's centre line is one shape.
-- Rounded balloons: `shape: rounded` on a balloon, or in a cast entry's `balloon:` defaults, letters speech in a rounded rectangle, which takes less room than an oval.
-- `scripts/trace_art.py` sorts an artwork's pixels into blocks and finds its line and spray with kento, which gives the same bytes on every platform. kento 0.7.0 runs as its release's `kento.wasm` under the `wasmtime` package, or as the native binary `$KENTO` names.
-- `scripts/trace_art.py --check` passes a level only when the fresh trace is the committed text, since kento's pixels are the same on every platform.
-- `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace, with the pixels that differ marked; the weekly Trace check uploads these pictures as `diffs-<name>`.
+- A `shape`'s `fill` may be a pattern: `{pattern: check | stripe | tile | dots, colours, size, angle}`.
+- Rounded balloons: `shape: rounded` on a balloon, or in a cast entry's `balloon:` defaults.
+- `scripts/trace_art.py --check --diffs DIR` draws each level that isn't up to date beside its fresh trace.
+- `scripts/trace_art.py --artworks FILE` and `--into DIR` name another entries file and traces folder.
 
 ### Changed
 
-- A `painting`, or a traced `greatwave`, with no `detail` takes the level its picture's width on the page needs (a painting's widest sheet, inside its frame and mount): `rough` under 100 px, `low` under 250, `medium` under 500, `high` from there. It was always `medium`.
-- `scripts/trace_art.py` fits every trace's curves with kento, so any trace needs it.
-- `scripts/trace_art.py --stages` draws its pictures with kento.
-- `scripts/trace_art.py` scores traces with kento (`--score`, `--levels`, `--bench`, `--tune`), the same on every machine and without `rsvg-convert`; `scripts/trace_art.baseline.csv` is written again from kento's scores.
-- `scripts/trace_art.py` finds the finest trace under a size with `kento curves --budget` (`--budget`, `--levels`, a bench's `fit` row), choosing the same coarseness up to three times faster.
-- `scripts/trace_art.py --palette --accents` and `--palette --focus` have kento choose their inks, the same choice on every machine.
-- `scripts/trace_art.py --palette` and `--kind` survey and measure with kento; `--kind`'s `edge` threshold for a print is 0.072, where it was 0.075.
-- The vendored artworks' entries moved from `scripts/trace_art.py` to `scripts/artworks.toml`; `--artworks FILE` and `--into DIR` name another entries file and traces folder, and `--levels` and `--order` print TOML to paste into an entry.
-- Every traced artwork is traced again from kento's pixels, so each draws a little differently; eight have new levels of detail to stay within their budgets.
+- A `painting`, or a traced `greatwave`, with no `detail` takes the level its width on the page needs: `rough` under 100 px, `low` under 250, `medium` under 500, `high` from there. It was always `medium`.
+- `scripts/trace_art.py` does all its work with kento 0.7.0 (pixels, curves, scores, stage pictures, palettes), run as `kento.wasm` under the `wasmtime` package or as the binary `$KENTO` names; see `docs/tracing.md`.
+- kento gives the same bytes on every platform, so `--check` passes a level only when the fresh trace is the committed text.
+- Every traced artwork is traced again from kento's pixels, so each draws a little differently; eight have new levels of detail.
+- The vendored artworks' entries moved from `scripts/trace_art.py` to `scripts/artworks.toml`; `--levels` and `--order` print TOML to paste into an entry.
+- `scripts/trace_art.py --kind`'s `edge` threshold for a print is 0.072, where it was 0.075.
 - A `--config` entry's ink names are letters, digits, `-` or `_`, and `grid` and `decimals` at most 256 and 4.
 
 ### Removed
 
-- The `grade` and `key_stroke` settings of `scripts/trace_art.py`, which no artwork set. comicspec still draws a graded trace.
-- `scripts/trace_art.py` no longer needs ImageMagick: kento does all its work.
-- The `denoise` capture setting of `scripts/trace_art.py`, which no artwork set and kento has no step for.
+- `scripts/trace_art.py` no longer needs ImageMagick.
+- Its `grade`, `key_stroke` and `denoise` settings, which no artwork set. comicspec still draws a graded trace.
 
 ### Fixed
 
-- A gradient drawn in more than one panel, a `shape`'s `fill` or a traced artwork's, is defined once on the page, not once per panel under the same id.
-- A balloon's `kind` that isn't one of the six, such as `shout` or `Burst`, is an error naming the balloon, not a normal balloon.
-- A `size` on a balloon, a cast entry's `balloon:` default, a caption or a mobile override that isn't a number from 1 to 1000, such as `true`, `-3`, `.nan` or `1.0e+9`, is an error naming it. A huge or tiny one could hang the render, and a caption's could write `nan` into the SVG.
-- A caption's `width` or `height` that isn't a finite number above 0, such as `true`, `-3` or `.inf`, is an error naming it, not a caption drawn wrong.
-- A balloon's `width`, or a mobile override's `at`, of an integer too big for a float, such as 1 followed by 400 zeros, is an error naming it, not an unnamed `OverflowError`.
+- A gradient drawn in more than one panel is defined once on the page, not once per panel under the same id.
+- A balloon's `kind` that isn't one of the six is an error naming the balloon, not a normal balloon.
+- A `size`, `width` or `height` on a balloon or caption, or a mobile override's `at`, that isn't a usable number (`true`, `.nan`, far too big) is an error naming it; a `size` is from 1 to 1000.
 
 ## [0.21.0] - 2026-12-13
 
