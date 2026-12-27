@@ -52,7 +52,8 @@ STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(s
                                                              grey=frozendict(saturate=0),
                                                              **{"manga-bw": frozendict(saturate=1.0),
                                                                 "noir": frozendict(saturate=1.0),
-                                                                "ukiyo-e": frozendict(saturate=1.0)})
+                                                                "ukiyo-e": frozendict(saturate=1.0),
+                                                                "cyberpunk": frozendict(saturate=1.0)})
 # a style with a palette also recolours its items' fills and strokes (`palette.PALETTES`)
 # the line a style's figures are drawn in unless they or their cast entry say: none sets one yet
 STYLE_LINES: frozendict[str, str] = frozendict()
@@ -119,6 +120,8 @@ def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
             look = _read(found) or {}
             if isinstance(look.get("moods"), dict) and isinstance(entry.get("moods"), dict):
                 entry["moods"] = {**look["moods"], **entry["moods"]}   # the entry's moods add to the file's
+            if "coat" in entry and entry["coat"] is None and not {"coat_colour", "coat_color"} & set(entry):
+                look = {k: v for k, v in look.items() if k not in ("coat_colour", "coat_color")}   # the file's coat taken off, colour and all
             entry = {**look, **entry}
         out[name] = entry
     return out
@@ -175,6 +178,8 @@ def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
     else:
         d = with_mood(name, entry, own)   # the cast entry's keys, then its mood's, then the panel's
     d = with_legs(name, entry, own, with_pose(name, entry, own, d))
+    if "coat" in own and own["coat"] is None and "coat_colour" not in own:   # the coat taken off in a panel: its cast entry's colour goes with it
+        d.pop("coat_colour", None)
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):

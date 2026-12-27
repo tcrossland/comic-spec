@@ -11,6 +11,7 @@ from . import motion as smil
 from .ai import MONITOR_SCREEN, _device
 from .geometry import INK, Markup, Params, Point, sn, cs, f, E, P, poly, markup, shade
 from .held import keyboard as _held_keyboard
+from .city import CITY_PROPS, city
 from .collage import _hex, _number, collage, framed
 from .foundry import foundry, molten
 from . import shore as _shore
@@ -29,6 +30,7 @@ from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
 from .vectors import VECTOR_PROPS
 from .watch import watch
+from .weather import WEATHER_PROPS
 from .lettering import DISPLAY, FONTS, family, sfx as _sfx
 from .figure import figure as _figure
 from .poses import with_legs, with_pose
@@ -463,7 +465,7 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
 
 BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(ruin=ruin, cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
                          bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, collage=collage,
-                         street=street, greatwave=greatwave, living_room=living_room,
+                         street=street, greatwave=greatwave, living_room=living_room, city=city,
                          none=lambda: "")
 
 
@@ -857,4 +859,4 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=ta
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS, **LOTTERY_PROPS,
-                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS)
+                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS, **WEATHER_PROPS, **CITY_PROPS)

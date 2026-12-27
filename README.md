@@ -44,7 +44,7 @@ panels:
 
 - **Posable figures** that turn in pseudo-3D, bend, change expression and temperament, give off hearts, gloom or sleep, and hold things, in anime colour, black-and-white manga, wobbly hand-made line, or degraded into blobs.
 - **Other cast members**: cephalopods, whose numbered arms pose and hold, and AI assistants, drawn as a mark on a phone, tablet, laptop or monitor, or in the air.
-- **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone, the dot patterns manga prints its greys in (`manga-bw`), in `noir` greys with a red accent, or in the inks of a Japanese woodblock print (`ukiyo-e`).
+- **Strip styles** that redraw a page, a panel or one figure in grey, in black and white with screentone, the dot patterns manga prints its greys in (`manga-bw`), in `noir` greys with a red accent, in `cyberpunk` indigos with neon kept lit, or in the inks of a Japanese woodblock print (`ukiyo-e`).
 - **Page layout** in tiers (rows of panels), with slanted gutters (the gaps between panels) and borderless panels. Each panel is a camera onto a wider scene, and a `mobile:` block lays the same panels out again for a phone.
 - **Lettering** in traditional comic-book grammar: balloons with tails aimed at the speaker's mouth, bursts, captions and sound effects (SFX). Rendering warns when a tail lands on a head, a balloon touches a border, or a character speaks a language they don't.
 - **Scenes and props**, from a café to a datacentre, and screen close-ups of a phone, tablet or laptop chat.

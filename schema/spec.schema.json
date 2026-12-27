@@ -101,7 +101,8 @@
       "grey",
       "manga-bw",
       "noir",
-      "ukiyo-e"
+      "ukiyo-e",
+      "cyberpunk"
      ]
     },
     "light": {
@@ -601,7 +602,8 @@
           "grey",
           "manga-bw",
           "noir",
-          "ukiyo-e"
+          "ukiyo-e",
+          "cyberpunk"
          ]
         },
         "who": {
@@ -2166,7 +2168,8 @@
           "grey",
           "manga-bw",
           "noir",
-          "ukiyo-e"
+          "ukiyo-e",
+          "cyberpunk"
          ]
         },
         "sweat": {
@@ -2603,6 +2606,29 @@
            "over": {}
           },
           "additionalProperties": false
+         },
+         "coat": {
+          "anyOf": [
+           {
+            "enum": [
+             "long",
+             "mac"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "coat_colour": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          },
          "corner": {
           "type": [
@@ -4489,7 +4515,8 @@
            "grey",
            "manga-bw",
            "noir",
-           "ukiyo-e"
+           "ukiyo-e",
+           "cyberpunk"
           ]
          },
          "sweat": {
@@ -4733,6 +4760,16 @@
             "type": "null"
            }
           ]
+         },
+         "coat_color": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "additionalProperties": false,
@@ -4750,6 +4787,14 @@
            "required": [
             "beard_colour",
             "beard_color"
+           ]
+          }
+         },
+         {
+          "not": {
+           "required": [
+            "coat_colour",
+            "coat_color"
            ]
           }
          }
@@ -4935,6 +4980,29 @@
            "over": {}
           },
           "additionalProperties": false
+         },
+         "coat": {
+          "anyOf": [
+           {
+            "enum": [
+             "long",
+             "mac"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "coat_colour": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          },
          "cutout": {
           "anyOf": [
@@ -6691,7 +6759,8 @@
            "grey",
            "manga-bw",
            "noir",
-           "ukiyo-e"
+           "ukiyo-e",
+           "cyberpunk"
           ]
          },
          "sweat": {
@@ -6915,6 +6984,16 @@
             "type": "null"
            }
           ]
+         },
+         "coat_color": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
          }
         },
         "additionalProperties": false,
@@ -6924,6 +7003,14 @@
            "required": [
             "beard_colour",
             "beard_color"
+           ]
+          }
+         },
+         {
+          "not": {
+           "required": [
+            "coat_colour",
+            "coat_color"
            ]
           }
          }
@@ -7027,6 +7114,7 @@
          "street",
          "greatwave",
          "living_room",
+         "city",
          "none"
         ]
        },
@@ -7415,6 +7503,7 @@
            "street",
            "greatwave",
            "living_room",
+           "city",
            "none"
           ]
          },
@@ -7456,7 +7545,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        }
       },
@@ -7566,7 +7656,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "light": {
@@ -8003,6 +8094,10 @@
       "cat",
       "sofa",
       "hovercraft",
+      "rain",
+      "neon",
+      "origami",
+      "skycar",
       "group"
      ]
     }
@@ -8303,7 +8398,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8360,7 +8456,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8423,7 +8520,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8499,7 +8597,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8575,7 +8674,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8641,7 +8741,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8714,7 +8815,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8799,7 +8901,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8881,7 +8984,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -8944,7 +9048,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9023,7 +9128,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9119,7 +9225,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9185,7 +9292,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9264,7 +9372,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9327,7 +9436,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9441,7 +9551,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9520,7 +9631,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9589,7 +9701,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9668,7 +9781,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9737,7 +9851,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9810,7 +9925,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9883,7 +9999,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -9949,7 +10066,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10172,7 +10290,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10264,7 +10383,8 @@
            "grey",
            "manga-bw",
            "noir",
-           "ukiyo-e"
+           "ukiyo-e",
+           "cyberpunk"
           ]
          },
          {
@@ -10281,7 +10401,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10450,7 +10571,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10570,7 +10692,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10646,7 +10769,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10737,7 +10861,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10816,7 +10941,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10901,7 +11027,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -10987,7 +11114,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11072,7 +11200,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11135,7 +11264,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11198,7 +11328,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11261,7 +11392,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11330,7 +11462,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11404,7 +11537,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11487,7 +11621,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11556,7 +11691,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11625,7 +11761,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11717,7 +11854,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11812,7 +11950,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11894,7 +12033,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -11960,7 +12100,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12036,7 +12177,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12125,7 +12267,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12211,7 +12354,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12292,7 +12436,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12374,7 +12519,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12453,7 +12599,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12532,7 +12679,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12620,7 +12768,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12767,7 +12916,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12881,7 +13031,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -12955,7 +13106,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13044,7 +13196,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13126,7 +13279,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13242,7 +13396,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13297,6 +13452,368 @@
      "if": {
       "properties": {
        "type": {
+        "const": "rain"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "intensity": {
+        "type": "number"
+       },
+       "slant": {
+        "type": "number"
+       },
+       "seed": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "splash": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "ground": {
+        "type": "number"
+       },
+       "type": {
+        "const": "rain"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "neon"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "text": {
+        "type": "string"
+       },
+       "color": {
+        "type": "string"
+       },
+       "size": {
+        "type": "number"
+       },
+       "vertical": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "frame": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "back": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "neon"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "origami"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "fold": {
+        "type": "string"
+       },
+       "facing": {
+        "type": "string"
+       },
+       "color": {
+        "type": "string"
+       },
+       "printed": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "origami"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "skycar"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "facing": {
+        "type": "string"
+       },
+       "tilt": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "lights": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "type": {
+        "const": "skycar"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
         "const": "group"
        }
       }
@@ -13328,7 +13845,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13386,6 +13904,7 @@
       "street",
       "greatwave",
       "living_room",
+      "city",
       "none"
      ]
     }
@@ -13432,7 +13951,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13551,7 +14071,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13611,7 +14132,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13665,7 +14187,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13777,7 +14300,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13852,7 +14376,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13915,7 +14440,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -13991,7 +14517,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14057,7 +14584,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14117,7 +14645,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14208,7 +14737,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14280,7 +14810,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14356,7 +14887,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14438,7 +14970,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14637,7 +15170,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14732,7 +15266,72 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "city"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "seed": {
+        "type": "number"
+       },
+       "wet": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "glow": {
+        "type": "string"
+       },
+       "type": {
+        "const": "city"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -14783,7 +15382,8 @@
          "grey",
          "manga-bw",
          "noir",
-         "ukiyo-e"
+         "ukiyo-e",
+         "cyberpunk"
         ]
        },
        "recolour": {
@@ -15012,6 +15612,29 @@
       "over": {}
      },
      "additionalProperties": false
+    },
+    "coat": {
+     "anyOf": [
+      {
+       "enum": [
+        "long",
+        "mac"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "coat_colour": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
     },
     "corner": {
      "type": [
@@ -16901,7 +17524,8 @@
       "grey",
       "manga-bw",
       "noir",
-      "ukiyo-e"
+      "ukiyo-e",
+      "cyberpunk"
      ]
     },
     "sweat": {
@@ -17135,6 +17759,16 @@
        "type": "null"
       }
      ]
+    },
+    "coat_color": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
     }
    },
    "additionalProperties": false,
@@ -17152,6 +17786,14 @@
       "required": [
        "beard_colour",
        "beard_color"
+      ]
+     }
+    },
+    {
+     "not": {
+      "required": [
+       "coat_colour",
+       "coat_color"
       ]
      }
     }
@@ -17211,7 +17853,8 @@
       "grey",
       "manga-bw",
       "noir",
-      "ukiyo-e"
+      "ukiyo-e",
+      "cyberpunk"
      ]
     },
     "recolour": {

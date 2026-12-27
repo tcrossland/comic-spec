@@ -1,5 +1,6 @@
 - [comicspec review checks](comicspec-review-checks.md) — recurring, any renderer change: DoD records, off-plan work, private leaks, font and CI pins, ruff
 - [comicspec review compare checks](comicspec-review-compare-checks.md) — tree-vs-tree byte compares, libm ulp flips and a shim, mutation runs
+- [comicspec garment checks](comicspec-garment-checks.md) — coat and other overlays: skirt/seat poke-out, lean, shadow, hatched, null kind
 - [comicspec review figure checks](comicspec-review-figure-checks.md) — SVG regex pairs, head() cuts, pose grounding, lettering asterisks, tails, lint geometry, YAML nan/inf
 - [comicspec backlog checks](comicspec-backlog-checks.md) — backlog moves, recounts, why-now figures, background items, theme prop bundles
 - [comicspec backlog claim checks](comicspec-backlog-claim-checks.md) — 'nothing can draw X' claims, allusion guards, cast roadmap strips, private overlap

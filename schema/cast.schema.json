@@ -394,7 +394,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "who": {
@@ -1959,7 +1960,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "sweat": {
@@ -2374,6 +2376,29 @@
        "over": {}
       },
       "additionalProperties": false
+     },
+     "coat": {
+      "anyOf": [
+       {
+        "enum": [
+         "long",
+         "mac"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "coat_colour": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "cutout": {
       "anyOf": [
@@ -4130,7 +4155,8 @@
        "grey",
        "manga-bw",
        "noir",
-       "ukiyo-e"
+       "ukiyo-e",
+       "cyberpunk"
       ]
      },
      "sweat": {
@@ -4354,6 +4380,16 @@
         "type": "null"
        }
       ]
+     },
+     "coat_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -4363,6 +4399,14 @@
        "required": [
         "beard_colour",
         "beard_color"
+       ]
+      }
+     },
+     {
+      "not": {
+       "required": [
+        "coat_colour",
+        "coat_color"
        ]
       }
      }

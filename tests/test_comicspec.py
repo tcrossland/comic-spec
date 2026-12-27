@@ -1974,7 +1974,7 @@ def test_a_figures_hair_style_in_style_is_refused_naming_hairstyle(where):
     entry = {"style": "long"}
     spec = {"page": {"tiers": [{"h": 200, "panels": [{"w": 1}]}]}, "cast": {"ana": entry if where == "cast" else {}},
             "panels": [{"camera": [310, 230, 1], "figures": [{"who": "ana", **({} if where == "cast" else entry)}]}]}
-    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir, ukiyo-e; a hair style is `hairstyle`"):
+    with pytest.raises(ValueError, match=r"ana: no style 'long'; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk; a hair style is `hairstyle`"):
         to_svg(spec)
 
 
@@ -2042,12 +2042,12 @@ def test_a_string_background_takes_the_panels_style():
     assert _background("cafe") == BACKGROUNDS["cafe"]()
 
 
-@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir, ukiyo-e$"),
-                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir, ukiyo-e$"),
-                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir, ukiyo-e$"),
-                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir, ukiyo-e$"),
-                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir, ukiyo-e; a hair style is `hairstyle`"),
-                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir, ukiyo-e$")])
+@pytest.mark.parametrize("kw, msg", [({"page": "pop-art"}, r"page: no style 'pop-art'; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk$"),
+                                     ({"panel": "sepia"}, r"panel 1: no style 'sepia'; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk$"),
+                                     ({"bg": "grey "}, r"panel 1, market: no style 'grey '; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk$"),
+                                     ({"prop": 0}, r"panel 1, turno: no style 0; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk$"),
+                                     ({"fig": "pony"}, r"ana: no style 'pony'; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk; a hair style is `hairstyle`"),
+                                     ({"entry": ["grey"]}, r"ana: no style \['grey'\]; use colour, grey, manga-bw, noir, ukiyo-e, cyberpunk$")])
 def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
     with pytest.raises(ValueError, match=msg):
         to_svg(_styled(**kw))
@@ -2055,7 +2055,7 @@ def test_an_unknown_style_is_refused_naming_where_it_was_set(kw, msg):
 
 @pytest.mark.parametrize("kw", [{"fig": {"saturate": 0}}, {"entry": {"saturate": 0}}])
 def test_saturate_on_a_figure_is_refused_naming_style(kw):
-    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir, ukiyo-e\), not `saturate`"):
+    with pytest.raises(ValueError, match=r"ana: a figure takes `style` \(colour, grey, manga-bw, noir, ukiyo-e, cyberpunk\), not `saturate`"):
         to_svg(_styled(**kw))
 
 
@@ -8251,8 +8251,8 @@ def test_a_cast_file_spells_the_beards_colour_either_way():
     assert 'fill="#7A6450"' in svg
 
 # ---------------- strip styles' palettes ----------------
-from comicspec.palette import (MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
-                               manga_bw, noir, recoloured)
+from comicspec.palette import (CYBER_BANDS, CYBER_INK, MANGA_BANDS, MANGA_STROKE_WHITE, NOIR_BANDS, NOIR_RED, T1, T2, WHITE,  # noqa: E402
+                               cyberpunk, manga_bw, noir, recoloured)
 
 
 def _grey(v):
@@ -8265,9 +8265,9 @@ def _either_side(edge):
     return _grey(hi), _grey(hi - 1)
 
 
-@pytest.mark.parametrize("palette, bands", [(manga_bw, MANGA_BANDS), (noir, NOIR_BANDS)])
+@pytest.mark.parametrize("palette, bands", [(manga_bw, MANGA_BANDS), (noir, NOIR_BANDS), (cyberpunk, CYBER_BANDS)])
 def test_each_band_starts_at_its_edge(palette, bands):
-    below = [to for _, to in bands[1:]] + [INK]
+    below = [to for _, to in bands[1:]] + [palette(INK, "fill")]
     for (edge, to), under in zip(bands, below):
         at, just_under = _either_side(edge)
         assert palette(at, "fill") == to and palette(just_under, "fill") == under
@@ -8301,7 +8301,18 @@ def test_noir_keeps_lamplight_warm_but_greys_other_yellows():
     assert f'fill="{LIT}"' in night and f'fill="{LAMP}"' in night
 
 
-@pytest.mark.parametrize("palette", [manga_bw, noir])
+def test_cyberpunk_keeps_neon_and_lamplight_and_draws_strong_reds_in_magenta():
+    from comicspec.city import MAGENTA, NEONS
+    from comicspec.street import LAMP, LIT
+    for c in (*NEONS, LIT, LAMP):
+        assert cyberpunk(c, "fill") == c and cyberpunk(c.lower(), "stroke") == c.lower()
+    assert cyberpunk("#E0453A", "fill") == MAGENTA   # a strong red
+    assert cyberpunk("#3F7FA6", "fill") in {to for _, to in CYBER_BANDS}   # any other colour goes to an indigo
+    assert cyberpunk("#EFC66B", "fill") in {to for _, to in CYBER_BANDS}   # a yellow that is no lamp's
+    assert cyberpunk(INK, "fill") == cyberpunk(INK, "stroke") == CYBER_INK != INK   # its line is a blue-black
+
+
+@pytest.mark.parametrize("palette", [manga_bw, noir, cyberpunk])
 def test_a_palette_maps_its_own_colours_to_themselves(palette):
     for c in {palette(_grey(v), attr) for v in range(0, 256, 5) for attr in ("fill", "stroke")} - {T1, T2}:
         for attr in ("fill", "stroke"):

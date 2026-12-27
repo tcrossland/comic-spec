@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# Nueve / Nine. Late at night Claudia reports a mutation-testing run: every mutant caught. Tom falls asleep at his
+# laptop and dreams the genre: rain, neon, a long coat, and a line-up of copies of himself, one change each. He is
+# the guard who catches them, and the last one asks which guard Claudia called redundant. He wakes to a paper
+# unicorn and nine more.
+# References:
+# - Mutation testing makes copies of the code, each with one small change (a mutant), and runs the tests against
+#   each: a mutant the tests fail is caught. The usual word is "killed"; Claudia says "caught".
+# - The dream nods to a known neo-noir film of rain and neon, with none of its designs or words: the long coat,
+#   the clear raincoat on one of the copies and the flying car are the genre's furniture, drawn as our own.
+# - Tom questioning copies of himself alludes to that film's hunter and his test for telling a copy from a person.
+# - The last copy's speech in the rain is our own; the film's is not quoted.
+# - The film's word for killing a copy is "retire", and a redundant guard is a retired one: it echoes Retirada.
+# - The paper unicorn is the film's hint that the hunter may be a copy himself. This one is folded from the
+#   printed test report.
+# - "A redundant guard" in Claudia's line is a check in the code that can never fail. Tom hears it as a job.
+# - Fifteen mutants, then nine: a simpler loop has fewer places to change. Nine is the strip's number, after
+#   Siete and before Diez.
+# - The last copy looks exactly like Tom: the mutant no test could tell apart is the one that makes the speech.
+# - The neon signs are a test runner's hours, a noodle bar in Spanish and a git command.
+# Tom and Claudia speak English, Lucía Spanish.
+title: Nueve / Nine
+subtitle: Fifteen mutants caught, and a guard too many
+lang: en
+alt: "Seven panels. In an office at night Tom stands at his laptop, eyelids low. On its screen Claudia reports: all 15 mutants are caught; simplifying the loop slightly (dropping a variable and a redundant guard), then re-running tests and mutants. Lucía, passing in her coat, asks in Spanish: mutants? What kind of office is this? Tom dozes off on his feet, bowed over the desk. Then a city at night in indigo and neon, in the rain: towers with lit windows, signs reading TESTS 24H, FIDEOS and REVERT, a flying car crossing the sky, and Tom, small on the wet pavement in a long coat. Mutant 15 of 15. Under a sign reading ASSERT he walks a line-up of copies of himself, each wrong in one way: one drawn grey, one in glasses, one in black and white with screentone, one a size too big, one in a clear raincoat. Fifteen of you, he says, one change each. One copy holds up a hand with a row of tooth marks above and below it: the test bit me. The last copy, who looks exactly like him, long coat and all, kneels in the rain: I passed fourteen assertions your suite was proud of. I returned true where you'd have said false. And you, guard, which of us did she call redundant? Morning: Tom starts awake, wide-eyed, still standing at the desk. Beside the laptop stands an origami unicorn folded from a printed page. Claudia: loop simplified. Nine new mutants are ready when you are."
+
+page:
+  width: 1216
+  gutter_x: 16
+  gutter_y: 20
+  background: "#141418"
+  tiers:
+    - h: 330
+      panels: [{w: .62}, {w: .38}]
+    - h: 380
+      panels: [{w: 1}]
+    - h: 340
+      panels: [{w: .68}, {w: .32}]
+    - h: 340
+      panels: [{w: .6}, {w: .4}]
+  layers:
+    # one rain for the whole dream, over its figures
+    rain: {z: 25, panels: [3, 4, 5, 6], items: [{type: rain, intensity: .55}]}
+
+# on a phone, one panel to a row
+mobile:
+  tiers:
+    - {h: 380, panels: [{w: 1}]}
+    - {h: 260, panels: [{w: 1}]}
+    - {h: 240, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 300, panels: [{w: 1}]}
+    - {h: 400, panels: [{w: 1}]}
+    - {h: 280, panels: [{w: 1}]}
+  panels:
+    1:
+      camera: [300, 140, .62]   # the lettering stacked above their heads
+      balloons: [{at: [.42, .11], width: 200}, {at: [.66, .42], width: 190}]
+    3: {camera: [475, 190, .33]}   # the signs, Tom and the car; REVERT is off to the left
+    4:
+      camera: [330, 250, .44]
+      balloons: [{at: [.67, .2], width: 150}]
+    6:
+      camera: [380, 180, .55]   # the two of them low in the panel, the speech above
+      balloons: [{at: [.47, .17], width: 240, size: 11}, {at: [.64, .43], width: 165, size: 11}]
+
+cast:
+  tom: {from: tom, x: 265, y: 330, yaw: 60, hyaw: 55}
+  lucia: {from: lucia, x: 120, y: 330, yaw: 50, hyaw: 45, coat: long, coat_colour: "#7A4A3A"}
+  claudia: {from: claudia, device: laptop, x: 400, y: 318, s: .8}
+  # the copies: Tom's look, standing square to the reader in a line-up
+  copy: {from: tom, y: 330, yaw: 0, legA: [5, 0], legB: [-5, 0], eyes: half, mouth: flat}
+
+panels:
+  # 1. The office, late: Claudia's report, and Lucía on her way out
+  - camera: [345, 215, 1.15]
+    background: &night {type: office, print: false, window: false, wall: "#8A8898", floor: "#4A4A55"}
+    figures:
+      - {who: lucia, brows: up, mouth: open}
+      - {who: tom, lean: 8, armB: [-20, -10], eyes: half, brows: neutral, mouth: flat}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 330, x2: 640}
+    balloons:
+      - {text: "¿Mutantes? ¿Qué clase de oficina es esta?", at: [.21, .2], width: auto, speaker: lucia}
+      - {text: "All 15 mutants are caught. Simplifying the loop slightly (dropping a variable and a redundant guard), then re-running tests and mutants.", at: [.72, .24], width: 250, speaker: claudia}
+
+  # 2. He is asleep before the run finishes
+  - camera: [330, 240, 1.45]
+    background: *night
+    figures:
+      - {who: claudia, state: thinking}
+      - {who: tom, x: 232, lean: 34, pitch: 30, armA: [70, 20], armB: [60, 30], eyes: closed, mouth: flat, emit: sleep}
+    over:
+      - {type: desk, x1: 330, x2: 640}
+
+  # 3. The dream: a city in the rain, and Tom in a long coat
+  - camera: [310, 200, .7]
+    style: cyberpunk
+    background: {type: city, seed: 4}
+    under:
+      - {type: neon, x: -330, y: 30, text: REVERT, color: amber, size: 46}
+      - {type: neon, x: 70, y: 110, text: TESTS 24H, color: cyan, size: 38}
+      - {type: neon, x: 690, y: 170, text: FIDEOS, color: magenta, size: 30, vertical: true}
+      - {type: skycar, x: 890, y: 12, s: 1.1, facing: left, tilt: 6}
+    figures:
+      - {who: tom, x: 380, yaw: -50, hyaw: -45, coat: long, legA: [14, 0], legB: [-14, 6], pocket: both, eyes: half, mouth: flat}
+    captions:
+      - {text: "Mutant 15 of 15.", at: top-left}
+
+  # 4. The line-up: copies of Tom, one change each. Grey; glasses; another strip's style; a size too big; a clear raincoat
+  - camera: [300, 262, .95]
+    style: cyberpunk
+    background: {type: city, seed: 9}
+    under:
+      - {type: neon, x: 250, y: 118, text: ASSERT, color: magenta, size: 40}
+    figures:
+      - {who: copy, id: grey, x: 30, style: grey}
+      - {who: copy, id: specs, x: 140, glasses: true}
+      - {who: copy, id: manga, x: 250, style: manga-bw}
+      - {who: copy, id: big, x: 360, s: 1.16, ground: 425}
+      - {who: copy, id: mac, x: 475, coat: mac}
+      - {who: tom, x: 640, yaw: -55, hyaw: -50, coat: long, pocket: both, brows: angry, mouth: flat}
+    balloons:
+      - {text: "Fifteen of you.\nOne change each.", at: [.84, .2], width: auto, speaker: tom}
+
+  # 5. One of them has met the tests
+  - camera: [296, 245, 1.5]
+    style: cyberpunk
+    background: {type: city, seed: 9}
+    figures:
+      - {who: copy, id: bitten, x: 300, yaw: 20, hyaw: 30, armB: [60, 120], eyes: wide, brows: worried, mouth: frown}
+    over:
+      # tooth marks on the raised hand
+      - {type: motion, d: "M340 240 l3 5 l3 -5 l3 5 l3 -5 l3 5 l3 -5 M340 255 l3 -5 l3 5 l3 -5 l3 5 l3 -5 l3 5", color: "#E0453A", width: 2}
+    balloons:
+      - {text: "The test *bit* me.", at: [.36, .17], width: auto, speaker: bitten, size: 11}
+
+  # 6. The last copy, the one no test could tell from him, and its question
+  - camera: [330, 250, .95]
+    style: cyberpunk
+    background: {type: city, seed: 2}
+    figures:
+      - {who: copy, id: last, x: 150, ground: 425, yaw: 55, hyaw: 50, pitch: -15, coat: long, legA: {forward: 20, knee: 110}, legB: {forward: 95, knee: 95},
+         armA: [30, 60], armB: [10, 20], eyes: half, brows: worried, mouth: open}
+      - {who: tom, x: 610, yaw: -55, hyaw: -50, pitch: 15, coat: long, pocket: both, brows: worried, mouth: flat}
+    balloons:
+      - {text: "I passed fourteen assertions your suite was proud of. I returned *true* where you'd have said false.", at: [.25, .225], width: auto, speaker: last}
+      - {text: "And you, guard...\nwhich of us did she call *redundant*?", at: [.6, .2], width: auto, speaker: last}
+
+  # 7. Morning: a unicorn folded from the printed report, and nine more
+  - camera: [340, 222, 1.3]
+    background: {type: office, print: false}
+    figures:
+      - {who: tom, armB: [-20, -10], eyes: wide, brows: up, mouth: o}
+      - {who: claudia, state: answering}
+    over:
+      - {type: desk, x1: 330, x2: 640}
+      - {type: origami, x: 496, y: 320, s: .9, facing: left, printed: true}
+    balloons:
+      - {text: "Loop simplified. Nine new mutants are ready when you are.", at: [.64, .27], width: 170, speaker: claudia}
+    captions:
+      - {text: "Morning.", at: top-left}

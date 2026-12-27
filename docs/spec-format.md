@@ -21,7 +21,7 @@ person, a cephalopod or an AI; in an inset it reads `panel 3 inset, tom: …`. A
 errors start with the cast file's name alone.
 
 A colour key takes either spelling: `colour` or `color`, `colours` or `colors`, `pattern_colours` or
-`pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`. The tables below give each key as its item spells it. Both spellings on one item are an
+`pattern_colors`, `recolour` or `recolor`, `beard_colour` or `beard_color`, `coat_colour` or `coat_color`. The tables below give each key as its item spells it. Both spellings on one item are an
 error.
 
 `null` on a key that is true or false sets it to the renderer's default, and so does `null` on any key of a
@@ -64,7 +64,7 @@ page:
   border: "#F4F1EC"      # panel border colour
   border_width: 3
   font: kalam            # balloon lettering: kalam (the default; under manga-bw, comic) or comic (Comic Neue)
-  style: colour          # strip style: colour (default), grey, manga-bw, noir or ukiyo-e; see Strip styles
+  style: colour          # strip style: colour (default), grey, manga-bw, noir, ukiyo-e or cyberpunk; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast
   # layers: ...          # named layers drawn in every panel; see Layers
   # groups: ...          # named sets of props, each placed as one item; see Groups
@@ -142,10 +142,12 @@ cast:
 | `freckles` | `true` or `false` (default) | a scatter of freckles across each cheek |
 | `headphones` | `true`, `false` (default) or a colour | on-ear headphones: a thin band over the hair and a cup at each ear, dark unless a hex colour or a screentone is given. A cardboard `cutout` seen from the back wears none |
 | `head` | `round`, `long`, `square` | the head's shape: a shorter chin and fuller jaw, a longer chin, or a wide jaw set low. Left out, the usual pointed chin |
-| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
+| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e`, `cyberpunk` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
+| `coat` | `long`, `mac` | a coat over the clothes, to mid-shin. `long` is an overcoat with its collar turned up, open in a V at the neck where the `top` shows, its sleeves in the coat's colour. `mac` is a clear raincoat with its hood down: the clothes show through it. Sitting, the coat ends at the seat, and a posed thigh more than 45 degrees forward counts as sitting, a kneel on one knee included; with both thighs under that, the coat hangs to its full length, so on a figure kneeling on both knees its hem goes below the ground. A `long` coat hides a `skirt`, and can't go over `hivis`, which it would hide. `coat: null` on a panel figure, or on a cast entry that takes its look `from:` a file, takes off the coat it would inherit, colour and all |
+| `coat_colour` | hex colour | the coat's, where it isn't its kind's own: taupe `#6E6253` for `long`, a pale blue film `#DCEFF5` for `mac` (`coat_color` is read too) |
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, `stare`, or a pair `[left, right]` | `stare` is wide open and shows its colour: the white, the whole `iris` and a pupil, where `wide` is a white with a dot. `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down`, `reader` | where the pupils look, left and right as the reader sees them, whichever way the head turns. `reader` turns them out of the page, against the head's `hyaw`: a head in three-quarter view looks at the reader from the corner of its eyes, and a head facing the reader looks as it does with no gaze. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
 | `brows` | `neutral`, `up`, `angry`, `worried`, `sly`, or a pair `[left, right]` | `sly` arches the brow over the eye nearer the reader and lowers the other. A pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |
@@ -508,7 +510,7 @@ A layer can also say where it draws and how its items look. These keys go on a p
 | `visible` | `true` (default) or `false` | `false` hides the layer, its figures included, so a balloon can't name one as its speaker. On a page layer it hides it everywhere until a panel's patch says `visible: true`. |
 | `panels` | a list of panel numbers, counted from 1 | The panels a page layer draws in; it is hidden in the rest, unless a panel's patch says `visible: true`. A number past the page's last panel is refused. |
 | `recolour` | a mapping of hex colours, such as `{"#F2C230": "#5FA8D8"}` | Colours swapped in every item of the layer, as `recolour` on an item (see Props). An item's own `recolour`, or a figure's cast entry's, is added over it, colour by colour. A panel's patch replaces the layer's map whole, and `recolour: {}` lifts it for that panel. |
-| `style` | `colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
+| `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk` | The style the layer's items are drawn in, as a panel's `style` sets it. An item's own `style`, or a figure's cast entry's, still wins. |
 | `saturate` | 0 to 1 | One saturate filter over the whole layer: 0 grey, 1 as drawn. |
 | `degrade` | 0 to 1 | One degrade filter over the whole layer, as `degrade` on a background: a blur and a wash-out, even over figures, whose own `degrade` draws differently. |
 | `opacity` | 0 to 1 | The layer drawn as one see-through group, so its overlapping items don't show through each other. |
@@ -703,6 +705,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `collage`: `seed`, `palette`, `base`, `letters` (a pop-art street collage over the whole scene: torn blocks of flat colour from `palette`, a list of hex colours (by default seven pop colours), on a `base` coat, with paint drips and splatter and, unless `letters: false`, rows of scrawled letters that spell nothing, all laid out by `seed`, a whole number)
 - `street`: `view`, `night`, `colours`, `lamp_x`, `pole_x`, `slope` (a street of three-storey Victorian terraced townhouses with sash windows in stone surrounds, some fronts painted in colour. `view: across`, the default, looks across the road at one terrace stepping up the hill to the left by `slope` per house (default 6, from -20 to 20), its pavement behind the ground line, with a streetlamp at `lamp_x` and a telegraph pole and its wires at `pole_x`; put a `car` in front of it. `view: along` looks down the street, a terrace on either side running to the far end. `night: true` darkens the sky and the fronts, lights some windows and the streetlamps, and lights the city at the far end. `colours` is a list of hex colours for the fronts, in turn)
 - `living_room`: `wall`, `floor`, `door`, `window`, `door_x`, `window_x` (a living room on a winter night: a plain wall, an open doorway onto a dark hall centred on `door_x` (default 96), a window with snow falling past it centred on `window_x` (default 490), its sill at y = 262 and deep enough to sit a `cat` on, a skirting board and bare boards. `door: false` and `window: false` leave each off)
+- `city`: `seed`, `wet`, `glow` (a city at night seen from the pavement across a road: a dark sky with the city's `glow` low in it, a hex colour, far towers in silhouette, near towers with rows of windows, some lit and a few in neon, and a wet street that smears their lights down the road; `wet: false` for a dry one. `seed` builds another skyline. It spans x from -700 to 1320, enough for a page-wide panel at zoom 0.65 with its camera near x 310; a narrower panel can zoom further out. Figures stand on the pavement at y = 425. It hangs no signs: place a `neon` prop where the strip wants one, and a `rain` prop for the weather. Its tones are chosen for the `cyberpunk` style as well as for colour)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -829,6 +832,13 @@ under:
   - {type: launch_tower, x: 250, ship: coming, drop: 90, catch: true}
 ```
 
+For a city at night (with the `city` background, or any other), of our own design, and for weather:
+
+- `neon`: `x`, `y`, `text`, `color`, `size`, `vertical`, `frame`, `back` (a neon sign centred on (`x`, `y`): `text`, up to 40 characters and the strip's own words (quote a number or a time, `"24:00"`, which YAML reads as a number and the prop refuses), in glowing tubes `size` high (default 30, from 4 to 400), lettered in Bangers. `color` is `magenta` (the default), `cyan`, `amber` or `acid`, the four inks the `cyberpunk` style keeps lit, or a hex colour, which that style tones like any other. `vertical: true` stacks the letters down a wall. `frame` puts a tube round the words and `back` a dark board behind them; both are on by default)
+- `rain`: `intensity`, `slant`, `seed`, `color`, `splash`, `ground` (rain over the scene from x -700 to 1320 and y -300 to 700, enough for a page-wide panel at zoom 0.65 with its camera near x 310: `intensity` from 0, none, to 1, a downpour (default 0.5), falling `slant` degrees off the vertical, from -60 to 60 (default 12, blown to the right as it falls), in `color`, two depths of streak with the far ones finer. `splash`, on by default, rings the ground where drops land, at `ground` (default 425). `seed` scatters it. A prop in `over` rains on one panel; to rain on several, and over their figures, put it in a page [layer](#layers) above them: `layers: {rain: {z: 25, panels: [3, 4], items: [{type: rain}]}}`)
+- `origami`: `x`, `y`, `s`, `fold`, `facing`, `color`, `printed` (a folded paper animal standing on (`x`, `y`), about 45 wide at `s` 1 (from 0.05 to 40): `fold` is `unicorn` (the default), `crane` or `frog`, looking to `facing` (`right` or `left`), in flat facets of paper `color` and two shades of it. `printed: true` folds it from a printed sheet, with rows of print on its largest facet)
+- `skycar`: `x`, `y`, `s`, `facing`, `tilt`, `color`, `lights` (a flying car seen from the side, about 200 long at `s` 1 (from 0.05 to 20), its belly on (`x`, `y`) (default 310, 150) and its nose to `facing` (`right`, the default, or `left`), tilted `tilt` degrees, nose down when positive: a wedge of a cabin in `color` under a glass canopy, carried on four ducted fans, each with the cyan glow of an electric motor under it. `lights`, on by default, throws a headlamp's beam ahead. Our own design: no film's, game's or maker's vehicle, name or livery)
+
 For a stage piano, of our own design, with no maker's name or logo, in a palette of its own:
 
 - `stage_piano`: `x`, `y`, `s`, `color`, `stand` (a stage piano on its stand, seen from the player's side and a little above: the keys' near corner at `x` (default 330), the floor under it at `y` (default 425), and its length running away up and to the right, so its top shows, with the keys, a lit screen, buttons and knobs. It is drawn to a figure's size at `s` 1 (from 0.05 to 10): a figure sitting on a `chair` about 80 to its left, facing right, has the keys under its hands. `color` is its case, a hex colour; `stand: false` leaves the stand out)
@@ -914,20 +924,21 @@ given twice in two spellings.
 
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir` or `ukiyo-e`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
 
 A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
 
-`manga-bw` and `noir` redraw every colour an item paints by its lightness (Rec. 709 luma):
+`manga-bw`, `noir` and `cyberpunk` redraw every colour an item paints by its lightness (Rec. 709 luma):
 
 | Style | Fills | Strokes |
 |---|---|---|
 | `manga-bw` | white from 0.8 up, the light screentone from 0.4, the dark one from 0.3, ink below | white from 0.75 up, ink below |
 | `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
+| `cyberpunk` | pale indigo from 0.8 up, mid indigo from 0.5, deep indigo from 0.2, a blue-black below, which is its line as well; a strong red is drawn in neon magenta, and the four neon inks (magenta `#FF2E9A`, cyan `#22E0F0`, amber `#FFB52E`, acid green `#B6FF3C`) and lamplight are kept as they are, so give a sign or a light one of them to have it glow | as fills |
 
 `ukiyo-e` prints an item in the inks of a woodblock print, the ones the traced great wave is drawn in (`greatwave` with `source: trace`): a cream paper, a warmer sky, a pale blue-grey, a wood pink, three greys, and a mid and a deep Prussian blue. A fill takes the ink nearest its colour, lightness counting twice as much as hue, so a green jumper and a brown one of the same lightness come out the same ink. A stroke takes the key block's blue-black, or the paper's cream if it is light (luma 0.75 or more). A figure drawn in it sits in the print as if cut on the same blocks, and the traced wave itself is unchanged by it.
 
-A shape whose fill and outline both come out ink is outlined in white (`manga-bw`), mid grey (`noir`) or the print's mid blue (`ukiyo-e`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
+A shape whose fill and outline both come out ink is outlined in white (`manga-bw`), mid grey (`noir`), the print's mid blue (`ukiyo-e`) or mid indigo (`cyberpunk`) instead, so black clothes and the arms over them read apart; a figure's hair keeps its ink outline. A limb's colour is toned as a fill. Two colours of one lightness come out the same, so give a figure's keys a colour of its own lightness where they must read apart. The screentone's dots are drawn at the item's own scale, so an item scaled down, or a camera zoomed out, draws finer dots.
 
 Each item is drawn with the most specific setting it has:
 

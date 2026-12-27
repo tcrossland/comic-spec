@@ -27,4 +27,9 @@ Since 6aa67eb smoke opacities go through `scenes._op` (two places), but layer co
 
 **Hall width vs zoom.** A fixed `LEFT, RIGHT` span (foundry -400..1020) holds only while `bw/(2*zoom)` is under 710: a 1000-wide panel at zoom .7 or lower shows the page colour beside the hall, whatever a `BOTTOM` comment says about zoom .2. Pin both directions when a fix claims a zoom.
 
+Recurred 2026-12-22 (`city`, `rain`: "a camera at zoom 0.5 or more" is false for a full-width panel; render one).
+
+**Night scenes.** A default-ink `P()` stroke (a mast, a tank's legs) vanishes against a near-black sky, the more so
+under a palette that maps sky and ink to one tone, leaving lights and tanks floating (`city._near`, 2026-12-22).
+
 Related: [[comicspec-review-checks]], [[comicspec-plan-checks]], [[comicspec-backlog-checks]]
