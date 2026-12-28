@@ -4,6 +4,10 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
+
 ## [0.22.0] - 2026-12-27
 
 ### Added

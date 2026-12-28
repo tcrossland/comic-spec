@@ -9,6 +9,7 @@ import json
 import math
 import multiprocessing
 import os
+import pickle
 import re
 import struct
 import sys
@@ -2541,6 +2542,56 @@ def test_a_download_that_isnt_the_original_is_refused_and_nothing_is_kept(tmp_pa
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("data, kind, suffix", [
+    (b"\xff\xd8\xff\xe0\x00\x10JFIF", "a JPEG", ".jpg"),
+    (b"\x89PNG\r\n\x1a\n\x00", "a PNG", ".png"),
+    (b"II*\x00\x08", "a TIFF", ".tif"), (b"MM\x00*\x00", "a TIFF", ".tif"),
+    (b'\xef\xbb\xbf<!DOCTYPE html>\n<HTML lang="en">', "an HTML page", ".html"),
+    (b"", "of no type known here", ".bin"), (b"\xff\xd8", "of no type known here", ".bin"),
+])
+def test_a_file_is_typed_by_the_bytes_it_starts_with(data, kind, suffix):
+    assert tracer.file_type(data) == (kind, suffix)
+
+
+def test_a_refused_download_says_its_size_and_type_and_crosses_a_pool_whole(tmp_path, monkeypatch):
+    art, page = published(b"the print"), b"<html>" + b"x"*1234 + b"</html>"
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(page))
+    with pytest.raises(tracer.RefusedDownload, match=r"not [0-9a-f]{64}\. It is 1,247 bytes, an HTML page$") as refused:
+        tracer.source(art, None, tmp_path)
+    crossed = pickle.loads(pickle.dumps(refused.value))
+    assert (str(crossed), crossed.data) == (str(refused.value), page)
+
+
+def refused_check(monkeypatch, *flags: str) -> str:
+    """What `--check` says of an artwork whose address serves another JPEG than its original."""
+    monkeypatch.setitem(tracer.ARTWORKS, "print", published(b"the print"))
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(NEW_SCAN))
+    monkeypatch.setattr(tracer, "pixels", lambda *a, **k: pytest.fail("traced a file that was refused"))
+    with pytest.raises(SystemExit) as refused:
+        tracer.main(["print", "--check", *flags])
+    assert isinstance(refused.value.code, str)   # printed, and the run exits with 1
+    return refused.value.code
+
+
+NEW_SCAN = b"\xff\xd8\xff a new scan"
+
+
+def test_a_check_keeps_a_refused_download_only_where_refused_says(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    said = refused_check(monkeypatch)
+    assert said.endswith(f"It is {len(NEW_SCAN)} bytes, a JPEG") and list(tmp_path.iterdir()) == []
+    kept = tmp_path / "a" / "refused" / f"print.{hashlib.sha256(NEW_SCAN).hexdigest()[:16]}.jpg"
+    assert refused_check(monkeypatch, "--refused", str(kept.parent)) == f"{said}; kept as {kept}"
+    assert kept.read_bytes() == NEW_SCAN and list(kept.parent.iterdir()) == [kept]
+
+
+def test_a_refused_download_that_cant_be_kept_is_still_refused_for_its_hash(tmp_path, monkeypatch):
+    def full(self, data): raise OSError("no space left on device")
+    monkeypatch.setattr(Path, "write_bytes", full)
+    said = refused_check(monkeypatch, "--refused", str(tmp_path / "refused"))
+    assert "isn't print's original: its SHA-256 is" in said and said.endswith("; not kept: no space left on device")
+
+
 def test_a_download_that_cant_be_moved_into_place_leaves_no_part_file(tmp_path, monkeypatch):
     art = published(b"the print")
     monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
@@ -2943,12 +2994,13 @@ def test_a_diff_picture_is_named_after_its_trace():
     assert tracer.diff_name(Path("art/great-wave.high.trace.json.gz")) == "great-wave.high.diff.png"
 
 
-def test_diffs_go_with_check_into_a_folder(tmp_path, capsys):
-    under_a_file = Path(__file__) / "diffs"
-    for flags, msg in ((["--diffs", str(tmp_path)], "--diffs goes with --check"),
-                       (["--check", "--diffs", __file__], f"--diffs takes a folder, and {__file__} is a file"),
-                       (["--check", "--diffs", str(under_a_file)],
-                        f"--diffs {under_a_file} can't be written: {Path(__file__).resolve()} isn't a folder")):
+@pytest.mark.parametrize("flag", ["--diffs", "--refused"])
+def test_diffs_and_refused_go_with_check_into_a_folder(flag, tmp_path, capsys):
+    under_a_file = Path(__file__) / "kept"
+    for flags, msg in (([flag, str(tmp_path)], f"{flag} goes with --check"),
+                       (["--check", flag, __file__], f"{flag} takes a folder, and {__file__} is a file"),
+                       (["--check", flag, str(under_a_file)],
+                        f"{flag} {under_a_file} can't be written: {Path(__file__).resolve()} isn't a folder")):
         with pytest.raises(SystemExit):
             tracer.main(["great-wave", *flags])
         assert msg in capsys.readouterr().err

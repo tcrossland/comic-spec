@@ -22,6 +22,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
     .venv/bin/python scripts/trace_art.py great-wave --check --diffs /tmp/wave  # and a picture of each that differs
+    .venv/bin/python scripts/trace_art.py great-wave --check --refused /tmp/wave  # keep a download that isn't the original
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
@@ -1445,15 +1446,55 @@ def source(art: Artwork, given: Path | None, cache: Path) -> Path:
     return path
 
 
+class RefusedDownload(SystemExit):
+    """A download whose SHA-256 isn't the one it should have. `data` is what came, for `--refused` to keep."""
+
+    def __init__(self, message: str, data: bytes) -> None:
+        super().__init__(message)
+        self.data = data
+
+    def __reduce__(self) -> tuple[Any, ...]:   # whole across a pool's processes
+        return type(self), (str(self), self.data)
+
+
+# what a file is by the bytes it starts with, and the ending its name takes
+SIGNATURES = ((b"\xff\xd8\xff", "a JPEG", ".jpg"), (b"\x89PNG\r\n\x1a\n", "a PNG", ".png"),
+              (b"II*\0", "a TIFF", ".tif"), (b"MM\0*", "a TIFF", ".tif"))
+
+
+def file_type(data: bytes) -> tuple[str, str]:
+    """What a file is by its first bytes, whatever its name or its server calls it, and an ending for its name."""
+    for start, kind, suffix in SIGNATURES:
+        if data.startswith(start):
+            return kind, suffix
+    if b"<html" in data[:1024].lower():   # a server's error or challenge page, under the picture's own address
+        return "an HTML page", ".html"
+    return "of no type known here", ".bin"
+
+
+def keep_refused(name: str, data: bytes, folder: Path) -> str:
+    """Write a refused download into `folder`, named for the artwork, the file's own SHA-256 and what it is, and
+    say where it is. One that can't be written says why: the download is refused either way."""
+    path = folder / f"{name}.{hashlib.sha256(data).hexdigest()[:16]}{file_type(data)[1]}"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    except OSError as e:
+        return f"not kept: {e}"
+    return f"kept as {path}"
+
+
 def downloaded(url: str, sha256: str, path: Path, what: str) -> bytes:
-    """The file at `url`, kept at `path`, refused unless its SHA-256 is `sha256`: `what` it should be says why."""
+    """The file at `url`, kept at `path`, refused unless its SHA-256 is `sha256`: `what` it should be says why, with
+    the size and type of what came."""
     print(f"downloading {url}", file=sys.stderr)
     request = urllib.request.Request(url, headers={"User-Agent": "comicspec-trace-art"})
     with urllib.request.urlopen(request, timeout=120) as response:
         data = response.read()
     found = hashlib.sha256(data).hexdigest()
     if found != sha256:   # checked before it is kept: a wrong file never lands in the folder
-        raise SystemExit(f"{url} isn't {what}: its SHA-256 is {found}, not {sha256}")
+        raise RefusedDownload(f"{url} isn't {what}: its SHA-256 is {found}, not {sha256}. "
+                              f"It is {len(data):,} bytes, {file_type(data)[0]}", data)
     # written whole, then moved: two runs at once may want one file, and neither reads half of it
     part = path.with_name(f".{path.name}.{os.getpid()}.part")
     try:
@@ -1876,10 +1917,13 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass only if the same; write nothing but "
-                             "--diffs' pictures")
+                             "--diffs' pictures and --refused's file")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
+    parser.add_argument("--refused", type=Path, metavar="DIR",
+                        help="with --check, keep in DIR a download that is refused because it isn't the original, "
+                             "named for what it is")
     parser.add_argument("--budget", type=float,
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
@@ -1973,17 +2017,20 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         parser.error("--budget takes kilobytes, from 1 to 100000")
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
-    if args.diffs is not None:   # found out now, not after minutes of tracing
-        args.diffs = args.diffs.expanduser()   # checked and written as the same folder, a quoted ~ included
+    for flag in ("diffs", "refused"):   # found out now, not after minutes of tracing
+        if (given := getattr(args, flag)) is None:
+            continue
+        folder = given.expanduser()   # checked and written as the same folder, a quoted ~ included
+        setattr(args, flag, folder)
         if not args.check:
-            parser.error("--diffs goes with --check")
-        if args.diffs.exists() and not args.diffs.is_dir():
-            parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
-        nearest = args.diffs.resolve()   # the folder, or the nearest folder above it that is there
+            parser.error(f"--{flag} goes with --check")
+        if folder.exists() and not folder.is_dir():
+            parser.error(f"--{flag} takes a folder, and {folder} is a file")
+        nearest = folder.resolve()   # the folder, or the nearest folder above it that is there
         while not nearest.exists():
             nearest = nearest.parent
         if not nearest.is_dir() or not os.access(nearest, os.W_OK):
-            parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
+            parser.error(f"--{flag} {folder} can't be written: {nearest} isn't a folder this run may write in")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -2103,7 +2150,12 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
-        original = source(art, args.source, cache)
+        try:
+            original = source(art, args.source, cache)
+        except RefusedDownload as e:
+            if args.refused is None:
+                raise
+            raise SystemExit(f"{e}; {keep_refused(art.name, e.data, args.refused)}") from None
         if args.tune is not None:
             budget = None if args.budget is None else round(args.budget*1000)
             sys.path.insert(0, str(Path(__file__).resolve().parent))   # as for --bench: workers import this script

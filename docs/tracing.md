@@ -117,13 +117,13 @@ writes for it ([below](#the-pixels-sorted-by-kento)).
 | trace (`document`) | Hands the sorted pixels to `kento curves`, which outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
-| `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
+| `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs`, `--refused` |
 | score (`scores`) | Traces again and says how far each level's trace is from the rectified original | `--score` |
 | bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
 
-`--check` writes nothing but `--diffs`' pictures. For each level it prints `up to date` when the committed file is
-the fresh trace, or `differs from a fresh trace`, how far apart the two are, and `where kento's pixels give the
-same text`. kento gives the same bytes on every platform, so only the same text passes. The distance is the larger
+`--check` writes nothing but `--diffs`' pictures and `--refused`'s file. For each level it prints `up to date`
+when the committed file is the fresh trace, or `differs from a fresh trace`, how far apart the two are, and
+`where kento's pixels give the same text`. kento gives the same bytes on every platform, so only the same text passes. The distance is the larger
 of two shares, the path data whose length differs, layer by layer, and the sub-paths whose number does; another
 frame or other inks has none. A workflow runs `--check` for every artwork with a published original each week.
 
@@ -132,6 +132,12 @@ frame or other inks has none. A workflow runs `--check` for every artwork with a
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
 pixel included, and the check prints the share of them. kento draws them. The weekly workflow uploads each
 artwork's pictures as `diffs-<name>` and keeps them for a week, whether its check passed or not.
+
+A download that isn't the original stops the run before anything is traced, and the message gives the size and type
+of what came: a museum's new scan is a JPEG, a server's error page is HTML. `--check --refused DIR` also keeps that
+file in `DIR`, as `<name>.<the first sixteen characters of its SHA-256>` with an ending for its type, so it can be
+compared with the original the entry names. The weekly workflow uploads it as `refused-<name>` and keeps it for a
+week.
 
 `--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
 rectified original, so a change to a setting can be judged by number as well as by eye:
