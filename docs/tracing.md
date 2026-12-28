@@ -109,7 +109,7 @@ writes for it ([below](#the-pixels-sorted-by-kento)).
 
 | Stage | What it does | Settings that steer it |
 |---|---|---|
-| `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
+| `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is one its entry records | `url`, `sha256` |
 | `rectify` (`pixel_settings`) | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `levelled`, `saturation` |
 | survey (`surveyed`) | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
 | quantise (`through_kento`) | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
@@ -117,21 +117,43 @@ writes for it ([below](#the-pixels-sorted-by-kento)).
 | trace (`document`) | Hands the sorted pixels to `kento curves`, which outlines each ink's area, finds its corners, fits curves between them and writes path data | `tolerance`, `min_area`, `key_tolerance`, `key_min_area`, `spray_min_area`, `grid`, `focus_detail` |
 | order (`arrange`) | Optional. Suggests an order to lay the inks in that redraws fewer edges than light to dark | `laid`, `--order` |
 | budget (`at_level`, `within`) | Applies a level of detail's settings, or finds the finest trace under a size | `levels`, `budgets`, `--levels`, `--budget` |
-| `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs` |
+| `check` | Traces again and says how far each committed file is from the fresh trace | `--check`, `--diffs`, `--refused` |
 | score (`scores`) | Traces again and says how far each level's trace is from the rectified original | `--score` |
 | bench (`benched`) | Traces and scores every artwork named, or every entry, and times each level | `--bench`, `--jobs`, `--draft`, `--set`, `--originals` |
 
-`--check` writes nothing but `--diffs`' pictures. For each level it prints `up to date` when the committed file is
-the fresh trace, or `differs from a fresh trace`, how far apart the two are, and `where kento's pixels give the
-same text`. kento gives the same bytes on every platform, so only the same text passes. The distance is the larger
-of two shares, the path data whose length differs, layer by layer, and the sub-paths whose number does; another
-frame or other inks has none. A workflow runs `--check` for every artwork with a published original each week.
+`--check` writes nothing but `--diffs`' pictures and `--refused`'s file. For each level it prints `up to date`
+when the committed file is the fresh trace, or `differs from a fresh trace`, how far apart the two are, and
+`where kento's pixels give the same text`. kento gives the same bytes on every platform, so only the same text
+passes. The distance is the larger of two shares, the path data whose length differs, layer by layer, and the
+sub-paths whose number does; another frame or other inks has none. A workflow runs `--check` for every artwork with
+a published original each week.
 
 `--check --diffs DIR` also draws each level that isn't up to date into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
 pixel included, and the check prints the share of them. kento draws them. The weekly workflow uploads each
 artwork's pictures as `diffs-<name>` and keeps them for a week, whether its check passed or not.
+
+A download that isn't the original stops the run before anything is traced, and the message gives the size and type
+of what came: a museum's new scan is a JPEG, an error page served as a success is HTML. `--check --refused DIR` also
+keeps that file in `DIR`, as `<name>.<the first sixteen characters of its SHA-256>` with an ending for its type, so
+it can be compared with the original the entry names. The weekly workflow uploads it as `refused-<name>` and keeps
+it for a week. An HTTP error status stops the run with that status, and nothing is kept.
+
+A museum's server may send the same picture in more than one file, such as with its metadata and without, and change
+which it sends. An entry's `sha256` may then be a list, and any file on it is taken for the original. Add a hash only
+for a file that gives the same traces and decodes to the same pixels as the one they were made from. Decode both with
+one decoder, such as libjpeg-turbo's `djpeg`, since two may round differently. `djpeg` ignores a colour profile and
+an EXIF rotation, so check that the new file has no rotation, and no profile but sRGB:
+
+```bash
+djpeg -dct int -ppm original.jpg | shasum -a 256
+djpeg -dct int -ppm refused.jpg | shasum -a 256
+.venv/bin/python scripts/trace_art.py great-wave --source refused.jpg --check   # once its hash is in the entry
+```
+
+The artwork's entry in `src/comicspec/art/README.md` names each file. A file whose pixels differ is another original:
+replace the hash and trace the artwork again.
 
 `--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
 rectified original, so a change to a setting can be judged by number as well as by eye:
@@ -563,10 +585,10 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 
 3. **Add an entry** to `scripts/artworks.toml`, a table under the artwork's name, written as
    [an entries file](#trying-a-picture-out-an-entries-file) writes one: the `url` (or `""` for a file that isn't
-   published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
-   units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and
-   a `kind`, what [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind`
-   suggests which.
+   published, which must then be given with `--source` each time), the `sha256` (one, or
+   [a list](#the-stages) for files of the same picture), and a `frame`, the size in scene units the artwork is
+   drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and a `kind`, what
+   [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind` suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
@@ -691,8 +713,8 @@ what a scan or a photograph did to the picture, which is undone before anything 
 nothing to do with what kind of picture it is; one of them written outside that table is refused. A key it
 doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths), a `sha256` that isn't
-64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
-key. An entry from a
+64 characters of `0-9` and `a-f` or a list of different ones, or an ink that isn't `#RRGGBB` is refused with the file,
+the artwork and the key. An entry from a
 file isn't vendored: `--stages`, `--score`, `--kind`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
 work on it,
 and the tracer refuses to write its traces or to `--check` it. Move it into `scripts/artworks.toml` when it is

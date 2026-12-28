@@ -22,6 +22,7 @@ The work is a pipeline of stages, each a function below (docs/tracing.md is the 
     .venv/bin/python scripts/trace_art.py great-wave --source ~/Downloads/DP130155.jpg
     .venv/bin/python scripts/trace_art.py great-wave --check    # trace again and compare with the committed files
     .venv/bin/python scripts/trace_art.py great-wave --check --diffs /tmp/wave  # and a picture of each that differs
+    .venv/bin/python scripts/trace_art.py great-wave --check --refused /tmp/wave  # keep a download that isn't the original
     .venv/bin/python scripts/trace_art.py great-wave --budget 200 -o /tmp/wave.json   # the finest under 200 KB
     .venv/bin/python scripts/trace_art.py great-wave --palette 12       # suggest twelve inks; write nothing
     .venv/bin/python scripts/trace_art.py great-wave --palette 4-16     # the colour score of each count of inks
@@ -48,7 +49,7 @@ It needs kento, a program of its own, to rectify the original, sort its pixels i
 spray (`pixel_settings`, `through_kento`) and fit the curves (`curve_settings`, `document`). kento gives the same
 bytes on every platform, so a trace is the same text wherever it is made. It runs as its release's `kento.wasm`,
 pinned by its SHA-256, in this process under the `wasmtime` package (`run_kento`), or as the native binary
-`$KENTO` names. The original is refused unless its SHA-256 is the one its entry names.
+`$KENTO` names. The original is refused unless its SHA-256 is one its entry names.
 
 kento also draws the stage pictures and the `--diffs` pictures (`rectified`, `drawn_trace`), written as PNG by
 `png`, scores a trace against its original (`scores`), surveys a palette (`kento_survey`) and measures a picture's
@@ -107,7 +108,8 @@ class Artwork:
     written in."""
     name: str
     url: str
-    sha256: str
+    sha256: tuple[str, ...]                       # the original's: more than one where its server sends the same
+    #                                               picture in several files, with its metadata and without
     frame: tuple[int, int]                        # the size the renderer draws it at; boxes are in this frame
     palette: tuple[tuple[str, str], ...]          # the blocks' names and colours; the first is the paper
     line: str | None = None                       # the key block's colour; None for a work with no line
@@ -356,6 +358,21 @@ def _captured(what: str, value: object) -> Capture:
     return Capture(**out)
 
 
+def _hashes(what: str, value: Any) -> tuple[str, ...]:
+    """An original's SHA-256, or a list of them, each of another file of the same picture."""
+    given = value if isinstance(value, list) else [value]
+    if not given:
+        raise ValueError(f"{what} must be a SHA-256 or a list of them, not an empty list")
+    for v in given:
+        if not isinstance(v, str):
+            raise ValueError(f"{what} must be text, not {v!r}")
+        if not SHA256.fullmatch(v):
+            raise ValueError(f"{what} must be the original's SHA-256, 64 characters of 0-9 and a-f, not {v!r}")
+        if given.count(v) > 1:
+            raise ValueError(f"{what} lists {v} more than once")
+    return tuple(given)
+
+
 def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
     """One artwork from its table in an entries file: an `Artwork`'s settings under their own names, `palette` a
     table of ink names to colours in the order they are written, `path` the original's file (read from `folder`
@@ -381,11 +398,11 @@ def entered(name: str, given: Mapping[str, Any], folder: Path) -> Artwork:
             out[key] = _space(what, value)
         elif key in ("kind", "treatment"):
             out[key] = _kind(key, value, f"{name}: ")
-        elif key in ("url", "sha256", "path"):
+        elif key == "sha256":
+            out[key] = _hashes(what, value)
+        elif key in ("url", "path"):
             if not isinstance(value, str):
                 raise ValueError(f"{what} must be text, not {value!r}")
-            if key == "sha256" and not SHA256.fullmatch(value):
-                raise ValueError(f"{what} must be the original's SHA-256, 64 characters of 0-9 and a-f, not {value!r}")
             out[key] = str(folder / Path(value).expanduser()) if key == "path" else value
         elif key == "palette":
             if not isinstance(value, Mapping) or len(value) < 2:
@@ -833,7 +850,7 @@ def kento_wasm() -> Path:
     if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == KENTO_SHA256):
         path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            downloaded(KENTO_WASM, KENTO_SHA256, path, f"kento {KENTO_VERSION}'s kento.wasm")
+            stored(path, downloaded(KENTO_WASM, (KENTO_SHA256,), f"kento {KENTO_VERSION}'s kento.wasm"))
         except OSError as e:   # urllib's errors among them
             raise SystemExit(f"kento.wasm can't be downloaded from {KENTO_WASM}: {e}. Fetch it another way, such "
                              f"as `gh release download v{KENTO_VERSION} --repo tcrossland/kento --pattern kento.wasm "
@@ -1407,61 +1424,108 @@ PLAIN = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ012345678
 
 def source(art: Artwork, given: Path | None, cache: Path) -> Path:
     """The original's file, the one given, one already in `cache` (named by the first sixteen characters of its
-    SHA-256) or one downloaded into it, refused unless its SHA-256 matches. A file in `cache` that doesn't match
-    is passed over, and replaced by the download if it has the download's name.
+    SHA-256) or one downloaded into it, refused unless its SHA-256 is one the entry names. A file in `cache` that
+    doesn't match is passed over, and replaced by the download if it has the download's name.
     `given` is a path and nothing else: one whose name isn't plain (`PLAIN`), which a program handed it could read
     as more than a file, is copied into `cache` under a plain name first."""
     if given is None and art.path:
         given = Path(art.path)
     sha = lambda data: hashlib.sha256(data).hexdigest()
+    either = " or ".join(art.sha256)
     if given is not None:
         path = given.expanduser().resolve()
         if not path.is_file():
             raise SystemExit(f"{given} isn't a file: --source takes the original's path")
         data = path.read_bytes()
-        if sha(data) != art.sha256:
-            raise SystemExit(f"{path} isn't {art.name}'s original: its SHA-256 is {sha(data)}, not {art.sha256}")
+        if sha(data) not in art.sha256:
+            raise SystemExit(f"{path} isn't {art.name}'s original: its SHA-256 is {sha(data)}, not {either}")
     else:
-        # a file kept under the hash's first characters is used if it is the original: one that isn't (a download
+        # a file kept under a hash's first characters is used if it is the original: one that isn't (a download
         # cut short, a copy of something else) is passed over, and a fresh download takes its place
-        kept = [p for p in sorted(cache.glob(f"{art.sha256[:16]}*")) if p.is_file()] if len(art.sha256) == 64 else []
-        found = next(((p, d) for p, d in ((p, p.read_bytes()) for p in kept) if sha(d) == art.sha256), None)
+        kept = [p for one in art.sha256 for p in sorted(cache.glob(f"{one[:16]}*")) if p.is_file()]
+        found = next(((p, d) for p, d in ((p, p.read_bytes()) for p in kept) if sha(d) in art.sha256), None)
         if found:
             path, data = found
         elif not art.url:
             if kept:
                 raise SystemExit(f"{kept[0]} isn't {art.name}'s original: its SHA-256 is {sha(kept[0].read_bytes())}, "
-                                 f"not {art.sha256}")
+                                 f"not {either}")
             raise SystemExit(f"{art.name}'s original isn't published: give its file with --source, or keep it in the "
-                             f"--originals folder under a name that starts {art.sha256[:16]}")
+                             f"--originals folder under a name that starts {' or '.join(v[:16] for v in art.sha256)}")
         else:
             suffix = Path(art.url).suffix if Path(art.url).suffix[1:].isalnum() else ""
-            path = cache / f"{art.sha256[:16]}{suffix}"
-            data = downloaded(art.url, art.sha256, path, f"{art.name}'s original")
+            data = downloaded(art.url, art.sha256, f"{art.name}'s original")
+            path = stored(cache / f"{sha(data)[:16]}{suffix}", data)   # named for the file that came, of those it may be
     if not set(str(path)) <= PLAIN:
         suffix = path.suffix if path.suffix[1:].isalnum() else ""
-        path = cache / f"{art.sha256[:16]}{suffix}"
+        path = cache / f"{sha(data)[:16]}{suffix}"
         path.write_bytes(data)
     return path
 
 
-def downloaded(url: str, sha256: str, path: Path, what: str) -> bytes:
-    """The file at `url`, kept at `path`, refused unless its SHA-256 is `sha256`: `what` it should be says why."""
+class RefusedDownload(SystemExit):
+    """A download whose SHA-256 isn't the one it should have. `data` is what came, for `--refused` to keep."""
+
+    def __init__(self, message: str, data: bytes) -> None:
+        super().__init__(message)
+        self.data = data
+
+    def __reduce__(self) -> tuple[Any, ...]:   # whole across a pool's processes
+        return type(self), (str(self), self.data)
+
+
+# what a file is by the bytes it starts with, and the ending its name takes
+SIGNATURES = ((b"\xff\xd8\xff", "a JPEG", ".jpg"), (b"\x89PNG\r\n\x1a\n", "a PNG", ".png"),
+              (b"II*\0", "a TIFF", ".tif"), (b"MM\0*", "a TIFF", ".tif"))
+
+
+def file_type(data: bytes) -> tuple[str, str]:
+    """What a file is by its first bytes, whatever its name or its server calls it, and an ending for its name."""
+    for start, kind, suffix in SIGNATURES:
+        if data.startswith(start):
+            return kind, suffix
+    head = data[:1024].lower()
+    if b"<html" in head or b"<!doctype html" in head:   # a server's error or challenge page, at the picture's address
+        return "an HTML page", ".html"
+    return "of no type known here", ".bin"
+
+
+def keep_refused(name: str, data: bytes, folder: Path) -> str:
+    """Write a refused download into `folder`, named for the artwork, the file's own SHA-256 and what it is, and
+    say where it is. One that can't be written says why: the download is refused either way."""
+    path = folder / f"{name}.{hashlib.sha256(data).hexdigest()[:16]}{file_type(data)[1]}"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    except OSError as e:
+        return f"not kept: {e}"
+    return f"kept as {path}"
+
+
+def downloaded(url: str, sha256: tuple[str, ...], what: str) -> bytes:
+    """The file at `url`, refused unless its SHA-256 is one of `sha256`: `what` it should be says why, with the size
+    and type of what came."""
     print(f"downloading {url}", file=sys.stderr)
     request = urllib.request.Request(url, headers={"User-Agent": "comicspec-trace-art"})
     with urllib.request.urlopen(request, timeout=120) as response:
         data = response.read()
     found = hashlib.sha256(data).hexdigest()
-    if found != sha256:   # checked before it is kept: a wrong file never lands in the folder
-        raise SystemExit(f"{url} isn't {what}: its SHA-256 is {found}, not {sha256}")
-    # written whole, then moved: two runs at once may want one file, and neither reads half of it
+    if found not in sha256:   # checked before it is kept: a wrong file never lands in the folder
+        raise RefusedDownload(f"{url} isn't {what}: its SHA-256 is {found}, not {' or '.join(sha256)}. "
+                              f"It is {len(data):,} bytes, {file_type(data)[0]}", data)
+    return data
+
+
+def stored(path: Path, data: bytes) -> Path:
+    """`path`, once `data` is in it: written whole, then moved, since two runs at once may want one file, and
+    neither may read half of it."""
     part = path.with_name(f".{path.name}.{os.getpid()}.part")
     try:
         part.write_bytes(data)
         part.replace(path)
     finally:
         part.unlink(missing_ok=True)
-    return data
+    return path
 
 
 # ---------------- the stages' pictures ----------------
@@ -1876,10 +1940,13 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
                         help="keep downloaded originals in DIR, and use the ones already there")
     parser.add_argument("--check", action="store_true",
                         help="compare with the committed files, which pass only if the same; write nothing but "
-                             "--diffs' pictures")
+                             "--diffs' pictures and --refused's file")
     parser.add_argument("--diffs", type=Path, metavar="DIR",
                         help="with --check, write a picture into DIR of each level that isn't up to date: the "
                              "committed trace, the fresh one and the pixels that differ, side by side")
+    parser.add_argument("--refused", type=Path, metavar="DIR",
+                        help="with --check, keep in DIR a download that is refused because it isn't the original, "
+                             "named for what it is")
     parser.add_argument("--budget", type=float,
                         help="trace once, as fine as fits this many kilobytes; needs -o. With --bench, add such a "
                              "trace to each artwork's rows")
@@ -1973,17 +2040,20 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
         parser.error("--budget takes kilobytes, from 1 to 100000")
     if args.output is not None and (args.tune is not None or (args.budget is None and not args.bench)):
         parser.error("-o goes with --budget or --bench")
-    if args.diffs is not None:   # found out now, not after minutes of tracing
-        args.diffs = args.diffs.expanduser()   # checked and written as the same folder, a quoted ~ included
+    for flag in ("diffs", "refused"):   # found out now, not after minutes of tracing
+        if (given := getattr(args, flag)) is None:
+            continue
+        folder = given.expanduser()   # checked and written as the same folder, a quoted ~ included
+        setattr(args, flag, folder)
         if not args.check:
-            parser.error("--diffs goes with --check")
-        if args.diffs.exists() and not args.diffs.is_dir():
-            parser.error(f"--diffs takes a folder, and {args.diffs} is a file")
-        nearest = args.diffs.resolve()   # the folder, or the nearest folder above it that is there
+            parser.error(f"--{flag} goes with --check")
+        if folder.exists() and not folder.is_dir():
+            parser.error(f"--{flag} takes a folder, and {folder} is a file")
+        nearest = folder.resolve()   # the folder, or the nearest folder above it that is there
         while not nearest.exists():
             nearest = nearest.parent
         if not nearest.is_dir() or not os.access(nearest, os.W_OK):
-            parser.error(f"--diffs {args.diffs} can't be written: {nearest} isn't a folder this run may write in")
+            parser.error(f"--{flag} {folder} can't be written: {nearest} isn't a folder this run may write in")
     if sum(v is not None and v is not False for v in (None if fits else args.budget, args.palette, args.stages,
                                                            args.check, args.order, args.levels, args.score, suggests,
                                                            args.bench, args.tune)) > 1:
@@ -2103,7 +2173,12 @@ def traced(argv: Sequence[str] | None, grids: Path) -> int:
             print(f"{len(rows)} traces of {len(names) - len(left_out)} artworks in {time.perf_counter() - began:.0f} s"
                   + (f"; left out {', '.join(left_out)}" if left_out else ""))
             return 1 if left_out else 0
-        original = source(art, args.source, cache)
+        try:
+            original = source(art, args.source, cache)
+        except RefusedDownload as e:
+            if args.refused is None:
+                raise
+            raise SystemExit(f"{e}; {keep_refused(art.name, e.data, args.refused)}") from None
         if args.tune is not None:
             budget = None if args.budget is None else round(args.budget*1000)
             sys.path.insert(0, str(Path(__file__).resolve().parent))   # as for --bench: workers import this script
