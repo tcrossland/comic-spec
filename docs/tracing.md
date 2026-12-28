@@ -96,7 +96,7 @@ How a strip draws and re-inks a graded layer:
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
-  `mkdir -p ~/.cache/comicspec && gh release download v0.8.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-e67fa9a7a27e5ee4.wasm`.
+  `mkdir -p ~/.cache/comicspec && gh release download v0.9.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-3ea1dfa4e3b6fc2f.wasm`.
   `KENTO` naming a native kento binary (0.8.0 or later: an earlier one decodes a JPEG to other pixels, so its traces
   don't match the committed ones) runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other. Nothing else is needed: kento draws every picture the script writes.
