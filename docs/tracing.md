@@ -96,7 +96,7 @@ How a strip draws and re-inks a graded layer:
   (installed with the repository), and downloads it on first use, pinned by its SHA-256, into
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
-  `mkdir -p ~/.cache/comicspec && gh release download v0.7.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-951e6fc43c9549a5.wasm`.
+  `mkdir -p ~/.cache/comicspec && gh release download v0.8.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-e67fa9a7a27e5ee4.wasm`.
   `KENTO` naming a native kento binary (0.3.0 or later, for `--errors json`) runs that instead, for working on
   kento itself. The tests that run kento
   skip without one or the other. Nothing else is needed: kento draws every picture the script writes.
@@ -179,8 +179,8 @@ the JSON's, before it is gzipped.
 An artwork with a `line` has two numbers more, each a share from 0 to 1:
 
 ```text
-great-wave.rough.trace.json.gz: 69,876 bytes, colour 7.69%, structure 0.2151, accents 4.60%, line 0.230 kept, 0.091 stray
-great-wave.high.trace.json.gz: 270,440 bytes, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray
+great-wave.rough.trace.json.gz: 69,855 bytes, colour 7.69%, structure 0.2150, accents 4.60%, line 0.230 kept, 0.092 stray
+great-wave.high.trace.json.gz: 270,230 bytes, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray
 ```
 
 `kept` is how much of the original's line the trace's line covers, and `stray` how much of the trace's line
@@ -203,7 +203,7 @@ An artwork with a `focus` has two numbers more. `focus` is a list of boxes in th
 top, right and bottom, round what matters most in the picture: a face.
 
 ```text
-mona-lisa.high.trace.json.gz: 276,820 bytes, colour 2.73%, structure 0.1464, accents 2.47%, line 0.403 kept, 0.000 stray, focus colour 3.69%, structure 0.1111
+mona-lisa.high.trace.json.gz: 274,578 bytes, colour 2.73%, structure 0.1464, accents 2.47%, line 0.396 kept, 0.000 stray, focus colour 3.68%, structure 0.1112
 ```
 
 They are `colour` and `structure` again, over the boxes alone. A face is a twentieth of a portrait, and the
@@ -259,11 +259,11 @@ It takes several names, or none for every entry, the vendored file's and those o
 ```
 
 ```text
-great-wave: pixels sorted in 2.7 s
-great-wave rough: 69,876 bytes, 19,828 gzipped, colour 7.68%, structure 0.2150, accents 4.59%, line 0.231 kept, 0.090 stray, 3.7 s
-great-wave low: 127,825 bytes, 37,616 gzipped, colour 6.48%, structure 0.1602, accents 3.99%, line 0.629 kept, 0.005 stray, 2.8 s
-great-wave medium: 199,433 bytes, 62,280 gzipped, colour 5.52%, structure 0.1308, accents 3.80%, line 0.767 kept, 0.000 stray, 2.9 s
-great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.86%, structure 0.1112, accents 3.86%, line 0.839 kept, 0.000 stray, 3.1 s
+great-wave: pixels sorted in 1.0 s
+great-wave rough: 69,855 bytes, 19,852 gzipped, colour 7.69%, structure 0.2150, accents 4.60%, line 0.230 kept, 0.092 stray, 0.7 s
+great-wave low: 127,445 bytes, 37,560 gzipped, colour 6.51%, structure 0.1608, accents 4.00%, line 0.628 kept, 0.006 stray, 0.7 s
+great-wave medium: 199,886 bytes, 62,269 gzipped, colour 5.53%, structure 0.1311, accents 3.81%, line 0.767 kept, 0.000 stray, 0.8 s
+great-wave high: 270,230 bytes, 81,290 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 0.8 s
 ...
 ```
 
@@ -280,8 +280,8 @@ is then scored at one size, so a change that saves bytes and a change that adds 
 bytes saved are spent on a finer trace, and the `fit` row's `structure` falls.
 
 ```text
-great-wave high: 270,440 bytes, 81,438 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 0.8 s
-great-wave fit: 196,942 bytes, 61,593 gzipped, colour 5.58%, structure 0.1323, accents 3.80%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 1.0 s
+great-wave high: 270,230 bytes, 81,290 gzipped, colour 4.88%, structure 0.1113, accents 3.87%, line 0.839 kept, 0.000 stray, 0.8 s
+great-wave fit: 196,909 bytes, 61,543 gzipped, colour 5.59%, structure 0.1324, accents 3.81%, line 0.764 kept, 0.000 stray, 1.49 times as coarse as its finest level, 1.0 s
 ```
 
 A fit comes within about 2% under the budget. It is one run of `kento curves --budget`, which tries up to nine
@@ -530,10 +530,10 @@ drops patches of four times the area. `grid` is how many units of the path data 
 
 ```toml
 [sudden-shower.levels]
-rough = { grid = 1, coarseness = 5.55 }   # 83,431 bytes
-low = { grid = 1, coarseness = 3.16 }   # 129,217 bytes
-medium = { grid = 2, coarseness = 2.08 }   # 199,046 bytes
-high = { grid = 2, coarseness = 1.32 }   # 275,983 bytes, structure 0.1544
+rough = { grid = 1, coarseness = 5.55 }   # 83,376 bytes
+low = { grid = 1, coarseness = 3.16 }   # 128,952 bytes
+medium = { grid = 2, coarseness = 2.08 }   # 198,707 bytes
+high = { grid = 2, coarseness = 1.32 }   # 276,019 bytes, structure 0.1552
 ```
 
 The rules it follows:
