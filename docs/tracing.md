@@ -152,6 +152,7 @@ EXIF rotation, so check that the new file has no rotation, and no profile but sR
 kento decode original.jpg -o original.ppm
 kento decode refused.jpg -o refused.ppm
 shasum -a 256 original.ppm refused.ppm   # the two hashes must be the same
+rm original.ppm refused.ppm
 .venv/bin/python scripts/trace_art.py great-wave --source refused.jpg --check   # once its hash is in the entry
 ```
 
