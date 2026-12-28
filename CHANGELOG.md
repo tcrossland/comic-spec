@@ -11,7 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
-- `scripts/trace_art.py` runs kento 0.8.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
+- `scripts/trace_art.py` runs kento 0.9.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
 - Every traced artwork is traced again from those pixels, so each draws slightly differently; `takiyasha-left` and `mada-primavesi` have new levels of detail to stay within their budgets.
 
 ## [0.22.0] - 2026-12-27
