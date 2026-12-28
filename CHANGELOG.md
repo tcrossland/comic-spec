@@ -9,6 +9,11 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
 - An artwork entry's `sha256` may be a list, for a picture its museum's server sends in more than one file. `great-wave`, `grande-jatte-study` and `madame-x` each take two.
 
+### Changed
+
+- `scripts/trace_art.py` runs kento 0.8.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
+- Every traced artwork is traced again from those pixels, so each draws slightly differently; `takiyasha-left` and `mada-primavesi` have new levels of detail to stay within their budgets.
+
 ## [0.22.0] - 2026-12-27
 
 ### Added

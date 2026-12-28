@@ -27,3 +27,4 @@ Merged 2026-12-18 from the kento engine, wasm, kento-only and search notes (revi
 - A speed-up claim: check a whole bench and `--levels`, not one fit (one fit was 3.5 times faster, a bench 1.45).
 - docs/tracing.md wraps near 115 columns: look for a long or ragged line where a hunk rewraps.
 - Compare Unreleased lines with `git show <last tag>:CHANGELOG.md`: a line describing a step between two unreleased states is detail a later release replaced. Art README entries name the kento release that wrote them; that is a record, not a fault.
+- A kento pin bump that moves traces (0.8.0, 2026-12-28): the "`KENTO` ... X or later" minimum in docs/tracing.md must rise to the release that writes the committed traces. README hashes and sizes, baseline `bytes`, and PNG examples (re-render to scratch, `cmp`) all check in a minute. docs/tracing.md's Great Wave KB table and Young Woman sizes were already stale then.

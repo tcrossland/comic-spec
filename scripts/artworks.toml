@@ -181,10 +181,10 @@ black = "#241A14"
 high = 330
 
 [takiyasha-left.levels]
-rough = { grid = 1, coarseness = 10.13 }
-low = { grid = 1, coarseness = 5.58 }
-medium = { grid = 2, coarseness = 3.98 }
-high = { grid = 2, coarseness = 2.41 }
+rough = { grid = 1, coarseness = 10.29 }
+low = { grid = 1, coarseness = 5.23 }
+medium = { grid = 2, coarseness = 3.91 }
+high = { grid = 2, coarseness = 2.45 }
 
 [takiyasha-centre]
 kind = "print"
@@ -950,8 +950,8 @@ hair = "#5A3A2C"
 
 [mada-primavesi.levels]
 rough = { grid = 1, coarseness = 8.32 }
-low = { grid = 1, coarseness = 4.37 }
-medium = { grid = 2, coarseness = 2.97 }
+low = { grid = 1, coarseness = 4.3 }
+medium = { grid = 2, coarseness = 3.02 }
 high = { grid = 2, coarseness = 1.98 }
 
 [dance-class]
