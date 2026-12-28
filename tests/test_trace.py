@@ -2574,6 +2574,9 @@ def test_an_original_served_in_two_files_is_taken_in_either_and_kept_under_its_o
         monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: pytest.fail("fetched again"))
         assert tracer.source(art, None, cache) == path   # kept, and found under either's name
         assert tracer.source(art, given, cache).read_bytes() == data
+        odd = tmp_path / f"msl:{i}.jpg"   # copied under a plain name, which is its own hash's too
+        odd.write_bytes(data)
+        assert tracer.source(art, odd, cache) == path and path.read_bytes() == data
     monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(other))
     given.write_bytes(other)
     said = re.escape(f"not {art.sha256[0]} or {art.sha256[1]}")

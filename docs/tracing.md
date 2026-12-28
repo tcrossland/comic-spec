@@ -143,7 +143,8 @@ it for a week. An HTTP error status stops the run with that status, and nothing 
 A museum's server may send the same picture in more than one file, such as with its metadata and without, and change
 which it sends. An entry's `sha256` may then be a list, and any file on it is taken for the original. Add a hash only
 for a file that gives the same traces and decodes to the same pixels as the one they were made from. Decode both with
-one decoder, such as libjpeg-turbo's `djpeg`, since two may round differently:
+one decoder, such as libjpeg-turbo's `djpeg`, since two may round differently. `djpeg` ignores a colour profile and
+an EXIF rotation, so check that the new file has no rotation, and no profile but sRGB:
 
 ```bash
 djpeg -dct int -ppm original.jpg | shasum -a 256
@@ -585,9 +586,9 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 3. **Add an entry** to `scripts/artworks.toml`, a table under the artwork's name, written as
    [an entries file](#trying-a-picture-out-an-entries-file) writes one: the `url` (or `""` for a file that isn't
    published, which must then be given with `--source` each time), the `sha256` (one, or
-   [a list](#the-stages) for files of the same picture), and a `frame`, the size in scene units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and
-   a `kind`, what [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind`
-   suggests which.
+   [a list](#the-stages) for files of the same picture), and a `frame`, the size in scene units the artwork is
+   drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and a `kind`, what
+   [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind` suggests which.
 4. **Survey its colours** and pick a palette from them:
 
     ```bash
