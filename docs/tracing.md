@@ -125,19 +125,20 @@ writes for it ([below](#the-pixels-sorted-by-kento)).
 when the committed file is the fresh trace, or `differs from a fresh trace`, how far apart the two are, and
 `where kento's pixels give the same text`. kento gives the same bytes on every platform, so only the same text
 passes. The distance is the larger of two shares, the path data whose length differs, layer by layer, and the
-sub-paths whose number does; another frame or other inks has none. A workflow runs `--check` for every artwork with
-a published original each week.
+sub-paths whose number does; another frame or other inks has none. The Trace check workflow runs `--check` for every
+artwork with a published original. It is started by hand, after a change to the tracer, an entry or a trace:
+`gh workflow run trace-check.yml --ref <branch>`.
 
 `--check --diffs DIR` also draws each level that isn't up to date into `DIR` as
 `<name>.<level>.diff.png`: the committed trace, the fresh one, and the committed one faded with every pixel that
 differs in red, side by side at twice the frame's size. Any changed pixel counts, an edge moved by less than a
-pixel included, and the check prints the share of them. kento draws them. The weekly workflow uploads each
+pixel included, and the check prints the share of them. kento draws them. The workflow uploads each
 artwork's pictures as `diffs-<name>` and keeps them for a week, whether its check passed or not.
 
 A download that isn't the original stops the run before anything is traced, and the message gives the size and type
 of what came: a museum's new scan is a JPEG, an error page served as a success is HTML. `--check --refused DIR` also
 keeps that file in `DIR`, as `<name>.<the first sixteen characters of its SHA-256>` with an ending for its type, so
-it can be compared with the original the entry names. The weekly workflow uploads it as `refused-<name>` and keeps
+it can be compared with the original the entry names. The workflow uploads it as `refused-<name>` and keeps
 it for a week. An HTTP error status stops the run with that status, and nothing is kept.
 
 A museum's server may send the same picture in more than one file, such as with its metadata and without, and change

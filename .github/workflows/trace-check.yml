@@ -7,9 +7,9 @@ name: Trace check
 # level that isn't up to date is drawn beside its fresh trace with the pixels that differ (`--diffs`), and the
 # pictures are kept for a week as `diffs-<name>`. A failed comparison also keeps this runner's traces and the pictures
 # of each stage. kento draws every picture, so the check needs nothing installed beyond Python and wasmtime.
+# It runs only when started by hand, after a change to the tracer, an entry or a trace, on that change's branch:
+# `gh workflow run trace-check.yml --ref <branch>`.
 on:
-  schedule:
-    - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
   workflow_dispatch:
 
 permissions:
