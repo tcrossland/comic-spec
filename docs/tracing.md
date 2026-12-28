@@ -97,8 +97,8 @@ How a strip draws and re-inks a graded layer:
   `~/.cache/comicspec` (or `$XDG_CACHE_HOME/comicspec`). Where the script can't download it (no network, or a
   proxy it doesn't pass), fetch the file with
   `mkdir -p ~/.cache/comicspec && gh release download v0.8.0 --repo tcrossland/kento --pattern kento.wasm --output ~/.cache/comicspec/kento-e67fa9a7a27e5ee4.wasm`.
-  `KENTO` naming a native kento binary (0.3.0 or later, for `--errors json`) runs that instead, for working on
-  kento itself. The tests that run kento
+  `KENTO` naming a native kento binary (0.8.0 or later: an earlier one decodes a JPEG to other pixels, so its traces
+  don't match the committed ones) runs that instead, for working on kento itself. The tests that run kento
   skip without one or the other. Nothing else is needed: kento draws every picture the script writes.
 
 ## The stages
@@ -336,10 +336,12 @@ given `--errors json`, so kento gives that reason as a line of JSON with its kin
 kento's words. A search that can't meet its budget is told from kento refusing the entry by that kind, not by
 the words.
 
-kento refuses an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or
-512 MiB of file. What it sorts to (the blocks, the key, and a photograph's `corners` pulled square) may be up to
-100 megapixels. Its `mode` takes the commonest ink in a window, and it resizes with Lanczos both ways. Sorting six
-artworks at once on an eight-core laptop, it takes 0.3 to 1.4 s an artwork.
+kento refuses an original that is neither JPEG nor PNG, and one over 16,384 pixels a side, 150 megapixels or 512
+MiB of file. It also refuses a few rare JPEGs, saying why: chroma stored at 4:1:1 or in another uncommon layout, an
+unfinished progressive file, and one that breaks the format's rules. What it sorts to (the blocks, the key, and a
+photograph's `corners` pulled square) may be up to 100 megapixels. Its `mode` takes the commonest ink in a window,
+and it resizes with Lanczos both ways. Sorting six artworks at once on an eight-core laptop, it takes 0.3 to 1.4 s
+an artwork.
 
 ### The curves fitted by kento
 
