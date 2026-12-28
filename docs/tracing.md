@@ -143,13 +143,16 @@ it for a week. An HTTP error status stops the run with that status, and nothing 
 
 A museum's server may send the same picture in more than one file, such as with its metadata and without, and change
 which it sends. An entry's `sha256` may then be a list, and any file on it is taken for the original. Add a hash only
-for a file that gives the same traces and decodes to the same pixels as the one they were made from. Decode both with
-one decoder, such as libjpeg-turbo's `djpeg`, since two may round differently. `djpeg` ignores a colour profile and
-an EXIF rotation, so check that the new file has no rotation, and no profile but sRGB:
+for a file that gives the same traces and decodes to the same pixels as the one they were made from. `kento decode`
+writes the pixels a trace is made from. The script's own copy of kento isn't a command, so set one up, 0.9.0 or
+later, as [kento's README](https://github.com/tcrossland/kento#try-it) says. kento ignores a colour profile and an
+EXIF rotation, so check that the new file has no rotation, and no profile but sRGB:
 
 ```bash
-djpeg -dct int -ppm original.jpg | shasum -a 256
-djpeg -dct int -ppm refused.jpg | shasum -a 256
+kento decode original.jpg -o original.ppm
+kento decode refused.jpg -o refused.ppm
+shasum -a 256 original.ppm refused.ppm   # the two hashes must be the same
+rm original.ppm refused.ppm
 .venv/bin/python scripts/trace_art.py great-wave --source refused.jpg --check   # once its hash is in the entry
 ```
 
