@@ -81,11 +81,11 @@ jobs:
         with:
           name: refused-${{ matrix.name }}
           path: ${{ runner.temp }}/refused
-          if-no-files-found: ignore   # the original came, and the comparison failed
+          if-no-files-found: ignore   # nothing was refused and kept
           retention-days: 7
       # what a failed comparison leaves to look at: the traces this runner makes, written over the checkout's, with
       # a list of the ones that changed, and the pictures of each stage. Each run fetches the original again, so none
-      # runs when it was refused: the step above then has an artifact's id.
+      # runs once a refused one is uploaded: the step above then has an artifact's id.
       - name: Keep this runner's traces
         if: failure() && steps.check.outcome == 'failure' && steps.refused.outputs.artifact-id == ''
         env:

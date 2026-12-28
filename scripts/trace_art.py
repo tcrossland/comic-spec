@@ -1467,7 +1467,8 @@ def file_type(data: bytes) -> tuple[str, str]:
     for start, kind, suffix in SIGNATURES:
         if data.startswith(start):
             return kind, suffix
-    if b"<html" in data[:1024].lower():   # a server's error or challenge page, under the picture's own address
+    head = data[:1024].lower()
+    if b"<html" in head or b"<!doctype html" in head:   # a server's error or challenge page, at the picture's address
         return "an HTML page", ".html"
     return "of no type known here", ".bin"
 

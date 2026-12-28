@@ -2547,6 +2547,7 @@ def test_a_download_that_isnt_the_original_is_refused_and_nothing_is_kept(tmp_pa
     (b"\x89PNG\r\n\x1a\n\x00", "a PNG", ".png"),
     (b"II*\x00\x08", "a TIFF", ".tif"), (b"MM\x00*\x00", "a TIFF", ".tif"),
     (b'\xef\xbb\xbf<!DOCTYPE html>\n<HTML lang="en">', "an HTML page", ".html"),
+    (b"<!doctype html>\n<head><title>Blocked</title></head>", "an HTML page", ".html"),   # its <html> tag left out
     (b"", "of no type known here", ".bin"), (b"\xff\xd8", "of no type known here", ".bin"),
 ])
 def test_a_file_is_typed_by_the_bytes_it_starts_with(data, kind, suffix):
@@ -2583,6 +2584,14 @@ def test_a_check_keeps_a_refused_download_only_where_refused_says(tmp_path, monk
     kept = tmp_path / "a" / "refused" / f"print.{hashlib.sha256(NEW_SCAN).hexdigest()[:16]}.jpg"
     assert refused_check(monkeypatch, "--refused", str(kept.parent)) == f"{said}; kept as {kept}"
     assert kept.read_bytes() == NEW_SCAN and list(kept.parent.iterdir()) == [kept]
+
+
+def test_refused_reads_a_tilde_as_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "home").mkdir()
+    monkeypatch.chdir(tmp_path)   # where a folder named ~ would be made
+    refused_check(monkeypatch, "--refused", "~/kept")
+    assert [p.name for p in tmp_path.iterdir()] == ["home"] and len(list((tmp_path / "home" / "kept").iterdir())) == 1
 
 
 def test_a_refused_download_that_cant_be_kept_is_still_refused_for_its_hash(tmp_path, monkeypatch):
