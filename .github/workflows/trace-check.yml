@@ -1,12 +1,12 @@
 name: Trace check
 
 # Each traced artwork whose original is published, traced again from that original and compared with the
-# committed files. A source that serves a different file fails its SHA-256 check: the log gives that file's size and
-# type, and it is kept for a week as `refused-<name>`. A tracer that traces differently fails the comparison. kento
-# sorts the pixels and fits the curves to the same bytes on every platform, so only the same text passes. Each level
-# that isn't up to date is drawn beside its fresh trace with the pixels that differ (`--diffs`), and the pictures are
-# kept for a week as `diffs-<name>`. A failed comparison also keeps this runner's traces and the pictures of each
-# stage. kento draws every picture, so the check needs nothing installed beyond Python and wasmtime.
+# committed files. A source that serves a file its entry doesn't name fails the SHA-256 check: the log gives its size
+# and type, and it is kept for a week as `refused-<name>`. A tracer that traces differently fails the comparison.
+# kento sorts the pixels and fits the curves to the same bytes on every platform, so only the same text passes. Each
+# level that isn't up to date is drawn beside its fresh trace with the pixels that differ (`--diffs`), and the
+# pictures are kept for a week as `diffs-<name>`. A failed comparison also keeps this runner's traces and the pictures
+# of each stage. kento draws every picture, so the check needs nothing installed beyond Python and wasmtime.
 on:
   schedule:
     - cron: "17 5 * * 1"   # Mondays, 05:17 UTC

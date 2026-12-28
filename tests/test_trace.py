@@ -87,7 +87,7 @@ def test_an_original_with_the_wrong_hash_is_refused(tmp_path):
 def test_each_artworks_original_is_the_one_its_readme_entry_names():
     readme = (tracer.ART / "README.md").read_text()
     for art in tracer.ARTWORKS.values():
-        assert art.url in readme and art.sha256 in readme
+        assert art.url in readme and art.sha256 and all(v in readme for v in art.sha256)
         names = [name for name, _ in art.palette]
         assert len(set(names)) == len(names) and not {"line", "spray"} & set(names)
         assert set(art.only) <= set(names) and set(art.spray_over) <= set(names)
@@ -95,7 +95,7 @@ def test_each_artworks_original_is_the_one_its_readme_entry_names():
 
 def small(**kw):
     """A small artwork worked at 1,000 pixels, where a thousandth of the width is a pixel: its sizes read as pixels."""
-    return tracer.Artwork(name="disc", kind="print", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")),
+    return tracer.Artwork(name="disc", kind="print", url="", sha256=(), frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")),
                           **{"grid": 1, "fills_width": 1000, "key_width": 1000, **kw})
 
 
@@ -450,7 +450,7 @@ def test_a_survey_kento_cant_read_says_what_kento_wrote(tmp_path, monkeypatch):
 
 
 def test_a_source_is_a_path_and_one_a_program_could_misread_is_copied_under_a_plain_name(tmp_path):
-    art = dataclasses.replace(small(), sha256=hashlib.sha256(b"a print").hexdigest())
+    art = dataclasses.replace(small(), sha256=(hashlib.sha256(b"a print").hexdigest(),))
     cache = tmp_path / "cache"
     cache.mkdir()
     plain = tmp_path / "print.jpg"
@@ -460,7 +460,7 @@ def test_a_source_is_a_path_and_one_a_program_could_misread_is_copied_under_a_pl
         odd = tmp_path / name
         odd.write_bytes(b"a print")
         copy = tracer.source(art, odd, cache)
-        assert copy.parent == cache and copy.name == art.sha256[:16] + ".jpg" and copy.read_bytes() == b"a print"
+        assert copy.parent == cache and copy.name == art.sha256[0][:16] + ".jpg" and copy.read_bytes() == b"a print"
     with pytest.raises(SystemExit, match="isn't a file: --source takes the original's path"):
         tracer.source(art, tmp_path / "msl:nothing.jpg", cache)
     with pytest.raises(SystemExit, match="isn't a file"):
@@ -626,7 +626,7 @@ def test_the_command_refuses_flags_that_dont_go_together(flags, capsys):
 
 
 def test_blocks_are_laid_light_to_dark_unless_the_artwork_names_its_own_order():
-    art = tracer.Artwork(name="x", url="", sha256="", frame=(10, 10),
+    art = tracer.Artwork(name="x", url="", sha256=(), frame=(10, 10),
                          palette=(("paper", "#FFFFFF"), ("red", "#CC0000"), ("black", "#000000"), ("grey", "#888888")))
     assert [n for n, _ in tracer.laying(art)] == ["paper", "grey", "red", "black"]
     own = dataclasses.replace(art, laid=("red", "paper", "black", "grey"))
@@ -732,7 +732,7 @@ def toy(tmp_path, monkeypatch):
     # at 240 and 480 pixels: tolerances of 4 and 1.5 pixels, least areas of 40 and 8, windows of 3, 3 and 15
     levels = {"rough": dict(tolerance=16.667, min_area=694.444, key_tolerance=8.333, key_min_area=173.611),
               "low": dict(tolerance=6.25, min_area=138.889, key_tolerance=3.125, key_min_area=34.722)}
-    art = tracer.Artwork(name="toy", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(120, 80),
+    art = tracer.Artwork(name="toy", kind="print", url="", sha256=(hashlib.sha256(data).hexdigest(),), frame=(120, 80),
                          palette=TOY_INKS, line="#141210", levels=levels, fills_width=240, key_width=480,
                          median=12.5, mode=12.5, key_window=31.25)
     monkeypatch.setitem(tracer.ARTWORKS, "toy", art)
@@ -783,7 +783,7 @@ def flat(tmp_path, colour: str, **settings) -> tuple["tracer.Artwork", Path]:
     data = png(b"P6\n24 16\n255\n" + bytes.fromhex(colour[1:])*(24*16))
     path = tmp_path / "flat.png"
     path.write_bytes(data)
-    return tracer.Artwork(name="flat", kind="print", url="", sha256=hashlib.sha256(data).hexdigest(), frame=(24, 16),
+    return tracer.Artwork(name="flat", kind="print", url="", sha256=(hashlib.sha256(data).hexdigest(),), frame=(24, 16),
                           palette=(("paper", "#80FF00"), ("green", "#00C080")), fills_width=24, median=41.67, mode=41.67,   # a pixel each
                           **settings), path
 
@@ -904,7 +904,7 @@ def graded_disc(path: Path) -> Path:
     return path
 
 
-DISC_ART = tracer.Artwork(name="disc", url="", sha256="", frame=(400, 400),
+DISC_ART = tracer.Artwork(name="disc", url="", sha256=(), frame=(400, 400),
                           palette=(("paper", "#F0E8D8"), ("ink", "#A09888")))
 
 
@@ -1565,7 +1565,7 @@ def test_score_goes_one_at_a_time_with_the_other_modes(other, capsys):
 # ---------------- kinds and treatment: what an original is, and how its trace looks ----------------
 
 def entry(**kw) -> dict:
-    return dict(name="new", url="", sha256="", frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
+    return dict(name="new", url="", sha256=(), frame=(120, 120), palette=(("paper", "#FFFFFF"), ("ink", "#000000")), **kw)
 
 
 @pytest.mark.parametrize("kind, space", [("print", "sRGB"), ("painting", "Oklab"), ("impasto", "Oklab"), ("woodcut", "sRGB")])
@@ -1799,7 +1799,7 @@ def test_the_number_settings_are_the_artworks_number_fields():
 
 def test_a_file_enters_artworks_with_their_settings_inks_and_kind(tmp_path):
     (art,) = entries_of(tmp_path, ENTRY).values()
-    assert (art.name, art.url, art.sha256, art.frame, art.kind) == ("sketch", "", "abababababababababababababababababababababababababababababababab", (120, 80), "woodcut")
+    assert (art.name, art.url, art.sha256, art.frame, art.kind) == ("sketch", "", ("ab"*32,), (120, 80), "woodcut")
     assert art.palette == (("paper", "#F0E8D0"), ("tone", "#808080"), ("ink", "#141210"))   # in the order written
     assert (art.median, art.mode, art.fills_width) == (5, .62, 1600)      # its own, then the kind's
     assert (art.capture.levelled, art.region, art.laid) == ((4, 90.5), (0, 0, 240, 160), ("paper", "ink", "tone"))
@@ -1911,6 +1911,25 @@ def test_an_ink_name_a_trace_cant_hold_is_refused(tmp_path, name):
     with pytest.raises(ValueError, match="an ink's name is 1 to 64 letters, digits, - or _"):
         tracer.entered("sketch", {"sha256": "0"*64, "frame": [60, 40],
                                   "palette": {"paper": "#FFFFFF", name: "#000000"}}, tmp_path)
+
+
+def test_an_entry_may_list_several_hashes_of_one_original(tmp_path):
+    assert tracer.entered("sketch", {**ENTERED, "sha256": ["0"*64, "a"*64]}, tmp_path).sha256 == ("0"*64, "a"*64)
+    assert tracer.entered("sketch", {**ENTERED, "sha256": ["a"*64]}, tmp_path).sha256 == ("a"*64,)
+
+
+@pytest.mark.parametrize("given, said", [
+    ([], "sketch: sha256 must be a SHA-256 or a list of them, not an empty list"),
+    (["0"*64, 3], "sketch: sha256 must be text, not 3"),
+    (["0"*64, True], "sketch: sha256 must be text, not True"),
+    (["0"*64, ""], "sketch: sha256 must be the original's SHA-256, 64 characters of 0-9 and a-f, not ''"),
+    (["0"*64, ["a"*64]], "sketch: sha256 must be text, not ['aaaa"),
+    (["0"*64, "a"*64, "0"*64], f"sketch: sha256 lists {'0'*64} more than once"),
+    (float("nan"), "sketch: sha256 must be text, not nan"),
+])
+def test_a_list_of_hashes_with_one_that_isnt_a_hash_is_refused(tmp_path, given, said):
+    with pytest.raises(ValueError, match=re.escape(said)):
+        tracer.entered("sketch", {**ENTERED, "sha256": given}, tmp_path)
 
 
 def test_a_file_that_isnt_toml_or_isnt_there_is_refused(tmp_path):
@@ -2114,7 +2133,7 @@ def kept(toy, tmp_path):
     """A folder of originals holding the toy picture under its hash's first sixteen characters."""
     folder = tmp_path / "originals"
     folder.mkdir()
-    (folder / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(toy.read_bytes())
+    (folder / (tracer.ARTWORKS["toy"].sha256[0][:16] + ".ppm")).write_bytes(toy.read_bytes())
     return folder
 
 
@@ -2144,7 +2163,7 @@ def test_bench_traces_and_scores_each_artwork_named_and_writes_its_table(kept, t
 @needs_kento
 def test_bench_with_no_name_takes_every_entry_and_leaves_out_one_with_no_original(kept, monkeypatch, capsys):
     toy = tracer.ARTWORKS["toy"]
-    gone = dataclasses.replace(toy, name="gone", sha256="0"*64)
+    gone = dataclasses.replace(toy, name="gone", sha256=("0"*64,))
     monkeypatch.setattr(tracer, "ARTWORKS", {"toy": toy, "gone": gone})
     assert tracer.main(["--bench", "--originals", str(kept)]) == 1
     said = capsys.readouterr()
@@ -2264,7 +2283,7 @@ def test_bench_and_the_names_it_takes_are_refused_where_they_dont_fit(args, said
 def test_an_original_kept_in_a_folder_is_used_without_a_source(kept, capsys):
     assert tracer.main(["toy", "--originals", str(kept), "--kind"]) == 0
     assert "kind: print" in capsys.readouterr().out
-    (kept / (tracer.ARTWORKS["toy"].sha256[:16] + ".ppm")).write_bytes(b"not it")
+    (kept / (tracer.ARTWORKS["toy"].sha256[0][:16] + ".ppm")).write_bytes(b"not it")
     with pytest.raises(SystemExit, match="isn't toy's original"):
         tracer.main(["toy", "--originals", str(kept), "--kind"])
 
@@ -2518,14 +2537,14 @@ class _Served:
 
 
 def published(data: bytes) -> "tracer.Artwork":
-    return dataclasses.replace(small(), name="print", url="https://example.org/print.jpg", sha256=hashlib.sha256(data).hexdigest())
+    return dataclasses.replace(small(), name="print", url="https://example.org/print.jpg", sha256=(hashlib.sha256(data).hexdigest(),))
 
 
 def test_a_kept_file_that_isnt_the_original_is_passed_over_and_replaced_by_the_download(tmp_path, monkeypatch, capsys):
     art = published(b"the print")
-    bad = tmp_path / (art.sha256[:16] + ".jpg")
+    bad = tmp_path / (art.sha256[0][:16] + ".jpg")
     bad.write_bytes(b"cut sho")                                            # a download cut short
-    (tmp_path / (art.sha256[:16] + ".jpg.bak")).write_bytes(b"something else")
+    (tmp_path / (art.sha256[0][:16] + ".jpg.bak")).write_bytes(b"something else")
     monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(b"the print"))
     assert tracer.source(art, None, tmp_path) == bad and bad.read_bytes() == b"the print"
     assert "downloading" in capsys.readouterr().err
@@ -2540,6 +2559,30 @@ def test_a_download_that_isnt_the_original_is_refused_and_nothing_is_kept(tmp_pa
     with pytest.raises(SystemExit, match="https://example.org/print.jpg isn't print's original: its SHA-256 is"):
         tracer.source(art, None, tmp_path)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_an_original_served_in_two_files_is_taken_in_either_and_kept_under_its_own_hash(tmp_path, monkeypatch):
+    bare, whole, other = b"the print", b"the print, with its metadata", b"another print"
+    art = dataclasses.replace(published(bare), sha256=tuple(hashlib.sha256(v).hexdigest() for v in (bare, whole)))
+    for i, data in enumerate((bare, whole)):
+        cache, given = tmp_path / f"cache{i}", tmp_path / f"given{i}.jpg"
+        cache.mkdir()
+        given.write_bytes(data)
+        monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(data))
+        path = tracer.source(art, None, cache)
+        assert path == cache / f"{art.sha256[i][:16]}.jpg" and path.read_bytes() == data
+        monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: pytest.fail("fetched again"))
+        assert tracer.source(art, None, cache) == path   # kept, and found under either's name
+        assert tracer.source(art, given, cache).read_bytes() == data
+    monkeypatch.setattr(tracer.urllib.request, "urlopen", lambda request, timeout: _Served(other))
+    given.write_bytes(other)
+    said = re.escape(f"not {art.sha256[0]} or {art.sha256[1]}")
+    for path in (None, given):
+        (tmp_path / "empty").mkdir(exist_ok=True)
+        with pytest.raises(SystemExit, match=said):
+            tracer.source(art, path, tmp_path / "empty")
+    with pytest.raises(SystemExit, match=f"under a name that starts {art.sha256[0][:16]} or {art.sha256[1][:16]}$"):
+        tracer.source(dataclasses.replace(art, url=""), None, tmp_path / "empty")
 
 
 @pytest.mark.parametrize("data, kind, suffix", [

@@ -109,7 +109,7 @@ writes for it ([below](#the-pixels-sorted-by-kento)).
 
 | Stage | What it does | Settings that steer it |
 |---|---|---|
-| `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is the one recorded | `url`, `sha256` |
+| `source` | Finds the original, downloaded from the artwork's `url` or given with `--source`, and refuses it unless its SHA-256 is one its entry records | `url`, `sha256` |
 | `rectify` (`pixel_settings`) | Crops the part that is this artwork, pulls a photograph square, lifts haze and brings colour back | `region`, and the entry's `capture`: `corners`, `levelled`, `saturation` |
 | survey (`surveyed`) | Suggests a first palette: the picture's main colours with their share of it, light to dark, and what colour score a count of inks would give | `--palette N`, `--palette LO-HI`, with `--accents` or `--focus` |
 | quantise (`through_kento`) | Smooths the picture, maps it to the palette, clears the fringes between colours, and keeps an ink to boxes where it belongs | `palette`, `fills_width`, `median`, `mode`, `space`, `only` |
@@ -139,6 +139,20 @@ of what came: a museum's new scan is a JPEG, an error page served as a success i
 keeps that file in `DIR`, as `<name>.<the first sixteen characters of its SHA-256>` with an ending for its type, so
 it can be compared with the original the entry names. The weekly workflow uploads it as `refused-<name>` and keeps
 it for a week. An HTTP error status stops the run with that status, and nothing is kept.
+
+A museum's server may send the same picture in more than one file, such as with its metadata and without, and change
+which it sends. An entry's `sha256` may then be a list, and any file on it is taken for the original. Add a hash only
+for a file that gives the same traces and decodes to the same pixels as the one they were made from. Decode both with
+one decoder, such as libjpeg-turbo's `djpeg`, since two may round differently:
+
+```bash
+djpeg -dct int -ppm original.jpg | shasum -a 256
+djpeg -dct int -ppm refused.jpg | shasum -a 256
+.venv/bin/python scripts/trace_art.py great-wave --source refused.jpg --check   # once its hash is in the entry
+```
+
+The artwork's entry in `src/comicspec/art/README.md` names each file. A file whose pixels differ is another original:
+replace the hash and trace the artwork again.
 
 `--score` writes nothing either. It draws each level's fresh trace at the frame's size and compares it with the
 rectified original, so a change to a setting can be judged by number as well as by eye:
@@ -570,8 +584,8 @@ line, and with it the Mona Lisa's mouth. At 110 KB every `rough` is at or near i
 
 3. **Add an entry** to `scripts/artworks.toml`, a table under the artwork's name, written as
    [an entries file](#trying-a-picture-out-an-entries-file) writes one: the `url` (or `""` for a file that isn't
-   published, which must then be given with `--source` each time), the `sha256`, and a `frame`, the size in scene
-   units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and
+   published, which must then be given with `--source` each time), the `sha256` (one, or
+   [a list](#the-stages) for files of the same picture), and a `frame`, the size in scene units the artwork is drawn at, in the original's proportions. Give it a placeholder `palette` of two inks, and
    a `kind`, what [kind](#kinds-and-treatment) of picture it is: its settings start from that kind's. `--kind`
    suggests which.
 4. **Survey its colours** and pick a palette from them:
@@ -698,8 +712,8 @@ what a scan or a photograph did to the picture, which is undone before anything 
 nothing to do with what kind of picture it is; one of them written outside that table is refused. A key it
 doesn't know, a number that is `nan`, `inf`
 or `true`, a size in pixels that isn't whole (`frame`, `region`, the two widths), a `sha256` that isn't
-64 characters of `0-9` and `a-f`, or an ink that isn't `#RRGGBB` is refused with the file, the artwork and the
-key. An entry from a
+64 characters of `0-9` and `a-f` or a list of different ones, or an ink that isn't `#RRGGBB` is refused with the file,
+the artwork and the key. An entry from a
 file isn't vendored: `--stages`, `--score`, `--kind`, `--palette`, `--order`, `--bench` and `--budget` with `-o`
 work on it,
 and the tracer refuses to write its traces or to `--check` it. Move it into `scripts/artworks.toml` when it is

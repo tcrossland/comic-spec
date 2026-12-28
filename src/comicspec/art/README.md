@@ -35,7 +35,9 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   <https://www.metmuseum.org/art/collection/search/45434>.
 - **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg>
   (3859 × 2594, SHA-256 `cbb9988f2f18b9180a1cc0cf5dbb0e3bbf8f2e85d17930cf6ca9ab36fac36303`), fetched 2026-12-06.
-  The original isn't kept here.
+  The museum's server also sends the same picture in another file, a progressive JPEG with metadata
+  (2,355,754 bytes, SHA-256 `530cef0c7f4b516e5a0aea566cbf2616711bfde0d2e341bb94b14756094d682a`), fetched 2026-12-28:
+  it decodes to the same pixels and gives the same traces. Neither is kept here.
 - **Licence:** Public Domain, as for `great-wave.jpg`.
 - **Traced:** 2026-12-16 by `scripts/trace_art.py great-wave`, with the settings its `great-wave` entry holds and
   kento 0.1.0, at four levels of detail:
@@ -232,7 +234,9 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   <https://www.metmuseum.org/art/collection/search/437658>.
 - **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ep/original/DP259921.jpg>
   (1959 × 1332, 2,472,624 bytes, SHA-256 `8a29dffca27e38032e364ca47542759da3e5943be9836311e07e9a5a708c55b0`), fetched 2026-12-06.
-  The original isn't kept here.
+  The museum's server also sends the same picture in another file, with metadata
+  (2,476,056 bytes, SHA-256 `451b2653e54c23af9e5062bea0f38abd01345b936fcaedf8649878b6bbda03e3`), fetched 2026-12-28:
+  it decodes to the same pixels and gives the same traces. Neither is kept here.
 - **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
   (`isPublicDomain: true`) state it, under the Met's Open Access programme.
 - **Traced:** 2026-12-16 by `scripts/trace_art.py grande-jatte-study`, with the settings its `grande-jatte-study` entry holds and
@@ -275,7 +279,9 @@ doesn't change with the zlib that packed it. How a trace is made, and how to add
   <https://www.metmuseum.org/art/collection/search/12127>.
 - **File:** traced from the museum's original, <https://images.metmuseum.org/CRDImages/ad/original/DP-29006-001.jpg>
   (2336 × 4000, 1,574,173 bytes, SHA-256 `ecab5a2ec286266f190149823b54cbbfb591f8fad7066c1ab86ef21f94fb9aeb`), fetched 2026-12-06.
-  The original isn't kept here.
+  The museum's server also sends the same picture in another file, with metadata and a colour profile
+  (1,595,886 bytes, SHA-256 `a0f92ccd4b66a76e7f6ddab6d39fa6dc0454f523cf0d05caeef9c70fa8c6e6c5`), fetched 2026-12-28:
+  it decodes to the same pixels and gives the same traces. Neither is kept here.
 - **Licence:** Public Domain, as the Met's collection page (read 2026-12-06) and its collection API
   (`isPublicDomain: true`) state it, under the Met's Open Access programme.
 - **Traced:** 2026-12-16 by `scripts/trace_art.py madame-x`, with the settings its `madame-x` entry holds and
