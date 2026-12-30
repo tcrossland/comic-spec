@@ -15,19 +15,21 @@ Split from [[comicspec-review-checks]] on 2026-12-16 (first noted 2026-12-04). R
 
 **Heads from behind** (2026-12-30, `face_points`). Tabulate how far the hull's points pass `RH` per shape, yaw and pitch on base, tip and the last tag: a change that hides a jaw looking up can also show one looking down. From directly behind, `pitched` gives no turn, so the head as a whole doesn't nod.
 
+**Sign of a nod by view** (2026-12-30, `ear_height`). `pf` changes sign at cos H = 0, but `face_vis` cuts at cos H = -.25. Anything that picks a direction by view: tabulate it at yaw 95, 100, 104, 105 and pitch ±40, for the wrong sign in that band and a jump at 104.5. `BEHIND` in `tests/test_head_back.py` starts at 110.
+
 **Features moved in `head()`'s draw order.** Render each with what `face()` draws after it: glasses (a band has cut the rim) and `blank` / `cutout: back` (blank keeps `brows`).
 
 **Expression overrides vs `blank`.** `blank: true` and `cutout: back` call `head()` with `eyes="none"`; any rule that rewrites the eyes must skip "none".
 
 **Pose mutations vs grounding.** `grounded()` uses `rested()` so feet stay on the ground under degrade. A new pose mutation in `figure()` must be reflected in `grounded()` and `mouth()`, and cutouts pass `ground=None` to the inner figure call so they aren't placed twice.
 
-**Unknown keys.** A spec refuses an unknown figure key by name (probed: `saturate` on a figure names the panel and cast member). `figure()` called directly still drops unknown kwargs silently, so a test that calls it with a misspelt key tests nothing.
+**Unknown keys.** `figure()` called directly drops unknown kwargs silently (a spec refuses them), so a test calling it with a misspelt key tests nothing.
 
 ## Lettering and lint
 
 **Lettering asterisks** (probed). A grawlix's asterisk between two non-letters is literal in `wrap` and `tspans` (`#@*%!` stays whole). A lone opening asterisk before a word is still taken as emphasis: `wrap("*SEE NOTE", 40)` closes it, and `tspans("*SEE NOTE", …)` on an unclosed part drops its last character ("SEE NOT"). Test a lettering change with a grawlix, a footnote asterisk, and a grawlix between two emphasised runs.
 
-**Balloon tail geometry** (`balloon()`). A test over directions with one balloon shape misses the flat case: sweep text width (a one-line balloon about 480 wide is the stress case), target distance, and angles near 0° and 180°, and count edge crossings outside the ellipse body. Also sweep targets inside the balloon and exactly on its outline (`(cx+rx, cy)`): the base's pull direction has flipped and divided by zero there before. `dashed` balloons draw each shape filled and stroked in turn, so a tail base inside the balloon shows as dashes over the fill; render one when the base moves. Scan `examples/*.svg` tails by regex on the `M Q Q Z` path.
+**Balloon tail geometry** (`balloon()`). A test over directions with one balloon shape misses the flat case: sweep text width (a one-line balloon about 480 wide is the stress case), target distance, and angles near 0° and 180°, and count edge crossings outside the ellipse body. Also sweep targets inside the balloon and exactly on its outline (`(cx+rx, cy)`): the base's pull direction has flipped and divided by zero there before. `dashed` balloons fill and stroke each shape in turn, so a tail base inside shows as dashes: render one when the base moves.
 
 **Lint geometry** (`lint.py`). The lint measures heads with `figure.head_silhouette`; `head_outline` frames cameras only. Check either against the drawn head by composing the figure's SVG transforms (outer translate/scale, the lean `rotate`, the head group) over random poses. Cutout outlines ignore `tilt`/`lean` though the inner figure keeps them. Run `spec.lint` on synthetic specs (AI on a phone, chat, burst, offpanel, cutouts, a borderless panel) for raises. A speaker's tail stops HEAD_GAP short of its own head; `tail_to` tails and other figures' heads are not avoided.
 
