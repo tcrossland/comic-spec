@@ -1,10 +1,11 @@
-"""A head from behind (no chin in front of the neck, and the neck inside the collar)."""
+"""A head from behind (no chin in front of the neck, and the neck inside the collar), and `hairstyle: bald`."""
 import math
 import re
+import xml.etree.ElementTree as ET
 
 import pytest
 
-from comicspec.figure import DEF, RH, figure, head
+from comicspec.figure import DEF, R, RH, checked, figure, grounded, head, head_drawn, headphone_parts
 
 BASE = {"x": 300, "y": 330}
 SKIN, HAIR, TOP = "#F0C8A0", "#A05010", "#207050"
@@ -71,9 +72,10 @@ def test_from_behind_short_hair_is_one_round_with_no_lock_or_ear_past_its_edge(y
 
 
 @pytest.mark.parametrize("keys", [{"line": "hatched"}, {"shadow": "solid"}, {"line": "hatched", "shadow": "solid"}])
+@pytest.mark.parametrize("hairstyle", ["short", "bald"])
 @pytest.mark.parametrize("yaw", [0, 90, 135, 180])
-def test_a_shaded_head_defines_the_clips_it_uses_once_each(keys, yaw):
-    svg = drawn(yaw=yaw, light="left", **keys)
+def test_a_shaded_head_defines_the_clips_it_uses_once_each(keys, hairstyle, yaw):
+    svg = drawn(yaw=yaw, light="left", hairstyle=hairstyle, **keys)
     ids = re.findall(r'<clipPath id="(\w+)"', svg)
     assert len(ids) == len(set(ids)) and set(re.findall(r'clip-path="url\(#(\w+)\)"', svg)) <= set(ids)
 
@@ -83,3 +85,65 @@ def test_from_behind_the_shading_of_the_hair_leaves_the_neck_alone():
     behind, front = head({**DEF, "yaw": 180, "shadow": "solid", "light": "left"})
     (clip,), (jaw,) = (re.findall(r'<clipPath id="sh\w+">(.*?)</clipPath>', part) for part in (front, behind))
     assert clip == f'<circle cx="0" cy="0" r="{RH:.1f}"></circle>' and jaw.startswith("<path")
+
+
+# ---- bald ----
+
+@pytest.mark.parametrize("yaw", [0, 45, -90, 135, 180])
+@pytest.mark.parametrize("line", ["clean", "hatched", "ligne-claire", "wobbly"])
+def test_a_bald_head_draws_no_hair_at_any_turn(yaw, line):
+    svg = drawn(hairstyle="bald", yaw=yaw, line=line)
+    ET.fromstring(svg)
+    assert HAIR not in svg and f'r="{RH:.1f}"' not in svg and 'id="fr' not in svg
+
+
+def test_what_only_hair_shows_does_nothing_on_a_bald_head():
+    assert drawn(hairstyle="bald", fringe=True, greying=1) == drawn(hairstyle="bald")
+
+
+def test_a_bald_heads_beard_still_takes_the_hair_colour():
+    assert HAIR in drawn(hairstyle="bald", beard="short")
+
+
+def ears(svg):
+    return [float(x) for x in re.findall(r'<ellipse cx="(-?[\d.]+)" cy="[-\d.]+" rx="[\d.]+" ry="6" fill', svg)]
+
+
+@pytest.mark.parametrize("yaw, sides", [(0, (-1, 1)), (180, (-1, 1)), (45, (-1,)), (-45, (1,)), (135, (1,)), (-135, (-1,))])
+def test_a_bald_heads_ears_show_from_the_front_and_the_back(yaw, sides):
+    found = sorted(ears("".join(head({**DEF, "hairstyle": "bald", "yaw": yaw}))))
+    assert [math.copysign(1, x) for x in found] == list(sides)
+
+
+@pytest.mark.parametrize("yaw", range(-180, 181, 15))
+def test_a_bald_head_never_loses_or_doubles_an_ear_as_it_turns(yaw):
+    assert 1 <= len(set(ears("".join(head({**DEF, "hairstyle": "bald", "yaw": yaw}))))) <= 2
+
+
+@pytest.mark.parametrize("yaw", [0, 60, 90, 135, 180])
+@pytest.mark.parametrize("pitch", [-40, 0, 40])
+def test_a_bald_heads_outline_holds_the_skull_and_the_ears_and_is_no_taller_than_the_skull(yaw, pitch):
+    q = grounded(checked({**DEF, **BASE, "hairstyle": "bald", "yaw": yaw, "hyaw": yaw, "pitch": pitch}))
+    pts = head_drawn(q)
+    assert min(y for _, y in pts) == pytest.approx(-R - 1, abs=.2)
+    for tag in re.findall(r'<ellipse cx="(-?[\d.]+)" cy="[-\d.]+" rx="([\d.]+)" ry="6" fill', "".join(head(q))):
+        x, rx = map(float, tag)
+        assert min(px for px, _ in pts) <= x - rx + .1 and x + rx - .1 <= max(px for px, _ in pts)
+
+
+def test_headphones_sit_on_a_bald_skull_not_on_the_hair_that_isnt_there():
+    band, _ = headphone_parts(0, crown=R)
+    svg = "".join(head({**DEF, "hairstyle": "bald", "headphones": True}))
+    assert f"{band[14][0]:.1f} {band[14][1]:.1f}" in svg
+    assert min(y for _, y in band) == pytest.approx(-(R + 2.6), abs=.1)
+
+
+def test_a_bald_cardboard_back_is_bald():
+    bald, short = drawn(cutout="back", hairstyle="bald"), drawn(cutout="back")
+    assert 'id="fr' in short and 'id="fr' not in bald
+
+
+def test_a_bald_head_degrades():
+    for d in (.2, .5, 1):
+        ET.fromstring(drawn(hairstyle="bald", degrade=d))
+        ET.fromstring(drawn(hairstyle="bald", degrade=d, yaw=180))

@@ -7997,7 +7997,7 @@ def test_wavy_hair_hangs_behind_a_face_and_over_the_back_of_a_head():
 
 @pytest.mark.parametrize("bad", ["curly", "", 3, True, ["long"], float("nan")])
 def test_an_unknown_hairstyle_is_refused_naming_the_styles(bad):
-    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy, quiff$"):
+    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy, quiff, bald$"):
         figure(hairstyle=bad)
 
 
@@ -8006,7 +8006,7 @@ def test_a_spec_refuses_an_unknown_hairstyle():
         to_svg(_keyed(lambda s: s["cast"]["ana"].update(hairstyle="bob")))
 
 
-@pytest.mark.parametrize("style", HAIRSTYLES)
+@pytest.mark.parametrize("style", [s for s in HAIRSTYLES if s != "bald"])
 def test_greying_streaks_every_hairstyle_in_a_lighter_tone_of_its_hair(style):
     grey = greyed("#3A2A20")
     assert grey not in figure(hairstyle=style, hair="#3A2A20")
