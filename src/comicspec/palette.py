@@ -18,6 +18,7 @@ type Palette = Callable[[str, str], str]
 
 PAINT = re.compile(r'\b(fill|stroke)="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"')
 TAG = re.compile(r"<[a-zA-Z][^>]*>")
+PAINT_FILL = re.compile(r'\bfill="([^"]*)"')
 PAINT_STROKE = re.compile(r'\bstroke="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"')
 # a limb: an outline path, then a fill path stroked along the same `d`
 LIMB = re.compile(r'(<path d="([^"]+)"[^>]*?stroke-width="[\d.]+"[^>]*></path>)(<path d="\2"[^>]*?stroke-width="[\d.]+"[^>]*></path>)')
@@ -246,7 +247,8 @@ def recoloured(svg: Markup, palette: Palette, keyline: str | None = None, keep: 
     def pair(m: re.Match[str]) -> str:
         outer, inner = m[1], m[3]
         o, i = PAINT_STROKE.search(outer), PAINT_STROKE.search(inner)
-        if not (o and i):
+        own = PAINT_FILL.search(inner)
+        if not (o and i) or own and own[1] not in ("none", i[1]):   # a shape with an outline of its own, a coat on a torso, is no limb
             return m[0]
         new_i = palette(i[1], "fill")
         new_o = keyed(new_i, i[1], palette(o[1], "stroke"))
