@@ -16,6 +16,7 @@ import hashlib
 import math
 import random
 import re
+import sys
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import colour_spelled, null_default, refuse_unknown
@@ -840,30 +841,46 @@ def unlit(p: Params) -> Point | None:
     return (-lx, -ly)
 
 
+def enlargement(p: Params) -> float:
+    """How many times its own size a figure is drawn, if larger: its `s` above 1, else 1. A large figure's ink is
+    drawn this much finer, so that it is as wide on the page as at `s` 1; a small one's shrinks with it, since ink
+    at its full width would clog it. An `s` that is no finite number is left for the drawing, and counts as 1."""
+    s = p.get("s", 1)
+    ok = isinstance(s, (int, float)) and not isinstance(s, bool) and 1 < s <= sys.float_info.max
+    return s if ok else 1
+
+
 HATCH_GAP, HATCH_W, HATCH_RAG, HATCH_DEEP = 3.2, .9, 5, .25
+HATCH_MOST = 8   # the largest `s` hatching is drawn closer for: past it a panel holds only a piece of the figure, and its strokes number as `s`
 SQUARE = ((-200, -200), (200, -200), (200, 200), (-200, 200))   # wider than any figure: a half-plane, once `halved`
 
 
 @dataclass(frozen=True)
 class Hatch:
     """How `line: hatched` shades a figure: the line's colour, the seed its strokes come from, and whether
-    `shadow: solid` lays flat ink over the deep part of the shadow, leaving the hatching as its edge."""
+    `shadow: solid` lays flat ink over the deep part of the shadow, leaving the hatching as its edge. `k` is how
+    many times its own size the figure is drawn (`enlargement`): its strokes are that much closer and less ragged,
+    so on the page they lie as they do at its own size."""
     lc: str
     seed: int
     solid: bool
+    k: float = 1
 
 
 def hatching(p: Params) -> Hatch | None:
     """A hatched figure's hatching, or None for any other line."""
-    return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid") if p.get("line") == "hatched" else None
+    return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid", min(enlargement(p), HATCH_MOST)) if p.get("line") == "hatched" else None
 
 
-def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False, gap: float = HATCH_GAP) -> str:
+def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False, gap: float = HATCH_GAP,
+            k: float = 1) -> str:
     """Path data for hatching over `box` (x0, y0, x1, y1) on the side of x = `at_x` away from the light: strokes
     at 45 degrees about `gap` apart, each ending at its own length near that line, as a pen's do. `cross`
-    is the set that crosses them. Empty when the box has no such side."""
+    is the set that crosses them. `k` times closer and finer, for a figure drawn `k` times its size. Empty when
+    the box has no such side."""
     x0, y0, x1, y1 = box
-    out, step, s = [], gap*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
+    out, step, s = [], gap/k*math.sqrt(2), (1 if cross else -1)   # each stroke lies on y = s*x + c
+    rag, places = HATCH_RAG/k, 0 if k == 1 else 1   # whole units: a ragged stroke needs no finer, and a figure has hundreds; drawn large, tenths
     if not all(math.isfinite(v) for v in (*box, gap)) or gap <= 0:   # no stroke would end the loop below
         return ""
     corners = [y0 - s*x0, y0 - s*x1, y1 - s*x0, y1 - s*x1]
@@ -871,11 +888,11 @@ def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool 
     while c < hi:
         xa, xb = sorted(((y0 - c)/s, (y1 - c)/s))
         xa, xb = max(x0, xa), min(x1, xb)
-        edge = at_x + rnd.uniform(-HATCH_RAG, HATCH_RAG)
+        edge = at_x + rnd.uniform(-rag, rag)
         if dark[0] > 0: xa = max(xa, edge)
         else: xb = min(xb, edge)
-        if xb - xa > 1.5:
-            out.append(f"M{xa:.0f} {s*xa + c:.0f} L{xb:.0f} {s*xb + c:.0f}")   # whole units: a ragged stroke needs no finer, and a figure has hundreds
+        if xb - xa > 1.5/k:
+            out.append(f"M{xa:.{places}f} {s*xa + c:.{places}f} L{xb:.{places}f} {s*xb + c:.{places}f}")
         c += step*rnd.uniform(.85, 1.15)
     return " ".join(out)
 
@@ -888,9 +905,9 @@ def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool 
     and the same on every render."""
     rnd = random.Random(f"{h.seed}|{key}")
     deep = at_x + (1 if dark[0] > 0 else -1)*HATCH_DEEP*(box[2] - box[0])
-    d = hatch_d(box, dark, at_x, rnd, gap=gap)
+    d = hatch_d(box, dark, at_x, rnd, gap=gap, k=h.k)
     if cross and not h.solid:
-        d = f"{d} {hatch_d(box, dark, deep, rnd, cross=True, gap=gap)}".strip()
+        d = f"{d} {hatch_d(box, dark, deep, rnd, cross=True, gap=gap, k=h.k)}".strip()
     return P(d, stroke=h.lc, sw=HATCH_W) if d else ""
 
 
@@ -1755,7 +1772,7 @@ def head_outline(p: Params) -> list[Point]:
     return out
 
 
-INK_PAD = 1.0   # half the widest stroke round a head's outline (1.9, round at the joins), at s=1
+INK_PAD = 1.0   # half the widest stroke round a head's outline (1.9, round at the joins), at s=1 and above
 
 
 def _quad(p0: Point, c: Point, p1: Point, n: int = 16) -> list[Point]:
@@ -1792,7 +1809,7 @@ def head_drawn(q: Params) -> list[Point]:
     if q["hairstyle"] == "quiff" and spike > .02:
         a, b, c, d, e = quiff(H, QUIFF*spike/.38)
         pts += _quad(a, b, c) + _quad(c, d, e)
-    return outset(pts, INK_PAD)
+    return outset(pts, INK_PAD/enlargement(q))
 
 
 def head_silhouette(p: Params) -> list[Point]:
@@ -1801,7 +1818,7 @@ def head_silhouette(p: Params) -> list[Point]:
     `head_outline` and the ink round it."""
     q = grounded(checked({**DEF, **shaped(p)}))
     if q["cutout"]:
-        return outset(head_outline(p), INK_PAD*q["s"])
+        return outset(head_outline(p), INK_PAD*q["s"])   # a cardboard back's line is brown, not ink, so it grows with `s`
     s = q["s"]
     hs, hdx, htilt = drift(q)
     hx = 3*sn(q["yaw"])*.5 + hdx

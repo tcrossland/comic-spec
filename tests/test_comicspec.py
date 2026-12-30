@@ -3834,7 +3834,7 @@ def test_the_mantle_a_tail_stops_short_of_includes_its_outline(species):
     from comicspec.spec import _mantle_drawn
     p = {"species": species, "x": 300, "y": 330, "s": 2}
     drawn = _mantle_drawn(p)
-    assert all(inside(pt, drawn) and clearance(pt, drawn) > 1.5 for pt in mantle_outline(p))
+    assert all(inside(pt, drawn) and .75 < clearance(pt, drawn) < 1.5 for pt in mantle_outline(p))   # its ink no wider for `s`
 
 
 def test_a_tail_to_a_point_is_not_stopped_short():
