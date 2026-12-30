@@ -514,16 +514,11 @@ def bald_ears(H: float) -> list[tuple[float, float]]:
     return [(R*sn(L), 4) for L in (H - 90, H + 90) if -.25 < cs(L) <= .25]
 
 
-def looking_down(H: float, pf: float) -> float:
-    """How far down a head turned to H and nodded by pf looks, in degrees: from behind, pf has the other sign, since
-    the near side of the head goes up as the face goes down."""
-    return -pf if cs(H) <= -0.25 else pf
-
-
 def ear_height(H: float, pf: float = 0) -> float:
     """How far below the head's centre its ears are, on a head turned to H and nodded by pf: lower as it looks down
-    and higher as it looks up, from the front and from behind."""
-    down = looking_down(H, pf)
+    and higher as it looks up, whichever way it is turned. Past profile pf has the other sign, since the near side of
+    the head goes up as the face goes down, but an ear goes with the face."""
+    down = pf if cs(H) >= 0 else -pf
     return .12*R*cs(down) + .5*PITCH_Z*R*sn(down)
 
 
@@ -681,11 +676,12 @@ def head(p: Params) -> tuple[Markup, Markup]:
         tone = mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0)
         return fade(E("ellipse", cx=f(x), cy=f(ear_y), rx=f(rx), ry=6, fill=tone, stroke=lc, stroke_width=1.6), keep(.3, .7))
     def skin(shape: list[Point]) -> list[Markup]:   # the face, or a bald head from behind, with its flush and its shadow
+        # the shadow's edge stays below the eyes while they show; from behind it goes down as the face does, against pf
         drawn = [P(poly(shape), fill=p["skin"], stroke=lc, sw=1.9)]
         if flush > 0:   # the whole face gone red, its outline kept
             drawn.append(P(poly(shape), fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
         if p.get("shadow") is True:   # ink from the crown to below the eyes, which glint through it
-            drawn.append(fade(shadow(shape, nod(SHADOW_TO*R, .85, looking_down(H, pf))[0]), keep(.05, .4)))
+            drawn.append(fade(shadow(shape, nod(SHADOW_TO*R, .85, pf if face_vis else -pf)[0]), keep(.05, .4)))
         return drawn
     if bald:   # under the face's outline, so half of each stands out from it
         out.extend(ear(x, rx) for x, rx in bald_ears(H))

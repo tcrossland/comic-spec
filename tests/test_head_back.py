@@ -153,10 +153,26 @@ def ear_heights(yaw, pitch):
     return {float(y) for y in re.findall(r'<ellipse cx="[^"]+" cy="([^"]+)" rx="[^"]+" ry="6"', svg)}
 
 
-@pytest.mark.parametrize("yaw", [0, 45, -45, *BEHIND])
+@pytest.mark.parametrize("yaw", [0, 45, -45, 75, 100, -100, 104, 105, *BEHIND])
 def test_a_bald_heads_ears_go_down_as_it_looks_down_and_up_as_it_looks_up(yaw):
     (up,), (level,), (down,) = (ear_heights(yaw, pitch) for pitch in (-40, 0, 40))
-    assert up < level - 2 and level + 2 < down
+    assert up < level - .5 and level + .5 < down
+
+
+@pytest.mark.parametrize("pitch", [-40, 40])
+def test_a_bald_heads_ears_never_jump_as_it_turns(pitch):
+    heights = [y for yaw in range(181) for y in ear_heights(yaw, pitch)]
+    assert len(heights) == 181 and all(abs(a - b) < .3 for a, b in zip(heights, heights[1:]))
+
+
+@pytest.mark.parametrize("yaw", [0, 100, *BEHIND])
+@pytest.mark.parametrize("hairstyle", ["short", "bald"])
+def test_headphones_cups_go_down_as_the_head_looks_down(hairstyle, yaw):
+    def cups(pitch):
+        svg = "".join(head({**DEF, "hairstyle": hairstyle, "headphones": "#123456", "yaw": yaw, "pitch": pitch}))
+        return [float(y) for y in re.findall(r'<ellipse cx="[^"]+" cy="([^"]+)"[^>]* fill="#123456"', svg)]
+    up, down = cups(-40), cups(40)
+    assert up and len(up) == len(down) and max(up) < min(down)
 
 
 def test_a_nod_moves_a_bald_heads_ears_as_far_from_behind_as_from_the_front():
@@ -164,7 +180,7 @@ def test_a_nod_moves_a_bald_heads_ears_as_far_from_behind_as_from_the_front():
         assert ear_heights(180, pitch) == ear_heights(0, pitch)
 
 
-@pytest.mark.parametrize("yaw", [0, 45, 90, *BEHIND])
+@pytest.mark.parametrize("yaw", [0, 45, 90, 100, *BEHIND])
 @pytest.mark.parametrize("pitch", [-40, 0, 40])
 def test_headphones_cups_go_where_a_bald_heads_ears_do(yaw, pitch):
     (ear,) = ear_heights(yaw, pitch)
