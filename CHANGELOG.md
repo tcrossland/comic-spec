@@ -7,6 +7,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `hairstyle: bald`: a head with no hair, its ears showing at every turn.
+- A `lighting` prop, a light and the darkness round it: a glow from `below`, a `spot`, coloured `beams` in haze or a `wash` from one side. In `manga-bw` a spot's darkness is a screentone.
 - `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
 - An artwork entry's `sha256` may be a list, for a picture its museum's server sends in more than one file. `great-wave`, `grande-jatte-study` and `madame-x` each take two.
 

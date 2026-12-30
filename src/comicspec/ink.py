@@ -21,7 +21,7 @@ ZOOMS = (.5, 1.5)     # the hatching keeps its spacing on the page between these
 SEED = 1
 # drawn as they are under any line: a sheet of paper, whose figure takes the line as a figure; quoted artworks; and
 # the collage's framed print, which its own picture style and dots shade already
-UNLINED = ("page", "painting", "framed", "greatwave")
+UNLINED = ("page", "painting", "framed", "greatwave", "lighting")
 
 SHAPES = ("rect", "path", "circle", "ellipse")
 # a shape with a hex fill, or a run the pass leaves alone: clip paths, masks and patterns, whose shapes aren't drawn

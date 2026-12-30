@@ -22,6 +22,7 @@ from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, 
 from .language import LANGUAGES, checked as languages, guess
 from .lettering import (BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout,
                         OWN_SHAPE, shape_refused)
+from .lighting import within
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -314,7 +315,9 @@ def _treated(svg: Markup, treat: Params, clip_id: str | None = None, shift: Poin
     svg = markup(t'<g opacity="{treat["opacity"]}">{svg}</g>') if treat.get("opacity", 1) < 1 else svg
     if shift != (0, 0):
         svg = markup(t'<g transform="translate({f(shift[0])} {f(shift[1])})">{svg}</g>')
-    svg = markup(t'<g clip-path="url(#{clip_id})">{svg}</g>') if clip_id else svg
+    if clip_id:   # a browser keeps a clipped group's blending to itself, so librsvg is told to
+        svg = (markup(t'<g clip-path="url(#{clip_id})" style="isolation:isolate">{svg}</g>') if "mix-blend-mode:" in svg
+               else markup(t'<g clip-path="url(#{clip_id})">{svg}</g>'))
     blend = treat.get("blend")
     return markup(t'<g style="mix-blend-mode:{blend}">{svg}</g>') if blend else svg
 
@@ -437,6 +440,8 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "recolour", "degrade", "saturate"),
                    "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
     nulls = [k for k, p in takes.items() if k in item and item[k] is None and not admits_none(p.annotation)]
+    if kind == "lighting" and st == "manga-bw" and item.get("kind") == "spot" and item.get("dots") is None:
+        item["dots"] = True   # a manga page's dark is a screentone, unless the spec says `dots: false`
     try:
         art = draw(**item)
     except ValueError:       # a drawer's own check names what the key takes
@@ -445,7 +450,8 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
         refuse_null(f"{where}{kind}", item, nulls)
         raise
     refuse_null(f"{where}{kind}", item, nulls)   # a null its annotation doesn't take, even one that drew
-    return _styled(_degraded(swapped(art, swap), d), st, s)
+    finished = lambda svg: _styled(_degraded(swapped(svg, swap), d), st, s)
+    return within(art, finished) if kind == "lighting" else finished(art)
 
 
 def _props(items: Iterable[Params] | None, style: str = "colour", where: str = "") -> Markup:
@@ -1433,6 +1439,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 clips.append(markup(t'<clipPath id="{clip_id}"><path d="{outline}"></path></clipPath>'))
             runs[start:] = [_treated("".join(runs[start:]), treat, clip_id, shift)]
     runs.append(even("".join(flat)))
+    isolate = isolate or any("mix-blend-mode:" in run for run in runs)   # nor does an item that blends itself, a light
     if scr:
         art = screen_art(pn["bbox"], scr["device"], scr["lc"], scr["window"], scr["banner"], scr["meter"], scr["battery"])
         if scr["scroll"]:   # the chat's clip, in page coordinates as the rows are
