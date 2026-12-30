@@ -15,7 +15,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .art import shown
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
-from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, extent as person_extent, figure, head_silhouette, held, mouth, portrait
+from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, enlargement, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
@@ -1005,12 +1005,12 @@ def fonts_css(spec: Params) -> str:
     return fonts_url(used, italic={"atkinson"} if any(b.get("italic") for b in chats) else ())
 
 
-MANTLE_INK = 1.0   # half the stroke round a cephalopod's mantle, at s=1
+MANTLE_INK = 1.0   # half the stroke round a cephalopod's mantle, at s=1 and above
 
 
 def _mantle_drawn(p: Params) -> list[Point]:
     """A cephalopod's mantle outline pushed out to the outer edge of its stroke."""
-    return outset(mantle_outline(p), MANTLE_INK*p.get("s", 1))
+    return outset(mantle_outline(p), MANTLE_INK*p.get("s", 1)/enlargement(p))
 
 
 # a head as drawn, for tails and the lint; a cephalopod's is its mantle and side-on face, without fins or frill
@@ -1371,7 +1371,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     scr = _screen(cast, ps)
     cam = _cam(where, ps, pn, scr, cast, shared)
     poses: dict[str | None, Params] = {}
-    runs: list[Markup] = []   # the scene's art, in drawing order, its ink lines as wide whatever the zoom
+    runs: list[Markup] = []   # the scene's art, in drawing order, its ink lines as wide whatever the zoom and a large figure's `s`
     flat: list[Markup] = []   # background and prop art since the last figure, evened as one
     even = lambda svg: even_lines(svg, cam[2], {INK})
     at = f"{where}, "
@@ -1419,7 +1419,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 inks = {through(c) for c in _inks(pose)}
                 if pal := PALETTES.get(fs):   # its inks as the style redraws them
                     inks = {pal(c, "stroke") for c in inks} - {"#FFFFFF"}
-                runs.append(even_lines(drawn, cam[2], inks))   # each figure evened with its own inks
+                runs.append(even_lines(drawn, cam[2]*enlargement(pose), inks))   # each figure evened with its own inks, and for its own size
             else:
                 lit = _light(where, ps) or light or _light("page", page)
                 flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups, cam[2])))
