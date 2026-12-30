@@ -118,6 +118,12 @@
       }
      ]
     },
+    "low_key": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
     "tiers": {
      "type": "array",
      "items": {
@@ -7673,6 +7679,12 @@
        {
         "type": "null"
        }
+      ]
+     },
+     "low_key": {
+      "type": [
+       "boolean",
+       "null"
       ]
      },
      "line": {

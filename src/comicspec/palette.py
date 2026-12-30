@@ -30,6 +30,9 @@ MANGA_STROKE_WHITE = .75   # a stroke this light or lighter stays white (a glint
 # noir: four greys weighted towards black, ink the darkest, and one red kept as its accent
 NOIR_BANDS = ((.8, "#D9D7D2"), (.5, "#8A8A8E"), (.2, "#45454A"))
 NOIR_RED = "#B8282A"
+NOIR_DARK_BANDS = ((.8, "#8A8A8E"), (.5, "#45454A"), (.2, "#2C2B2D"))   # a room in low key, each band a tone darker
+NOIR_PANE = "#D9D7D2"   # but its window's glass, where its light comes from, as light as ever
+GLASS_BLUE = .1         # how much more blue than red a pale fill holds to be glass
 NOIR_LIGHTS = frozenset({LIT, LAMP})   # lit windows, streetlamps and headlights keep their incandescent warmth
 # cyberpunk: noir's bands in three cold indigos over a blue-black, which is its ink as well, with a city's neon
 # inks and its lamplight kept and a strong red drawn in the magenta tube's ink
@@ -79,6 +82,17 @@ def noir(c: str, attr: str) -> str:
     if c.upper() in NOIR_LIGHTS:
         return c
     return NOIR_RED if strong_red(c) else banded(c, NOIR_BANDS, INK)
+
+
+def noir_dark(c: str, attr: str) -> str:
+    """`noir` in low key, for a room's background outside its light: each grey a tone darker, the red accent and
+    lamplight kept, and a window's glass, a pale blue fill, left light."""
+    if c.upper() in NOIR_LIGHTS or strong_red(c):
+        return noir(c, attr)
+    r, _, b = rgb(c)
+    if attr == "fill" and luma(c) >= NOIR_DARK_BANDS[0][0] and b - r >= GLASS_BLUE:
+        return NOIR_PANE
+    return banded(c, NOIR_DARK_BANDS, INK)
 
 
 def cyberpunk(c: str, attr: str) -> str:
@@ -134,7 +148,7 @@ PALETTES: dict[str, Palette] = {"manga-bw": manga_bw, "noir": noir, "ukiyo-e": u
 # mapped as a fill, and its opacity kept. A palette
 # of a few flat tones steps the gradient, each tone held to halfway to the next, since a smooth one would put
 # colours between its tones; a print's palette keeps it smooth, as a printer grades an ink.
-STEPPED: frozenset[Palette] = frozenset({manga_bw, noir, cyberpunk})
+STEPPED: frozenset[Palette] = frozenset({manga_bw, noir, noir_dark, cyberpunk})
 GRADIENT = re.compile(r"(<(linear|radial)Gradient [^>]*>)(.*?)(</\2Gradient>)")
 STOP = re.compile(r'<stop offset="([^"]+)" stop-color="(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"'
                   r'(?: stop-opacity="([^"]+)")?></stop>')

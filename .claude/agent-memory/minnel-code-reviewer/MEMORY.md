@@ -44,3 +44,4 @@
 - [comicspec kento checks](comicspec-kento-checks.md) — trace_art.py on kento: setup, probe and mutation recipes, KentoRefused and --errors json, limits, wasm quirks, figures that reproduce, stale-prose greps
 - [comicspec artworks.toml checks](comicspec-artworks-toml-checks.md) — vendored entries as TOML: old-vs-new equality recipe, --artworks/--into probes, paste traps
 - [comicspec original hash checks](comicspec-original-hash-checks.md) — sha256 lists, refused downloads: pixel and metadata compare, --check per file
+- [comicspec low-key checks](comicspec-lowkey-checks.md) — noir lit rooms: zoom and lining mutants survive, bars over windows and doors, lamp dims

@@ -360,13 +360,14 @@ def build() -> tuple[Schema, Schema]:
         "banner": opt(STR), "meter": opt(NUM), "battery": opt(NUM), "scroll": BOOL}, ("device", "who"))
     panel = keyed("panel", PANEL_KEYS, {**scene, "layers": layers, "balloons": arr(balloon), "captions": arr(caption),
                                        "inset": inset, "screen": screen, "font": enum(*LETTERING),
-                                       "light": opt(enum(*LIGHTS)), "line": opt(enum(*LINES))})
+                                       "light": opt(enum(*LIGHTS)), "low_key": BOOL, "line": opt(enum(*LINES))})
     tier = keyed("tier", TIER_KEYS, {
         "h": NUM, "dy": NUM,
         "panels": arr(keyed("tier panel", TIER_PANEL_KEYS, {"w": NUM, "slant": NUM, "border": BOOL}))}, ("h", "panels"))
     page = keyed("page", PAGE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
-        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "tiers": arr(tier), "layers": layers,
+        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "low_key": BOOL,
+        "tiers": arr(tier), "layers": layers,
         "groups": {"type": "object", "additionalProperties": keyed("group", GROUP_KEYS, {   # an item in a group takes no id
             "items": arr({"allOf": [prop], "not": {"required": ["id"]}})}, ("items",))}},
         ("tiers",))

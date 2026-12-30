@@ -23,6 +23,7 @@ from .language import LANGUAGES, checked as languages, guess
 from .lettering import (BALLOON_KINDS, FONTS, SERIF, lone, balloon, beneath, fonts_url, letter, caption, caption_layout,
                         OWN_SHAPE, shape_refused)
 from .lighting import within
+from .lowkey import ROOMS, lowkey
 from .lint import problems
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
@@ -32,9 +33,9 @@ from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .ink import UNLINED, hatch_defs, scenery
 from .screen import SCREEN_DEVICES, LaidRow, chat_clip, chat_rows, draw_rows, screen_art, window_checked
-from .palette import KEYLINES, PALETTES, hex6, recoloured, swapped
+from .palette import KEYLINES, PALETTES, hex6, noir_dark, recoloured, swapped
 from .painting import widest
-from .geometry import E, HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
+from .geometry import Box, E, HEX, INK, Markup, Params, Point, degrade_id, degrade_defs, f, markup, outset, poly, saturate_defs, saturate_id
 from .greatwave import PRINT_W
 
 # the Google Fonts URL every page loads, and what a page adds to it, all read from `lettering.FONTS`
@@ -68,12 +69,12 @@ TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "pane
 BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
 BENEATH_GAP = 14   # between the last tier and that caption
 MOBILE_BENEATH_KEYS = ("size",)   # what `mobile.caption` may change of it
-PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "tiers",
+PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "low_key", "tiers",
              "layers", "groups")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
-              "font", "style", "light", "line")
+              "font", "style", "light", "low_key", "line")
 BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "shape", "size", "font", "lang",
                 "italic")
 BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
@@ -223,6 +224,7 @@ def _spec_checked(spec: Params) -> None:
     if isinstance(page, dict):
         refuse_unknown("page", page, PAGE_KEYS, "page")
         _light("page", page)
+        _low_key("page", page)
         refuse_null("page", page, NOT_NULL["page"])
         _groups(page)
         for i, t in enumerate(page.get("tiers") or [], 1):
@@ -237,6 +239,7 @@ def _spec_checked(spec: Params) -> None:
             continue
         refuse_unknown(f"panel {n}", ps, PANEL_KEYS, "panels")
         _light(f"panel {n}", ps)
+        _low_key(f"panel {n}", ps)
         _line(f"panel {n}", ps)
         refuse_null(f"panel {n}", ps, NOT_NULL["panel"])
         for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
@@ -253,6 +256,15 @@ def _light(where: str, of: Params) -> str | None:
     if light is not None and (not isinstance(light, str) or light not in LIGHTS):
         raise ValueError(f"{where}: light: no {light!r}; use one of {', '.join(LIGHTS)}")
     return light
+
+
+def _low_key(where: str, of: Params) -> bool | None:
+    """Whether a panel's or the page's lit `noir` room goes dark, checked, or None where it doesn't say: `null` is the
+    key left out."""
+    low = of.get("low_key")
+    if low is not None and not isinstance(low, bool):
+        raise ValueError(f"{where}: low_key must be true or false, not {low!r}")
+    return low
 
 
 def _line(where: str, of: Params) -> str | None:
@@ -1304,6 +1316,7 @@ class Scenery:
     k: float
     groups: Mapping[str, list[Params]]
     scale: float
+    dark: Box | None = None   # what of the scene the panel shows, where a lit `noir` room is drawn in low key
 
 
 def _sized(item: Any, scale: float) -> Any:
@@ -1340,10 +1353,14 @@ def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
     item = _sized(item, sc.scale)
     art = (_background(item, sc.style, sc.at, sc.swap) if kind == "background"
            else _drawn(PROPS, item, sc.style, sc.at, sc.swap))
-    if line and not (isinstance(named, str) and named in UNLINED):
-        pal = PALETTES.get(its) if isinstance(its, str) else None
-        art = scenery(art, line, sc.k, sc.lit, pal(INK, "stroke") if pal else INK)
-    return art
+    pal = PALETTES.get(its) if isinstance(its, str) else None
+    lined = lambda svg: (svg if isinstance(named, str) and named in UNLINED
+                         else scenery(svg, line, sc.k, sc.lit, pal(INK, "stroke") if pal else INK))
+    if kind == "background" and its == "noir" and sc.lit and sc.dark and named in ROOMS:
+        plain = {**(item if isinstance(item, dict) else {"type": item}), "style": "colour"}
+        room = recoloured(_drawn(BACKGROUNDS, plain, "colour", sc.at, sc.swap), noir_dark, KEYLINES["noir"])
+        return lowkey(lined(room), lined(art), sc.dark, sc.lit)
+    return lined(art)
 
 
 def _group_art(item: Params, sc: Scenery) -> Markup:
@@ -1370,7 +1387,7 @@ def _group_art(item: Params, sc: Scenery) -> Markup:
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
-          shared: Shared | None = None, light: str | None = None) -> dict[str, Any]:
+          shared: Shared | None = None, light: str | None = None, low_key: bool | None = None) -> dict[str, Any]:
     """What compose needs to draw one panel or inset (`where` names it in an error, and it is the page's `i`th
     shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
     lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
@@ -1383,6 +1400,8 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     at = f"{where}, "
     clips: list[Markup] = []
     shifts: dict[str | None, Point] = {}   # how far each figure in a parallax layer is moved, for its tails
+    (_, _, bw, bh), (cx, cy, k) = pn["bbox"], cam
+    low = next((v for v in (_low_key(where, ps), low_key, _low_key("page", page)) if v is not None), True)
     isolate = False   # a blended layer mixes only with its own panel
     groups = _groups(page)
     for name, _, items, treat in _layers(ps, shared, where):
@@ -1428,7 +1447,9 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 runs.append(even_lines(drawn, cam[2]*enlargement(pose), inks))   # each figure evened with its own inks, and for its own size
             else:
                 lit = _light(where, ps) or light or _light("page", page)
-                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, cam[2], groups, cam[2])))
+                left, top = cx - bw/2/k - shift[0], cy - bh/2/k - shift[1]   # the panel, as its layer is moved
+                view = (left, top, left + bw/k, top + bh/k) if low else None
+                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, k, groups, k, view)))
         if treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -1615,11 +1636,11 @@ def _mobile(spec: Params) -> dict[str, Any]:
 
 # a gradient's opening tag must not close itself, or the match would run on to the next gradient's end
 ONCE = re.compile(r'<clipPath id="[^"]+">.*?</clipPath>'
-                  r'|<(linearGradient|radialGradient|pattern) id="[^"]+"[^>]*(?<!/)>.*?</\1>', re.S)
+                  r'|<(linearGradient|radialGradient|pattern|mask) id="[^"]+"[^>]*(?<!/)>.*?</\1>', re.S)
 
 
 def _once(svg: Markup) -> Markup:
-    """svg with each clip path, gradient and pattern defined once. A figure names its clips by what they hold (a
+    """svg with each clip path, gradient, pattern and mask defined once. A figure names its clips by what they hold (a
     head's in `figure.head`, a shadow's or a hatched part's beside them), and a shape's gradient or pattern fill is
     named by what it draws (`shape.FILL_ID`), so two figures drawn alike, or one fill drawn in two panels, define the same one:
     a definition that repeats an earlier one to the letter, id included, goes, and its uses find the first."""
@@ -1706,7 +1727,8 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             ipn, ips = ins
             drawn.append(ipn)
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
-                               _style(f"{where} inset", ips.get("style", style)), light=_light(where, ps)))
+                               _style(f"{where} inset", ips.get("style", style)), light=_light(where, ps),
+                               low_key=_low_key(where, ps)))
     svg = _once(compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3)))
     if (under := _beneath(spec, width)) is not None:   # the page grows to hold a caption beneath its panels
         svg += markup(t'<g transform="translate(0 {f(height + BENEATH_GAP)})">{under[0]}</g>')

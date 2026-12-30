@@ -50,6 +50,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/home.py`: a home at Christmas: the `living_room` background, and the `fir_tree` (bare, dressed, netted or fallen), `cat` and `sofa` props, registered in `scenes.py`.
 - `src/comicspec/city.py`: a city at night: the `city` background, and the `neon` (a sign in glowing tubes), `skycar` (a flying car) and `origami` (a folded paper unicorn, crane or frog) props, registered in `scenes.py`; its neon inks are the ones `cyberpunk` keeps.
+- `src/comicspec/lowkey.py`: a lit `noir` room in low key: its background a tone darker (`palette.noir_dark`) but for the bars of light a window blind throws across the wall, called from `spec._scenery_art`.
 - `src/comicspec/weather.py`: the `rain` prop, for a page layer over the figures, registered in `scenes.py`.
 - `src/comicspec/lighting.py`: the `lighting` prop, a glow from below, a spot, coloured beams or a wash with the darkness round it, which blends itself with its panel, registered in `scenes.py`.
 - `src/comicspec/art.py`: quoted artworks, an embedded scan (`scan`) or a trace's layers of paths (`traced`, `laid`) at a level of detail, the files and their sources in `src/comicspec/art/`; a trace is gzipped JSON (`.trace.json.gz`, read with `trace_text`).
