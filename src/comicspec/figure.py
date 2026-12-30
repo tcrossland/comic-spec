@@ -654,6 +654,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
             shapes = P(" ".join(poly(s) for s in beard_shapes(H, pf)), fill=col, stroke="none", sw=0)   # one shape: where the halves overlap, stubble is no darker
             hairs = markup(t'<g clip-path="url(#{clip_id})">{shapes}</g>') + P(outline, stroke=lc, sw=1.9)
             out.append(fade(hairs, keep(.1, .5)*(STUBBLE if beard == "stubble" else 1)))
+    if not face_vis:   # from behind, the jaw is beyond the neck: it goes with what is drawn behind the body
+        out_back, out = out, []
     # side / back hair crescents bounded by meridians H-75 / H+75
     for L, side in ((H-75, -1), (H+75, 1)):
         if cs(L) <= 0: continue
@@ -662,7 +664,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         out.append(P(poly(mer + arc), fill=hr, stroke=lc, sw=1.8))
     # ears
     for L in (H-90, H+90):
-        if cs(L) > .25:
+        if cs(L) > .25 and face_vis:   # from behind, hair covers them
             ex = R*.95*sn(L)
             out.append(fade(E("ellipse", cx=f(ex), cy=f(.12*R*cs(pf) + .5*PITCH_Z*R*sn(pf) if pf else .12*R), rx=f(2+4*cs(L)), ry=6, fill=mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0), stroke=lc, stroke_width=1.6), keep(.3, .7)))
     if face_vis:
@@ -708,8 +710,6 @@ def head(p: Params) -> tuple[Markup, Markup]:
         out.append(markup(t'<clipPath id="{fid}"><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
                    + markup(t'<clipPath id="{fid}i"><path d="{kept}" clip-rule="evenodd"></path></clipPath>')
                    + markup(t'<g clip-path="url(#{fid})">{ink}{P(whole, fill=hr, stroke=hr, sw=1)}</g>'))
-    else:
-        out.extend(P(d, fill=hr, stroke=hr, sw=1) for d in locks)
     if face_vis and p["fringe"]:   # a fringe falls over the brows and the glasses' rims: draw them over it
         out.append(inside(over_fringe(p, H, pf)))
     arcs: list[tuple[float, float]] = [(20, 80), (60, 120)]   # the cap's outline; a raised hairline shortens it to the cap that is left
@@ -737,16 +737,22 @@ def head(p: Params) -> tuple[Markup, Markup]:
         h = hatching(p)   # hatched: strokes there, and the ink, if any, over the deep part alone
         deep = (1 if dark[0] > 0 else -1)*HATCH_DEEP*2*RH if h else 0
         shade_d = poly(halved([(-2*R + deep, -2*R), (2*R + deep, -2*R), (2*R + deep, 2*R), (-2*R + deep, 2*R)], (deep, 0), dark))
-        hid = "sh" + hashlib.md5((outline + shade_d).encode(), usedforsecurity=False).hexdigest()[:10]
-        whole = markup(t'<clipPath id="{hid}"><path d="{outline}"></path><circle cx="0" cy="0" r="{f(RH)}"></circle></clipPath>')
-        black = markup(t'<g clip-path="url(#{hid})">{P(shade_d, fill=INK, stroke="none", sw=0)}</g>') if not h or h.solid else ""
-        if h:
-            black = markup(t'<g clip-path="url(#{hid})">{hatched((-RH, -RH, RH, 1.5*R), dark, 0, h, "head")}</g>') + black
+        jaw = markup(t'<path d="{outline}"></path>')
+        round_ = markup(t'<circle cx="0" cy="0" r="{f(RH)}"></circle>')
+        def shaded(shapes: Markup, key: str) -> tuple[Markup, str]:   # the shading inside `shapes`, and its clip's id
+            hid = "sh" + hashlib.md5((outline + shade_d + key).encode(), usedforsecurity=False).hexdigest()[:10]
+            ink = P(shade_d, fill=INK, stroke="none", sw=0) if not h or h.solid else ""
+            strokes = hatched((-RH, -RH, RH, 1.5*R), dark, 0, h, "head") if h else ""
+            return (markup(t'<clipPath id="{hid}">{shapes}</clipPath>')
+                    + "".join(markup(t'<g clip-path="url(#{hid})">{part}</g>') for part in (strokes, ink) if part)), hid
+        if not face_vis:   # the jaw is shaded where it is drawn, behind the neck
+            out_back.append(shaded(jaw, "jaw")[0])
+        black, hid = shaded(jaw + round_ if face_vis else round_, "" if face_vis else "back")
         if face_vis and (not h or h.solid):
             eyes = face(dict(p, mouth="none", blush=False, freckles=False, marks=None), H, nose=False, fringe=p["fringe"], pf=pf)
             black += (markup(t'<clipPath id="{hid}e"><path d="{shade_d}"></path></clipPath>')
                       + markup(t'<g clip-path="url(#{hid})"><g clip-path="url(#{hid}e)">{eyes}</g></g>'))
-        out.append(whole + black)
+        out.append(black)
     # pony / long hair behind or in front
     match p["hairstyle"]:
         case "pony":
@@ -1494,16 +1500,19 @@ def figure(**kw: Any) -> Markup:
     if cY > .2 and not p["blank"]:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
-    neck = P(f"M{f(-5+chest*.5)} -66 V-80 H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
+    nape = -84 if cs(p["hyaw"] if p["hyaw"] is not None else Y) <= -.25 else -80   # from behind, up under the back of the head
+    neck = P(f"M{f(-5+chest*.5)} -66 V{nape} H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
     if dark:
-        nk = [(-5 + chest*.5, -66), (-5 + chest*.5, -80), (5 + chest*.5, -80), (5 + chest*.5, -66)]
+        nk = [(-5 + chest*.5, -66), (-5 + chest*.5, nape), (5 + chest*.5, nape), (5 + chest*.5, -66)]
         if hatch:
             neck += inked(poly(nk), dark, (chest*.5, -73), boxed(nk), hatch) + P(poly(nk), stroke=lc, sw=1.6)
         else:
             neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
+    if cY < -.2:   # from behind, the top and its collar come up over the neck, and a hood lies over both
+        torso, neck = neck + torso, ""
     if coat == "long":
         neck += coat_collar(p, lc, chest)
-    elif hood and cY < -.2:   # from behind it lies over the neck
+    elif hood and cY < -.2:
         neck += hood
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None, freckles=False, beard=None))
     hx, hy = chest*.5 + hdx, -104

@@ -437,7 +437,9 @@ PART_HATCH = r'<g clip-path="url\(#sd\w+\)"><path d="(?:M-?\d+ -?\d+ L-?\d+ -?\d
 
 @pytest.mark.parametrize("pose", [{}, {"yaw": 40}, {"yaw": -60}, {"yaw": 180}, {"pitch": 20}])
 def test_a_hatched_head_is_hatched_inside_its_own_clip(pose):
-    (d,), = [re.findall(HEAD_HATCH, figure(line="hatched", **pose))]
+    found = re.findall(HEAD_HATCH, figure(line="hatched", **pose))
+    assert len(found) == (2 if pose.get("yaw") == 180 else 1)   # from behind, the jaw's own and the hair's, drawn apart
+    d, = set(found)
     assert d.count("M") > 15 and not re.search(HEAD_HATCH, figure(shadow="solid", **pose))
 
 
