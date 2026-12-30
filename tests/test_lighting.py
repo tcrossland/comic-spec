@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from comicspec import to_svg
-from comicspec.lighting import KINDS, LEFT, NIGHT, OWN, RIGHT, lighting
+from comicspec.lighting import BOTTOM, KINDS, LEFT, NIGHT, OWN, RIGHT, TOP, lighting
 from comicspec.scenes import PROPS
 from comicspec.spec import _props
 
@@ -165,6 +165,7 @@ def test_a_light_is_not_hatched():
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_light_covers_the_widest_panel(kind):
     assert LEFT <= 310 - 1240/.25/2 and RIGHT >= 310 + 1240/.25/2
+    assert TOP <= 230 - 380/.25/2 and BOTTOM >= 230 + 380/.25/2                 # a tier 380 high
     assert f"M{LEFT} " in lighting(kind) and f"H{RIGHT}" in lighting(kind)
 
 
