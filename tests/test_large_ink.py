@@ -114,3 +114,34 @@ def test_the_ink_round_a_mantle_is_as_wide_for_a_tail_at_any_larger_size(s):
     p = {"kind": "cephalopod", "x": 300, "y": 330, "s": s, "ground": None}
     drawn, bare = (min(y for _, y in pts) for pts in (OUTLINES["cephalopod"](p), mantle_outline(p)))
     assert bare - drawn == pytest.approx(min(s, 1), abs=.02)
+
+
+def torso_lines(svg):
+    """The widths of every line drawn along the outline of a torso with a coat over it: the torso's, the coat's and,
+    where shading covers them, the outline drawn again."""
+    path = re.compile(r'<path d="([^"]+)"[^>]*? stroke-width="([\d.]+)"[^>]*></path>')
+    drawn = path.findall(svg)
+    d = next(a for (a, _), (b, _) in zip(drawn, drawn[1:]) if a == b and a.endswith("Z") and "Q" in a)
+    return [float(w) for a, w in drawn if a == d and float(w)]
+
+
+@pytest.mark.parametrize("keys", [{"coat": "long"}, {"coat": "long", "shadow": "solid"}, {"coat": "long", "yaw": 60},
+                                  {"coat": "long", "bust": .6, "waist": .5}, {"coat": "mac"}])
+@pytest.mark.parametrize("line", ["clean", "wobbly", "ligne-claire", "hatched"])
+def test_a_coats_outline_narrows_with_every_other_line(keys, line):
+    keys = {**keys, "line": line}
+    at_one = torso_lines(body(page(posed(**keys))))
+    assert len(at_one) >= 2 and max(at_one) < 4
+    for large in (body(page(posed(**keys), zoom=2.5)), body(page(posed(s=2.5, **keys)))):
+        assert torso_lines(large) == pytest.approx([w/2.5 for w in at_one], abs=.011)
+
+
+def test_a_limb_keeps_its_thickness_while_its_outline_narrows():
+    from comicspec.layout import even_lines
+    ink, d = "#1E1A16", "M0 0 L0 30"
+    def limb(outline, fill, colour="#345678", inside="none"):
+        return (f'<path d="{d}" fill="none" stroke="{ink}" stroke-width="{outline}"></path>'
+                f'<path d="{d}" fill="{inside}" stroke="{colour}" stroke-width="{fill}"></path>')
+    assert even_lines(limb("14", "10"), 2, {ink}) == limb("12.00", "10")
+    assert even_lines(limb("14", "10", ink), 2, {ink}) == limb("12.00", "10", ink)   # a sleeve as dark as its line
+    assert even_lines(limb("2", "2", ink, "#345678"), 2, {ink}) == limb("1.00", "1.00", ink, "#345678")

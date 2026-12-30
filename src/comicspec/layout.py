@@ -125,13 +125,16 @@ def even_lines(svg: Markup, k: float, inks: Collection[str]) -> Markup:
     """A scene's ink lines as wide on the page at zoom k as at zoom 1: each ink stroke's width divided by k. An
     outline with a fill stroked over it (a limb) keeps the fill's width, so the limb keeps its thickness, and only
     the outline's edge round it narrows. An ink line drawn over a band of another colour (a brow on skin, over a
-    fringe) narrows with its band, which is its halo. Other strokes and fills are unchanged."""
+    fringe) narrows with its band, which is its halo. A filled shape with an ink outline of its own over another of the
+    same path (a coat over a torso) is no limb: both lines narrow. Other strokes and fills are unchanged."""
     if k == 1:
         return svg
     def one(m: re.Match[str]) -> str:
         if m[1] is None:
             return f"{m[6]}{float(m[7])/k:.2f}{m[8]}" if _ink(m[0], inks) else m[0]
         under, over = m[0].split("</path>", 1)
+        if _ink(over, inks) and 'fill="none"' not in over:   # two filled shapes, each with its own outline
+            return f"{m[1]}{float(m[3])/k:.2f}{m[4]}{float(m[5])/k:.2f}"
         if _ink(under, inks):
             out, fill = float(m[3]), float(m[5])
             return f"{m[1]}{fill + (out - fill)/k:.2f}{m[4]}{m[5]}"
