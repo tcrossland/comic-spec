@@ -3117,6 +3117,7 @@
            "spiky",
            "wavy",
            "quiff",
+           "bald",
            null
           ]
          },
@@ -5462,6 +5463,7 @@
            "spiky",
            "wavy",
            "quiff",
+           "bald",
            null
           ]
          },
@@ -16123,6 +16125,7 @@
       "spiky",
       "wavy",
       "quiff",
+      "bald",
       null
      ]
     },

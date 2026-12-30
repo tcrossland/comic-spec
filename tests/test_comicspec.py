@@ -388,6 +388,21 @@ def _capless(svg):
     return re.sub(r'<g opacity="[\d.]+"></g>', "", svg)   # what faded the outline, left empty
 
 
+def _from_behind(pose):
+    """Whether a pose shows the back of the head, where the fixtures draw the jaw over the neck and the neck over
+    the top; `tests/test_head_back.py` holds how they are drawn now."""
+    return math.cos(math.radians(pose.get("hyaw", pose.get("yaw", 0)))) <= -.25
+
+
+def _shapes_from_behind(svg, jaw=True):
+    """A figure's shapes in no order, for one seen from behind: the jaw, the neck and the top have changed places, the
+    neck reaches further up under the hair, and the ears that the hair covers have gone. Nothing else has changed, but
+    for the jaw within 30 degrees of the back, where the neck hides the chin: `jaw=False` leaves the jaw out."""
+    shapes = re.findall(r"<(?:path|circle|ellipse|rect|line)\b[^>]*>", _capless(svg).replace(" V-84 ", " V-80 "))
+    return sorted(s for s in shapes if not (s.startswith("<ellipse") and ' ry="6"' in s)
+                  and (jaw or not (s.startswith("<path") and ' stroke-width="1.9"' in s)))
+
+
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
 def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     pose = _as_fixed(_tupled(case["pose"]))
@@ -395,7 +410,9 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     # in another order
     def elements(svg):
         return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
+    jaw = abs(math.sin(math.radians(pose.get("hyaw", pose.get("yaw", 0))))) >= .5
     same = ((lambda a, b: elements(_capless(a)) == elements(_capless(b))) if pose.get("fringe")
+            else (lambda a, b: _shapes_from_behind(a, jaw) == _shapes_from_behind(b, jaw)) if _from_behind(pose) and not pose.get("cutout")
             else (lambda a, b: _capless(a) == _capless(b)))
     assert _capless(case["svg"]) != case["svg"] or pose.get("cutout") or abs(pose.get("hyaw", pose.get("yaw", 0))) > 100
     pose["hands"] = "round"   # the fixtures predate hand shapes: round hands draw them byte for byte
@@ -409,7 +426,8 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
 def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
-    assert _capless(figure(**_as_fixed(_tupled(case["pose"])), hands="round")) == _capless(case["svg"])
+    same_as = _shapes_from_behind if _from_behind(case["pose"]) else _capless
+    assert same_as(figure(**_as_fixed(_tupled(case["pose"])), hands="round")) == same_as(case["svg"])
 
 
 @pytest.mark.parametrize("yaw, side", [(0, "back"), (10, "back"), (40, "back"), (-40, "back"), (75, "back"),
@@ -7977,12 +7995,12 @@ def test_wavy_hair_hangs_behind_a_face_and_over_the_back_of_a_head():
     back, front = head({**DEF, "hairstyle": "wavy", "yaw": 0})
     assert back.count(" Q") > 15 > front.count(" Q")   # the mass is the one shape of many curves
     back, front = head({**DEF, "hairstyle": "wavy", "yaw": 180})
-    assert front.count(" Q") > 15 and not back
+    assert front.count(" Q") > 15 and " Q" not in back   # only the jaw is behind the neck
 
 
 @pytest.mark.parametrize("bad", ["curly", "", 3, True, ["long"], float("nan")])
 def test_an_unknown_hairstyle_is_refused_naming_the_styles(bad):
-    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy, quiff$"):
+    with pytest.raises(ValueError, match=r"^hairstyle: no .*; use one of short, long, pony, spiky, wavy, quiff, bald$"):
         figure(hairstyle=bad)
 
 
@@ -7991,7 +8009,7 @@ def test_a_spec_refuses_an_unknown_hairstyle():
         to_svg(_keyed(lambda s: s["cast"]["ana"].update(hairstyle="bob")))
 
 
-@pytest.mark.parametrize("style", HAIRSTYLES)
+@pytest.mark.parametrize("style", [s for s in HAIRSTYLES if s != "bald"])
 def test_greying_streaks_every_hairstyle_in_a_lighter_tone_of_its_hair(style):
     grey = greyed("#3A2A20")
     assert grey not in figure(hairstyle=style, hair="#3A2A20")
