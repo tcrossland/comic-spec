@@ -13,6 +13,8 @@ Split from [[comicspec-review-checks]] on 2026-12-16 (first noted 2026-12-04). R
 
 **Yaw thresholds in `head()`** (pony tail and tie, glasses bridge, ears, `face_vis`: each a cut on `H`, which is `hyaw` when set, not yaw + hyaw). Judge one by rendering `figure()` at a row of yaws (0, the strips' real values from `grep yaw specs/*.yaml`, then 5° steps across the cut) and cropping the heads at 2x. A test with only far-off yaws doesn't pin the cut.
 
+**Heads from behind** (2026-12-30, `face_points`). Tabulate how far the hull's points pass `RH` per shape, yaw and pitch on base, tip and the last tag: a change that hides a jaw looking up can also show one looking down. From directly behind, `pitched` gives no turn, so the head as a whole doesn't nod.
+
 **Features moved in `head()`'s draw order.** Render each with what `face()` draws after it: glasses (a band has cut the rim) and `blank` / `cutout: back` (blank keeps `brows`).
 
 **Expression overrides vs `blank`.** `blank: true` and `cutout: back` call `head()` with `eyes="none"`; any rule that rewrites the eyes must skip "none".
