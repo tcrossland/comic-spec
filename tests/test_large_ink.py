@@ -102,7 +102,7 @@ def test_hatching_ends_as_raggedly_on_the_page_at_any_size():
 
 
 @pytest.mark.parametrize("s", [.5, 1, 1.5, 3])
-@pytest.mark.parametrize("cutout, ink", [(None, 1), ("back", 1e9)])   # a cardboard back's outline grows with it
+@pytest.mark.parametrize("cutout, ink", [(None, 1), ("edge", 1), ("back", 1e9)])   # a cardboard back's outline grows with it
 def test_the_ink_round_a_head_is_as_wide_for_a_tail_at_any_larger_size(s, cutout, ink):
     top = min(y for _, y in head_silhouette({"x": 300, "y": 330, "s": s, "yaw": 0, "cutout": cutout}))
     assert 330 - top == pytest.approx(s*(104 + RH) + min(s, ink), abs=.02*s)

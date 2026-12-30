@@ -1818,7 +1818,8 @@ def head_silhouette(p: Params) -> list[Point]:
     `head_outline` and the ink round it."""
     q = grounded(checked({**DEF, **shaped(p)}))
     if q["cutout"]:
-        return outset(head_outline(p), INK_PAD*q["s"])   # a cardboard back's line is brown, not ink, so it grows with `s`
+        even = 1 if q["cutout"] == "back" else enlargement(q)   # a cardboard back's line is brown, not ink, so it grows with `s`
+        return outset(head_outline(p), INK_PAD*q["s"]/even)
     s = q["s"]
     hs, hdx, htilt = drift(q)
     hx = 3*sn(q["yaw"])*.5 + hdx
