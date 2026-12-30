@@ -544,8 +544,8 @@ def face_points(H: float, pf: float = 0, shape: str | None = None, chin: bool = 
     """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
     the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`). From
     behind, the chin is up at the jaw's line while the neck hides it, and at its full drop once it is clear of the
-    neck, about 30 degrees round. From there the jaw doesn't tip with `pf` either, which is how the near side of the
-    head moves: the jaw is on the far side, and would come out past the hair. `chin=False` leaves the chin out."""
+    neck, about 30 degrees round. From behind, at any turn, the jaw doesn't tip with `pf`, which is how the near side
+    of the head moves: the jaw is on the far side, and would come out past the hair. `chin=False` leaves the chin out."""
     down, jaw, drop = HEADS[shape]
     behind = cs(H) <= -0.25
     clear = ramp(abs(sn(H)), 0, .5) if behind else 1
