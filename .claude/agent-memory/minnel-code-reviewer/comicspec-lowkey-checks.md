@@ -7,9 +7,9 @@ metadata:
 
 First review 2026-12-31 (feat/noir-room; re-check the shape).
 
-- `tests/test_lowkey.py` draws at camera zoom 1, so `/k` in `_shot`'s view survived mutation; so did the
-  dark copy not being lined, `KEYLINES` dropped and `noir_dark` out of `STEPPED`. Mutate a scratch copy
-  with `PYTHONPATH=<copy>/src`.
+- Re-run 2026-12-31: `tests/test_lowkey.py` now fails on the zoom, lining, keyline and `STEPPED` mutants
+  (`/k`, dark copy unlined, `KEYLINES` dropped, `noir_dark` out of `STEPPED`). Mutate a scratch copy with
+  `PYTHONPATH=<copy>/src`.
 - Render all four `ROOMS` with light left and right: the bars are placed by panel frame, so they cross
   `living_room`'s night window and open doorway. The bedroom's lit lamp and moon are not in `NOIR_LIGHTS`
   and dim.
