@@ -4,8 +4,9 @@ import re
 import pytest
 
 from comicspec import to_svg
+from comicspec.geometry import INK
 from comicspec.lowkey import NEAR, ROOMS, slats
-from comicspec.palette import LAMP, LIT, NOIR_PANE, NOIR_RED, luma, noir, noir_dark
+from comicspec.palette import KEYLINES, LAMP, LIT, NOIR_PANE, NOIR_RED, luma, noir, noir_dark, recoloured
 from comicspec.scenes import BACKGROUNDS
 
 VIEW = (10, 5, 610, 455)   # what a 600 x 450 panel shows of the scene at zoom 1 round (310, 230)
@@ -137,3 +138,31 @@ def test_a_rooms_recolour_shows_in_the_dark_too():
     svg = _page({"background": bg, "light": "left"})
     dark, lit = svg.split("<mask ", 1)
     assert NOIR_RED in dark and NOIR_RED in lit
+
+
+@pytest.mark.parametrize("zoom, box", [(1, "10.0 5.0 600.0 450.0"), (2, "160.0 117.5 300.0 225.0"),
+                                       (.5, "-290.0 -220.0 1200.0 900.0")])
+def test_the_light_is_placed_by_what_the_panel_shows_at_its_zoom(zoom, box):
+    svg = _page({"background": "office", "light": "left", "camera": [310, 230, zoom]})
+    mask = re.search(r'<mask [^>]*x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"', svg)
+    assert [float(v) for v in mask.groups()] == [float(v) for v in box.split()]
+
+
+@pytest.mark.parametrize("line", ["hatched", "ligne-claire"])
+def test_the_dark_room_is_drawn_in_the_panels_line_too(line):
+    room = {"background": "office", "light": "left"}
+    (plain, _), (lined, _) = (_page({**room, **k}).split("<mask ", 1) for k in ({}, {"line": line}))
+    body = lambda s: s[s.index("</defs>"):]
+    assert body(plain) != body(lined)
+
+
+def test_an_ink_shape_keeps_one_outline_in_the_dark_and_in_the_light():
+    dark, lit = _page({"background": {"type": "bedroom", "night": True}, "light": "left"}).split("<mask ", 1)
+    window = rf'<rect x="-10" y="110" [^>]*fill="{INK}" stroke="{KEYLINES["noir"]}"'   # a night sky's black, in its frame
+    assert re.search(window, dark) and re.search(window, lit)
+
+
+def test_a_gradient_is_stepped_in_the_dark_as_noir_steps_it():
+    sky = '<linearGradient id="g"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="1" stop-color="#000000"></stop></linearGradient>'
+    offsets = lambda palette: re.findall(r'offset="([^"]+)"', recoloured(sky, palette))
+    assert offsets(noir_dark) == offsets(noir) == ["0", "0.5", "0.5", "1"]
