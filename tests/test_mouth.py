@@ -129,3 +129,25 @@ def test_a_figures_own_mouth_is_kept_in(yaw):
     ellipse = re.compile(r'<ellipse [^>]*fill="#7A2F2F"[^>]*>')
     drawn = ellipse.search(F.figure(x=300, y=330, yaw=yaw, mouth="o"))[0]
     assert drawn in _mouth("o", yaw)[0] and drawn not in _mouth("o", yaw, kept=False)[0]
+
+
+@pytest.mark.parametrize("mouth", ["o", "open", "grawlix"])
+@pytest.mark.parametrize("yaw", [0, 45, 75, 90, -60, -90])
+@pytest.mark.parametrize("pitch", [0, 20, -30])
+def test_a_tail_aims_at_the_mouth_as_drawn(mouth, yaw, pitch):
+    svg, _ = _mouth(mouth, yaw, pitch)
+    _, turn = F.pitched({"pitch": pitch}, yaw)
+    pf, _ = F.pitched({"pitch": pitch}, yaw)
+    x, y = _middle(svg), F.nod(.7*F.R, .86, pf)[0]   # on the head, before a profile's nod turns it round the neck
+    neck, t = 1.5*math.sin(math.radians(yaw)), math.radians(turn)
+    dx, dy = x, y - 22
+    want = (300 + 2*(neck + dx*math.cos(t) - dy*math.sin(t)), 330 + 2*(-82 + dx*math.sin(t) + dy*math.cos(t)))
+    assert F.mouth({"x": 300, "y": 330, "s": 2, "yaw": yaw, "pitch": pitch, "mouth": mouth}) == pytest.approx(want, abs=.25)
+
+
+def test_a_thinkers_mouth_is_kept_in_while_its_eyes_move():
+    pose = {**F.DEF, "yaw": 75, "mouth": "o", "thinking": {"move": ["eyes"]}}
+    outline = hull(F.face_points(75))
+    ellipse = re.compile(r'<ellipse [^>]*fill="#7A2F2F"[^>]*>')
+    thinking, calm = F.face(pose, 75, outline=outline), F.face({**pose, "thinking": None}, 75, outline=outline)
+    assert "<animate" in thinking and ellipse.findall(thinking) == ellipse.findall(calm) != []

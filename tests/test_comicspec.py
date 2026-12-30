@@ -4499,7 +4499,8 @@ def test_a_profile_nods_by_turning_about_the_neck():
     assert 'rotate(0 ' in figure(pitch=30)   # a face to the reader doesn't turn
     x0, y0 = mouth({"yaw": 90, "hyaw": 90})
     x1, y1 = mouth({"yaw": 90, "hyaw": 90, "pitch": 30})
-    assert y1 > y0 and x1 < x0   # the mouth swings down and back round the neck
+    turned = math.atan2(y1 + 82, x1 - 1.5) - math.atan2(y0 + 82, x0 - 1.5)   # the mouth swings down round the neck
+    assert math.degrees(turned) == pytest.approx(30) and math.dist((x1, y1), (1.5, -82)) == pytest.approx(math.dist((x0, y0), (1.5, -82)))
     assert head_outline({"yaw": 90, "hyaw": 90, "pitch": 30}) != head_outline({"yaw": 90, "hyaw": 90})
 
 

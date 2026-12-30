@@ -277,13 +277,21 @@ def _mouth_x(m: str, mx: float, my: float, mw: float, H: float, outline: Sequenc
     return side*min(side*mx, max(chin, fits))
 
 
+def _mouth_at(m: str, H: float, pf: float, outline: Sequence[Point] | None) -> tuple[float, float, float]:
+    """Where mouth `m` is drawn on a head of radius R turned to H and nodded by pf: its x and y, and half its width.
+    `outline` is the head's, which it is kept inside as far as the chin allows; None leaves it at its depth."""
+    my, km = nod(.7*R, .86, pf)
+    mx, mw = R*.86*sn(H)*km, 5.5*max(.35, cs(H))
+    return (_mouth_x(m, mx, my, mw, H, outline) if outline and m in MOUTH_REACH else mx), my, mw
+
+
 def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float = 0,
          outline: Sequence[Point] | None = None) -> Markup:
     """The eyes, brows, blush, glasses, nose and mouth of a head of radius R turned to H, centred on (0, 0).
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
     first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With fringe=True the
     brows and glasses are left for `over_fringe` to draw over the bangs. pf tips the face down, each feature
-    moving by its depth (see `nod`). The mouth is kept inside `outline`, the head's, if it is given. A thinker whose ring moves its `eyes` looks up, aside and back on its clock.
+    moving by its depth (see `nod`). The mouth is kept inside `outline`, the head's, if it is given (see `_mouth_at`). A thinker whose ring moves its `eyes` looks up, aside and back on its clock.
     """
     if (rt := thinking_checked(p.get("thinking"))) is not None and "eyes" in rt["move"]:
         calm, still = {**p, "thinking": None}, p.get("gaze")
@@ -399,11 +407,8 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
     ny, kn = nod(.34*R, 1, pf)
     nx = R*1.0*sn(H)*kn
     if nose and abs(sn(H)) < .55: feat.append(fade(P(f"M{f(nx)} {f(ny)} l{f(1.5*(1 if sn(H)>=0 else -1))} 3", stroke=lc, sw=1.4), keep(.15, .45)))
-    my, km = nod(.7*R, .86, pf)
-    mx, mw = R*.86*sn(H)*km, 5.5*max(.35, cs(H))
     m = p["mouth"]
-    if outline and m in MOUTH_REACH:
-        mx = _mouth_x(m, mx, my, mw, H, outline)
+    mx, my, mw = _mouth_at(m, H, pf, outline)
     mouth_at = len(feat)
     match m:
         case "smile": feat.append(P(f"M{f(mx-mw)} {f(my-1)} Q{f(mx)} {f(my+3)} {f(mx+mw)} {f(my-1)}", stroke=lc, sw=1.7))
@@ -1779,11 +1784,10 @@ def mouth(p: Params) -> Point:
     H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
     s = q["s"]; chest = 3*sn(q["yaw"])
     hs, hdx, _ = drift(q)
-    mx, my = chest*.5 + hdx + hs*R*.86*sn(H), -104 + hs*.7*R
     pf, turn = pitched(q, H)
-    if pf or turn:   # the mouth moves down the face as the head nods, and round the neck with a profile's nod
-        y, km = nod(.7*R, .86, pf)
-        mx, my = chest*.5 + hdx + hs*R*.86*sn(H)*km, -104 + hs*y
+    x, y, _ = _mouth_at(q["mouth"], H, pf, hull(face_points(H, pf, q["head"])) if cs(H) > -.25 else None)   # from behind, it is hidden
+    mx, my = chest*.5 + hdx + hs*x, -104 + hs*y
+    if turn:   # a profile's nod turns the head round the neck
         hx, t = chest*.5 + hdx, math.radians(turn)
         mx, my = hx + (mx - hx)*math.cos(t) - (my + 82)*math.sin(t), -82 + (mx - hx)*math.sin(t) + (my + 82)*math.cos(t)
     a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)

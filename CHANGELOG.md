@@ -26,7 +26,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A face just past profile (`yaw` 91 to 104) goes down as the head looks down and up as it looks up; it went the other way. From behind, a balloon's tail aims at the mouth of a nodding head, and stops at its hair.
 - From behind, the jaw's corners no longer show as ticks past short hair when the head looks up, or on a `long` head. When it looks down, as much of the jaw shows as when it is level.
 - A figure drawn at an `s` above 1 is inked and hatched as finely as the rest of the page.
-- A mouth stays on the face as the head turns; past about 45 degrees it hung off the jaw.
+- A mouth stays on the face as the head turns; past about 45 degrees it hung off the jaw. A balloon's tail aims at it there.
 - A `coat` is outlined as finely as the rest of the page in a close-up and at an `s` above 1.
 
 ## [0.22.0] - 2026-12-27
