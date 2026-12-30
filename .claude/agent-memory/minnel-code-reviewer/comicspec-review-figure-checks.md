@@ -15,7 +15,7 @@ Split from [[comicspec-review-checks]] on 2026-12-16 (first noted 2026-12-04). R
 
 **Heads from behind** (2026-12-30, `face_points`). Tabulate how far the hull's points pass `RH` per shape, yaw and pitch on base, tip and the last tag: a change that hides a jaw looking up can also show one looking down. From directly behind, `pitched` gives no turn, so the head as a whole doesn't nod.
 
-**Sign of a nod by view** (2026-12-30, `ear_height`). `pf` changes sign at cos H = 0, but `face_vis` cuts at cos H = -.25. Anything that picks a direction by view: tabulate it at yaw 95, 100, 104, 105 and pitch ±40, for the wrong sign in that band and a jump at 104.5. `BEHIND` in `tests/test_head_back.py` starts at 110.
+**Nod by view** (2026-12-30, `pitched`). Its face part is how far the face tips *down* at every turn; only `thinking.ring`'s caller flips it past profile. A new view-dependent user: tabulate yaw 95, 100, 104, 105 at pitch ±40 (`face_vis` cuts at cos H = -.25).
 
 **Features moved in `head()`'s draw order.** Render each with what `face()` draws after it: glasses (a band has cut the rim) and `blank` / `cutout: back` (blank keeps `brows`).
 
