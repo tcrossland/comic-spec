@@ -50,7 +50,11 @@ def test_a_light_draws_and_parses_in_every_style(kind, style):
 @pytest.mark.parametrize("kind", KINDS)
 def test_the_defaults_of_a_kind_are_what_it_draws_when_a_key_is_left_out_or_null(kind):
     written = {k: list(v) if isinstance(v, tuple) else v for k, v in OWN[kind].items()}
-    assert lighting(kind) == lighting(kind, **written) == lighting(kind, **dict.fromkeys(written))
+    assert lighting(kind) == lighting(kind, **written) == lighting(kind, **dict.fromkeys([*written, "shade"]))
+
+
+def test_a_light_with_no_kind_or_a_null_one_glows_from_below():
+    assert lighting() == lighting(None) == lighting("below") == _props([{"type": "lighting", "kind": None, "shade": None}])
 
 
 @pytest.mark.parametrize("kind, modes", [("below", ["multiply"]), ("spot", ["multiply"]), ("wash", ["multiply"]),
@@ -86,6 +90,15 @@ def test_a_light_in_a_clipped_layer_keeps_to_it_in_a_browser_and_a_png_alike():
     assert re.search(r'<g clip-path="url\(#cp0-l\)" style="isolation:isolate">', _page({**PLAIN, "layers": {"l": layer}}))
     bare = {**layer, "items": [{"type": "table"}]}
     assert "isolation" not in _page({**PLAIN, "layers": {"l": bare}})
+
+
+def test_a_light_in_a_placed_group_mixes_with_its_panel():
+    group = {"groups": {"lamp": {"items": [{"type": "lighting", "kind": "spot"}]}}}
+    placed = {**PLAIN, "over": [{"type": "group", "name": "lamp", "x": 40, "s": .5}]}
+    svg = _page(placed, **group)
+    assert _modes(svg) == ["multiply"] and "isolation:isolate" in svg
+    dotted = '<pattern id="fill'                                           # the panel's style reaches it, dots and all
+    assert dotted in _page({**placed, "style": "manga-bw"}, **group) and dotted not in svg
 
 
 def test_one_page_layer_lights_the_panels_it_names():
@@ -151,7 +164,7 @@ def test_a_light_is_not_hatched():
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_light_covers_the_widest_panel(kind):
-    assert LEFT <= 310 - 1216/.65/2 and RIGHT >= 310 + 1216/.65/2
+    assert LEFT <= 310 - 1240/.25/2 and RIGHT >= 310 + 1240/.25/2
     assert f"M{LEFT} " in lighting(kind) and f"H{RIGHT}" in lighting(kind)
 
 
@@ -164,10 +177,10 @@ def test_a_number_refuses_what_is_not_one(kind, key, v):
 
 @pytest.mark.parametrize("kind, key, v, says", [
     ("glow", None, None, "kind must be one of below, spot, beams, wash"),
-    (None, None, None, "kind must be one of"),
+    (5, None, None, "kind must be one of"),
     ("spot", "to", 5, r"to must be \[x, y\]"), ("spot", "to", [1], r"to must be \[x, y\]"), ("spot", "to", "ab", r"to must be \[x, y\]"),
     ("spot", "to", [1, float("nan")], "to must be a number"), ("spot", "to", [True, 1], "to must be a number"),
-    ("spot", "to", [310, -60], "to must be away from the lamp"),
+    ("spot", "to", [310, -60], "to must be away from the lamp"), ("spot", "y", 425, "a spot whose lamp is on the floor, at y 425, needs a to"),
     ("spot", "dots", 1, "dots must be true or false"), ("spot", "w", 0, "w must be a number from 10"),
     ("wash", "side", "up", "side must be one of left, right, top, bottom"),
     ("beams", "colours", [], "colours must be a list of 1 to 12"), ("beams", "colours", "#FF0000", "colours must be a list"),

@@ -13549,11 +13549,18 @@
       "type": "object",
       "properties": {
        "kind": {
-        "enum": [
-         "below",
-         "spot",
-         "beams",
-         "wash"
+        "anyOf": [
+         {
+          "enum": [
+           "below",
+           "spot",
+           "beams",
+           "wash"
+          ]
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "x": {
@@ -13678,7 +13685,14 @@
         ]
        },
        "shade": {
-        "type": "string"
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
        },
        "dots": {
         "anyOf": [

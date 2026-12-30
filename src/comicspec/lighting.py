@@ -24,7 +24,7 @@ OWN: frozendict[str, frozendict[str, object]] = frozendict(
     wash=frozendict(x=310, y=230, side="left", reach=620, color="#FFD98A", strength=.5, dark=.6))
 NIGHT = "#17142E"      # the unlit scene's tint: near ink, so lines stay the darkest thing in it
 GROUND = 425
-LEFT, TOP, RIGHT, BOTTOM = -700, -300, 1320, 700   # what a page-wide panel can see, as `weather.rain` covers it
+LEFT, TOP, RIGHT, BOTTOM = -2200, -1300, 2820, 1760   # what a page-wide panel can see at zoom .25 with its camera near (310, 230)
 WHOLE = f"M{LEFT} {TOP}H{RIGHT}V{BOTTOM}H{LEFT}Z"
 FAR = 5000             # how far from the scene's origin a light may stand or aim, and how far it may reach
 MOST = 12              # beams in one fan
@@ -126,6 +126,8 @@ def _wash(mid: Point, side: str, reach: float, color: str, strength: float, shad
 def _aim(to: object, lamp: Point) -> Point:
     """Where a spot falls: `to`, or the floor under the lamp."""
     if to is None:
+        if lamp[1] == GROUND:
+            raise ValueError(f"lighting: a spot whose lamp is on the floor, at y {GROUND}, needs a to: [x, y] to fall on")
         to = (lamp[0], GROUND)
     if not isinstance(to, (list, tuple)) or len(to) != 2:
         raise ValueError(f"lighting: to must be [x, y], where the spot falls, not {to!r}")
@@ -141,16 +143,17 @@ def _colours(given: object) -> list[str]:
     return [_hex("lighting", "colours", c) for c in given]
 
 
-def lighting(kind: Kind = "below", x: float | None = None, y: float | None = None, to: list[float] | None = None,
+def lighting(kind: Kind | None = "below", x: float | None = None, y: float | None = None, to: list[float] | None = None,
              w: float | None = None, side: Side | None = None, spread: float | None = None, reach: float | None = None,
              color: str | None = None, colours: list[str] | None = None, strength: float | None = None,
-             dark: float | None = None, shade: str = NIGHT, dots: bool | None = None) -> Markup:
-    """A light and the darkness round it, over everything a panel can show. `below` glows up from (x, y), dark from
+             dark: float | None = None, shade: str | None = None, dots: bool | None = None) -> Markup:
+    """A light and the darkness round it, over a panel as wide as the page down to zoom .25. `below` glows up from (x, y), dark from
     `reach` away. `spot` falls from a lamp at (x, y) to a pool `w` wide at `to`; `dots` draws its darkness in a
     screentone's dots. `beams` fans one beam for each of `colours` down from (x, y), over `spread` degrees, fading out
     at `reach`. `wash` crosses the scene from `side`, `reach` from its light edge to its dark one, about (x, y).
-    `color` is the light's and `strength` how much of it falls; `shade` is the dark's and `dark` how deep. A key left
-    out takes its kind's value in `OWN`, and one its kind doesn't take is refused."""
+    `color` is the light's and `strength` how much of it falls; `shade` is the dark's, `NIGHT` unless given, and `dark`
+    how deep. A key left out takes its kind's value in `OWN`, and one its kind doesn't take is refused."""
+    kind = "below" if kind is None else kind
     choice("lighting", "kind", kind, KINDS)
     own = OWN[kind]
     given = {k: v for k, v in dict(x=x, y=y, to=to, w=w, side=side, spread=spread, reach=reach, color=color, colours=colours,
@@ -162,7 +165,7 @@ def lighting(kind: Kind = "below", x: float | None = None, y: float | None = Non
     def num(key: str, lo: float, hi: float) -> float:
         return _number("lighting", key, v[key], lo, hi)
     at, strength, dark = (num("x", -FAR, FAR), num("y", -FAR, FAR)), num("strength", 0, 1), num("dark", 0, 1)
-    shade = _hex("lighting", "shade", shade)
+    shade = _hex("lighting", "shade", NIGHT if shade is None else shade)
     if kind == "beams":
         return _beams(at, num("spread", 0, 180), num("reach", 10, FAR), _colours(v["colours"]), strength, shade, dark)
     lamp = _hex("lighting", "color", v["color"])
