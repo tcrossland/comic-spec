@@ -26,3 +26,8 @@ Garment tests pass without their fix; mutate each one (scratch copy from `git ar
 - `<clipPath` counts against the plain figure: limbs add their own. Compare with the same light and no coat.
 - `seat` alone changes only `seat_d`; the torso's curve needs `shape: hourglass`.
 - A mac's flare clamp only matters near yaw 0.
+
+**A coat is two filled paths on one `d`** (torso, then coat), which passes that pair limbs by can misread: `geometry.PAIR`
+(`layout.even_lines`, wobble, `_CLEAR`) and `palette.LIMB` (`recoloured`). A fix to one needs the others checked. At
+90cf032 (2026-12-31) `even_lines` was fixed, but `LIMB` still gave the pair limb colours, so under `ukiyo-e` the coat
+and torso lines weren't ink and didn't narrow. Probe each palette style at zoom 2.5 and `coat_colour: "#1E1A16"`.
