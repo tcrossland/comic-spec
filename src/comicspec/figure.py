@@ -463,10 +463,10 @@ PITCH_MAX = 40
 
 def pitched(p: Params, H: float) -> tuple[float, float]:
     """A head's `pitch` (degrees, positive looking down) split for a head turned to H: the part that tips the face
-    towards or away from the reader, moving its features down or up, and the part that turns the whole head in
-    the picture plane, as a profile nods."""
+    down or, when negative, up, moving its features with it, whichever way the head is turned; and the part that
+    turns the whole head in the picture plane, as a profile nods."""
     pt = p.get("pitch", 0)
-    face, turn = pt*cs(H), pt*sn(H)*abs(sn(H))
+    face, turn = pt*abs(cs(H)), pt*sn(H)*abs(sn(H))
     # a three-quarter head nods mostly by its face, a profile by turning; each part exactly 0 at a profile or face on
     return (face if abs(face) > 1e-9 else 0), (turn if abs(turn) > 1e-9 else 0)
 
@@ -514,12 +514,10 @@ def bald_ears(H: float) -> list[tuple[float, float]]:
     return [(R*sn(L), 4) for L in (H - 90, H + 90) if -.25 < cs(L) <= .25]
 
 
-def ear_height(H: float, pf: float = 0) -> float:
-    """How far below the head's centre its ears are, on a head turned to H and nodded by pf: lower as it looks down
-    and higher as it looks up, whichever way it is turned. Past profile pf has the other sign, since the near side of
-    the head goes up as the face goes down, but an ear goes with the face."""
-    down = pf if cs(H) >= 0 else -pf
-    return .12*R*cs(down) + .5*PITCH_Z*R*sn(down)
+def ear_height(pf: float = 0) -> float:
+    """How far below the head's centre its ears are, on a head nodded by pf: lower as it looks down and higher as it
+    looks up."""
+    return .12*R*cs(pf) + .5*PITCH_Z*R*sn(pf)
 
 
 def headphone_parts(H: float, pf: float = 0, crown: float = RH) -> tuple[list[Point], list[tuple[float, float, float, float]]]:
@@ -528,7 +526,7 @@ def headphone_parts(H: float, pf: float = 0, crown: float = RH) -> tuple[list[Po
     from the front; the one on the far side of a turned head is hidden. On a head nodded by pf they move with the
     ears. `crown` is the radius of what the band goes over: the hair cap's, or a bald skull's."""
     band = [((crown + 2.6)*cs(a)*cs(H), -(crown + 2.6)*sn(a)) for a in range(4, 177, 6)]
-    ear = ear_height(H, pf)
+    ear = ear_height(pf)
     # a cup sits on its ear where the ear shows, and out beside the hair where it doesn't
     cups = [((crown + 1 - (crown + 1 - .98*R)*max(cs(L), 0))*sn(L), ear, 2.4 + 5.6*max(cs(L), 0), 7.6) for L in (H - 90, H + 90) if cs(L) > -.2]
     return band, cups
@@ -552,8 +550,8 @@ def face_points(H: float, pf: float = 0, shape: str | None = None, chin: bool = 
     """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
     the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`). From
     behind, the chin is up at the jaw's line while the neck hides it, and at its full drop once it is clear of the
-    neck, about 30 degrees round. From behind, at any turn, the jaw doesn't tip with `pf`, which is how the near side
-    of the head moves: the jaw is on the far side, and would come out past the hair. `chin=False` leaves the chin out."""
+    neck, about 30 degrees round. From behind, at any turn, the jaw doesn't tip with `pf`: its corners would come out
+    past the hair. `chin=False` leaves the chin out."""
     down, jaw, drop = HEADS[shape]
     behind = cs(H) <= -0.25
     clear = ramp(abs(sn(H)), 0, .5) if behind else 1
@@ -667,7 +665,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     face_vis = cs(H) > -0.25
     bald, skull = p["hairstyle"] == "bald", ""   # and the outline of a bald head from behind, set below
     fringe = p["fringe"] and not bald
-    ear_y = ear_height(H, pf)
+    ear_y = ear_height(pf)
     # face silhouette = hull(circle, chin, nose, jaw)
     pts = face_points(H, pf, p.get("head"))
     outline = poly(hull(pts))
@@ -676,12 +674,11 @@ def head(p: Params) -> tuple[Markup, Markup]:
         tone = mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0)
         return fade(E("ellipse", cx=f(x), cy=f(ear_y), rx=f(rx), ry=6, fill=tone, stroke=lc, stroke_width=1.6), keep(.3, .7))
     def skin(shape: list[Point]) -> list[Markup]:   # the face, or a bald head from behind, with its flush and its shadow
-        # the shadow's edge stays below the eyes while they show; from behind it goes down as the face does, against pf
         drawn = [P(poly(shape), fill=p["skin"], stroke=lc, sw=1.9)]
         if flush > 0:   # the whole face gone red, its outline kept
             drawn.append(P(poly(shape), fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
         if p.get("shadow") is True:   # ink from the crown to below the eyes, which glint through it
-            drawn.append(fade(shadow(shape, nod(SHADOW_TO*R, .85, pf if face_vis else -pf)[0]), keep(.05, .4)))
+            drawn.append(fade(shadow(shape, nod(SHADOW_TO*R, .85, pf)[0]), keep(.05, .4)))
         return drawn
     if bald:   # under the face's outline, so half of each stands out from it
         out.extend(ear(x, rx) for x, rx in bald_ears(H))
@@ -837,7 +834,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
         sx = R*1.05*(-1 if sn(H) > 0 else 1)
         out.append(P(f"M{f(sx)} {f(-R*.5)} q5 9 0 13 q-5 -4 0 -13Z", fill="#BFE0F2", stroke=lc, sw=1.4))
     if (t := thinking_checked(p.get("thinking"))) is not None:   # round the head, behind it and over it
-        behind, over = ring(t, R, H, pf)
+        behind, over = ring(t, R, H, pf if cs(H) >= 0 else -pf)   # its near side, which past profile goes up as the face goes down
         out_back.insert(0, behind)
         out.append(over)
     if es := emit_checked(p.get("emit")):   # round the head: a glow behind it, hearts and clouds over it
@@ -1807,9 +1804,9 @@ def head_drawn(q: Params) -> list[Point]:
     crown = crown_radius(q)
     pts = [(crown*cs(a), crown*sn(a)) for a in range(0, 360, 5)] + face_points(H, pf, q.get("head"))
     if q["hairstyle"] == "bald":   # no bangs, but ears that stand out
-        ear = ear_height(H, pf)
+        ear = ear_height(pf)
         pts += [(x + rx*cs(a), ear + 6*sn(a)) for x, rx in bald_ears(H) for a in range(0, 360, 20)]
-    else:
+    elif cs(H) > -0.25:   # from behind, the hair is one round
         pts += [(-.97*RH, cut), (.97*RH, cut)]
     if q["hairstyle"] in ("pony", "long"):
         pts += [c for curve in hair_mass(q["hairstyle"], H) for c in _quad(*curve)]

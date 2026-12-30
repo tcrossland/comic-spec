@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from comicspec.figure import DEF, HEADS, R, RH, checked, face_points, figure, grounded, head, head_drawn, headphone_parts, pitched
+from comicspec.figure import DEF, HEADS, R, RH, checked, face_points, figure, grounded, head, head_drawn, headphone_parts, mouth, pitched
 
 BASE = {"x": 300, "y": 330}
 SKIN, HAIR, TOP = "#F0C8A0", "#A05010", "#207050"
@@ -203,6 +203,58 @@ def test_the_shadow_on_a_bald_head_comes_as_far_down_from_behind_as_on_the_face(
         d = re.search(r'<path d="([^"]+)" fill="[^"]+" stroke="none"[^>]* opacity="0.38"', parts[1])[1]
         return max(float(y) for _, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d))
     assert edge(180) == edge(0)
+
+
+def eye_heights(yaw, pitch):
+    """How far down each eye in view is, by its glint."""
+    svg = "".join(head({**DEF, "yaw": yaw, "pitch": pitch}))
+    return sorted(float(y) for y in re.findall(r'<(?:ellipse|circle) cx="[^"]+" cy="([^"]+)"[^>]* fill="#(?:fff|FFFFFF)"', svg))
+
+
+@pytest.mark.parametrize("yaw", [80, 100, -100, 104])
+def test_a_faces_eyes_go_down_as_it_looks_down_on_either_side_of_profile(yaw):
+    up, level, down = (eye_heights(yaw, pitch) for pitch in (-40, 0, 40))
+    assert up and max(up) < min(level) and max(level) < min(down)
+
+
+@pytest.mark.parametrize("pitch", [-40, 40])
+@pytest.mark.parametrize("past", [4, 10, 14])
+def test_a_face_nods_as_far_past_profile_as_short_of_it(past, pitch):
+    assert eye_heights(90 + past, pitch)[0] == pytest.approx(eye_heights(90 - past, pitch)[0], abs=.11)
+
+
+@pytest.mark.parametrize("pitch", [-40, -15, 0, 15, 40])
+def test_a_tail_aims_as_high_at_a_mouth_from_behind_as_from_the_front(pitch):
+    behind, front = (mouth({**BASE, "yaw": yaw, "pitch": pitch})[1] for yaw in (180, 0))
+    assert behind == pytest.approx(front)
+
+
+@pytest.mark.parametrize("pitch", [-40, 40])
+@pytest.mark.parametrize("past", [4, 10, 14])
+def test_a_shaded_ear_is_as_far_into_the_shade_past_profile_as_short_of_it(past, pitch):
+    def into(yaw):                                                    # how far the ear's middle is above the shade's edge
+        svg = "".join(head({**DEF, "hairstyle": "bald", "yaw": yaw, "pitch": pitch, "shadow": True}))
+        d = re.search(r'<path d="([^"]+)" fill="[^"]+" stroke="none"[^>]* opacity="0.38"', svg)[1]
+        (ear,) = ear_heights(yaw, pitch)
+        return max(float(y) for _, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d)) - ear
+    assert into(90 + past) == pytest.approx(into(90 - past), abs=.21)
+
+
+@pytest.mark.parametrize("yaw", BEHIND)
+@pytest.mark.parametrize("pitch", [-40, 0, 40])
+def test_from_behind_a_tail_stops_at_the_round_of_short_hair_however_it_nods(yaw, pitch):
+    away = [math.hypot(x, y) for x, y in head_drawn({**DEF, "yaw": yaw, "pitch": pitch}) if y < 0]
+    assert max(away) == pytest.approx(RH + 1, abs=.15)
+
+
+@pytest.mark.parametrize("yaw, side", [(0, 1), (100, -1), (180, -1)])
+def test_a_thinking_rings_near_side_goes_up_past_profile_as_the_head_looks_down(yaw, side):
+    q = {**DEF, "yaw": yaw, "thinking": True}
+    def near(pitch):                                                  # the dots drawn over the head
+        svg = head({**q, "pitch": pitch})[1]
+        dots = [float(y) for y in re.findall(r'<circle cx="[^"]+" cy="([^"]+)" r="[^"]+" fill="[^"]+" opacity=', svg)]
+        return sum(dots)/len(dots)
+    assert (near(40) - near(-40))*side > 0
 
 
 def test_a_bald_heads_beard_still_takes_the_hair_colour():
