@@ -160,3 +160,30 @@ def test_a_bald_head_degrades():
     for d in (.2, .5, 1):
         ET.fromstring(drawn(hairstyle="bald", degrade=d))
         ET.fromstring(drawn(hairstyle="bald", degrade=d, yaw=180))
+
+
+@pytest.mark.parametrize("keys", [{"line": "hatched"}, {"shadow": "solid"}])
+@pytest.mark.parametrize("yaw", [0, 90, 135, 180])
+def test_heads_shaded_differently_never_share_a_clips_id(keys, yaw):
+    """Figures on one page: with hair, bald, and bald with the ears faded away."""
+    page = "".join(drawn(yaw=yaw, light="left", hairstyle=style, degrade=worn, **keys)
+                   for style, worn in [("short", 0), ("bald", 0), ("short", .8), ("bald", .8)])
+    clips = {}
+    for name, shapes in re.findall(r'<clipPath id="(sh\w+)">(.*?)</clipPath>', page):
+        assert clips.setdefault(name, shapes) == shapes
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 90, 135, 180])
+@pytest.mark.parametrize("keys", [{"marks": "flush"}, {"shadow": True}])
+def test_a_bald_heads_ears_and_skull_are_toned_as_the_face_is(keys, yaw):
+    parts = head(checked({**DEF, **BASE, "hairstyle": "bald", "skin": SKIN, "yaw": yaw, **keys}))
+    fills = re.findall(r'<ellipse [^>]*ry="6" fill="(#\w+)"', "".join(parts))
+    assert fills and SKIN not in fills and len(set(fills)) == 1
+    over = r'fill="#\w+" stroke="none"[^>]* opacity=|<g opacity='         # the flush, or the shadow's ink, over the skin
+    assert re.search(over, parts[1])
+
+
+def test_a_bald_heads_ears_leave_no_shading_behind_once_they_have_faded():
+    for yaw in (0, 180):
+        svg = drawn(hairstyle="bald", yaw=yaw, degrade=.8, shadow="solid", light="left")
+        assert ' ry="6"' in drawn(hairstyle="bald", yaw=yaw, shadow="solid", light="left") and ' ry="6"' not in svg

@@ -655,16 +655,21 @@ def head(p: Params) -> tuple[Markup, Markup]:
     # face silhouette = hull(circle, chin, nose, jaw)
     pts = face_points(H, pf, p.get("head"))
     outline = poly(hull(pts))
-    if bald:   # under the face's outline, so half of each stands out from it
-        out.extend(fade(E("ellipse", cx=f(x), cy=f(ear_y), rx=f(rx), ry=6, fill=p["skin"], stroke=lc, stroke_width=1.6), keep(.3, .7))
-                   for x, rx in bald_ears(H))
-    out.append(P(outline, fill=p["skin"], stroke=lc, sw=1.9))
     flush = .6*(1 - ramp(p.get("degrade", 0), .05, .4)) if "flush" in marks_of(p) else 0   # fading as marks do
-    if flush > 0:   # the whole face gone red, its outline kept
-        out.append(P(outline, fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
+    def ear(x: float, rx: float) -> Markup:   # toned as the face is, and gone once degraded
+        tone = mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0)
+        return fade(E("ellipse", cx=f(x), cy=f(ear_y), rx=f(rx), ry=6, fill=tone, stroke=lc, stroke_width=1.6), keep(.3, .7))
+    def skin(shape: list[Point]) -> list[Markup]:   # the face, or a bald head from behind, with its flush and its shadow
+        drawn = [P(poly(shape), fill=p["skin"], stroke=lc, sw=1.9)]
+        if flush > 0:   # the whole face gone red, its outline kept
+            drawn.append(P(poly(shape), fill=FLUSH, stroke="none", sw=0, opacity=f"{flush:.2f}"))
+        if p.get("shadow") is True:   # ink from the crown to below the eyes, which glint through it
+            drawn.append(fade(shadow(shape, nod(SHADOW_TO*R, .85, pf)[0]), keep(.05, .4)))
+        return drawn
+    if bald:   # under the face's outline, so half of each stands out from it
+        out.extend(ear(x, rx) for x, rx in bald_ears(H))
+    out.extend(skin(hull(pts)))
     dark = unlit(p)
-    if p.get("shadow") is True:   # ink over the face from the crown to below the eyes, which glint through it
-        out.append(fade(shadow(hull(pts), nod(SHADOW_TO*R, .85, pf)[0]), keep(.05, .4)))
     beard = p.get("beard") if face_vis else None
     if pf or beard:
         clip_id = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
@@ -679,8 +684,9 @@ def head(p: Params) -> tuple[Markup, Markup]:
     if not face_vis:   # from behind, the jaw is beyond the neck: it goes with what is drawn behind the body
         out_back, out = out, []
         if bald:
-            skull = poly(hull(face_points(H, pf, p.get("head"), chin=False)))   # one line round skull and jaw, the chin beyond the neck
-            out.append(P(skull, fill=p["skin"], stroke=lc, sw=1.9))
+            back = hull(face_points(H, pf, p.get("head"), chin=False))   # one line round skull and jaw, the chin beyond the neck
+            skull = poly(back)
+            out.extend(skin(back))
     # side / back hair crescents bounded by meridians H-75 / H+75
     for L, side in ((H-75, -1), (H+75, 1)):
         if cs(L) <= 0 or bald: continue
@@ -690,8 +696,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
     # ears
     for L in (H-90, H+90):
         if cs(L) > .25 and (face_vis or bald):   # from behind, hair covers them
-            ex = R*.95*sn(L)
-            out.append(fade(E("ellipse", cx=f(ex), cy=f(ear_y), rx=f(2+4*cs(L)), ry=6, fill=mix(mix(p["skin"], FLUSH, flush), INK, SHADOW*keep(.05, .4) if p.get("shadow") is True else 0), stroke=lc, stroke_width=1.6), keep(.3, .7)))
+            out.append(ear(R*.95*sn(L), 2 + 4*cs(L)))
     if face_vis:
         out.append(inside(face(p, H, fringe=fringe, pf=pf)))
     if not bald:
@@ -765,10 +770,13 @@ def head(p: Params) -> tuple[Markup, Markup]:
         shade_d = poly(halved([(-2*R + deep, -2*R), (2*R + deep, -2*R), (2*R + deep, 2*R), (-2*R + deep, 2*R)], (deep, 0), dark))
         jaw = markup(t'<path d="{outline}"></path>')
         round_ = markup(t'<path d="{skull}"></path>') if skull else markup(t'<circle cx="0" cy="0" r="{f(RH)}"></circle>')
-        if bald:   # its ears stand out from the head, so they are shaded with it
+        ears = ""
+        if bald and keep(.3, .7) > 0:   # its ears stand out from the head, so they are shaded with it until they fade
             ears = "".join(E("ellipse", cx=f(x), cy=f(ear_y), rx=f(rx), ry=6) for x, rx in
                            [*bald_ears(H), *((R*.95*sn(L), 2 + 4*cs(L)) for L in (H - 90, H + 90) if cs(L) > .25)])
+        if bald:
             jaw, round_ = jaw + ears, (round_ + ears if skull else "")   # with its face in view, the outline is the whole head
+        kind = f"bald{ears}" if bald else ""   # in each clip's id, since the ears are in the clip
         def shaded(shapes: Markup, key: str) -> tuple[Markup, str]:   # the shading inside `shapes`, and its clip's id
             hid = "sh" + hashlib.md5((outline + shade_d + key).encode(), usedforsecurity=False).hexdigest()[:10]
             ink = P(shade_d, fill=INK, stroke="none", sw=0) if not h or h.solid else ""
@@ -776,8 +784,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
             return (markup(t'<clipPath id="{hid}">{shapes}</clipPath>')
                     + "".join(markup(t'<g clip-path="url(#{hid})">{part}</g>') for part in (strokes, ink) if part)), hid
         if not face_vis:   # the jaw is shaded where it is drawn, behind the neck
-            out_back.append(shaded(jaw, "jaw")[0])
-        black, hid = shaded(jaw + round_ if face_vis else round_, ("" if face_vis else "back") + ("bald" if bald else ""))
+            out_back.append(shaded(jaw, "jaw" + kind)[0])
+        black, hid = shaded(jaw + round_ if face_vis else round_, ("" if face_vis else "back") + kind)
         if face_vis and (not h or h.solid):
             eyes = face(dict(p, mouth="none", blush=False, freckles=False, marks=None), H, nose=False, fringe=fringe, pf=pf)
             black += (markup(t'<clipPath id="{hid}e"><path d="{shade_d}"></path></clipPath>')
