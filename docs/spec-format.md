@@ -66,6 +66,7 @@ page:
   font: kalam            # balloon lettering: kalam (the default; under manga-bw, comic) or comic (Comic Neue)
   style: colour          # strip style: colour (default), grey, manga-bw, noir, ukiyo-e or cyberpunk; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast
+  # low_key: false       # keep a `noir` room light when the panel has a `light`; see Strip styles
   # layers: ...          # named layers drawn in every panel; see Layers
   # groups: ...          # named sets of props, each placed as one item; see Groups
   tiers:
@@ -410,6 +411,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   # font: comic                                    # this panel's balloons in Comic Neue
   # style: grey                                    # this panel's strip style
   # light: right                                   # the side this panel's `shadow: solid` or `line: hatched` figures are lit from, over the page's
+  # low_key: false                                 # keep this panel's `noir` room light, over the page's: see Strip styles
   # line: ligne-claire                             # the line this panel's figures and scenery are drawn in: see Strip styles
   # inset: {at: top-right, w: .3, h: .4, camera: [310, 230, .5], over: [{type: watch}]}   # see Insets
   figures:
@@ -963,6 +965,14 @@ A style may set the font its panels' balloons are lettered in: `manga-bw` sets `
 | `manga-bw` | white from 0.8 up, the light screentone from 0.4, the dark one from 0.3, ink below | white from 0.75 up, ink below |
 | `noir` | light grey from 0.8 up, mid grey from 0.5, dark grey from 0.2, ink below; a strong red stays red, and lamplight (lit windows, streetlamps, headlights and floodlights) keeps its warm yellow | as fills |
 | `cyberpunk` | pale indigo from 0.8 up, mid indigo from 0.5, deep indigo from 0.2, a blue-black below, which is its line as well; a strong red is drawn in neon magenta, and the four neon inks (magenta `#FF2E9A`, cyan `#22E0F0`, amber `#FFB52E`, acid green `#B6FF3C`) and lamplight are kept as they are, so give a sign or a light one of them to have it glow | as fills |
+
+A `noir` room goes dark when its panel has a `light`, its own or the page's. An `office`, `cafe`, `bedroom` or `living_room` background is drawn a tone darker than in the table, and light through a window blind falls across it from the lit side in bars, where the room keeps the table's tones. A window's pale blue glass, lamplight and the red stay as they are. The bars are placed by the panel's frame, not by the room's window, and fall on the background only: props and figures keep the table's tones. A wall set to a mid grey comes out darker still. `low_key: false`, on the page or a panel, keeps the room light; a panel's wins over the page's, and an inset takes its panel's.
+
+```yaml
+panels:
+  - {style: noir, light: left, background: office}                  # dark, with the blind's light on the wall
+  - {style: noir, light: left, low_key: false, background: office}  # the figures lit from the left, the room light
+```
 
 `ukiyo-e` prints an item in the inks of a woodblock print, the ones the traced great wave is drawn in (`greatwave` with `source: trace`): a cream paper, a warmer sky, a pale blue-grey, a wood pink, three greys, and a mid and a deep Prussian blue. A fill takes the ink nearest its colour, lightness counting twice as much as hue, so a green jumper and a brown one of the same lightness come out the same ink. A stroke takes the key block's blue-black, or the paper's cream if it is light (luma 0.75 or more). A figure drawn in it sits in the print as if cut on the same blocks, and the traced wave itself is unchanged by it.
 

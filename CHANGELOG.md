@@ -8,11 +8,13 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - `hairstyle: bald`: a head with no hair, its ears showing at every turn.
 - A `lighting` prop, a light and the darkness round it: a glow from `below`, a `spot`, coloured `beams` in haze or a `wash` from one side. In `manga-bw` a spot's darkness is a screentone.
+- `low_key: false`, on a page or a panel, keeps a lit `noir` room light.
 - `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
 - An artwork entry's `sha256` may be a list, for a picture its museum's server sends in more than one file. `great-wave`, `grande-jatte-study` and `madame-x` each take two.
 
 ### Changed
 
+- In a `noir` panel with a `light`, an `office`, `cafe`, `bedroom` or `living_room` goes a tone darker, with light through a blind across the wall.
 - `scripts/trace_art.py` runs kento 0.9.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
 - Every traced artwork is traced again from those pixels, so each draws slightly differently; `takiyasha-left` and `mada-primavesi` have new levels of detail to stay within their budgets.
 
