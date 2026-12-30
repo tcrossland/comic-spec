@@ -19,6 +19,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 - A person seen from behind no longer shows their chin below their hair, and the neck goes into the collar, not over it.
 - From behind, no lock of the fringe or edge of an ear shows past short hair.
+- From behind, the jaw's corners no longer show as ticks past short hair when the head looks up, or on a `long` head. When it looks down, as much of the jaw shows as when it is level.
 - A figure drawn at an `s` above 1 is inked and hatched as finely as the rest of the page.
 
 ## [0.22.0] - 2026-12-27

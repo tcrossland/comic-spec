@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from comicspec.figure import DEF, HEADS, R, RH, checked, face_points, figure, grounded, head, head_drawn, headphone_parts
+from comicspec.figure import DEF, HEADS, R, RH, checked, face_points, figure, grounded, head, head_drawn, headphone_parts, pitched
 
 BASE = {"x": 300, "y": 330}
 SKIN, HAIR, TOP = "#F0C8A0", "#A05010", "#207050"
@@ -50,6 +50,40 @@ def test_from_behind_the_chin_shows_only_where_it_is_clear_of_the_neck(shape, ya
         assert max(drop*R, R) - .1 <= low < down*R
     else:
         assert low == pytest.approx(down*R)
+
+
+def past_the_hair(yaw, pitch, shape):
+    """How far the jaw's points stand out past the round of short hair, to the left and to the right."""
+    pts = face_points(yaw, pitched({"pitch": pitch}, yaw)[0], shape)
+    return tuple(max(math.hypot(x, y) - RH for x, y in pts if x*side > 0) for side in (-1, 1))
+
+
+@pytest.mark.parametrize("shape", [None, "round", "long"])            # a square jaw's corners stand well out, as its shape
+@pytest.mark.parametrize("pitch", [-40, -20, 0, 20, 40])
+def test_from_directly_behind_no_corner_of_the_jaw_shows_past_short_hair(shape, pitch):
+    assert max(past_the_hair(180, pitch, shape)) < 0
+
+
+@pytest.mark.parametrize("shape", [None, "round", "long"])
+@pytest.mark.parametrize("pitch", [-40, -20, 0, 20, 40])
+@pytest.mark.parametrize("yaw", [110, 135, 150, 165])
+def test_part_way_round_the_jaw_shows_only_on_the_side_the_head_faces(shape, pitch, yaw):
+    away, towards = past_the_hair(yaw, pitch, shape)
+    assert away < 0 < towards
+    assert past_the_hair(-yaw, pitch, shape) == pytest.approx((towards, away))
+
+
+@pytest.mark.parametrize("shape", HEADS)
+@pytest.mark.parametrize("yaw", BEHIND)
+def test_from_behind_the_jaw_keeps_its_shape_as_the_head_nods(shape, yaw):
+    level = face_points(yaw, shape=shape)
+    assert all(face_points(yaw, pitched({"pitch": pitch}, yaw)[0], shape) == level for pitch in (-40, 40))
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 90])
+def test_a_long_jaws_corners_are_lifted_only_from_behind(yaw):
+    drop = HEADS["long"][2]
+    assert any(y == pytest.approx(drop*R) for _, y in face_points(yaw, shape="long"))
 
 
 @pytest.mark.parametrize("yaw", [0, 45, -45, 90, -90])
