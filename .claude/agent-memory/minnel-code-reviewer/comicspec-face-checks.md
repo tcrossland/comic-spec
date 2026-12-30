@@ -28,3 +28,7 @@ Split by topic on 2026-12-16; the rest is in [[comicspec-face-mood-checks]], [[c
 **Pre-existing, seen while testing:** `lint.border_gap` raises ZeroDivisionError on a scratch spec of one tier with two `{w: 1}` panels and a balloon each, on main too.
 
 Related: [[comicspec-strip-checks]], [[comicspec-cephalopod-checks]]
+
+**A moved feature has an aim point.** `figure.mouth()` computes the mouth's position separately from `face()`, for tails
+and lint. At e4251c9 (2026-12-31) `_mouth_x` moved the drawn mouth inward on turned heads and `mouth()` didn't follow.
+Compare the two over yaw whenever mouth placement changes.

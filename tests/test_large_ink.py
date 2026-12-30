@@ -6,7 +6,7 @@ import re
 import pytest
 
 from comicspec.figure import HATCH_GAP, HATCH_MOST, RH, enlargement, head_silhouette
-from comicspec.spec import OUTLINES, to_svg
+from comicspec.spec import OUTLINES, PALETTES, to_svg
 
 CAST = {"m": {"hair": "#D8B070"}, "o": {"kind": "cephalopod"}, "a": {"kind": "ai"}}
 
@@ -114,3 +114,66 @@ def test_the_ink_round_a_mantle_is_as_wide_for_a_tail_at_any_larger_size(s):
     p = {"kind": "cephalopod", "x": 300, "y": 330, "s": s, "ground": None}
     drawn, bare = (min(y for _, y in pts) for pts in (OUTLINES["cephalopod"](p), mantle_outline(p)))
     assert bare - drawn == pytest.approx(min(s, 1), abs=.02)
+
+
+def torso_lines(svg):
+    """The widths of every line drawn along the outline of a torso with a coat over it: the torso's, the coat's and,
+    where shading covers them, the outline drawn again."""
+    path = re.compile(r'<path d="([^"]+)"[^>]*? stroke-width="([\d.]+)"[^>]*></path>')
+    drawn = path.findall(svg)
+    d = next(a for (a, _), (b, _) in zip(drawn, drawn[1:]) if a == b and a.endswith("Z") and "Q" in a)
+    return [float(w) for a, w in drawn if a == d and float(w)]
+
+
+@pytest.mark.parametrize("keys", [{"coat": "long"}, {"coat": "long", "shadow": "solid"}, {"coat": "long", "yaw": 60},
+                                  {"coat": "long", "bust": .6, "waist": .5}, {"coat": "mac"},
+                                  {"coat": "long", "coat_colour": "#1E1A16"}, {"coat": "mac", "coat_colour": "#1E1A16"},
+                                  {"coat": "mac", "coat_colour": "#000000", "style": "noir"}])
+@pytest.mark.parametrize("line", ["clean", "wobbly", "ligne-claire", "hatched"])
+def test_a_coats_outline_narrows_with_every_other_line(keys, line):
+    keys = {**keys, "line": line}
+    at_one = torso_lines(body(page(posed(**keys))))
+    assert len(at_one) >= 2 and max(at_one) < 4
+    for large in (body(page(posed(**keys), zoom=2.5)), body(page(posed(s=2.5, **keys)))):
+        assert torso_lines(large) == pytest.approx([w/2.5 for w in at_one], abs=.011)
+
+
+def test_a_limb_keeps_its_thickness_while_its_outline_narrows():
+    from comicspec.layout import even_lines
+    ink, d = "#1E1A16", "M0 0 L0 30"
+    def limb(outline, fill, colour="#345678", inside="none"):
+        return (f'<path d="{d}" fill="none" stroke="{ink}" stroke-width="{outline}"></path>'
+                f'<path d="{d}" fill="{inside}" stroke="{colour}" stroke-width="{fill}"></path>')
+    assert even_lines(limb("14", "10"), 2, {ink}) == limb("12.00", "10")
+    assert even_lines(limb("14", "10", ink), 2, {ink}) == limb("12.00", "10", ink)   # a sleeve as dark as its line
+    assert even_lines(limb("2", "2", ink, "#345678"), 2, {ink}) == limb("1.00", "1.00", ink, "#345678")
+    assert even_lines(limb("2", "2", ink, ink), 2, {ink}) == limb("1.00", "1.00", ink, ink)   # a black coat
+
+
+@pytest.mark.parametrize("style", ["noir", "manga-bw", "cyberpunk", "ukiyo-e"])
+@pytest.mark.parametrize("coat", [{"coat": "long"}, {"coat": "mac"}])
+def test_a_coats_outline_is_the_styles_ink(style, coat):
+    """A palette draws a coat over a torso as two shapes, each outlined in ink, and not as a limb, whose fill's
+    stroke takes a fill's colour."""
+    art = body(page(posed(style=style, **coat)))
+    path = re.compile(r'<path d="([^"]+)"[^>]*? stroke="([^"]+)"')
+    drawn = path.findall(art)
+    d = next(a for (a, _), (b, _) in zip(drawn, drawn[1:]) if a == b and a.endswith("Z") and "Q" in a)
+    ink = PALETTES[style]("#1E1A16", "stroke")
+    assert [c for a, c in drawn if a == d] == [ink, ink]
+    at_one, near = torso_lines(art), torso_lines(body(page(posed(style=style, **coat), zoom=2.5)))
+    assert near == pytest.approx([w/2.5 for w in at_one], abs=.011)
+
+
+def test_a_fringe_is_an_outline_and_its_fill():
+    """A fringe is two filled shapes on one path too, but the top one's stroke is its own fill's colour: hair over
+    its ink, and not a second outline."""
+    from comicspec.layout import even_lines
+    from comicspec.palette import recoloured
+    ink, hair, d = "#1E1A16", "#C9A26B", "M0 0 L9 0 L4 9Z"
+    def fringe(ink, hair, outline, over):
+        return (f'<path d="{d}" fill="{hair}" stroke="{ink}" stroke-width="{outline}"></path>'
+                f'<path d="{d}" fill="{hair}" stroke="{hair}" stroke-width="{over}"></path>')
+    assert even_lines(fringe(ink, hair, "5", "1"), 2, {ink}) == fringe(ink, hair, "3.00", "1")
+    for pal in PALETTES.values():
+        assert recoloured(fringe(ink, hair, "5", "1"), pal) == fringe(pal(ink, "stroke"), pal(hair, "fill"), "5", "1")

@@ -2,6 +2,7 @@ import copy
 import json
 import math
 import re
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -403,8 +404,14 @@ def _shapes_from_behind(svg, jaw=True):
                   and (jaw or not (s.startswith("<path") and ' stroke-width="1.9"' in s)))
 
 
+@pytest.fixture
+def mouth_at_its_depth(monkeypatch):
+    """Mouths where the fixtures have them, off the jaw of a turned head; `tests/test_mouth.py` holds where they are now."""
+    monkeypatch.setattr(sys.modules["comicspec.figure"], "_mouth_x", lambda m, mx, *rest: mx)
+
+
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
-def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
+def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case, mouth_at_its_depth):
     pose = _as_fixed(_tupled(case["pose"]))
     # with a fringe the brows have moved over the bangs, each on a band of skin: the same elements but those bands,
     # in another order
@@ -425,7 +432,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
-def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case):
+def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case, mouth_at_its_depth):
     same_as = _shapes_from_behind if _from_behind(case["pose"]) else _capless
     assert same_as(figure(**_as_fixed(_tupled(case["pose"])), hands="round")) == same_as(case["svg"])
 
@@ -2412,8 +2419,8 @@ def test_a_spill_falls_from_the_lower_rim_on_the_side_it_tips_to(deg, d, side):
 
 # ---------------- cephalopods ----------------
 from comicspec.cephalopod import CEPH_DEF, SPECIES, _arms, _roots, arm_count, bounds, ceph_checked, ceph_voice, cephalopod  # noqa: E402
-from comicspec.figure import DEF, face, head  # noqa: E402
-from comicspec.geometry import shade  # noqa: E402
+from comicspec.figure import DEF, face, face_points, head  # noqa: E402
+from comicspec.geometry import hull, shade  # noqa: E402
 
 CEPH_SPEC = """page: {width: 600, tiers: [{h: 300, panels: [{w: 1}]}]}
 cast:
@@ -2430,7 +2437,7 @@ def test_the_face_is_drawn_as_it_was_inside_the_head():
     # the golden fixture holds whole figures; this holds the face alone against the head it came out of
     for yaw in (0, 40, 90, -60):
         p = {**DEF, "yaw": yaw, "eyes": "wide", "mouth": "open", "glasses": True}
-        assert face(p, yaw) in head(p)[1]
+        assert face(p, yaw, outline=hull(face_points(yaw))) in head(p)[1]
 
 
 def test_a_face_drawn_without_a_nose_has_none():
@@ -4492,7 +4499,8 @@ def test_a_profile_nods_by_turning_about_the_neck():
     assert 'rotate(0 ' in figure(pitch=30)   # a face to the reader doesn't turn
     x0, y0 = mouth({"yaw": 90, "hyaw": 90})
     x1, y1 = mouth({"yaw": 90, "hyaw": 90, "pitch": 30})
-    assert y1 > y0 and x1 < x0   # the mouth swings down and back round the neck
+    turned = math.atan2(y1 + 82, x1 - 1.5) - math.atan2(y0 + 82, x0 - 1.5)   # the mouth swings down round the neck
+    assert math.degrees(turned) == pytest.approx(30) and math.dist((x1, y1), (1.5, -82)) == pytest.approx(math.dist((x0, y0), (1.5, -82)))
     assert head_outline({"yaw": 90, "hyaw": 90, "pitch": 30}) != head_outline({"yaw": 90, "hyaw": 90})
 
 
@@ -7981,8 +7989,7 @@ def test_hivis_must_be_true_or_false(bad):
 
 # ---------------- hair and head shapes ----------------
 
-from comicspec.figure import HAIRSTYLES, R, face_points, grey_streaks, greyed  # noqa: E402
-from comicspec.geometry import hull  # noqa: E402
+from comicspec.figure import HAIRSTYLES, R, grey_streaks, greyed  # noqa: E402
 
 @pytest.mark.parametrize("yaw", [-90, -45, 0, 45, 90, 180])
 def test_wavy_hair_is_a_mass_of_its_own_that_ripples(yaw):
