@@ -20,6 +20,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A person seen from behind no longer shows their chin below their hair, and the neck goes into the collar, not over it.
 - From behind, no lock of the fringe or edge of an ear shows past short hair.
 - From behind, a bald head's ears, the shade of `shadow: true` and headphones' cups go down as the head looks down and up as it looks up; they went the other way.
+- A face just past profile (`yaw` 91 to 104) goes down as the head looks down and up as it looks up; it went the other way. From behind, a balloon's tail aims at the mouth of a nodding head, and stops at its hair.
 - From behind, the jaw's corners no longer show as ticks past short hair when the head looks up, or on a `long` head. When it looks down, as much of the jaw shows as when it is level.
 - A figure drawn at an `s` above 1 is inked and hatched as finely as the rest of the page.
 
