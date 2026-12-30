@@ -126,7 +126,9 @@ def torso_lines(svg):
 
 
 @pytest.mark.parametrize("keys", [{"coat": "long"}, {"coat": "long", "shadow": "solid"}, {"coat": "long", "yaw": 60},
-                                  {"coat": "long", "bust": .6, "waist": .5}, {"coat": "mac"}])
+                                  {"coat": "long", "bust": .6, "waist": .5}, {"coat": "mac"},
+                                  {"coat": "long", "coat_colour": "#1E1A16"}, {"coat": "mac", "coat_colour": "#1E1A16"},
+                                  {"coat": "mac", "coat_colour": "#000000", "style": "noir"}])
 @pytest.mark.parametrize("line", ["clean", "wobbly", "ligne-claire", "hatched"])
 def test_a_coats_outline_narrows_with_every_other_line(keys, line):
     keys = {**keys, "line": line}

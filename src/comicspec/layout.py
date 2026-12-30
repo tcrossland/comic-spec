@@ -133,7 +133,9 @@ def even_lines(svg: Markup, k: float, inks: Collection[str]) -> Markup:
         if m[1] is None:
             return f"{m[6]}{float(m[7])/k:.2f}{m[8]}" if _ink(m[0], inks) else m[0]
         under, over = m[0].split("</path>", 1)
-        if 'fill="none"' not in over and (_ink(over, inks) or _ink(under, inks) and m[3] == m[5]):
+        fills = [re.search(r'\bfill="([^"]*)"', t) for t in (under, over)]
+        apart = fills[0] and fills[1] and fills[0][1] != fills[1][1]   # a fringe's ink and its fill are one colour's shape
+        if 'fill="none"' not in over and float(m[5]) and (_ink(over, inks) or _ink(under, inks) and (apart or m[3] == m[5])):
             # two filled shapes, each with its own outline, though the top one's may be its fill's colour (a black coat)
             return f"{m[1]}{float(m[3])/k:.2f}{m[4]}{float(m[5])/k:.2f}"
         if _ink(under, inks):
