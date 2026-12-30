@@ -836,6 +836,7 @@ For a city at night (with the `city` background, or any other), of our own desig
 
 - `neon`: `x`, `y`, `text`, `color`, `size`, `vertical`, `frame`, `back` (a neon sign centred on (`x`, `y`): `text`, up to 40 characters and the strip's own words (quote a number or a time, `"24:00"`, which YAML reads as a number and the prop refuses), in glowing tubes `size` high (default 30, from 4 to 400), lettered in Bangers. `color` is `magenta` (the default), `cyan`, `amber` or `acid`, the four inks the `cyberpunk` style keeps lit, or a hex colour, which that style tones like any other. `vertical: true` stacks the letters down a wall. `frame` puts a tube round the words and `back` a dark board behind them; both are on by default)
 - `rain`: `intensity`, `slant`, `seed`, `color`, `splash`, `ground` (rain over the scene from x -700 to 1320 and y -300 to 700, enough for a page-wide panel at zoom 0.65 with its camera near x 310: `intensity` from 0, none, to 1, a downpour (default 0.5), falling `slant` degrees off the vertical, from -60 to 60 (default 12, blown to the right as it falls), in `color`, two depths of streak with the far ones finer. `splash`, on by default, rings the ground where drops land, at `ground` (default 425). `seed` scatters it. A prop in `over` rains on one panel; to rain on several, and over their figures, put it in a page [layer](#layers) above them: `layers: {rain: {z: 25, panels: [3, 4], items: [{type: rain}]}}`)
+- `lighting`: `kind`, `x`, `y`, `to`, `w`, `side`, `spread`, `reach`, `color`, `colours`, `strength`, `dark`, `shade`, `dots` (a light and the darkness round it: see [Lighting](#lighting))
 - `origami`: `x`, `y`, `s`, `fold`, `facing`, `color`, `printed` (a folded paper animal standing on (`x`, `y`), about 45 wide at `s` 1 (from 0.05 to 40): `fold` is `unicorn` (the default), `crane` or `frog`, looking to `facing` (`right` or `left`), in flat facets of paper `color` and two shades of it. `printed: true` folds it from a printed sheet, with rows of print on its largest facet)
 - `skycar`: `x`, `y`, `s`, `facing`, `tilt`, `color`, `lights` (a flying car seen from the side, about 200 long at `s` 1 (from 0.05 to 20), its belly on (`x`, `y`) (default 310, 150) and its nose to `facing` (`right`, the default, or `left`), tilted `tilt` degrees, nose down when positive: a wedge of a cabin in `color` under a glass canopy, carried on four ducted fans, each with the cyan glow of an electric motor under it. `lights`, on by default, throws a headlamp's beam ahead. Our own design: no film's, game's or maker's vehicle, name or livery)
 
@@ -922,9 +923,36 @@ style, so `manga-bw` tones the new colours. To find the colours an item draws, r
 `fill` and `stroke` values. Anything but a mapping of hex colours to hex colours is an error, as is one colour
 given twice in two spellings.
 
+### Lighting
+
+`{type: lighting}` lights a scene and darkens what the light doesn't reach. In a panel's `over`, or in a page [layer](#layers) above the figures, it falls on them; in `under` it stays behind them. It mixes itself with what is drawn beneath it in its panel, so it needs no layer `blend`: its darkness and its tint are multiplied, which keeps ink black, and its beams are screened, as light glows in haze. `kind` picks the light, and each kind takes its own keys. A key its kind doesn't take is refused, and `null` means the default.
+
+| `kind` | What it draws | Its keys, with their defaults |
+|---|---|---|
+| `below` (default) | a glow up from (`x`, `y`), such as a torch or a fire, dark from `reach` away | `x` 310, `y` 440, `reach` 380, `color` `#FFD98A`, `strength` 0.5, `dark` 0.8 |
+| `spot` | a cone from a lamp at (`x`, `y`) to a pool `w` wide at `to`, with a half-lit rim | `x` 310, `y` -60, `to` the floor under the lamp, `w` 260, `color` `#FFD98A`, `strength` 0.5, `dark` 0.6, `dots` |
+| `beams` | a fan down from (`x`, `y`), a beam for each of `colours` (1 to 12) over `spread` degrees (0 to 180), fading out at `reach` | `x` 310, `y` -60, `spread` 70, `reach` 640, `colours` red, cream and blue, `strength` 0.7, `dark` 0.4 |
+| `wash` | light across the scene from `side` (`left`, `right`, `top` or `bottom`), `reach` from its lightest edge to its darkest, with (`x`, `y`) halfway | `x` 310, `y` 230, `side` `left`, `reach` 620, `color` `#FFD98A`, `strength` 0.5, `dark` 0.6 |
+
+`strength` is how much of the light's colour falls, and `dark` how deep the darkness is, each from 0 to 1. `shade` is the darkness's colour, a near-black indigo (`#17142E`) by default. `x`, `y` and `to` lie from -5000 to 5000, `reach` from 10 to 5000 and `w` from 10 to 2000. The darkness covers the scene from x -2200 to 2820 and y -1300 to 1760, enough for a page-wide panel at zoom 0.25 with its camera near (310, 230); a placed group's `s` scales that box with the light.
+
+`dots: true` draws a spot's darkness in the ink dots of a screentone: the dark tone with the light one on its rim for a `dark` of 0.5 or more, and the light tone alone below that; `shade` isn't used. `manga-bw` draws a spot so unless it says `dots: false`.
+
+- Put `beams` in `under`: over the figures, they wash out faces and hair.
+- `below` lights the whole scene. For a sinister face, give the figure `shadow: true` as well.
+- In a layer that has a `clip`, an `opacity`, a `saturate` or a `degrade`, or a placed group that has one of the last two, a light is laid on without mixing and greys the ink. Give such a layer `blend: multiply`, or `blend: screen` for `beams`, which then lose their darkness.
+
+```yaml
+over: [{type: lighting, kind: spot, x: 330, to: [220, 425], w: 210}]           # one figure picked out
+```
+
+```yaml
+under: [{type: lighting, kind: beams, colours: ["#FF4FA3", "#33D6E8", "#FFD23F"], spread: 90}]   # a pop concert
+```
+
 ### Strip styles
 
-`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed` or `greatwave` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
+`style` sets how a strip is drawn: `colour` (the default), `grey`, which is `saturate: 0`, `manga-bw`, `noir`, `ukiyo-e` or `cyberpunk`. It goes on the page, a panel, a background or prop given as a mapping, a panel figure or a cast entry. A string background (`background: cafe`) and a screen close-up take their panel's style. Balloons and captions keep their colour; an `sfx` prop takes its style like any prop. A panel's `line` (`clean`, `wobbly`, `ligne-claire` or `hatched`) draws the whole panel in a figure's [`line`](#cast): every person and cephalopod in it that names no `line` of its own, and under `ligne-claire` and `hatched` its background and props as well. `ligne-claire` evens their ink outlines to one fine width. `hatched` shades their fills by tone, on the side away from the panel's `light`: pen strokes on large shapes, a line pattern on small dark ones. A `painting`, `framed`, `greatwave` or `lighting` and a `page` prop's paper keep their own drawing, and an AI on a device takes no line. The page and an inset take no `line`.
 
 A style may set the font its panels' balloons are lettered in: `manga-bw` sets `comic`, which a `font` on the page, the panel or the balloon overrides.
 
