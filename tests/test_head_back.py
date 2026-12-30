@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from comicspec.figure import DEF, R, RH, checked, figure, grounded, head, head_drawn, headphone_parts
+from comicspec.figure import DEF, HEADS, R, RH, checked, face_points, figure, grounded, head, head_drawn, headphone_parts
 
 BASE = {"x": 300, "y": 330}
 SKIN, HAIR, TOP = "#F0C8A0", "#A05010", "#207050"
@@ -37,6 +37,19 @@ def test_from_behind_the_neck_is_over_the_jaw_and_under_the_top_and_the_hair(yaw
     assert SKIN in behind and SKIN not in front                       # the jaw goes with what is behind the body
     jaw = svg.index(behind)
     assert jaw < at(svg, NECK) < at(svg, TORSO) < at(svg, BACK_OF_HAIR)
+
+
+@pytest.mark.parametrize("shape", HEADS)
+@pytest.mark.parametrize("yaw", [150, 165, 180, -165, -150])
+def test_from_behind_the_chin_shows_only_where_it_is_clear_of_the_neck(shape, yaw):
+    down, _, drop = HEADS[shape]
+    low = max(y for _, y in face_points(yaw, shape=shape))
+    if yaw == 180:                                                    # beyond the neck: no lower than the jaw or the skull
+        assert low == pytest.approx(max(drop*R, R), abs=.1)
+    elif abs(yaw) == 165:
+        assert max(drop*R, R) - .1 <= low < down*R
+    else:
+        assert low == pytest.approx(down*R)
 
 
 @pytest.mark.parametrize("yaw", [0, 45, -45, 90, -90])

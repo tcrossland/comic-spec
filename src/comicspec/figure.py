@@ -538,13 +538,16 @@ def headphones_drawn(p: Params, H: float, pf: float = 0) -> Markup:
 
 def face_points(H: float, pf: float = 0, shape: str | None = None, chin: bool = True) -> list[Point]:
     """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
-    the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`). `chin=False` leaves the chin out."""
+    the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`). From
+    behind, the chin is up at the jaw's line while the neck hides it, and at its full drop once it is clear of the
+    neck, about 30 degrees round. `chin=False` leaves the chin out."""
     down, jaw, drop = HEADS[shape]
     def proj(X: float, Y: float, Z: float) -> Point:
         return on_head(X, Y, Z, H, pf)
     pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
     if chin:
-        pts.append(proj(0, down*R, .38*R))
+        clear = 1 if cs(H) > -0.25 else ramp(abs(sn(H)), 0, .5)
+        pts.append(proj(0, (drop + (down - drop)*clear)*R, .38*R))
     pts += [proj(-jaw*R, drop*R, .35*R), proj(jaw*R, drop*R, .35*R)]
     if cs(H) > -0.25: pts.append(proj(0, .36*R, 1.1*R))
     return pts

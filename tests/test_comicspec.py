@@ -394,11 +394,13 @@ def _from_behind(pose):
     return math.cos(math.radians(pose.get("hyaw", pose.get("yaw", 0)))) <= -.25
 
 
-def _shapes_from_behind(svg):
+def _shapes_from_behind(svg, jaw=True):
     """A figure's shapes in no order, for one seen from behind: the jaw, the neck and the top have changed places, the
-    neck reaches further up under the hair, and the ears that the hair covers have gone. Nothing else has changed."""
+    neck reaches further up under the hair, and the ears that the hair covers have gone. Nothing else has changed, but
+    for the jaw within 30 degrees of the back, where the neck hides the chin: `jaw=False` leaves the jaw out."""
     shapes = re.findall(r"<(?:path|circle|ellipse|rect|line)\b[^>]*>", _capless(svg).replace(" V-84 ", " V-80 "))
-    return sorted(s for s in shapes if not (s.startswith("<ellipse") and ' ry="6"' in s))
+    return sorted(s for s in shapes if not (s.startswith("<ellipse") and ' ry="6"' in s)
+                  and (jaw or not (s.startswith("<path") and ' stroke-width="1.9"' in s)))
 
 
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
@@ -408,8 +410,9 @@ def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case):
     # in another order
     def elements(svg):
         return sorted(re.findall(r"<[^>]+>", re.sub(r'<path [^>]*stroke-width="3\.4"[^>]*></path>', "", svg)))
+    jaw = abs(math.sin(math.radians(pose.get("hyaw", pose.get("yaw", 0))))) >= .5
     same = ((lambda a, b: elements(_capless(a)) == elements(_capless(b))) if pose.get("fringe")
-            else (lambda a, b: _shapes_from_behind(a) == _shapes_from_behind(b)) if _from_behind(pose) and not pose.get("cutout")
+            else (lambda a, b: _shapes_from_behind(a, jaw) == _shapes_from_behind(b, jaw)) if _from_behind(pose) and not pose.get("cutout")
             else (lambda a, b: _capless(a) == _capless(b)))
     assert _capless(case["svg"]) != case["svg"] or pose.get("cutout") or abs(pose.get("hyaw", pose.get("yaw", 0))) > 100
     pose["hands"] = "round"   # the fixtures predate hand shapes: round hands draw them byte for byte
