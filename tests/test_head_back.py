@@ -148,6 +148,47 @@ def test_what_only_hair_shows_does_nothing_on_a_bald_head():
     assert drawn(hairstyle="bald", fringe=True, greying=1) == drawn(hairstyle="bald")
 
 
+def ear_heights(yaw, pitch):
+    svg = "".join(head({**DEF, "hairstyle": "bald", "yaw": yaw, "pitch": pitch}))
+    return {float(y) for y in re.findall(r'<ellipse cx="[^"]+" cy="([^"]+)" rx="[^"]+" ry="6"', svg)}
+
+
+@pytest.mark.parametrize("yaw", [0, 45, -45, *BEHIND])
+def test_a_bald_heads_ears_go_down_as_it_looks_down_and_up_as_it_looks_up(yaw):
+    (up,), (level,), (down,) = (ear_heights(yaw, pitch) for pitch in (-40, 0, 40))
+    assert up < level - 2 and level + 2 < down
+
+
+def test_a_nod_moves_a_bald_heads_ears_as_far_from_behind_as_from_the_front():
+    for pitch in (-40, -15, 0, 15, 40):
+        assert ear_heights(180, pitch) == ear_heights(0, pitch)
+
+
+@pytest.mark.parametrize("yaw", [0, 45, 90, *BEHIND])
+@pytest.mark.parametrize("pitch", [-40, 0, 40])
+def test_headphones_cups_go_where_a_bald_heads_ears_do(yaw, pitch):
+    (ear,) = ear_heights(yaw, pitch)
+    _, cups = headphone_parts(yaw, pitched({"pitch": pitch}, yaw)[0])
+    assert {round(y, 1) for _, y, _, _ in cups} == {ear}
+
+
+@pytest.mark.parametrize("pitch", [-40, 0, 40])
+def test_a_tail_keeps_clear_of_a_bald_heads_ears_from_behind_as_it_nods(pitch):
+    (ear,) = ear_heights(180, pitch)
+    widest = max(head_drawn({**DEF, "hairstyle": "bald", "yaw": 180, "pitch": pitch}))
+    assert widest[0] > R + 4 and widest[1] == pytest.approx(ear, abs=1.5)
+
+
+@pytest.mark.parametrize("pitch", [-40, 0, 40])
+def test_the_shadow_on_a_bald_head_comes_as_far_down_from_behind_as_on_the_face(pitch):
+    """So its ears, which are shaded, are in the shade when it looks down."""
+    def edge(yaw):
+        parts = head({**DEF, "hairstyle": "bald", "yaw": yaw, "pitch": pitch, "shadow": True})
+        d = re.search(r'<path d="([^"]+)" fill="[^"]+" stroke="none"[^>]* opacity="0.38"', parts[1])[1]
+        return max(float(y) for _, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d))
+    assert edge(180) == edge(0)
+
+
 def test_a_bald_heads_beard_still_takes_the_hair_colour():
     assert HAIR in drawn(hairstyle="bald", beard="short")
 
