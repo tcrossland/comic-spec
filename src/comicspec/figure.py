@@ -537,20 +537,27 @@ def headphones_drawn(p: Params, H: float, pf: float = 0) -> Markup:
                       for x, y, rx, ry in cups))
 
 
+JAW_TICK = .06   # from behind, a jaw's corner that stands out past short hair by less than this, in head radii, looks like a stray tick: it is lifted by this much
+
+
 def face_points(H: float, pf: float = 0, shape: str | None = None, chin: bool = True) -> list[Point]:
     """The points whose hull is the face of a head of radius R turned to H and nodded by pf (see `nod`): round
     the skull, the chin, the jaw's corners and, while the face shows, the nose. `shape` is the head's (`HEADS`). From
     behind, the chin is up at the jaw's line while the neck hides it, and at its full drop once it is clear of the
-    neck, about 30 degrees round. `chin=False` leaves the chin out."""
+    neck, about 30 degrees round. From there the jaw doesn't tip with `pf` either, which is how the near side of the
+    head moves: the jaw is on the far side, and would come out past the hair. `chin=False` leaves the chin out."""
     down, jaw, drop = HEADS[shape]
+    behind = cs(H) <= -0.25
+    clear = ramp(abs(sn(H)), 0, .5) if behind else 1
+    if 0 < math.hypot(jaw, drop) - RH/R < JAW_TICK:
+        drop -= JAW_TICK*(1 - clear)
     def proj(X: float, Y: float, Z: float) -> Point:
-        return on_head(X, Y, Z, H, pf)
+        return on_head(X, Y, Z, H, 0 if behind else pf)
     pts = [(R*cs(a), R*sn(a)) for a in range(0, 360, 8)]
     if chin:
-        clear = 1 if cs(H) > -0.25 else ramp(abs(sn(H)), 0, .5)
         pts.append(proj(0, (drop + (down - drop)*clear)*R, .38*R))
     pts += [proj(-jaw*R, drop*R, .35*R), proj(jaw*R, drop*R, .35*R)]
-    if cs(H) > -0.25: pts.append(proj(0, .36*R, 1.1*R))
+    if not behind: pts.append(proj(0, .36*R, 1.1*R))
     return pts
 
 
