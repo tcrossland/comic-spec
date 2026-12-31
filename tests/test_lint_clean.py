@@ -16,7 +16,7 @@ WIDOWS = {"a-dormir": 2, "ambiente": 3, "autorretrato": 1, "bajo-la-ola": 5, "bi
           "comic": 3, "de-cerca": 4, "detras": 7, "diez": 4, "do-central": 8, "el-estilo-de": 2, "fantasma": 2,
           "frase-semilla": 4, "git-blame": 2, "gotera": 1, "la-captura": 4, "menos-poligonos": 2, "p-ph": 5,
           "portfolio": 4, "procedencia": 4, "prompts": 3, "putting-it-up": 2, "raccord": 3, "recortes": 4,
-          "retirada": 2, "reunion": 5, "se-ve-todo": 2, "siete": 6, "siluetas": 6, "squeeze": 6,
+          "retirada": 2, "reunion": 5, "se-ve-todo": 1, "siete": 6, "siluetas": 6, "squeeze": 6,
           "stick-or-swallow": 1}
 WIDOW = "is a line of its own at the end"
 

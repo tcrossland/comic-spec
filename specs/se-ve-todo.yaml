@@ -55,7 +55,7 @@ mobile:
     - {h: 260, panels: [{w: 1}]}
   panels:
     1: {camera: [300, 240, 1.0], captions: [{at: bottom-left}], balloons: [{at: [.42, .17], width: 150}]}
-    2: {balloons: [{at: [.62, .22]}, {at: [.72, .82]}]}
+    2: {balloons: [{at: [.595, .17], width: 230}, {at: [.72, .82]}]}
     4: {balloons: [{at: [.45, .17]}]}
     7: {camera: [322, 268, 3.0], balloons: [{at: [.77, .27], width: 100}]}
 

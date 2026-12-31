@@ -5388,7 +5388,7 @@ def test_an_ink_line_keeps_its_width_on_the_page_when_the_camera_zooms(extra):
 
 
 def test_a_limb_keeps_its_thickness_and_only_its_edge_thins():
-    near, far = _zoomed({"x": 310, "y": 330, "top": "#ABCDEF"})
+    near, far = _zoomed({"x": 310, "y": 330, "top": "#ABCDEF", "hands": "round"})   # the one hand that is the same shape at any size
     pairs = [(near[i-1][3], near[i][3], far[i-1][3], far[i][3]) for i in range(1, len(near))
              if near[i][1] == "#ABCDEF" and near[i][4] == near[i-1][4]]   # an arm's fill over its outline
     assert len(pairs) == 2
@@ -5399,7 +5399,7 @@ def test_a_limb_keeps_its_thickness_and_only_its_edge_thins():
 
 @pytest.mark.parametrize("zoom", [2, .8])
 def test_a_coloured_stroke_keeps_its_width_when_the_camera_zooms(zoom):
-    near, far = _zoomed({"x": 310, "y": 330}, zoom=zoom)
+    near, far = _zoomed({"x": 310, "y": 330, "hands": "round"}, zoom=zoom)
     assert len(near) == len(far)
     coloured = [(a, b) for a, b in zip(near, far) if a[1] != "#1E1A16"]   # the café's and the figure's own colours
     assert len(coloured) >= 5 and all(a[3] == b[3] for a, b in coloured)
@@ -6144,7 +6144,7 @@ def test_hands_still_shapes_the_hand_out_of_the_pocket():
 
 @pytest.mark.parametrize("key", ["hands", "handA", "handB"])
 def test_an_unknown_hand_shape_is_refused(key):
-    with pytest.raises(ValueError, match=rf"{key}: no 'claw'; use one of round, open, point, fist, hold, thumbs-up, frame$"):
+    with pytest.raises(ValueError, match=rf"{key}: no 'claw'; use one of round, open, point, fist, hold, thumbs-up, frame, throw, grasp$"):
         figure(**{key: "claw"})
 
 

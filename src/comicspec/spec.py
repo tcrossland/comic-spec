@@ -1443,7 +1443,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 def through(c: str) -> str:   # a colour as recoloured
                     return own.get(hex6(c), c) if HEX.fullmatch(c) else c
                 with _naming(where, who):
-                    art = _draw(pose)
+                    art = _draw({**pose, "zoom": cam[2]} if _kind(pose) is KINDS[None] else pose)   # a person's hands show their fingers once large
                 drawn = _styled(swapped(art, own), fs,
                                 keep=frozenset({through(hair).upper()} if isinstance(hair, str) else ()))
                 inks = {through(c) for c in _inks(pose)}

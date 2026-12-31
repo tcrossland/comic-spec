@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit is built; hands are next.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit and the hands are built; scattered objects are next.
 
 ## Next
 
@@ -39,10 +39,9 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Clothes and outfits: garments (T-shirt, fleece, epaulettes with no real insignia) and `outfit:` presets built from garments, a hat and held objects (`builder`, `trekking`), colours still overridable — feat — value: M, effort: M — why now: a figure wears a coloured top, trousers or skirt, shoes and a `coat` (`long`, `mac` or `suit`), and nothing else.
 
 #### Hands and held objects
-- [ ] Hands with fingers: a `throw` shape (fingers spread, just let go) and a `grasp` one (fingers curled over a handful), and an `open` hand whose fingers show once it is drawn large — feat — value: M, effort: M — why now: `open` is one outline with a thumb, which reads as a mitten on a foreground figure, and no shape lets go of anything. Mudras, below, would build on the same fingers.
 - [ ] Held objects, in batches as strips need them: feed pellets (La granja); noose and staff (Katha); a shaft to the floor for crutch, stick and walking pole; `both`-hands: a newborn and a box of desk things; a scythe; violin, guitar, saxophone, trumpet and microphone — feat — value: M, effort: L per batch — why now: each is a function in `held.py` turned by `held.turned`.
 - [ ] Mobility and sensory aids: `aid:` for a wheelchair (a figure sits in it with `legs: sit`), a white cane, a walking frame and hearing aids; crutches and sticks are held objects — feat — value: M, effort: M — why now: a wheelchair user can't be drawn at all.
-- [ ] Mudras: finger shapes for close-ups (the four thumb-to-fingertip contacts of Sa-Ta-Na-Ma), beyond `hands.py`'s shapes; no deity or sacred image used as a prop in a gag — feat — value: L, effort: M — why now: no gesture made with separate fingers can be drawn.
+- [ ] Mudras: finger shapes for close-ups (the four thumb-to-fingertip contacts of Sa-Ta-Na-Ma), beyond `hands.py`'s shapes, built on its `Finger`s; no deity or sacred image used as a prop in a gag — feat — value: L, effort: M — why now: `throw` and a large `open` have separate fingers, but a spec can't set each one.
 
 #### Cast beyond people
 - [ ] AI or octopus: a cephalopod behind a device answering in chat balloons, and an AI's mark with `mark_shape: octopus` or `ghost` (a trailing wisp, no known game's ghost) — feat — value: M, effort: M — why now: an AI is only a mark and a cephalopod only a body, so neither can pass for the other.

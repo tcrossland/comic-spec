@@ -131,7 +131,7 @@ def torso_lines(svg):
                                   {"coat": "mac", "coat_colour": "#000000", "style": "noir"}])
 @pytest.mark.parametrize("line", ["clean", "wobbly", "ligne-claire", "hatched"])
 def test_a_coats_outline_narrows_with_every_other_line(keys, line):
-    keys = {**keys, "line": line}
+    keys = {**keys, "line": line, "hands": "round"}   # a hand whose lines are as many at any size, so a wobble goes the same way
     at_one = torso_lines(body(page(posed(**keys))))
     assert len(at_one) >= 2 and max(at_one) < 4
     for large in (body(page(posed(**keys), zoom=2.5)), body(page(posed(s=2.5, **keys)))):
