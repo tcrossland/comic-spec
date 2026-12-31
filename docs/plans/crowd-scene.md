@@ -148,6 +148,8 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · docs/plans/crowd-scene.md · the status was stale, and one timing left out outline scatters
   - Suggestion · src/comicspec/schema.py · the schema gave an outline's points no upper limit
   - Suggestion · src/comicspec/scatter.py · the page's limit leaves out the cost of placing copies; left
+- 2027-01-01 — review: light, re-run, a087d8a..3e41dd8, 48 s, 51,712 tokens, 1 Suggestion
+  - Suggestion · src/comicspec/spec.py · the page's limit leaves out the wrappers of a long chain of groups; left
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
