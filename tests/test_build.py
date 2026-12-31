@@ -106,6 +106,16 @@ def test_a_build_broadens_the_body_from_every_side_and_no_higher(yaw):
     assert F.head_outline({"yaw": yaw, "build": 1}) == F.head_outline({"yaw": yaw})
 
 
+@pytest.mark.parametrize("look", [{}, {"line": "hatched"}, {"legA": {"forward": 90, "knee": 90},
+                                                           "legB": {"forward": 90, "knee": 90}, "yaw": 60}])
+def test_a_build_thickens_bare_legs_under_a_skirt(look):
+    def widths(build):   # of each leg's skin and of the outline under it
+        svg = F.figure(skirt=True, skin=SKIN, build=build, **look)
+        return re.findall(rf'stroke-width="([\d.]+)"[^>]*></path><path [^>]*stroke="{SKIN}" stroke-width="([\d.]+)"', svg)
+    assert widths(0)[-2:] == [("10", "6.5")]*2
+    assert widths(1)[-2:] == [("12.5", "9.0")]*2
+
+
 def test_a_build_goes_over_the_shape_keys():
     plain, shaped = (F.widths(_person(build=.5, **k)) for k in ({}, {"waist": 1, "shoulders": 1, "hips": 1}))
     assert shaped[0] > plain[0] and shaped[1] < plain[1] and shaped[2] > plain[2]
@@ -192,6 +202,13 @@ def _strip(**keys):
 
 def test_null_in_a_spec_is_the_usual_figure_tail_and_frame_included():
     assert to_svg(_strip(head_size=None, build=None)) == to_svg(_strip()) != to_svg(_strip(head_size=.7, build=1))
+
+
+@pytest.mark.parametrize("key", ["head_size", "build"])
+def test_null_in_a_cast_file_is_refused_by_name_on_its_sheet(key):
+    from comicspec.sheet import sheet_spec
+    with pytest.raises(ValueError, match=rf"{key} must be a number from "):
+        to_svg(sheet_spec("kim", {"skin": SKIN, key: None}))
 
 
 @pytest.mark.parametrize("key", ["head_size", "build"])

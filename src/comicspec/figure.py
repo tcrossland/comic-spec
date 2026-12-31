@@ -1108,7 +1108,7 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
     dark, hatch = unlit(p), hatching(p)
     if p["skirt"]:
-        drawn = stroked([knee, ft], 6.5, 10, p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch)
+        drawn = stroked([knee, ft], *bare_leg(p), p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch)
     elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
         rk = (w/2 + 1.8)*(1 + .3*fore)
         ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]
@@ -1216,6 +1216,7 @@ def drift(p: Params) -> tuple[float, float, float]:
 
 
 NECK, HEAD_UP = -82, 22   # the point of the neck a head turns about, and how far above it a head of size 1 is centred
+HEAD_TOP = 50             # how far above that point the hair of a head of size 1 reaches, near enough to frame it
 
 
 def head_at(p: Params) -> tuple[float, float, float, float]:
@@ -1264,6 +1265,12 @@ def girths(p: Params) -> tuple[float, float, float, float]:
     width: thicker and wider with `build`, and the limbs thicker with `degrade`."""
     b, dg = p["build"] or 0, p["degrade"]   # 0.0 as 0, so the two write the same numbers
     return 11 + 4*b + 5*dg, 14 + 3*b + 5*dg, 10 + 3*b, 5 + 2*b
+
+
+def bare_leg(p: Params) -> tuple[float, float]:
+    """How wide a bare leg is under a skirt, and that with its outline: thicker with `build`."""
+    more = 2.5*p["build"] if p["build"] else 0
+    return 6.5 + more, 10 + more
 
 
 HIVIS, REFLECTIVE = "#DCEB2C", "#C9CDD2"
@@ -1590,7 +1597,7 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
         a, b = leg
         return -2 + 46*cs(a) + 46*cs(a + b)
     legs = rested(p)   # place the feet where they end up after degrade has straightened them
-    thick = SOLE*p.get("build", 0)
+    thick = SOLE*(p.get("build") or 0)   # a sheet may hand it null, which `checked` refuses by name
     low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf) + thick
     return dict(p, y=p["ground"] - low*p["s"])
 
@@ -1719,9 +1726,10 @@ def figure(**kw: Any) -> Markup:
     toe = 5*(1 if sY > .3 else -1 if sY < -.3 else 0)
     shoe = lambda ft: E("ellipse", cx=f(ft[0] + toe), cy=f(ft[1]+2), rx=f"{9 + SOLE*p["build"]:g}", ry=f"{5 + SOLE*p["build"]:g}",
                         fill=p["shoes"], stroke=lc, stroke_width=1.6)
-    skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], 6.5, 10, p["skin"], lc, dark, hatch) if dark else
-                                P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
-                                + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
+    bare, edged = bare_leg(p)
+    skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], bare, edged, p["skin"], lc, dark, hatch) if dark else
+                                P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=edged)
+                                + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=bare))
     posed = isinstance(p["legA"], Mapping) or isinstance(p["legB"], Mapping)
     if posed:   # legs posed in the body: each goes behind the torso or over it by how near its knee is
         legs = []
@@ -1972,7 +1980,7 @@ def extent(p: Params, shot: str = "wide") -> Box:
     hx0, hx1 = min(x for x, _ in head) - s*out, max(x for x, _ in head) + s*out
     if q["cutout"]:
         bx0, by0, bx1, by1 = CUTOUT_BOX[q["cutout"]]
-        taller, wider = 50*(q["head_size"] - 1), (0 if q["cutout"] == "edge" else 13*q["build"])   # beyond a usual head and body
+        taller, wider = HEAD_TOP*(q["head_size"] - 1), (0 if q["cutout"] == "edge" else 13*q["build"])   # beyond a usual head and body
         box = (q["x"] + s*(bx0 - wider), q["y"] + s*(by0 - taller), q["x"] + s*(bx1 + wider), q["y"] + s*by1)
         return box if shot == "wide" else (box[0], box[1], box[2], q["y"] + s*(-47 if shot == "close" else 10))
     arms = [pt for w in ("A", "B") for pt in arm_points(p, w)]

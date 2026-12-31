@@ -8,7 +8,7 @@ lazy from typing import Any
 from .keys import refuse_unknown
 from .ai import AI_BOX, DEVICES, STATES
 from .cephalopod import bounds, face_at
-from .figure import DEF, grounded, head_outline
+from .figure import DEF, HEAD_TOP, grounded, head_outline
 from .geometry import Params
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, mood_names, with_mood
 from .spec import NOT_DRAWN, RECOLOUR, figure_checked
@@ -46,7 +46,7 @@ def _standing(look: Params, **over: Any) -> dict[str, Any]:
 
 def _taller(pose: Params) -> float:
     """How much higher a head larger than usual (`head_size`) stands, at s=1."""
-    return max(0, 50*((pose.get("head_size") or 1) - 1))
+    return max(0, HEAD_TOP*((pose.get("head_size") or 1) - 1))
 
 
 def _body_cam(pose: Params, panel_h: float, fill: float = .86) -> list[float]:
