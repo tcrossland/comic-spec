@@ -1111,8 +1111,8 @@ def solid_dark(p: Params) -> Point | None:
 
 
 def trouser_stripes(p: Params, pts: Sequence[Point], w: float) -> Markup:
-    """A striped suit's stripes along a leg, when its trousers are of the suit's own cloth."""
-    if p["coat"] != "suit" or p["bottom"] != coat_colour(p):
+    """A striped suit's stripes along a trouser leg, when its trousers are of the suit's own cloth."""
+    if p["coat"] != "suit" or str(p["bottom"]).lower() != coat_colour(p).lower():
         return ""
     return suit.limb_stripes(pts, w, p["coat_stripe"], solid_dark(p))
 
@@ -1125,7 +1125,7 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
     dark, hatch = unlit(p), hatching(p)
     if p["skirt"]:
-        drawn = stroked([knee, ft], *bare_leg(p), p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch, over=trouser_stripes(p, [root, knee], w))
+        drawn = stroked([knee, ft], *bare_leg(p), p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch)
     elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
         rk = (w/2 + 1.8)*(1 + .3*fore)
         ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]

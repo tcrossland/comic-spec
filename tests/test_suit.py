@@ -62,6 +62,33 @@ def test_the_trousers_are_the_suits_cloth_unless_bottom_is_given():
     assert len(_lines(art, STRIPE)) < len(_lines(figure(**WORN), STRIPE))   # none on legs of another cloth
 
 
+def test_a_null_bottom_wears_the_whole_suit_from_a_spec_a_cast_file_and_a_sheet(tmp_path):
+    worn, own = to_svg(_spec(WORN)), {**WORN, "bottom": "#8A7A5A"}
+    assert to_svg(_spec(own)) != worn
+    assert to_svg(_spec({**WORN, "bottom": None})) == worn
+    assert to_svg(_spec(own, bottom=None)) == worn   # a panel over its cast entry
+    (tmp_path / "ana.yaml").write_text('bottom: "#8A7A5A"\n')
+    filed = _spec({"from": "ana", **WORN, "bottom": None})
+    filed["cast"] = resolve_cast(filed["cast"], [tmp_path])
+    assert to_svg(filed) == worn
+    assert to_svg(sheet_spec("kim", {**WORN, "bottom": None})) == to_svg(sheet_spec("kim", WORN))
+    assert to_svg(_spec({"bottom": None})) == to_svg(_spec({}))   # and the default trousers without a suit
+
+
+def test_the_suits_cloth_is_the_same_colour_in_either_case():
+    assert len(_lines(figure(**{**WORN, "coat_colour": "#AABBCC"}, bottom="#aabbcc"), STRIPE)) == len(_lines(figure(**WORN), STRIPE))
+
+
+@pytest.mark.parametrize("yaw", YAWS)
+def test_a_skirt_has_no_stripes_standing_or_sitting(yaw):
+    striped = lambda **kw: len(_lines(figure(yaw=yaw, **WORN, **kw), STRIPE))
+    plain = lambda **kw: striped(**kw, bottom="#8A7A5A")   # the jacket's and sleeves' alone
+    sat = {"legA": {"forward": 90, "knee": 90}, "legB": {"forward": 90, "knee": 90}}
+    out = {"legA": {"forward": 60, "knee": 60, "out": 50}, "legB": {"forward": 60, "knee": 60, "out": 50}}
+    for legs in ({}, sat, out):
+        assert striped(skirt=True, **legs) == plain(skirt=True, **legs)
+
+
 @pytest.mark.parametrize("bend", [-120, -60, 0, 60, 120])
 def test_a_sleeves_stripes_run_along_each_part_of_a_bent_arm(bend):
     a, elbow = (0, 0), (0, 30)

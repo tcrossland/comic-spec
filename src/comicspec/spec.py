@@ -206,14 +206,15 @@ def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
 def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
     """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
     key a cast member of their kind doesn't take is refused, before moods and poses are resolved, and `null` on a
-    key with a default reads as that default (`keys.null_default`). An unknown `kind` is left to `_kind`."""
+    key with a default reads as that default (`keys.null_default`), but for a person's `bottom`, which `figure`
+    reads as a suit's cloth. An unknown `kind` is left to `_kind`."""
     known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
     kind = {**entry, **own}.get("kind")
     if not isinstance(kind, (str, type(None))) or kind not in known:
         return dict(entry), dict(own)
     noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
     docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
-    defaults = {None: DEF, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
+    defaults = {None: {k: v for k, v in DEF.items() if k != "bottom"}, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
     e, o = (null_default(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
     merged: dict[str, Any] = {**e, **o}
     refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)

@@ -188,7 +188,7 @@ cast:
 - `coat_colour` is the cloth, the trousers' too unless `bottom` gives them another colour. Trousers in another colour have no stripes. A cast file that sets `bottom` keeps it, so set `bottom: null` to wear the whole suit.
 - `coat_stripe` follows each sleeve and leg as it bends, and closes up towards the sides of the body. A thigh pointing at the reader has none.
 - `tie: null`, the default, leaves the shirt's collar bare.
-- With `skirt: true` it is a jacket over a skirt.
+- With `skirt: true` it is a jacket over a skirt of the same cloth, with no stripes on the skirt.
 - Sitting, the jacket ends at the seat.
 - It can't go over `hivis`, which it would hide. Another `coat`, or `coat: null`, in a panel takes the stripes and the tie off with it.
 
