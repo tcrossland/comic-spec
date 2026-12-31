@@ -1403,14 +1403,18 @@ def coat_upper(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | Non
 
 def coat_collar(p: Params, lc: str, chest: float) -> Markup:
     """What a coat does at the neck: a long coat's collar turned up, a wing either side of the neck from the
-    front and a band across it from behind; a mac's hood lying down its back, behind the neck from the front."""
+    front and, from behind, a band rising from the shoulders to the nape; a mac's hood lying down its back, behind the
+    neck from the front."""
     cY, x = cs(p["yaw"]), chest*.5
     paint = _coat_paint(p, lc)
     if p["coat"] == "mac":
         bx = x + _back(p)*8*abs(sn(p["yaw"]))
         return P(f"M{f(bx - 13)} -67 Q{f(bx - 14)} -80 {f(bx)} -81 Q{f(bx + 14)} -80 {f(bx + 13)} -67 Q{f(bx)} -60 {f(bx - 13)} -67Z", **paint)
     if cY < -.2:
-        return P(f"M{f(x - 10)} -66 L{f(x - 9)} -83 H{f(x + 9)} L{f(x + 10)} -66Z", **paint)
+        foot = max(.62*widths(p)[0], 10)   # its foot lies along the shoulders, short of the arms
+        top = 8.5
+        return P(f"M{f(chest - foot)} -69.5 Q{f(x - top - .5)} -73 {f(x - top)} -83 H{f(x + top)} "
+                 f"Q{f(x + top + .5)} -73 {f(chest + foot)} -69.5 Q{f(chest)} -63 {f(chest - foot)} -69.5Z", **paint)
     return "".join(P(f"M{f(x + k*4)} -67 L{f(x + k*6)} -84 L{f(x + k*13)} -71Z", **paint) for k in (-1, 1))
 
 

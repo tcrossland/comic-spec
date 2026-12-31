@@ -29,6 +29,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A mouth stays on the face as the head turns; past about 45 degrees it hung off the jaw. A balloon's tail aims at it there.
 - Blush, freckles and `blush-lines` no longer hang off the far cheek of a turned head.
 - A `coat` is outlined as finely as the rest of the page in a close-up and at an `s` above 1.
+- From behind, a `coat: long`'s collar rises from the shoulders in a curve; it was a tall box.
 
 ## [0.22.0] - 2026-12-27
 
