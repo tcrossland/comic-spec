@@ -24,3 +24,7 @@ Checks for `src/comicspec/cephalopod.py` and its dispatch (first noted 2026-12-0
 **Golden fixtures from main.** To confirm a fixture "from main's tree", `git archive main src | tar -x` into scratch and import with `importlib.import_module("comicspec.figure")`: `comicspec.figure` as an attribute is the function, shadowed by the package's `__init__`.
 
 Related: [[comicspec-held-objects-checks]], [[comicspec-review-checks]]
+
+**A head fix that keys off `figure.face`'s `outline` skips cephalopods** (2026-12-31): `cephalopod` calls `face`
+with no outline, so anything `face` keeps on a person's head (mouth, cheek marks) isn't kept on a mantle. At d5ba107
+an octopus or squid with `blush: true` at yaw 45 has the far blush wholly off the mantle. Render species x yaw.
