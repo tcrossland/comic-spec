@@ -36,6 +36,6 @@ coat under a palette, and a dark mac (widths 2 and 1.4), still read as limbs. Pr
 `coat_colour` exactly `INK` as well as other darks: a test with default colours passes. A fix comparing the two paths'
 fills must allow for the zero-width `stroke="none"` overlays in bici and siete.
 
-**A body-size key** (2026-12-31, `build`; re-check). Bare legs under a skirt aren't drawn from `girths()`: the
-`skirt_leg` lambda and `posed_leg_drawn`'s shin use fixed widths. Render `skirt: true`, standing and sitting, for any
-key that claims to thicken limbs.
+**A body-size key** (2026-12-31, `build`; re-check). Bare legs under a skirt aren't drawn from `girths()` but from
+`bare_leg()` (the `skirt_leg` lambda and `posed_leg_drawn`'s shin), since 92a56c0. Render `skirt: true`, standing and
+sitting, for any key that claims to thicken limbs.
