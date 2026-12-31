@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 and 2 of 6 built and reviewed; Stage 3 is next.
+**Status:** in progress — Stages 1 to 3 of 6 built and reviewed; Stage 4 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -63,18 +63,18 @@ unless a stage says otherwise.
   a degraded hand still softens to the circle; tests that the fingers stay on the hand at every angle.
 - Model: Opus 5.6. Hands are judged by eye, and one change reaches existing strips.
 
-## Stage 3 — scatter   [next]
-- [ ] `{type: scatter, name: <group>, count, seed}`: a group repeated along an arc or inside an outline, with a range
+## Stage 3 — scatter   [done]
+- [x] `{type: scatter, name: <group>, count, seed}`: a group repeated along an arc or inside an outline, with a range
       for its scale and its turn — files: a new module, registered in `src/comicspec/scenes.py`
-- [ ] Along an arc, the scale can run from one end's to the other's, so a handful thrown away from the reader shrinks
-- [ ] An upper bound on `count`, and on what one page can hold through nested groups
-- [ ] The schema, `docs/spec-format.md`, the changelog; CLAUDE.md's "Layout of the code"
+- [x] Along an arc, the scale can run from one end's to the other's, so a handful thrown away from the reader shrinks
+- [x] An upper bound on `count`, and on what one page can hold through nested groups
+- [x] The schema, `docs/spec-format.md`, the changelog; CLAUDE.md's "Layout of the code"
 - Acceptance: the trial's 27 hand-placed coins become one item, and its heap another, with no script; the same seed
   draws the same scatter on every render; tests that each copy lies in the outline or along the arc. Every example is
   byte-identical.
 - Model: Sonnet 5.6. The keys are settled in the backlog, and each rule has a right answer to test.
 
-## Stage 4 — hatching over a gradient   [not started]
+## Stage 4 — hatching over a gradient   [next]
 - [ ] `line: hatched` strokes a `shape` filled with a gradient: bare where its stops are light, single strokes as they
       darken, crossed where darkest — files: `src/comicspec/ink.py`
 - [ ] The three thresholds are those a flat fill uses, measured on the tone at each place, linear and radial, with a
@@ -135,6 +135,21 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · src/comicspec/hands.py · a large `open` hand reaches past the box `extent` frames
   - Suggestion · docs/backlog.md · the Mudras item's reason was out of date
   - Suggestion · docs/plans/crowd-scene.md · the status still said the review was pending
+- 2027-01-01 — Stage 3: a scatter is hooked into `spec.py` beside the placed group, and not registered in `scenes.py`,
+  since it needs the page's groups and a drawer there sees only its own keys. `scatter.py` says where each copy goes.
+- 2027-01-01 — Stage 3: the trial's 27 coins are two items, one for each hand that throws; a group can hold both.
+- 2027-01-01 — Stage 3: `s: [low, high]` is a range everywhere, and a scale that runs along an arc is `{from, to}`, so
+  one form never means two things.
+- 2027-01-01 — Stage 3: a scatter takes at most 500 copies, and a page draws at most 20,000 props through its groups,
+  each copy counted. At that limit a page of coins is about 5 MB. It drew in 0.2 s as nested scatters of 100, and in
+  1.4 s as 20 outline scatters of 500, where placing the copies is the cost.
+- 2027-01-01 — review: standard, 150023c..a087d8a, 133 s, 89,331 tokens, 1 Warning, 3 Suggestions
+  - Warning · src/comicspec/spec.py · nested scatters of an empty group got round the page's limit
+  - Suggestion · docs/plans/crowd-scene.md · the status was stale, and one timing left out outline scatters
+  - Suggestion · src/comicspec/schema.py · the schema gave an outline's points no upper limit
+  - Suggestion · src/comicspec/scatter.py · the page's limit leaves out the cost of placing copies; left
+- 2027-01-01 — review: light, re-run, a087d8a..3e41dd8, 48 s, 51,712 tokens, 1 Suggestion
+  - Suggestion · src/comicspec/spec.py · the page's limit leaves out the wrappers of a long chain of groups; left
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

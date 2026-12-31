@@ -68,7 +68,7 @@ page:
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast. It also darkens a `noir` room: see Strip styles
   # low_key: false       # keep a `noir` room light when the panel has a `light`; see Strip styles
   # layers: ...          # named layers drawn in every panel; see Layers
-  # groups: ...          # named sets of props, each placed as one item; see Groups
+  # groups: ...          # named sets of props, each placed as one item or scattered; see Groups and Scatter
   tiers:
     - h: 290             # tier height at the left edge
       dy: 40             # bottom edge drops 40px across the page (negative rises): irregular tiers
@@ -630,7 +630,47 @@ A placement is a prop with `type: group`. It goes wherever a prop goes: a panel'
 - **Transform.** A placement draws its items as they would draw alone, then moves them as one: scaled by `s`, turned by `rot`, then moved to `x`, `y` (SVG's `translate(x y) rotate(rot) scale(s)`). An item keeps its own `x`, `y` and `s` inside the group, so a shape at `x: 10, s: 2` in a group placed at `x: 300, s: .5` lands at scene x 305, at scale 1.
 - **Items.** A group holds props, `shape` and `motion` included, and placements of other groups. It holds no figure and no background. A group that holds itself, directly or through another, is refused, and so is an item with an `id`: give the placement the `id` instead.
 - **Layers.** A placement is one item of its layer, so the layer's treatment (`opacity`, `clip`, `parallax` and the rest) applies to it whole. In a named layer it takes an `id`, so a panel's patch can move or hide it: `{items: {pip1: {x: 200}}}`.
+- **How much.** A page draws at most 20,000 props through its groups and [scatters](#scatter), each copy counted: one inside another multiplies.
 - Every group on the page is checked, whether or not a panel places it. `groups: null` is no groups. Each number is a finite number: not `.nan`, `.inf`, a bool, `null` or text.
+
+### Scatter
+
+A **scatter** repeats one of the page's [groups](#groups) along an arc or inside an outline, from a seed: a handful of thrown coins, leaves on the ground, confetti.
+
+```yaml
+page:
+  groups:
+    coin:
+      items:
+        - {type: shape, d: "M-5 0a5 8 0 1 0 10 0a5 8 0 1 0 -10 0z", fill: "#E5A72E"}
+panels:
+  - camera: [310, 230, 1]
+    under:
+      # thrown from the right, shrinking as they fly away from the reader
+      - {type: scatter, name: coin, count: 18, along: [[492, 152], [416, 225], [356, 312]], spread: 9, s: {from: 1.2, to: .3}, rot: [-50, 50]}
+      # and a heap of them on the ground
+      - {type: scatter, name: coin, count: 60, seed: 2, inside: [[60, 425], [240, 330], [420, 425]], s: [.6, 1], rot: [0, 360]}
+```
+
+It goes wherever a placed group goes, another group's `items` included.
+
+| Key | Value | What it does |
+|---|---|---|
+| `name` | one of the page's groups | The group to repeat. Required. |
+| `count` | a whole number, 1 to 500 | How many copies. Required. |
+| `seed` | a whole number; 1 by default | Which scatter: the same seed draws the same one on every render. |
+| `along` | `[start, end]` or `[start, middle, end]`, each `[x, y]` | The arc the copies lie along. With a middle point it is a curve that passes through that point halfway, as a throw does; without one it is straight. |
+| `spread` | 0 to 10000; 0 by default | How far a copy may stray from the arc. Only with `along`. |
+| `inside` | `[x, y, w, h]`, or three to 200 `[x, y]` points | The outline the copies lie in. |
+| `s` | 0.01 to 100; 1 by default | Each copy's scale: a number, or a range `[low, high]`. Along an arc, `{from, to}` runs from the start's scale to the end's instead. |
+| `rot` | degrees; 0 by default | Each copy's turn, clockwise: a number, or a range `[low, high]`. |
+| `style`, `recolour`, `degrade`, `saturate` | as on a placed group | The last two are one filter over all the copies. |
+
+- Give `along` or `inside`, not both. It is a copy's own (0, 0) that lies there, so its edges may hang over an outline.
+- Copies keep apart from each other in an outline, and share an arc out evenly. An outline that crosses itself is hollow where a `shape` would be.
+- The nearer copies are drawn over the further: the largest last along an arc, the lowest last in an outline.
+- Places, scales and turns come from the seed separately, so changing `s` or `rot` moves no copy. In an outline, a larger `count` adds copies and leaves the rest where they were.
+- Each copy is written out in the page, so 500 copies of a detailed group make a large file.
 
 ### Insets
 
@@ -745,7 +785,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 
 ## Props (`scenes.PROPS`)
 
-A placed group (`type: group`) is a prop too; see Groups.
+A placed group (`type: group`) and a scattered one (`type: scatter`) are props too; see [Groups](#groups) and [Scatter](#scatter).
 
 - `table`: `x`, `top`
 - `focus`: `cx`, `cy`, `color`, `opacity` (manga speed lines)

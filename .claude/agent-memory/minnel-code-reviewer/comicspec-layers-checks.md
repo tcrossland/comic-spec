@@ -26,3 +26,9 @@ Reviewed feat/layers-stage-5 on 2026-12-05 (`blend`, `parallax`, `anchor`, `_anc
 - Found: `anchor: null` on a page layer sets the key, so `setdefault` in `_page_layers` keeps None and parallax does nothing silently; `parallax: 1e299` with `anchor: [-1e299, 0]` writes `translate(-inf ...)` (the 1e300 cap checks inputs, not the product); with parallax in a spec, a layer error in a panel now beats that panel's camera error (`_anchors` runs `_layers` first).
 - Probe recipe: item `{"type": "table", "x": 300}`; `_anchors(spec)` direct for hidden-first and `panels: [2]` cases (both anchor on the first drawing panel, correct).
 - Re-reviewed d72e752 (2026-12-05): both Stage 5 warnings fixed (`_anchored` drops a None anchor then fills the page default; `_parallax_shift` takes `at` and refuses a non-finite shift). No findings. Lint computes shifts per figure only, so a huge-shift layer with no figure errors in render, not lint (fine).
+- **Scatter and groups' bounds (2026-12-31, feat/scatter; re-check `_drawn_props`).** A cap that counts drawn leaves
+  is zero for an empty group (`items: []` is accepted), so copies of it multiply unbounded: probe a cap with empty,
+  nested groups and large counts. A scatter's cost also includes placing (`_within`), which the cap doesn't count.
+  Re-run 3e41dd8: empty groups now count 1. A chain of one-item wrapper groups still writes depth x 20,000 wrappers
+  (50 deep: 44 MB), linear in spec size; raised as a Suggestion. Probe spec: `page.tiers` `[{h, panels: [{w: 1}]}]`,
+  top-level `panels: [{camera: [300, 200, 1], over: [...]}]`.

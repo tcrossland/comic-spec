@@ -24,13 +24,14 @@ from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .shape import FILL_PATTERNS, REACH, SIZE
+from .scatter import COUNT_MAX, OUTLINE_MAX
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
 from .spec import (BALLOON_DEFAULTS, BALLOON_KEYS, BENEATH_KEYS, BLENDS, MOBILE_BENEATH_KEYS, CAMERA_KEYS, CAPTION_KEYS, FIGURE_KEYS, GROUP,
                    GROUP_KEYS, GROUP_PLACE_KEYS, HAIRSTYLES, INSET_KEYS,
                    LAYER_KEYS, LETTERING_SIZES, MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS, PAGE_KEYS,
-                   PANEL_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
+                   PANEL_KEYS, PLACED, SCATTER, SCATTER_KEYS, SCREEN_KEYS, STYLES, TIER_KEYS, TIER_PANEL_KEYS, TOP_KEYS)
 from .thinking import DEFAULTS as THINKING, MOVES as THINKING_MOVES, STYLES as THINKING_STYLES
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
@@ -316,13 +317,23 @@ def items(table: Mapping[str, Callable[..., Any]]) -> Schema:
 
 
 def placed_groups(table: Mapping[str, Callable[..., Any]]) -> Schema:
-    """Any item of `table`, or a placed group (`type: group`), checked as its `type` says."""
+    """Any item of `table`, a placed group (`type: group`) or a scattered one (`type: scatter`), checked as its `type`
+    says."""
     s = items(table)
     placement = keyed("group placement", (*GROUP_PLACE_KEYS, "id"), {
         "type": {"const": GROUP}, "name": STR, "x": NUM, "y": NUM, "s": NUM, "rot": NUM, "style": STYLE,
         "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name"))
-    return {**s, "properties": {"type": enum(*table, GROUP)},
-            "allOf": [*s["allOf"], {"if": {"properties": {"type": {"const": GROUP}}}, "then": placement}]}
+    ranged = either(NUM, tup(NUM, NUM))
+    arc, outline = either(tup(POINT, POINT), tup(POINT, POINT, POINT)), either(tup(NUM, NUM, NUM, NUM), {**arr(POINT), "minItems": 3, "maxItems": OUTLINE_MAX})
+    scattered = keyed("scatter", (*SCATTER_KEYS, "id"), {
+        "type": {"const": SCATTER}, "name": STR, "count": {**INT, "minimum": 1, "maximum": COUNT_MAX}, "seed": INT,
+        "along": arc, "inside": outline, "spread": NUM,
+        "s": either(ranged, obj({"from": NUM, "to": NUM}, ("from", "to"))), "rot": ranged, "style": STYLE,
+        "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name", "count"))
+    scattered = {**scattered, "oneOf": [{"required": ["along"]}, {"required": ["inside"]}]}
+    return {**s, "properties": {"type": enum(*table, *PLACED)},
+            "allOf": [*s["allOf"], *({"if": {"properties": {"type": {"const": t}}}, "then": then}
+                                     for t, then in ((GROUP, placement), (SCATTER, scattered)))]}
 
 
 def ref(name: str) -> Schema:

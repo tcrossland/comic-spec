@@ -8970,7 +8970,7 @@ def _null_places():
     take what it draws (a panel figure is typed for every kind at once)."""
     from comicspec.spec import (PAGE_KEYS, PANEL_KEYS, BALLOON_KEYS, CAPTION_KEYS, TIER_PANEL_KEYS, TOP_KEYS,
                                 INSET_KEYS, LAYER_KEYS, SCREEN_KEYS, FIGURE_KEYS, MOBILE_KEYS, MOBILE_PANEL_KEYS,
-                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, GROUP_KEYS, GROUP_PLACE_KEYS)
+                                MOBILE_BALLOON_KEYS, MOBILE_CAPTION_KEYS, GROUP_KEYS, GROUP_PLACE_KEYS, SCATTER_KEYS)
     from comicspec.figure import PERSON_KEYS
     from comicspec.cephalopod import CEPH_KEYS
     from comicspec.ai import AI_KEYS
@@ -8990,9 +8990,14 @@ def _null_places():
         group(s)
         s["panels"][0]["over"].append({"type": "group", "name": "g", "x": 10})
         return s["panels"][0]["over"][-1]
+    def scatter(s):
+        group(s)
+        s["panels"][0]["over"].append({"type": "scatter", "name": "g", "count": 2, "inside": [0, 0, 90, 90]})
+        return s["panels"][0]["over"][-1]
     places = [
         ("group", group, GROUP_KEYS, None, True),
         ("group placement", placement, set(GROUP_PLACE_KEYS) - {"type"}, None, True),
+        ("scatter", scatter, set(SCATTER_KEYS) - {"type"}, None, True),
         ("spec", lambda s: s, set(TOP_KEYS) - {"page", "panels"}, None, True),
         ("page", lambda s: s["page"], set(PAGE_KEYS) - {"tiers"}, None, True),
         ("tier panel", lambda s: s["page"]["tiers"][0]["panels"][0], TIER_PANEL_KEYS, None, True),

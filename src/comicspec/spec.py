@@ -29,6 +29,7 @@ from .moods import CAST_KEYS as MOOD_CAST_KEYS, with_mood
 from .poses import with_legs, with_pose
 from .scenes import BACKGROUNDS, PROPS, PATTERNS
 from .shape import REACH
+from .scatter import COUNT_MAX, copies
 from .collage import benday_defs
 from .spirits import double_checked, waver_defs
 from .ink import UNLINED, hatch_defs, scenery
@@ -514,9 +515,9 @@ def _finite(v: object) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e300
 
 
-def _clip(at: str, v: object) -> list[Point]:
-    """A layer's `clip` as the corners of its outline in scene coordinates: a rectangle `[x, y, w, h]`, or a
-    polygon of three or more `[x, y]` points."""
+def _clip(at: str, v: object, key: str = "clip") -> list[Point]:
+    """A layer's `clip`, or a scatter's `inside` (`key`), as the corners of its outline in scene coordinates: a
+    rectangle `[x, y, w, h]`, or a polygon of three or more `[x, y]` points."""
     num = _finite
     if isinstance(v, list) and len(v) == 4 and all(num(n) for n in v):
         x, y, w, h = v
@@ -525,7 +526,7 @@ def _clip(at: str, v: object) -> list[Point]:
     elif isinstance(v, list) and len(v) >= 3 and all(isinstance(p, list) and len(p) == 2 and all(num(n) for n in p)
                                                      for p in v):
         return [(p[0], p[1]) for p in v]
-    raise ValueError(f"{at}: clip must be a rectangle [x, y, w, h] with w and h above 0, or a polygon of three or "
+    raise ValueError(f"{at}: {key} must be a rectangle [x, y, w, h] with w and h above 0, or a polygon of three or "
                      f"more [x, y] points, not {v!r}")
 
 
@@ -537,7 +538,7 @@ def _item_kind(at: str, item: object) -> str:
         t = item.get("type")
         if isinstance(t, str) and t in BACKGROUNDS:
             return "background"
-        if isinstance(t, str) and (t in PROPS or t == GROUP):
+        if isinstance(t, str) and (t in PROPS or t in PLACED):
             return "prop"
     raise ValueError(f"{at}: an item is a figure (with who), a background or a prop (with its type), not {item!r}")
 
@@ -637,11 +638,15 @@ def _patched(at: str, items: list[Any], patch: object) -> list[Any]:
 
 
 GROUP = "group"   # the `type` of a placed group: the page's `groups` define them
+SCATTER = "scatter"   # and of a group repeated along an arc or inside an outline (`scatter.copies`)
+PLACED = (GROUP, SCATTER)
 GROUP_KEYS = ("items",)
 GROUP_PLACE_KEYS = ("type", "name", "x", "y", "s", "rot", "style", *RECOLOUR, "degrade", "saturate")
 # a placement's numbers: its key, default, and the range it takes (`rot` in degrees, any turn)
 GROUP_PLACE: tuple[tuple[str, float, float, float], ...] = (("x", 0, -REACH, REACH), ("y", 0, -REACH, REACH),
                                                             ("s", 1, .01, 100), ("rot", 0, -1e6, 1e6))
+SCATTER_KEYS = ("type", "name", "count", "seed", "along", "inside", "spread", "s", "rot", "style", *RECOLOUR, "degrade", "saturate")
+PLACED_MAX = 20_000   # the props a page may draw through its groups, one for each copy: nested scatters multiply
 
 
 def _group_names(groups: Mapping[str, object]) -> str:
@@ -673,7 +678,7 @@ def _groups(page: Params) -> dict[str, list[Params]]:
                 raise ValueError(f"{at}, item {i}: a group holds props and other groups, not a figure")
             if isinstance(t, str) and t in BACKGROUNDS:
                 raise ValueError(f"{at}, item {i}: a group holds props and other groups, not a background ({t})")
-            if not isinstance(it, dict) or not isinstance(t, str) or not (t in PROPS or t == GROUP):
+            if not isinstance(it, dict) or not isinstance(t, str) or not (t in PROPS or t in PLACED):
                 raise ValueError(f"{at}, item {i}: an item is a prop or a placed group, with its type, not {it!r}")
             if "id" in it:
                 raise ValueError(f"{at}, item {i}: an item in a group takes no id; give the group's placement one")
@@ -682,7 +687,7 @@ def _groups(page: Params) -> dict[str, list[Params]]:
 
     def visit(name: str, path: list[str]) -> None:   # depth first, each group once
         for i, it in enumerate(out[name], 1):
-            if it["type"] != GROUP:
+            if it["type"] not in PLACED:
                 continue
             inner = it.get("name")
             if not isinstance(inner, str) or inner not in out:
@@ -701,12 +706,37 @@ def _groups(page: Params) -> dict[str, list[Params]]:
     return out
 
 
-def _placed(at: str, item: Params, groups: Mapping[str, object]) -> tuple[str, dict[str, float]]:
-    """A placed group's name and its x, y, s and rot, checked; `at` names its panel in an error."""
-    refuse_unknown(f"{at}group", item, GROUP_PLACE_KEYS, "groups")
+def _drawn_props(items: Iterable[Any], groups: Mapping[str, list[Params]]) -> int:
+    """How many props `items` draw through the page's groups, each copy counted, without drawing them. A copy of an
+    empty group counts as one, since it is still written out, and so does a `count` its scatter would refuse: it is
+    refused where it is drawn."""
+    held: dict[str, int] = {}
+
+    def through(it: object) -> int:
+        if not isinstance(it, dict) or it.get("type") not in PLACED:
+            return 0
+        name, n = it.get("name"), it.get("count") if it["type"] == SCATTER else 1
+        if not isinstance(name, str) or name not in groups:
+            return 0
+        if name not in held:
+            held[name] = max(1, sum(through(i) if i["type"] in PLACED else 1 for i in groups[name]))
+        return held[name]*(n if isinstance(n, int) and 0 < n <= COUNT_MAX else 1)
+    return sum(map(through, items))
+
+
+def _placed_name(at: str, item: Params, groups: Mapping[str, object]) -> str:
+    """The group a placed group or a scatter draws, its keys and its name checked; `at` names its panel in an error."""
+    kind = item["type"]
+    refuse_unknown(f"{at}{kind}", item, *((SCATTER_KEYS, "scatter") if kind == SCATTER else (GROUP_PLACE_KEYS, "groups")))
     name = item.get("name")
     if not isinstance(name, str) or name not in groups:
-        raise ValueError(f"{at}group: name must be one of the page's groups ({_group_names(groups)}), not {name!r}")
+        raise ValueError(f"{at}{kind}: name must be one of the page's groups ({_group_names(groups)}), not {name!r}")
+    return name
+
+
+def _placed(at: str, item: Params, groups: Mapping[str, object]) -> tuple[str, dict[str, float]]:
+    """A placed group's name and its x, y, s and rot, checked; `at` names its panel in an error."""
+    name = _placed_name(at, item, groups)
     nums = {}
     for key, default, lo, hi in GROUP_PLACE:
         v = item.get(key, default)
@@ -989,9 +1019,10 @@ def _types(ps: Params, shared: Shared | None = None, where: str = "panel") -> It
 
 
 def _ungrouped(items: Iterable[Any], groups: Mapping[str, list[Params]]) -> Iterator[Any]:
-    """`items` with each placed group replaced by its items, groups within it too (`_groups` refuses a cycle)."""
+    """`items` with each placed or scattered group replaced by its items, once, groups within it too (`_groups`
+    refuses a cycle)."""
     for it in items:
-        name = it.get("name") if isinstance(it, dict) and it.get("type") == GROUP else None
+        name = it.get("name") if isinstance(it, dict) and it.get("type") in PLACED else None
         if isinstance(name, str) and name in groups:
             yield from _ungrouped(groups[name], groups)
         else:
@@ -1345,9 +1376,9 @@ def _sized(item: Any, scale: float) -> Any:
 
 def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
     """A background's or prop's art in its layer (`sc`): in its own style, else the layer's, and in the panel's
-    line, else its style's. A placed group draws each of its items so, inside the group's transform."""
-    if kind != "background" and isinstance(item, dict) and item.get("type") == GROUP:
-        return _group_art(item, sc)
+    line, else its style's. A placed or scattered group draws each of its items so, inside its transforms."""
+    if kind != "background" and isinstance(item, dict) and item.get("type") in PLACED:
+        return _scatter_art(item, sc) if item["type"] == SCATTER else _group_art(item, sc)
     named, its = (item.get("type"), item.get("style", sc.style)) if isinstance(item, dict) else (item, sc.style)
     # its panel's line, else its own style's, as `_drawn` draws it
     line = sc.line or (STYLE_LINES.get(its) if isinstance(its, str) else None)
@@ -1373,22 +1404,39 @@ def _group_art(item: Params, sc: Scenery) -> Markup:
     inside `translate(x y) rotate(rot) scale(s)`, then filtered as one by its `degrade` and `saturate`."""
     name, n = _placed(sc.at, item, sc.groups)
     at = f"{sc.at}group {name}"
+    art, finished = _items_art(item, sc, name, at, n["s"])
+    turn = f" rotate({n['rot']:g})" if n["rot"] else ""
+    return finished(E("g", art, transform=f"translate({n['x']:g} {n['y']:g}){turn} scale({n['s']:g})"))
+
+
+def _scatter_art(item: Params, sc: Scenery) -> Markup:
+    """A scatter: its group drawn once, as a placed group's items are, at the detail its largest copy needs, then
+    repeated at each of its `copies`, and filtered as one."""
+    name = _placed_name(sc.at, item, sc.groups)
+    at = f"{sc.at}scatter {name}"
+    placed = copies(at, item, _clip(at, item["inside"], "inside") if "inside" in item else None)
+    art, finished = _items_art(item, sc, name, at, max(c.s for c in placed))
+    return finished("".join(E("g", art, transform=f"translate({c.x:g} {c.y:g})" + (f" rotate({c.rot:g})" if c.rot else "")
+                                                  + f" scale({c.s:g})") for c in placed))
+
+
+def _items_art(item: Params, sc: Scenery, name: str, at: str, s: float) -> tuple[Markup, Callable[[Markup], Markup]]:
+    """The items of the group `name` that `item` places or scatters, drawn for a copy at scale `s` in its `style` and
+    `recolour`, and what lays its `degrade` and `saturate` over the copies as one."""
     style = _style(at, item.get("style", sc.style))
     swap = {**sc.swap, **_recolour(at, item)}
-    d, s = item.get("degrade", 0), item.get("saturate", 1)
-    for key, v in (("degrade", d), ("saturate", s)):
+    d, sat = item.get("degrade", 0), item.get("saturate", 1)
+    for key, v in (("degrade", d), ("saturate", sat)):
         if not _finite(v) or not 0 <= v <= 1:
             raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
-    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*n["s"])
+    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*s)
     try:
         art = "".join(_scenery_art("prop", it, inner) for it in sc.groups[name])
     except ValueError as e:   # a drawer's own check (`shape: fill must be …`) told where it is
         if not str(e).startswith(at):
             e.args = (f"{at}, {e}", *e.args[1:])
         raise
-    turn = f" rotate({n['rot']:g})" if n["rot"] else ""
-    art = E("g", art, transform=f"translate({n['x']:g} {n['y']:g}){turn} scale({n['s']:g})")
-    return _saturated(_degraded(art, d), s)
+    return art, lambda svg: _saturated(_degraded(svg, d), sat)
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
@@ -1722,6 +1770,11 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
     shots: list[dict[str, Any]] = []
     page_style = _style("page", page.get("style", "colour"))
     anchors = _anchors(spec)
+    groups = _groups(page)
+    if groups and (n := sum(_drawn_props(_scenery(ps, _shared(page, i, len(panels), anchors), f"panel {i}"), groups)
+                            for i, ps in enumerate(spec["panels"], 1))) > PLACED_MAX:
+        raise ValueError(f"page: its groups and scatters draw {n} props, each copy counted; a page takes at most "
+                         f"{PLACED_MAX}: lower a scatter's count, or nest fewer")
     for n, (pn, ps) in enumerate(zip(panels, spec["panels"]), 1):
         where = f"panel {n}"
         style = _style(where, ps.get("style", page_style))
