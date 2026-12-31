@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit and the hands are built; scattered objects are next.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit, the hands and the scatter are built; hatching over gradients is next.
 
 ## Next
 
@@ -49,7 +49,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Horses and a chariot: a four-legged figure kind, then a chariot with five horses and reins, drawn generically (blocks Katha) — feat — value: M, effort: H — why now: the chariot of the self is the strip's central image, and nothing four-legged can be drawn.
 
 #### Effects over figures (built on layers)
-- [ ] Scatter: `{type: scatter, name: <group>, count, seed}` repeats a group along an arc or inside an outline, with a range for its scale and its turn — feat — value: M, effort: M — why now: a handful of thrown coins takes 27 placements of one group, each with its own position, scale and turn, and a heap of them needs a script to write its path; leaves and confetti are the same job, and the weather props below could draw with it.
 - [ ] Weather props: `snow`, `wind`, `fog`, `sun`, `heat` and `binary` (digits tumbling from a source) beside `rain`, each a prop with `intensity` for a page layer over the figures — feat — value: M, effort: M — why now: `rain` is the only weather that falls across a panel; La granja's binary feed needs `binary`.
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
 

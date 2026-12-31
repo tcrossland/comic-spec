@@ -8191,7 +8191,8 @@
       "neon",
       "origami",
       "skycar",
-      "group"
+      "group",
+      "scatter"
      ]
     }
    },
@@ -14217,6 +14218,269 @@
       "required": [
        "type",
        "name"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "scatter"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "scatter"
+       },
+       "name": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500
+       },
+       "seed": {
+        "type": "integer"
+       },
+       "along": {
+        "anyOf": [
+         {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+         },
+         {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+         }
+        ]
+       },
+       "inside": {
+        "anyOf": [
+         {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "minItems": 2,
+           "maxItems": 2
+          },
+          "minItems": 3
+         }
+        ]
+       },
+       "spread": {
+        "type": "number"
+       },
+       "s": {
+        "anyOf": [
+         {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "array",
+            "prefixItems": [
+             {
+              "type": "number"
+             },
+             {
+              "type": "number"
+             }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+           }
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "from": {
+            "type": "number"
+           },
+           "to": {
+            "type": "number"
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "to"
+          ]
+         }
+        ]
+       },
+       "rot": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "array",
+          "prefixItems": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "number"
+           }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+         }
+        ]
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "name",
+       "count"
+      ],
+      "oneOf": [
+       {
+        "required": [
+         "along"
+        ]
+       },
+       {
+        "required": [
+         "inside"
+        ]
+       }
       ]
      }
     }
