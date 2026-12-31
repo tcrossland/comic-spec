@@ -262,18 +262,39 @@ MOUTH_REACH: frozendict[str, tuple[Point, ...]] = frozendict({
     "smirk": ((1, -3), (.2, 1)), "pout": ((.5, 1), (.35, 2.6), (0, 3.8))})
 
 
+def _edge(outline: Sequence[Point], side: float, y: float) -> float:
+    """How far out a head's `outline`, a convex polygon, is at height y on one side of it (-1 left, 1 right), or no
+    limit above and below it."""
+    xs = [side*(a[0] + (y - a[1])/(b[1] - a[1])*(b[0] - a[0])) for a, b in zip(outline, [*outline[1:], outline[0]])
+          if a[1] != b[1] and min(a[1], b[1]) <= y <= max(a[1], b[1])]
+    return max(xs, default=math.inf)
+
+
+def head_clip(outline: str) -> tuple[str, Markup]:
+    """The id of a clip to a head's outline, a path, and its definition: one id per outline, so a page can repeat it."""
+    clip_id = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]
+    return clip_id, markup(t'<clipPath id="{clip_id}"><path d="{outline}"></path></clipPath>')
+
+
+def _on_cheek(marks: Markup, x: float, y: float, q: float, H: float, outline: Sequence[Point]) -> Markup:
+    """The marks of a cheek centred on (x, y), q its foreshortening, on a head turned to H: cut off at the head's
+    `outline` where they would cross it, since that much of the cheek has turned out of sight."""
+    side = -1 if sn(H) < 0 else 1
+    reach = 4*q + 2   # the blush or the hatching, whichever is wider, and 3.3 up or down for the freckles
+    if not marks or all(side*x + reach <= _edge(outline, side, y + down) for down in (-3.3, 3.3)):
+        return marks
+    clip_id, clip = head_clip(poly(outline))
+    return clip + markup(t'<g clip-path="url(#{clip_id})">{marks}</g>')
+
+
 def _mouth_x(m: str, mx: float, my: float, mw: float, H: float, outline: Sequence[Point]) -> float:
     """The x of mouth `m`, `mw` its half width, on a head turned to H: `mx`, or as near it as keeps the mouth inside
     the head's `outline`, a convex polygon. The jaw slopes back from the nose to the chin, so on a turned face a mouth
     left at its depth would hang off it; in profile it meets the edge. It never moves back past the chin: on a face
     looking steeply down, the chin hides the mouth rather than pushing it aside."""
     side = -1 if sn(H) < 0 else 1
-    def edge(y: float) -> float:   # how far out the outline is at height y, or no limit above and below it
-        xs = [side*(a[0] + (y - a[1])/(b[1] - a[1])*(b[0] - a[0])) for a, b in zip(outline, [*outline[1:], outline[0]])
-              if a[1] != b[1] and min(a[1], b[1]) <= y <= max(a[1], b[1])]
-        return max(xs, default=math.inf)
     chin = side*max(outline, key=lambda q: q[1])[0]
-    fits = min(edge(my + down) - across*mw for across, down in MOUTH_REACH[m])
+    fits = min(_edge(outline, side, my + down) - across*mw for across, down in MOUTH_REACH[m])
     return side*min(side*mx, max(chin, fits))
 
 
@@ -291,7 +312,9 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
     Each eye is drawn with its brow, blush and lens in that order; features fade as `degrade` rises (brows
     first, mouth last). A cephalopod's mantle draws them too, scaled, without the nose. With fringe=True the
     brows and glasses are left for `over_fringe` to draw over the bangs. pf tips the face down, each feature
-    moving by its depth (see `nod`). The mouth is kept inside `outline`, the head's, if it is given (see `_mouth_at`). A thinker whose ring moves its `eyes` looks up, aside and back on its clock.
+    moving by its depth (see `nod`). If `outline`, the head's, is given, the mouth is kept inside it (see
+    `_mouth_at`) and a cheek's marks are cut off at it (see `_on_cheek`). A thinker whose ring moves its `eyes`
+    looks up, aside and back on its clock.
     """
     if (rt := thinking_checked(p.get("thinking"))) is not None and "eyes" in rt["move"]:
         calm, still = {**p, "thinking": None}, p.get("gaze")
@@ -386,7 +409,7 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
         feat[eye_at:] = [fade("".join(feat[eye_at:]), keep(.55, .95))]
         if not fringe:
             feat.append(_brow(p, k, q, ex, pf=pf, H=H))
-        cheek = nod(.45*R, .8, pf)[0]
+        cheek, cheek_at = nod(.45*R, .8, pf)[0], len(feat)
         if p["blush"] and p.get("line") != "ligne-claire":   # ligne claire: flat skin
             feat.append(fade(E("ellipse", cx=f(ex+sn(H)*2), cy=f(cheek), rx=f(4*q+1), ry=2, fill="#E88A7A", opacity=".5"), keep(.1, .4)))
         if p.get("freckles"):   # a scatter across each cheek, over the blush
@@ -397,6 +420,8 @@ def face(p: Params, H: float, nose: bool = True, fringe: bool = False, pf: float
             cx = ex+sn(H)*2
             feat.append(fade(P(" ".join(f"M{f(cx+i*2.6*q+1.3)} {f(cheek-2.2)} L{f(cx+i*2.6*q-1.3)} {f(cheek+2.2)}" for i in (-1, 0, 1)),
                                stroke=BLUSH_LINES, sw=1.1), keep(.1, .4)))
+        if outline and not pf:   # `head` clips the whole of a nodding face
+            feat[cheek_at:] = [_on_cheek("".join(feat[cheek_at:]), ex + sn(H)*2, cheek, q, H, outline)]
         if tear:
             feat.append(fade(tear, keep(.55, .95)))
         if p["glasses"] and not fringe:
@@ -717,8 +742,8 @@ def head(p: Params) -> tuple[Markup, Markup]:
     dark = unlit(p)
     beard = p.get("beard") if face_vis else None
     if pf or beard:
-        clip_id = "hd" + hashlib.md5(outline.encode(), usedforsecurity=False).hexdigest()[:10]   # one id per outline, so a page can repeat it
-        out.append(markup(t'<clipPath id="{clip_id}"><path d="{outline}"></path></clipPath>'))
+        clip_id, clipped = head_clip(outline)
+        out.append(clipped)
         if pf:   # moved up, the eyes and brows of a turned head would cross its edge, where the head narrows
             clip = clip_id
         if beard:   # over the skin and under the ears, the face and the head's own outline, drawn again over its edge

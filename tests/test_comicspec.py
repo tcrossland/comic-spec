@@ -405,13 +405,15 @@ def _shapes_from_behind(svg, jaw=True):
 
 
 @pytest.fixture
-def mouth_at_its_depth(monkeypatch):
-    """Mouths where the fixtures have them, off the jaw of a turned head; `tests/test_mouth.py` holds where they are now."""
+def features_at_their_depth(monkeypatch):
+    """Mouths and cheeks where the fixtures have them, off the edge of a turned head; `tests/test_mouth.py` and
+    `tests/test_cheeks.py` hold where they are now."""
+    monkeypatch.setattr(sys.modules["comicspec.figure"], "_on_cheek", lambda marks, *rest: marks)
     monkeypatch.setattr(sys.modules["comicspec.figure"], "_mouth_x", lambda m, mx, *rest: mx)
 
 
 @pytest.mark.parametrize("case", GOLDEN["figures"], ids=lambda c: str(sorted(c["pose"])))
-def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case, mouth_at_its_depth):
+def test_figures_draw_as_on_main_with_the_new_keys_at_rest(case, features_at_their_depth):
     pose = _as_fixed(_tupled(case["pose"]))
     # with a fringe the brows have moved over the bangs, each on a band of skin: the same elements but those bands,
     # in another order
@@ -432,7 +434,7 @@ DEGRADED = json.loads((Path(__file__).parent / "fixtures" / "degraded-a04b606.js
 
 
 @pytest.mark.parametrize("case", DEGRADED["figures"], ids=lambda c: f'{c["pose"]["degrade"]}-{c["pose"]["yaw"]}')
-def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case, mouth_at_its_depth):
+def test_degraded_figures_draw_as_before_the_face_moved_out_of_the_head(case, features_at_their_depth):
     same_as = _shapes_from_behind if _from_behind(case["pose"]) else _capless
     assert same_as(figure(**_as_fixed(_tupled(case["pose"])), hands="round")) == same_as(case["svg"])
 
@@ -4513,7 +4515,8 @@ def test_nod_moves_a_feature_by_its_depth():
 
 def test_a_nodding_face_is_kept_inside_its_head():
     assert '<clipPath id="hd' in figure(yaw=40, hyaw=40, pitch=-30)
-    assert '<clipPath id="hd' not in figure() and '<clipPath id="hd' not in figure(yaw=90, hyaw=90, pitch=30)
+    level = figure(yaw=90, hyaw=90, pitch=30, blush=False)   # a cheek's blush is clipped on its own at the edge
+    assert '<clipPath id="hd' not in figure() and '<clipPath id="hd' not in level
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), True, "10", 41, -41, 10**400])   # null: its default
@@ -8099,7 +8102,8 @@ TURNED = [-90, -45, 0, 45, 90]   # every yaw that shows the face
 def test_a_beard_is_drawn_in_its_colour_inside_the_heads_outline(beard, yaw):
     svg = figure(beard=beard, beard_colour="#7A6450", yaw=yaw)
     ET.fromstring(f"<svg>{svg}</svg>")
-    assert 'fill="#7A6450"' in svg and svg.count('<clipPath id="hd') == 1 and 'clip-path="url(#hd' in svg
+    assert 'fill="#7A6450"' in svg and 'clip-path="url(#hd' in svg
+    assert len(set(re.findall(r'<clipPath id="(hd\w+)">.*?</clipPath>', svg))) == 1   # a cheek at the edge repeats it
 
 
 def test_a_beard_takes_the_hairs_colour_unless_it_has_its_own():
