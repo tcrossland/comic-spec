@@ -88,8 +88,9 @@ The trial's first version moved from pose to pose and looked mechanical. These f
   mouth its beat or the panel gives it. A thought, a chat balloon and an off-panel voice move no mouth.
 - A panel lasts until 0.7 s after its last balloon is read, 0.9 s after its last beat's move ends, or the end of its
   longest prop or effect animation, whichever is latest, and at least 2 s.
-- `seconds` sets the length by hand, up to 60. It is refused when a beat's move ends, or a balloon appears, after it.
-  A balloon that appears in time but has less than its reading time gets a lint warning, not an error.
+- `seconds` sets the length by hand, up to 60. It is refused when a beat's move or a prop's or
+  effect's animation ends, or a balloon appears, after it. A balloon that appears in time but has less than its
+  reading time gets a lint warning, not an error.
 
 By these rules the 48 strips in `specs/` would run for a median of 26 s, from 11 to 63 s, before
 counting props' animations. The reading speed is a starting guess, to be judged by watching in Stage 4.
@@ -188,6 +189,8 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · docs/plans/moving-strips.md · Stage 2 needs the reading time Stage 4 built
   - Suggestion · CLAUDE.md · invariant leaves out two of ADR 0007's rules; left, since it cites the ADR
   - Suggestion · docs/plans/moving-strips.md · `begin` is a list in rendered output
+- 2026-12-31 — review: light re-run, a1a84b1..71193f1, 23 s, 52,049 tokens, 1 Warning, corrected as it suggested
+  - Warning · docs/plans/moving-strips.md · `seconds` could still cut a prop's animation short
 
 ## Decisions
 - 2026-12-31 — Beats say what comes before the printed panel, with `until` — because the panel then stays the one
