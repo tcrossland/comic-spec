@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stage 1 of 6 built and reviewed; Stage 2 built, its review pending; Stage 3 is next.
+**Status:** in progress — Stages 1 and 2 of 6 built and reviewed; Stage 3 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -131,6 +131,10 @@ The model for each stage is a judgement from what the stage asks for, not from a
   choice. The maintainer accepted the shapes as drawn, from the labelled sheet.
 - 2027-01-01 — Stage 2: Se ve todo's phone layout had a balloon touching the old hand's thumb, and it covered the new
   one's tip. The balloon is wider and higher there, in two lines.
+- 2027-01-01 — review: standard, 29addfe..d63e912, 110 s, 116,320 tokens, 3 Suggestions
+  - Suggestion · src/comicspec/hands.py · a large `open` hand reaches past the box `extent` frames
+  - Suggestion · docs/backlog.md · the Mudras item's reason was out of date
+  - Suggestion · docs/plans/crowd-scene.md · the status still said the review was pending
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

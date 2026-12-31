@@ -11,7 +11,9 @@ HAND_SHAPES = ("round", "open", "point", "fist", "hold", "thumbs-up", "frame", "
 HAND_KEYS = ("hands", "handA", "handB")
 R_HAND = 5.5   # the round hand's radius, which a degraded shape drifts back towards
 FINGERS_AT = 2   # how many times its own size a hand is drawn before its fingers, creases and shadow show
-REACH: frozendict[str, float] = frozendict(throw=17.5, grasp=18)   # how far from the wrist these reach, their line included; the others are taken as 12
+# how far from the wrist these reach, their line included. The others are taken as 12, which a large `open` passes by
+# about 4: `extent` can't know the zoom, and a frame's default margin covers it, but `margin: 0` may clip a fingertip
+REACH: frozendict[str, float] = frozendict(throw=17.5, grasp=18)
 
 # Each shape in the hand's own frame: `a` runs from the wrist along the forearm to the fingertips, `b` across the
 # hand towards the thumb. A path is a sequence of (command, points); `DETAIL` lines (creases, a curled thumb) drop out at `CREASES_UNTIL`.
