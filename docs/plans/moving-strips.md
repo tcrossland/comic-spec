@@ -41,7 +41,8 @@ to the next beat, or to the printed panel after the last one.
 ```
 
 - A key a beat leaves out has its printed value, so nothing is written twice.
-- The last frame is always the printed panel, with nothing to keep in step by hand.
+- The figures, lettering and camera end as printed, with nothing to keep in step by hand. A prop or effect that moves
+  by itself ends where its own animation does: a hovercraft that falls has sunk, though the PNG shows it before.
 - `over` is how long the move out of a beat takes, 0.5 s unless given. The next `until` can't come before it ends.
 - `figures` is keyed by a figure's `id`, or its `who`, as tails already are. `camera` takes beats too:
   `camera: [{until: 1, at: [300, 220, 2]}]`.
@@ -56,10 +57,13 @@ to the next beat, or to the printed panel after the last one.
 | `armA`, `armB`, from `pose` or given | `pose` is worked out first, for the way the figure faces in that beat; then each angle is eased, with the elbow bent on the way up |
 | `legA`, `legB` | eased when both beats give angles, or both give a leg posed in the body; one of each is refused |
 | `eyes`, `brows`, `mouth`, `mood`, `gaze`, hands, `hold` | switched, part of the way through the move |
-| how the figure looks: hair, clothes, `shape`, `kind`, `style`, `outline` | refused in a beat |
+| a mood's `lean`, `pitch`, `hyaw` and `tilt` | eased, as those keys are when given |
+| any other key: hair, clothes, `shape`, `kind`, `style`, `outline`, `emit`, `thinking` and the rest | refused in a beat |
 
-A figure with `dissolve` can't turn in a beat. Its dots are sampled along its edges, and one degree of turn moved all
-but 17 of 163, so it would sparkle.
+A figure with `dissolve` can't turn or change its face in a beat, and neither blinks nor moves its mouth. Its dots are
+sampled along its edges, so a change of outline deals them again and the figure sparkles: one degree of turn moved all
+but 17 of 163, and a new mouth moved 87 of the 188 in *Reunión*'s fourth panel. Its arms can move. `double`'s glints
+are sampled in the same way, and Stage 3 measures them.
 
 ### Acting that comes without asking
 The trial's first version moved from pose to pose and looked mechanical. These fixed it, so they are the default:
@@ -68,7 +72,10 @@ The trial's first version moved from pose to pose and looked mechanical. These f
 - a lifted arm bends at the elbow;
 - the body leans slightly into a gesture;
 - the chin dips half way through a head turn;
-- everyone with open eyes blinks every few seconds, at times drawn from a seed, so a render repeats exactly.
+- everyone with open eyes blinks every few seconds, at times drawn from a seed, so a render repeats exactly. No blink
+  starts in a panel's last half second.
+
+`acting: false`, on a panel or on `page`, turns all of this off, and the talking below with it.
 
 ### Balloon timing
 - The first balloon appears at 0.5 s. Each next one waits until the one before has been read. All stay to the end.
@@ -79,11 +86,13 @@ The trial's first version moved from pose to pose and looked mechanical. These f
   follows the head but doesn't shake as the mouth moves.
 - A speaker's mouth moves for the reading time of a `speech`, `small`, `burst` or `dashed` balloon, then takes the
   mouth its beat or the panel gives it. A thought, a chat balloon and an off-panel voice move no mouth.
-- A panel lasts until 0.7 s after its last balloon is read, or 0.9 s after its last beat's move ends, whichever is
-  later, and at least 2 s. `seconds` sets it, up to 60; a panel too short for its beats or balloons is refused.
+- A panel lasts until 0.7 s after its last balloon is read, 0.9 s after its last beat's move ends, or the end of its
+  longest prop or effect animation, whichever is latest, and at least 2 s.
+- `seconds` sets the length by hand, up to 60. It is refused when a beat's move ends, or a balloon appears, after it.
+  A balloon that appears in time but has less than its reading time gets a lint warning, not an error.
 
-By these rules the 48 strips in `specs/` would run for a median of 26 s, from 11 to 63 s. The reading speed is a
-starting guess, to be judged by watching in Stage 4.
+By these rules the 48 strips in `specs/` would run for a median of 26 s, from 11 to 63 s, before
+counting props' animations. The reading speed is a starting guess, to be judged by watching in Stage 4.
 
 ### Motion that props already have
 A frame is a still, and a still shows SVG animation at its first value, so today's spinners, molten metal and falling
@@ -94,10 +103,14 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
 
 ## Stage 1 — a frame at a time   [next]
 - [ ] `motion.sampled(svg, t)`: the SVG with each animation replaced by its value at `t` (`values`, `from` and `to`,
-      `begin`, repeats, `discrete`, a held end, an added transform) — files: `src/comicspec/motion.py`
-- [ ] One panel as a page of its own, taken from the trial script — files: `src/comicspec/spec.py`
-- Acceptance: `sampled(svg, 0)` draws every example as its PNG does; tests for each attribute, checked against a
-  browser at three times for *Cargando*, *Three hovercraft* and *Retirada*. Every example is byte-identical.
+      `begin`, repeats, `discrete`, a held end, an added transform) — files: `src/comicspec/motion.py`. A rendered
+      `begin` is a list, `0s;panel8.click`, of which only the times count
+- [ ] One panel alone, drawn from the strip's own layout: its number, its outline, its page layers — files:
+      `src/comicspec/spec.py`. The trial's `alone` won't do: it renumbers the panel, so 21 of the 269 panels raise (all of
+      *A dormir*, *Hielo* and *Nueve*, whose page layers name panels), and it squares off slanted ones
+- Acceptance: every panel of every spec, drawn alone, matches its crop of the whole page; `sampled(svg, 0)` draws every
+  example as its PNG does; tests for each attribute, checked against a browser at three times for *Cargando*, *Three
+  hovercraft* and *Retirada*. Every example is byte-identical.
 - Model: Sonnet 5.6. The rules are SMIL's and each has a right answer to test. Opus 5.6 if the browser disagrees in
   ways the tests can't explain.
 
@@ -105,7 +118,11 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
 - [x] ADR 0007 accepted; the "Output" invariant in `CLAUDE.md` says so
 - [ ] `render -o x.mp4` or `.webm`, with `--panel N` for one panel: every panel in turn, held for its reading time,
       at 24 frames a second and 1080 px square — files: `src/comicspec/video.py`, `src/comicspec/cli.py`
+- [ ] The reading-time and panel-length rules above, as functions Stage 4 goes on to use
+- [ ] Panels only: neither the title nor a `caption:` beneath the panels is shown
 - [ ] A clear error with no `ffmpeg`; frames that match the one before are drawn once
+- [ ] A test that no example's frames flash more than three times in any second (ADR 0007), run again in Stages 3 and 4
+      as figures begin to move
 - [ ] README and `docs/spec-format.md`; the changelog
 - Acceptance: *Retirada* renders whole; `ffprobe` gives the size, rate and length expected; colours in a frame match
   the PNG's to the eye, side by side. Tests that need `ffmpeg` skip without it, and CI installs it.
@@ -116,13 +133,13 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
 - [ ] A panel at time `t`, by the table above, and the default acting with `acting: false`
 - [ ] The schema, `docs/spec-format.md`, the changelog
 - [ ] The trial's panel written as `motion:` in `specs/retirada.yaml`; then `scripts/motion_test.py` and its test go
-- Acceptance: the last frame of every panel is the printed panel, for every spec; no angle moves more than a set
-  amount between frames; refusals tested; every example is byte-identical. The maintainer watches the panel beside
-  the trial's.
+- Acceptance: figures, lettering and camera are as printed in the last frame of every panel, for every spec; no angle
+  moves more than a set amount between frames; refusals tested; every example is byte-identical. The maintainer watches
+  the panel beside the trial's.
 - Model: Opus 5.6. This is where the format is fixed, and where a wrong rule spreads to every strip.
 
 ## Stage 4 — balloons and talking   [not started]
-- [ ] The timing rules, `motion.balloons` and `motion.captions`, growing balloons, moving mouths
+- [ ] Balloons in order, `motion.balloons` and `motion.captions`, growing balloons, moving mouths
 - [ ] A lint warning when `seconds` or `from` leaves a balloon less than its reading time
 - Acceptance: tests for order, `from`, the kinds that move no mouth and a tail tip that keeps still while its speaker
   talks. The maintainer watches three strips, one of them long, and settles the reading speed.
@@ -160,11 +177,21 @@ The model for each stage is a judgement from what the stage asks for, not from a
 ---
 
 ## Deviations
-(none yet)
+- 2026-12-31 — review: thorough, cc78655..a1a84b1, 301 s, 149,017 tokens, 4 Warnings, 5 Suggestions, all about
+  text and corrected but for the one marked left. `/code-review high` before it found the first two.
+  - Warning · docs/plans/moving-strips.md · last frame can't be as printed where a prop's animation holds
+  - Warning · docs/plans/moving-strips.md · a too-short panel both refused and only warned about
+  - Warning · docs/plans/moving-strips.md · the trial's one-panel page fails on 21 of 269 panels
+  - Warning · docs/plans/moving-strips.md · blinks and talking make a dissolving figure sparkle
+  - Suggestion · docs/design/0007-video-output.md · the flash limit had no step or test
+  - Suggestion · docs/plans/moving-strips.md · keys the table leaves out, and where `acting` goes
+  - Suggestion · docs/plans/moving-strips.md · Stage 2 needs the reading time Stage 4 built
+  - Suggestion · CLAUDE.md · invariant leaves out two of ADR 0007's rules; left, since it cites the ADR
+  - Suggestion · docs/plans/moving-strips.md · `begin` is a list in rendered output
 
 ## Decisions
 - 2026-12-31 — Beats say what comes before the printed panel, with `until` — because the panel then stays the one
-  place its final pose is written, and the last frame can't drift from it. Keyframes with a time and a full pose were
+  place its final pose is written, and the last frame's pose can't drift from it. Keyframes with a time and a full pose were
   the alternative: they repeat the panel's keys, and a change to one is missed in the other.
 - 2026-12-31 — Frames are drawn from the spec and joined, not SVG animation — because a turning figure's shapes come
   and go (ADR 0007).

@@ -19,7 +19,8 @@ A strip can also be rendered as a video: `comicspec render specs/x.yaml -o x.mp4
 - **It is a copy, as a PNG is.** Every frame is drawn from the spec as SVG and turned to pixels by `rsvg-convert` with
   the bundled fonts. No frame is generated, interpolated or retouched by anything else.
 - **The still strip stays the work.** A spec with motion renders to the same SVG, HTML and PNG as without it, and each
-  panel's last frame is that panel as printed.
+  panel ends with its figures, lettering and camera as printed. A prop or effect that moves by itself ends where its
+  own animation does.
 - **`ffmpeg` joins the frames.** It is an optional program that the user installs, run as a separate process like
   `rsvg-convert`. comicspec neither links to it nor ships it. Without it, only video output fails, with a message that
   says how to install it.
