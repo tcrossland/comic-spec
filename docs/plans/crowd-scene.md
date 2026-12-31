@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stage 1 of 6 built, its review pending; Stage 2 is next.
+**Status:** in progress — Stage 1 of 6 built and reviewed; Stage 2 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -119,6 +119,7 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Warning · src/comicspec/figure.py · a skirt had stripes sitting and none standing
   - Suggestion · src/comicspec/figure.py · the cloth's colour was compared case-sensitively
   - Suggestion · src/comicspec/suit.py · a raised arm's join cuts the stripes off square; left
+- 2026-12-31 — review: light, re-run, 28dbfa5..530e494, 31 s, 56,673 tokens, no findings
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

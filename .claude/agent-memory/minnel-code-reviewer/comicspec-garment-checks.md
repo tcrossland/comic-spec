@@ -45,3 +45,5 @@ sitting, for any key that claims to thicken limbs.
 when `figure()` is called directly and not from a spec or sheet. Probe any documented `null` through `to_svg` with a
 cast entry, a panel figure and a `from:` file, not only `figure()`. Also render `skirt: true` sitting with any leg
 decoration: `posed_leg_drawn` draws the skirt's thigh as a limb, so it gets what trousers get.
+Since 35c862d (2026-12-31) `_figure_keys` leaves a person's `bottom` out of those defaults; the probe still applies
+to any other such key.
