@@ -149,8 +149,10 @@ cast:
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
-| `coat` | `long`, `mac` | a coat over the clothes, to mid-shin. `long` is an overcoat with its collar turned up, open in a V at the neck where the `top` shows, its sleeves in the coat's colour. `mac` is a clear raincoat with its hood down: the clothes show through it. Sitting, the coat ends at the seat, and a posed thigh more than 45 degrees forward counts as sitting, a kneel on one knee included; with both thighs under that, the coat hangs to its full length, so on a figure kneeling on both knees its hem goes below the ground. A `long` coat hides a `skirt`, and can't go over `hivis`, which it would hide. `coat: null` on a panel figure, or on a cast entry that takes its look `from:` a file, takes off the coat it would inherit, colour and all |
-| `coat_colour` | hex colour | the coat's, where it isn't its kind's own: taupe `#6E6253` for `long`, a pale blue film `#DCEFF5` for `mac` (`coat_color` is read too) |
+| `coat` | `long`, `mac`, `suit` | a coat over the clothes: `long` and `mac` to mid-shin, `suit` a jacket to the hip (see [Suits](#suits)). `long` is an overcoat with its collar turned up, open in a V at the neck where the `top` shows, its sleeves in the coat's colour. `mac` is a clear raincoat with its hood down: the clothes show through it. Sitting, the coat ends at the seat, and a posed thigh more than 45 degrees forward counts as sitting, a kneel on one knee included; with both thighs under that, the coat hangs to its full length, so on a figure kneeling on both knees its hem goes below the ground. A `long` coat hides a `skirt`, and can't go over `hivis`, which it would hide. `coat: null` on a panel figure, or on a cast entry that takes its look `from:` a file, takes off the coat it would inherit, colour and all |
+| `coat_colour` | hex colour | the coat's, where it isn't its kind's own: taupe `#6E6253` for `long`, a pale blue film `#DCEFF5` for `mac`, navy `#3E4660` for `suit` (`coat_color` is read too) |
+| `coat_stripe` | hex colour, or `null` (default) for none | a suit's pinstripes, down the jacket, the sleeves and trousers of the same cloth. Refused without `coat: suit` |
+| `tie` | hex colour, or `null` (default) for none | a tie, with `coat: suit` only |
 | `eyes` | `open`, `wide`, `happy`, `closed`, `narrow`, `dot`, `sparkle`, `tearful`, `half`, `glint`, `stare`, or a pair `[left, right]` | `stare` is wide open and shows its colour: the white, the whole `iris` and a pupil, where `wide` is a white with a dot. `sparkle` is an open eye with a star for a catchlight; `tearful` an open eye welling up along the lower lid, a drop at its outer corner; `half` half-lidded; `glint` narrowed under a lid sloping down to the nose, a hard point of light on the iris. `dot` is a plain pupil (what every eye becomes past `degrade` 0.45); a pair draws mismatched eyes, left and right as the reader sees them. Any other value is an error, as for `brows`, `mouth`, `gaze` and `marks` |
 | `gaze` | `left`, `right`, `up`, `down`, `reader` | where the pupils look, left and right as the reader sees them, whichever way the head turns. `reader` turns them out of the page, against the head's `hyaw`: a head in three-quarter view looks at the reader from the corner of its eyes, and a head facing the reader looks as it does with no gaze. It moves the pupils of `open`, `wide`, `half`, `sparkle` and `tearful` eyes, except that a `half` eye's can't look up past its lid; the others have none to move. Default: ahead |
 | `brows` | `neutral`, `up`, `angry`, `worried`, `sly`, or a pair `[left, right]` | `sly` arches the brow over the eye nearer the reader and lowers the other. A pair sets each brow, left and right as the reader sees them: `[up, neutral]` raises one |
@@ -172,6 +174,23 @@ cast:
 | `degrade` | 0 to 1 | a copy of a copy. The head grows and drifts, brows, nose, eyes and mouth fade in turn, spikes and bangs shrink back, limbs fall to rest, line weights even out, and the silhouette is smoothed into a blob. 0 draws the figure unchanged. Keep `seed` fixed across panels so the drift accumulates one way |
 | `thinking` | `true`, `false`, or a mapping of the ring's keys | a ring of dots round the head, as a loading spinner rings an AI's mark: see [Thinking](#thinking). A mood may set it |
 | `emit` | a kind, a mapping of its keys, or a list of them | what the figure gives off, drawn round its head: see [Emanations](#emanations). A mood may set it |
+
+### Suits
+
+`coat: suit` is a jacket to the hip and trousers of the same cloth. From the front it is open in a V over a shirt; from behind, the shirt's collar shows above the jacket's, over a seam and a vent.
+
+```yaml
+cast:
+  banker: {coat: suit, coat_colour: "#2D3340", coat_stripe: "#8C94AE", top: "#EDE8DA", tie: "#7A2E2E"}
+```
+
+- `top` is the shirt: its collar, the V at the chest and a cuff at each wrist.
+- `coat_colour` is the cloth, the trousers' too unless `bottom` gives them another colour. Trousers in another colour have no stripes. A cast file that sets `bottom` keeps it, so set `bottom: null` to wear the whole suit.
+- `coat_stripe` follows each sleeve and leg as it bends, and closes up towards the sides of the body. A thigh pointing at the reader has none.
+- `tie: null`, the default, leaves the shirt's collar bare.
+- With `skirt: true` it is a jacket over a skirt.
+- Sitting, the jacket ends at the seat.
+- It can't go over `hivis`, which it would hide. Another `coat`, or `coat: null`, in a panel takes the stripes and the tie off with it.
 
 ### Moods
 

@@ -1,6 +1,6 @@
-# Plan: a large drawn scene   (proposed 2026-12-31)
+# Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** proposed, no stage started — Stage 1 of 6 is next.
+**Status:** in progress — Stage 1 of 6 built, its review pending; Stage 2 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -36,21 +36,22 @@ unless a stage says otherwise.
 
 ---
 
-## Stage 1 — a suit   [next]
-- [ ] Trial: a figure in a suit at yaw 0, 45, 90, 150 and 180, arms down and one raised, at `build` 0 and 1
-- [ ] `coat: suit`: a jacket to the hip. From behind, a band of shirt above its collar, a centre seam and a vent. From
-      the front, lapels, the shirt in the V and a tie — files: `src/comicspec/figure.py`
-- [ ] Its colours: `coat_colour` for the jacket, and for the trousers unless `bottom` is given; keys for the shirt and
+## Stage 1 — a suit   [done]
+- [x] Trial: a figure in a suit at yaw 0, 45, 90, 150 and 180, arms down and one raised, at `build` 0 and 1
+- [x] `coat: suit`: a jacket to the hip. From behind, a band of shirt above its collar, a centre seam and a vent. From
+      the front, lapels, the shirt in the V and a tie — files: `src/comicspec/figure.py`,
+      `src/comicspec/suit.py`
+- [x] Its colours: `coat_colour` for the jacket, and for the trousers unless `bottom` is given; keys for the shirt and
       the tie, with `null` for no tie
-- [ ] Pinstripes: a stripe colour that runs down the back, the sleeves and the trousers, following each limb
-- [ ] A sleeve joined to the shoulder: no outline between the two where the arm hangs or lifts, on a suit only
-- [ ] A shirt cuff at each wrist
-- [ ] The schema, `docs/spec-format.md`, the changelog; the backlog's "Clothes and outfits" narrowed
+- [x] Pinstripes: a stripe colour that runs down the back, the sleeves and the trousers, following each limb
+- [x] A sleeve joined to the shoulder: no outline between the two where the arm hangs or lifts, on a suit only
+- [x] A shirt cuff at each wrist
+- [x] The schema, `docs/spec-format.md`, the changelog; the backlog's "Clothes and outfits" narrowed
 - Acceptance: the trial's turns looked at at 2x, sitting and crouching too; tests for each colour, the stripes' angle on
   a bent arm, `null`, and the refusals `.claude/rules/spec-inputs.md` asks for. Every example is byte-identical.
 - Model: Opus 5.6. The shoulder join is a drawing problem in the renderer's most tangled function.
 
-## Stage 2 — hands with fingers   [not started]
+## Stage 2 — hands with fingers   [next]
 - [ ] Trial: each new shape at `s` 1 and 3, palm and back, both thumbs, at six forearm angles
 - [ ] `throw`, fingers spread and just let go, and `grasp`, fingers curled over a handful — files:
       `src/comicspec/hands.py`
@@ -108,13 +109,17 @@ The model for each stage is a judgement from what the stage asks for, not from a
 ---
 
 ## Deviations
-(none yet)
+- 2026-12-31 — Stage 1: the shirt has no key of its own. It is the figure's `top`, so a character keeps its colour when
+  the jacket comes off.
+- 2026-12-31 — Stage 1: the suit is drawn in a new module, `suit.py`, from measures that `figure.py` passes it.
+- 2026-12-31 — Stage 1: a thigh pointing at the reader has no stripes. It is drawn as one round shape, with no length
+  for them to follow.
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
-- 2026-12-31 — A suit is a kind of `coat` (proposed) — because a coat already has a colour, sleeves, a collar,
+- 2026-12-31 — A suit is a kind of `coat` — because a coat already has a colour, sleeves, a collar,
   shading and a way to take it off in a panel. An `outfit:` key was the alternative: it needs its own version of each.
-- 2026-12-31 — The drawn line is tried before it has a key (proposed) — because it is the costliest gap, and
+- 2026-12-31 — The drawn line is tried before it has a key — because it is the costliest gap, and
   the trial may show that a cheaper line is enough.
 
 ## Corrections

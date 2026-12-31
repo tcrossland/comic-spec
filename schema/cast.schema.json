@@ -2388,7 +2388,8 @@
        {
         "enum": [
          "long",
-         "mac"
+         "mac",
+         "suit"
         ]
        },
        {
@@ -2397,6 +2398,16 @@
       ]
      },
      "coat_colour": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "coat_stripe": {
       "anyOf": [
        {
         "type": "string"
@@ -4333,6 +4344,16 @@
           ]
          }
         ]
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tie": {
+      "anyOf": [
+       {
+        "type": "string"
        },
        {
         "type": "null"

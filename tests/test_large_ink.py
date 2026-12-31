@@ -125,7 +125,7 @@ def torso_lines(svg):
     return [float(w) for a, w in drawn if a == d and float(w)]
 
 
-@pytest.mark.parametrize("keys", [{"coat": "long"}, {"coat": "long", "shadow": "solid"}, {"coat": "long", "yaw": 60},
+@pytest.mark.parametrize("keys", [{"coat": "long"}, {"coat": "suit"}, {"coat": "long", "shadow": "solid"}, {"coat": "long", "yaw": 60},
                                   {"coat": "long", "bust": .6, "waist": .5}, {"coat": "mac"},
                                   {"coat": "long", "coat_colour": "#1E1A16"}, {"coat": "mac", "coat_colour": "#1E1A16"},
                                   {"coat": "mac", "coat_colour": "#000000", "style": "noir"}])

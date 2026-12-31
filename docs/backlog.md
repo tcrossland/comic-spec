@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. Proposed; no stage started.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit is built; hands are next.
 
 ## Next
 
@@ -36,7 +36,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Hair and faces: more hairstyles (`curly`, `mullet`, `bob`, `bun`, `braids`, `afro`, `buzz`, swept-over, receding, a side parting), facial hair beyond stubble and a short beard, and nose size, each turning with `hyaw` and fading with `degrade` — feat — value: M, effort: M — why now: seven hairstyles (`short`, `long`, `pony`, `spiky`, `wavy`, `quiff`, `bald`); `geometry.wave` and `geometry.fringe` are there to build on.
 - [ ] A face lit from below: light on the chin, under the nose and under the brows, with the shade above them — feat — value: M, effort: M — why now: `lighting`'s glow from below lights the scene flat, and `shadow: true` only darkens the upper face.
 - [ ] Headwear: one `hat:` key (peaked cap, hard hat, beanie, sun hat, crown, hood), drawn over the hair and turning with `hyaw`, as the headphones do — feat — value: M, effort: M — why now: outfits, Yama's crown, Death's hood and caricature caps each planned their own; one key serves all.
-- [ ] Clothes and outfits: garments (suit jacket, tie, open collar, T-shirt, fleece, epaulettes with no real insignia) and `outfit:` presets built from garments, a hat and held objects (`builder`, `trekking`), colours still overridable — feat — value: M, effort: M — why now: a figure wears a coloured top, trousers or skirt, shoes and a `coat` (`long` or `mac`), and nothing else.
+- [ ] Clothes and outfits: garments (T-shirt, fleece, epaulettes with no real insignia) and `outfit:` presets built from garments, a hat and held objects (`builder`, `trekking`), colours still overridable — feat — value: M, effort: M — why now: a figure wears a coloured top, trousers or skirt, shoes and a `coat` (`long`, `mac` or `suit`), and nothing else.
 
 #### Hands and held objects
 - [ ] Hands with fingers: a `throw` shape (fingers spread, just let go) and a `grasp` one (fingers curled over a handful), and an `open` hand whose fingers show once it is drawn large — feat — value: M, effort: M — why now: `open` is one outline with a thumb, which reads as a mitten on a foreground figure, and no shape lets go of anything. Mudras, below, would build on the same fingers.

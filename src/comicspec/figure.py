@@ -23,7 +23,7 @@ from .keys import colour_spelled, null_default, refuse_unknown
 from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, halved, outset, poly, hull, shade, mix, ramp, wave, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
-from . import motion
+from . import motion, suit
 from .layout import even_lines
 from .thinking import TILT, ring, run, tap, thinking_checked
 from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
@@ -39,7 +39,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None, greying=0, head=None,
                                        beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False,
-                                       coat=None, coat_colour=None, head_size=1, build=0)
+                                       coat=None, coat_colour=None, coat_stripe=None, tie=None, head_size=1, build=0)
 HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy", "quiff", "bald")
 # head shapes: how far down the chin sits, how far out and how far down the jaw's corners, in head radii
 HEADS: frozendict[str | None, tuple[float, float, float]] = frozendict({None: (1.2, .72, .78), "round": (1.08, .8, .7),
@@ -985,22 +985,23 @@ def hatched(box: Box, dark: Point, at_x: float, h: Hatch, key: str, cross: bool 
 
 
 def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dark: Point | None = None,
-            hatch: Hatch | None = None) -> Markup:
+            hatch: Hatch | None = None, join: Markup = "", over: Markup = "") -> Markup:
     """A line through `pts` drawn as a limb is: an outline `outer` wide with its colour, `w` wide, over it. With
     `dark`, the way a shadow falls, the line is ink and each stretch keeps its colour along the edge towards the
     light: half its width where the light meets it square on, all of it where the light runs along it. With
-    `hatch` and no solid shadow, the ink is hatching, masked to the line."""
+    `hatch` and no solid shadow, the ink is hatching, masked to the line. `join` lies over its outline and
+    under its shadow, and `over` on top of both."""
     d = "M" + " L".join(f"{f(x)} {f(y)}" for x, y in pts)
     if dark is None:
-        return P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
+        return P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w) + join + over
     if hatch is None or hatch.solid:
-        s = P(d, stroke=lc, sw=outer) + P(d, stroke=INK, sw=w)
+        s = P(d, stroke=lc, sw=outer) + P(d, stroke=INK, sw=w) + join
     else:   # a mask, since a clip can't follow a stroke; `white` by name, so no palette recolours it
         xs, ys = [x for x, _ in pts], [y for _, y in pts]
         box = (min(xs) - w, min(ys) - w, max(xs) + w, max(ys) + w)
         mid = "hm" + hashlib.md5(f"{d}{w}".encode(), usedforsecurity=False).hexdigest()[:10]
         lines = hatched(box, dark, -1e6 if dark[0] > 0 else 1e6, hatch, d, cross=False)
-        s = (P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w)
+        s = (P(d, stroke=lc, sw=outer) + P(d, stroke=col, sw=w) + join
              + markup(t'<mask id="{mid}" maskUnits="userSpaceOnUse" x="{f(box[0])}" y="{f(box[1])}" width="{f(box[2] - box[0])}" height="{f(box[3] - box[1])}">{P(d, stroke="white", sw=w)}</mask>')
              + markup(t'<g mask="url(#{mid})">{lines}</g>'))
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
@@ -1010,17 +1011,21 @@ def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dar
         shift = across*w*(1 - LIT)/2                     # the lit band's centre line, moved towards the light
         s += P(f"M{f(ax + nx*shift)} {f(ay + ny*shift)} L{f(bx + nx*shift)} {f(by + ny*shift)}", stroke=col,
                sw=round(w*(1 - (1 - LIT)*abs(across)), 2))
-    return s
+    return s + over
+
+
+def jointed(a: Point, A1: float, A2: float, L1: float, L2: float) -> tuple[Point, Point]:
+    """Where the joint and the end of a two-bone limb from `a` are."""
+    x1, y1 = a[0] + L1*sn(A1), a[1] + L1*cs(A1)
+    return (x1, y1), (x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2))
 
 
 def limb(a: Point, A1: float, A2: float, L1: float, L2: float, w: float, col: str, lc: str,
          dark: Point | None = None, hatch: Hatch | None = None) -> tuple[Markup, Point]:
     """A two-bone limb from `a`, an outline with a fill over it, and where it ends: the hand or the foot. `dark`
     is the way a shadow falls across it, and `hatch` draws that shadow in strokes (`stroked`)."""
-    x0, y0 = a
-    x1, y1 = x0 + L1*sn(A1), y0 + L1*cs(A1)
-    x2, y2 = x1 + L2*sn(A1+A2), y1 + L2*cs(A1+A2)
-    return stroked([(x0, y0), (x1, y1), (x2, y2)], w, w+3.6, col, lc, dark, hatch), (x2, y2)
+    joint, end = jointed(a, A1, A2, L1, L2)
+    return stroked([a, joint, end], w, w+3.6, col, lc, dark, hatch), end
 
 
 def inked(d: str, dark: Point, at: Point, box: Box | None = None, hatch: Hatch | None = None) -> Markup:
@@ -1100,6 +1105,18 @@ def posed_leg(root: Point, root_depth: float, leg: Mapping[str, float | None], s
     return knee, (knee[0] + LEG_SEG*sh[0], knee[1] + LEG_SEG*sh[1]), root_depth + LEG_SEG*th[2], (ft[0], ft[1])
 
 
+def solid_dark(p: Params) -> Point | None:
+    """The way a figure's flat black shadow falls, or None without one."""
+    return unlit(p) if p.get("shadow") == "solid" else None
+
+
+def trouser_stripes(p: Params, pts: Sequence[Point], w: float) -> Markup:
+    """A striped suit's stripes along a leg, when its trousers are of the suit's own cloth."""
+    if p["coat"] != "suit" or p["bottom"] != coat_colour(p):
+        return ""
+    return suit.limb_stripes(pts, w, p["coat_stripe"], solid_dark(p))
+
+
 def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str, float | None], side: int, w: float,
                     lc: str) -> tuple[float, Markup, Point]:
     """A posed leg drawn from its hip `root` (thigh, shin and shoe), how near its knee is, and where. With a
@@ -1108,19 +1125,19 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
     fore = 1 - math.hypot(knee[0] - root[0], knee[1] - root[1])/LEG_SEG   # how far the thigh is foreshortened
     dark, hatch = unlit(p), hatching(p)
     if p["skirt"]:
-        drawn = stroked([knee, ft], *bare_leg(p), p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch)
+        drawn = stroked([knee, ft], *bare_leg(p), p["skin"], lc, dark, hatch) + stroked([root, knee], w, w + 3.6, p["bottom"], lc, dark, hatch, over=trouser_stripes(p, [root, knee], w))
     elif fore > KNEE_SHOWS:   # coming at the reader: the thigh widens to a round knee over the shin
         rk = (w/2 + 1.8)*(1 + .3*fore)
         ring = lambda c, r: [(c[0] + r*math.cos(a*math.pi/12), c[1] + r*math.sin(a*math.pi/12)) for a in range(24)]
         round_knee = hull(ring(root, w/2 + 1.8) + ring(knee, rk))
-        drawn = (stroked([knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch)
+        drawn = (stroked([knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch, over=trouser_stripes(p, [knee, ft], w))
                  + P(poly(round_knee), fill=p["bottom"], stroke=lc, sw=1.8))
         if dark:
             mid = ((root[0] + knee[0])/2, (root[1] + knee[1])/2)
             drawn += ((inked(poly(round_knee), dark, mid, boxed(round_knee), hatch) if hatch else
                        P(poly(halved(round_knee, mid, dark)), fill=INK, stroke="none", sw=0)) + P(poly(round_knee), stroke=lc, sw=1.8))
     else:
-        drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch)
+        drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch, over=trouser_stripes(p, [root, knee, ft], w))
     if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
         cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
         shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=f"{9 + SOLE*p["build"]:g}", ry=f"{5 + SOLE*p["build"]:g}", transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
@@ -1397,9 +1414,11 @@ def skirt_d(p: Params) -> str:
     return f"M{f(-hw)} -6 {left} H{f(hw+10)} {right}Z"
 
 
-COATS = ("long", "mac")
-COAT_COLOURS = frozendict(long="#6E6253", mac="#DCEFF5")   # a taupe overcoat, and a clear raincoat's pale blue
+COATS = ("long", "mac", "suit")
+COAT_COLOURS = frozendict(long="#6E6253", mac="#DCEFF5", suit="#3E4660")   # a taupe overcoat, a clear raincoat's pale blue and a navy suit
 COAT_HEM, COAT_FLARE, COAT_TOP = 58, 7, -12   # the hem, at mid-shin; how far it flares past the hips; where the skirt leaves the torso
+OPAQUE = ("long", "suit")   # the coats that hide what is under them
+SUIT_KEYS = ("coat_stripe", "tie")   # what only a suit takes
 MAC_FILL, MAC_LINE = ".34", 1.4     # how much of a clear raincoat's colour lies over what is under it, and its finer outline
 
 
@@ -1413,6 +1432,27 @@ def _coat_paint(p: Params, lc: str) -> dict[str, Any]:
     if p["coat"] == "mac":
         return dict(fill=coat_colour(p), stroke=lc, sw=MAC_LINE, fill_opacity=MAC_FILL)
     return dict(fill=coat_colour(p), stroke=lc, sw=2)
+
+
+def suited(p: Params, lc: str) -> suit.Suit:
+    """A figure's suit, measured on its body."""
+    sY, cY = sn(p["yaw"]), cs(p["yaw"])
+    sw_, ww, hw, k = widths(p)
+    aw, lw, root, nw = girths(p)
+    chest = 3*sY
+    return suit.Suit(cloth=coat_colour(p), shirt=p["top"], tie=p["tie"], stripe=p["coat_stripe"], lc=lc, yaw=p["yaw"],
+                     chest=chest, shoulder=sw_, waist=ww, hip=hw, hem=max(hw, root*abs(cY) + lw/2 + 2.6), neck=nw, r=aw/2,
+                     roots=((-21*cY*k + chest, -66), (21*cY*k + chest, -66)))
+
+
+def suit_upper(p: Params, s: suit.Suit, dark: Point | None, hatch: Hatch | None) -> Markup:
+    """A suit's jacket over the torso, its shoulders joined to the sleeves, shaded as the torso would be."""
+    d = torso_d({**p, "seat": 0})
+    art = P(d, fill=s.cloth, stroke=s.lc, sw=2) + P(poly(suit.yoke(s)), fill=s.cloth, stroke="none", sw=0)
+    art += suit.body_stripes(s, d)
+    if dark:
+        art += inked(suit.cloth_d(s, d), dark, (s.chest, -33), (-46, -80, 46, 6), hatch)
+    return art + suit.front(s) + suit.seam(s)
 
 
 def coat_upper(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | None = None, chest: float = 0) -> Markup:
@@ -1435,6 +1475,13 @@ def coat_upper(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | Non
         art += P(f"M{f(xc - 9*cY)} -71 L{f(xc - 13*cY)} -56 L{f(xc)} -42 L{f(xc + 13*cY)} -56 L{f(xc + 9*cY)} -71", stroke=lc, sw=1.6)
         art += P(f"M{f(xc)} -42 V2", stroke=lc, sw=1.6)
     return art
+
+
+def suit_skirt(p: Params, s: suit.Suit, dark: Point | None, hatch: Hatch | None) -> Markup:
+    """A suit's jacket below the waist, shaded as the torso is."""
+    pts = suit.skirt_pts(s)
+    shaded = inked(poly(pts), dark, (s.chest, 0), (-46, suit.SKIRT, 46, suit.HEM), hatch) if dark else ""
+    return suit.skirt(s, shaded, p["bottom"])
 
 
 def coat_collar(p: Params, lc: str, chest: float) -> Markup:
@@ -1548,9 +1595,15 @@ def checked[T: Params](p: T) -> T:
     if cc is not None and (not isinstance(cc, str) or not HEX.fullmatch(cc)):
         raise ValueError(f"coat_colour must be a hex colour, not {cc!r}")
     if cc is not None and ct is None:
-        raise ValueError("coat_colour: the figure wears no coat; give it `coat: long` or `coat: mac`")
-    if ct == "long" and p.get("hivis"):
-        raise ValueError("coat: a long coat would cover the hivis vest; wear one or the other, or `coat: mac` over it")
+        raise ValueError("coat_colour: the figure wears no coat; give it `coat: long`, `coat: mac` or `coat: suit`")
+    for key in SUIT_KEYS:
+        v = p.get(key)
+        if v is not None and (not isinstance(v, str) or not HEX.fullmatch(v)):
+            raise ValueError(f"{key} must be a hex colour, or null for none, not {v!r}")
+        if v is not None and ct != "suit":
+            raise ValueError(f"{key}: only a suit has one; give the figure `coat: suit`")
+    if ct in OPAQUE and p.get("hivis"):
+        raise ValueError(f"coat: a {'suit' if ct == 'suit' else 'long coat'} would cover the hivis vest; wear one or the other, or `coat: mac` over it")
     if p.get("pocket") not in (None, "A", "B", "both"):
         raise ValueError(f"pocket must be A, B or both, not {p['pocket']!r}")
     pocketed = {"A", "B"} if p.get("pocket") == "both" else {p.get("pocket")}
@@ -1620,6 +1673,8 @@ def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point,
 def figure(**kw: Any) -> Markup:
     p = dict(DEF); p.update(shaped(null_default(colour_spelled("a figure", kw, DEF), DEF)))
     p = grounded(checked(p))
+    if p["coat"] == "suit" and kw.get("bottom") is None:   # a suit's trousers are its own cloth unless the figure says
+        p["bottom"] = coat_colour(p)
     if p.get("line") == "ligne-claire" and "eyes" not in kw:   # the clear line's eyes are dots unless the figure says; `null` says the default, open
         p["eyes"] = "dot"
     Y, lc = p["yaw"], p["lc"]
@@ -1633,7 +1688,7 @@ def figure(**kw: Any) -> Markup:
         case "back":   # flat cardboard back with a strut
             card = "#C8A878"
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
-                                 coat=None, coat_colour=None,
+                                 coat=None, coat_colour=None, coat_stripe=None, tie=None,
                                  blank=True, lc="#6B4A2E", hairstyle={"long": "long", "wavy": "long", "bald": "bald"}.get(p["hairstyle"], "short"), greying=0, headphones=False)
             inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
@@ -1657,8 +1712,9 @@ def figure(**kw: Any) -> Markup:
     under = {**p, "seat": 0} if coat and not sitting(p) else p   # a standing coat hangs straight: no seat's curve past it
     td = torso_d(under)
     torso = P(td, fill=p["top"], stroke=lc, sw=2)
+    worn = suited(p, lc) if coat == "suit" else None
     dark, hatch = unlit(p), hatching(p)
-    if dark and coat != "long":   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink; a long coat is inked in its place
+    if dark and coat not in OPAQUE:   # the torso's own shape, inked on the side away from the light, its outline drawn again over the ink; an opaque coat is inked in its place
         torso += inked(td, dark, (chest, -33), (-42, -76, 42, 6), hatch) + P(td, stroke=lc, sw=2)
     if p["hivis"]:
         torso += hivis(td, lc)
@@ -1668,11 +1724,13 @@ def figure(**kw: Any) -> Markup:
         if dark:
             torso += inked(sk, dark, (chest, 10), (-48, -6, 48, 46), hatch) + P(sk, stroke=lc, sw=2)
     hood = coat_collar(p, lc, chest) if coat == "mac" else ""
-    if coat:
+    if worn:
+        torso += suit_upper(p, worn, dark, hatch)
+    elif coat:
         torso += coat_upper(p, lc, dark, hatch, chest)
         if hood and cY >= -.2:   # from the front the hood lies behind the neck
             torso += hood
-    if cY > .2 and not p["blank"]:
+    if cY > .2 and not p["blank"] and not worn:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     nape = -84 if cs(p["hyaw"] if p["hyaw"] is not None else Y) <= -.25 else -80   # from behind, up under the back of the head
@@ -1685,7 +1743,9 @@ def figure(**kw: Any) -> Markup:
             neck += P(poly(halved(nk, (chest*.5, -73), dark)), fill=INK, stroke="none", sw=0)
     if cY < -.2:   # from behind, the top and its collar come up over the neck, and a hood lies over both
         torso, neck = neck + torso, ""
-    if coat == "long":
+    if worn:
+        neck += suit.collar(worn)
+    elif coat == "long":
         neck += coat_collar(p, lc, chest)
     elif hood and cY < -.2:
         neck += hood
@@ -1703,16 +1763,32 @@ def figure(**kw: Any) -> Markup:
         a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((NECK - hy)/hs)}"
         hd_g += motion.transform("rotate", ("0" + pivot, f"{a:g}" + pivot, "0" + pivot), run(th), add=True)
     la = 1 - .35*dg   # degraded: shorter arms
-    leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc, dark, hatch)
+    def leg(a: Point, ang: Sequence[float]) -> tuple[Markup, Point]:
+        knee, ft = jointed(a, ang[0], ang[1], 46, 46)
+        return stroked([a, knee, ft], lw, lw + 3.6, p["bottom"] if not p["skirt"] else p["skin"], lc, dark, hatch,
+                       over=trouser_stripes(p, [a, knee, ft], lw)), ft
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
     for w, sh in (("A", shA), ("B", shB)):
         if w in pockets:  # hand on the hip on the shoulder's side, elbow bowed outwards
             side = 1 if sh[0] >= 0 else -1
             p["arm" + w] = reach(sh, (side*(hw - 1), -10), L1=34*la, L2=32*la, out=side)
     shapes = hand_shapes(p)
-    sleeve = coat_colour(p) if coat == "long" else p["top"]   # a long coat's sleeves are the coat's
+    sleeve = coat_colour(p) if coat in OPAQUE else p["top"]   # an opaque coat's sleeves are the coat's
     def arm(a: Point, ang: Sequence[float], w: str) -> tuple[Markup, Point]:
-        s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, sleeve, lc, dark, hatch)
+        if worn:
+            elbow, end = jointed(a, ang[0], ang[1], 34*la, 32*la)
+            wrist = jointed(a, ang[0], ang[1], 34*la, 32*la - (0 if w in pockets else 10))[1]
+            bones = [a, elbow, wrist]
+            near = ((zA if w == "A" else zB) < -2) == (cY < -.2)   # drawn over the body, not behind it
+            hair = cY < -.2 and p["hairstyle"] in ("long", "wavy")   # hangs over the back, and a near arm lies over it
+            s = stroked(bones, aw, aw + 3.6, sleeve, lc, dark, hatch,
+                        "" if hair else suit.joined(worn, a, dark, p["shadow"] == "solid"),
+                        suit.limb_stripes(bones, aw, worn.stripe, solid_dark(p))
+                        + (suit.collar_over(worn, a, ang[0]) if near and not hair else ""))
+            if w not in pockets:
+                s += suit.cuff(worn, elbow, end)
+        else:
+            s, end = limb(a, ang[0], ang[1], 34*la, 32*la, aw, sleeve, lc, dark, hatch)
         if coat == "mac":   # the sleeve of a clear raincoat, a little wider than the arm in it
             over, _ = limb(a, ang[0], ang[1], 34*la, 32*la, aw + 3, coat_colour(p), lc)
             s += markup(t'<g opacity="{MAC_FILL}">{over}</g>')
@@ -1751,7 +1827,7 @@ def figure(**kw: Any) -> Markup:
             lA, lB = skirt_leg(hpA, fA), skirt_leg(hpB, fB)
         farL, nearL = (lA + shoe(fA), lB + shoe(fB)) if sY > 0 else (lB + shoe(fB), lA + shoe(fA))
         if abs(sY) < .3: farL, nearL = lA + shoe(fA) + lB + shoe(fB), ""
-    far = (lambda c: c) if p["line"] == "ligne-claire" else shade   # ligne claire: flat colour, no darker far limb
+    far = (lambda c: c) if p["line"] == "ligne-claire" or worn else shade   # a suit's sleeves are joined to it, so as light as it is; ligne claire: flat colour, no darker far limb
     darkA = aA.replace(sleeve, far(sleeve)) if zA < 0 else aA
     darkB = aB.replace(sleeve, far(sleeve)) if zB < 0 else aB
     far_arms = (darkA if zA < -2 else "") + (darkB if zB < -2 else "")
@@ -1772,10 +1848,12 @@ def figure(**kw: Any) -> Markup:
     if coat and not sitting(p):   # a coat hangs straight over the seat
         seat = ""
     rot = markup(t'<g transform="rotate({p["lean"]} 0 0)">')
+    jacket = suit_skirt(p, worn, dark, hatch) if worn and not sitting(p) else ""
+    far_arms = (suit.shoulder_line(worn) if worn else "") + far_arms   # behind both arms, which a raised one then covers
     trunk = rot + (far_arms + behind if abs(sY) > .5 else behind + far_arms) + seat + torso + before + straps + neck + hd_g + hd + "</g>"
     if posed or coat:   # the legs in front go over the torso and under the near arms, so hands lie on a lap; a
         # coat's skirt goes over the legs and under those arms
-        upper = trunk + "</g>" + nearL + (coat_skirt(p, lc, dark, hatch, chest) if coat else "") + rot + near_arms + hold + "</g>"
+        upper = trunk + "</g>" + nearL + (coat_skirt(p, lc, dark, hatch, chest) if coat and not worn else "") + rot + jacket + near_arms + hold + "</g>"
         nearL = ""
     else:
         upper = trunk + near_arms + hold + "</g>"

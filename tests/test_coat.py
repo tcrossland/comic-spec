@@ -1,4 +1,5 @@
-"""A figure's coat: `coat: long`, an overcoat to mid-shin, and `coat: mac`, a clear raincoat over the clothes."""
+"""A figure's coat: `coat: long`, an overcoat to mid-shin, and `coat: mac`, a clear raincoat over the clothes. What only
+`coat: suit` does is in `test_suit.py`."""
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -36,7 +37,7 @@ def test_no_coat_draws_the_figure_as_before():
 def test_a_coat_draws_and_parses_at_every_turn(coat, yaw, pitch):
     art = figure(yaw=yaw, pitch=pitch, coat=coat)
     _parsed(art)
-    assert COAT_COLOURS[coat] in art and HEM in art
+    assert COAT_COLOURS[coat] in art and (HEM in art) == (coat != "suit")   # a suit's jacket ends at the hip
 
 
 @pytest.mark.parametrize("coat", COATS)
@@ -97,7 +98,7 @@ def test_a_cardboard_back_wears_no_coat():
 
 @pytest.mark.parametrize("bad", ["short", "trench", 1, True, ["long"], float("nan")])
 def test_a_coat_that_is_none_is_refused(bad):
-    with pytest.raises(ValueError, match="coat: no .*; use one of long, mac"):
+    with pytest.raises(ValueError, match="coat: no .*; use one of long, mac, suit"):
         figure(coat=bad)
 
 
@@ -125,7 +126,7 @@ def _hem(art):
     return sorted(float(x) for x, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d) if float(y) == COAT_HEM)
 
 
-@pytest.mark.parametrize("coat", COATS)
+@pytest.mark.parametrize("coat", ["long", "mac"])
 @pytest.mark.parametrize("lean", [20, 34, -34])
 def test_a_leaning_figures_hem_stays_over_its_legs(coat, lean):
     upright, leant = figure(yaw=60, coat=coat), figure(yaw=60, coat=coat, lean=lean)
