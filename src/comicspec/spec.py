@@ -15,7 +15,7 @@ lazy import yaml   # only specs and cast files written in YAML need it
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .art import shown
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
-from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, degraded_lc, enlargement, extent as person_extent, figure, head_silhouette, held, mouth, portrait
+from .figure import DEF, HAIRSTYLES, LIGHTS, LINES, PERSON_KEYS, PORTRAIT_W, SUIT_KEYS, degraded_lc, enlargement, extent as person_extent, figure, head_silhouette, held, mouth, portrait
 from .held import phone_hand
 from .keys import admits_none, colour_spelled, null_default, null_kept, refuse_null, refuse_unknown
 from .layout import CORNER_X, CORNER_Y, SHOTS, layout, compose, anchor, camera, even_lines, framed, inset_panel
@@ -124,6 +124,8 @@ def resolve_cast(cast: Params | None, dirs: Sequence[Path]) -> dict[str, Any]:
                 entry["moods"] = {**look["moods"], **entry["moods"]}   # the entry's moods add to the file's
             if "coat" in entry and entry["coat"] is None and not {"coat_colour", "coat_color"} & set(entry):
                 look = {k: v for k, v in look.items() if k not in ("coat_colour", "coat_color")}   # the file's coat taken off, colour and all
+            if "coat" in entry and entry["coat"] != "suit":   # and so are its suit's stripes and tie, under any other coat
+                look = {k: v for k, v in look.items() if k not in SUIT_KEYS}
             entry = {**look, **entry}
         out[name] = entry
     return out
@@ -182,6 +184,8 @@ def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
     d = with_legs(name, entry, own, with_pose(name, entry, own, d))
     if "coat" in own and own["coat"] is None and "coat_colour" not in own:   # the coat taken off in a panel: its cast entry's colour goes with it
         d.pop("coat_colour", None)
+    if "coat" in own and own["coat"] != "suit":   # and a suit's stripes and tie with it, whatever goes on in its place
+        d = {k: v for k, v in d.items() if k not in SUIT_KEYS or k in own}
     d = {k: v for k, v in d.items() if k not in NOT_DRAWN}   # a sheet's card and the voice aren't the figure's
     for k in TUPLE_KEYS:
         if isinstance(d.get(k), list):
@@ -202,14 +206,15 @@ def _posed(cast: Params, fig: Params, where: str) -> dict[str, Any]:
 def _figure_keys(what: str, entry: Params, own: Params) -> tuple[dict[str, Any], dict[str, Any]]:
     """A cast entry's and a panel figure's keys, each with its colour keys spelled as the drawer spells them; a
     key a cast member of their kind doesn't take is refused, before moods and poses are resolved, and `null` on a
-    key with a default reads as that default (`keys.null_default`). An unknown `kind` is left to `_kind`."""
+    key with a default reads as that default (`keys.null_default`), but for a person's `bottom`, which `figure`
+    reads as a suit's cloth. An unknown `kind` is left to `_kind`."""
     known = {None: PERSON_KEYS, "ai": AI_KEYS, "cephalopod": CEPH_KEYS}
     kind = {**entry, **own}.get("kind")
     if not isinstance(kind, (str, type(None))) or kind not in known:
         return dict(entry), dict(own)
     noun = {None: "a person", "ai": "an AI cast member", "cephalopod": "a cephalopod"}[kind]
     docs = {None: "cast", "ai": "ai-cast-members", "cephalopod": "cephalopod-cast-members"}[kind]
-    defaults = {None: DEF, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
+    defaults = {None: {k: v for k, v in DEF.items() if k != "bottom"}, "ai": AI_DEF, "cephalopod": CEPH_DEF}[kind]
     e, o = (null_default(colour_spelled(what, d, known[kind]), defaults) for d in (entry, own))
     merged: dict[str, Any] = {**e, **o}
     refuse_unknown(f"{what}: {noun}", merged, known[kind] | {*FIGURE_KEYS, *REFUSED_LATER}, docs)

@@ -1,7 +1,7 @@
 # Plan: moving strips   (approved 2026-12-31)
 
-**Status:** approved, no stage started — Stage 1 of 6 is next. Video as an output is
-[ADR 0007](../design/0007-video-output.md).
+**Status:** approved, set aside on 2026-12-31 until `docs/plans/crowd-scene.md` is done. No stage started; Stage 1 of 6
+comes first. Video as an output is [ADR 0007](../design/0007-video-output.md).
 
 ## Goal
 A strip renders to a video in which its panels are acted out: figures move between poses, balloons appear in turn and
@@ -102,7 +102,7 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
 
 ---
 
-## Stage 1 — a frame at a time   [next]
+## Stage 1 — a frame at a time   [not started]
 - [ ] `motion.sampled(svg, t)`: the SVG with each animation replaced by its value at `t` (`values`, `from` and `to`,
       `begin`, repeats, `discrete`, a held end, an added transform) — files: `src/comicspec/motion.py`. A rendered
       `begin` is a list, `0s;panel8.click`, of which only the times count
