@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stage 1 of 6 built and reviewed; Stage 2 is next.
+**Status:** in progress — Stage 1 of 6 built and reviewed; Stage 2 built, its review pending; Stage 3 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -51,19 +51,19 @@ unless a stage says otherwise.
   a bent arm, `null`, and the refusals `.claude/rules/spec-inputs.md` asks for. Every example is byte-identical.
 - Model: Opus 5.6. The shoulder join is a drawing problem in the renderer's most tangled function.
 
-## Stage 2 — hands with fingers   [next]
-- [ ] Trial: each new shape at `s` 1 and 3, palm and back, both thumbs, at six forearm angles
-- [ ] `throw`, fingers spread and just let go, and `grasp`, fingers curled over a handful — files:
+## Stage 2 — hands with fingers   [done]
+- [x] Trial: each new shape at `s` 1 and 3, palm and back, both thumbs, at six forearm angles
+- [x] `throw`, fingers spread and just let go, and `grasp`, fingers curled over a handful — files:
       `src/comicspec/hands.py`
-- [ ] `open` with fingers once it is drawn large. The trial settles the size at which they show. This one changes
+- [x] `open` with fingers once it is drawn large. The trial settles the size at which they show. This one changes
       existing strips: list them, and look at each
-- [ ] `line: hatched` and `shadow: solid` shade a hand drawn that large
-- [ ] The schema, `docs/spec-format.md`, the changelog, the changed examples
+- [x] `line: hatched` and `shadow: solid` shade a hand drawn that large
+- [x] The schema, `docs/spec-format.md`, the changelog, the changed examples
 - Acceptance: a stranger to the spec can say which hand is throwing and which is grabbing, from the trial sheet alone;
   a degraded hand still softens to the circle; tests that the fingers stay on the hand at every angle.
 - Model: Opus 5.6. Hands are judged by eye, and one change reaches existing strips.
 
-## Stage 3 — scatter   [not started]
+## Stage 3 — scatter   [next]
 - [ ] `{type: scatter, name: <group>, count, seed}`: a group repeated along an arc or inside an outline, with a range
       for its scale and its turn — files: a new module, registered in `src/comicspec/scenes.py`
 - [ ] Along an arc, the scale can run from one end's to the other's, so a handful thrown away from the reader shrinks
@@ -120,6 +120,17 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · src/comicspec/figure.py · the cloth's colour was compared case-sensitively
   - Suggestion · src/comicspec/suit.py · a raised arm's join cuts the stripes off square; left
 - 2026-12-31 — review: light, re-run, 28dbfa5..530e494, 31 s, 56,673 tokens, no findings
+- 2027-01-01 — Stage 2: `grasp` is seen from the side, with a gap between finger and thumb. A fan of bent fingers was
+  tried and read as a claw. It holds nothing itself: a prop drawn over it fills the gap.
+- 2027-01-01 — Stage 2: a hand's size is the figure's `s` times the camera's zoom, so `spec.py` passes the zoom to the
+  figure. Four strips change: Comic and Se ve todo to look at, De cerca and Do central outside their panels only.
+- 2027-01-01 — Stage 2: an `open` hand raised on a figure facing the reader now shows its palm once it has fingers. A
+  small one still shows its back, so that no other strip changes.
+- 2027-01-01 — Stage 2: the stranger's test is met for `grasp` and not for `throw`. One fresh agent, shown the shapes
+  with no labels and no coins, knew the grasp, but took `open` for the hand that had thrown, with `throw` its second
+  choice. The maintainer accepted the shapes as drawn, from the labelled sheet.
+- 2027-01-01 — Stage 2: Se ve todo's phone layout had a balloon touching the old hand's thumb, and it covered the new
+  one's tip. The balloon is wider and higher there, in two lines.
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
@@ -127,6 +138,7 @@ The model for each stage is a judgement from what the stage asks for, not from a
   shading and a way to take it off in a panel. An `outfit:` key was the alternative: it needs its own version of each.
 - 2026-12-31 — The drawn line is tried before it has a key — because it is the costliest gap, and
   the trial may show that a cheaper line is enough.
+- 2027-01-01 — Fingers show from twice a hand's own size on the page — by the maintainer, from the trial sheet.
 
 ## Corrections
 (none yet)

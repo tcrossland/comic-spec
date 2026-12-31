@@ -27,7 +27,7 @@ from . import motion, suit
 from .layout import even_lines
 from .thinking import TILT, ring, run, tap, thinking_checked
 from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
-from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
+from .hands import FINGERS_AT, HAND_KEYS, HAND_SHAPES, REACH, hand as hand_drawn, knuckle_side, palm_out, thumb_side
 
 R = 24  # head radius
 
@@ -1681,7 +1681,7 @@ def figure(**kw: Any) -> Markup:
     match p["cutout"]:
         case "edge":   # paper-thin profile
             q = dict(p); q.update(cutout=None, yaw=90 if Y > 0 else -90, hyaw=90 if Y > 0 else -90)
-            inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
+            inner = figure(**dict(q, x=0, y=0, s=1, ground=None, zoom=p.get("zoom", 1)*p["s"]))
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">'
                            t'<g transform="scale(.07 1)">{inner}</g>')
                     + P("M0 -140 V92", stroke="#B08A5A", sw=2.5) + "</g>")
@@ -1690,7 +1690,7 @@ def figure(**kw: Any) -> Markup:
             q = dict(p); q.update(cutout=None, yaw=0, hyaw=0, skin=card, hair=card, top=card, bottom=card, shoes=card, hivis=False,
                                  coat=None, coat_colour=None, coat_stripe=None, tie=None,
                                  blank=True, lc="#6B4A2E", hairstyle={"long": "long", "wavy": "long", "bald": "bald"}.get(p["hairstyle"], "short"), greying=0, headphones=False)
-            inner = figure(**dict(q, x=0, y=0, s=1, ground=None))
+            inner = figure(**dict(q, x=0, y=0, s=1, ground=None, zoom=1))   # its line thickens with it, and would clog fingers
             return (markup(t'<g transform="translate({f(p["x"])} {f(p["y"])}) scale({p["s"]})">')
                     + P("M-6 -50 L-46 92 M-6 -50 L-30 92", stroke="#6B4A2E", sw=4)
                     + inner
@@ -1794,8 +1794,13 @@ def figure(**kw: Any) -> Markup:
             s += markup(t'<g opacity="{MAC_FILL}">{over}</g>')
         if w in pockets:
             return s, end
-        return s + hand_drawn(shapes[w], end, ang[0] + ang[1], thumb_side(sY, a[0]), p["skin"], lc, dg,
-                              knuckle_side(sY, a[0])), end
+        thumb = thumb_side(sY, a[0])
+        size, fore = p.get("zoom", 1)*p["s"], ang[0] + ang[1]   # `zoom` is the camera's, which `spec._shot` gives
+        if abs(sY) <= .3 and (shapes[w] == "throw" or shapes[w] == "open" and size >= FINGERS_AT and cs(fore) < 0):
+            thumb = -thumb   # let go, or raised with its fingers showing, the palm goes the way the figure faces
+        shade = (lambda d, box: inked(d, dark, ((box[0] + box[2])/2, (box[1] + box[3])/2), box, hatch)) if dark else None
+        return s + hand_drawn(shapes[w], end, fore, thumb, p["skin"], lc, dg, knuckle_side(sY, a[0]),
+                              palm_out(w, thumb), size, shade), end
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     if th is not None and "tap" in moves:
         aA, aB = tapped(th, p, {"A": (aA, shA, hA, zA), "B": (aB, shB, hB, zB)}, (hx, hy), pockets, sY)
@@ -2081,7 +2086,9 @@ def extent(p: Params, shot: str = "wide") -> Box:
             ft = (knee[0] + 46*sn(a + b), knee[1] + 46*cs(a + b))
         feet += [(q["x"] + s*knee[0], q["y"] + s*knee[1]), (q["x"] + s*(ft[0] - SHOE[0] - thick), q["y"] + s*(ft[1] - SHOE[1] - thick)),
                  (q["x"] + s*(ft[0] + SHOE[0] + thick), q["y"] + s*(ft[1] + SHOE[2] + thick))]
-    pad = [(x + d, y + e) for x, y in hands for d in (-12*s, 12*s) for e in (-12*s, 12*s)]   # the hand's shape
+    shapes, pocketed = hand_shapes(q), {"A", "B"} if q["pocket"] == "both" else {q["pocket"]}
+    reach = [12 if w in pocketed else REACH.get(shapes[w], 12) for w in ("A", "B")]
+    pad = [(x + d, y + e) for (x, y), r in zip(hands, reach) for d in (-r*s, r*s) for e in (-r*s, r*s)]   # the hand's shape
     sleeves = [(x + d, y) for x, y in arms for d in (-half*s, half*s)]
     pts = head + [(hx0, top), (hx1, top)] + arms + sleeves + pad + feet
     if shot == "medium":

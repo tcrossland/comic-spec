@@ -33,7 +33,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/figure.py`: the posable figure. Pseudo-3D yaw for head and torso, two-bone limbs, expressions, hair styles, glasses, a `coat`, `cutout` gags.
 - `src/comicspec/suit.py`: `coat: suit`, a jacket whose sleeves join its shoulders, its shirt, tie and stripes, drawn from the measures `figure.suited` takes.
 - `src/comicspec/held.py`: the objects a figure holds (`hold`), one function each, and the hands they go in.
-- `src/comicspec/hands.py`: the shape drawn at the end of each arm (`hands`, `handA`, `handB`), turned along the forearm.
+- `src/comicspec/hands.py`: the shape drawn at the end of each arm (`hands`, `handA`, `handB`), turned along the forearm; its fingers show from `FINGERS_AT` times its own size.
 - `src/comicspec/lettering.py`: balloons, tails, captions, SFX; and `FONTS`, the one table of each font's family and Google Fonts fragment (`family`, `fonts_url`).
 - `src/comicspec/layout.py`: tiers → panel polygons; `camera` maps scene → panel; `compose` clips and borders.
 - `src/comicspec/scenes.py`: backgrounds and props, registered by name (`BACKGROUNDS`, `PROPS`).

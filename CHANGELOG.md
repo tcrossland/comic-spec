@@ -10,6 +10,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `head_size`, from 0.5 to 1.5: a smaller or larger head on the same body.
 - `build`, from 0 to 1: a thickset body, broader and thicker from every side.
 - `coat: suit`: a jacket and trousers over a shirt, with a `tie` and pinstripes (`coat_stripe`) if given.
+- `hands: throw`, fingers spread as if just let go, and `hands: grasp`, fingers curled over towards the thumb.
 - A `lighting` prop, a light and the darkness round it: a glow from `below`, a `spot`, coloured `beams` in haze or a `wash` from one side. In `manga-bw` a spot's darkness is a screentone.
 - `low_key: false`, on a page or a panel, keeps a lit `noir` room light.
 - `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
@@ -17,6 +18,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Changed
 
+- An `open` hand drawn at twice its size or more has fingers, and any hand that large takes the figure's shading.
 - In a `noir` panel with a `light`, an `office`, `cafe`, `bedroom` or `living_room` goes a tone darker, with light through a blind across the wall.
 - `scripts/trace_art.py` runs kento 0.9.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
 - Every traced artwork is traced again from those pixels, so each draws slightly differently; `takiyasha-left` and `mada-primavesi` have new levels of detail to stay within their budgets.

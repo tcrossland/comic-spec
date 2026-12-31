@@ -3154,7 +3154,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -3172,7 +3174,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -3190,7 +3194,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -5533,7 +5539,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -5551,7 +5559,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -5569,7 +5579,9 @@
              "fist",
              "hold",
              "thumbs-up",
-             "frame"
+             "frame",
+             "throw",
+             "grasp"
             ]
            },
            {
@@ -16484,7 +16496,9 @@
         "fist",
         "hold",
         "thumbs-up",
-        "frame"
+        "frame",
+        "throw",
+        "grasp"
        ]
       },
       {
@@ -16502,7 +16516,9 @@
         "fist",
         "hold",
         "thumbs-up",
-        "frame"
+        "frame",
+        "throw",
+        "grasp"
        ]
       },
       {
@@ -16520,7 +16536,9 @@
         "fist",
         "hold",
         "thumbs-up",
-        "frame"
+        "frame",
+        "throw",
+        "grasp"
        ]
       },
       {
