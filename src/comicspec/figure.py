@@ -24,6 +24,7 @@ from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, 
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion
+from .layout import even_lines
 from .thinking import TILT, ring, run, tap, thinking_checked
 from .spirits import dissolve_checked, dissolved, double_checked, doubled, outline_checked, outlined, seed_checked
 from .hands import HAND_KEYS, HAND_SHAPES, hand as hand_drawn, knuckle_side, thumb_side
@@ -38,7 +39,7 @@ DEF: frozendict[str, Any] = frozendict(x=0, y=0, s=1.0, yaw=0, hyaw=None, tilt=0
                                        bust=0, waist=0, hips=0, shoulders=0, seat=0, shape=None, thinking=None, emit=None,
                                        hands=None, handA=None, handB=None, greying=0, head=None,
                                        beard=None, beard_colour=None, brow_size=1, freckles=False, headphones=False,
-                                       coat=None, coat_colour=None)
+                                       coat=None, coat_colour=None, head_size=1, build=0)
 HAIRSTYLES = ("short", "long", "pony", "spiky", "wavy", "quiff", "bald")
 # head shapes: how far down the chin sits, how far out and how far down the jaw's corners, in head radii
 HEADS: frozendict[str | None, tuple[float, float, float]] = frozendict({None: (1.2, .72, .78), "round": (1.08, .8, .7),
@@ -52,6 +53,8 @@ PERSON_KEYS = frozenset(DEF) | {"kind", "id", "screen"}   # what a person takes;
 
 # body shape: each key from 0 (the plain torso) to 1, and the presets a `shape` stands for
 SHAPE_KEYS = ("bust", "waist", "hips", "shoulders", "seat")
+STOUT = frozendict(shoulders=.35, waist=.6, hips=.45)   # how much broader `build: 1` makes the torso, front on and side on
+HEAD_SIZES = (.5, 1.5)   # what `head_size` may be
 SHAPES = frozendict({"feminine": frozendict({"bust": .6, "waist": .5, "hips": .5, "seat": .6}),
                      "hourglass": frozendict({"bust": .7, "waist": .6, "hips": .6, "seat": .6}),
                      "masculine": frozendict({"shoulders": .6})})
@@ -835,7 +838,7 @@ def head(p: Params) -> tuple[Markup, Markup]:
             return fade(P(d, fill=grey, stroke="none", sw=0), keep(.2, .5)) if d else ""
         out.append(streaked(grey_streaks(p, H, a0, face_vis)))
     if dark:   # flat ink over the side of the head away from the light, hair and all; the eyes show in the black
-        h = hatching(p)   # hatched: strokes there, and the ink, if any, over the deep part alone
+        h = hatching(p, p["head_size"])   # hatched: strokes there, and the ink, if any, over the deep part alone
         deep = (1 if dark[0] > 0 else -1)*HATCH_DEEP*2*RH if h else 0
         shade_d = poly(halved([(-2*R + deep, -2*R), (2*R + deep, -2*R), (2*R + deep, 2*R), (-2*R + deep, 2*R)], (deep, 0), dark))
         jaw = markup(t'<path d="{outline}"></path>')
@@ -936,9 +939,10 @@ class Hatch:
     k: float = 1
 
 
-def hatching(p: Params) -> Hatch | None:
-    """A hatched figure's hatching, or None for any other line."""
-    return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid", min(enlargement(p), HATCH_MOST)) if p.get("line") == "hatched" else None
+def hatching(p: Params, size: float = 1) -> Hatch | None:
+    """A hatched figure's hatching, or None for any other line; for a part drawn `size` times over, as a head is by
+    `head_size`, spaced so that it lies on the page as the body's does."""
+    return Hatch(p["lc"], p["seed"], p.get("shadow") == "solid", min(enlargement(p), HATCH_MOST)*size) if p.get("line") == "hatched" else None
 
 
 def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool = False, gap: float = HATCH_GAP,
@@ -1119,10 +1123,10 @@ def posed_leg_drawn(p: Params, root: Point, root_depth: float, leg: Mapping[str,
         drawn = stroked([root, knee, ft], w, w + 3.6, p["bottom"], lc, dark, hatch)
     if (n := math.hypot(fx, fy)) > SHOE_TURNS and abs(fy) > abs(fx):   # toes up or down the page: the shoe turns
         cx, cy = ft[0] + 5*fx/n, ft[1] + 5*fy/n
-        shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=9, ry=5, transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
+        shoe = E("ellipse", cx=f(cx), cy=f(cy), rx=f"{9 + SOLE*p["build"]:g}", ry=f"{5 + SOLE*p["build"]:g}", transform=f"rotate({f(math.degrees(math.atan2(fy, fx)))} {f(cx)} {f(cy)})",
                  fill=p["shoes"], stroke=lc, stroke_width=1.6)
     else:
-        shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
+        shoe = E("ellipse", cx=f(ft[0] + 5*fx), cy=f(ft[1] + 2), rx=f"{9 + SOLE*p["build"]:g}", ry=f"{5 + SOLE*p["build"]:g}", fill=p["shoes"], stroke=lc, stroke_width=1.6)
     return depth, drawn + shoe, knee
 
 
@@ -1211,6 +1215,18 @@ def drift(p: Params) -> tuple[float, float, float]:
     return 1 + .3*d, 5*d*rnd.uniform(-1, 1), 8*d*rnd.uniform(-1, 1)
 
 
+NECK, HEAD_UP = -82, 22   # the point of the neck a head turns about, and how far above it a head of size 1 is centred
+
+
+def head_at(p: Params) -> tuple[float, float, float, float]:
+    """How a head is put on its body: (scale, x offset, y of its centre, extra tilt). `head_size` sizes it about the
+    neck, so a small head sits on the shoulders as the usual one does; `drift` then swells a degraded one about its own
+    centre."""
+    hs, dx, tilt = drift(p)
+    size = p["head_size"]
+    return hs*size, dx, NECK - HEAD_UP*size, tilt
+
+
 def flatten(svg: Markup, d: float, to: float = 1.8) -> Markup:
     """Degraded line: pull every thin stroke (3 or less; thicker ones are limbs) towards one width."""
     def one(m: re.Match[str]) -> str:
@@ -1231,11 +1247,23 @@ def shaped(kw: Params) -> dict[str, Any]:
 
 def widths(p: Params) -> tuple[float, float, float, float]:
     """The torso's half-widths at the shoulders, waist and hips for its yaw, degrade and body shape, and the
-    factor the shoulders are broadened by, which the arms' roots follow."""
+    factor the shoulders are broadened by, which the arms' roots follow. `build` broadens all three, over what the
+    shape keys do."""
     cY, dg = abs(cs(p["yaw"])), p["degrade"]
-    k = 1 + .25*p["shoulders"]
-    return (max(21*cY, 11)*(1 + .2*dg)*k, max(14*cY, 10)*(1 + .35*dg)*(1 - .3*p["waist"]),
-            max(16*cY, 11)*(1 + .3*dg)*(1 + .3*p["hips"]), k)
+    stout = lambda part: 1 + STOUT[part]*p["build"]
+    k = (1 + .25*p["shoulders"])*stout("shoulders")
+    return (max(21*cY, 11)*(1 + .2*dg)*k, max(14*cY, 10)*(1 + .35*dg)*(1 - .3*p["waist"])*stout("waist"),
+            max(16*cY, 11)*(1 + .3*dg)*(1 + .3*p["hips"])*stout("hips"), k)
+
+
+SOLE = 1.5   # how much further `build: 1` takes a seat's underside and a shoe's edge: half what it adds to a leg (`girths`)
+
+
+def girths(p: Params) -> tuple[float, float, float, float]:
+    """How thick an arm and a leg are, how far each leg's root stands from the middle of the hips, and half the neck's
+    width: thicker and wider with `build`, and the limbs thicker with `degrade`."""
+    b, dg = p["build"] or 0, p["degrade"]   # 0.0 as 0, so the two write the same numbers
+    return 11 + 4*b + 5*dg, 14 + 3*b + 5*dg, 10 + 3*b, 5 + 2*b
 
 
 HIVIS, REFLECTIVE = "#DCEB2C", "#C9CDD2"
@@ -1324,7 +1352,7 @@ def seat_d(p: Params) -> tuple[str, str] | None:
         if bump < .5:
             return None
         _, ww, hw, _ = widths(p)
-        b, under = _back(p), SEAT_UNDER - 1   # the thigh's underside, its outline's middle
+        b, under = _back(p), SEAT_UNDER + SOLE*p["build"] - 1   # the thigh's underside, its outline's middle
         pt = lambda x, y: f"{f(b*x)} {f(y)}"
         x0 = ww + (hw - ww)*24/32                                  # the torso's back edge at y -6
         curve = f"M{pt(x0, -6)} C{pt(hw + 1.1*bump, -4)} {pt(hw + 1.1*bump, under)} {pt(0, under)}"
@@ -1334,7 +1362,8 @@ def seat_d(p: Params) -> tuple[str, str] | None:
         return None
     _, ww, hw, _ = widths(p)
     b = _back(p)
-    xl = 10*abs(cs(p["yaw"])) + (14 + 5*p["degrade"])/2 - .5       # the back of the leg on that side
+    _, lw, root, _ = girths(p)
+    xl = root*abs(cs(p["yaw"])) + lw/2 - .5       # the back of the leg on that side
     pt = lambda x, y: f"{f(b*x)} {f(y)}"
     if out := _round_seat(p):
         x0, c = hw + out, DRAWN[p["shape"]]["crease"]               # its fullest point at the hem; the fold
@@ -1406,16 +1435,17 @@ def coat_collar(p: Params, lc: str, chest: float) -> Markup:
     front and, from behind, a band rising from the shoulders to the nape; a mac's hood lying down its back, behind the
     neck from the front."""
     cY, x = cs(p["yaw"]), chest*.5
+    wide = girths(p)[3] - 5   # a thick neck's collar stands this much further out
     paint = _coat_paint(p, lc)
     if p["coat"] == "mac":
         bx = x + _back(p)*8*abs(sn(p["yaw"]))
         return P(f"M{f(bx - 13)} -67 Q{f(bx - 14)} -80 {f(bx)} -81 Q{f(bx + 14)} -80 {f(bx + 13)} -67 Q{f(bx)} -60 {f(bx - 13)} -67Z", **paint)
     if cY < -.2:
-        foot = max(.62*widths(p)[0], 10)   # its foot lies along the shoulders, short of the arms
-        top = 8.5
+        foot = max(.62*widths(p)[0], 10 + wide)   # its foot lies along the shoulders, short of the arms
+        top = 8.5 + wide
         return P(f"M{f(chest - foot)} -69.5 Q{f(x - top - .5)} -73 {f(x - top)} -83 H{f(x + top)} "
                  f"Q{f(x + top + .5)} -73 {f(chest + foot)} -69.5 Q{f(chest)} -63 {f(chest - foot)} -69.5Z", **paint)
-    return "".join(P(f"M{f(x + k*4)} -67 L{f(x + k*6)} -84 L{f(x + k*13)} -71Z", **paint) for k in (-1, 1))
+    return "".join(P(f"M{f(x + k*(4 + wide))} -67 L{f(x + k*(6 + wide))} -84 L{f(x + k*(13 + wide))} -71Z", **paint) for k in (-1, 1))
 
 
 def coat_skirt(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | None = None, chest: float = 0) -> Markup:
@@ -1427,15 +1457,17 @@ def coat_skirt(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | Non
         return ""
     sY, cY = sn(p["yaw"]), cs(p["yaw"])
     _, ww, hw, _ = widths(p)
-    x0 = ww + (hw - ww)*(COAT_TOP + 30)/32   # the torso's edge at the skirt's top, so the two edges run on
-    hip = max(hw, 10*abs(cY) + (14 + 5*p["degrade"])/2 + 2.6)   # out over the tops of the legs, which lie under it
+    _, lw, root, _ = girths(p)
+    top = COAT_TOP - SOLE*p["build"]   # over the round top of a leg
+    x0 = ww + (hw - ww)*(top + 30)/32   # the torso's edge at the skirt's top, so the two edges run on
+    hip = max(hw, root*abs(cY) + lw/2 + 2.6)   # out over the tops of the legs, which lie under it
     if p["skirt"] and p["coat"] == "mac":
         hip = max(hip, hw + 9)   # and over a skirt's flare, which shows through it
     lo, back = hip + COAT_FLARE - 2, _back(p)*3*abs(sY)   # the hem swings a little to the back as the figure turns
     sl, cl = sn(p["lean"]), cs(p["lean"])
     leant = lambda x, y: (x*cl - y*sl, x*sl + y*cl)   # a point of the torso's, where `lean` puts it
     at = lambda pt: f"{f(pt[0])} {f(pt[1])}"
-    pts = [leant(-x0, COAT_TOP), leant(-hip, 1), (-lo + back, COAT_HEM), (lo + back, COAT_HEM), leant(hip, 1), leant(x0, COAT_TOP)]
+    pts = [leant(-x0, top), leant(-hip, 1), (-lo + back, COAT_HEM), (lo + back, COAT_HEM), leant(hip, 1), leant(x0, top)]
     paint = _coat_paint(p, lc)
     sides = "M" + " L".join(at(pt) for pt in pts)
     art = P(sides + "Z", **{**paint, "stroke": "none", "sw": 0})
@@ -1447,7 +1479,7 @@ def coat_skirt(p: Params, lc: str, dark: Point | None = None, hatch: Hatch | Non
         if cY > .2:
             art += P(f"M{at(leant(3*sY - 7*cY, 2))} L{f(3*sY - 9*cY)} 44", stroke="#FFFFFF", sw=2.2, opacity=".75")
     elif cY > .2:
-        art += P(f"M{at(leant(xc, COAT_TOP))} L{f(xc)} {COAT_HEM}", stroke=lc, sw=1.6)
+        art += P(f"M{at(leant(xc, top))} L{f(xc)} {COAT_HEM}", stroke=lc, sw=1.6)
     elif cY < -.2:
         art += P(f"M{f(-xc)} 24 V{COAT_HEM}", stroke=lc, sw=1.6)
     return art
@@ -1464,6 +1496,12 @@ def checked[T: Params](p: T) -> T:
         v = p.get(k, 0)
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
             raise ValueError(f"{k} must be a number from 0 to 1, not {v!r}")
+    bd = p.get("build", 0)
+    if not isinstance(bd, (int, float)) or isinstance(bd, bool) or not 0 <= bd <= 1:
+        raise ValueError(f"build must be a number from 0 (as usual) to 1 (thickset), not {bd!r}")
+    hz = p.get("head_size", 1)
+    if not isinstance(hz, (int, float)) or isinstance(hz, bool) or not HEAD_SIZES[0] <= hz <= HEAD_SIZES[1]:
+        raise ValueError(f"head_size must be a number from {HEAD_SIZES[0]} to {HEAD_SIZES[1]}, 1 as usual, not {hz!r}")
     d = p.get("degrade", 0)
     if not isinstance(d, (int, float)) or isinstance(d, bool) or not 0 <= d <= 1:
         raise ValueError(f"degrade must be a number from 0 to 1, not {d!r}")
@@ -1552,10 +1590,11 @@ def grounded(p: dict[str, Any]) -> dict[str, Any]:
         a, b = leg
         return -2 + 46*cs(a) + 46*cs(a + b)
     legs = rested(p)   # place the feet where they end up after degrade has straightened them
-    low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf)
+    thick = SOLE*p.get("build", 0)
+    low = max(foot(legs["legA"], -1) + 5, foot(legs["legB"], 1) + 5, SEAT_UNDER if sitting(legs) else -math.inf) + thick
     return dict(p, y=p["ground"] - low*p["s"])
 
-def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point, float]], head_at: Point,
+def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point, float]], face_at: Point,
            pockets: set[str | None], facing: float) -> tuple[Markup, Markup]:
     """Arms A and B, one of them tapping: the near arm, else the far one, if it is free. An arm is not free with
     its hand in a pocket or holding something; drawn in front, it isn't free either with its hand by the face,
@@ -1564,7 +1603,7 @@ def tapped(th: Params, p: Params, arms: Mapping[str, tuple[Markup, Point, Point,
     near = "A" if facing >= 0 else "B"
     for w in (near, "B" if near == "A" else "A"):
         drawn, sh, hand, z = arms[w]
-        if w in pockets or w in holding or (z >= -2 and math.dist(hand, head_at) < 1.6*R):
+        if w in pockets or w in holding or (z >= -2 and math.dist(hand, face_at) < 1.6*R*p["head_size"]):
             continue
         moving = markup(t'<g>{drawn}{tap(th, sh, hand, facing)}</g>')
         return (moving, arms["B"][0]) if w == "A" else (arms["A"][0], moving)
@@ -1596,7 +1635,7 @@ def figure(**kw: Any) -> Markup:
                     + P("M-6 -50 L-46 92", stroke="#8A6A4A", sw=6) + E("rect", x=-14, y=-56, width=16, height=12, fill="#8A6A4A", stroke="#4A3220", stroke_width=1.5)
                     + "</g>")
     dg = p["degrade"]
-    hs, hdx, htilt = drift(p)
+    hs, hdx, hy, htilt = head_at(p)
     if dg:   # a copy of a copy: softer line colour, limbs drifting back to rest
         lc = p["lc"] = degraded_lc(lc, dg)
         p = rested(p)
@@ -1605,7 +1644,8 @@ def figure(**kw: Any) -> Markup:
     chest = 3*sY
     shA, shB = (-21*cY*k + chest, -66), (21*cY*k + chest, -66)
     zA, zB = 21*sY*k, -21*sY*k
-    hpA, hpB = (-10*cY, -2), (10*cY, -2)
+    aw, lw, root, nw = girths(p)   # thicker once degraded, as the arms grow shorter
+    hpA, hpB = (-root*cY, -2), (root*cY, -2)
     coat = p["coat"]
     under = {**p, "seat": 0} if coat and not sitting(p) else p   # a standing coat hangs straight: no seat's curve past it
     td = torso_d(under)
@@ -1629,9 +1669,9 @@ def figure(**kw: Any) -> Markup:
         xc = 12*sY + chest
         torso += P(f"M{f(xc-7*cY)} -71 L{f(xc)} -58 L{f(xc+7*cY)} -71", stroke=lc, sw=1.6)
     nape = -84 if cs(p["hyaw"] if p["hyaw"] is not None else Y) <= -.25 else -80   # from behind, up under the back of the head
-    neck = P(f"M{f(-5+chest*.5)} -66 V{nape} H{f(5+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
+    neck = P(f"M{f(-nw+chest*.5)} -66 V{nape} H{f(nw+chest*.5)} V-66Z", fill=p["skin"], stroke=lc, sw=1.6)
     if dark:
-        nk = [(-5 + chest*.5, -66), (-5 + chest*.5, nape), (5 + chest*.5, nape), (5 + chest*.5, -66)]
+        nk = [(-nw + chest*.5, -66), (-nw + chest*.5, nape), (nw + chest*.5, nape), (nw + chest*.5, -66)]
         if hatch:
             neck += inked(poly(nk), dark, (chest*.5, -73), boxed(nk), hatch) + P(poly(nk), stroke=lc, sw=1.6)
         else:
@@ -1643,17 +1683,19 @@ def figure(**kw: Any) -> Markup:
     elif hood and cY < -.2:
         neck += hood
     hd_back, hd = head(p) if not p["blank"] else head(dict(p, eyes="none", mouth="none", blush=False, glasses=False, sweat=False, marks=None, gaze=None, freckles=False, beard=None))
-    hx, hy = chest*.5 + hdx, -104
+    if p["head_size"] != 1:   # its ink as wide as the body's, though the head is drawn smaller or larger
+        hd_back, hd = (even_lines(art, p["head_size"], {lc}) for art in (hd_back, hd))
+    hx = chest*.5 + hdx
     sc = f" scale({hs:.2f})" if hs != 1 else ""
     _, nodding = pitched(p, p["hyaw"] if p["hyaw"] is not None else Y)   # a profile nods in the picture plane
     turn = p["tilt"] + nodding if nodding else p["tilt"]   # written as before when the head doesn't nod
-    hd_g = markup(t'<g transform="rotate({f(turn + htilt) if htilt else f(turn) if nodding else turn} {f(hx)} -82) translate({f(hx)} {hy}){sc}">')
+    hd_g = markup(t'<g transform="rotate({f(turn + htilt) if htilt else f(turn) if nodding else turn} {f(hx)} {NECK}) translate({f(hx)} {round(hy, 1):g}){sc}">')
     th = thinking_checked(p["thinking"])
     moves = th["move"] if th is not None else ()
     if th is not None and "tilt" in moves:   # about the neck, in the head's own coordinates: (hx, -82) there
-        a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((-82 - hy)/hs)}"
+        a, pivot = TILT*(1 if sn(p["hyaw"] if p["hyaw"] is not None else Y) >= 0 else -1), f" 0 {f((NECK - hy)/hs)}"
         hd_g += motion.transform("rotate", ("0" + pivot, f"{a:g}" + pivot, "0" + pivot), run(th), add=True)
-    la, aw, lw = 1 - .35*dg, 11 + 5*dg, 14 + 5*dg   # degraded: shorter, thicker arms; thicker legs
+    la = 1 - .35*dg   # degraded: shorter arms
     leg = lambda a, ang: limb(a, ang[0], ang[1], 46, 46, lw, p["bottom"] if not p["skirt"] else p["skin"], lc, dark, hatch)
     pockets = {"A", "B"} if p["pocket"] == "both" else {p["pocket"]}
     for w, sh in (("A", shA), ("B", shB)):
@@ -1674,7 +1716,9 @@ def figure(**kw: Any) -> Markup:
     aA, hA = arm(shA, p["armA"], "A"); aB, hB = arm(shB, p["armB"], "B")
     if th is not None and "tap" in moves:
         aA, aB = tapped(th, p, {"A": (aA, shA, hA, zA), "B": (aB, shB, hB, zB)}, (hx, hy), pockets, sY)
-    shoe = lambda ft: E("ellipse", cx=f(ft[0] + 5*(1 if sY > .3 else -1 if sY < -.3 else 0)), cy=f(ft[1]+2), rx=9, ry=5, fill=p["shoes"], stroke=lc, stroke_width=1.6)
+    toe = 5*(1 if sY > .3 else -1 if sY < -.3 else 0)
+    shoe = lambda ft: E("ellipse", cx=f(ft[0] + toe), cy=f(ft[1]+2), rx=f"{9 + SOLE*p["build"]:g}", ry=f"{5 + SOLE*p["build"]:g}",
+                        fill=p["shoes"], stroke=lc, stroke_width=1.6)
     skirt_leg = lambda hp, ft: (stroked([(hp[0], 30), ft], 6.5, 10, p["skin"], lc, dark, hatch) if dark else
                                 P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=lc, sw=10)
                                 + P(f"M{f(hp[0])} 30 L{f(ft[0])} {f(ft[1])}", stroke=p["skin"], sw=6.5))
@@ -1745,7 +1789,7 @@ def portrait(**kw: Any) -> Markup:
     the hair cap, with long hair hanging lower. An avatar beside the person's lines on a screen, so it is drawn
     plainly: no body, no tilt, drift, wobble, degrade, thinking ring or emanations, though it keeps the head's turn (`yaw`,
     `hyaw`)."""
-    p = checked({**DEF, **shaped(kw), "degrade": 0, "thinking": None, "emit": None})
+    p = checked({**DEF, **shaped(kw), "degrade": 0, "head_size": 1, "thinking": None, "emit": None})
     back, front = head(p)
     return back + front
 
@@ -1807,18 +1851,18 @@ def mouth(p: Params) -> Point:
     q = grounded(checked(q))
     match q["cutout"]:
         case "edge":
-            return (q["x"], q["y"] - 88 * q["s"])
+            return (q["x"], q["y"] + (NECK - 6*q["head_size"]) * q["s"])
         case "back":
-            return (q["x"], q["y"] - 104 * q["s"])
+            return (q["x"], q["y"] + (NECK - HEAD_UP*q["head_size"]) * q["s"])
     H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
     s = q["s"]; chest = 3*sn(q["yaw"])
-    hs, hdx, _ = drift(q)
+    hs, hdx, hy, _ = head_at(q)
     pf, turn = pitched(q, H)
     x, y, _ = _mouth_at(q["mouth"], H, pf, hull(face_points(H, pf, q["head"])) if cs(H) > -.25 else None)   # from behind, it is hidden
-    mx, my = chest*.5 + hdx + hs*x, -104 + hs*y
+    mx, my = chest*.5 + hdx + hs*x, hy + hs*y
     if turn:   # a profile's nod turns the head round the neck
         hx, t = chest*.5 + hdx, math.radians(turn)
-        mx, my = hx + (mx - hx)*math.cos(t) - (my + 82)*math.sin(t), -82 + (mx - hx)*math.sin(t) + (my + 82)*math.cos(t)
+        mx, my = hx + (mx - hx)*math.cos(t) - (my - NECK)*math.sin(t), NECK + (mx - hx)*math.sin(t) + (my - NECK)*math.cos(t)
     a = math.radians(q["lean"]); x2 = mx*math.cos(a) - my*math.sin(a); y2 = mx*math.sin(a) + my*math.cos(a)
     return (q["x"] + s*x2, q["y"] + s*y2)
 
@@ -1831,11 +1875,12 @@ def head_outline(p: Params) -> list[Point]:
     s, n = q["s"], 36
     if q["cutout"]:   # a cardboard figure's head sits where an upright person's does; edge on, it is 7% as wide
         w = .07*1.1 if q["cutout"] == "edge" else 1.07   # edge on, the nose is its widest point
-        return [(q["x"] + s*R*w*cs(a), q["y"] + s*(-104 + R*1.07*sn(a))) for a in range(0, 360, 360//n)]
-    hs, hdx, htilt = drift(q)
+        size = q["head_size"]
+        return [(q["x"] + s*size*R*w*cs(a), q["y"] + s*(NECK - HEAD_UP*size + size*R*1.07*sn(a))) for a in range(0, 360, 360//n)]
+    hs, hdx, hy, htilt = head_at(q)
     hx = 3*sn(q["yaw"])*.5 + hdx
     t = math.radians(q["tilt"] + htilt + pitched(q, q["hyaw"] if q["hyaw"] is not None else q["yaw"])[1])   # about the neck, (hx, -82)
-    cx, cy = hx + 22*math.sin(t), -82 - 22*math.cos(t)
+    cx, cy = hx + (NECK - hy)*math.sin(t), NECK - (NECK - hy)*math.cos(t)
     a = math.radians(q["lean"])
     out = []
     for d in range(0, 360, 360//n):
@@ -1881,7 +1926,7 @@ def head_drawn(q: Params) -> list[Point]:
     if q["hairstyle"] == "quiff" and spike > .02:
         a, b, c, d, e = quiff(H, QUIFF*spike/.38)
         pts += _quad(a, b, c) + _quad(c, d, e)
-    return outset(pts, INK_PAD/enlargement(q))
+    return outset(pts, INK_PAD/enlargement(q)/q.get("head_size", 1))
 
 
 def head_silhouette(p: Params) -> list[Point]:
@@ -1893,14 +1938,14 @@ def head_silhouette(p: Params) -> list[Point]:
         even = 1 if q["cutout"] == "back" else enlargement(q)   # a cardboard back's line is brown, not ink, so it grows with `s`
         return outset(head_outline(p), INK_PAD*q["s"]/even)
     s = q["s"]
-    hs, hdx, htilt = drift(q)
+    hs, hdx, hy, htilt = head_at(q)
     hx = 3*sn(q["yaw"])*.5 + hdx
     t = math.radians(q["tilt"] + htilt + pitched(q, q["hyaw"] if q["hyaw"] is not None else q["yaw"])[1])   # about the neck, (hx, -82)
     a = math.radians(q["lean"])
     out = []
     for lx, ly in head_drawn(q):
-        dx, dy = hs*lx, -22 + hs*ly   # from the neck
-        x, y = hx + dx*math.cos(t) - dy*math.sin(t), -82 + dx*math.sin(t) + dy*math.cos(t)
+        dx, dy = hs*lx, hy - NECK + hs*ly   # from the neck
+        x, y = hx + dx*math.cos(t) - dy*math.sin(t), NECK + dx*math.sin(t) + dy*math.cos(t)
         out.append((q["x"] + s*(x*math.cos(a) - y*math.sin(a)), q["y"] + s*(x*math.sin(a) + y*math.cos(a))))
     return out
 
@@ -1922,32 +1967,36 @@ def extent(p: Params, shot: str = "wide") -> Box:
     up, out = HAIR.get(q["hairstyle"], HAIR_REST)
     if q.get("headphones"):
         up, out = max(up, PHONES[0]), max(out, PHONES[1])
+    up, out = up*q["head_size"], out*q["head_size"]
     top = min(y for _, y in head) - s*up
     hx0, hx1 = min(x for x, _ in head) - s*out, max(x for x, _ in head) + s*out
     if q["cutout"]:
         bx0, by0, bx1, by1 = CUTOUT_BOX[q["cutout"]]
-        box = (q["x"] + s*bx0, q["y"] + s*by0, q["x"] + s*bx1, q["y"] + s*by1)
+        taller, wider = 50*(q["head_size"] - 1), (0 if q["cutout"] == "edge" else 13*q["build"])   # beyond a usual head and body
+        box = (q["x"] + s*(bx0 - wider), q["y"] + s*(by0 - taller), q["x"] + s*(bx1 + wider), q["y"] + s*by1)
         return box if shot == "wide" else (box[0], box[1], box[2], q["y"] + s*(-47 if shot == "close" else 10))
     arms = [pt for w in ("A", "B") for pt in arm_points(p, w)]
+    half, root = 8 + 2*q["build"], girths(q)[2]   # half an arm's thickness, outline included, and where the legs root
     if shot == "close":
-        xs = [hx0, hx1, arms[0][0] - 8*s, arms[3][0] + 8*s, arms[0][0] + 8*s, arms[3][0] - 8*s]   # head, shoulders
+        xs = [hx0, hx1, arms[0][0] - half*s, arms[3][0] + half*s, arms[0][0] + half*s, arms[3][0] - half*s]   # head, shoulders
         return (min(xs), top, max(xs), q["y"] - 47*s)
     hands = [arms[2], arms[5]]
     if q["degrade"]:
         q = rested(q)
     cY = cs(q["yaw"])
     feet: list[Point] = []
-    for root, leg, side in (((-10*cY, -2), q["legA"], -1), ((10*cY, -2), q["legB"], 1)):
+    thick = SOLE*q["build"]
+    for hip, leg, side in (((-root*cY, -2), q["legA"], -1), ((root*cY, -2), q["legB"], 1)):
         if isinstance(leg, Mapping):
-            knee, ft, _, _ = posed_leg(root, -side*10*sn(q["yaw"]), leg, side, q["yaw"])
+            knee, ft, _, _ = posed_leg(hip, -side*10*sn(q["yaw"]), leg, side, q["yaw"])
         else:
             a, b = leg
-            knee = (root[0] + 46*sn(a), root[1] + 46*cs(a))
+            knee = (hip[0] + 46*sn(a), hip[1] + 46*cs(a))
             ft = (knee[0] + 46*sn(a + b), knee[1] + 46*cs(a + b))
-        feet += [(q["x"] + s*knee[0], q["y"] + s*knee[1]), (q["x"] + s*(ft[0] - SHOE[0]), q["y"] + s*(ft[1] - SHOE[1])),
-                 (q["x"] + s*(ft[0] + SHOE[0]), q["y"] + s*(ft[1] + SHOE[2]))]
+        feet += [(q["x"] + s*knee[0], q["y"] + s*knee[1]), (q["x"] + s*(ft[0] - SHOE[0] - thick), q["y"] + s*(ft[1] - SHOE[1] - thick)),
+                 (q["x"] + s*(ft[0] + SHOE[0] + thick), q["y"] + s*(ft[1] + SHOE[2] + thick))]
     pad = [(x + d, y + e) for x, y in hands for d in (-12*s, 12*s) for e in (-12*s, 12*s)]   # the hand's shape
-    sleeves = [(x + d, y) for x, y in arms for d in (-8*s, 8*s)]   # an arm's thickness, outline included
+    sleeves = [(x + d, y) for x, y in arms for d in (-half*s, half*s)]
     pts = head + [(hx0, top), (hx1, top)] + arms + sleeves + pad + feet
     if shot == "medium":
         waist = q["y"] + 10*s

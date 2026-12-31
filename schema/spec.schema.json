@@ -2586,6 +2586,12 @@
            }
           ]
          },
+         "build": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
          "bust": {
           "type": [
            "number",
@@ -3193,6 +3199,12 @@
            {
             "type": "null"
            }
+          ]
+         },
+         "head_size": {
+          "type": [
+           "number",
+           "null"
           ]
          },
          "headphones": {
@@ -4961,6 +4973,12 @@
            }
           ]
          },
+         "build": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
          "bust": {
           "type": [
            "number",
@@ -5539,6 +5557,12 @@
            {
             "type": "null"
            }
+          ]
+         },
+         "head_size": {
+          "type": [
+           "number",
+           "null"
           ]
          },
          "headphones": {
@@ -15850,6 +15874,12 @@
       }
      ]
     },
+    "build": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
     "bust": {
      "type": [
       "number",
@@ -16457,6 +16487,12 @@
       {
        "type": "null"
       }
+     ]
+    },
+    "head_size": {
+     "type": [
+      "number",
+      "null"
      ]
     },
     "headphones": {

@@ -6,7 +6,7 @@ arm in front of the other. Seen from behind, it is the arm on the side the figur
 import math
 lazy from typing import Any
 
-from .figure import DEF, reach, shaped, widths
+from .figure import DEF, HEAD_UP, NECK, reach, shaped, widths
 from .geometry import Params, Point, cs, sn
 from .held import entries
 
@@ -71,7 +71,8 @@ def pose_keys(name: str, q: Params) -> dict[str, Any]:
             return {**rest, **arms, "handA": "fist", "handB": "fist"}
         case "facepalm":   # the near hand over the face
             H = q["hyaw"] if q["hyaw"] is not None else q["yaw"]
-            face = (1.5*sn(q["yaw"]) + 12*sn(H), -100)
+            size = q["head_size"]
+            face = (1.5*sn(q["yaw"]) + 12*size*sn(H), NECK - (HEAD_UP - 4)*size)
             return {**rest, "arm" + near: reach(sh[near], face, out=side[near]), "hand" + near: "open"}
         case "hands-on-hips":
             return {"pocket": "both", "handA": None, "handB": None}
