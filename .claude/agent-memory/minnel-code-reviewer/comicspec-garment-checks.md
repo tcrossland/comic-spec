@@ -39,3 +39,9 @@ fills must allow for the zero-width `stroke="none"` overlays in bici and siete.
 **A body-size key** (2026-12-31, `build`; re-check). Bare legs under a skirt aren't drawn from `girths()` but from
 `bare_leg()` (the `skirt_leg` lambda and `posed_leg_drawn`'s shin), since 92a56c0. Render `skirt: true`, standing and
 sitting, for any key that claims to thicken limbs.
+
+**`null` with its own meaning** (2026-12-31, `coat: suit`; re-check). `spec._figure_keys` applies `null_default` before
+`figure()` sees a key, so a `null` on a key with a non-None default (`bottom: null` meaning "the suit's cloth") works
+when `figure()` is called directly and not from a spec or sheet. Probe any documented `null` through `to_svg` with a
+cast entry, a panel figure and a `from:` file, not only `figure()`. Also render `skirt: true` sitting with any leg
+decoration: `posed_leg_drawn` draws the skirt's thigh as a limb, so it gets what trousers get.

@@ -114,6 +114,11 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2026-12-31 — Stage 1: the suit is drawn in a new module, `suit.py`, from measures that `figure.py` passes it.
 - 2026-12-31 — Stage 1: a thigh pointing at the reader has no stripes. It is drawn as one round shape, with no length
   for them to follow.
+- 2026-12-31 — review: standard, d9f2fce..28dbfa5, 139 s, 127,472 tokens, 1 Critical, 1 Warning, 2 Suggestions
+  - Critical · src/comicspec/spec.py · `bottom: null` in a spec gave default trousers, not the suit's
+  - Warning · src/comicspec/figure.py · a skirt had stripes sitting and none standing
+  - Suggestion · src/comicspec/figure.py · the cloth's colour was compared case-sensitively
+  - Suggestion · src/comicspec/suit.py · a raised arm's join cuts the stripes off square; left
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
