@@ -1,6 +1,6 @@
 # ADR 0007 — Video as an output
 
-**Status:** proposed   **Date:** 2026-12-31
+**Status:** accepted   **Date:** 2026-12-31
 
 ## Context
 comicspec writes a strip as SVG or HTML, or as a PNG drawn from the SVG. Some props and effects move already, as SVG
@@ -28,7 +28,7 @@ A strip can also be rendered as a video: `comicspec render specs/x.yaml -o x.mp4
 - **Nothing flashes more than three times in a second** (WCAG 2.3.1), since a pause button comes too late for that.
 - **Videos aren't committed.** They are built from the spec, as `out/` is.
 
-On acceptance, the "Output" invariant in `CLAUDE.md` gains a sentence that says this.
+The "Output" invariant in `CLAUDE.md` says this in short.
 
 ## Consequences
 - Strips can go where SVG can't: messaging apps, social sites, slides.

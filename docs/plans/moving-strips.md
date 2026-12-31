@@ -1,6 +1,7 @@
-# Plan: moving strips   (draft 2026-12-31, not yet approved)
+# Plan: moving strips   (approved 2026-12-31)
 
-**Status:** draft — no stage started. Waits on [ADR 0007](../design/0007-video-output.md) and the questions below.
+**Status:** approved, no stage started — Stage 1 of 6 is next. Video as an output is
+[ADR 0007](../design/0007-video-output.md).
 
 ## Goal
 A strip renders to a video in which its panels are acted out: figures move between poses, balloons appear in turn and
@@ -13,14 +14,6 @@ further.
 - Walking: a figure can slide, but its legs have no gait.
 - Insets and chat screens that change during a panel. They show as printed.
 - Interpolated turns for cephalopods and AI cast members. They hold their pose, and their own effects run.
-
-## Questions for the maintainer
-1. **Is video an accepted output?** ADR 0007 proposes yes. Stage 2 onwards depends on it.
-2. **What fills the frame?** Recommended: one panel at a time, whole and centred on the page's background, with a cut
-   between panels. Lettering stays readable on a phone. The other way is the whole page, each panel playing in turn;
-   at 1080 px wide its lettering is smaller than on the page.
-3. **Should a strip with no `motion:` blink and talk?** Recommended: yes, so that every strip gives a video worth
-   watching. `acting: false` turns it off for a panel or a page.
 
 ## Design
 
@@ -99,7 +92,7 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
 
 ---
 
-## Stage 1 — a frame at a time   [not started]
+## Stage 1 — a frame at a time   [next]
 - [ ] `motion.sampled(svg, t)`: the SVG with each animation replaced by its value at `t` (`values`, `from` and `to`,
       `begin`, repeats, `discrete`, a held end, an added transform) — files: `src/comicspec/motion.py`
 - [ ] One panel as a page of its own, taken from the trial script — files: `src/comicspec/spec.py`
@@ -109,7 +102,7 @@ one's value at a given time. A panel's clock starts at 0 when the panel does.
   ways the tests can't explain.
 
 ## Stage 2 — video output   [not started]
-- [ ] ADR 0007 accepted; the "Output" invariant in `CLAUDE.md` says so
+- [x] ADR 0007 accepted; the "Output" invariant in `CLAUDE.md` says so
 - [ ] `render -o x.mp4` or `.webm`, with `--panel N` for one panel: every panel in turn, held for its reading time,
       at 24 frames a second and 1080 px square — files: `src/comicspec/video.py`, `src/comicspec/cli.py`
 - [ ] A clear error with no `ffmpeg`; frames that match the one before are drawn once
@@ -176,6 +169,12 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2026-12-31 — Frames are drawn from the spec and joined, not SVG animation — because a turning figure's shapes come
   and go (ADR 0007).
 - 2026-12-31 — Video output comes before the `motion:` keys — because every later stage is judged by watching.
+- 2026-12-31 — Video is an accepted output (ADR 0007) — by the maintainer.
+- 2026-12-31 — One panel at a time fills the frame, whole and centred on the page's background, with a cut between
+  panels — because lettering then stays readable on a phone. The whole page, each panel playing in turn, was the
+  alternative: at 1080 px wide its lettering is smaller than on the page.
+- 2026-12-31 — A strip with no `motion:` still blinks and talks — so that every strip gives a video worth watching.
+  `acting: false` turns it off for a panel or a page.
 
 ## Corrections
 (none yet)
