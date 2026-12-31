@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 3 of 6 built and reviewed; Stage 4 is next.
+**Status:** in progress — Stages 1 to 3 of 6 built and reviewed; Stage 4 built, its review pending; Stage 5 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -74,18 +74,18 @@ unless a stage says otherwise.
   byte-identical.
 - Model: Sonnet 5.6. The keys are settled in the backlog, and each rule has a right answer to test.
 
-## Stage 4 — hatching over a gradient   [next]
-- [ ] `line: hatched` strokes a `shape` filled with a gradient: bare where its stops are light, single strokes as they
+## Stage 4 — hatching over a gradient   [done]
+- [x] `line: hatched` strokes a `shape` filled with a gradient: bare where its stops are light, single strokes as they
       darken, crossed where darkest — files: `src/comicspec/ink.py`
-- [ ] The three thresholds are those a flat fill uses, measured on the tone at each place, linear and radial, with a
+- [x] The three thresholds are those a flat fill uses, measured on the tone at each place, linear and radial, with a
       stop's opacity taken over what is under it or left out, as the trial decides
-- [ ] `docs/spec-format.md`, the changelog
+- [x] `docs/spec-format.md`, the changelog
 - Acceptance: a wall that fades from light to dark is stroked only at its dark end, at zoom 0.5, 1 and 1.85; tests
   that a gradient of one colour hatches as its flat fill does. No strip has a hatched panel with a gradient in it, so
   every example is byte-identical.
 - Model: Sonnet 5.6, since a flat fill's hatching says what is right. Opus 5.6 if clipping by tone needs a new method.
 
-## Stage 5 — a drawn line   [not started]
+## Stage 5 — a drawn line   [next]
 - [ ] Trial, before any key: one panel, figures and scenery, at three amounts, by two methods: a filter as `wobbly`
       has, and strokes rebuilt as outlines that swell and thin. Compare looks, file size and render time
 - [ ] The maintainer picks the method, or stops the stage here
@@ -150,6 +150,14 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · src/comicspec/scatter.py · the page's limit leaves out the cost of placing copies; left
 - 2027-01-01 — review: light, re-run, a087d8a..3e41dd8, 48 s, 51,712 tokens, 1 Suggestion
   - Suggestion · src/comicspec/spec.py · the page's limit leaves out the wrappers of a long chain of groups; left
+- 2027-01-01 — Stage 4: a gradient takes single strokes below a tone of .6, not a flat fill's .8, where an orange
+  sunset was ruled with long diagonals. Crossing keeps a flat fill's .4. The third threshold, a small shape's, is kept
+  too, on the gradient's average tone.
+- 2027-01-01 — Stage 4: a flat fill of a tone between .6 and .8 is still hatched on its far half, where a gradient
+  that stays between them is bare. The trial scene's two legs, at .60 to .65, lose their strokes by it.
+- 2027-01-01 — Stage 4: a see-through stop's tone is taken over white, not over what is under it, which the pass
+  doesn't know. Strokes over a surface already hatched lie on that surface's own.
+- 2027-01-01 — Stage 4: a palette style's bands end the strokes at their edge, with no ragged ends past it.
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
@@ -158,6 +166,8 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2026-12-31 — The drawn line is tried before it has a key — because it is the costliest gap, and
   the trial may show that a cheaper line is enough.
 - 2027-01-01 — Fingers show from twice a hand's own size on the page — by the maintainer, from the trial sheet.
+- 2027-01-01 — A gradient is stroked below a tone of .6, and one that fades to transparent is stroked too — by the
+  maintainer, from the trial panels.
 
 ## Corrections
 (none yet)

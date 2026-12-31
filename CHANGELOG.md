@@ -20,6 +20,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Changed
 
 - A page draws at most 20,000 props through its groups, each copy counted.
+- `line: hatched` strokes a `shape`'s gradient where it is dark, crossed where it is darkest; it left gradients bare.
 - An `open` hand drawn at twice its size or more has fingers, and any hand that large takes the figure's shading.
 - In a `noir` panel with a `light`, an `office`, `cafe`, `bedroom` or `living_room` goes a tone darker, with light through a blind across the wall.
 - `scripts/trace_art.py` runs kento 0.9.0, which decodes a JPEG to the same pixels as libjpeg-turbo.
