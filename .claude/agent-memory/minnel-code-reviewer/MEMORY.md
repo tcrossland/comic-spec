@@ -31,7 +31,7 @@
 - [comicspec layers checks](comicspec-layers-checks.md) — layers in spec.py: probe recipe (needs page.tiers), where-less callers, dup-id slow path, huge-int z
 - [comicspec palette and style checks](comicspec-palette-style-checks.md) — ukiyo-e and tracer checks, recoloured idempotence with keep, leftover colours, sfx prop vs doc claim, screentone text legibility
 - [comicspec keys and schema checks](comicspec-keys-schema-checks.md) — null vs schema sweep, null_kept before moods, private specs untested; recolour, sheet drops NOT_DRAWN, fonts compare
-- [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, thinking move, spirits: probe recipes, unvalidated seed, frame vs double
+- [comicspec motion checks](comicspec-motion-checks.md) — motion.py, replay, spirits probes; video/acting plans: one-panel pages, held props, dissolve
 - [comicspec tracing checks](comicspec-tracing-checks.md) — trace_art.py itself: source() allow-list probes, redrawn/arrange brute force, --set/--tune refusals, byte budgets, gzipped traces, tracer CI
 - [comicspec artwork entry checks](comicspec-artwork-entry-checks.md) — new vendored artworks: README hashes, Commons and Met licences, empty layers, stale sizes and counts, multi-sheet painting
 - [comicspec trace line and tone checks](comicspec-trace-line-checks.md) — art.py graded traces, focus and stepped detail: probe recipes and findings
