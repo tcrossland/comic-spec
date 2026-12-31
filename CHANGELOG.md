@@ -7,6 +7,8 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 ### Added
 
 - `hairstyle: bald`: a head with no hair, its ears showing at every turn.
+- `head_size`, from 0.5 to 1.5: a smaller or larger head on the same body.
+- `build`, from 0 to 1: a thickset body, broader and thicker from every side.
 - A `lighting` prop, a light and the darkness round it: a glow from `below`, a `spot`, coloured `beams` in haze or a `wash` from one side. In `manga-bw` a spot's darkness is a screentone.
 - `low_key: false`, on a page or a panel, keeps a lit `noir` room light.
 - `scripts/trace_art.py --check --refused DIR` keeps a download whose SHA-256 isn't the original's, and any such refusal now gives the file's size and type.
@@ -29,6 +31,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - A mouth stays on the face as the head turns; past about 45 degrees it hung off the jaw. A balloon's tail aims at it there.
 - Blush, freckles and `blush-lines` no longer hang off the far cheek of a turned head.
 - A `coat` is outlined as finely as the rest of the page in a close-up and at an `s` above 1.
+- From behind, a `coat: long`'s collar rises from the shoulders in a curve; it was a tall box.
 
 ## [0.22.0] - 2026-12-27
 

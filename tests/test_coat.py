@@ -6,7 +6,8 @@ import pytest
 from comicspec import to_svg
 import re
 
-from comicspec.figure import COAT_COLOURS, COAT_HEM, COATS, MAC_FILL, figure
+from comicspec.figure import COAT_COLOURS, COAT_HEM, COATS, DEF, INK, MAC_FILL, checked, coat_collar, figure, widths
+from comicspec.geometry import sn
 
 YAWS = [0, 45, -45, 90, -90, 180]
 HEM = f" {COAT_HEM}.0 L"   # the hem's first corner in the skirt's path
@@ -180,3 +181,15 @@ def test_a_cast_entry_takes_off_the_coat_its_cast_file_gives_colour_and_all(tmp_
     assert to_svg(spec) == to_svg(_spec({"top": "#112233"}))
     kept = resolve_cast({"ana": {"from": "ana", "coat": "mac"}}, [tmp_path])   # another coat keeps the file's colour
     assert kept["ana"][key] == "#7A4A3A"
+
+
+@pytest.mark.parametrize("yaw", [110, 130, 150, 180, -160, -120])
+def test_a_long_coats_collar_rises_from_the_shoulders_to_the_nape(yaw):
+    p = checked({**DEF, "coat": "long", "yaw": yaw})
+    chest, shoulder = 3*sn(yaw), widths(p)[0]
+    d = re.search(r'd="([^"]*)"', coat_collar(p, INK, chest))[1]
+    fx0, fy0, *_, x0, y0, x1, _, _, fx1, fy1, _, by, _, _ = (float(v) for v in re.findall(r"-?[\d.]+", d))
+    assert fx0 < x0 < x1 < fx1   # wider at its foot than at the nape
+    assert chest - shoulder <= fx0 and fx1 <= chest + shoulder   # and no wider than the shoulders
+    assert fy0 == fy1 < by and y0 < fy0 - 10   # its foot curves down the back; its top is up at the nape
+    assert x0 < chest*.5 - 5 and x1 > chest*.5 + 5   # round the neck

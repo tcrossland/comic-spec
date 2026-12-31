@@ -8,7 +8,7 @@ lazy from typing import Any
 from .keys import refuse_unknown
 from .ai import AI_BOX, DEVICES, STATES
 from .cephalopod import bounds, face_at
-from .figure import DEF, grounded, head_outline
+from .figure import DEF, HEAD_TOP, grounded, head_outline
 from .geometry import Params
 from .moods import CAST_KEYS as MOOD_CAST_KEYS, mood_names, with_mood
 from .spec import NOT_DRAWN, RECOLOUR, figure_checked
@@ -44,17 +44,22 @@ def _standing(look: Params, **over: Any) -> dict[str, Any]:
     return {**base, "x": X, "ground": base.get("ground", GROUND), **over}
 
 
+def _taller(pose: Params) -> float:
+    """How much higher a head larger than usual (`head_size`) stands, at s=1."""
+    return max(0, HEAD_TOP*((pose.get("head_size") or 1) - 1))
+
+
 def _body_cam(pose: Params, panel_h: float, fill: float = .86) -> list[float]:
-    s = pose.get("s", 1)
-    return [X, pose["ground"] - TALL*s/2, round(fill*panel_h/(TALL*s), 3)]
+    s, tall = pose.get("s", 1), TALL + _taller(pose)
+    return [X, pose["ground"] - tall*s/2, round(fill*panel_h/(tall*s), 3)]
 
 
 def _head_cam(pose: Params, panel_h: float) -> list[float]:
-    """Head and shoulders: from the top of the hair to mid-chest, about 105 scene px at s=1."""
-    s = pose.get("s", 1)
+    """Head and shoulders: from the top of the hair to mid-chest, about 105 scene px at s=1, and more for a large head."""
+    s, more = pose.get("s", 1), _taller(pose)
     q = {**DEF, **pose}
     q = grounded({**q, **{k: tuple(v) for k, v in q.items() if k in ("legA", "legB") and isinstance(v, list)}})
-    return [X, q["y"] - 100*s, round(.9*panel_h/(105*s), 3)]
+    return [X, q["y"] - (100 + more/2)*s, round(.9*panel_h/((105 + more)*s), 3)]
 
 
 def _drawn(entry: Params, **fig: Any) -> dict[str, Any]:
