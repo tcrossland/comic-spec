@@ -24,7 +24,7 @@ from .moods import MOOD_KEYS
 from .poses import LEG_POSES, POSES
 from .scenes import BACKGROUNDS, PROPS
 from .shape import FILL_PATTERNS, REACH, SIZE
-from .scatter import COUNT_MAX
+from .scatter import COUNT_MAX, OUTLINE_MAX
 from .screen import SCREEN_DEVICES, WINDOW, WINDOW_KEYS
 from .spirits import DIRECTIONS, OUTLINES
 from .sheet import CARD_KEYS
@@ -324,7 +324,7 @@ def placed_groups(table: Mapping[str, Callable[..., Any]]) -> Schema:
         "type": {"const": GROUP}, "name": STR, "x": NUM, "y": NUM, "s": NUM, "rot": NUM, "style": STYLE,
         "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name"))
     ranged = either(NUM, tup(NUM, NUM))
-    arc, outline = either(tup(POINT, POINT), tup(POINT, POINT, POINT)), either(tup(NUM, NUM, NUM, NUM), {**arr(POINT), "minItems": 3})
+    arc, outline = either(tup(POINT, POINT), tup(POINT, POINT, POINT)), either(tup(NUM, NUM, NUM, NUM), {**arr(POINT), "minItems": 3, "maxItems": OUTLINE_MAX})
     scattered = keyed("scatter", (*SCATTER_KEYS, "id"), {
         "type": {"const": SCATTER}, "name": STR, "count": {**INT, "minimum": 1, "maximum": COUNT_MAX}, "seed": INT,
         "along": arc, "inside": outline, "spread": NUM,

@@ -155,9 +155,10 @@ def test_a_page_bounds_what_its_groups_draw_however_they_nest():
             to_svg(spec)
 
 
-@pytest.mark.parametrize("item", [{"type": "group", "name": "g"}, _leaves(name="g", count=500)])
-def test_deep_nesting_is_refused_at_once_and_not_drawn(item):
-    groups = {"g0": LEAF, **{f"g{i}": {"items": [{**item, "name": f"g{i - 1}"}]*10} for i in range(1, 40)}}
+@pytest.mark.parametrize("leaf", [LEAF, {"items": []}], ids=["leaf", "empty"])
+@pytest.mark.parametrize("item", [{"type": "group", "name": "g"}, _leaves(name="g", count=500)], ids=["group", "scatter"])
+def test_deep_nesting_is_refused_at_once_and_not_drawn(item, leaf):
+    groups = {"g0": leaf, **{f"g{i}": {"items": [{**item, "name": f"g{i - 1}"}]*10} for i in range(1, 40)}}
     with pytest.raises(ValueError, match="a page takes at most 20000"):
         to_svg(_spec({**item, "name": "g39"}, groups=groups))
 
@@ -261,7 +262,8 @@ def test_an_error_inside_a_scattered_group_names_its_panel_and_group():
     (_leaves(), True), (_leaves(inside=STAR, s=[1, 2], rot=[0, 90], seed=4), True),
     (_leaves(along=ARC, spread=4, s={"from": 2, "to": 1}), True), (_leaves(along=ARC[:2], s=2, rot=5), True),
     (_leaves(along=ARC, inside=BOX), False), (_leaves(count=0), False), (_leaves(count=501), False), (_leaves(s=[1]), False),
-    (_leaves(s={"from": 1}), False), (_leaves(cuont=3), False), ({"type": "scatter", "name": "leaf", "count": 3}, False),
+    (_leaves(s={"from": 1}), False), (_leaves(cuont=3), False),
+    (_leaves(inside=[[i, i*i/10] for i in range(200)]), True), (_leaves(inside=[[i, i*i/10] for i in range(201)]), False), ({"type": "scatter", "name": "leaf", "count": 3}, False),
 ])
 def test_the_schema_takes_what_a_scatter_takes(item, ok):
     schema = Draft202012Validator(js.build()[0])

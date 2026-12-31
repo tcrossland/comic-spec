@@ -707,8 +707,9 @@ def _groups(page: Params) -> dict[str, list[Params]]:
 
 
 def _drawn_props(items: Iterable[Any], groups: Mapping[str, list[Params]]) -> int:
-    """How many props `items` draw through the page's groups, each copy counted, without drawing them. A `count` its
-    scatter would refuse counts as one copy: it is refused where it is drawn."""
+    """How many props `items` draw through the page's groups, each copy counted, without drawing them. A copy of an
+    empty group counts as one, since it is still written out, and so does a `count` its scatter would refuse: it is
+    refused where it is drawn."""
     held: dict[str, int] = {}
 
     def through(it: object) -> int:
@@ -718,7 +719,7 @@ def _drawn_props(items: Iterable[Any], groups: Mapping[str, list[Params]]) -> in
         if not isinstance(name, str) or name not in groups:
             return 0
         if name not in held:
-            held[name] = sum(through(i) if i["type"] in PLACED else 1 for i in groups[name])
+            held[name] = max(1, sum(through(i) if i["type"] in PLACED else 1 for i in groups[name]))
         return held[name]*(n if isinstance(n, int) and 0 < n <= COUNT_MAX else 1)
     return sum(map(through, items))
 

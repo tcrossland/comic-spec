@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 and 2 of 6 built and reviewed; Stage 3 built, its review pending; Stage 4 is next.
+**Status:** in progress — Stages 1 to 3 of 6 built and reviewed; Stage 4 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -141,7 +141,13 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2027-01-01 — Stage 3: `s: [low, high]` is a range everywhere, and a scale that runs along an arc is `{from, to}`, so
   one form never means two things.
 - 2027-01-01 — Stage 3: a scatter takes at most 500 copies, and a page draws at most 20,000 props through its groups,
-  each copy counted. At that limit a page of coins is 5 MB and drew in 0.2 s.
+  each copy counted. At that limit a page of coins is about 5 MB. It drew in 0.2 s as nested scatters of 100, and in
+  1.4 s as 20 outline scatters of 500, where placing the copies is the cost.
+- 2027-01-01 — review: standard, 150023c..a087d8a, 133 s, 89,331 tokens, 1 Warning, 3 Suggestions
+  - Warning · src/comicspec/spec.py · nested scatters of an empty group got round the page's limit
+  - Suggestion · docs/plans/crowd-scene.md · the status was stale, and one timing left out outline scatters
+  - Suggestion · src/comicspec/schema.py · the schema gave an outline's points no upper limit
+  - Suggestion · src/comicspec/scatter.py · the page's limit leaves out the cost of placing copies; left
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
