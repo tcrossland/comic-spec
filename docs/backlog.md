@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/moving-strips.md`: strips rendered as videos in which the panels are acted out. Approved; no stage started.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. Proposed; no stage started.
 
 ## Next
 
@@ -141,4 +141,4 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - Tune every artwork by eye on kento — chore — each vendored artwork's settings tuned again by looking at its stages. They were tuned on ImageMagick's pixels and kept when the artworks were retraced from kento's, and `kento survey` may suggest other inks; worth it once a strip shows a trace that reads wrong. At the same time, look over the eight extra bench pictures kept outside the tracked tree: their kinds and palettes are still as the tracer's own survey gave them. kento's backlog has a browser tuning page that would help.
 
 ## Parked (with reason)
-- (none)
+- Moving strips, `docs/plans/moving-strips.md`: strips rendered as videos in which the panels are acted out — feat — approved 2026-12-31, no stage started; waits for the plan under Now.

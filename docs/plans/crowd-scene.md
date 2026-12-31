@@ -1,0 +1,121 @@
+# Plan: a large drawn scene   (proposed 2026-12-31)
+
+**Status:** proposed, no stage started — Stage 1 of 6 is next.
+
+## Goal
+One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
+foreground, loose objects in the air, painted shading under pen strokes, and a line that looks drawn. The plan ends
+with a scene of our own that uses all of it.
+
+## Out of scope
+- Copying any cartoon. The last stage's scene is our own subject and composition (the Originality invariant).
+- The rest of "Clothes and outfits", "Age" and "Mudras" in the backlog.
+- Lying, walking or running figures.
+- A brush line or a watercolour wash (`sunday`, in the backlog).
+- A crowd generator. The figures are placed by hand.
+
+## Where it starts from
+A trial scene was drawn with today's keys and judged against that kind of picture. `head_size`, `build`, the bald head
+and the turned-up collar came out of it and are built. These gaps are left:
+
+| Gap | What is drawn today | Stage |
+|---|---|---|
+| Suits | a coloured top, or a `coat` to mid-shin; from behind, no shirt collar, vent or stripe, and each arm is a tube laid beside the back | 1 |
+| Hands | `open` is one outline with a thumb, a mitten once it is large; `line: hatched` leaves hands bare | 2 |
+| Loose objects | each coin placed by hand, 27 of them for one handful | 3 |
+| Pen over paint | `line: hatched` strokes a flat fill and leaves a gradient bare | 4 |
+| A drawn line | `line: wobbly` shakes figures only, so scenery stays ruled; a figure can't be both wobbly and hatched | 5 |
+
+The order is value for effort, the cheapest gain first. The drawn line is worth as much as the suit but costs the
+most, so it comes last of the five.
+
+**How it runs.** One branch a stage, reviewed once before it merges. Each stage that adds a look starts with a trial,
+rendered and looked at before the key's name and values are fixed. After each stage the trial scene is drawn again,
+before and after, for the maintainer to judge; it stays outside the repository. Existing strips stay byte-identical
+unless a stage says otherwise.
+
+---
+
+## Stage 1 — a suit   [next]
+- [ ] Trial: a figure in a suit at yaw 0, 45, 90, 150 and 180, arms down and one raised, at `build` 0 and 1
+- [ ] `coat: suit`: a jacket to the hip. From behind, a band of shirt above its collar, a centre seam and a vent. From
+      the front, lapels, the shirt in the V and a tie — files: `src/comicspec/figure.py`
+- [ ] Its colours: `coat_colour` for the jacket, and for the trousers unless `bottom` is given; keys for the shirt and
+      the tie, with `null` for no tie
+- [ ] Pinstripes: a stripe colour that runs down the back, the sleeves and the trousers, following each limb
+- [ ] A sleeve joined to the shoulder: no outline between the two where the arm hangs or lifts, on a suit only
+- [ ] A shirt cuff at each wrist
+- [ ] The schema, `docs/spec-format.md`, the changelog; the backlog's "Clothes and outfits" narrowed
+- Acceptance: the trial's turns looked at at 2x, sitting and crouching too; tests for each colour, the stripes' angle on
+  a bent arm, `null`, and the refusals `.claude/rules/spec-inputs.md` asks for. Every example is byte-identical.
+- Model: Opus 5.6. The shoulder join is a drawing problem in the renderer's most tangled function.
+
+## Stage 2 — hands with fingers   [not started]
+- [ ] Trial: each new shape at `s` 1 and 3, palm and back, both thumbs, at six forearm angles
+- [ ] `throw`, fingers spread and just let go, and `grasp`, fingers curled over a handful — files:
+      `src/comicspec/hands.py`
+- [ ] `open` with fingers once it is drawn large. The trial settles the size at which they show. This one changes
+      existing strips: list them, and look at each
+- [ ] `line: hatched` and `shadow: solid` shade a hand drawn that large
+- [ ] The schema, `docs/spec-format.md`, the changelog, the changed examples
+- Acceptance: a stranger to the spec can say which hand is throwing and which is grabbing, from the trial sheet alone;
+  a degraded hand still softens to the circle; tests that the fingers stay on the hand at every angle.
+- Model: Opus 5.6. Hands are judged by eye, and one change reaches existing strips.
+
+## Stage 3 — scatter   [not started]
+- [ ] `{type: scatter, name: <group>, count, seed}`: a group repeated along an arc or inside an outline, with a range
+      for its scale and its turn — files: a new module, registered in `src/comicspec/scenes.py`
+- [ ] Along an arc, the scale can run from one end's to the other's, so a handful thrown away from the reader shrinks
+- [ ] An upper bound on `count`, and on what one page can hold through nested groups
+- [ ] The schema, `docs/spec-format.md`, the changelog; CLAUDE.md's "Layout of the code"
+- Acceptance: the trial's 27 hand-placed coins become one item, and its heap another, with no script; the same seed
+  draws the same scatter on every render; tests that each copy lies in the outline or along the arc. Every example is
+  byte-identical.
+- Model: Sonnet 5.6. The keys are settled in the backlog, and each rule has a right answer to test.
+
+## Stage 4 — hatching over a gradient   [not started]
+- [ ] `line: hatched` strokes a `shape` filled with a gradient: bare where its stops are light, single strokes as they
+      darken, crossed where darkest — files: `src/comicspec/ink.py`
+- [ ] The three thresholds are those a flat fill uses, measured on the tone at each place, linear and radial, with a
+      stop's opacity taken over what is under it or left out, as the trial decides
+- [ ] `docs/spec-format.md`, the changelog
+- Acceptance: a wall that fades from light to dark is stroked only at its dark end, at zoom 0.5, 1 and 1.85; tests
+  that a gradient of one colour hatches as its flat fill does. No strip has a hatched panel with a gradient in it, so
+  every example is byte-identical.
+- Model: Sonnet 5.6, since a flat fill's hatching says what is right. Opus 5.6 if clipping by tone needs a new method.
+
+## Stage 5 — a drawn line   [not started]
+- [ ] Trial, before any key: one panel, figures and scenery, at three amounts, by two methods: a filter as `wobbly`
+      has, and strokes rebuilt as outlines that swell and thin. Compare looks, file size and render time
+- [ ] The maintainer picks the method, or stops the stage here
+- [ ] `hand: 0` to `1` on a page, a panel or an item, over figures and scenery alike, and with `line: hatched`: lines
+      that overshoot and don't quite close, uneven pressure, a slight tremor
+- [ ] A line at the same width on the page at any zoom, as ink is now
+- [ ] The schema, `docs/spec-format.md`, the changelog; the backlog's "A hand's line" narrowed to what is left
+- Acceptance: the trial panel at 2x reads as drawn, not as ruled lines shaken; lettering and panel borders are
+  untouched; a page with it on stays under a size the trial sets. Every example is byte-identical.
+- Model: Opus 5.6. The method is open, and only looking can settle it.
+
+## Stage 6 — the scene   [not started]
+- [ ] A subject for one large panel, chosen with the maintainer, by the steps in `.claude/commands/new-strip.md`
+- [ ] The spec, its renders, its gallery page and changelog line
+- [ ] Whatever it still needs by hand, such as a glow round an object, goes to the backlog
+- Acceptance: the maintainer reads it. Nothing in it is a path standing in for a feature this plan built.
+- Model: Opus 5.6. It is composition and judgement by eye.
+
+The model for each stage is a judgement from what the stage asks for, not from a measured run.
+
+---
+
+## Deviations
+(none yet)
+
+## Decisions
+- 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
+- 2026-12-31 — A suit is a kind of `coat` (proposed) — because a coat already has a colour, sleeves, a collar,
+  shading and a way to take it off in a panel. An `outfit:` key was the alternative: it needs its own version of each.
+- 2026-12-31 — The drawn line is tried before it has a key (proposed) — because it is the costliest gap, and
+  the trial may show that a cheaper line is enough.
+
+## Corrections
+(none yet)
