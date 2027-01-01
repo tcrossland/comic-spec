@@ -108,6 +108,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Ring layout: `ring:` places panels round a circle, read clockwise, with an optional hub — feat — value: M, effort: M — why now: a cycle reads as one when its panels loop.
 
 #### Tooling and writing
+- [ ] Every strip drawn the same on every computer: `geometry.settled` wherever a number is still rounded or written as it comes, such as the `scale(1.9617531658431113)` in *Cargando*, and the one-bit nudge test run over every spec — fix — value: L, effort: M — why now: with the maths nudged by one bit, `cargando`, `bici`, `cefalopodos`, `siete`, `maravillas`, `detras` and `menos-poligonos` still change; none has gone stale on CI, which is how *No dar de comer* was caught.
 - [ ] Lettering sources: fold Todd Klein's rules into `docs/lettering.md`, citing him — chore — value: M, effort: L — why now: it rests on one source.
 - [ ] `comicspec check`: a limb crossing a face, and a balloon over an inset — feat — value: H, effort: H — why now: these are checked by eye on a PNG.
 - [ ] Shared markup: scenery or a figure drawn the same in several panels written once in `<defs>` and placed with `<use>` — debt — value: L, effort: M — why now: *El estilo de…* is 166 kB against 28 to 35 kB for its model-drawn copies, two of which place over 200 `<use>` elements; the renderer writes none.
