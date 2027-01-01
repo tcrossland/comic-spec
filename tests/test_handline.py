@@ -345,12 +345,15 @@ def test_a_hatched_page_stays_under_three_times_its_size():
 @pytest.mark.parametrize("seed", (1, 2, 3))
 def test_a_page_is_drawn_the_same_where_sines_differ_in_their_last_bit(view, seed, monkeypatch):
     """Another computer's maths library rounds a sine or an arctangent its own way, and the page must not show it."""
-    def page():
+    def forget():
         for name, module in list(sys.modules.items()):
             if name.startswith("comicspec"):
                 for made in vars(module).values():
                     if hasattr(made, "cache_clear"):
                         made.cache_clear()
+
+    def page():
+        forget()
         return to_svg(load(ROOT / "specs" / "no-dar-de-comer.yaml"), view)
 
     def nudged(fn):
@@ -360,6 +363,9 @@ def test_a_page_is_drawn_the_same_where_sines_differ_in_their_last_bit(view, see
         return near
 
     here = page()
-    for name in ("sin", "cos", "tan", "atan2", "dist", "hypot"):
-        monkeypatch.setattr(math, name, nudged(getattr(math, name)))
-    assert page() == here
+    with monkeypatch.context() as m:
+        for name in ("sin", "cos", "tan", "atan2", "dist", "hypot"):
+            m.setattr(math, name, nudged(getattr(math, name)))
+        there = page()
+    forget()   # so no later test meets what the nudged maths drew
+    assert there == here
