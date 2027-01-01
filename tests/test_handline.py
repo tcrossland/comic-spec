@@ -223,6 +223,15 @@ def test_dots_drawn_as_round_ends_stay_dots(k):
         assert x1 - x0 == pytest.approx(4, abs=.2/k)   # each as wide as the line
 
 
+@pytest.mark.parametrize("hand", [.5, 1])
+def test_a_dot_over_a_stroke_of_the_same_path_leaves_no_hole(hand):
+    # a fill is hollow where one outline goes round clockwise and another the other way
+    el = f'<path d="M0 50H300M150 50h.1" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round"></path>'
+    rings = handline.outline("path", {"d": re.search(r' d="([^"]*)"', line(el, hand))[1]})
+    ways = [sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(r, r[1:])) for r in rings]
+    assert len(ways) == 2 and ways[0]*ways[1] > 0
+
+
 def test_hatching_tapers_to_a_point_and_other_sets_of_lines_keep_their_ends():
     def ends(d):   # how many points each stroke has, and how wide its start is
         p = [points(s) for s in re.search(r' d="([^"]*)"', line(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="2"></path>'))[1].split("Z")[:-1]]

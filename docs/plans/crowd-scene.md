@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 4 of 6 built and reviewed; Stage 5 is built, its review pending.
+**Status:** in progress — Stages 1 to 5 of 6 built and reviewed; Stage 6, the scene, is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -189,6 +189,9 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · src/comicspec/handline.py · a short thick flick loses its round ends; left
   - Suggestion · src/comicspec/handline.py · a dot wound against the strokes it may lie on
   - Suggestion · src/comicspec/handline.py · a control character in art text stops with a parser's error; left
+- 2027-01-01 — review: standard, re-run, 35b1321..ea26607, 132 s, 76,156 tokens, 2 Warnings
+  - Warning · docs/spec-format.md · a prop that moves may be drawn afresh, which the page denied
+  - Warning · tests/test_handline.py · the way a dot winds had no test
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

@@ -13,4 +13,6 @@ metadata:
 
 **How to apply** to this or any later post-processor of finished art (rewrites, minifiers, new passes): on every strip, with the pass on and off, compare (1) `.click` counts, (2) each animation's parent tag, attributes and child count, (3) duplicate ids with the pass on alternate panels (`spec._once` dedupes by exact text). Try an item-only key too: it rewrites the whole panel.
 
-Also probed and fine at 35b1321: the two low-key room copies match, hatching is detected, huge zoom is bounded, no stroke is inherited from a group. Open and minor: copies from a scatter or a moved prop wobble alike; `launch_tower`'s arm marks taper as hatching.
+Also probed and fine at 35b1321: the two low-key room copies match, hatching is detected, huge zoom is bounded, no stroke is inherited from a group. Open and minor: scatter copies wobble alike; `launch_tower`'s arm marks taper as hatching.
+
+**Re-run at ea26607 (2027-01-01):** both fixed. In compare (2), drop the child count: splitting fill from line adds children. The seed hashes `d`/`x`/`y`, so a prop moved by `x`,`y` keeps its lines only if it draws in a `translate`; `sign`, `watch`, `wave` and other absolute-coordinate drawers are redrawn afresh, which the docs sentence about moved props denied. The dot's winding had no test.
