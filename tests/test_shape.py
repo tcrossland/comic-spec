@@ -232,9 +232,9 @@ def test_a_self_closing_gradient_is_never_taken_for_the_start_of_a_repeated_one(
     assert _once(lone + lone) == lone + '<linearGradient id="g"/><path d="M0 0"></path>'
 
 
-def test_a_hatched_or_ligne_claire_line_leaves_a_gradient_as_it_is():
+def test_a_ligne_claire_line_leaves_a_gradient_as_it_is():   # a hatched one strokes it: tests/test_hatch_gradient.py
     svg = shape(d=BOX, fill=LINEAR, stroke="none")
-    assert scenery(svg, "hatched", 1, "right") == svg == scenery(svg, "ligne-claire")
+    assert scenery(svg, "ligne-claire") == svg
 
 
 def test_a_gradient_fill_in_a_spec_is_checked_like_any_key():

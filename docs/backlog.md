@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit, the hands and the scatter are built; hatching over gradients is next.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit, the hands, the scatter and hatching over gradients are built; the drawn line is next.
 
 ## Next
 
@@ -53,7 +53,6 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Links: `link: [a, b, …]` draws threads of light between heads, `link: crowd` one glow over a crowd, on the emanations' glow line — feat — value: L, effort: L — why now: a shared mind can't be shown.
 
 #### Styles
-- [ ] Hatching over a gradient: `line: hatched` strokes a `shape` filled with a gradient by the tone of its stops, as it does a flat fill — feat — value: M, effort: M — why now: a hatched panel leaves a gradient bare, so a cliff or a wall has either its shading or its strokes.
 - [ ] Screentone at one dot size: `manga-bw`'s tones drawn at the page's scale, not each item's, so a figure at `s: .6` or a wide shot keeps the same dots — feat — value: M, effort: M — why now: the 0.9.0 checkpoint showed a cephalopod at `s: .6` and a car at `s: .5` blurring to flat grey.
 - [ ] A style's own accents: a style may name marks a panel can switch on (`manga-bw`: sparkles and speed lines; `hatched`: stubble and eye bags), drawn from `emit` and `marks` — feat — value: L, effort: M — why now: a style changes ink and palette only, and the copies that read most as their genre added these unasked.
 - [ ] Effects on any item or layer: `effect: halftone | posterise | outline`, generalising the `framed` print's `dots` — feat — value: M, effort: M — why now: Ben-Day dots fill a `framed` print and a `shape` (`fill: {pattern: dots}`) but no other item, and the `pop-art` style below would draw with them; dots in scene units vanish below about zoom 1.5, so settle their size with Screentone at one dot size.
