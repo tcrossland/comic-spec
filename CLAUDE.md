@@ -68,6 +68,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/segments.py`: seven-segment characters (`SEGMENTS`, `digits`), shared by `turno` and `watch`.
 - `src/comicspec/watch.py`: the `watch` prop, a digital, `roman` or `arabic` face, registered in `scenes.py`.
 - `src/comicspec/ink.py`: a strip style's line on scenery (`scenery`): `ligne-claire` evens a background's or prop's ink outlines, `hatched` shades its fills by tone (`hatch_fills`), in strokes on large shapes, a gradient's by the tone at each place (`Grade`), and a line pattern (`hatch_defs`) on small dark ones.
+- `src/comicspec/handline.py`: `hand`, a panel's finished art redrawn as a pen's strokes (`drawn`), which swell, stray and overshoot by an amount; `marked` gives one item an amount of its own, and `UNPENNED` names the props it leaves alone.
 - `src/comicspec/palette.py`: strip styles' palettes (`manga-bw`, `noir`, `cyberpunk`, and `ukiyo-e`, the traced great wave's inks), applied to every hex fill and stroke an item draws; and `swapped`, an item's own `recolour`.
 - `src/comicspec/spec.py`: YAML/JSON → SVG/HTML. `cli.py`: the `comicspec` command.
 - `src/comicspec/lint.py`: the lettering lint (tails on heads or across other balloons, balloons on borders); `language.py` guesses a line's language for it.

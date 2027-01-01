@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 4 of 6 built and reviewed; Stage 5 is next.
+**Status:** in progress — Stages 1 to 5 of 6 built and reviewed; Stage 6, the scene, is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -85,14 +85,14 @@ unless a stage says otherwise.
   every example is byte-identical.
 - Model: Sonnet 5.6, since a flat fill's hatching says what is right. Opus 5.6 if clipping by tone needs a new method.
 
-## Stage 5 — a drawn line   [next]
-- [ ] Trial, before any key: one panel, figures and scenery, at three amounts, by two methods: a filter as `wobbly`
+## Stage 5 — a drawn line   [done]
+- [x] Trial, before any key: one panel, figures and scenery, at three amounts, by two methods: a filter as `wobbly`
       has, and strokes rebuilt as outlines that swell and thin. Compare looks, file size and render time
-- [ ] The maintainer picks the method, or stops the stage here
-- [ ] `hand: 0` to `1` on a page, a panel or an item, over figures and scenery alike, and with `line: hatched`: lines
-      that overshoot and don't quite close, uneven pressure, a slight tremor
-- [ ] A line at the same width on the page at any zoom, as ink is now
-- [ ] The schema, `docs/spec-format.md`, the changelog; the backlog's "A hand's line" narrowed to what is left
+- [x] The maintainer picks the method, or stops the stage here
+- [x] `hand: 0` to `1` on a page, a panel or an item, over figures and scenery alike, and with `line: hatched`: lines
+      that overshoot and don't quite close, uneven pressure, a slight tremor — files: `src/comicspec/handline.py`
+- [x] A line at the same width on the page at any zoom, as ink is now
+- [x] The schema, `docs/spec-format.md`, the changelog; the backlog's "A hand's line" narrowed to what is left
 - Acceptance: the trial panel at 2x reads as drawn, not as ruled lines shaken; lettering and panel borders are
   untouched; a page with it on stays under a size the trial sets. Every example is byte-identical.
 - Model: Opus 5.6. The method is open, and only looking can settle it.
@@ -162,6 +162,36 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - Suggestion · tests/test_hatch_gradient.py · four behaviours of the gradient's strokes had no test
   - Suggestion · src/comicspec/ink.py · a shape's `s` scales its hatching's spacing, flat fills too; left
   - Suggestion · src/comicspec/ink.py · one colour spelled two ways; refuted by a test, now kept
+- 2027-01-01 — Stage 5: the trial had a third method, a filter's wobble on strokes of one width. The filter took three
+  times as long to draw as a PNG (0.93 s against 0.3 s), and the two rebuilt lines took the same time as today's.
+- 2027-01-01 — Stage 5: a stroke's wander, swell and taper shrink with its length, and a ring's with how far across it
+  is. In the trial a small mouth filled with ink and brows thinned to nothing at 1.
+- 2027-01-01 — Stage 5: the limit of three times the plain size holds for hatched pages, and a test keeps one. The trial
+  scene goes from 226 KB to 494 KB. An unhatched strip can go past it: with `hand: .6`, *Retirada* is 4.8 times its
+  size, and *Squeeze*, which is mostly graph paper, 13 times (35 KB to 473 KB), the most of the 48 strips.
+- 2027-01-01 — Stage 5: a layer takes no `hand`, since the stage asks for a page, a panel or an item.
+- 2027-01-01 — review: standard, b848ee7..9595e8b, 110 s, 94,767 tokens, 1 Critical, 3 Suggestions
+  - Critical · src/comicspec/spirits.py · smooth curves (`t`, `s`) were read as straight, so waves went flat
+  - Suggestion · src/comicspec/handline.py · a see-through shape's fill showed through its redrawn line
+  - Suggestion · tests/test_handline.py · a framed print and a quoted great wave had no test
+  - Suggestion · the commit's record · no turnaround with `hand` was recorded
+- 2027-01-01 — Stage 5: the reviewer asked for more depth, so a bug hunt (`/code-review high`, b848ee7..3cdf576) went
+  before a thorough re-run. Its four faults were fixed first, so that the re-run reads the fixes too:
+  - src/comicspec/handline.py · a lit noir room's two copies of a line strayed differently
+  - src/comicspec/handline.py · dots drawn as round line ends vanished
+  - src/comicspec/handline.py · graph paper, girders and spokes tapered like hatching
+  - src/comicspec/handline.py · a huge zoom took time and memory in proportion
+- 2027-01-01 — review: thorough, re-run, b848ee7..35b1321, 445 s, 162,934 tokens, 2 Critical, 5 Suggestions
+  - Critical · src/comicspec/motion.py · a panel with a `hand` in it no longer replayed on a click
+  - Critical · src/comicspec/handline.py · animations moved onto the group outside their own
+  - Suggestion · docs/spec-format.md · copies of a drawing stray alike, which the page denied
+  - Suggestion · src/comicspec/handline.py · a launch tower's arm marks taper as hatching; left, and said
+  - Suggestion · src/comicspec/handline.py · a short thick flick loses its round ends; left
+  - Suggestion · src/comicspec/handline.py · a dot wound against the strokes it may lie on
+  - Suggestion · src/comicspec/handline.py · a control character in art text stops with a parser's error; left
+- 2027-01-01 — review: standard, re-run, 35b1321..ea26607, 132 s, 76,156 tokens, 2 Warnings
+  - Warning · docs/spec-format.md · a prop that moves may be drawn afresh, which the page denied
+  - Warning · tests/test_handline.py · the way a dot winds had no test
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
@@ -171,6 +201,8 @@ The model for each stage is a judgement from what the stage asks for, not from a
   the trial may show that a cheaper line is enough.
 - 2027-01-01 — Fingers show from twice a hand's own size on the page — by the maintainer, from the trial sheet.
 - 2027-01-01 — A gradient is stroked below a tone of .6, and one that fades to transparent is stroked too — by the
+  maintainer, from the trial panels.
+- 2027-01-01 — `hand` redraws each line as the outline of a stroke that swells and thins, not by a filter — by the
   maintainer, from the trial panels.
 
 ## Corrections

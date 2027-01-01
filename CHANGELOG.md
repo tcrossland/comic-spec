@@ -11,6 +11,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - `build`, from 0 to 1: a thickset body, broader and thicker from every side.
 - `coat: suit`: a jacket and trousers over a shirt, with a `tie` and pinstripes (`coat_stripe`) if given.
 - A scatter: `{type: scatter, name, count, seed}` repeats a group `along` an arc or `inside` an outline, each copy with its own scale and turn.
+- `hand`, from 0 to 1, on a page, a panel or an item: its lines are redrawn as if by a pen, swelling, wandering and overshooting.
 - `hands: throw`, fingers spread as if just let go, and `hands: grasp`, fingers curled over towards the thumb.
 - A `lighting` prop, a light and the darkness round it: a glow from `below`, a `spot`, coloured `beams` in haze or a `wash` from one side. In `manga-bw` a spot's darkness is a screentone.
 - `low_key: false`, on a page or a panel, keeps a lit `noir` room light.
@@ -38,6 +39,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Blush, freckles and `blush-lines` no longer hang off the far cheek of a turned head.
 - A `coat` is outlined as finely as the rest of the page in a close-up and at an `s` above 1.
 - From behind, a `coat: long`'s collar rises from the shoulders in a curve; it was a tall box.
+- The dots of a `dissolve` and the sparks of a `double` follow the curves of a `wavy` mouth; they cut straight across them.
 
 ## [0.22.0] - 2026-12-27
 

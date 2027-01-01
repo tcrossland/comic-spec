@@ -149,6 +149,7 @@ SHAPE_FILL = either(COLOUR, obj({"linear": tup(PLACE, PLACE, PLACE, PLACE), "sto
                             "angle": {"type": "number", "minimum": -360, "maximum": 360}}, ("pattern",)),
                      "anyOf": [{"required": ["colours"]}, {"required": ["colors"]}]})
 STYLE = enum(*STYLES)
+HAND: Schema = {**NUM, "minimum": 0, "maximum": 1}   # how much of a hand's line a page, a panel or an item takes
 CAMERA = either(tup(NUM, NUM, NUM), keyed("camera", CAMERA_KEYS, {
     "frame": either(STR, arr(STR)), "margin": NUM, "headroom": NUM, "zoom": NUM, "shot": enum(*SHOTS)}, ("frame",)))
 
@@ -194,7 +195,7 @@ EXTRA: dict[str, Schema] = {
     "who": STR, "id": STR, "kind": enum("ai", "cephalopod"), "screen": STR,
     "pose": enum(*POSES), "legs": enum(*LEG_POSES), "mood": STR,
     "card": obj({k: STR if k in ("name", "blurb") else {"type": "object"} if k == "pose" else ANY for k in CARD_KEYS}),
-    "style": STYLE, "recolour": RECOLOURS, "recolor": RECOLOURS, "speaks": one_or_list(STR),
+    "style": STYLE, "hand": opt(HAND), "recolour": RECOLOURS, "recolor": RECOLOURS, "speaks": one_or_list(STR),
     "balloon": keyed("cast balloon", BALLOON_DEFAULTS, {"kind": enum(*BALLOON_KINDS), "size": LETTER_SIZE,
                                                          "shape": enum(*BALLOON_SHAPES)}),
 }
@@ -306,7 +307,7 @@ def item(name: str, draw: Callable[..., Any]) -> Schema:
              for k, p in signature(draw).parameters.items()}
     if name == "shape":
         props["fill"] = SHAPE_FILL
-    props.update(type={"const": name}, style=STYLE, recolour=RECOLOURS, recolor=RECOLOURS, degrade=NUM, saturate=NUM, id=STR)
+    props.update(type={"const": name}, style=STYLE, hand=opt(HAND), recolour=RECOLOURS, recolor=RECOLOURS, degrade=NUM, saturate=NUM, id=STR)
     return obj(props, ("type",))
 
 
@@ -321,14 +322,14 @@ def placed_groups(table: Mapping[str, Callable[..., Any]]) -> Schema:
     says."""
     s = items(table)
     placement = keyed("group placement", (*GROUP_PLACE_KEYS, "id"), {
-        "type": {"const": GROUP}, "name": STR, "x": NUM, "y": NUM, "s": NUM, "rot": NUM, "style": STYLE,
+        "type": {"const": GROUP}, "name": STR, "x": NUM, "y": NUM, "s": NUM, "rot": NUM, "style": STYLE, "hand": opt(HAND),
         "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name"))
     ranged = either(NUM, tup(NUM, NUM))
     arc, outline = either(tup(POINT, POINT), tup(POINT, POINT, POINT)), either(tup(NUM, NUM, NUM, NUM), {**arr(POINT), "minItems": 3, "maxItems": OUTLINE_MAX})
     scattered = keyed("scatter", (*SCATTER_KEYS, "id"), {
         "type": {"const": SCATTER}, "name": STR, "count": {**INT, "minimum": 1, "maximum": COUNT_MAX}, "seed": INT,
         "along": arc, "inside": outline, "spread": NUM,
-        "s": either(ranged, obj({"from": NUM, "to": NUM}, ("from", "to"))), "rot": ranged, "style": STYLE,
+        "s": either(ranged, obj({"from": NUM, "to": NUM}, ("from", "to"))), "rot": ranged, "style": STYLE, "hand": opt(HAND),
         "recolour": RECOLOURS, "recolor": RECOLOURS, "degrade": NUM, "saturate": NUM, "id": STR}, ("type", "name", "count"))
     scattered = {**scattered, "oneOf": [{"required": ["along"]}, {"required": ["inside"]}]}
     return {**s, "properties": {"type": enum(*table, *PLACED)},
@@ -371,13 +372,13 @@ def build() -> tuple[Schema, Schema]:
         "banner": opt(STR), "meter": opt(NUM), "battery": opt(NUM), "scroll": BOOL}, ("device", "who"))
     panel = keyed("panel", PANEL_KEYS, {**scene, "layers": layers, "balloons": arr(balloon), "captions": arr(caption),
                                        "inset": inset, "screen": screen, "font": enum(*LETTERING),
-                                       "light": opt(enum(*LIGHTS)), "low_key": BOOL, "line": opt(enum(*LINES))})
+                                       "light": opt(enum(*LIGHTS)), "low_key": BOOL, "line": opt(enum(*LINES)), "hand": opt(HAND)})
     tier = keyed("tier", TIER_KEYS, {
         "h": NUM, "dy": NUM,
         "panels": arr(keyed("tier panel", TIER_PANEL_KEYS, {"w": NUM, "slant": NUM, "border": BOOL}))}, ("h", "panels"))
     page = keyed("page", PAGE_KEYS, {
         "width": NUM, "gutter_x": NUM, "gutter_y": NUM, "background": COLOUR, "border": COLOUR, "border_width": NUM,
-        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "low_key": BOOL,
+        "font": enum(*LETTERING), "style": STYLE, "light": opt(enum(*LIGHTS)), "low_key": BOOL, "hand": opt(HAND),
         "tiers": arr(tier), "layers": layers,
         "groups": {"type": "object", "additionalProperties": keyed("group", GROUP_KEYS, {   # an item in a group takes no id
             "items": arr({"allOf": [prop], "not": {"required": ["id"]}})}, ("items",))}},

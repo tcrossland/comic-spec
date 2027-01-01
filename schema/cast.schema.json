@@ -298,6 +298,18 @@
        null
       ]
      },
+     "hand": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "id": {
       "type": [
        "string",
@@ -944,6 +956,18 @@
       "anyOf": [
        {
         "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hand": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
        },
        {
         "type": "null"
@@ -2877,6 +2901,18 @@
        "quiff",
        "bald",
        null
+      ]
+     },
+     "hand": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
       ]
      },
      "handA": {
