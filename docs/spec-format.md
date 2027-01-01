@@ -785,6 +785,7 @@ numbers from 0; `null` on any of them is an error, and `mobile: null` is no mobi
 - `street`: `view`, `night`, `colours`, `lamp_x`, `pole_x`, `slope` (a street of three-storey Victorian terraced townhouses with sash windows in stone surrounds, some fronts painted in colour. `view: across`, the default, looks across the road at one terrace stepping up the hill to the left by `slope` per house (default 6, from -20 to 20), its pavement behind the ground line, with a streetlamp at `lamp_x` and a telegraph pole and its wires at `pole_x`; put a `car` in front of it. `view: along` looks down the street, a terrace on either side running to the far end. `night: true` darkens the sky and the fronts, lights some windows and the streetlamps, and lights the city at the far end. `colours` is a list of hex colours for the fronts, in turn)
 - `living_room`: `wall`, `floor`, `door`, `window`, `door_x`, `window_x` (a living room on a winter night: a plain wall, an open doorway onto a dark hall centred on `door_x` (default 96), a window with snow falling past it centred on `window_x` (default 490), its sill at y = 262 and deep enough to sit a `cat` on, a skirting board and bare boards. `door: false` and `window: false` leave each off)
 - `city`: `seed`, `wet`, `glow` (a city at night seen from the pavement across a road: a dark sky with the city's `glow` low in it, a hex colour, far towers in silhouette, near towers with rows of windows, some lit and a few in neon, and a wet street that smears their lights down the road; `wet: false` for a dry one. `seed` builds another skyline. It spans x from -700 to 1320, enough for a page-wide panel at zoom 0.65 with its camera near x 310; a narrower panel can zoom further out. Figures stand on the pavement at y = 425. It hangs no signs: place a `neon` prop where the strip wants one, and a `rain` prop for the weather. Its tones are chosen for the `cyberpunk` style as well as for colour)
+- `park`: `horizon`, `path_x`, `sky`, `lawn`, `path`, `leaf` (a park in the morning: two lines of trees standing on `horizon` (from 0 to 400, default 250), and lawns down from it with a gravel path winding towards the reader from `path_x` on the horizon (default 400). `sky`, `lawn`, `path` and `leaf`, the trees', are hex colours. The lawn darkens towards the reader and the trees towards their feet, so a `hatched` line strokes them there. It spans x from -600 to 1220. Stand a `tree` and a `bench` in it; a higher `horizon` leaves more ground for a crowd in depth)
 - `none`
 
 ## Props (`scenes.PROPS`)
@@ -839,7 +840,7 @@ For a market stall (with the `market` background, or any other):
 - `hams`: `x1`, `x2`, `y`, `n` (`n` cured hams, 1 to 12 (default 4), hanging from a rail at `y`, with strings of chorizo between them)
 - `hook`: `x1`, `x2`, `y`, `drop` (a rail at `y` from `x1` to `x2` with one S-hook at its middle, reaching `drop` below it, above 0 and at most 100 (default 18). Hang a cephalopod or anything else from its tip by drawing it there among the `figures`)
 - `framed`: `x`, `y`, `w`, `h`, `seed`, `frame`, `mount`, `sitter`, `glasses`, `iris`, `dots`, `picture_style` (a framed print hung on a wall, centred on (`x`, `y`), each from -10000 to 10000, and `w` by `h` overall, each from 1 to 10000: a wooden `frame`, a white `mount` and a small `collage` laid out by `seed`, with, unless `sitter: false`, a pop-art remix of a Renaissance portrait over it: a three-quarter bust with long, wavy, centre-parted hair with a straight fringe, under a veil, a gathered neckline and folded hands, the skin posterised in yellow, orange and brown, in gold-rimmed aviators with a cigar. With `glasses: false` she has no aviators, and her eyes are a cartoon figure's, with an `iris` colour (default #6B4A2E): give her a cast member's `iris` and she has that character's eyes. `dots: true` prints her lightest skin in red Ben-Day dots, the halftone of a pop-art comic panel, which grow with the camera's zoom as the print does; `style: grey` greys them, and `manga-bw` and `noir` tone her skin as they tone any other colour, without the dots. `picture_style` (`colour`, `grey`, `manga-bw`, `noir` or `ukiyo-e`) draws the picture alone, the collage and the sitter, in that strip style, and leaves the frame, the mount and the glare as the print's own `style` draws them, so a colour frame can hold a black-and-white picture; `null` draws the picture as the rest. The print's collage is darker and drippier than the `collage` background's default; the glass catches the light in one corner)
-- `tequenos`: `x`, `y`, `n`, `s`, `sauce` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand)
+- `tequenos`: `x`, `y`, `n`, `s`, `sauce`, `plate` (a plate of `n` tequeños, 1 to 20 (default 7), piled in rows with the cheese showing at their ends, and a pot of sauce beside them; `sauce: false` leaves the pot off, for a plate in a hand, and `plate: false` leaves off the plate and the pot, for loose ones on the ground or in the air)
 - `turno`: `x`, `y`, `number`, `label`, `color`, `digits` (the queue-number display centred on (`x`, `y`): `label` (default `TURNO`; `null` or `""` for none) above `number`, drawn as a digital watch's display draws it: each character in seven lit segments of the colour `digits`, the unlit ones faint. `number` holds digits, spaces, `-` and the letters `A b C d E F H J L P S U`; any other character is an error. The display widens to fit its label and number)
 - `ticket`: `x`, `y`, `number`, `rot` (a paper queue ticket centred on (`x`, `y`); place it at a hand in `over` and it looks held)
 - `clock`: `x`, `y`, `hour`, `minute`, `r`, `drop` (a round clock of radius `r` centred on (`x`, `y`), hanging on a rod `drop` long from the roof)
@@ -891,6 +892,20 @@ under:
   - {type: sofa, x: 470, w: 240}
 over:
   - {type: cat, x: 330, y: 398, s: 1.2, pose: wash}   # sitting in the branches
+```
+
+For a park (with the `park` background, or any other):
+
+- `bench`: `x`, `y`, `w`, `s`, `color` (a park bench seen from the front, `w` wide (from 80 to 2000, default 220) and centred on `x`, its iron legs on `y` (default 425), drawn `s` times its size (up to 4): slats of `color` for its back and seat, and a curled arm at each end. Put it in `under`: a figure at the same `s` with `legs: sit` and the bench's `y` as its `ground` sits on it. The top of its back is 92 × `s` above `y`, for a figure with `legs: crouch` to perch on)
+- `tree`: `x`, `y`, `h`, `w`, `color`, `seed` (a broad-leaved tree standing on `y` and centred on `x`, `h` high (default 300) with a crown `w` wide (default 190), each from 20 to 5000. Its leaves are `color`, lighter at the upper left and darker at the lower right; `seed`, a whole number, picks its outline)
+
+```yaml
+background: {type: park, horizon: 185}
+under:
+  - {type: tree, x: 228, y: 226, h: 140, w: 116, seed: 2}
+  - {type: bench, x: 200}
+figures:
+  - {who: lucia, x: 200, yaw: 40, ground: 425, legs: sit}
 ```
 
 For a race between hovercraft, each of our own design, with no maker's, game's or company's design, name or livery:

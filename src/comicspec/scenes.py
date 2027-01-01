@@ -26,6 +26,7 @@ from .launch import LAUNCH_PROPS
 from .lighting import LIGHTING_PROPS
 from .lottery import LOTTERY_PROPS
 from .painting import painting
+from .park import PARK_PROPS, park
 from .piano import PIANO_PROPS
 from .shape import shape
 from .spectre import SPECTRE_PROPS, ruin
@@ -467,7 +468,7 @@ def _outside_miasma(x0: int, x1: int, top: float, base: float, amount: float) ->
 BACKGROUNDS: frozendict[str, Callable[..., Markup]] = frozendict(ruin=ruin, cafe=cafe, stage=stage, plain=plain, beach=beach, office=office, airport=airport,
                          bedroom=bedroom, port=port, datacentre=datacentre, market=market, foundry=foundry, collage=collage,
                          street=street, greatwave=greatwave, living_room=living_room, city=city,
-                         none=lambda: "")
+                         park=park, none=lambda: "")
 
 
 # ---------------- props ----------------
@@ -860,4 +861,5 @@ PROPS: frozendict[str, Callable[..., Markup]] = frozendict(shape=shape, table=ta
                    suitcase=suitcase, sign=sign, quantum=quantum, qubit=qubit, chain=chain, padlock=padlock,
                    keyboard=keyboard, screen=screen, molten=molten, watch=watch, framed=framed, painting=painting, car=car,
                    bicycle=bicycle, wave=wave, surfboard=surfboard, surfers=surfers, **MARKET_PROPS, **KITCHEN_PROPS, **SPECTRE_PROPS, **LOTTERY_PROPS,
-                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS, **WEATHER_PROPS, **LIGHTING_PROPS, **CITY_PROPS)
+                   **LAUNCH_PROPS, **PIANO_PROPS, **VECTOR_PROPS, **HOME_PROPS, **HOVERCRAFT_PROPS, **WEATHER_PROPS, **LIGHTING_PROPS, **CITY_PROPS,
+                   **PARK_PROPS)

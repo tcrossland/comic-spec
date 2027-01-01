@@ -6,6 +6,9 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 
 ### Added
 
+- An example strip, *No dar de comer / Do Not Feed*: one large panel, drawn by `hand` and hatched.
+- A `park` background, and `bench` and `tree` props to stand in it.
+- `plate: false` on `tequenos` draws them loose, with no plate or sauce.
 - `hairstyle: bald`: a head with no hair, its ears showing at every turn.
 - `head_size`, from 0.5 to 1.5: a smaller or larger head on the same body.
 - `build`, from 0 to 1: a thickset body, broader and thicker from every side.

@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=../schema/spec.schema.json
+# No dar de comer / Do Not Feed. Feed a consultant once and they start consulting.
+# References:
+# - The sign is the one parks put up about pigeons, and the suits do what pigeons do: peck, strut, cock their heads
+#   and perch.
+# - "Pan para hoy": half of the Spanish proverb "pan para hoy, hambre para mañana", bread today and hunger tomorrow.
+# - "Banco" is both a bench and a bank, the other place a consultant finds three areas for improvement.
+# - Valeria queued a whole morning for these tequeños in Maravillas.
+# Everyone speaks Spanish; the sign is in both languages.
+title: No dar de comer / Do Not Feed
+subtitle: Pan para hoy
+lang: es
+alt: "Un parque por la mañana. Valeria, sentada en un banco con una bolsa de tequeños en el regazo, lanza un puñado al camino y dice: solo uno, ¿eh? Once consultores de traje se portan como palomas: unos picotean en cuclillas, otros se inclinan con las manos a la espalda, uno ladea la cabeza, otros llegan corriendo, uno se ha posado en el respaldo del banco y mira la bolsa, y otro en lo alto de un cartel que prohíbe, en español e inglés, dar de comer a los consultores. Otro, inclinado hacia el banco, dice con calma: hemos detectado tres áreas de mejora en el banco."
+
+page:
+  width: 1216
+  background: "#141418"
+  hand: .5
+  groups:
+    tequeno: {items: [{type: tequenos, n: 1, plate: false, x: 1.9, y: 10.2}]}
+    # a paper bag, folded open at the top, with tequeños standing in it; its (0, 0) is the middle of its bottom
+    bag:
+      items:
+        - {type: group, name: tequeno, x: -8, y: -39, s: .6, rot: 78}
+        - {type: group, name: tequeno, x: 1, y: -42, s: .6, rot: 96}
+        - {type: group, name: tequeno, x: 9, y: -38, s: .6, rot: 64}
+        - {type: shape, d: "M-17 0L-20 -37L-13 -34L-7 -38L0 -34L7 -38L13 -34L20 -37L17 0Z", width: 1.4, fill: {linear: [-18, 0, 20, 0], stops: [[0, "#D9B98A"], [1, "#9C7448"]]}}
+        - {type: shape, d: "M-11 -4L-13 -30M12 -3L10 -28", stroke: "#8A6238", width: 1}
+    # the long shadow a low sun on the left gives whoever stands at (0, 0)
+    shade: {items: [{type: shape, d: "M0 -6Q70 -20 150 -16Q170 -12 150 -6Q60 6 0 5Q-14 0 0 -6Z", stroke: none, fill: {linear: [-10, 0, 165, 0], stops: [[0, "#1E3A34", .5], [1, "#1E3A34", 0]]}}]}
+  tiers:
+    - h: 780
+      panels: [{w: 1}]
+
+# on a phone, the whole scene in a taller panel, which shows the bench to its feet
+mobile:
+  tiers:
+    - {h: 370, panels: [{w: 1}]}
+  panels:
+    1: {camera: [318, 222, .49], balloons: [{at: [.19, .13], width: 70, size: 12}, {at: [.69, .14], width: 150, size: 12}]}
+
+cast:
+  valeria: {from: valeria}
+  # the flock: seven looks for eleven consultants, four of them worn twice
+  speaker: {coat: suit, coat_colour: "#4B5B7C", coat_stripe: "#8F9DBF", top: "#F3EEDF", tie: "#9A3038", hairstyle: short, hair: "#8A8178", skin: "#F0C9A4", build: .7, glasses: true}
+  perched: {coat: suit, coat_colour: "#3D3A44", coat_stripe: "#77727F", top: "#F4F1EC", tie: "#C2782E", hairstyle: short, hair: "#B8632E", skin: "#F3CDA6", build: .5}
+  grey: {coat: suit, coat_colour: "#73777F", top: "#E9EEF2", tie: "#2F5A6B", hairstyle: short, hair: "#2A1E18", skin: "#C98F63", build: .3}
+  brown: {coat: suit, coat_colour: "#7A5A44", coat_stripe: "#B08F72", top: "#F3EEDF", tie: "#3C6A48", hairstyle: bald, skin: "#EBBE98", build: 1}
+  navy: {coat: suit, coat_colour: "#2F3F66", top: "#F4F1EC", hairstyle: pony, hair: "#5A3422", skin: "#F2CDA8", shape: feminine, build: .1}
+  green: {coat: suit, coat_colour: "#4F6A58", coat_stripe: "#8BA692", top: "#EFE6CF", tie: "#B5803A", hairstyle: quiff, hair: "#1F1712", skin: "#8A5A3C", build: .4}
+  plum: {coat: suit, coat_colour: "#6A4A66", top: "#F2EAF0", hairstyle: wavy, hair: "#C79A52", skin: "#F4D3B2", shape: feminine, build: .2}
+
+panels:
+  - camera: [310, 254, 1.6]
+    line: hatched
+    background: {type: park, horizon: 185, path_x: 420}
+    under:
+      - {type: tree, x: -48, y: 318, h: 420, w: 330, seed: 6}
+      - {type: tree, x: 228, y: 226, h: 140, w: 116, seed: 2}
+      - {type: tree, x: 700, y: 262, h: 330, w: 250, seed: 4}
+      - {type: sign, x: 602, y: 210, w: 160, h: 50, size: 13, lines: [NO DAR DE COMER, A LOS CONSULTORES]}
+      - {type: sign, x: 602, y: 245, w: 130, h: 17, post: false, size: 8.5, lines: [DO NOT FEED THE CONSULTANTS]}
+      - {type: group, name: shade, x: 342, y: 266, s: .28}
+      - {type: group, name: shade, x: 452, y: 257, s: 0.31}
+      - {type: group, name: shade, x: 366, y: 273, s: .32}
+      - {type: group, name: shade, x: 456, y: 353, s: 0.7}
+      - {type: group, name: shade, x: 524, y: 369, s: 0.85}
+      - {type: group, name: shade, x: 412, y: 378, s: 0.82}
+      - {type: group, name: shade, x: 440, y: 426, s: 1.05}
+      - {type: group, name: shade, x: 620, y: 452, s: 1.12}
+      - {type: group, name: shade, x: 350, y: 456, s: 1.12}
+      - {type: scatter, name: tequeno, count: 18, seed: 3, inside: [[420, 372], [590, 350], [640, 440], [520, 470], [420, 462]], s: [.38, .55], rot: [0, 360]}
+      - {type: bench, x: 60, y: 545, w: 212, s: 1.62}
+    figures:
+      # late for it
+      - {who: grey, x: 342, ground: 267, s: .28, yaw: 30, lean: 8, legA: [25, -30], legB: [-20, -40], armA: [35, 70], armB: [-30, 60]}
+      - {who: plum, x: 452, ground: 259, s: .31, yaw: 20, lean: 6, legA: [22, -30], legB: [-22, -35], armA: [40, 60], armB: [-35, 60]}
+      - {who: brown, x: 366, ground: 275, s: .32, yaw: 60, lean: 16, legA: [30, -35], legB: [-25, -40], armA: [45, 60], armB: [-40, 60]}
+      # on the sign
+      - {who: green, x: 612, ground: 178, s: .66, yaw: -45, hyaw: -60, tilt: -16, pitch: 20, legs: crouch, armA: [10, -10], armB: [-10, 10]}
+      # inspecting, hands behind the back
+      - {who: navy, x: 456, ground: 357, s: .7, yaw: 85, hyaw: 85, pitch: 32, lean: 38, legA: [4, 0], legB: [-6, 0], armA: [-35, 30], armB: [-30, 30]}
+      # waiting for the next one, head on one side
+      - {who: grey, x: 412, ground: 382, s: .82, yaw: -40, hyaw: -55, tilt: -24, gaze: up, legA: [6, 0], legB: [-6, 0], armA: [6, 0], armB: [-8, 0]}
+      # pecking
+      - {who: plum, x: 524, ground: 380, s: .85, yaw: 60, hyaw: 55, pitch: 35, lean: 15, legs: crouch, armA: [40, -10], armB: [10, 20]}
+      - {who: brown, x: 440, ground: 442, s: 1.05, yaw: 140, hyaw: 120, pitch: 35, lean: 18, legs: crouch, armA: [40, 10], armB: [20, 10]}
+      - {who: green, hairstyle: short, x: 622, ground: 466, s: 1.12, yaw: -150, hyaw: -135, pitch: 35, lean: -12, legs: crouch, armA: [-10, -20], armB: [-30, -20]}
+      # inspecting the bench
+      - {who: speaker, x: 350, ground: 462, s: 1.12, yaw: -82, hyaw: -82, pitch: 24, lean: -30, legA: [6, 0], legB: [-4, 0], armA: [35, -30], armB: [40, -35], mouth: o}
+      # on the back of the bench, eyes on the bag
+      - {who: perched, x: -10, ground: 397, s: 1.35, yaw: 40, hyaw: 55, tilt: 14, pitch: 32, legs: crouch, armA: [14, -10], armB: [-6, 10]}
+      - {who: valeria, x: 88, ground: 545, s: 1.62, yaw: 50, hyaw: 55, legs: sit, armA: [20, 50], armB: [125, 12], handB: throw, eyes: happy, mouth: smile}
+    over:
+      - {type: group, name: bag, x: 150, y: 462, s: 1.5, rot: 4}
+      - {type: scatter, name: tequeno, count: 20, seed: 5, along: [[222, 236], [358, 82], [500, 196]], spread: 13, s: {from: .9, to: .42}, rot: [0, 360]}
+    balloons:
+      - {speaker: valeria, text: "SOLO UNO, ¿EH?", at: [.27, .27], size: 17}
+      - {speaker: speaker, text: "HEMOS DETECTADO TRES ÁREAS DE MEJORA EN EL BANCO.", at: [.56, .315], width: auto, size: 16}
