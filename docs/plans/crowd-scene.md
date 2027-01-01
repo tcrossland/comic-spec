@@ -170,6 +170,11 @@ The model for each stage is a judgement from what the stage asks for, not from a
   scene goes from 226 KB to 494 KB. An unhatched strip can go past it: with `hand: .6`, *Retirada* is 4.8 times its
   size, the most of the 48 strips.
 - 2027-01-01 — Stage 5: a layer takes no `hand`, since the stage asks for a page, a panel or an item.
+- 2027-01-01 — review: standard, b848ee7..9595e8b, 110 s, 94,767 tokens, 1 Critical, 3 Suggestions
+  - Critical · src/comicspec/spirits.py · smooth curves (`t`, `s`) were read as straight, so waves went flat
+  - Suggestion · src/comicspec/handline.py · a see-through shape's fill showed through its redrawn line
+  - Suggestion · tests/test_handline.py · a framed print and a quoted great wave had no test
+  - Suggestion · the commit's record · no turnaround with `hand` was recorded
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

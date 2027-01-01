@@ -224,11 +224,16 @@ def _path(d: str) -> list[list[Point]]:
     """A path's subpaths as lines of points: its straight runs as they are, its curves and arcs sampled."""
     lines: list[list[Point]] = []
     cur = start = (0.0, 0.0)
+    bent, handle = "", cur   # the last curve's kind, Q or C, and its last handle, which a T or an S straight after mirrors
     for cmd, args in re.findall(r"([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)", d):
         v = [float(n) for n in NUMBER.findall(args)]
         rel = cmd.islower()
         def pt(x: float, y: float) -> Point:
             return (cur[0] + x, cur[1] + y) if rel else (x, y)
+        def mirrored(kind: str) -> Point:
+            return (2*cur[0] - handle[0], 2*cur[1] - handle[1]) if bent == kind else cur
+        if cmd.upper() not in "QTCS":
+            bent = ""
         match cmd.upper():
             case "M":
                 cur = start = pt(v[0], v[1])
@@ -236,7 +241,7 @@ def _path(d: str) -> list[list[Point]]:
                 for i in range(2, len(v) - 1, 2):   # further pairs are lines
                     cur = pt(v[i], v[i + 1])
                     lines[-1].append(cur)
-            case "L" | "T":
+            case "L":
                 for i in range(0, len(v) - 1, 2):
                     cur = pt(v[i], v[i + 1])
                     lines[-1].append(cur)
@@ -252,14 +257,19 @@ def _path(d: str) -> list[list[Point]]:
                 for i in range(0, len(v) - 3, 4):
                     c, e = pt(v[i], v[i + 1]), pt(v[i + 2], v[i + 3])
                     lines[-1] += _bezier((cur, c, e))
-                    cur = e
+                    bent, handle, cur = "Q", c, e
+            case "T":
+                for i in range(0, len(v) - 1, 2):
+                    c, e = mirrored("Q"), pt(v[i], v[i + 1])
+                    lines[-1] += _bezier((cur, c, e))
+                    bent, handle, cur = "Q", c, e
             case "C" | "S":
                 k = 6 if cmd.upper() == "C" else 4
                 for i in range(0, len(v) - k + 1, k):
                     ctrl = [pt(v[j], v[j + 1]) for j in range(i, i + k, 2)]
-                    ctrl = ctrl if k == 6 else [ctrl[0], *ctrl]   # S: a smooth curve, its first handle at the start
+                    ctrl = ctrl if k == 6 else [mirrored("C"), *ctrl]
                     lines[-1] += _bezier((cur, *ctrl))
-                    cur = ctrl[-1]
+                    bent, handle, cur = "C", ctrl[1], ctrl[2]
             case "A":
                 for i in range(0, len(v) - 6, 7):
                     e = pt(v[i + 5], v[i + 6])

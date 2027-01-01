@@ -295,11 +295,21 @@ def _walk(parent: ET.Element, hand: float, u: float) -> None:
         if not d:
             out.append(el)
             continue
-        if el.get("fill", "#000") != "none":
-            out.append(ET.Element(el.tag, {k: v for k, v in el.attrib.items() if not k.startswith("stroke")}))
         kept = {k: v for k, v in el.attrib.items() if k in ("transform", "opacity", "clip-path", "style")}
         see = {"fill-opacity": v for k, v in el.attrib.items() if k == "stroke-opacity"}
-        out.append(ET.Element("path", {"d": d, "fill": el.attrib["stroke"], **see, **kept}))
+        line = ET.Element("path", {"d": d, "fill": el.attrib["stroke"], **see, **kept})
+        if el.get("fill", "#000") == "none":
+            out.append(line)
+            continue
+        fill = ET.Element(el.tag, {k: v for k, v in el.attrib.items() if not k.startswith("stroke")})
+        if "opacity" not in kept:
+            out += [fill, line]
+            continue
+        both = ET.Element("g", {"opacity": kept["opacity"]})   # faded as one, so the fill doesn't show through its line
+        for part in (fill, line):
+            del part.attrib["opacity"]
+            both.append(part)
+        out.append(both)
     parent[:] = out
 
 

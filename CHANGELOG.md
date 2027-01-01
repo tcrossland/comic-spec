@@ -39,6 +39,7 @@ All notable, user-facing changes. Format: Keep a Changelog; versions follow SemV
 - Blush, freckles and `blush-lines` no longer hang off the far cheek of a turned head.
 - A `coat` is outlined as finely as the rest of the page in a close-up and at an `s` above 1.
 - From behind, a `coat: long`'s collar rises from the shoulders in a curve; it was a tall box.
+- The dots of a `dissolve` and the sparks of a `double` follow the curves of a `wavy` mouth; they cut straight across them.
 
 ## [0.22.0] - 2026-12-27
 

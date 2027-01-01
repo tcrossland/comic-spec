@@ -118,9 +118,13 @@ def test_lettering_borders_and_ids_are_kept_and_no_mark_is_left():
 
 
 def test_an_ai_on_its_device_a_quoted_artwork_and_a_light_take_no_hand():
-    for it in ({"type": "painting", "work": "mona-lisa"}, {"type": "lighting", "kind": "spot", "x": 200, "y": 40, "to": [200, 400]}):
+    for it in ({"type": "painting", "work": "mona-lisa"}, {"type": "framed"},
+               {"type": "lighting", "kind": "spot", "x": 200, "y": 40, "to": [200, 400]}):
         alone = {"background": None, "figures": [], "under": [it], "balloons": []}
-        assert to_svg(spec(hand=1, **alone)) == to_svg(spec(**alone))
+        bare, kept = (re.sub("</?g>", "", to_svg(spec(**alone, **k))) for k in ({}, {"hand": 1}))   # a bare group may go
+        assert kept == bare
+    wave = lambda source, **k: to_svg(spec(background={"type": "greatwave", "source": source}, figures=[], under=[], balloons=[], **k))
+    assert all(wave(s, hand=1) == wave(s) for s in ("scan", "trace")) and wave("drawn", hand=1) != wave("drawn")
     ai = spec(background=None, under=[], balloons=[])
     ai["cast"]["ana"] = {"kind": "ai"}
     assert to_svg({**ai, "page": {**ai["page"], "hand": 1}}) == to_svg(ai)
@@ -152,10 +156,12 @@ def test_more_of_a_hand_strays_further():
 def test_a_shape_keeps_its_fill_and_what_it_carries():
     el = (f'<rect x="10" y="10" width="200" height="90" fill="#AABBCC" stroke="{INK}" stroke-width="2" opacity="0.5" '
           'clip-path="url(#c)" stroke-opacity="0.4"></rect>')
-    fill, ink = ET.fromstring(f"<g>{line(el)}</g>")
+    both, = ET.fromstring(f"<g>{line(el)}</g>")
+    fill, ink = both
+    assert both.attrib == {"opacity": "0.5"}   # the two fade as one, so the fill doesn't show through its line
     assert fill.tag == "rect" and fill.get("fill") == "#AABBCC" and not [k for k in fill.attrib if k.startswith("stroke")]
     assert ink.get("fill") == INK and ink.get("fill-opacity") == "0.4"
-    assert all(e.get("opacity") == "0.5" and e.get("clip-path") == "url(#c)" for e in (fill, ink))
+    assert all(e.get("opacity") is None and e.get("clip-path") == "url(#c)" for e in (fill, ink))
     assert ink.get("d").count("M") == 4   # a stroke a side, lifted at each corner
 
 
@@ -171,6 +177,28 @@ def inked(d, x, y):
         if (ay <= y) != (by <= y) and (x < ax + (y - ay)*(bx - ax)/(by - ay)):
             turns += 1 if by > ay else -1
     return turns != 0
+
+
+@pytest.mark.parametrize("d", ["M100 50q20 -24 40 0t40 0t40 0t40 0", "M100 50q20 -24 40 0T180 50T220 50T260 50",
+                               "M100 50c10 -16 30 -16 40 0s30 16 40 0s30 -16 40 0s30 16 40 0"])
+@pytest.mark.parametrize("hand", [.1, 1])
+def test_a_wave_still_swings_both_ways_all_along(d, hand):
+    went = points(re.search(r' d="([^"]*)"', line(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="2"></path>', hand))[1])
+    for i, x in enumerate((100, 140, 180, 220)):   # an arch and a trough by turns, each 12 from its line
+        reach = [(50 - y)*(-1)**i for px, y in went if x + 10 < px < x + 30]
+        assert max(reach) > 8 and min(reach) > 2
+
+
+@pytest.mark.parametrize("short, full", [
+    ("M0 0Q10 -20 20 0T40 0T60 0", "M0 0Q10 -20 20 0Q30 20 40 0Q50 -20 60 0"), ("M0 0q10 -20 20 0t20 0 20 0", "M0 0Q10 -20 20 0Q30 20 40 0Q50 -20 60 0"),
+    ("M0 0C5 -20 15 -20 20 0S35 20 40 0", "M0 0C5 -20 15 -20 20 0C25 20 35 20 40 0"), ("M0 0c5 -20 15 -20 20 0s15 20 20 0", "M0 0C5 -20 15 -20 20 0C25 20 35 20 40 0"),
+    # after anything but a curve of its own kind, a T or an S has nothing to mirror
+    ("M0 0Q10 -20 20 0L30 0T40 9", "M0 0Q10 -20 20 0L30 0Q30 0 40 9"), ("M0 0C5 -20 15 -20 20 0L30 0S35 20 40 0", "M0 0C5 -20 15 -20 20 0L30 0C30 0 35 20 40 0"),
+    ("M0 0C5 -20 15 -20 20 0T40 9", "M0 0C5 -20 15 -20 20 0Q20 0 40 9"), ("M0 0Q10 -20 20 0S35 20 40 0", "M0 0Q10 -20 20 0C20 0 35 20 40 0")])
+def test_a_smooth_curves_first_handle_mirrors_the_last_ones(short, full):
+    a, b = (handline.outline("path", {"d": d}) for d in (short, full))
+    assert [len(line) for line in a] == [len(line) for line in b]
+    assert [q for line in a for p in line for q in p] == pytest.approx([q for line in b for p in line for q in p])
 
 
 @pytest.mark.parametrize("hand", [.5, 1])
