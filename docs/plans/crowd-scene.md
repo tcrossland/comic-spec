@@ -181,6 +181,14 @@ The model for each stage is a judgement from what the stage asks for, not from a
   - src/comicspec/handline.py · dots drawn as round line ends vanished
   - src/comicspec/handline.py · graph paper, girders and spokes tapered like hatching
   - src/comicspec/handline.py · a huge zoom took time and memory in proportion
+- 2027-01-01 — review: thorough, re-run, b848ee7..35b1321, 445 s, 162,934 tokens, 2 Critical, 5 Suggestions
+  - Critical · src/comicspec/motion.py · a panel with a `hand` in it no longer replayed on a click
+  - Critical · src/comicspec/handline.py · animations moved onto the group outside their own
+  - Suggestion · docs/spec-format.md · copies of a drawing stray alike, which the page denied
+  - Suggestion · src/comicspec/handline.py · a launch tower's arm marks taper as hatching; left, and said
+  - Suggestion · src/comicspec/handline.py · a short thick flick loses its round ends; left
+  - Suggestion · src/comicspec/handline.py · a dot wound against the strokes it may lie on
+  - Suggestion · src/comicspec/handline.py · a control character in art text stops with a parser's error; left
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

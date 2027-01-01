@@ -123,8 +123,7 @@ def test_an_ai_on_its_device_a_quoted_artwork_and_a_light_take_no_hand():
     for it in ({"type": "painting", "work": "mona-lisa"}, {"type": "framed"},
                {"type": "lighting", "kind": "spot", "x": 200, "y": 40, "to": [200, 400]}):
         alone = {"background": None, "figures": [], "under": [it], "balloons": []}
-        bare, kept = (re.sub("</?g>", "", to_svg(spec(**alone, **k))) for k in ({}, {"hand": 1}))   # a bare group may go
-        assert kept == bare
+        assert to_svg(spec(hand=1, **alone)) == to_svg(spec(**alone))
     wave = lambda source, **k: to_svg(spec(background={"type": "greatwave", "source": source}, figures=[], under=[], balloons=[], **k))
     assert all(wave(s, hand=1) == wave(s) for s in ("scan", "trace")) and wave("drawn", hand=1) != wave("drawn")
     ai = spec(background=None, under=[], balloons=[])
@@ -245,6 +244,25 @@ def test_a_line_enlarged_past_all_sense_takes_a_bounded_number_of_turns(monkeypa
     handline._redrawn.cache_clear()
     line(STROKE.replace('"2"', '"2e-6"'), .5, 1e6)
     assert 0 < len(drawn) < 4*handline.TURNS
+
+
+def moves(svg):
+    """Each animation in `svg`, in order: what it says, when a click starts it included, and the element it moves."""
+    return [(a.tag, a.attrib, el.tag, {k: v for k, v in el.attrib.items()}) for el in ET.fromstring(svg).iter()
+            for a in el if a.tag.split("}")[1].startswith("animate")]
+
+
+@pytest.mark.parametrize("keys", [{"emit": "love"}, {"thinking": True}, {"dissolve": {"amount": .5}}, {"double": True}, {"outline": "wavering"}])
+@pytest.mark.parametrize("where", ["page", "table"])
+def test_what_moves_still_moves_alone_and_again_on_a_click(keys, where):
+    # a hand on one item alone goes over its whole panel too
+    s = item(keys, "figure")
+    s["panels"][0]["under"].append({"type": "launch_tower", "ship": "coming", "catch": True})
+    with_hand = {**s, "page": {**s["page"], "hand": .6}} if where == "page" else \
+        {**s, "panels": [{**s["panels"][0], "under": [{**TABLE, "hand": .6}, *s["panels"][0]["under"][1:]]}]}
+    plain, drawn = to_svg(s), to_svg(with_hand)
+    assert plain != drawn and moves(plain) == moves(drawn)
+    assert len(moves(plain)) > 3 and all(".click" in a["begin"] for _, a, _, _ in moves(drawn))
 
 
 @pytest.mark.parametrize("hand", [.5, 1])

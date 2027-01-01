@@ -235,7 +235,8 @@ def _taper(line: Sequence[Point], pen: Pen, rnd: random.Random) -> str:
 
 def _hatching(lines: Sequence[Sequence[Point]]) -> bool:
     """Whether a path's lines are a shadow's strokes (`figure.hatch_d`, `ink.graded_d`): four or more, each from one
-    point to another at 45 degrees, but for what rounding takes. Graph paper, girders and spokes are not."""
+    point to another at 45 degrees, but for what rounding takes. Graph paper and spokes are not; a prop's own marks
+    at 45 degrees, as on a launch tower's arms, pass for it."""
     if len(lines) < 4 or any(len(line) != 2 for line in lines):
         return False
     runs = [(abs(b[0] - a[0]), abs(b[1] - a[1])) for a, b in lines]
@@ -243,10 +244,11 @@ def _hatching(lines: Sequence[Sequence[Point]]) -> bool:
 
 
 def _dot(line: Sequence[Point], pen: Pen) -> str:
-    """Path data for a round dot as wide as the pen's line, which a line too short to see but for its caps draws."""
+    """Path data for a round dot as wide as the pen's line, which a line too short to see but for its caps draws.
+    It winds as a stroke does, so one over the other leaves no hole."""
     (x, y), r = line[0], pen.w/2
     return (f"M{_joined([pen.number(x - r), pen.number(y)])}" + "".join(
-        f"A{_joined([pen.number(r), pen.number(r), '0', '0', '1', pen.number(to), pen.number(y)])}" for to in (x + r, x - r)) + "Z")
+        f"A{_joined([pen.number(r), pen.number(r), '0', '0', '0', pen.number(to), pen.number(y)])}" for to in (x + r, x - r)) + "Z")
 
 
 @lru_cache(maxsize=4096)
@@ -309,9 +311,10 @@ def _walk(parent: ET.Element, hand: float, u: float) -> None:
         scale = _scale(el.get("transform") or "")
         here = u/scale if scale else 0
         if el.tag == "g":
-            own = float(el.attrib.pop(MARK, hand))
-            _walk(el, own, here)
-            out += list(el) if not el.attrib else [el]
+            mark = el.attrib.pop(MARK, None)
+            _walk(el, hand if mark is None else float(mark), here)
+            # only a mark's own group goes: a bare one may hold an animation, which moves what it is in
+            out += [el] if mark is None or el.attrib else list(el)
             continue
         # a shape that holds an animation stays as it is: its frames' paths must match
         if hand <= 0 or not 0 < here < math.inf or el.tag not in SHAPES or len(el):

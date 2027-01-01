@@ -17,7 +17,7 @@ MODES = ("linear", "discrete")
 
 TAG = re.compile(r'<(/?)([a-zA-Z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(/?)>')   # a tag: its closing slash, name, attributes and self-closing slash
 ATTR = re.compile(r'([\w:-]+)="([^"]*)"')
-ANIMATION = re.compile(r'<animate(?:Transform)? [^>]*/>')
+ANIMATION = re.compile(r'<animate(?:Transform)? [^>]*>')   # self-closing as written here, or not once `handline` has been over it
 BEGIN = re.compile(r' begin="([\d.]+)s"')
 
 
