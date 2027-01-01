@@ -37,7 +37,7 @@ mobile:
   tiers:
     - {h: 370, panels: [{w: 1}]}
   panels:
-    1: {camera: [318, 222, .49], balloons: [{at: [.19, .13], width: 70, size: 12}, {at: [.69, .14], width: 150, size: 12}]}
+    1: {camera: [325, 222, .49], balloons: [{at: [.19, .13], width: 70, size: 12}, {at: [.69, .14], width: 150, size: 12}]}
 
 cast:
   valeria: {from: valeria}
@@ -58,12 +58,12 @@ panels:
       - {type: tree, x: -48, y: 318, h: 420, w: 330, seed: 6}
       - {type: tree, x: 228, y: 226, h: 140, w: 116, seed: 2}
       - {type: tree, x: 700, y: 262, h: 330, w: 250, seed: 4}
-      - {type: sign, x: 602, y: 210, w: 160, h: 50, size: 13, lines: [NO DAR DE COMER, A LOS CONSULTORES]}
-      - {type: sign, x: 602, y: 245, w: 130, h: 17, post: false, size: 8.5, lines: [DO NOT FEED THE CONSULTANTS]}
+      - {type: sign, x: 588, y: 166, w: 186, h: 84, size: 20, lines: [NO DAR, DE COMER A LOS, CONSULTORES]}
+      - {type: sign, x: 588, y: 228, w: 146, h: 39, post: false, size: 14, lines: [DO NOT FEED, THE CONSULTANTS]}
       - {type: group, name: shade, x: 342, y: 266, s: .28}
-      - {type: group, name: shade, x: 452, y: 257, s: 0.31}
+      - {type: group, name: shade, x: 438, y: 255, s: 0.31}
       - {type: group, name: shade, x: 366, y: 273, s: .32}
-      - {type: group, name: shade, x: 456, y: 353, s: 0.7}
+      - {type: group, name: shade, x: 440, y: 353, s: 0.7}
       - {type: group, name: shade, x: 524, y: 369, s: 0.85}
       - {type: group, name: shade, x: 412, y: 378, s: 0.82}
       - {type: group, name: shade, x: 440, y: 426, s: 1.05}
@@ -74,12 +74,12 @@ panels:
     figures:
       # late for it
       - {who: grey, x: 342, ground: 267, s: .28, yaw: 30, lean: 8, legA: [25, -30], legB: [-20, -40], armA: [35, 70], armB: [-30, 60]}
-      - {who: plum, x: 452, ground: 259, s: .31, yaw: 20, lean: 6, legA: [22, -30], legB: [-22, -35], armA: [40, 60], armB: [-35, 60]}
+      - {who: plum, x: 438, ground: 257, s: .31, yaw: 20, lean: 6, legA: [22, -30], legB: [-22, -35], armA: [40, 60], armB: [-35, 60]}
       - {who: brown, x: 366, ground: 275, s: .32, yaw: 60, lean: 16, legA: [30, -35], legB: [-25, -40], armA: [45, 60], armB: [-40, 60]}
       # on the sign
-      - {who: green, x: 612, ground: 178, s: .66, yaw: -45, hyaw: -60, tilt: -16, pitch: 20, legs: crouch, armA: [10, -10], armB: [-10, 10]}
+      - {who: green, x: 622, ground: 121, s: .64, yaw: -45, hyaw: -60, tilt: -16, pitch: 20, legs: crouch, armA: [10, -10], armB: [-10, 10]}
       # inspecting, hands behind the back
-      - {who: navy, x: 456, ground: 357, s: .7, yaw: 85, hyaw: 85, pitch: 32, lean: 38, legA: [4, 0], legB: [-6, 0], armA: [-35, 30], armB: [-30, 30]}
+      - {who: navy, x: 440, ground: 357, s: .7, yaw: 85, hyaw: 85, pitch: 32, lean: 38, legA: [4, 0], legB: [-6, 0], armA: [-35, 30], armB: [-30, 30]}
       # waiting for the next one, head on one side
       - {who: grey, x: 412, ground: 382, s: .82, yaw: -40, hyaw: -55, tilt: -24, gaze: up, legA: [6, 0], legB: [-6, 0], armA: [6, 0], armB: [-8, 0]}
       # pecking
@@ -93,7 +93,7 @@ panels:
       - {who: valeria, x: 88, ground: 545, s: 1.62, yaw: 50, hyaw: 55, legs: sit, armA: [20, 50], armB: [125, 12], handB: throw, eyes: happy, mouth: smile}
     over:
       - {type: group, name: bag, x: 150, y: 462, s: 1.5, rot: 4}
-      - {type: scatter, name: tequeno, count: 20, seed: 5, along: [[222, 236], [358, 82], [500, 196]], spread: 13, s: {from: .9, to: .42}, rot: [0, 360]}
+      - {type: scatter, name: tequeno, count: 20, seed: 5, along: [[222, 236], [348, 82], [474, 190]], spread: 13, s: {from: .9, to: .42}, rot: [0, 360]}
     balloons:
       - {speaker: valeria, text: "SOLO UNO, ¿EH?", at: [.27, .27], size: 17}
       - {speaker: speaker, text: "HEMOS DETECTADO TRES ÁREAS DE MEJORA EN EL BANCO.", at: [.56, .315], width: auto, size: 16}
