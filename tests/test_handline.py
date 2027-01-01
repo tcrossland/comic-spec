@@ -2,14 +2,18 @@
 import math
 import random
 import re
+import sys
 import xml.etree.ElementTree as ET
+import zlib
+from pathlib import Path
 
 import pytest
 
 from comicspec import handline
 from comicspec.geometry import INK
-from comicspec.spec import to_svg
+from comicspec.spec import load, to_svg
 
+ROOT = Path(__file__).parent.parent
 TABLE = {"type": "table", "x": 330}
 
 
@@ -335,3 +339,27 @@ def test_it_goes_with_a_figure_drawn_as_less_than_solid(keys):
 def test_a_hatched_page_stays_under_three_times_its_size():
     kw = dict(light="left", line="hatched")
     assert len(to_svg(spec(hand=1, **kw))) < 3*len(to_svg(spec(**kw)))
+
+
+@pytest.mark.parametrize("view", ("desktop", "mobile"))
+@pytest.mark.parametrize("seed", (1, 2, 3))
+def test_a_page_is_drawn_the_same_where_sines_differ_in_their_last_bit(view, seed, monkeypatch):
+    """Another computer's maths library rounds a sine or an arctangent its own way, and the page must not show it."""
+    def page():
+        for name, module in list(sys.modules.items()):
+            if name.startswith("comicspec"):
+                for made in vars(module).values():
+                    if hasattr(made, "cache_clear"):
+                        made.cache_clear()
+        return to_svg(load(ROOT / "specs" / "no-dar-de-comer.yaml"), view)
+
+    def nudged(fn):
+        def near(*args):
+            v, way = fn(*args), zlib.crc32(f"{seed}{fn.__name__}{args}".encode()) % 3 - 1
+            return math.nextafter(v, math.inf*way) if way and v not in (0, 1, -1) else v
+        return near
+
+    here = page()
+    for name in ("sin", "cos", "tan", "atan2", "dist", "hypot"):
+        monkeypatch.setattr(math, name, nudged(getattr(math, name)))
+    assert page() == here

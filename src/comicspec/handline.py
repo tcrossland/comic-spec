@@ -12,7 +12,7 @@ from functools import lru_cache
 
 lazy import xml.etree.ElementTree as ET   # only a strip with a hand in it needs it
 
-from .geometry import Markup, Point
+from .geometry import Markup, Point, settled
 from .spirits import _path
 
 MARK = "data-hand"     # on a group while a panel is drawn: how much of a hand its art takes. None reaches the page
@@ -32,6 +32,7 @@ RIM = .55              # the share of a limb's outline that its swelling takes a
 WIDE_RIM = 1.2         # how far the edge of a wide line with no outline may move
 DOT = .2               # a round-capped line no longer than this share of its width is a dot
 TURNS = 2000           # the most turns a stroke takes, however far a close-up enlarges it
+SLACK = 1e-9           # taken off a length that is counted in steps: five fifths of a step come to one, whatever the last bit says
 # never redrawn: what isn't drawn itself (a clip, a mask), and lettering
 SKIP = frozenset({"clipPath", "mask", "defs", "pattern", "linearGradient", "radialGradient", "filter", "text", "style"})
 # kept as drawn under any hand: quoted artworks, the collage's framed print and a light; `greatwave` too, unless it is
@@ -118,12 +119,12 @@ def _points(run: Sequence[Point], step: float) -> tuple[list[Point], float]:
     small = max(step/5, length/400)
     fine = [run[0]]
     for a, b in zip(run, run[1:]):
-        n = max(1, math.ceil(math.dist(a, b)/small))
+        n = max(1, math.ceil(math.dist(a, b)/small - SLACK))
         fine += [(a[0] + (b[0] - a[0])*i/n, a[1] + (b[1] - a[1])*i/n) for i in range(1, n + 1)]
     out, gone, turned = [fine[0]], math.dist(fine[0], fine[1]), 0.0
     for a, b, c in zip(fine, fine[1:], fine[2:]):
         turned += _turn(a, b, c)
-        if gone >= step or turned > BEND:
+        if gone >= step*(1 - SLACK) or turned > BEND:
             out.append(b)
             gone, turned = 0.0, 0.0
         gone += math.dist(b, c)
@@ -152,13 +153,13 @@ class Pen:
         return max(0, math.ceil(.5 - math.log10(self.u)))
 
     def number(self, v: float) -> str:
-        s = f"{v:.{self.places}f}"
+        s = f"{settled(v):.{self.places}f}"
         s = s.rstrip("0").rstrip(".") if "." in s else s
         return {"-0": "0", "": "0"}.get(s, s.replace("0.", ".", 1) if s.startswith(("0.", "-0.")) else s)
 
     def at(self, p: Point) -> Point:
         """Where `p` is once written, so that steps from it don't drift."""
-        return round(p[0], self.places), round(p[1], self.places)
+        return round(settled(p[0]), self.places), round(settled(p[1]), self.places)
 
     def steps(self, here: Point, *to: Point) -> str:
         """The points `to` as path data measured from `here`, which takes less room than where they are."""

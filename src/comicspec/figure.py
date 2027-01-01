@@ -20,7 +20,7 @@ import sys
 lazy from collections.abc import Iterator, Mapping, Sequence
 lazy from typing import Any
 from .keys import colour_spelled, null_default, refuse_unknown
-from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, halved, outset, poly, hull, shade, mix, ramp, wave, degrade_id, markup
+from .geometry import HEX, INK, PAIR, Box, Markup, Params, Point, sn, cs, f, E, P, above, halved, outset, poly, hull, settled, shade, mix, ramp, wave, degrade_id, markup
 from .held import HANGS, WORN, entries, pairs, phone_hand, turned
 from .emanations import emanations, emit_checked
 from . import motion, suit
@@ -965,7 +965,8 @@ def hatch_d(box: Box, dark: Point, at_x: float, rnd: random.Random, cross: bool 
         if dark[0] > 0: xa = max(xa, edge)
         else: xb = min(xb, edge)
         if xb - xa > 1.5/k:
-            out.append(f"M{xa:.{places}f} {s*xa + c:.{places}f} L{xb:.{places}f} {s*xb + c:.{places}f}")
+            ax, ay, bx, by = (f"{settled(v):.{places}f}" for v in (xa, s*xa + c, xb, s*xb + c))
+            out.append(f"M{ax} {ay} L{bx} {by}")
         c += step*rnd.uniform(.85, 1.15)
     return " ".join(out)
 
@@ -1010,7 +1011,7 @@ def stroked(pts: Sequence[Point], w: float, outer: float, col: str, lc: str, dar
         across = -(dark[0]*nx + dark[1]*ny)              # how squarely the light meets it, signed towards the light
         shift = across*w*(1 - LIT)/2                     # the lit band's centre line, moved towards the light
         s += P(f"M{f(ax + nx*shift)} {f(ay + ny*shift)} L{f(bx + nx*shift)} {f(by + ny*shift)}", stroke=col,
-               sw=round(w*(1 - (1 - LIT)*abs(across)), 2))
+               sw=round(settled(w*(1 - (1 - LIT)*abs(across))), 2))
     return s + over
 
 
@@ -1032,7 +1033,8 @@ def inked(d: str, dark: Point, at: Point, box: Box | None = None, hatch: Hatch |
     """Flat ink over the part of a closed path `d` that lies away from the light, past the line through `at`.
     With `hatch`, that part is hatched over `box`, which holds the path, and flat ink covers only its deep part,
     and only under `shadow: solid`."""
-    cid = "sd" + hashlib.md5(f"{d}{dark}{at}".encode(), usedforsecurity=False).hexdigest()[:10]
+    line = [(settled(x), settled(y)) for x, y in (dark, at)]
+    cid = "sd" + hashlib.md5(f"{d}{line[0]}{line[1]}".encode(), usedforsecurity=False).hexdigest()[:10]
     clip = markup(t'<clipPath id="{cid}"><path d="{d}"></path></clipPath>')
     ink = lambda x: P(poly(halved([(x + a, at[1] + b) for a, b in SQUARE], (x, at[1]), dark)), fill=INK, stroke="none", sw=0)
     if hatch is None or box is None:

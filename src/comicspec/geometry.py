@@ -27,8 +27,14 @@ def cs(d: float) -> float:
     return math.cos(math.radians(d))
 
 
+def settled(v: float) -> float:
+    """`v` without its last few bits, in which one computer's sines differ from another's: take it before rounding a
+    number further or making an id of it, or one that lies on a half goes up on one machine and down on the next."""
+    return round(v, 9)
+
+
 def f(v: float) -> str:
-    return f"{v:.1f}"
+    return f"{settled(v):.1f}"
 
 
 @cache
