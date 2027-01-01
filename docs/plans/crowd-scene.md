@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 5 of 6 built and reviewed; Stage 6, the scene, is next.
+**Status:** in progress — Stages 1 to 5 of 6 built and reviewed; Stage 6, the scene, is built, its review pending.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -97,10 +97,10 @@ unless a stage says otherwise.
   untouched; a page with it on stays under a size the trial sets. Every example is byte-identical.
 - Model: Opus 5.6. The method is open, and only looking can settle it.
 
-## Stage 6 — the scene   [not started]
-- [ ] A subject for one large panel, chosen with the maintainer, by the steps in `.claude/commands/new-strip.md`
-- [ ] The spec, its renders, its gallery page and changelog line
-- [ ] Whatever it still needs by hand, such as a glow round an object, goes to the backlog
+## Stage 6 — the scene   [built, review pending]
+- [x] A subject for one large panel, chosen with the maintainer, by the steps in `.claude/commands/new-strip.md`
+- [x] The spec, its renders, its gallery page and changelog line
+- [x] Whatever it still needs by hand, such as a glow round an object, goes to the backlog
 - Acceptance: the maintainer reads it. Nothing in it is a path standing in for a feature this plan built.
 - Model: Opus 5.6. It is composition and judgement by eye.
 
@@ -192,6 +192,14 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2027-01-01 — review: standard, re-run, 35b1321..ea26607, 132 s, 76,156 tokens, 2 Warnings
   - Warning · docs/spec-format.md · a prop that moves may be drawn afresh, which the page denied
   - Warning · tests/test_handline.py · the way a dot winds had no test
+- 2027-01-01 — Stage 6: the scene needed a `park` background, `bench` and `tree` props and tequeños with no plate, which
+  the plan hadn't named. They are in a new module, `park.py`.
+- 2027-01-01 — Stage 6: still drawn by hand: the paper bag, and a shadow under each standing figure. The bag is one-off
+  art; cast shadows are in the backlog.
+- 2027-01-01 — Stage 6: each figure's face is its lit side, though the shadows say the light is on the left. With
+  `light: left`, hatching covered the faces turned right.
+- 2027-01-01 — Stage 6: on a phone the whole scene shows in a taller panel. Its balloons are set for that width; the
+  sign's lettering is about 6 px, and the strip's title says the same.
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
@@ -204,6 +212,8 @@ The model for each stage is a judgement from what the stage asks for, not from a
   maintainer, from the trial panels.
 - 2027-01-01 — `hand` redraws each line as the outline of a stroke that swells and thins, not by a filter — by the
   maintainer, from the trial panels.
+- 2027-01-01 — The scene is *No dar de comer / Do Not Feed*: consultants fed in a park behave like pigeons — by the
+  maintainer, from four subjects, a script and the drawn panel.
 
 ## Corrections
 (none yet)

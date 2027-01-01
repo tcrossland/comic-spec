@@ -7261,6 +7261,7 @@
          "greatwave",
          "living_room",
          "city",
+         "park",
          "none"
         ]
        },
@@ -7650,6 +7651,7 @@
            "greatwave",
            "living_room",
            "city",
+           "park",
            "none"
           ]
          },
@@ -8263,6 +8265,8 @@
       "neon",
       "origami",
       "skycar",
+      "bench",
+      "tree",
       "group",
       "scatter"
      ]
@@ -12051,6 +12055,12 @@
          "null"
         ]
        },
+       "plate": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
        "type": {
         "const": "tequenos"
        },
@@ -14997,6 +15007,193 @@
      "if": {
       "properties": {
        "type": {
+        "const": "bench"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "s": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "type": {
+        "const": "bench"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "tree"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "h": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number"
+       },
+       "color": {
+        "type": "string"
+       },
+       "seed": {
+        "type": "number"
+       },
+       "type": {
+        "const": "tree"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       },
+       "colour": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ],
+      "allOf": [
+       {
+        "not": {
+         "required": [
+          "colour",
+          "color"
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
         "const": "group"
        }
       }
@@ -15376,6 +15573,7 @@
       "greatwave",
       "living_room",
       "city",
+      "park",
       "none"
      ]
     }
@@ -16986,6 +17184,88 @@
        },
        "type": {
         "const": "city"
+       },
+       "style": {
+        "enum": [
+         "colour",
+         "grey",
+         "manga-bw",
+         "noir",
+         "ukiyo-e",
+         "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "recolour": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "recolor": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       },
+       "degrade": {
+        "type": "number"
+       },
+       "saturate": {
+        "type": "number"
+       },
+       "id": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "park"
+       }
+      }
+     },
+     "then": {
+      "type": "object",
+      "properties": {
+       "horizon": {
+        "type": "number"
+       },
+       "path_x": {
+        "type": "number"
+       },
+       "sky": {
+        "type": "string"
+       },
+       "lawn": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       },
+       "leaf": {
+        "type": "string"
+       },
+       "type": {
+        "const": "park"
        },
        "style": {
         "enum": [

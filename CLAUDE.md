@@ -50,6 +50,7 @@ uv manages the environment: `uv sync` makes the venv in `.venv/` (gitignored) fr
 - `src/comicspec/spectre.py`: the `ruin` background, a haunted machine room wide enough for three panels, and the `skeleton` and `scroll` props, registered in `scenes.py`.
 - `src/comicspec/shore.py`: the sea from the shore: `beach`'s overcast sky, headland, surf and wet sand, and the `wave`, `surfboard` and `surfers` props, registered in `scenes.py`.
 - `src/comicspec/home.py`: a home at Christmas: the `living_room` background, and the `fir_tree` (bare, dressed, netted or fallen), `cat` and `sofa` props, registered in `scenes.py`.
+- `src/comicspec/park.py`: a city park in the morning: the `park` background, a path winding through lawns to a line of trees, and the `bench` and `tree` props, registered in `scenes.py`.
 - `src/comicspec/city.py`: a city at night: the `city` background, and the `neon` (a sign in glowing tubes), `skycar` (a flying car) and `origami` (a folded paper unicorn, crane or frog) props, registered in `scenes.py`; its neon inks are the ones `cyberpunk` keeps.
 - `src/comicspec/lowkey.py`: a lit `noir` room in low key: its background a tone darker (`palette.noir_dark`) but for the bars of light a window blind throws across the wall, called from `spec._scenery_art`.
 - `src/comicspec/weather.py`: the `rain` prop, for a page layer over the figures, registered in `scenes.py`.

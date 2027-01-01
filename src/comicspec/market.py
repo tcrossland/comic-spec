@@ -319,17 +319,21 @@ def hook(x1: float = 330, x2: float = 610, y: float = 80, drop: float = 18) -> M
                 stroke="#6E6E6E", sw=2.2))
 
 
-def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1, sauce: bool = True) -> Markup:
+def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1, sauce: bool = True,
+             plate: bool = True) -> Markup:
     """A plate of tequeños standing on `y` (a counter's top), centred on `x`: `n` golden sticks of pastry wound round
     white cheese, piled in rows with the cheese showing at their ends, and a pot of sauce beside them, drawn `s`
-    times their size. sauce: False leaves the pot off, for a plate held in a hand, where it would float."""
+    times their size. sauce: False leaves the pot off, for a plate held in a hand, where it would float,
+    and plate: False the plate and the pot, for sticks on the ground or in the air."""
     if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 20:
         raise ValueError(f"tequenos: n must be a whole number from 1 to 20, not {n!r}")
+    if not isinstance(plate, bool):
+        raise ValueError(f"tequenos: plate must be true or false, not {plate!r}")
     row = max(1, math.ceil(math.sqrt(2*n)))   # sticks in the bottom row; each row above holds one fewer
     L, H = 34, 8.5                             # a stick's length and thickness
     w = row*(H + 1) + L*.55
     x0 = x - w/2
-    plate = (E("ellipse", cx=f(x), cy=f(y - 3), rx=f(w/2 + 10), ry=4.5, fill="#F4F1EC", stroke=INK, stroke_width=1.6))
+    dish = E("ellipse", cx=f(x), cy=f(y - 3), rx=f(w/2 + 10), ry=4.5, fill="#F4F1EC", stroke=INK, stroke_width=1.6) if plate else ""
     sticks, left, r = [], n, 0
     while left > 0:
         k = min(left, row - r)
@@ -348,8 +352,8 @@ def tequenos(x: float = 520, y: float = 300, n: int = 7, s: float = 1, sauce: bo
     pot = (E("rect", x=f(px - 10), y=f(y - 16), width=20, height=14, rx=3, fill="#F4F1EC", stroke=INK,
              stroke_width=1.4)
            + E("ellipse", cx=f(px), cy=f(y - 16), rx=10, ry=3, fill="#F2B8A0", stroke=INK, stroke_width=1.1)
-           if sauce else "")
-    return _scaled(plate + "".join(sticks) + pot, s, x, y, "tequenos")
+           if sauce and plate else "")
+    return _scaled(dish + "".join(sticks) + pot, s, x, y, "tequenos")
 
 
 def _rotate(svg: Markup, a: float, cx: float, cy: float) -> Markup:

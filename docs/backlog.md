@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. All five are built; the scene is next.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. All five are built, and so is the scene, *No dar de comer*; its review is pending.
 
 ## Next
 
@@ -96,6 +96,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Aquarium: a tank seen from the front, glass, gravel and rocks, a drain into a pipe that forks, and a crab tank beside it (blocks Ocho) — feat — value: M, effort: M — why now: the strip's whole scene, and no background is a tank.
 - [ ] Reef: coral, sea grass, generic fish, light shafts, `cardboard: true` for a shoebox diorama (blocks Ultrafalso) — feat — value: M, effort: M — why now: no background is under water.
 - [ ] Fish farm: net pens with a walkway and a feed barge (blocks La granja) — feat — value: M, effort: M — why now: the strip's whole scene.
+- [ ] Cast shadows: `shadow: cast` lays a figure's long shadow on the ground from its feet, on the side away from the panel's `light` — feat — value: M, effort: M — why now: *No dar de comer* places nine by hand, each a group set under a figure, and a figure that moves leaves its own behind.
 - [ ] Crowds: a `crowd` prop of simplified figures packed in depth, for pens, rallies and queues (blocks La granja) — feat — value: M, effort: M — why now: a panel holds only the few figures it poses one by one.
 - [ ] Yama's house: a cast file for Yama from temple and painted tradition (red, with the crown from Headwear and the noose and staff from Held objects), a doorway and a sacrificial fire; never the butt of a joke (blocks Katha) — feat — value: M, effort: M — why now: the strip needs them.
 - [ ] Period computers: a 1990s PC with a CRT whose screen shows any picture, and a shelf of graphics cards; no maker's badge (blocks Trazado de rayos) — feat — value: M, effort: M — why now: no computer is older than today's laptop.
