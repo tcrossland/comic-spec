@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 5 of 6 built and reviewed; Stage 6, the scene, is built, its review pending.
+**Status:** done (2027-01-01)
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -97,7 +97,7 @@ unless a stage says otherwise.
   untouched; a page with it on stays under a size the trial sets. Every example is byte-identical.
 - Model: Opus 5.6. The method is open, and only looking can settle it.
 
-## Stage 6 — the scene   [built, review pending]
+## Stage 6 — the scene   [done]
 - [x] A subject for one large panel, chosen with the maintainer, by the steps in `.claude/commands/new-strip.md`
 - [x] The spec, its renders, its gallery page and changelog line
 - [x] Whatever it still needs by hand, such as a glow round an object, goes to the backlog
@@ -198,8 +198,13 @@ The model for each stage is a judgement from what the stage asks for, not from a
   art; cast shadows are in the backlog.
 - 2027-01-01 — Stage 6: each figure's face is its lit side, though the shadows say the light is on the left. With
   `light: left`, hatching covered the faces turned right.
-- 2027-01-01 — Stage 6: on a phone the whole scene shows in a taller panel. Its balloons are set for that width; the
-  sign's lettering is about 6 px, and the strip's title says the same.
+- 2027-01-01 — Stage 6: on a phone the whole scene shows in a taller panel. Its balloons are set for that width. The
+  sign's lettering is small there, about 6 px in Spanish and 4 px in English.
+- 2027-01-01 — review: standard, aeef3a9..3906a2d, 75 s, 94,348 tokens, 4 Suggestions
+  - Suggestion · docs/plans/crowd-scene.md · the title doesn't say what the small sign says
+  - Suggestion · specs/no-dar-de-comer.yaml · a comment gave each of the flock a look of their own
+  - Suggestion · specs/no-dar-de-comer.yaml · the alt text called the speaker the nearest, and over the bench
+  - Suggestion · docs/backlog.md · the plan's status would be stale after the merge
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

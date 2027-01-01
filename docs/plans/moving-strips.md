@@ -1,6 +1,6 @@
 # Plan: moving strips   (approved 2026-12-31)
 
-**Status:** approved, set aside on 2026-12-31 until `docs/plans/crowd-scene.md` is done. No stage started; Stage 1 of 6
+**Status:** approved, not started; Stage 1 of 6
 comes first. Video as an output is [ADR 0007](../design/0007-video-output.md).
 
 ## Goal

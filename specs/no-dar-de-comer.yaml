@@ -10,7 +10,7 @@
 title: No dar de comer / Do Not Feed
 subtitle: Pan para hoy
 lang: es
-alt: "Un parque por la mañana. Valeria, sentada en un banco con una bolsa de tequeños en el regazo, lanza un puñado al camino y dice: solo uno, ¿eh? Once consultores de traje se portan como palomas: unos picotean en cuclillas, otros se inclinan con las manos a la espalda, uno ladea la cabeza, otros llegan corriendo, uno se ha posado en el respaldo del banco y mira la bolsa, y otro en lo alto de un cartel que prohíbe, en español e inglés, dar de comer a los consultores. El más cercano, inclinado sobre el banco, dice con calma: hemos detectado tres áreas de mejora en el banco."
+alt: "Un parque por la mañana. Valeria, sentada en un banco con una bolsa de tequeños en el regazo, lanza un puñado al camino y dice: solo uno, ¿eh? Once consultores de traje se portan como palomas: unos picotean en cuclillas, otros se inclinan con las manos a la espalda, uno ladea la cabeza, otros llegan corriendo, uno se ha posado en el respaldo del banco y mira la bolsa, y otro en lo alto de un cartel que prohíbe, en español e inglés, dar de comer a los consultores. Otro, inclinado hacia el banco, dice con calma: hemos detectado tres áreas de mejora en el banco."
 
 page:
   width: 1216
@@ -41,7 +41,7 @@ mobile:
 
 cast:
   valeria: {from: valeria}
-  # the flock: every suit, head and haircut its own
+  # the flock: seven looks for eleven consultants, four of them worn twice
   speaker: {coat: suit, coat_colour: "#4B5B7C", coat_stripe: "#8F9DBF", top: "#F3EEDF", tie: "#9A3038", hairstyle: short, hair: "#8A8178", skin: "#F0C9A4", build: .7, glasses: true}
   perched: {coat: suit, coat_colour: "#3D3A44", coat_stripe: "#77727F", top: "#F4F1EC", tie: "#C2782E", hairstyle: short, hair: "#B8632E", skin: "#F3CDA6", build: .5}
   grey: {coat: suit, coat_colour: "#73777F", top: "#E9EEF2", tie: "#2F5A6B", hairstyle: short, hair: "#2A1E18", skin: "#C98F63", build: .3}
