@@ -67,6 +67,7 @@ page:
   style: colour          # strip style: colour (default), grey, manga-bw, noir, ukiyo-e or cyberpunk; see Strip styles
   # light: left          # the side every `shadow: solid` or `line: hatched` figure is lit from: left or right; see cast. It also darkens a `noir` room: see Strip styles
   # low_key: false       # keep a `noir` room light when the panel has a `light`; see Strip styles
+  # hand: .5             # how far every line strays from a ruled one, 0 (the default) to 1; see A drawn line
   # layers: ...          # named layers drawn in every panel; see Layers
   # groups: ...          # named sets of props, each placed as one item or scattered; see Groups and Scatter
   tiers:
@@ -146,6 +147,7 @@ cast:
 | `headphones` | `true`, `false` (default) or a colour | on-ear headphones: a thin band over the hair and a cup at each ear, dark unless a hex colour or a screentone is given. A cardboard `cutout` seen from the back wears none |
 | `head` | `round`, `long`, `square` | the head's shape: a shorter chin and fuller jaw, a longer chin, or a wide jaw set low. Left out, the usual pointed chin |
 | `style` | `colour`, `grey`, `manga-bw`, `noir`, `ukiyo-e`, `cyberpunk` | the figure's strip style, over its panel's and the page's: see [Strip styles](#strip-styles). A panel figure's wins over its cast entry's |
+| `hand` | 0 to 1 | how far the figure's lines stray from ruled ones, over its panel's and the page's: see [A drawn line](#a-drawn-line). A panel figure's wins over its cast entry's. An AI takes none of the page's or its panel's |
 | `fringe`, `skirt`, `blush`, `sweat` | booleans | |
 | `glasses` | `true`, `false` or `aviator` | `aviator` draws dark teardrop lenses that hide the eyes, with a brow bar; any other value is an error |
 | `hivis` | `true` or `false` (default) | a fluorescent yellow high-visibility vest over the top, with two reflective bands; the sleeves keep the `top` colour |
@@ -446,6 +448,7 @@ The figure stands at x 310 on the ground at y 425 (or the cast file's own `groun
   # light: right                                   # the side this panel's `shadow: solid` or `line: hatched` figures are lit from, over the page's. It also darkens a `noir` room: see Strip styles
   # low_key: false                                 # keep this panel's `noir` room light, over the page's: see Strip styles
   # line: ligne-claire                             # the line this panel's figures and scenery are drawn in: see Strip styles
+  # hand: .5                                       # how far its lines stray from ruled ones, over the page's: see A drawn line
   # inset: {at: top-right, w: .3, h: .4, camera: [310, 230, .5], over: [{type: watch}]}   # see Insets
   figures:
     - {who: lucia, top: "#3C6FB0", eyes: happy}   # `id:` if the same cast member appears twice
@@ -624,6 +627,7 @@ A placement is a prop with `type: group`. It goes wherever a prop goes: a panel'
 | `s` | 0.01 to 100; 1 by default | The group's scale, about its (0, 0). Strokes scale with it, as a `shape`'s own `s` scales its stroke, and so does a panel's `line` (`hatched`, `ligne-claire`) drawn on its items. |
 | `rot` | degrees, -1000000 to 1000000; 0 by default | The group's turn about its (0, 0), clockwise. |
 | `style` | a strip style | The style the group's items are drawn in, as on any prop; an item's own `style` still wins. |
+| `hand` | 0 to 1 | How far the items' lines stray from ruled ones, over the panel's: see [A drawn line](#a-drawn-line). An item's own still wins. |
 | `recolour` | a mapping of hex colours | Colours swapped in every item of the group, over its layer's `recolour`; an item's own goes over both. |
 | `degrade`, `saturate` | 0 to 1 | One filter over the whole group, as on a background. |
 
@@ -664,7 +668,7 @@ It goes wherever a placed group goes, another group's `items` included.
 | `inside` | `[x, y, w, h]`, or three to 200 `[x, y]` points | The outline the copies lie in. |
 | `s` | 0.01 to 100; 1 by default | Each copy's scale: a number, or a range `[low, high]`. Along an arc, `{from, to}` runs from the start's scale to the end's instead. |
 | `rot` | degrees; 0 by default | Each copy's turn, clockwise: a number, or a range `[low, high]`. |
-| `style`, `recolour`, `degrade`, `saturate` | as on a placed group | The last two are one filter over all the copies. |
+| `style`, `hand`, `recolour`, `degrade`, `saturate` | as on a placed group | The last two are one filter over all the copies. |
 
 - Give `along` or `inside`, not both. It is a copy's own (0, 0) that lies there, so its edges may hang over an outline.
 - Copies keep apart from each other in an outline, and share an arc out evenly. An outline that crosses itself is hollow where a `shape` would be.
@@ -1072,5 +1076,31 @@ panels:
 ```
 
 A figure's hair is `hairstyle`; `style: long` on a figure is an error that says so. A figure takes `style`, not `saturate`, which is an error on a figure or its cast entry.
+
+### A drawn line
+
+`hand`, from 0 (the default) to 1, redraws an item's lines as a pen held by a person would: each one swells and thins, wanders a little, and overshoots or stops short at a corner. Around 0.5 suits a whole strip. At 1 it is a loose sketch, where an outline can leave the edge of its colour.
+
+```yaml
+page:
+  hand: .5
+panels:
+  - camera: [310, 230, 1]
+    background: office
+    under: [{type: table, x: 330, hand: 1}]   # looser than the rest
+    figures: [{who: ana, x: 200, y: 330}]
+  - camera: [310, 230, 1]
+    hand: 0                                   # ruled, as without the key
+    background: office
+    figures: [{who: ana, x: 200, y: 330}]
+```
+
+It goes on the page, a panel, a background or prop given as a mapping, a placed group or a scatter, a panel figure or a cast entry, and the most specific one wins, as with `style`. An inset is drawn by its panel's. A layer takes none of its own. `null` is the key left out.
+
+- **What it leaves alone.** Lettering, balloons, panel borders, screen close-ups, a `painting`, a `framed` print, a `greatwave` that is scanned or traced, and a `lighting` are untouched. So are a dashed line, one that is animated, and a shape under 5 px across on the page. An AI is redrawn only by a `hand` of its own.
+- **With the other lines.** It works on the finished drawing, so it goes with every `style` and every `line`. Under `line: hatched` the strokes of the hatching taper to a point.
+- **On the page.** A line strays as far in pixels at any camera zoom. Short lines, such as a brow or a mouth, stray less, so a face keeps its expression.
+- **The same each time.** A line comes out the same on every render, and differently from its neighbours. One that moves or changes shape is drawn afresh.
+- **Size.** The SVG grows, to about twice its size for a typical strip and nearly five times for one of many small drawings.
 
 To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.

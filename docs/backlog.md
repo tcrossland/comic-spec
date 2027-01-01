@@ -13,7 +13,7 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 "Blocks:" names the roadmap strip an item holds up.
 
 ## Now (this plan)
-`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. The suit, the hands, the scatter and hatching over gradients are built; the drawn line is next.
+`docs/plans/crowd-scene.md`: suits, hands with fingers, scattered objects, hatching over gradients and a drawn line, for one large scene. All five are built; the scene is next.
 
 ## Next
 
@@ -59,7 +59,8 @@ Strip ideas live in `docs/roadmap.md`; this file holds renderer and tooling work
 - [ ] Photocopy degrade: colours posterise to toner grey, ink spreads, specks gather and lines break up with each copy, in place of the blurs — feat — value: M, effort: M — why now: blur reads as a camera, not print; Bucle's examples and alt text change with it.
 - [ ] More of a traced print's style: `ukiyo-e` takes its inks and line colour from the great wave's trace; still to do are paper grain, a slight misregistration of fills against line, a graded sky, and the inks of another trace (`style: {like: mona-lisa}`) — feat — value: M, effort: M — why now: the palette half is in, and these are what would make a panel read as printed, not recoloured.
 - [ ] More strip styles: `pop-art`, `risograph` and `sunday` (a brush line whose width varies along a stroke, and a watercolour wash) on the strip styles core — feat — value: M, effort: H — why now: each waits on a strip that needs it.
-- [ ] A hand's line, by degree: `hand: 0` to `1` on a page, a panel or an item moves a drawing from ruled to drawn by a person: strokes that overshoot and don't quite close, pressure that swells and thins along a stroke, a slight tremor, fills that miss their outline; the `greatwave` redraw first, whose foam claws, pale tongues in the wave's face and second swell also want redrawing after the print — feat — value: M, effort: H — why now: `wobbly` shakes every line by one amount and nothing else about a line says a hand made it; beside its trace, the redraw of the great wave reads as ruled shapes.
+- [ ] The `greatwave` redraw as a hand's: try `hand` on it, and redraw its foam claws, the pale tongues in the wave's face and the second swell after the print — feat — value: M, effort: M — why now: beside its trace, the redraw reads as ruled shapes, and `hand` changes its lines but not its forms.
+- [ ] Flat fills drawn by hand: a shape with no outline keeps its ruled edge under `hand`, as an office poster's circle does — feat — value: L, effort: M — why now: beside lines that stray, a ruled edge shows.
 
 #### Tracing
 - [ ] Traced triptychs and many-panelled works, a sheet or a panel to a file with `region`: Bosch's *Garden of Earthly Delights* first (c. 1500, public domain; the source's own terms for its photograph read before any file is fetched), then others in the public domain such as Hiroshige's snow, moon and flowers triptychs — feat — value: M, effort: M — why now: `region` and the ordered inks made Kuniyoshi's three sheets fit; a painting posterises, and Bosch's small figures will want a panel cut into several regions or a higher cap.

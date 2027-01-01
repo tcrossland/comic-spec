@@ -4,7 +4,7 @@ import math
 import re
 import sys
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from inspect import signature
 lazy from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
@@ -12,6 +12,7 @@ lazy from typing import Any
 
 lazy import yaml   # only specs and cast files written in YAML need it
 
+from . import handline
 from .ai import AI_DEF, AI_KEYS, STATES, ai_checked, ai_figure, ai_voice, extent as ai_extent, look, mark, with_ai_mood
 from .art import shown
 from .cephalopod import CEPH_DEF, CEPH_KEYS, cephalopod, ceph_voice, extent as ceph_extent, mantle_outline
@@ -49,7 +50,7 @@ WATCH_TYPES = ("turno", "watch")   # the props lettered in it
 TUPLE_KEYS = ("armA", "armB", "legA", "legB", "hold")
 VOICE_KEYS = ("speaks", "balloon")       # how a cast member speaks, which no drawer sees
 RECOLOUR = ("recolour", "recolor")   # one key in two spellings: a map of hex colours to swap after drawing
-NOT_DRAWN = ("card", "style", *RECOLOUR, *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, the swap, and the moods
+NOT_DRAWN = ("card", "style", "hand", *RECOLOUR, *VOICE_KEYS, *MOOD_CAST_KEYS)   # and a sheet's card, the strip style, the swap, and the moods
 # a strip style's settings, by name: what the page, a panel or an item set with `style:`
 STYLES: frozendict[str, frozendict[str, float]] = frozendict(colour=frozendict(saturate=1),
                                                              grey=frozendict(saturate=0),
@@ -70,12 +71,12 @@ TOP_KEYS = ("title", "subtitle", "lang", "alt", "caption", "page", "cast", "pane
 BENEATH_KEYS = ("text", "size", "font", "italic", "fill")   # the caption beneath the panels, a top-level `caption`
 BENEATH_GAP = 14   # between the last tier and that caption
 MOBILE_BENEATH_KEYS = ("size",)   # what `mobile.caption` may change of it
-PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "low_key", "tiers",
+PAGE_KEYS = ("width", "gutter_x", "gutter_y", "background", "border", "border_width", "font", "style", "light", "low_key", "hand", "tiers",
              "layers", "groups")
 TIER_KEYS = ("h", "dy", "panels")
 TIER_PANEL_KEYS = ("w", "slant", "border")
 PANEL_KEYS = ("camera", "background", "under", "figures", "over", "layers", "balloons", "captions", "inset", "screen",
-              "font", "style", "light", "low_key", "line")
+              "font", "style", "light", "low_key", "line", "hand")
 BALLOON_KEYS = ("text", "at", "width", "speaker", "tail_to", "offpanel", "kind", "shape", "size", "font", "lang",
                 "italic")
 BALLOON_FLAGS = frozendict(italic=False)   # a balloon's true-or-false keys, which `null` leaves as these
@@ -231,6 +232,7 @@ def _spec_checked(spec: Params) -> None:
         refuse_unknown("page", page, PAGE_KEYS, "page")
         _light("page", page)
         _low_key("page", page)
+        _hand("page", page)
         refuse_null("page", page, NOT_NULL["page"])
         _groups(page)
         for i, t in enumerate(page.get("tiers") or [], 1):
@@ -247,6 +249,7 @@ def _spec_checked(spec: Params) -> None:
         _light(f"panel {n}", ps)
         _low_key(f"panel {n}", ps)
         _line(f"panel {n}", ps)
+        _hand(f"panel {n}", ps)
         refuse_null(f"panel {n}", ps, NOT_NULL["panel"])
         for key, keys in (("balloons", BALLOON_KEYS), ("captions", CAPTION_KEYS)):
             for i, b in enumerate(ps.get(key) or [], 1):
@@ -280,6 +283,15 @@ def _line(where: str, of: Params) -> str | None:
     if line is not None and (not isinstance(line, str) or line not in LINES):
         raise ValueError(f"{where}: line: no {line!r}; use one of {', '.join(LINES)}")
     return line
+
+
+def _hand(where: str, of: Params) -> float | None:
+    """How much of a hand's line the page, a panel or an item takes, checked, or None where it doesn't say: `null` is
+    the key left out. `where` names it in an error."""
+    hand = of.get("hand")
+    if hand is not None and (not _finite(hand) or not 0 <= hand <= 1):
+        raise ValueError(f"{where}: hand must be a number from 0, a ruled line, to 1, a loose one, not {hand!r}")
+    return hand
 
 
 def _quoted(b: Params) -> str:
@@ -431,6 +443,13 @@ def _figure_style(cast: Params, fig: Params, style: str) -> str:
     return _style(who or "a figure", fig.get("style", entry.get("style", style)))
 
 
+def _figure_hand(cast: Params, fig: Params, hand: float) -> float:
+    """How much of a hand's line a panel's figure takes: its own `hand`, else its cast entry's, else `hand`."""
+    who = fig.get("who")
+    given = (_hand(who or "a figure", d) for d in (fig, cast.get(who) or {} if who else {}))
+    return next((v for v in given if v is not None), hand)
+
+
 def _inks(pose: Params) -> set[str]:
     """A figure's ink colours, which `even_lines` keeps even: the ink, its line colour, and the softer one it draws
     in when degraded. Each figure is evened with its own, so its line colour can't thin a background's strokes."""
@@ -447,6 +466,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     swap = {**swap, **_recolour(f"{where}{item.get('type')}", item)}
     item = {k: v for k, v in item.items() if k not in RECOLOUR}
     st = _style(f"{where}{item.get('type')}", item.pop("style", style))
+    item.pop("hand", None)   # its layer's to draw (`_scenery_art`)
     d, s = item.pop("degrade", 0), item.pop("saturate", STYLES[st]["saturate"])
     for key, v in (("degrade", d), ("saturate", s)):
         if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1:
@@ -455,7 +475,7 @@ def _drawn(table: Mapping[str, Callable[..., Markup]], item: Params, style: str 
     draw = table[kind]
     takes = signature(draw).parameters
     item = null_kept(colour_spelled(f"{where}{kind}", item, takes), {k: v.default for k, v in takes.items()})
-    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "recolour", "degrade", "saturate"),
+    refuse_unknown(f"{where}{kind}", item, (*takes, "type", "style", "hand", "recolour", "degrade", "saturate"),
                    "backgrounds-scenesbackgrounds" if table is BACKGROUNDS else "props-scenesprops")
     nulls = [k for k, p in takes.items() if k in item and item[k] is None and not admits_none(p.annotation)]
     if kind == "lighting" and st == "manga-bw" and item.get("kind") == "spot" and item.get("dots") is None:
@@ -641,11 +661,11 @@ GROUP = "group"   # the `type` of a placed group: the page's `groups` define the
 SCATTER = "scatter"   # and of a group repeated along an arc or inside an outline (`scatter.copies`)
 PLACED = (GROUP, SCATTER)
 GROUP_KEYS = ("items",)
-GROUP_PLACE_KEYS = ("type", "name", "x", "y", "s", "rot", "style", *RECOLOUR, "degrade", "saturate")
+GROUP_PLACE_KEYS = ("type", "name", "x", "y", "s", "rot", "style", "hand", *RECOLOUR, "degrade", "saturate")
 # a placement's numbers: its key, default, and the range it takes (`rot` in degrees, any turn)
 GROUP_PLACE: tuple[tuple[str, float, float, float], ...] = (("x", 0, -REACH, REACH), ("y", 0, -REACH, REACH),
                                                             ("s", 1, .01, 100), ("rot", 0, -1e6, 1e6))
-SCATTER_KEYS = ("type", "name", "count", "seed", "along", "inside", "spread", "s", "rot", "style", *RECOLOUR, "degrade", "saturate")
+SCATTER_KEYS = ("type", "name", "count", "seed", "along", "inside", "spread", "s", "rot", "style", "hand", *RECOLOUR, "degrade", "saturate")
 PLACED_MAX = 20_000   # the props a page may draw through its groups, one for each copy: nested scatters multiply
 
 
@@ -1343,7 +1363,8 @@ def _inset(where: str, pn: Params, ps: Params) -> tuple[dict[str, Any], Params] 
 class Scenery:
     """How a layer draws its backgrounds and props: in strip style `style`, errors starting `at`, colours swapped by
     `swap`, in the panel's `line` (None for the style's own), lit from `lit`, under a camera at zoom `k`, with the
-    page's `groups`; `scale` is the page's pixels to a unit of the items, the zoom times any group's `s`."""
+    page's `groups`; `scale` is the page's pixels to a unit of the items, the zoom times any group's `s`. `hand` is how
+    much of a hand's line they take unless they say."""
     style: str
     at: str
     swap: Mapping[str, str]
@@ -1352,6 +1373,7 @@ class Scenery:
     k: float
     groups: Mapping[str, list[Params]]
     scale: float
+    hand: float = 0
     dark: Box | None = None   # what of the scene the panel shows, where a lit `noir` room is drawn in low key
 
 
@@ -1375,6 +1397,18 @@ def _sized(item: Any, scale: float) -> Any:
 
 
 def _scenery_art(kind: str, item: Any, sc: Scenery) -> Markup:
+    """A background's or prop's art in its layer (`sc`), marked with the `hand` it takes where that isn't its layer's
+    (`handline.drawn`). A quoted artwork, a framed print and a light take none."""
+    own = _hand(f"{sc.at}{item.get('type')}", item) if isinstance(item, dict) else None
+    hand = sc.hand if own is None else own
+    named = item.get("type") if isinstance(item, dict) else item
+    if named in handline.UNPENNED or named == "greatwave" and isinstance(item, dict) and item.get("source") in ("scan", "trace"):
+        hand = 0
+    art = _item_art(kind, item, replace(sc, hand=hand))
+    return art if hand == sc.hand else handline.marked(art, hand)
+
+
+def _item_art(kind: str, item: Any, sc: Scenery) -> Markup:
     """A background's or prop's art in its layer (`sc`): in its own style, else the layer's, and in the panel's
     line, else its style's. A placed or scattered group draws each of its items so, inside its transforms."""
     if kind != "background" and isinstance(item, dict) and item.get("type") in PLACED:
@@ -1429,7 +1463,7 @@ def _items_art(item: Params, sc: Scenery, name: str, at: str, s: float) -> tuple
     for key, v in (("degrade", d), ("saturate", sat)):
         if not _finite(v) or not 0 <= v <= 1:
             raise ValueError(f"{at}: {key} must be a number from 0 to 1, not {v!r}")
-    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*s)
+    inner = Scenery(style, f"{at}, ", swap, sc.line, sc.lit, sc.k, sc.groups, sc.scale*s, sc.hand)
     try:
         art = "".join(_scenery_art("prop", it, inner) for it in sc.groups[name])
     except ValueError as e:   # a drawer's own check (`shape: fill must be …`) told where it is
@@ -1440,7 +1474,8 @@ def _items_art(item: Params, sc: Scenery, name: str, at: str, s: float) -> tuple
 
 
 def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params, style: str,
-          shared: Shared | None = None, light: str | None = None, low_key: bool | None = None) -> dict[str, Any]:
+          shared: Shared | None = None, light: str | None = None, low_key: bool | None = None,
+          hand: float | None = None) -> dict[str, Any]:
     """What compose needs to draw one panel or inset (`where` names it in an error, and it is the page's `i`th
     shot, counted from 0): its scene in `style`, with the page's layers (`shared`) for a panel, its camera, its
     lettering, and the clip paths its layers use, each named `cp{i}-<layer>`."""
@@ -1455,6 +1490,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
     shifts: dict[str | None, Point] = {}   # how far each figure in a parallax layer is moved, for its tails
     (_, _, bw, bh), (cx, cy, k) = pn["bbox"], cam
     low = next((v for v in (_low_key(where, ps), low_key, _low_key("page", page)) if v is not None), True)
+    penned = next((v for v in (_hand(where, ps), hand, _hand("page", page)) if v is not None), 0)
     isolate = False   # a blended layer mixes only with its own panel
     groups = _groups(page)
     for name, _, items, treat in _layers(ps, shared, where):
@@ -1497,12 +1533,15 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                 inks = {through(c) for c in _inks(pose)}
                 if pal := PALETTES.get(fs):   # its inks as the style redraws them
                     inks = {pal(c, "stroke") for c in inks} - {"#FFFFFF"}
-                runs.append(even_lines(drawn, cam[2]*enlargement(pose), inks))   # each figure evened with its own inks, and for its own size
+                evened = even_lines(drawn, cam[2]*enlargement(pose), inks)   # each figure with its own inks, and for its own size
+                with _naming(where, who):
+                    own_hand = _figure_hand(cast, item, 0 if _kind(pose) is KINDS["ai"] else penned)
+                runs.append(evened if own_hand == penned else handline.marked(evened, own_hand))
             else:
                 lit = _light(where, ps) or light or _light("page", page)
                 left, top = cx - bw/2/k - shift[0], cy - bh/2/k - shift[1]   # the panel, as its layer is moved
                 view = (left, top, left + bw/k, top + bh/k) if low else None
-                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, k, groups, k, view)))
+                flat.append(_scenery_art(kind, item, Scenery(st, at, swap, _line(where, ps), lit, k, groups, k, penned, view)))
         if treated:
             runs.append(even("".join(flat)))
             flat = []
@@ -1522,7 +1561,7 @@ def _shot(where: str, i: int, pn: Params, ps: Params, page: Params, cast: Params
                                 t'height="{f(ch)}"></rect></clipPath>'))
         scene = _styled(art, style)
     else:
-        scene = "".join(runs)
+        scene = handline.drawn("".join(runs), penned, cam[2])
     for b in ps.get("balloons", []):
         if "speaker" in b and "tail_to" in b:
             raise ValueError(f'balloon "{b["text"]}": speaker and tail_to both aim the tail; keep one')
@@ -1786,7 +1825,7 @@ def render(spec: Params, view: str = "desktop") -> tuple[Markup, float, float]:
             drawn.append(ipn)
             shots.append(_shot(f"{where} inset", len(shots), ipn, ips, page, cast,
                                _style(f"{where} inset", ips.get("style", style)), light=_light(where, ps),
-                               low_key=_low_key(where, ps)))
+                               low_key=_low_key(where, ps), hand=_hand(where, ps)))
     svg = _once(compose(drawn, shots, border=page.get("border", "#F4F1EC"), border_width=page.get("border_width", 3)))
     if (under := _beneath(spec, width)) is not None:   # the page grows to hold a caption beneath its panels
         svg += markup(t'<g transform="translate(0 {f(height + BENEATH_GAP)})">{under[0]}</g>')

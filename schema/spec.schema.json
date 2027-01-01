@@ -124,6 +124,18 @@
       "null"
      ]
     },
+    "hand": {
+     "anyOf": [
+      {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "tiers": {
      "type": "array",
      "items": {
@@ -510,6 +522,18 @@
           "glint",
           "closed",
           null
+         ]
+        },
+        "hand": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          {
+           "type": "null"
+          }
          ]
         },
         "id": {
@@ -1158,6 +1182,18 @@
          "anyOf": [
           {
            "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "hand": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
           },
           {
            "type": "null"
@@ -3142,6 +3178,18 @@
            "quiff",
            "bald",
            null
+          ]
+         },
+         "hand": {
+          "anyOf": [
+           {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "handA": {
@@ -5529,6 +5577,18 @@
            null
           ]
          },
+         "hand": {
+          "anyOf": [
+           {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "handA": {
           "anyOf": [
            {
@@ -7779,6 +7839,18 @@
         "type": "null"
        }
       ]
+     },
+     "hand": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false
@@ -8496,6 +8568,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -8552,6 +8636,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -8616,6 +8712,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -8695,6 +8803,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -8772,6 +8892,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -8837,6 +8969,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -8911,6 +9055,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -8999,6 +9155,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9082,6 +9250,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9144,6 +9324,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -9224,6 +9416,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -9323,6 +9527,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9388,6 +9604,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -9470,6 +9698,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9532,6 +9772,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -9649,6 +9901,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9729,6 +9993,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9797,6 +10073,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -9879,6 +10167,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -9947,6 +10247,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -10023,6 +10335,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -10097,6 +10421,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -10162,6 +10498,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -10388,6 +10736,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -10497,6 +10857,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -10669,6 +11041,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -10790,6 +11174,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -10865,6 +11261,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -10959,6 +11367,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11037,6 +11457,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11123,6 +11555,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11212,6 +11656,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11298,6 +11754,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11360,6 +11828,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11426,6 +11906,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11488,6 +11980,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11558,6 +12062,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11633,6 +12149,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11719,6 +12247,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11789,6 +12329,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -11857,6 +12409,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -11950,6 +12514,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -12048,6 +12624,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12131,6 +12719,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12196,6 +12796,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -12273,6 +12885,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -12365,6 +12989,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12452,6 +13088,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12532,6 +13180,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -12617,6 +13277,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12697,6 +13369,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -12775,6 +13459,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -12864,6 +13560,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -13014,6 +13722,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -13129,6 +13849,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -13202,6 +13934,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -13294,6 +14038,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -13375,6 +14131,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -13494,6 +14262,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -13585,6 +14365,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -13808,6 +14600,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -13934,6 +14738,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14021,6 +14837,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -14112,6 +14940,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14190,6 +15030,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -14443,6 +15295,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14560,6 +15424,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -14682,6 +15558,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14743,6 +15631,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14796,6 +15696,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -14911,6 +15823,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -14987,6 +15911,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15049,6 +15985,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -15128,6 +16076,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15195,6 +16155,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15254,6 +16226,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -15348,6 +16332,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15419,6 +16415,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -15496,6 +16504,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -15579,6 +16599,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -15781,6 +16813,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15877,6 +16921,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15941,6 +16997,18 @@
          "cyberpunk"
         ]
        },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "recolour": {
         "type": "object",
         "additionalProperties": {
@@ -15991,6 +17059,18 @@
          "noir",
          "ukiyo-e",
          "cyberpunk"
+        ]
+       },
+       "hand": {
+        "anyOf": [
+         {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "recolour": {
@@ -16749,6 +17829,18 @@
       "quiff",
       "bald",
       null
+     ]
+    },
+    "hand": {
+     "anyOf": [
+      {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "handA": {
