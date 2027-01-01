@@ -1101,6 +1101,6 @@ It goes on the page, a panel, a background or prop given as a mapping, a placed 
 - **With the other lines.** It works on the finished drawing, so it goes with every `style` and every `line`. Under `line: hatched` the strokes of the hatching taper to a point.
 - **On the page.** A line strays as far in pixels at any camera zoom. Short lines, such as a brow or a mouth, stray less, so a face keeps its expression.
 - **The same each time.** A line comes out the same on every render, and differently from its neighbours. One that moves or changes shape is drawn afresh.
-- **Size.** The SVG grows, to about twice its size for a typical strip and nearly five times for one of many small drawings.
+- **Size.** The SVG grows, to about twice its size for a typical strip and nearly five times for one of many small drawings. Graph paper grows most, since each of its rules becomes a stroke: a strip drawn mostly on `lattice` goes from 35 KB to 473 KB at 0.6.
 
 To add one, write a function in `scenes.py`, or in a module it imports as it does `market.py`, taking keyword arguments and returning an SVG string, then register it.

@@ -30,12 +30,17 @@ TINY = 5.0             # a shape less than this across is left as it is: no one 
 LONG = 55.0            # a stroke shorter than this strays, swells and tapers by less, in proportion, so a face stays itself
 RIM = .55              # the share of a limb's outline that its swelling takes at 1
 WIDE_RIM = 1.2         # how far the edge of a wide line with no outline may move
+DOT = .2               # a round-capped line no longer than this share of its width is a dot
+TURNS = 2000           # the most turns a stroke takes, however far a close-up enlarges it
 # never redrawn: what isn't drawn itself (a clip, a mask), and lettering
 SKIP = frozenset({"clipPath", "mask", "defs", "pattern", "linearGradient", "radialGradient", "filter", "text", "style"})
 # kept as drawn under any hand: quoted artworks, the collage's framed print and a light; `greatwave` too, unless it is
 # the drawing of it
 UNPENNED = ("painting", "framed", "lighting")
 SHAPES = frozenset({"path", "rect", "circle", "ellipse"})
+# what a line's own way of straying comes from: where it goes and not its colour, so that a room drawn twice, in light
+# and in shade, has each line in one place
+PLACED = frozenset({"d", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry"})
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _FUNCTION = re.compile(r"(\w+)\(([^)]*)\)")
 
@@ -48,7 +53,8 @@ def marked(svg: Markup, hand: float) -> Markup:
 
 
 def _noise(rnd: random.Random, wave: float, length: float) -> Noise:
-    """Smooth noise from -1 to 1 along a stroke `length` long, a new turn about every `wave`."""
+    """Smooth noise from -1 to 1 along a stroke `length` long, a new turn about every `wave`, and `TURNS` at most."""
+    wave = max(wave, length/TURNS)
     v = [rnd.uniform(-1, 1) for _ in range(int(length/wave) + 4)]
 
     def at(x: float) -> float:
@@ -227,6 +233,22 @@ def _taper(line: Sequence[Point], pen: Pen, rnd: random.Random) -> str:
     return f"M{_joined([pen.number(v) for v in first])}{''.join(f'l{pen.steps(a, b)}' for a, b in zip((first, *rest), rest))}Z"
 
 
+def _hatching(lines: Sequence[Sequence[Point]]) -> bool:
+    """Whether a path's lines are a shadow's strokes (`figure.hatch_d`, `ink.graded_d`): four or more, each from one
+    point to another at 45 degrees, but for what rounding takes. Graph paper, girders and spokes are not."""
+    if len(lines) < 4 or any(len(line) != 2 for line in lines):
+        return False
+    runs = [(abs(b[0] - a[0]), abs(b[1] - a[1])) for a, b in lines]
+    return sum(abs(x - y) for x, y in runs) <= .25*sum(max(r) for r in runs)
+
+
+def _dot(line: Sequence[Point], pen: Pen) -> str:
+    """Path data for a round dot as wide as the pen's line, which a line too short to see but for its caps draws."""
+    (x, y), r = line[0], pen.w/2
+    return (f"M{_joined([pen.number(x - r), pen.number(y)])}" + "".join(
+        f"A{_joined([pen.number(r), pen.number(r), '0', '0', '1', pen.number(to), pen.number(y)])}" for to in (x + r, x - r)) + "Z")
+
+
 @lru_cache(maxsize=4096)
 def _redrawn(tag: str, attrs: tuple[tuple[str, str], ...], pen: Pen) -> str:
     """Path data for a shape's line as `pen` draws it, the same each time for the same line."""
@@ -234,10 +256,15 @@ def _redrawn(tag: str, attrs: tuple[tuple[str, str], ...], pen: Pen) -> str:
     xs, ys = ([p[i] for line in lines for p in line] for i in (0, 1))
     if not lines or max(max(xs) - min(xs), max(ys) - min(ys)) < TINY*pen.u:
         return ""
-    rnd = random.Random(f"{tag}{attrs}")
-    if pen.rim is None and len(lines) > 3 and all(len(line) == 2 for line in lines):
+    rnd = random.Random(f"{tag}{[(k, v) for k, v in attrs if k in PLACED]}")
+    if pen.rim is None and _hatching(lines):
         return "".join(_taper(line, pen, rnd) for line in lines)
-    return "".join(_stroke(run, shut, pen, rnd) for line in lines for run, shut in pens(line, pen.u))
+    capped = ("stroke-linecap", "round") in attrs
+    def inked(line: list[Point]) -> str:
+        if capped and sum(math.dist(a, b) for a, b in zip(line, line[1:])) <= DOT*pen.w:
+            return _dot(line, pen)
+        return "".join(_stroke(run, shut, pen, rnd) for run, shut in pens(line, pen.u))
+    return "".join(inked(line) for line in lines)
 
 
 def _scale(transform: str) -> float:

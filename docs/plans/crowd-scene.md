@@ -168,13 +168,19 @@ The model for each stage is a judgement from what the stage asks for, not from a
   is. In the trial a small mouth filled with ink and brows thinned to nothing at 1.
 - 2027-01-01 — Stage 5: the limit of three times the plain size holds for hatched pages, and a test keeps one. The trial
   scene goes from 226 KB to 494 KB. An unhatched strip can go past it: with `hand: .6`, *Retirada* is 4.8 times its
-  size, the most of the 48 strips.
+  size, and *Squeeze*, which is mostly graph paper, 13 times (35 KB to 473 KB), the most of the 48 strips.
 - 2027-01-01 — Stage 5: a layer takes no `hand`, since the stage asks for a page, a panel or an item.
 - 2027-01-01 — review: standard, b848ee7..9595e8b, 110 s, 94,767 tokens, 1 Critical, 3 Suggestions
   - Critical · src/comicspec/spirits.py · smooth curves (`t`, `s`) were read as straight, so waves went flat
   - Suggestion · src/comicspec/handline.py · a see-through shape's fill showed through its redrawn line
   - Suggestion · tests/test_handline.py · a framed print and a quoted great wave had no test
   - Suggestion · the commit's record · no turnaround with `hand` was recorded
+- 2027-01-01 — Stage 5: the reviewer asked for more depth, so a bug hunt (`/code-review high`, b848ee7..3cdf576) went
+  before a thorough re-run. Its four faults were fixed first, so that the re-run reads the fixes too:
+  - src/comicspec/handline.py · a lit noir room's two copies of a line strayed differently
+  - src/comicspec/handline.py · dots drawn as round line ends vanished
+  - src/comicspec/handline.py · graph paper, girders and spokes tapered like hatching
+  - src/comicspec/handline.py · a huge zoom took time and memory in proportion
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.
