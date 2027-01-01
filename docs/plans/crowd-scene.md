@@ -1,6 +1,6 @@
 # Plan: a large drawn scene   (approved 2026-12-31)
 
-**Status:** in progress — Stages 1 to 3 of 6 built and reviewed; Stage 4 built, its review pending; Stage 5 is next.
+**Status:** in progress — Stages 1 to 4 of 6 built and reviewed; Stage 5 is next.
 
 ## Goal
 One large panel can hold what an editorial cartoonist's would: a crowd in suits seen from behind, big hands in the
@@ -158,6 +158,10 @@ The model for each stage is a judgement from what the stage asks for, not from a
 - 2027-01-01 — Stage 4: a see-through stop's tone is taken over white, not over what is under it, which the pass
   doesn't know. Strokes over a surface already hatched lie on that surface's own.
 - 2027-01-01 — Stage 4: a palette style's bands end the strokes at their edge, with no ragged ends past it.
+- 2027-01-01 — review: standard, 5623516..125b895, 162 s, 95,843 tokens, 3 Suggestions
+  - Suggestion · tests/test_hatch_gradient.py · four behaviours of the gradient's strokes had no test
+  - Suggestion · src/comicspec/ink.py · a shape's `s` scales its hatching's spacing, flat fills too; left
+  - Suggestion · src/comicspec/ink.py · one colour spelled two ways; refuted by a test, now kept
 
 ## Decisions
 - 2026-12-31 — This plan goes before `docs/plans/moving-strips.md`, which stays approved — by the maintainer.

@@ -1,13 +1,14 @@
 """`line: hatched` over a shape's gradient fill (`ink.py`): stroked where its tone is dark, bare where it is light."""
+import random
 import re
 
 import pytest
 
 from comicspec import to_svg
-from comicspec.figure import HATCH_W
+from comicspec.figure import HATCH_RAG, HATCH_W
 from comicspec.geometry import INK
-from comicspec.ink import BIG, DARK, GAP, MID, RAG, STEPS, THIN, Grade, grades, hatch_defs, hatch_fills, tone
-from comicspec.palette import PALETTES, recoloured
+from comicspec.ink import BIG, DARK, GAP, MID, RAG, STEPS, THIN, Grade, graded_d, grades, hatch_defs, hatch_fills, tone
+from comicspec.palette import PALETTES, PRINT_LINE, recoloured
 from comicspec.shape import shape
 
 PAPER, STONE = "#FFFFFF", "#333333"
@@ -80,6 +81,28 @@ def test_a_gradient_of_one_colour_hatches_as_its_flat_fill_does(colour, light):
     flat, one = hatch_fills(art(colour), light=light), hatch_fills(art(linear(DOWN, (0, colour), (1, colour))), light=light)
     assert segments(one) == segments(flat)
     assert ("<g clip-path" in one) == (tone(colour) < MID and colour != INK)
+
+
+@pytest.mark.parametrize("one, same", [("#999", "#999999"), ("#aaaaaa", "#AAAAAA")])
+def test_one_colour_spelled_two_ways_is_still_one(one, same):
+    assert segments(hatch_fills(art(linear(DOWN, (0, one), (1, same))))) == segments(hatch_fills(art(one)))
+
+
+def test_a_see_through_gradient_of_one_colour_is_hatched_by_its_tone_over_white():
+    faint = art(linear(DOWN, (0, STONE, .3), (1, STONE, .3)))
+    assert hatch_fills(faint) == faint and tone(STONE) < DARK
+
+
+@pytest.mark.parametrize("quiet", ["limits", "ends"])
+def test_a_smooth_fades_strokes_end_raggedly_by_their_limits_and_by_their_ends(quiet):
+    """With either source of it silenced, the other still shows."""
+    class Pen(random.Random):
+        def uniform(self, a, b):
+            silent = b <= RAG if quiet == "limits" else a == -HATCH_RAG
+            return 0.0 if silent else super().uniform(a, b)
+    lines = re.findall(r"M([\d.]+) ([\d.]+) L", graded_d((0, 0, 600, 400), the(art(FADES["across"])), THIN, Pen(1), False, GAP))
+    ends = [float(x) for x, y in lines if float(x) > 0 and float(y) < 400]   # each stroke's light end, inside the wall
+    assert len(ends) > 20 and max(ends) - min(ends) > (HATCH_RAG/2 if quiet == "limits" else 40)
 
 
 @pytest.mark.parametrize("top, foot", [("#C8C8C8", "#9C9C9C"), ("#F0F0F0", "#9C9C9C"), ("#EDE5B9", "#E07B45")])
@@ -168,4 +191,5 @@ def test_a_hatched_panel_strokes_a_gradient_and_every_id_it_uses_is_defined():
     assert svg == page(line="hatched") and 'clip-path="url(#hs' in svg and 'clip-path="url(#hs' not in page()
     for style in ("colour", *PALETTES):
         drawn = page(line="hatched", style=style)
+        assert {"colour": f'stroke="{INK}"', "ukiyo-e": f'stroke="{PRINT_LINE}"'}.get(style, "") in re.search(r'<g clip-path="url\(#hs.*?</g>', drawn)[0]
         assert set(re.findall(r"url\(#([^)]+)\)", drawn)) <= set(re.findall(r'id="([^"]+)"', drawn))

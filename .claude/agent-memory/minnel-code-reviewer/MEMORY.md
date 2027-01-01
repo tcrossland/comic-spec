@@ -45,3 +45,4 @@
 - [comicspec artworks.toml checks](comicspec-artworks-toml-checks.md) — vendored entries as TOML: old-vs-new equality recipe, --artworks/--into probes, paste traps
 - [comicspec original hash checks](comicspec-original-hash-checks.md) — sha256 lists, refused downloads: pixel and metadata compare, --check per file
 - [comicspec low-key checks](comicspec-lowkey-checks.md) — noir lit rooms: zoom and lining mutants survive, bars over windows and doors, lamp dims
+- [comicspec hatch gradient checks](comicspec-hatch-gradient-checks.md) — ink.Grade, graded_d: poke-out probe, surviving mutants, shape `s` scales spacing
